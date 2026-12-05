@@ -22,9 +22,30 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request supersedes the run for the previous one. Every other run - a push to
+# develop or master, a schedule, a dispatch - gets a group of its own (its run id), so it is never
+# cancelled and never replaced. A shared per-branch group would not be enough even without
+# cancel-in-progress: GitHub keeps one pending run per group, so a third push would silently replace
+# the second's queued run, and that develop commit would never get the post-merge run a stacked
+# successor waits for (AGENTS.md "Stacked delivery").
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # A pull request that only edits prose skips the build job below; see the called workflow for the
+  # rule. The build job's condition is `code != 'false'` under `!cancelled()`, so a classifier that
+  # failed or produced nothing selects the build rather than skipping it.
+  changes:
+    uses: ./.github/workflows/changes.yml
+    permissions:
+      contents: read
+      pull-requests: read
+
   analyze:
     name: Analyze (C++)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     permissions:
       security-events: write
@@ -55,14 +76,14 @@ jobs:
     # windows-build.yml both build this tree on every PR, so nothing here was the only thing
     # proving it compiles.
     - name: Initialize CodeQL
-      uses: github/codeql-action/init@cdf488f595d80d6e07e03d4674febd5ab45fa938 # v4.37.9
+      uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
       with:
         languages: cpp
         build-mode: none
         config-file: ./.github/codeql/codeql-config.yml
 
     - name: Perform CodeQL Analysis
-      uses: github/codeql-action/analyze@cdf488f595d80d6e07e03d4674febd5ab45fa938 # v4.37.9
+      uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
       with:
         category: "/language:cpp"
 

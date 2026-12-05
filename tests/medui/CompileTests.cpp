@@ -1,20 +1,24 @@
-/**
- * @file CompileTests.cpp
- * @brief BDD scenarios for the `.medui` compiler driver (issue #198).
- *
- * @compliance ADR-004 Trust zones in C++ (host tools zone)
- * @compliance ADR-007 Evidence pipeline doctrine
- * @compliance ADR-011 The deterministic `.medui` compile boundary
- * @compliance ADR-012 What a compiled screen emits, and which parts are committed
- *
- * The stages have their own suites; what is under test here is the driver's own contract - the order
- * they run in, the recipe being complete for the screen it names, and the three artifacts a compile
- * produces being exactly what the schema, the sidecar rule and the bake report require.
- *
- * The scenarios drive `run()`, `write()` and `verify()` as calls rather than spawning `mdux-meduic`,
- * which is why the tool is split library-and-executable: an assertion on an exit status could only
- * report that something was wrong, never what.
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-08-21
+//
+// MduX — tests/medui
+// Role: BDD scenarios for the `.medui` compiler driver (issue #198).
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (host tools zone)
+// Compliance: ADR-007 Evidence pipeline doctrine
+// Compliance: ADR-011 The deterministic `.medui` compile boundary
+// Compliance: ADR-012 What a compiled screen emits, and which parts are committed
+// LLM: Driver contract of the .medui compiler (#198): stage order, recipe completeness and three artifacts. Drive
+//      run()/write()/verify() as calls, not via mdux-meduic exit codes, so failures say what broke.
+//
+// The stages have their own suites; what is under test here is the driver's own contract - the order
+// they run in, the recipe being complete for the screen it names, and the three artifacts a compile
+// produces being exactly what the schema, the sidecar rule and the bake report require.
+//
+// The scenarios drive `run()`, `write()` and `verify()` as calls rather than spawning `mdux-meduic`,
+// which is why the tool is split library-and-executable: an assertion on an exit status could only
+// report that something was wrong, never what.
 
 import std;
 import speclab;
@@ -38,6 +42,8 @@ import mdux.tools.medui.textbudget;
 
 namespace {
 
+using speclab::core::Assertions;
+
 namespace md  = mdux::tools::medui;
 namespace ms  = mdux::medui;
 namespace cli = mdux::tools::cli;
@@ -48,9 +54,7 @@ namespace cli = mdux::tools::cli;
 
 [[nodiscard]] std::string fixture(std::string_view name) {
     std::ifstream in{repoRoot() / "tests" / "medui" / "fixtures" / name, std::ios::binary};
-    if (!in) {
-        throw speclab::core::AssertionFailure(std::format("fixture {} could not be opened", name), std::source_location::current());
-    }
+    Assertions::require(static_cast<bool>(in), "fixture {} could not be opened", name);
     std::ostringstream buffer;
     buffer << in.rdbuf();
     return buffer.str();
@@ -68,7 +72,7 @@ namespace cli = mdux::tools::cli;
 [[nodiscard]] md::Recipe textlessRecipe(std::vector<cli::Diagnostic>& diagnostics) {
     const std::optional<md::Recipe> recipe = md::parseRecipe(fixture("textless-screen.toml"), "tests/medui/fixtures/textless-screen.toml", diagnostics);
     if (!recipe.has_value()) {
-        throw speclab::core::AssertionFailure(std::format("the fixture recipe did not parse: {}", firstCode(diagnostics)), std::source_location::current());
+        Assertions::fail(std::format("the fixture recipe did not parse: {}", firstCode(diagnostics)));
     }
     return *recipe;
 }
@@ -242,9 +246,9 @@ const mdux::spec::Register compileCarriesApprovedPackageIdentity{
                       checks.expect(read.ok(), std::format("the compiled package reads back, first diagnostic '{}'", firstCode(read.diagnostics)));
                       if (read.ok()) {
                           const ms::ScreenPackage package = read.document.package();
-                          checks.expect(package.approvedTextPackages.size() == 1,
-                                        std::format("one locale is approved, got {}", package.approvedTextPackages.size()));
-                          if (package.approvedTextPackages.size() == 1) {
+                          checks.expect(package.approvedTextPackages.size() == 4,
+                                        std::format("four locales are approved (#318, #401), got {}", package.approvedTextPackages.size()));
+                          if (package.approvedTextPackages.size() == 4) {
                               const ms::TextPackageApproval& approval = package.approvedTextPackages.front();
                               const std::string              textJson = contentsOf(repoRoot() / "generated/text/endoscope-monitor-en-us/package.json");
                               checks.expect(approval.locale == "en-US", std::format("the locale is en-US, got '{}'", approval.locale));
@@ -262,6 +266,14 @@ const mdux::spec::Register compileCarriesApprovedPackageIdentity{
                                   const auto binding = ms::TextBinding::create(package, *font, *text, asBytes(textJson), asBytes(runs));
                                   checks.expect(binding.has_value(), "the compiler digest and runtime digest agree on the committed package");
                               }
+
+                              const ms::TextPackageApproval& french     = package.approvedTextPackages[1];
+                              const std::string              frenchJson = contentsOf(repoRoot() / "generated/text/endoscope-monitor-fr-fr/package.json");
+                              checks.expect(french.locale == "fr-FR", std::format("the second locale is fr-FR, got '{}'", french.locale));
+                              checks.expect(french.packageId == "endoscope-monitor-fr-fr",
+                                            std::format("the second package id is retained, got '{}'", french.packageId));
+                              checks.expect(french.packageSha256 == mdux::evidence::sha256(asBytes(frenchJson)),
+                                            "the fr-FR approval digest is the exact package.json input digest");
                           }
                       }
                       checks.raise();
@@ -362,11 +374,25 @@ const mdux::spec::Register theIrDescribesTheCompileThatProducedIt{
                       checks.expect(budgets != nullptr && !budgets->elements().empty(), "the IR carries the text budgets");
                       if (budgets != nullptr && !budgets->elements().empty()) {
                           const auto& first = budgets->elements().front();
-                          checks.expect(first.find("widestLocale") != nullptr && first.find("widestLocale")->asString().value_or("") == "en-US",
-                                        "naming the locale that produced the widest width");
+                          std::string firstLocale;
+                          if (const auto* wl = first.find("widestLocale"); wl != nullptr) {
+                              firstLocale = std::string{wl->asString().value_or("")};
+                          }
+                          checks.expect(firstLocale == "en-US" || firstLocale == "fr-FR",
+                                        std::format("each budget names one of the approved locales, got '{}'", firstLocale));
                           const auto* extent = first.find("extent");
                           checks.expect(extent != nullptr && extent->find("width") != nullptr && extent->find("width")->asInt().value_or(0) > 0,
                                         "and the extent it was measured at");
+                          // Since #318 the screen approves fr-FR, and 'Moniteur d'endoscopie' is
+                          // wider than 'Endoscope Monitor' - so the widest-translation machinery
+                          // must actually pick the French package for at least one box.
+                          bool anyFrench = false;
+                          for (const auto& budget : budgets->elements()) {
+                              if (budget.find("widestLocale") != nullptr && budget.find("widestLocale")->asString().value_or("") == "fr-FR") {
+                                  anyFrench = true;
+                              }
+                          }
+                          checks.expect(anyFrench, "at least one box's widest translation is the fr-FR one");
                       }
 
                       // Two compiles of one recipe produce one document. A dump that moved between
@@ -410,6 +436,16 @@ const mdux::spec::Register aCharsetNameIsResolvedIntoTheCompiledNode{
                       copy("generated/font/dejavu-ui/package.json");
                       copy("generated/text/endoscope-monitor-en-us/package.json");
                       copy("generated/text/endoscope-monitor-en-us/runs.bin");
+                      // The committed font approves fr-FR too (#318), so `checkLocaleWiring()`
+                      // needs a package for it as well - the ad-hoc screens below use no `t()`
+                      // keys, so an unused package satisfies the wiring check.
+                      copy("generated/text/endoscope-monitor-fr-fr/package.json");
+                      copy("generated/text/endoscope-monitor-fr-fr/runs.bin");
+                      // ...and for vi-VN and ru-RU, the Tier 1 locales it approves since #401.
+                      copy("generated/text/endoscope-monitor-vi-vn/package.json");
+                      copy("generated/text/endoscope-monitor-vi-vn/runs.bin");
+                      copy("generated/text/endoscope-monitor-ru-ru/package.json");
+                      copy("generated/text/endoscope-monitor-ru-ru/runs.bin");
 
                       const std::filesystem::path source = root.path() / "recipes/screen/badge/Badge.medui";
                       std::filesystem::create_directories(source.parent_path());
@@ -452,7 +488,7 @@ const mdux::spec::Register aCharsetNameIsResolvedIntoTheCompiledNode{
                                              "\n"
                                              "[text]\n"
                                              "fontPackage = \"generated/font/dejavu-ui/package.json\"\n"
-                                             "packages    = [\"generated/text/endoscope-monitor-en-us/package.json\"]\n",
+                                             "packages    = [\"generated/text/endoscope-monitor-en-us/package.json\", \"generated/text/endoscope-monitor-fr-fr/package.json\", \"generated/text/endoscope-monitor-vi-vn/package.json\", \"generated/text/endoscope-monitor-ru-ru/package.json\"]\n",
                                              firsts,
                                              lasts);
                       };
@@ -537,6 +573,16 @@ const mdux::spec::Register aRefusedScreenStillYieldsItsIr{
                       copy("generated/font/dejavu-ui/package.json");
                       copy("generated/text/endoscope-monitor-en-us/package.json");
                       copy("generated/text/endoscope-monitor-en-us/runs.bin");
+                      // The committed font approves fr-FR too (#318), so `checkLocaleWiring()`
+                      // needs a package for it as well - the ad-hoc screens below use no `t()`
+                      // keys, so an unused package satisfies the wiring check.
+                      copy("generated/text/endoscope-monitor-fr-fr/package.json");
+                      copy("generated/text/endoscope-monitor-fr-fr/runs.bin");
+                      // ...and for vi-VN and ru-RU, the Tier 1 locales it approves since #401.
+                      copy("generated/text/endoscope-monitor-vi-vn/package.json");
+                      copy("generated/text/endoscope-monitor-vi-vn/runs.bin");
+                      copy("generated/text/endoscope-monitor-ru-ru/package.json");
+                      copy("generated/text/endoscope-monitor-ru-ru/runs.bin");
 
                       const std::filesystem::path source = root.path() / "recipes/screen/too-narrow/TooNarrow.medui";
                       std::filesystem::create_directories(source.parent_path());
@@ -569,7 +615,7 @@ const mdux::spec::Register aRefusedScreenStillYieldsItsIr{
                                                      "\n"
                                                      "[text]\n"
                                                      "fontPackage = \"generated/font/dejavu-ui/package.json\"\n"
-                                                     "packages    = [\"generated/text/endoscope-monitor-en-us/package.json\"]\n";
+                                                     "packages    = [\"generated/text/endoscope-monitor-en-us/package.json\", \"generated/text/endoscope-monitor-fr-fr/package.json\", \"generated/text/endoscope-monitor-vi-vn/package.json\", \"generated/text/endoscope-monitor-ru-ru/package.json\"]\n";
 
                       const auto recipe = md::parseRecipe(recipeText, "recipes/screen/too-narrow.toml", diagnostics);
                       if (!recipe.has_value()) {
@@ -651,6 +697,16 @@ const mdux::spec::Register aTextInputOnlyScreenCompiles{
                       copy("generated/font/dejavu-ui/package.json");
                       copy("generated/text/endoscope-monitor-en-us/package.json");
                       copy("generated/text/endoscope-monitor-en-us/runs.bin");
+                      // The committed font approves fr-FR too (#318), so `checkLocaleWiring()`
+                      // needs a package for it as well - the ad-hoc screens below use no `t()`
+                      // keys, so an unused package satisfies the wiring check.
+                      copy("generated/text/endoscope-monitor-fr-fr/package.json");
+                      copy("generated/text/endoscope-monitor-fr-fr/runs.bin");
+                      // ...and for vi-VN and ru-RU, the Tier 1 locales it approves since #401.
+                      copy("generated/text/endoscope-monitor-vi-vn/package.json");
+                      copy("generated/text/endoscope-monitor-vi-vn/runs.bin");
+                      copy("generated/text/endoscope-monitor-ru-ru/package.json");
+                      copy("generated/text/endoscope-monitor-ru-ru/runs.bin");
 
                       const std::filesystem::path source = root.path() / "recipes/screen/entry-only/EntryOnly.medui";
                       std::filesystem::create_directories(source.parent_path());
@@ -684,7 +740,7 @@ const mdux::spec::Register aTextInputOnlyScreenCompiles{
                                                      "\n"
                                                      "[text]\n"
                                                      "fontPackage = \"generated/font/dejavu-ui/package.json\"\n"
-                                                     "packages    = [\"generated/text/endoscope-monitor-en-us/package.json\"]\n";
+                                                     "packages    = [\"generated/text/endoscope-monitor-en-us/package.json\", \"generated/text/endoscope-monitor-fr-fr/package.json\", \"generated/text/endoscope-monitor-vi-vn/package.json\", \"generated/text/endoscope-monitor-ru-ru/package.json\"]\n";
 
                       const auto recipe = md::parseRecipe(recipeText, "recipes/screen/entry-only.toml", diagnostics);
                       checks.expect(recipe.has_value(), "the recipe parses");
@@ -725,6 +781,87 @@ const mdux::spec::Register aTextInputOnlyScreenCompiles{
                       checks.expect(!narrow.has_value(), "a box too narrow for the field is refused");
                       checks.expect(firstCode(narrowDiagnostics) == "MEDUI-E050",
                                     std::format("reported as MEDUI-E050, got '{}'", firstCode(narrowDiagnostics)));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register multiLineTextIsBudgetedInEveryLocale{
+    "A multi-line text is budgeted for width, height and line count in every approved locale (#402)",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-compile-multiline-budget")
+            .Given("the committed notice-panel screen and its four locale packages", [] {})
+            .When("it is compiled as committed, then with a box too short and a box too narrow", [] {})
+            .Then("it records more than one line, and either shortfall fails the build as MEDUI-E050",
+                  [] {
+                      mdux::spec::Checks             checks;
+                      mdux::test::TemporaryDirectory root{"mdux-meduic-multiline"};
+                      const auto                     copy = [&](std::string_view relative) {
+                          const std::filesystem::path destination = root.path() / relative;
+                          std::filesystem::create_directories(destination.parent_path());
+                          std::filesystem::copy_file(repoRoot() / relative, destination, std::filesystem::copy_options::overwrite_existing);
+                      };
+                      copy("generated/font/dejavu-ui/package.json");
+                      for (const char* locale : {"en-us", "fr-fr", "ru-ru", "vi-vn"}) {
+                          copy(std::format("generated/text/endoscope-monitor-{}/package.json", locale));
+                          copy(std::format("generated/text/endoscope-monitor-{}/runs.bin", locale));
+                      }
+                      copy("recipes/screen/notice-panel.toml");
+                      copy("recipes/screen/notice-panel/NoticePanel.medui");
+
+                      const std::string recipeText = contentsOf(root.path() / "recipes/screen/notice-panel.toml");
+                      const auto        compileWith = [&](std::string_view width, std::string_view height, std::vector<cli::Diagnostic>& diagnostics)
+                          -> std::optional<md::CompileOutputs> {
+                          const std::filesystem::path source = root.path() / "recipes/screen/notice-panel/NoticePanel.medui";
+                          std::string                 text   = contentsOf(repoRoot() / "recipes/screen/notice-panel/NoticePanel.medui");
+                          const auto replace = [&text](std::string_view from, std::string_view to) {
+                              const auto at = text.find(from);
+                              if (at != std::string::npos) {
+                                  text.replace(at, from.size(), to);
+                              }
+                          };
+                          replace("        width: 480px;", std::format("        width: {};", width));
+                          replace("        height: 64px;", std::format("        height: {};", height));
+                          {
+                              std::ofstream out{source, std::ios::binary};
+                              out << text;
+                          }
+                          const auto recipe = md::parseRecipe(recipeText, "recipes/screen/notice-panel.toml", diagnostics);
+                          if (!recipe.has_value()) {
+                              return std::nullopt;
+                          }
+                          return md::run(*recipe, "recipes/screen/notice-panel.toml", asBytes(recipeText), root.path(), diagnostics);
+                      };
+
+                      std::vector<cli::Diagnostic> diagnostics;
+                      const auto                   committed = compileWith("480px", "64px", diagnostics);
+                      checks.expect(committed.has_value(), std::format("the committed screen compiles, got '{}'", firstCode(diagnostics)));
+                      if (committed.has_value()) {
+                          const auto ir = mdux::evidence::json::parse(committed->irJson);
+                          bool       multi = false;
+                          if (ir.has_value()) {
+                              if (const auto* rows = ir->find("textBudgets"); rows != nullptr) {
+                                  for (const auto& row : rows->elements()) {
+                                      const auto* lines = row.find("lines");
+                                      multi             = multi || (lines != nullptr && lines->asInt().value_or(0) > 1);
+                                  }
+                              }
+                          }
+                          checks.expect(multi, "the IR records a text budget of more than one line");
+                      }
+
+                      // One line of ink is about 16px and three lines about 56px, so 30px holds neither
+                      // the second line nor the third: a translation that grows is a build error, never
+                      // a truncation.
+                      std::vector<cli::Diagnostic> shortDiagnostics;
+                      const auto                   tooShort = compileWith("480px", "30px", shortDiagnostics);
+                      checks.expect(!tooShort.has_value() && firstCode(shortDiagnostics) == "MEDUI-E050",
+                                    std::format("a box too short for the lines is MEDUI-E050, got '{}'", firstCode(shortDiagnostics)));
+                      std::vector<cli::Diagnostic> narrowDiagnostics;
+                      const auto                   tooNarrow = compileWith("300px", "64px", narrowDiagnostics);
+                      checks.expect(!tooNarrow.has_value() && firstCode(narrowDiagnostics) == "MEDUI-E050",
+                                    std::format("a box narrower than the committed lines is MEDUI-E050, got '{}'", firstCode(narrowDiagnostics)));
                       checks.raise();
                   })
             .Execute();

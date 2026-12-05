@@ -36,6 +36,11 @@ Valid standard identifiers (closed set):
 - `ISO 14971:2019`
 - `IEC 62366-1:2015`
 - `IEC 81001-5-1:2021`
+- `IEC 60601-1-8:2006` — added by issue #389. It names the base edition and stands for the text as
+  amended in 2012 and 2020; [`docs/iec60601-1-8/README.md`](../iec60601-1-8/README.md#the-identifier-and-which-text-it-names)
+  records that decision and why an amendment suffix is not part of the key. Clause numbers and
+  headings were checked against the consolidated edition's table of contents; what a clause
+  requires was not; the maintainer confirmed that review on 2026-12-02.
 
 Use the exact string wherever a clause is cited — as a module heading, an `AI-Reference.md` row, or
 a `clause_ref` field — so it can eventually be checked mechanically (issue #7, S6).

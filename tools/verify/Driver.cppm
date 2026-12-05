@@ -1,15 +1,20 @@
-/**
- * @file Driver.cppm
- * @brief Host-only rendered-truth verification driver for committed screen bundles.
- *
- * @compliance ADR-004 Trust zones in C++ (host-tools zone)
- * @compliance ADR-007 Evidence pipeline doctrine
- * @compliance ADR-014 What rendered-truth verification checks, and what it cannot
- *
- * The governed predicates live in `mdux.verify`; this module owns everything they deliberately do
- * not: artifact I/O, complete obligation enumeration, a headless Vulkan device, offscreen rendering
- * and actionable diagnostics. It is neither installed nor linked into a device target.
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-09-02
+//
+// MduX — mdux.tools.verify.driver
+// Role: Host-only rendered-truth verification driver for committed screen bundles.
+// Zone: host-tool | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (host-tools zone)
+// Compliance: ADR-007 Evidence pipeline doctrine
+// Compliance: ADR-014 What rendered-truth verification checks, and what it cannot
+// LLM: Read ADR-014 and include/mdux/verify/Verify.cppm first. Predicates belong to governed mdux.verify; this driver
+//      owns I/O and Vulkan, and must not reimplement a predicate or name a Vulkan type in its interface.
+//
+// The governed predicates live in `mdux.verify`; this module owns everything they deliberately do
+// not: artifact I/O, complete obligation enumeration, a headless Vulkan device, offscreen rendering
+// and actionable diagnostics. It is neither installed nor linked into a device target.
+
 module;
 
 export module mdux.tools.verify.driver;
@@ -17,6 +22,7 @@ export module mdux.tools.verify.driver;
 import std;
 import mdux.core.units;
 import mdux.medui.schema;
+import mdux.medui.screen;
 import mdux.tools.cli;
 import mdux.verify;
 
@@ -56,6 +62,31 @@ struct PlanResult {
 };
 
 /**
+ * @brief One `goldens.json` entry, owned so it outlives the reader, with a `view()` into it.
+ *
+ * The committed-goldens reader is exposed (#321, ADR-021) so the scenario-capture driver discharges
+ * the identical golden obligations against a scenario's capture frames. `readGoldens()` performs the
+ * same canonical-form, duplicate-id and unknown-check refusals it always has; nothing about that
+ * changed when it moved out of the anonymous namespace.
+ */
+struct OwnedGolden {
+    std::string                       nodeId;
+    mdux::medui::NodeRect             bounds{};
+    std::string                       textKey;
+    std::string                       colorToken;
+    std::vector<mdux::verify::CvCheck> checks;
+
+    [[nodiscard]] mdux::verify::GoldenEntry view() const noexcept {
+        return mdux::verify::GoldenEntry{.nodeId = nodeId, .bounds = bounds, .textKey = textKey, .colorToken = colorToken, .cvChecks = checks};
+    }
+};
+
+/// Parses a committed `goldens.json`, sets `digestOut` to its lowercase-hex SHA-256, and reports one
+/// diagnostic (VUI002/VUI003) per fault. `std::nullopt` on any fault.
+[[nodiscard]] std::optional<std::vector<OwnedGolden>>
+readGoldens(const std::filesystem::path& path, std::string& digestOut, std::vector<mdux::tools::cli::Diagnostic>& diagnostics);
+
+/**
  * @brief Enumerates the entire golden-by-scope and text-by-approved-locale obligation set.
  *
  * Pure and exposed for direct library tests. Production obtains `goldens` from the committed
@@ -65,22 +96,58 @@ struct PlanResult {
 
 /// An owning copy of the governed outcome, suitable for #254's later serialization stage.
 struct Outcome {
-    mdux::verify::Finding  finding{mdux::verify::Finding::Held};
-    std::string            nodeId;
-    std::string            scope;
-    std::string            check;
-    mdux::medui::NodeRect  expected{};
-    mdux::medui::NodeRect  found{};
-    bool                   foundValid{false};
-    mdux::core::ColorRgba8 expectedColor{};
-    mdux::core::ColorRgba8 foundColor{};
-    bool                   foundColorValid{false};
-    std::size_t            glyphIndex{0};
+    mdux::verify::Finding   finding{mdux::verify::Finding::Held};
+    std::string             nodeId;
+    std::string             scope;
+    std::string             check;
+    mdux::medui::NodeRect   expected{};
+    mdux::medui::NodeRect   found{};
+    bool                    foundValid{false};
+    mdux::core::ColorRgba8  expectedColor{};
+    mdux::core::ColorRgba8  foundColor{};
+    bool                    foundColorValid{false};
+    std::size_t             glyphIndex{0};
+    // Appended, not slotted beside `check`: this is an exported aggregate a caller may initialise
+    // positionally, the same reason `Invocation`'s `frameImageDirectory` is last.
+    mdux::verify::ObservationProfile profile{};  ///< which observation produced this outcome (ADR-016)
 
     [[nodiscard]] bool held() const noexcept {
         return finding == mdux::verify::Finding::Held;
     }
 };
+
+/**
+ * @brief Runs every golden and mandatory-text obligation for one render scope against one frame.
+ *
+ * The per-scope check loop `run()` already performs, factored out unchanged so the scenario-capture
+ * driver (#321, ADR-021) discharges the identical rendered-truth obligations against the frame a
+ * `.scenario` capture settled - a different frame, the same checks, the same `mdux.verify`
+ * expectations derived from the committed artifacts.
+ *
+ * @param screen  the compiled screen the frame was rendered from
+ * @param goldens the committed `goldens.json` entries, as `run()` read them
+ * @param scope   the render scope - an approved locale, or the locale-free scope
+ * @param binding the authenticated text binding for `scope`'s locale, or `nullptr` for a textless
+ *                screen or the locale-free scope
+ * @param atlas   the coverage sheet the bound font package describes; empty when `binding` is null
+ * @param frame   the readback to check
+ *
+ * `failure` is set only when validation and rendering have drifted apart - a golden naming a node
+ * that vanished, or an expectation that became unconstructible after the pre-render pass accepted it.
+ * A caller treats that as an impossible run (VUI008 / `CouldNotRun`), never as a check that did not
+ * hold. When it is empty, `outcomes` holds exactly one entry per enumerated obligation for `scope`.
+ */
+struct FrameEvaluation {
+    std::vector<Outcome>       outcomes;
+    std::optional<std::string> failure;
+};
+
+[[nodiscard]] FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage&          screen,
+                                            std::span<const mdux::verify::GoldenEntry> goldens,
+                                            mdux::verify::RenderScope                  scope,
+                                            const mdux::medui::TextBinding*            binding,
+                                            std::span<const std::byte>                 atlas,
+                                            const mdux::verify::FramebufferView&       frame);
 
 /**
  * @brief One committed artifact the run bound, named by role rather than by filesystem path.
@@ -110,6 +177,15 @@ struct RunResult {
     std::vector<Outcome>                      outcomes;
     std::vector<BoundArtifact>                inputs;
     std::vector<mdux::tools::cli::Diagnostic> diagnostics;
+
+    /// The `VkPhysicalDeviceProperties.deviceName` of the device the run rendered on, verbatim.
+    /// Empty when the run never reached a device. Not committed to any artifact - `verification.json`
+    /// is byte-compared and a device name is host-dependent (ADR-007 decision 5) - but the derived
+    /// MEDUI-PROFILE-RENDERED evidence envelope (#314, uncommitted) records it as its `backend`.
+    std::string  backend;
+    /// The rendered surface, for the derived envelope's producer-scoped `configuration` token.
+    std::int32_t surfaceWidth{0};
+    std::int32_t surfaceHeight{0};
 
     /// Diff images this run wrote, one per render scope that had a failure. Empty when nothing
     /// failed, and empty when no destination was configured.
@@ -184,6 +260,10 @@ struct Invocation {
     std::filesystem::path    diffImageDirectory;
     mdux::tools::cli::Format format{mdux::tools::cli::Format::Text};
     std::filesystem::path    frameImageDirectory;
+    /// Where to write `<screen>.medui-evidence.json`, the derived MEDUI-PROFILE-RENDERED envelope
+    /// (#314). Empty means write none. Appended for the same positional-init reason as
+    /// `frameImageDirectory`. Never committed and never byte-compared (ADR-014 D4, ADR-007 D5).
+    std::filesystem::path    meduiEvidenceDirectory;
 };
 
 [[nodiscard]] std::string usage();

@@ -1,7 +1,12 @@
-/**
- * @file TestRegulatoryCompliance.cpp
- * @brief Regulatory compliance tests for MduX library
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2025-07-25
+//
+// MduX — tests
+// Role: Regulatory compliance tests for MduX library
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// LLM: Pins mdux::Version to exact 0.9.0 values; bump these with the version in CMakeLists.txt and
+//      include/mdux/mdux.cppm. Loosening to non-empty checks loses the version traceability #386 moved here.
 
 import std;
 import mdux;
@@ -12,9 +17,10 @@ import mdux.test;
 TEST_CASE("IEC 62304 Version Traceability", "regulatory") {
     // Verify version traceability (required by IEC 62304)
     CHECK(mdux::Version::major == 0);
-    CHECK(mdux::Version::minor == 8);
+    CHECK(mdux::Version::minor == 9);
     CHECK(mdux::Version::patch == 0);
-    CHECK(!mdux::Version::getString().empty());
+    // Exact, not merely non-empty: it was tests/TestVersion.cpp's job until #386 removed that file.
+    CHECK(mdux::Version::getString() == "0.9.0");
 }
 
 TEST_CASE("IEC 62366 Vulkan Consistency", "regulatory") {

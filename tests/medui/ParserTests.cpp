@@ -1,21 +1,25 @@
-/**
- * @file ParserTests.cpp
- * @brief BDD scenarios for the `.medui` lexer and parser (issue #192).
- *
- * @compliance ADR-004 Trust zones in C++ (host tools zone)
- * @compliance ADR-011 The deterministic `.medui` compile boundary
- *
- * The rejection scenarios assert on the **code**, not on the message, because #191 published the
- * codes as the compiler's contract and messages are explicitly rewordable. They also assert the
- * **position**, which #192 requires: a diagnostic that names the right problem at the wrong place
- * costs an author as much time as one that names the wrong problem, and a lexer that dropped
- * columns would make that impossible to notice from the code alone.
- *
- * Fixtures live in `fixtures/` as real `.medui` files rather than as string literals in this file.
- * They are what an author would write, they can be opened in an editor, and #200's
- * `mdux-medui-check` will be pointed at the same corpus - a fixture that only exists inside a test
- * cannot be reused by the tool that exists to check files.
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-08-13
+//
+// MduX — tests/medui
+// Role: BDD scenarios for the `.medui` lexer and parser (issue #192).
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (host tools zone)
+// Compliance: ADR-011 The deterministic `.medui` compile boundary
+// LLM: Lexer/parser rejections assert on diagnostic code and line/column, never on message text (#191, #192). Fixtures
+//      stay as real .medui files under fixtures/ so mdux-medui-check can run the same corpus.
+//
+// The rejection scenarios assert on the **code**, not on the message, because #191 published the
+// codes as the compiler's contract and messages are explicitly rewordable. They also assert the
+// **position**, which #192 requires: a diagnostic that names the right problem at the wrong place
+// costs an author as much time as one that names the wrong problem, and a lexer that dropped
+// columns would make that impossible to notice from the code alone.
+//
+// Fixtures live in `fixtures/` as real `.medui` files rather than as string literals in this file.
+// They are what an author would write, they can be opened in an editor, and #200's
+// `mdux-medui-check` will be pointed at the same corpus - a fixture that only exists inside a test
+// cannot be reused by the tool that exists to check files.
 
 import std;
 import speclab;
@@ -29,6 +33,8 @@ import mdux.tools.medui.parser;
 
 namespace {
 
+using speclab::core::Assertions;
+
 namespace md = mdux::tools::medui;
 namespace cli = mdux::tools::cli;
 
@@ -36,11 +42,7 @@ namespace cli = mdux::tools::cli;
     const std::filesystem::path path =
         std::filesystem::path{MDUX_REPO_ROOT} / "tests" / "medui" / "fixtures" / name;
     std::ifstream in{path, std::ios::binary};
-    if (!in) {
-        throw speclab::core::AssertionFailure(
-            std::format("fixture {} could not be opened at {}", name, path.generic_string()),
-            std::source_location::current());
-    }
+    Assertions::require(static_cast<bool>(in), "fixture {} could not be opened at {}", name, path.generic_string());
     std::ostringstream buffer;
     buffer << in.rdbuf();
     return buffer.str();
@@ -298,7 +300,8 @@ const mdux::spec::Register duplicateIdRejected{
                 if (d != nullptr) {
                     checks.expect(d->line == 8, std::format("at the second id, line 8, got {}",
                                                             d->line));
-                    checks.expect(d->column == 9, std::format("at column 9, got {}", d->column));
+                    checks.expect(d->column == 13,
+                                  std::format("at the duplicated name value, column 13, got {}", d->column));
                     // Naming only the duplicate would leave an author hunting for the original.
                     checks.expect(d->message.find("line 4") != std::string::npos,
                                   std::format("the message cites the first, got '{}'", d->message));
@@ -433,18 +436,24 @@ const mdux::spec::Register invalidUtf8Rejected{
     "A source that is not valid UTF-8 is rejected whole, with MEDUI-E004",
     "evidence-unit",
     [] {
-        // Whole rather than at the byte: past an invalid sequence there are no defined character
-        // boundaries, so every column after it would be invented.
+        // The source is rejected whole - past an invalid sequence there are no defined character
+        // boundaries - but the position points at the first bad byte, whose line and byte column
+        // are exact because everything before it is valid UTF-8.
         return speclab::Test("medui-lex-bad-utf8")
-            .Given("a source containing a lone continuation byte", [] {})
+            .Given("a source containing a lone continuation byte on the second line", [] {})
             .When("it is lexed", [] {})
-            .Then("MEDUI-E004 is reported and no tokens are produced", [] {
+            .Then("MEDUI-E004 is reported at the bad byte and no tokens are produced", [] {
                 mdux::spec::Checks checks;
                 std::string source = "Screen A { }\n";
                 source += '\x80';
                 const md::LexResult r = md::lex(source, "bad.medui");
                 checks.expect(has(r.diagnostics, md::Code::SourceNotUtf8),
                               std::format("MEDUI-E004 reported, got {}", codesOf(r.diagnostics)));
+                const cli::Diagnostic* d = find(r.diagnostics, md::Code::SourceNotUtf8);
+                if (d != nullptr) {
+                    checks.expect(d->line == 2 && d->column == 1,
+                                  std::format("at the first bad byte, 2:1, got {}:{}", d->line, d->column));
+                }
                 checks.expect(r.tokens.empty(), "no tokens, so no invented positions");
                 checks.raise();
             })
@@ -476,6 +485,48 @@ const mdux::spec::Register severalProblemsInOneRun{
                 checks.expect(count >= 2,
                               std::format("at least two findings, got {}",
                                           codesOf(r.diagnostics)));
+                checks.raise();
+            })
+            .Execute();
+    }};
+
+const mdux::spec::Register missingSemicolonKeepsTheNextField{
+    "A field missing its terminator is one MEDUI-E010 and keeps the next field",
+    "evidence-unit",
+    [] {
+        // The recovery a stray token triggers must not swallow the next field: `width: 100px 100px`
+        // and `width: 100px height: 20px` are both a missing terminator, and only the first has
+        // tokens worth skipping.
+        return speclab::Test("medui-parse-missing-semicolon")
+            .Given("a Label whose width field omits its ';' before the next field", [] {})
+            .When("it is parsed", [] {})
+            .Then("one MEDUI-E010 is reported and both width and height survive in the AST", [] {
+                mdux::spec::Checks    checks;
+                const md::ParseResult r = md::parse(
+                    "Screen A {\n"
+                    "  surface: 800px, 600px;\n"
+                    "  Label {\n"
+                    "    id: only;\n"
+                    "    width: 100px height: 20px;\n"
+                    "    text: t(\"STR-A\");\n"
+                    "    color: Theme.Colors.Title;\n"
+                    "  }\n"
+                    "}\n",
+                    "missing-semi.medui");
+                const auto count = std::ranges::count_if(
+                    r.diagnostics, [](const cli::Diagnostic& d) { return d.code == "MEDUI-E010"; });
+                checks.expect(count == 1,
+                              std::format("exactly one MEDUI-E010, got {}", codesOf(r.diagnostics)));
+                if (r.screen && !r.screen->nodes.empty()) {
+                    const auto& fields = r.screen->nodes.front().fields;
+                    const auto  named  = [&](std::string_view name) {
+                        return std::ranges::any_of(fields, [name](const md::ast::Field& f) { return f.name == name; });
+                    };
+                    checks.expect(named("width") && named("height"),
+                                  "the field after the missing ';' was not swallowed by recovery");
+                } else {
+                    checks.expect(false, "the screen parsed to at least one node");
+                }
                 checks.raise();
             })
             .Execute();

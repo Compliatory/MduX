@@ -1,15 +1,20 @@
-/**
- * @file Semantic.cppm
- * @brief Build-time semantic analysis for parsed `.medui` screens.
- *
- * @compliance ADR-004 Trust zones in C++ (host tools zone)
- * @compliance ADR-011 The deterministic `.medui` compile boundary
- *
- * This stage validates the component dictionary, field value domains, and external names but
- * deliberately does not substitute them. The AST remains the author's unresolved description;
- * later compiler stages receive it only after this result is successful and perform layout and
- * emission against their own governed inputs.
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-08-16
+//
+// MduX — mdux.tools.medui.semantic
+// Role: Build-time semantic analysis for parsed `.medui` screens.
+// Zone: host-tool | Alloc: unrestricted | Throws: never
+// Compliance: ADR-004 Trust zones in C++ (host tools zone)
+// Compliance: ADR-011 The deterministic `.medui` compile boundary
+// LLM: Read the medui-authoring skill and ADR-026 before adding a ComponentRule. Wrong kind (MEDUI-E033) and non-member
+//      (MEDUI-E034) are distinct failures; merging them loses the author's fix hint.
+//
+// This stage validates the component dictionary, field value domains, and external names but
+// deliberately does not substitute them. The AST remains the author's unresolved description;
+// later compiler stages receive it only after this result is successful and perform layout and
+// emission against their own governed inputs.
+
 module;
 
 export module mdux.tools.medui.semantic;
@@ -38,6 +43,13 @@ enum class FieldDomain : std::uint8_t {
     /// `MEDUI-E034`, and an author fixes them differently.
     ClockFormatName,
     SystemEventName,
+    /// Local extension (A2-DRAFT-A6): logical placement on the cross axis, `Start | Center | End`.
+    /// Never left/right, so a mirrored layout (F5) needs no re-authoring.
+    AlignName,
+    /// Local extension (A2-DRAFT-A6): main-axis distribution of a container's flow children.
+    DistributeName,
+    /// Local extension (A2-DRAFT-A6): vertical placement inside an `Overlay`.
+    VerticalAlignName,
 };
 
 /// One field admitted by a component and the value form that field accepts.
@@ -84,17 +96,33 @@ enum class LocalePolicy : std::uint8_t {
     Skipped,   ///< the caller has no approved locale set and accepts that keys go unchecked
 };
 
+/// The same request/inference distinction for `img()` and `template:` resource identifiers: a
+/// caller with no baked-resource lists (a standalone file check with no recipe) asks for the check
+/// to be skipped rather than seeing every reference reported as `MEDUI-E035`.
+enum class ResourcePolicy : std::uint8_t {
+    Required,  ///< resource identifiers must resolve against the supplied lists; empty lists mean none resolve
+    Skipped,   ///< the caller has no recipe context and accepts that resource identifiers go unchecked
+};
+
 /**
  * @brief External name tables against which one screen is checked.
  *
  * Text packages are prevalidated, one per approved locale, with unique locale names. The
  * analyzer reads only each package's locale and run IDs. Theme tokens are full names such as
  * `Theme.Colors.Title`; their concrete colour values belong to the later emitter stage.
+ *
+ * `numericTemplateNames` and `imageIds` are the resolvable resource identifiers a `NumericDisplay`
+ * `template:` and an `Image` `source:` may name (`spec/component-model.md`, "Resource identifiers").
+ * An identifier outside them is `MEDUI-E035`. Both empty means no resource resolves, which is the
+ * fail-closed reading for a screen that declares none.
  */
 struct SemanticInputs {
-    std::span<const std::string_view>        themeTokens;
-    std::span<const mdux::text::TextPackage> textPackages;
+    std::span<const std::string_view>        themeTokens{};
+    std::span<const mdux::text::TextPackage> textPackages{};
+    std::span<const std::string_view>        numericTemplateNames{};
+    std::span<const std::string_view>        imageIds{};
     LocalePolicy                             locales{LocalePolicy::Required};
+    ResourcePolicy                           resources{ResourcePolicy::Required};
 };
 
 /// Accumulated semantic diagnostics; an empty result admits the screen to the next stage.

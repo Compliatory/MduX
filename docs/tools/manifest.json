@@ -49,6 +49,7 @@
       "diagnosticCodes": [
         "MDC001",
         "MDC002",
+        "MDC003",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -68,10 +69,12 @@
         "MEDUI-E032",
         "MEDUI-E033",
         "MEDUI-E034",
+        "MEDUI-E035",
         "MEDUI-E050",
         "MEDUI-E051",
         "MEDUI-E052",
         "MEDUI-E053",
+        "MEDUI-E054",
         "MEDUI-E070",
         "MEDUI-E071",
         "SCE001",
@@ -99,6 +102,28 @@
     {
       "bakes": [
         {
+          "id": "container-layout",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/container-layout.toml",
+          "sources": [
+            "generated/image/brand-mark/package.json",
+            "generated/image/brand-mark/pixels.rgba",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "recipes/screen/container-layout/ContainerLayout.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "endoscope-monitor",
           "kind": "screen",
           "outputs": [
@@ -117,7 +142,42 @@
             "generated/shader/mdux-ui/shaders.spv",
             "generated/text/endoscope-monitor-en-us/package.json",
             "generated/text/endoscope-monitor-en-us/runs.bin",
+            "generated/text/endoscope-monitor-fr-fr/package.json",
+            "generated/text/endoscope-monitor-fr-fr/runs.bin",
+            "generated/text/endoscope-monitor-ru-ru/package.json",
+            "generated/text/endoscope-monitor-ru-ru/runs.bin",
+            "generated/text/endoscope-monitor-vi-vn/package.json",
+            "generated/text/endoscope-monitor-vi-vn/runs.bin",
             "recipes/screen/endoscope-monitor/EndoscopeMonitor.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "notice-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/notice-panel.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/endoscope-monitor-en-us/package.json",
+            "generated/text/endoscope-monitor-en-us/runs.bin",
+            "generated/text/endoscope-monitor-fr-fr/package.json",
+            "generated/text/endoscope-monitor-fr-fr/runs.bin",
+            "generated/text/endoscope-monitor-ru-ru/package.json",
+            "generated/text/endoscope-monitor-ru-ru/runs.bin",
+            "generated/text/endoscope-monitor-vi-vn/package.json",
+            "generated/text/endoscope-monitor-vi-vn/runs.bin",
+            "recipes/screen/notice-panel/NoticePanel.medui"
           ],
           "toolchain": [
             "mdux-meduic",
@@ -128,6 +188,7 @@
       "diagnosticCodes": [
         "MDC001",
         "MDC002",
+        "MDC003",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -147,10 +208,12 @@
         "MEDUI-E032",
         "MEDUI-E033",
         "MEDUI-E034",
+        "MEDUI-E035",
         "MEDUI-E050",
         "MEDUI-E051",
         "MEDUI-E052",
         "MEDUI-E053",
+        "MEDUI-E054",
         "MEDUI-E070",
         "MEDUI-E071",
         "SCE001",
@@ -252,8 +315,145 @@
     {
       "bakes": [],
       "diagnosticCodes": [
+        "MEDUI-E004",
+        "PRV001",
+        "PRV002",
+        "PRV003",
+        "PRV004",
+        "PRV005",
+        "PRV006",
+        "PRV007",
+        "PRV008",
+        "PRV009",
+        "PRV010",
+        "PRV011",
+        "PRV012"
+      ],
+      "entryPoint": "tools/preview/Main.cpp",
+      "grammar": "tool-specific",
+      "libraries": [
+        "MduX::PreviewLib"
+      ],
+      "name": "mdux-preview",
+      "options": [
+        "--help",
+        "--port",
+        "--proposal-git-dir",
+        "--proposal-pull-requests",
+        "--proposal-remote",
+        "--root",
+        "--token-file"
+      ],
+      "sourceDirectory": "tools/preview"
+    },
+    {
+      "bakes": [
+        {
+          "id": "endoscope-monitor-basics",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/endoscope-monitor-basics.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/image/brand-mark/package.json",
+            "generated/image/brand-mark/pixels.rgba",
+            "generated/screen/endoscope-monitor/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/endoscope-monitor-en-us/package.json",
+            "generated/text/endoscope-monitor-en-us/runs.bin",
+            "generated/text/endoscope-monitor-fr-fr/package.json",
+            "generated/text/endoscope-monitor-fr-fr/runs.bin",
+            "generated/text/endoscope-monitor-ru-ru/package.json",
+            "generated/text/endoscope-monitor-ru-ru/runs.bin",
+            "generated/text/endoscope-monitor-vi-vn/package.json",
+            "generated/text/endoscope-monitor-vi-vn/runs.bin",
+            "recipes/scenario/endoscope-monitor-basics/basics.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        }
+      ],
+      "diagnosticCodes": [
+        "SCE001",
+        "SCE002",
+        "SCE003",
+        "SCN001",
+        "SCN002",
+        "SCN003",
+        "SCN004",
+        "SCN005",
+        "SCN006",
+        "SCN007",
+        "SCN008",
+        "SCN020",
+        "SCN021",
+        "SCN022",
+        "SCN023",
+        "SCN024",
+        "SCN025",
+        "SCN026",
+        "SCN027",
+        "SCN028"
+      ],
+      "entryPoint": "tools/scenario/ScenarioBakeMain.cpp",
+      "grammar": "shared-bake-verify",
+      "libraries": [
+        "MduX::ScenarioLib"
+      ],
+      "name": "mdux-scenariobake",
+      "options": [
+        "--format",
+        "--help"
+      ],
+      "sourceDirectory": "tools/scenario"
+    },
+    {
+      "bakes": [],
+      "diagnosticCodes": [
+        "SCE001",
+        "SCE002",
+        "SCE003",
+        "SCN001",
+        "SCN002",
+        "SCN003",
+        "SCN004",
+        "SCN005",
+        "SCN006",
+        "SCN007",
+        "SCN008",
+        "SCN020",
+        "SCN021",
+        "SCN022",
+        "SCN023",
+        "SCN024",
+        "SCN025",
+        "SCN026",
+        "SCN027",
+        "SCN028"
+      ],
+      "entryPoint": "tools/scenario/ScenarioEmitMain.cpp",
+      "grammar": "tool-specific",
+      "libraries": [
+        "MduX::ScenarioLib"
+      ],
+      "name": "mdux-scenarioemit",
+      "options": [],
+      "sourceDirectory": "tools/scenario"
+    },
+    {
+      "bakes": [],
+      "diagnosticCodes": [
         "MDC001",
         "MDC002",
+        "MDC003",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -273,10 +473,12 @@
         "MEDUI-E032",
         "MEDUI-E033",
         "MEDUI-E034",
+        "MEDUI-E035",
         "MEDUI-E050",
         "MEDUI-E051",
         "MEDUI-E052",
         "MEDUI-E053",
+        "MEDUI-E054",
         "MEDUI-E070",
         "MEDUI-E071",
         "SCE001",
@@ -437,6 +639,54 @@
           "toolchain": [
             "mdux-textbake"
           ]
+        },
+        {
+          "id": "endoscope-monitor-fr-fr",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/endoscope-monitor-fr-fr.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "endoscope-monitor-ru-ru",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/endoscope-monitor-ru-ru.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "endoscope-monitor-vi-vn",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/endoscope-monitor-vi-vn.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
         }
       ],
       "diagnosticCodes": [
@@ -468,7 +718,9 @@
         "TXT025",
         "TXT026",
         "TXT027",
-        "TXT028"
+        "TXT028",
+        "TXT029",
+        "TXT030"
       ],
       "entryPoint": "tools/text/TextBakeMain.cpp",
       "grammar": "shared-bake-verify",
@@ -484,6 +736,28 @@
     },
     {
       "bakes": [
+        {
+          "id": "container-layout",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/container-layout.toml",
+          "sources": [
+            "generated/image/brand-mark/package.json",
+            "generated/image/brand-mark/pixels.rgba",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "recipes/screen/container-layout/ContainerLayout.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
         {
           "id": "endoscope-monitor",
           "kind": "screen",
@@ -503,7 +777,42 @@
             "generated/shader/mdux-ui/shaders.spv",
             "generated/text/endoscope-monitor-en-us/package.json",
             "generated/text/endoscope-monitor-en-us/runs.bin",
+            "generated/text/endoscope-monitor-fr-fr/package.json",
+            "generated/text/endoscope-monitor-fr-fr/runs.bin",
+            "generated/text/endoscope-monitor-ru-ru/package.json",
+            "generated/text/endoscope-monitor-ru-ru/runs.bin",
+            "generated/text/endoscope-monitor-vi-vn/package.json",
+            "generated/text/endoscope-monitor-vi-vn/runs.bin",
             "recipes/screen/endoscope-monitor/EndoscopeMonitor.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "notice-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/notice-panel.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/endoscope-monitor-en-us/package.json",
+            "generated/text/endoscope-monitor-en-us/runs.bin",
+            "generated/text/endoscope-monitor-fr-fr/package.json",
+            "generated/text/endoscope-monitor-fr-fr/runs.bin",
+            "generated/text/endoscope-monitor-ru-ru/package.json",
+            "generated/text/endoscope-monitor-ru-ru/runs.bin",
+            "generated/text/endoscope-monitor-vi-vn/package.json",
+            "generated/text/endoscope-monitor-vi-vn/runs.bin",
+            "recipes/screen/notice-panel/NoticePanel.medui"
           ],
           "toolchain": [
             "mdux-meduic",
@@ -537,6 +846,102 @@
     {
       "bakes": [],
       "diagnosticCodes": [
+        "VSC001",
+        "VSC002",
+        "VSC003",
+        "VSC004",
+        "VSC005",
+        "VSC007",
+        "VSC008",
+        "VSC009",
+        "VSC010",
+        "VSC011",
+        "VSC012",
+        "VSC013",
+        "VSC014",
+        "VSC101"
+      ],
+      "entryPoint": "tools/verify-scenario/VerifyScenarioMain.cpp",
+      "grammar": "tool-specific",
+      "libraries": [
+        "MduX::VerifyScenarioLib"
+      ],
+      "name": "mdux-verify-scenario",
+      "options": [
+        "--capture-digest-out",
+        "--format",
+        "--frame-image-dir",
+        "--help",
+        "--locales",
+        "--scenario"
+      ],
+      "sourceDirectory": "tools/verify-scenario"
+    },
+    {
+      "bakes": [
+        {
+          "id": "endoscope-monitor-basics",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/endoscope-monitor-basics.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/image/brand-mark/package.json",
+            "generated/image/brand-mark/pixels.rgba",
+            "generated/screen/endoscope-monitor/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/endoscope-monitor-en-us/package.json",
+            "generated/text/endoscope-monitor-en-us/runs.bin",
+            "generated/text/endoscope-monitor-fr-fr/package.json",
+            "generated/text/endoscope-monitor-fr-fr/runs.bin",
+            "generated/text/endoscope-monitor-ru-ru/package.json",
+            "generated/text/endoscope-monitor-ru-ru/runs.bin",
+            "generated/text/endoscope-monitor-vi-vn/package.json",
+            "generated/text/endoscope-monitor-vi-vn/runs.bin",
+            "recipes/scenario/endoscope-monitor-basics/basics.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        }
+      ],
+      "diagnosticCodes": [
+        "VSC001",
+        "VSC002",
+        "VSC003",
+        "VSC004",
+        "VSC005",
+        "VSC007",
+        "VSC008",
+        "VSC009",
+        "VSC010",
+        "VSC011",
+        "VSC012",
+        "VSC013",
+        "VSC014",
+        "VSC101"
+      ],
+      "entryPoint": "tools/verify-scenario/VerifyScenarioBakeMain.cpp",
+      "grammar": "tool-specific",
+      "libraries": [
+        "MduX::VerifyScenarioLib"
+      ],
+      "name": "mdux-verify-scenario-bake",
+      "options": [
+        "--help"
+      ],
+      "sourceDirectory": "tools/verify-scenario"
+    },
+    {
+      "bakes": [],
+      "diagnosticCodes": [
         "VUI001",
         "VUI002",
         "VUI003",
@@ -560,6 +965,7 @@
         "--frame-image-dir",
         "--help",
         "--locales",
+        "--medui-evidence-out",
         "--screen"
       ],
       "sourceDirectory": "tools/verify"

@@ -1,10 +1,15 @@
-/**
- * @file Semantic.cpp
- * @brief Component-dictionary, value-domain, theme-token, and locale-key semantic checks.
- *
- * @compliance ADR-004 Trust zones in C++ (host tools zone)
- * @compliance ADR-011 The deterministic `.medui` compile boundary
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-08-16
+//
+// MduX — mdux.tools.medui.semantic
+// Role: Component-dictionary, value-domain, theme-token, and locale-key semantic checks.
+// Zone: host-tool | Alloc: unrestricted | Throws: never
+// Compliance: ADR-004 Trust zones in C++ (host tools zone)
+// Compliance: ADR-011 The deterministic `.medui` compile boundary
+// LLM: Read tests/medui/SemanticTests.cpp and docs/medui/component-inventory.json first. A dictionary edit changes
+//      grammar.json and the ADR-027 extension labels, which check_component_inventory.py cross-checks.
+
 module;
 
 module mdux.tools.medui.semantic;
@@ -30,6 +35,31 @@ constexpr std::array rowFields{field("id", true, Identifier),
                                field("height", true, Size),
                                field("spacing", false, Size),
                                field("background", false, ColorToken)};
+// Local extensions (A2-DRAFT-A6): containers that nest. A container has no `position`, so it is
+// always in flow; its children may be positioned, as a Row's may.
+constexpr std::array columnFields{field("id", true, Identifier),
+                                  field("width", true, Size),
+                                  field("height", true, Size),
+                                  field("spacing", false, Size),
+                                  field("background", false, ColorToken),
+                                  field("align", false, AlignName),
+                                  field("distribute", false, DistributeName),
+                                  field("requirement", false, String)};
+constexpr std::array gridFields{field("id", true, Identifier),
+                                field("width", true, Size),
+                                field("height", true, Size),
+                                field("columns", true, Number),
+                                field("spacing", false, Size),
+                                field("background", false, ColorToken),
+                                field("align", false, AlignName),
+                                field("requirement", false, String)};
+constexpr std::array overlayFields{field("id", true, Identifier),
+                                   field("width", true, Size),
+                                   field("height", true, Size),
+                                   field("background", false, ColorToken),
+                                   field("align", false, AlignName),
+                                   field("valign", false, VerticalAlignName),
+                                   field("requirement", false, String)};
 constexpr std::array criticalButtonFields{field("id", true, Identifier),
                                           field("requirement", true, String),
                                           field("width", true, Size),
@@ -99,9 +129,12 @@ constexpr std::array textInputFields{field("id", true, Identifier),
                                      field("charset", false, Identifier),
                                      field("requirement", false, String)};
 
-constexpr std::array<ComponentRule, 11> componentRules{
+constexpr std::array<ComponentRule, 14> componentRules{
     {
      {"Row", rowFields},
+     {"Column", columnFields},
+     {"Grid", gridFields},
+     {"Overlay", overlayFields},
      {"CriticalButton", criticalButtonFields},
      {"Button", buttonFields},
      {"VulkanViewport", viewportFields},
@@ -160,6 +193,9 @@ constexpr std::array<ComponentRule, 11> componentRules{
             return value.kind == ast::ValueKind::Number && value.number > 0;
         case ClockFormatName:
         case SystemEventName:
+        case AlignName:
+        case DistributeName:
+        case VerticalAlignName:
             // Kind only. Membership is a separate check, so that a non-member is reported as one
             // rather than as a value of the wrong kind.
             return value.kind == ast::ValueKind::Identifier;
@@ -174,6 +210,12 @@ constexpr std::array<ComponentRule, 11> componentRules{
             return mdux::medui::clockFormatFromWire(text).has_value();
         case SystemEventName:
             return mdux::medui::systemEventFromWire(text).has_value();
+        case AlignName:
+            return text == "Start" || text == "Center" || text == "End";
+        case DistributeName:
+            return text == "Start" || text == "Center" || text == "End" || text == "SpaceBetween";
+        case VerticalAlignName:
+            return text == "Top" || text == "Center" || text == "Bottom";
         default:
             return true;
     }
@@ -186,6 +228,12 @@ constexpr std::array<ComponentRule, 11> componentRules{
             return "TimeSeconds, DateTimeSeconds";
         case SystemEventName:
             return "NoOp, TriggerHalt";
+        case AlignName:
+            return "Start, Center, End";
+        case DistributeName:
+            return "Start, Center, End, SpaceBetween";
+        case VerticalAlignName:
+            return "Top, Center, Bottom";
         default:
             return {};
     }
@@ -215,6 +263,9 @@ constexpr std::array<ComponentRule, 11> componentRules{
             return "a positive integer";
         case ClockFormatName:
         case SystemEventName:
+        case AlignName:
+        case DistributeName:
+        case VerticalAlignName:
             return "a named value";
     }
     return "the field's declared value domain";
@@ -312,6 +363,30 @@ private:
         }
     }
 
+    /// `spec/component-model.md`, "Resource identifiers": an `Image` `source:` and a
+    /// `NumericDisplay` `template:` name a baked resource. One that does not resolve against the
+    /// declared set is `MEDUI-E035`, with the kind named. `charset` deliberately stays outside this
+    /// check - an unresolved charset is fatal with no code assigned, because a case cannot yet
+    /// declare which character sets exist.
+    void analyzeResourceId(std::string_view component, const ast::Field& field, FieldDomain domain) {
+        if (inputs_.resources == ResourcePolicy::Skipped) {
+            return;
+        }
+        const auto unresolved = [](std::span<const std::string_view> declared, std::string_view id) {
+            return std::ranges::find(declared, id) == declared.end();
+        };
+        if (domain == ImageRef && field.value->kind == ast::ValueKind::ImageRef && unresolved(inputs_.imageIds, field.value->text)) {
+            report(Code::UnknownResourceId, field.value->position, std::format("image identifier '{}' does not resolve to a baked image", field.value->text));
+            return;
+        }
+        if (component == "NumericDisplay" && field.name == "template" && field.value->kind == ast::ValueKind::String
+            && unresolved(inputs_.numericTemplateNames, field.value->text)) {
+            report(Code::UnknownResourceId,
+                   field.value->position,
+                   std::format("template identifier '{}' does not resolve to a baked numeric template", field.value->text));
+        }
+    }
+
     void analyzeNode(const ast::Node& node) {
         const ComponentRule* component = ruleFor(node.component);
         if (component == nullptr) {
@@ -349,6 +424,8 @@ private:
                                        fieldValue.value->text,
                                        fieldValue.name,
                                        members(fieldRule->domain)));
+                } else {
+                    analyzeResourceId(node.component, fieldValue, fieldRule->domain);
                 }
             }
         }

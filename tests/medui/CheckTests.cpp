@@ -1,19 +1,23 @@
-/**
- * @file CheckTests.cpp
- * @brief BDD scenarios for the single-file checker (issue #200).
- *
- * @compliance ADR-004 Trust zones in C++ (host tools zone)
- * @compliance ADR-011 The deterministic `.medui` compile boundary
- *
- * Driven over the rejection corpus the parser and analyzer suites already use, which is the point of
- * that corpus being real files rather than string literals: the tool #200 adds is pointed at exactly
- * what those suites check by call, so a code that stops surfacing here has stopped surfacing to the
- * author too.
- *
- * The scenarios that matter most are the two about what the checker *cannot* do. A checker whose
- * clean run is silently partial is worse than no checker, because it converts "I did not look" into
- * "nothing is wrong".
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-08-22
+//
+// MduX — tests/medui
+// Role: BDD scenarios for the single-file checker (issue #200).
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (host tools zone)
+// Compliance: ADR-011 The deterministic `.medui` compile boundary
+// LLM: mdux-medui-check over the shared fixtures/ rejection corpus (#200). The scenarios on what the checker cannot do
+//      matter most: a partial clean run must be reported as partial, never as no findings.
+//
+// Driven over the rejection corpus the parser and analyzer suites already use, which is the point of
+// that corpus being real files rather than string literals: the tool #200 adds is pointed at exactly
+// what those suites check by call, so a code that stops surfacing here has stopped surfacing to the
+// author too.
+//
+// The scenarios that matter most are the two about what the checker *cannot* do. A checker whose
+// clean run is silently partial is worse than no checker, because it converts "I did not look" into
+// "nothing is wrong".
 
 import std;
 import speclab;
@@ -26,6 +30,8 @@ import mdux.tools.medui.diagnostics;
 
 namespace {
 
+using speclab::core::Assertions;
+
 namespace md  = mdux::tools::medui;
 namespace cli = mdux::tools::cli;
 
@@ -35,9 +41,7 @@ namespace cli = mdux::tools::cli;
 
 [[nodiscard]] std::string fixture(std::string_view name) {
     std::ifstream in{fixturePath(name), std::ios::binary};
-    if (!in) {
-        throw speclab::core::AssertionFailure(std::format("fixture {} could not be opened", name), std::source_location::current());
-    }
+    Assertions::require(static_cast<bool>(in), "fixture {} could not be opened", name);
     std::ostringstream buffer;
     buffer << in.rdbuf();
     return buffer.str();
@@ -108,6 +112,8 @@ const mdux::spec::Register aGoodScreenPassesWithItsGapsNamed{
                       // "nothing is wrong", which is worse than not existing.
                       checks.expect(!result.textChecked, "text keys were not checked without a recipe");
                       checks.expect(carries(result, "MDC001"), std::format("and the run says so, got {}", codes(result)));
+                      checks.expect(carries(result, "MDC003"),
+                                    std::format("resource identifiers were not checked without a recipe, and the run says so, got {}", codes(result)));
                       checks.raise();
                   })
             .Execute();
@@ -191,7 +197,7 @@ const mdux::spec::Register theCheckerStopsAtTheCause{"The checker stops at the f
                                                                        // A later stage reading a screen an earlier one rejected reports consequences
                                                                        // rather than causes - and the notes about uncovered checks are not emitted
                                                                        // either, since the run did not get far enough to have gaps worth naming.
-                                                                       checks.expect(!carries(result, "MDC001") && !carries(result, "MDC002"),
+                                                                       checks.expect(!carries(result, "MDC001") && !carries(result, "MDC002") && !carries(result, "MDC003"),
                                                                                      std::format("no notes about later stages, got {}", codes(result)));
                                                                        checks.raise();
                                                                    })

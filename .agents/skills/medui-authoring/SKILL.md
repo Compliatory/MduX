@@ -86,7 +86,7 @@ before you write one:
 - **`max_length` is measured against your box**, since this issue: `max_length` cells of the font's
   widest glyph plus the caret's column must fit, or the screen fails to compile with `MEDUI-E050`.
   A `max_length` past `maxFieldCells` (64) is `MEDUI-E053` instead, because no box makes it drawable.
-- **Your `charset:` bounds what the device displays, since [#297](https://github.com/ambroise-leclerc/MduX/issues/297).**
+- **Your `charset:` bounds what the device displays, since [#297](https://github.com/Compliatory/MduX/issues/297).**
   It says which code points this field's data can produce; the compiler checks the font package can
   draw all of them (`MEDUI-E053`) *and* writes the resolved ranges into the compiled node, so the
   runtime holds the field to your set and not only to the font's. A host that sends a letter to a
@@ -145,16 +145,16 @@ rectangle as an equality and only the label's glyphs reach the full tint `ColorH
 The HTML/CSS path that used to stand in for all of this - `UiFileWatcher::loadContent()`, which
 sniffed a file extension and stored the file as a string, with no parsing, layout or rendering
 behind it - was deleted by
-[issue #127](https://github.com/ambroise-leclerc/MduX/issues/127).
+[issue #127](https://github.com/Compliatory/MduX/issues/127).
 
 What exists now is the layer a `.medui` compiler will target: `mdux.draw` describes a frame as
 bounded vertex, index and command buffers with a compiler-computed budget, and
 `mdux.render.vulkan` renders one. So the compiler's job is to emit a `DrawList` and a
 `DrawBudget`, not to invent a rendering path. `.medui` itself is
-[issue #15](https://github.com/ambroise-leclerc/MduX/issues/15). The implementation pins the shared
+[issue #15](https://github.com/Compliatory/MduX/issues/15). The implementation pins the shared
 contract in `medui-conformance.toml`. This skill records MduX status and integration; canonical
 grammar, component semantics, diagnostics, and portable guidance live in
-[`Compliatory/MedUI` at `265df19`](https://github.com/Compliatory/MedUI/tree/265df1925a672bd556f69123e287215b45cfd210).
+[`Compliatory/MedUI` at `9a57f64`](https://github.com/Compliatory/MedUI/tree/9a57f6462b6f8dbdf1f0b8b4519674f1c6235dbb) (`v0.3.0-rc.1`).
 A `.medui` file builds something in MduX today, and it reaches the screen: register it with
 `mdux_compile_screen()` and it becomes a committed, byte-compared artifact plus generated C++ a
 device links, which the governed runtime draws and `ScreenPixelTests` compares pixel by pixel under
@@ -194,8 +194,18 @@ Screen NeuroSense500 {
   way stays portable in both directions - which is the reason to write it this way.
 - `position` requires fixed `width` and `height`; `Fill` is flow-only, and combining them is a
   compile error in the reference implementation (#194 owns this check in MduX).
-- `Row { id; height; background?; spacing? }` is a single-level horizontal group, flattened at
-  compile time — it cannot nest another `Row`.
+- `Row { id; height; background?; spacing? }` is a horizontal group, flattened at compile time — a
+  `Row` anywhere under another `Row` is `MEDUI-E015`.
+- **Local-extension containers** (A2-DRAFT-A6, never part of a conformance claim): `Column`,
+  `Grid` and `Overlay` nest, to four containers deep, and are solved at compile time to absolute
+  rectangles with integer arithmetic. `align` (`Start | Center | End`), `distribute`
+  (`Start | Center | End | SpaceBetween`, a Column's free space) and `valign`
+  (`Top | Center | Bottom`, an Overlay) use **logical** edges, never left/right. A `Grid` takes
+  `columns: N` and fills equal cells row by row. Children of an `Overlay` overlap by design;
+  overlap anywhere else is `MEDUI-E051`. A container with `background:` emits a synthetic
+  `<id>-background` node, which `@safety_critical` on the container names for a golden (for `Bounds` only, children paint over the background; and a
+  container annotated without a `background:` is `MEDUI-E012`). `recipes/screen/container-layout/`
+  is the committed example.
 - Text is **always** `t("STR-KEY")` against an approved text package. Hardcoded strings are a
   compile error by design — the compiler validates every key against **every** approved locale and
   rejects a component whose bounds are narrower than the widest approved translation.
@@ -207,6 +217,9 @@ Screen NeuroSense500 {
 | Component | Required fields | Optional fields |
 |---|---|---|
 | `Row` | `id`, `height` | `spacing`, `background` |
+| `Column` *(local extension)* | `id`, `width`, `height` | `spacing`, `background`, `align`, `distribute`, `requirement` |
+| `Grid` *(local extension)* | `id`, `width`, `height`, `columns` | `spacing`, `background`, `align`, `requirement` |
+| `Overlay` *(local extension)* | `id`, `width`, `height` | `background`, `align`, `valign`, `requirement` |
 | `CriticalButton` | `id`, `requirement`, `width`, `height`, `label`, `color`, `on_press` | `position` |
 | `Button` | `id`, `width`, `height`, `label`, `color`, `source` | `position`, `requirement` |
 | `VulkanViewport` | `id`, `width`, `height`, `stream_source` | `position` |
@@ -333,9 +346,12 @@ bounded layout with its overflow and containment rules plus the golden set that 
 names, and a single file names none. Rather than reporting every `t("STR-KEY")` as absent from every
 locale — a vacuous truth dressed as a finding — the checker skips those and emits a note, `MDC001`.
 A screen with no `surface:` gets `MDC002` for the same reason: layout, overflow and golden bounds
-went unchecked. Notes do not fail the run; they are what makes a clean result visibly *partial*
-rather than silently so.
+went unchecked. `MDC003` is the same statement for `img()` and `template:` identifiers: a standalone
+file names no recipe, so there is no baked image-package or numeric-template table to resolve them
+against and `MEDUI-E035` could not run. Notes do not fail the run; they are what makes a clean
+result visibly *partial* rather than silently so.
 
-For the two it cannot cover, compile the screen through `mdux-meduic` with a recipe carrying a
-`[text]` table: that checks every key against every approved locale, and every box against the
-widest translation of the text it holds.
+For the three it cannot cover, compile the screen through `mdux-meduic` with a recipe carrying a
+`[text]` table and the image/template approvals it references: that checks every key against every
+approved locale, every box against the widest translation of the text it holds, and every resource
+identifier against what the product baked.

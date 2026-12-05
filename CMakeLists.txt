@@ -2,6 +2,13 @@ cmake_minimum_required(VERSION 4.0.0)
 
 # CMake still gates import std behind an experimental UUID. Fail explicitly when this project has
 # not reviewed a newer CMake series instead of silently accepting an unknown gate value.
+#
+# 4.4 and 4.5 were reviewed for #382 and are not qualified. 4.4 compiles a target whose flags differ
+# from the `std` target's against a synthesized copy of the std BMI, while the modules it imports
+# from sibling targets were built against the original; GCC then refuses every such import with
+# "import 'std' has CRC mismatch" (upstream: CMake issues 27930 and 28244). 4.5 also removes
+# CMAKE_CXX_COMPILER_IMPORT_STD and CXX_MODULE_STD, which the availability check below relies on,
+# and SpecLab v0.4.0 refuses it outright. Raise this ceiling only with a build that has passed.
 if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.4")
     message(FATAL_ERROR
         "CMake ${CMAKE_VERSION} has not been qualified for MduX import std support; use a 4.0-4.3 release.")
@@ -17,7 +24,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(cmake/PreventInSourceBuilds.cmake)
 
-project(MduX VERSION 0.8.0 DESCRIPTION "Modern C++23 Modules UI Library for Medical Devices" HOMEPAGE_URL "https://github.com/ambroise-leclerc/MduX" LANGUAGES CXX)
+project(MduX VERSION 0.9.0 DESCRIPTION "Modern C++23 Modules UI Library for Medical Devices" HOMEPAGE_URL "https://github.com/Compliatory/MduX" LANGUAGES CXX)
 
 message(STATUS "CMAKE_EXPERIMENTAL_CXX_IMPORT_STD: ${CMAKE_EXPERIMENTAL_CXX_IMPORT_STD}")
 message(STATUS "Compiler: ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
@@ -46,7 +53,7 @@ elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
     endif()
 elseif(CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
     message(FATAL_ERROR
-        "AppleClang is unsupported. Apple Silicon macOS requires upstream LLVM/Clang 21.1.8; "
+        "AppleClang is unsupported. Apple Silicon macOS requires upstream LLVM/Clang 23.1.6; "
         "configure with --preset ninja-macos-clang.")
 else()
     message(FATAL_ERROR "Unsupported compiler: ${CMAKE_CXX_COMPILER_ID}. MduX requires MSVC 17.14+, GCC 16+, or upstream Clang 20+ for C++23 modules support.")
@@ -63,15 +70,15 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     endif()
     if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
         message(FATAL_ERROR
-            "MduX on macOS requires upstream LLVM/Clang 21.1.8; AppleClang and GCC are unsupported.")
+            "MduX on macOS requires upstream LLVM/Clang 23.1.6; AppleClang and GCC are unsupported.")
     endif()
-    if(NOT CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL "21.1.8")
+    if(NOT CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL "23.1.6")
         message(FATAL_ERROR
-            "MduX's verified macOS compiler is upstream Clang 21.1.8 exactly; found "
+            "MduX's verified macOS compiler is upstream Clang 23.1.6 exactly; found "
             "${CMAKE_CXX_COMPILER_VERSION}.")
     endif()
-    if(NOT CMAKE_VERSION VERSION_EQUAL "4.3.1")
-        message(FATAL_ERROR "MduX's verified macOS CMake is 4.3.1 exactly; found ${CMAKE_VERSION}.")
+    if(NOT CMAKE_VERSION VERSION_EQUAL "4.3.6")
+        message(FATAL_ERROR "MduX's verified macOS CMake is 4.3.6 exactly; found ${CMAKE_VERSION}.")
     endif()
     function(_mdux_verify_llvm_archive_tool tool_path expected_name)
         get_filename_component(tool_name "${tool_path}" NAME)
@@ -89,9 +96,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
         )
         string(CONCAT tool_banner "${tool_stdout}" "\n" "${tool_stderr}")
         if(NOT tool_result EQUAL 0 OR
-           NOT tool_banner MATCHES "LLVM version 21\\.1\\.8([^0-9.]|$)")
+           NOT tool_banner MATCHES "LLVM version 23\\.1\\.6([^0-9.]|$)")
             message(FATAL_ERROR
-                "The macOS build requires LLVM 21.1.8 ${expected_name}; '${tool_path} --version' "
+                "The macOS build requires LLVM 23.1.6 ${expected_name}; '${tool_path} --version' "
                 "returned '${tool_banner}'.")
         endif()
     endfunction()
@@ -268,9 +275,12 @@ target_sources(MduXCore
             include/mdux/text/Schema.cppm
             include/mdux/medui/Schema.cppm
             include/mdux/medui/Field.cppm
+            include/mdux/medui/Input.cppm
             include/mdux/medui/Reading.cppm
             include/mdux/medui/Screen.cppm
             include/mdux/medui/Trace.cppm
+            include/mdux/medui/Viewport.cppm
+            include/mdux/medui/Scenario.cppm
             include/mdux/verify/Verify.cppm
     PRIVATE
         src/evidence/Digest.cpp
@@ -288,6 +298,7 @@ target_sources(MduXCore
         src/medui/Reading.cpp
         src/medui/Screen.cpp
         src/medui/Trace.cpp
+        src/medui/Viewport.cpp
         src/verify/Verify.cpp
         src/governance/Governance.cpp
         src/governance/Justification.cpp
@@ -353,66 +364,15 @@ configure_linker(MduX_options)
 set_project_warnings(MduX_warnings)
 
 # Note: Removed -Wnull-dereference from CompilerWarnings.cmake to fix GCC 15 + import std compatibility
+# Coverage goes on MduX_options; sanitizer flags go on CMAKE_CXX_FLAGS for the whole build (#360),
+# so this must stay before the first add_subdirectory(). See cmake/Sanitizers.cmake.
 enable_sanitizers(MduX_options)
 
 
-# Dependencies - Enhanced Vulkan detection for Windows
-if(WIN32)
-    # Common Vulkan SDK installation paths on Windows
-    set(VULKAN_SEARCH_PATHS
-        "$ENV{VULKAN_SDK}"
-        "C:/VulkanSDK/1.3.290.0"
-        "C:/VulkanSDK/1.3.280.0"
-        "C:/VulkanSDK/1.3.275.0"
-        "C:/VulkanSDK/1.3.270.0"
-        "C:/Program Files/VulkanSDK/1.3.290.0"
-        "C:/Program Files/VulkanSDK/1.3.280.0"
-        "C:/Program Files/VulkanSDK/1.3.275.0"
-        "C:/Program Files/VulkanSDK/1.3.270.0"
-    )
-    
-    # Try to find Vulkan in common locations
-    foreach(VULKAN_PATH ${VULKAN_SEARCH_PATHS})
-        if(EXISTS "${VULKAN_PATH}/Include/vulkan/vulkan.h")
-            set(Vulkan_INCLUDE_DIR "${VULKAN_PATH}/Include")
-            if(CMAKE_SIZEOF_VOID_P EQUAL 8)
-                # 64-bit build - prefer Lib over Lib32
-                if(EXISTS "${VULKAN_PATH}/Lib/vulkan-1.lib")
-                    set(Vulkan_LIBRARY "${VULKAN_PATH}/Lib/vulkan-1.lib")
-                elseif(EXISTS "${VULKAN_PATH}/Lib32/vulkan-1.lib")
-                    set(Vulkan_LIBRARY "${VULKAN_PATH}/Lib32/vulkan-1.lib")
-                    message(WARNING "Using 32-bit Vulkan library on 64-bit system")
-                endif()
-            else()
-                # 32-bit build
-                if(EXISTS "${VULKAN_PATH}/Lib32/vulkan-1.lib")
-                    set(Vulkan_LIBRARY "${VULKAN_PATH}/Lib32/vulkan-1.lib")
-                elseif(EXISTS "${VULKAN_PATH}/Lib/vulkan-1.lib")
-                    set(Vulkan_LIBRARY "${VULKAN_PATH}/Lib/vulkan-1.lib")
-                    message(WARNING "Using 64-bit Vulkan library on 32-bit system")
-                endif()
-            endif()
-            if(Vulkan_LIBRARY)
-                message(STATUS "Found Vulkan at: ${VULKAN_PATH}")
-                message(STATUS "Vulkan library: ${Vulkan_LIBRARY}")
-                break()
-            endif()
-        endif()
-    endforeach()
-endif()
-
+# FindVulkan honours the VULKAN_SDK environment variable the LunarG installer sets, on Windows
+# as everywhere else, so no hardcoded SDK paths are searched here.
 find_package(Vulkan REQUIRED)
 
-# Provide helpful error message for Windows Vulkan SDK installation
-if(WIN32 AND NOT Vulkan_FOUND)
-    message(FATAL_ERROR 
-        "Vulkan SDK not found on Windows. Please:\n"
-        "  1. Download from: https://vulkan.lunarg.com/sdk/home#windows\n"
-        "  2. Install the Vulkan SDK\n"
-        "  3. Set environment variable: set VULKAN_SDK=C:\\VulkanSDK\\1.3.xxx.x\n"
-        "  4. Or specify manually: cmake .. -DVulkan_INCLUDE_DIR=\"C:/VulkanSDK/1.3.xxx.x/Include\" -DVulkan_LIBRARY=\"C:/VulkanSDK/1.3.xxx.x/Lib/vulkan-1.lib\"\n"
-        "Current VULKAN_SDK: $ENV{VULKAN_SDK}")
-endif()
 find_package(Threads REQUIRED)
 target_link_libraries(MduX_options INTERFACE Vulkan::Vulkan Threads::Threads)
 
@@ -424,6 +384,14 @@ if(MSVC)
 endif()
 
 # Target linking
+# A sanitizer build instruments MduXCore's objects, so whatever links them needs the sanitizer
+# runtime (#360). CMAKE_CXX_FLAGS provides it inside this build only; an INTERFACE link option is
+# exported with the target, and reaches MduX's consumers through its PUBLIC link to MduXCore. A link
+# option, not a link library, so the governed graph mdux_verify_trust_zones() inspects is unchanged.
+if(MDUX_SANITIZER_LINK_OPTION)
+    target_link_options(MduXCore INTERFACE ${MDUX_SANITIZER_LINK_OPTION})
+endif()
+
 target_link_libraries(MduX PUBLIC MduX::Core MduX_options)
 target_link_libraries(MduX PRIVATE MduX_warnings)
 target_link_libraries(MduXCore PRIVATE MduX_warnings)
@@ -553,6 +521,24 @@ mdux_bake_artifact(
         runs.bin
 )
 
+# The second locale for the same screen (#318). A text package is one locale's positioned glyph
+# runs, so a second locale is a second recipe producing a second package; the screen recipe below
+# lists both, and `checkTextBudgets()` measures every box against the widest of the two. This is
+# also the first package whose glyphs include composites - `ARRÊT` carries `Ê` - which the font
+# baker now flattens on the host.
+mdux_bake_artifact(
+    KIND text
+    ID endoscope-monitor-fr-fr
+    TOOL mdux-textbake
+    RECIPE recipes/text/endoscope-monitor-fr-fr.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+
 mdux_bake_artifact(
     KIND shader
     ID triangle
@@ -565,6 +551,34 @@ mdux_bake_artifact(
         package.json
         report.json
         shaders.spv
+)
+
+# A Tier 1 locale: Russian, which puts Cyrillic through the path (#401).
+mdux_bake_artifact(
+    KIND text
+    ID endoscope-monitor-ru-ru
+    TOOL mdux-textbake
+    RECIPE recipes/text/endoscope-monitor-ru-ru.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+
+# A Tier 1 locale: Vietnamese, whose letters carry stacked marks as precomposed glyphs (#401).
+mdux_bake_artifact(
+    KIND text
+    ID endoscope-monitor-vi-vn
+    TOOL mdux-textbake
+    RECIPE recipes/text/endoscope-monitor-vi-vn.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
 )
 
 # The first compiled screen (issue #198). Registered through mdux_compile_screen(), which is a thin
@@ -591,6 +605,14 @@ mdux_compile_screen(
         # but every file a custom command reads is a dependency in its own right; otherwise an
         # independently changed or damaged sidecar would not even ask the screen bake to validate it.
         generated/text/endoscope-monitor-en-us/runs.bin
+        # The fr-FR package and its sidecar, same reasoning - the screen is measured against both
+        # locales' runs, so a change to either must re-bake it (#318).
+        generated/text/endoscope-monitor-fr-fr/package.json
+        generated/text/endoscope-monitor-fr-fr/runs.bin
+        generated/text/endoscope-monitor-ru-ru/package.json
+        generated/text/endoscope-monitor-ru-ru/runs.bin
+        generated/text/endoscope-monitor-vi-vn/package.json
+        generated/text/endoscope-monitor-vi-vn/runs.bin
         generated/image/brand-mark/package.json
         generated/image/brand-mark/pixels.rgba
         # The atlas, for the same reason applied to the second stage (#254): `loadLocale()` reads
@@ -599,6 +621,34 @@ mdux_compile_screen(
         # four outputs newer than their inputs, ninja skips the bake, and evidence.screen.<id>
         # compares a bundle no producer re-derived - a pass that means nothing.
         generated/font/dejavu-ui/atlas.bin
+)
+
+# A screen of nested containers (issue #400, A6): a Column holding a Grid and an Overlay. It exists
+# to carry the local-extension containers (A2-DRAFT-A6) over the whole path - solved, baked,
+# byte-compared and rendered - and draws no text, so it names only the brand-mark image.
+mdux_compile_screen(
+    ID container-layout
+    RECIPE recipes/screen/container-layout.toml
+    SOURCES
+        generated/image/brand-mark/package.json
+        generated/image/brand-mark/pixels.rgba
+)
+
+# A message longer than one line (#402, F9): the committed text packages carry its line breaks per
+# locale, and the compiler budgets its box in every one of them.
+mdux_compile_screen(
+    ID notice-panel
+    RECIPE recipes/screen/notice-panel.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/text/endoscope-monitor-en-us/package.json
+        generated/text/endoscope-monitor-en-us/runs.bin
+        generated/text/endoscope-monitor-fr-fr/package.json
+        generated/text/endoscope-monitor-fr-fr/runs.bin
+        generated/text/endoscope-monitor-ru-ru/package.json
+        generated/text/endoscope-monitor-ru-ru/runs.bin
+        generated/text/endoscope-monitor-vi-vn/package.json
+        generated/text/endoscope-monitor-vi-vn/runs.bin
 )
 
 # ...and the generated C++ for it (issue #201). Build-tree only, never committed. This is the last
@@ -612,7 +662,7 @@ mdux_emit_screen_package(
     OUT_DIR MDUX_GENERATED_SCREEN_DIR
 )
 
-# Generated C++ for that package (issue #121). Build-tree only, never committed - see
+# Generated C++ for the mdux-ui shader package (issue #121). Build-tree only, never committed - see
 # cmake/MduXShaderEmit.cmake. The renderer (#124) and the triangle example (#122) consume the
 # module form; the header form exists for a translation unit that cannot import a named module.
 include(cmake/MduXShaderEmit.cmake)
@@ -627,6 +677,67 @@ mdux_emit_shader_package(
     OUT_MODULE MDUX_TRIANGLE_SHADER_MODULE
     OUT_DIR MDUX_GENERATED_SHADER_DIR
 )
+
+# The first committed interaction scenario (#319, ADR-020) as generated `constexpr` C++ #320's
+# replay and #321's capture verifier consume. Build-tree only, never committed.
+include(cmake/MduXScenarioEmit.cmake)
+mdux_emit_scenario_package(
+    ID endoscope-monitor-basics
+    OUT_MODULE MDUX_ENDOSCOPE_SCENARIO_MODULE
+    OUT_DIR MDUX_GENERATED_SCENARIO_DIR
+)
+
+# mdux-verify-scenario / mdux-verify-scenario-bake (issue #321, ADR-021) are defined in
+# tools/CMakeLists.txt. The verifier reads every committed artifact (scenario.json, the screen
+# package, goldens, and the shader / font / text / image packages) from generated/ at run time -
+# like mdux-verify-ui - so it embeds nothing and links no generated module; a scenario edit never
+# needs the tool rebuilt.
+
+# The scenario bundle, now with the dynamic rendered-evidence stage (#321). Same single
+# mdux_bake_artifact() registration and one evidence.scenario.<id> byte comparison; the second stage
+# renders every capture and adds scenario-verification.json. The screen package is a SOURCE (the
+# compiler resolves `pointer <node>` against it); the shader, font, text and image packages are
+# SOURCES too because the capture verifier renders against them - a change to any must re-verify.
+mdux_bake_artifact(
+    KIND scenario
+    ID endoscope-monitor-basics
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/endoscope-monitor-basics.toml
+    SOURCES
+        recipes/scenario/endoscope-monitor-basics/basics.scenario
+        generated/screen/endoscope-monitor/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/text/endoscope-monitor-en-us/package.json
+        generated/text/endoscope-monitor-en-us/runs.bin
+        generated/text/endoscope-monitor-fr-fr/package.json
+        generated/text/endoscope-monitor-fr-fr/runs.bin
+        generated/text/endoscope-monitor-ru-ru/package.json
+        generated/text/endoscope-monitor-ru-ru/runs.bin
+        generated/text/endoscope-monitor-vi-vn/package.json
+        generated/text/endoscope-monitor-vi-vn/runs.bin
+        generated/image/brand-mark/package.json
+        generated/image/brand-mark/pixels.rgba
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+# The CI gate #321 asks for, beside the retained verify.screen.<id> (ADR-021 decision 5). Its
+# subject is the committed bundle, and it runs on the GPU legs - `mdux-verify-scenario` has no skip
+# status, so an absent device is a Failed run, not a Skipped one (cmake/MduXCompileScreen.cmake's
+# reasoning). The frame directory is under the build tree; CI uploads it on failure.
+add_test(NAME "verify.scenario.endoscope-monitor-basics"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/endoscope-monitor-basics"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.endoscope-monitor-basics" PROPERTIES LABELS "verify")
 
 # The ECG model package as compile-time-validated source (issue #153). Only metadata, layer
 # descriptors and golden vectors are emitted; weights remain the separately embedded blob.
@@ -652,6 +763,15 @@ if(MDUX_BUILD_TESTS)
     # deliberately, not add_test(NAME ... COMMAND ...) - see
     # cmake/MduXTestDiscoveryImpl.cmake's comment for why the keyword form
     # mis-parses on this project's CTest version.
+    # The consumer gets this build's flags minus the sanitizer ones (#360). It is meant to be an
+    # ordinary application: one that does not know MduX was built instrumented, and so links it only
+    # if the installed package itself carries the sanitizer link option. Passing the full
+    # CMAKE_CXX_FLAGS would supply that option from outside and hide its absence.
+    set(MDUX_CONSUMER_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+    if(MDUX_SANITIZER_FLAGS)
+        string(REPLACE "${MDUX_SANITIZER_FLAGS}" "" MDUX_CONSUMER_CXX_FLAGS "${MDUX_CONSUMER_CXX_FLAGS}")
+        string(STRIP "${MDUX_CONSUMER_CXX_FLAGS}" MDUX_CONSUMER_CXX_FLAGS)
+    endif()
     add_test(InstallTreeConsumer
         "${CMAKE_COMMAND}"
         -D "BUILD_DIR=${CMAKE_BINARY_DIR}"
@@ -664,7 +784,7 @@ if(MDUX_BUILD_TESTS)
         # default. Omitting this is invisible on macOS, where libc++ *is* Clang's default, and fatal
         # on Linux, where it is not: the nested configure then scans libc++'s std.cppm with
         # libstdc++'s include path and fails on a missing '__config'. Found by #246's Linux leg.
-        -D "CXX_FLAGS=${CMAKE_CXX_FLAGS}"
+        -D "CXX_FLAGS=${MDUX_CONSUMER_CXX_FLAGS}"
         -D "GENERATOR=${CMAKE_GENERATOR}"
         -D "EXPECTED_VERSION=${PROJECT_VERSION}"
         -P "${CMAKE_SOURCE_DIR}/cmake/TestInstallConsumer.cmake"

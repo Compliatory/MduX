@@ -1,0 +1,75 @@
+name: Set up the compiler cache
+description: >
+  Installs cppmcache with its project's setup action, which checks the archive against digests
+  pinned here before running anything from it, restores the newest cache develop saved, brings it
+  within its size limit, and saves it at the end of the job on develop only (#392, #408).
+
+inputs:
+  compiler:
+    description: >
+      The compiler the job builds with (g++, cl, or a path to clang++). Its name and a digest of
+      its version line are part of the cache key, so two compilers never share a cache. Empty to
+      use the CXX environment variable, which no MduX job sets today.
+    required: false
+    default: ""
+  key:
+    description: >
+      What tells this job's cache apart from another job's with the same compiler on the same
+      runner, such as the configure preset: the Release and the ASan/UBSan jobs on macOS build with
+      one clang++ and must not restore each other's caches. The action restores by prefix, so no
+      job's key may be a prefix of another's: ninja-macos-clang would also match
+      ninja-macos-clang-debug-asan-ubsan, which is why the Release job's says "release".
+    required: true
+
+outputs:
+  cache-key:
+    description: The key the cache is saved under, without the run id and attempt that end it.
+    value: ${{ steps.cppmcache.outputs.cache-key }}
+  saves:
+    description: Whether this run saves the cache at the end of the job, "true" or "false".
+    value: ${{ steps.cppmcache.outputs.saves }}
+
+runs:
+  using: composite
+  steps:
+    # cppmcache keys a module consumer on the content of every BMI it imports and restores the BMI
+    # a provider produces, so named-module providers and consumers are cached on every toolchain;
+    # ccache, which #386 made persistent, could only be trusted with Clang consumers.
+    # build.cache.namedModuleIntegrity proves a changed BMI still invalidates its consumers.
+    #
+    # The action is pinned by commit, and the binary by the digests below, which the action compares
+    # with the archive before extracting it or running anything from it. Without them it would
+    # check the archive only against the release's own SHA256SUMS, which a replaced release would
+    # replace too (ambroise-leclerc/cppmcache#31). The token it uses to look up a release is not
+    # needed with a fixed version, and it drops it before the binary runs. It sets CPPMCACHE_DIR,
+    # CPPMCACHE_BASEDIR, CPPMCACHE_COMPILERCHECK=content and CPPMCACHE_MAXSIZE.
+    # A change of version is a change of the commit, the version and these three digests.
+    #
+    # Caching is the action's own since 0.4.0 (#408):
+    # - Every run restores the newest cache saved under its key, which names the OS, the
+    #   architecture, the compiler and `key`. Only develop saves (`save: develop`), so a pull
+    #   request restores what develop saved and saves nothing: one branch cannot seed another's
+    #   objects. Each develop run saves a new entry; prune-compiler-cache.yml deletes the older ones.
+    # - cppmcache evicts the entries used least recently beyond `max-size`. The restored cache is
+    #   brought within it before the build and each compilation that stores something evicts as
+    #   needed, so what develop saves stays within 1 GiB, the limit the Clang and macOS jobs gave
+    #   ccache. A hit counts as a use: what develop still builds survives, what it no longer builds
+    #   goes, instead of the whole cache being dropped once it grew past the limit.
+    # - The save is actions/cache's post step, which runs at the end of the job and only when the
+    #   job succeeded. A develop run whose tests fail therefore saves nothing, where the save used to
+    #   follow the build directly; the next green develop run saves, and a failing develop run is the
+    #   exception. Keeping a save step of our own for that case would bring back the policy this
+    #   action now owns (#408, option 1).
+    - name: Install cppmcache and restore its cache
+      id: cppmcache
+      uses: ambroise-leclerc/cppmcache@895a887372d5ad2bc8cf3a9e5c375cc801ef5679 # v0.5.0
+      with:
+        version: 0.5.0
+        sha256sums: |
+          bef6959997d6e7986ac0e5c466e4f8884309de3e8d2a3379afa6f3c92f4efe03  cppmcache-0.5.0-linux-x86_64.tar.gz
+          dfdad39bb7d53639db51b3004a44582f60a968fd966ee630e3883d309be7b531  cppmcache-0.5.0-macos-arm64.tar.gz
+          b9c85b28ecd87df9cf6479adc57cb5baa0766b89a1a92a729945d752f6dda65e  cppmcache-0.5.0-windows-x86_64.zip
+        save: develop
+        max-size: 1G
+        compiler: ${{ inputs.compiler }}
+        cache-key: ${{ inputs.key }}

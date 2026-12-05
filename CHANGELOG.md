@@ -23,6 +23,301 @@ because the history is unavailable.
 
 ---
 
+## 0.9.0 — 5 December 2026
+
+Phase 2 of the parity programme (epics #307–#311, all sixteen children): a compiled screen becomes an
+interactive application and gets an authoring workflow. On top of it, the first steps of epic #388
+(complete component set and international text): draw primitives, nested layout, multi-line text and
+two more locales. **Epic #388 is still open**; nothing here claims it.
+
+### Phase 2: application and authoring (#307–#311)
+
+- **Shared behaviour and verification contract (#307).** Pinned sibling behaviour matrix, locally
+  versioned observation profiles (ADR-015 to ADR-017) and a gate over the MedUI observation corpus
+  (`conformance_spec`).
+- **Interactive monitor and bounded input (#308).** Closed input vocabulary, bounded `EventQueue` and
+  field editing (ADR-018), an optional windowed presentation adapter (ADR-019) and
+  `MedicalScreenMonitorExample` with approved locales.
+- **Interaction scenarios and dynamic evidence (#309).** Host-compiled scenarios, replay through the
+  application's real update path, and the `verify.scenario.<id>` gate (ADR-020, ADR-021).
+- **Streaming `VulkanViewport` (#310).** A bounded waterfall drawn inside the compiled viewport,
+  checked cell by cell against rendered bytes (ADR-022).
+- **Authoring tools (#311).** A host editing API and canonical source serialisation (ADR-023), the
+  optional loopback `mdux-preview` service (ADR-024) and the embedded MedUI Studio editor, which
+  pushes reviewable change-proposal branches and never merges (ADR-025). Canonical serialisation
+  drops `//` comments.
+
+### Fixes
+
+- **Sanitizer builds instrument every translation unit** (#360); `MduXCore` was not instrumented
+  before.
+- **Wayland teardown no longer segfaults** in `glfwTerminate()` with GLFW 3.4 (#368).
+
+### MedUI pin: `v0.3.0-rc.2` (Compliatory/MedUI#36)
+
+- **`medui-conformance.toml` pins MedUI `v0.3.0-rc.2`** (`401bdcb`), the release candidate at which
+  `v0.3.0` is to be tagged once every claiming consumer has passed it. No compiler outcome changes;
+  the corpus gains two R02 vectors and the shared check-identity rule (Compliatory/MedUI#37), and
+  each profile now has a registry `status`. The RENDERED gate expects 35 `rendered-check` vectors.
+
+### Text: multi-line text with build-time line breaking (#402, F9, partial)
+
+- **`mdux-textbake` breaks lines.** A `[wrap]` table (`lineAdvance`, parallel `keys` / `maxWidths`)
+  splits a string at spaces and after hyphens, greedily, into lines no wider than the key's width.
+  The breaks are committed as ordinary glyph records with a per-line `y`, so **the governed
+  runtime, `mdux.text.draw` and the record format are unchanged**: no line-breaking code reached the
+  device (ADR-010 amendment). A word wider than its line is `TXT030`, never split or truncated; a
+  malformed table is `TXT029`.
+- **The text budget reports line count.** `TextMeasurement` and the IR carry `lines`; width and
+  height were already measured over the run's ink, so a multi-line run is checked against its box
+  in every approved locale and an overflow is `MEDUI-E050`.
+- **`recipes/screen/notice-panel`** is a committed, byte-compared screen carrying `STR-EM-NOTICE`
+  in all four locales, rendered and verified (`InkContainment` included) in each.
+- **Not done:** a per-node overflow policy for non-critical text (this compiler has no truncation or
+  ellipsis, so every overflow is an error, which is the stricter rule), a separate `Paragraph`
+  component, and line breaking beyond spaces and hyphens. Notice wording in vi-VN and ru-RU is a
+  draft not reviewed by a native reader.
+
+### Fonts: Tier 1 scripts and two new locales (#401, F2, partial)
+
+- **`dejavu-ui` now approves 573 glyphs**: all of Latin Extended-A, the Romanian comma-below and
+  Vietnamese horn letters, Latin Extended Additional (the precomposed Vietnamese letters), Greek and
+  the Cyrillic block of Russian and Ukrainian. The only font is DejaVu Sans, redistributed unmodified
+  under its existing free licence; **no proprietary or restrictively licensed font is used**, and the
+  issue now states that as a requirement.
+- **Two locales approved end to end**: `vi-VN` and `ru-RU`, each a committed, byte-compared text
+  package, rendered and verified in the endoscope-monitor screen and scenario (four locales now).
+  Their strings are demonstrator drafts **not reviewed by a native reader** (said in each recipe).
+- **Not done, and still open on #401**: GPOS mark positioning, several sizes and weights,
+  multi-page atlases, static-text subsetting and bake-time fallback chains. Stacked Vietnamese marks
+  work because DejaVu has them as precomposed glyphs, not because marks are positioned.
+- The monitor's `patient-id` field grew to 218px and the title gave up 4px: twelve cells of the new
+  widest glyph need it.
+
+### Layout: nested containers, Grid, Overlay and logical edges (#400, A6)
+
+- **`Column`, `Grid` and `Overlay` are new `.medui` containers**, and they nest to four deep. All
+  three are **local extensions** (ADR-027 D3, draft `A2-DRAFT-A6`): labelled in
+  `medui-conformance.toml`, the parity register and the component inventory, and no part of any
+  conformance claim. The compiler still solves everything at build time to absolute rectangles with
+  integer arithmetic; no runtime layout and no governed-runtime change.
+- **Logical edges only.** `align` (`Start | Center | End`), `distribute` and `valign` never say
+  left/right, so a mirrored layout (F5) needs no re-authoring. The pinned rule that a `Row` cannot
+  hold a `Row` (`MEDUI-E015`) is kept and now applies at any depth.
+- **Nodes inside one `Overlay` may overlap**; overlap anywhere else is still `MEDUI-E051`. A
+  container nested past four is `MEDUI-E010`; no new diagnostic code was allocated.
+- **A container's background can be a golden.** `@safety_critical` on a `Column`, `Grid` or
+  `Overlay` names its `<id>-background` node, for `Bounds` only (`ColorHash` is refused: children
+  paint over a container's background); without a `background:` it is `MEDUI-E012`. `Row`
+  stays unannotatable as at the pin, so Row's AC-08 shortfall is not closed by this change and the
+  inventory says what would close it.
+- **`recipes/screen/container-layout`** is a new committed, byte-compared and rendered screen using
+  a Column, a Grid and an Overlay.
+
+### Compiler cache: cppmcache 0.5.0 (#414)
+
+- **CI moves from cppmcache 0.4.0 to 0.5.0**: the setup action's commit, the version and the three
+  SHA-256 digests change in `.github/actions/setup-compiler-cache`, and the SOUP register entry
+  becomes `cppmcache-0.5.0`. 0.5.0 adds a remote cache over https, which MduX does not enable.
+
+### Compiler cache: cppmcache 0.4.0 restores, bounds and saves its own cache (#408)
+
+- **CI moves from cppmcache 0.1.3 to 0.4.0**, and `.github/actions/setup-compiler-cache` is now
+  cppmcache's setup action alone, pinned by commit and given the release's three SHA-256 digests.
+  The restore step, the `du`-then-`cppmcache -C` bound and the five jobs' save steps are gone.
+- **Eviction replaces dropping the cache whole.** cppmcache 0.4.0 evicts the entries used least
+  recently beyond `max-size` (1G, the limit the jobs already used), and a hit counts as a use: what
+  `develop` still builds survives, and what it no longer builds goes.
+- **The policy is unchanged in substance:** every run restores the newest cache `develop` saved, and
+  only `develop` saves (`save: develop`), so a pull request saves nothing. The key now names the OS,
+  the architecture and the compiler with a digest of its version line, followed by a key per job:
+  its configure preset, `ninja-macos-clang-release` for the macOS Release job. The action restores
+  by prefix, so neither macOS key may begin the other, and the Release and ASan/UBSan jobs, which
+  share one clang++, stay apart.
+- **A `develop` run whose job fails saves nothing.** The save is `actions/cache`'s post step, which
+  runs only when the job succeeds; it used to follow the build directly. The next green `develop`
+  run saves. This was chosen over keeping a save step of our own (#408, option 1).
+- **`prune-compiler-cache.yml` groups entries by the new key's prefix**, without its run id and
+  attempt, keeps the newest of each, and deletes every entry still keyed by commit, which nothing
+  restores any more.
+
+### Draw primitives: rounded rectangle, border, line, arc and ring, nested clip, opacity (#397)
+
+- **`mdux.draw` records five new primitives** — `addLine`, `addRoundedRect`, `addBorder`, `addArc`
+  and `addRing` — tessellated into the existing `Solid` mode, plus `clipTo()` (a clip narrowed to its
+  intersection with the one in force, refused as `EmptyClip` when nothing would stay visible) and
+  `setOpacity()` (a constant alpha scale, in integers, per primitive). Everything is allocation-free.
+  The five primitives are all-or-nothing and refuse rather than clamp (`DegenerateShape`, or
+  `DegenerateRect` for a rectangle with no area); `setOpacity()` cannot fail.
+- **Each primitive's worst-case cost is a `constexpr PrimitiveCost`** in the governed module, where
+  epic #388's H2 cost model will read it; every one is proved exact by a unit test.
+- **[ADR-029](docs/adr/ADR-029-draw-primitives-by-tessellation.md) (Accepted)** argues tessellation
+  over analytic shader coverage (pixel stability under exact comparison), records toolchain-independent
+  trigonometry (pinned by a `determinism` scenario), leaves gradients and shadows out, and registers
+  `HAZ-DRAW-001`-`005`. The baked UI shader and every committed artifact are unchanged.
+- Verified by `draw_spec`, the new `draw_noheap_spec` and `draw.noheap.symbolScan`, and eight pixel
+  tests under lavapipe whose expectation is the ideal shape's signed distance, not a golden image.
+
+### Script support: shaping moves into the baker (#396)
+
+- **[ADR-028](docs/adr/ADR-028-script-support-shaping-in-the-baker.md) (Proposed)** settles epic
+  #388's open decision 2: OpenType shaping for the four script tiers is implemented in the host font
+  baker, in this repository, with no shaping library in any target. The device boundary does not
+  move — the runtime still draws positioned glyph runs.
+- It lists the features each tier requires, the rules that keep shaped packages byte-identical across
+  MSVC, GCC and Clang, what "approved for a locale" requires as evidence (written as the fields
+  `docs/i18n/locales.json` will carry), and ten prospective failure modes (`HAZ-SCRIPT-001`-`010`),
+  pointed at from the ISO 14971 risk management file.
+- **ADR-010 decision 5** records the proposed amendment: its refusal becomes a closed list that
+  shrinks only as each feature lands with tests and a native-reader-reviewed fixture corpus.
+- No runtime, baker or `generated/` change.
+
+### Dictionary extension: upstream drafts, versioning and the local-extension rule (#395)
+
+- **[ADR-027](docs/adr/ADR-027-dictionary-extension-and-local-extensions.md) (Proposed)** decides how
+  epic #388's roughly sixty components reach the contract-owned `.medui` dictionary: drafted as MedUI
+  decision records first, carried by twelve proposed contract releases in a fixed order, and labelled
+  a *local extension* in three places whenever one lands ahead of its release.
+- **`docs/parity/dictionary-extension/`** holds the drafts — dictionary versioning (introduce,
+  deprecate, retire; a consumer pinned to an older release refuses a newer name with the code an
+  unknown one gets) and one record per family of workstreams B-E — and the sequencing table mapping
+  every epic child to the release it needs. None is filed upstream or accepted; no name in them is an
+  existing API.
+- **The component inventory states each entry's `contract`**, AC-01 names the rule it reads, and
+  `check_component_inventory.py` refuses a local extension missing from `medui-conformance.toml` or the
+  register in `docs/parity/requirements.md`, or a label on a pinned entry. There are no local
+  extensions today. No runtime, schema or `generated/` change.
+
+### Regulatory corpus: IEC 60601-1-8 (alarm systems) is the sixth standard (#389)
+
+- **`IEC 60601-1-8:2006` joins the closed set of citation identifiers**, in
+  `citation-convention.md`, `mdux-docs-lint`, the `Justification`, `Requirement` and clause-index
+  schemas, and `mdux::governance::kApprovedStandards`. The key names the base edition and stands
+  for the text as amended in 2012 and 2020; the corpus README records why an amendment suffix is
+  not part of it.
+- **`docs/iec60601-1-8/`** — README, three modules (§1–§3, §4–§5, §6.1–§6.13) and the generated
+  `AI-Reference.md`/`.json`, the design input for epic #388's alarm components (E1). It draws the
+  boundary per subject: MduX can at most present visual alarm signals and deliver acknowledge and
+  pause as closed events, both planned and neither present; detection, priority assignment, sound,
+  limits, distribution and logging stay with the device.
+- **Clause numbers and headings are checked against the table of contents** of the consolidated
+  edition 2.2 (a free preview); requirement text was not read, and the maintainer confirmed that
+  review on 2026-12-02. No `schemas/` yet: the alarm-condition record lands with the E1 governance type it is
+  field-aligned with.
+
+### Compiler cache: named-module compilations are cached in CI (#392)
+
+- **CI builds go through [cppmcache](https://github.com/ambroise-leclerc/cppmcache) 0.1.3 on all four
+  toolchains**, in place of ccache. ccache could only be trusted with Clang module consumers (#280,
+  #386): module interfaces always compiled directly, and on GCC and MSVC every named-module
+  compilation bypassed the cache. cppmcache keys a consumer on the content of the BMIs it imports and
+  restores the BMI an interface produces, so both are cached on every compiler.
+- **`-DCACHE_OPTION=cppmcache`** is the new value of an existing option. ccache stays the default
+  for local builds, with unchanged behaviour.
+- **`build.cache.namedModuleIntegrity` covers cppmcache**, and with it runs on GCC and MSVC as well
+  as Clang. It is the negative case of #280: a changed exported layout must reach a consumer whose
+  source did not change, and a content-identical rebuild must be a real cache hit.
+- Measured locally with GCC 16.1 on the `ninja-gcc` preset, one run per cell: with the cppmcache
+  0.1.0 binary, a clean build takes 60.9 s with an empty cache (53.5 s without a cache) and 9.2 s from
+  a clean build directory with a populated one (332 hits); with 0.1.1, the populated-cache build took
+  9.5 s and 9.8 s. All 953 tests pass on the build served from the cache. Nothing was measured on
+  Clang, MSVC or macOS before this entry was written.
+- **0.1.1, not 0.1.0.** cppmcache 0.1.0 did not detect a header created earlier in the search order
+  than one a unit included: a pull request adding `include/vulkan/vulkan.h` could have been tested
+  with objects compiled against the SDK's header (ambroise-leclerc/cppmcache#24). 0.1.1 detects it,
+  and `build.cache.namedModuleIntegrity` now has that negative case: in a fresh build directory with
+  a populated cache, a header added earlier in the search order must reach its includer. With 0.1.0
+  the check fails.
+- The pull-request policy of #386 is unchanged: a pull request restores the cache `develop` saved
+  and never saves its own. cppmcache has no eviction, so each workflow drops a restored cache that
+  has grown past 1 GiB, and a measurement of that size that fails now fails the step instead of
+  reading as 0 MiB. `prune-compiler-cache.yml` runs after each toolchain workflow's `develop` push
+  and deletes every cppmcache cache but the newest of each job, so the five jobs' superseded
+  per-commit entries do not crowd other caches out of the repository's 10 GB limit. It checks
+  nothing out, and holds the `actions: write` permission so that the build jobs, which run pull
+  request code, do not.
+- **Installed through `.github/actions/setup-compiler-cache`**, shared by the five jobs, with
+  cppmcache's setup action pinned by commit and given the archives' SHA-256 digests, which it
+  compares with the download before extracting it or running anything from it. Until 0.1.2 the
+  action took no digest and checked the archive only against a checksum file from the same release,
+  so a release whose two files were replaced together would have run on the runner first
+  (ambroise-leclerc/cppmcache#31). 0.1.2 adds that input and changes nothing in the binary but its
+  version, which a byte comparison of the two Windows executables confirms.
+- **The fixture links MSVC executables in full.** With incremental linking, the Debug default, the
+  MSVC leg reported the old layout after a change although every compilation was a correct miss:
+  the fixture builds in about a second, and the incremental linker judges a library member by a
+  timestamp of one-second resolution. That had nothing to do with the cache, so the fixture now
+  links with `/INCREMENTAL:NO`, in every configuration.
+- **The fixture's executables stay at the top of its build directory under any generator.** With
+  Ninja Multi-Config they went to a per-configuration subdirectory where the test did not look, so
+  it failed however the cache behaved; now that cppmcache registers it on every compiler, that
+  would have reached any build using that generator.
+- **Losing the cache can no longer pass silently.** `-DCACHE_OPTION=cppmcache` fails the configure
+  step when cppmcache is missing, not recognised or older than 0.1.3, or when `CACHE_BINARY`
+  reports ccache or cppmcache while `CACHE_OPTION` names the other, instead of warning and falling
+  back, and
+  `build.cache.namedModuleIntegrity` is a named step with `--no-tests=error` on all four toolchains,
+  not only on Clang; on macOS the Release job runs it, and the sanitizer job, whose objects differ
+  only by instrumentation, excludes it. Its header case also checks, object by object in
+  cppmcache's log, that the fresh build directory was served from the populated cache, so it can
+  pass neither by missing everything nor on hits counted from other commands.
+- **A header that `__has_include` looked for and did not find must reach its includer when it
+  appears.** cppmcache 0.1.2 records only the files a compilation read, so such a header, absent
+  when the object was cached, was not detected when a pull request created it: the object kept its
+  fallback. The integrity test's fresh-build case now creates one, and fails with 0.1.2. 0.1.3
+  (ambroise-leclerc/cppmcache#33) watches every place a tested name could resolve, and refuses to
+  cache a compilation whose tests it cannot follow: a macro operand, the operator renamed or built by
+  token pasting, trigraphs, or an option forwarded with `-Xpreprocessor`. It also moves the cache
+  format to 7, so caches saved by 0.1.2 are not read. 0.1.3 is pinned, and `-DCACHE_OPTION=cppmcache`
+  refuses anything older.
+- cppmcache is recorded in `docs/governance/soup-register.toml` as a build tool.
+
+### Toolchain, CI and dependency versions (#382)
+
+- **CMake 4.3.6 on every CI leg**, where legs had run 4.1.1 or 4.3.1. The qualified window stays
+  4.0–4.3. 4.4 and 4.5 were reviewed and refused: with GCC, 4.4 builds sibling-target module imports
+  against a different synthesized `std` BMI than their producer ("import 'std' has CRC mismatch"),
+  and SpecLab v0.4.0 refuses 4.5. The GCC leg's CMake download is now SHA-256-checked like the
+  others.
+- **LLVM/Clang 23** on the Linux Clang leg (from 21), and **upstream LLVM 23.1.6** for the verified
+  macOS tuple (from 21.1.8), installed from a SHA-256-pinned Homebrew bottle. ADR-013 is amended
+  accordingly. The Linux toolchain file is now `cmake/toolchains/linux-clang23-libcxx.cmake`.
+- **GCC stays on `gcc:16.1.0`.** `gcc:16.2.0`, the only 16.2 release, still fails to read SpecLab's
+  module BMIs ("Bad file data"), retested on this tree (ambroise-leclerc/SpecLab#17).
+- **Runners**: the Linux Clang, Windows and macOS legs are pinned to `ubuntu-26.04`,
+  `windows-2025-vs2026` and `macos-26` rather than floating, since their toolchains come from the
+  image. Container-based and lint jobs stay on `ubuntu-latest`.
+- **Vulkan**: LunarG SDK 1.4.363.1 on macOS, 1.4.363.0 headers and loader on Windows (from 1.3.204.0),
+  and Windows lavapipe from mesa-dist-win 26.3.1 (SHA-256-pinned).
+- **Dependencies**: GLFW 3.5.1 (CPM fallback now pinned by commit), cpp-httplib 0.67.0, CPM.cmake
+  0.43.2; SpecLab stays v0.4.0, the latest release. The MedUI corpus stays on `0.3.0-rc.1`, since no
+  final 0.3 release exists.
+- **Actions**: codeql-action v4.39.5, scorecard-action v2.6.0, osv-scanner-action v2.7.1 (one version
+  for both reusable workflows).
+
+### Known limits, stated because they are easy to mistake for defects
+
+- **`mdux-verify-ui` passes screens with unreadable text** (#428): contrast is not a check; button
+  labels at 1.46:1 and a title at 1.27:1 pass.
+- **`InkContainment` misses faint edge texels** of about 3/255 after blending (#420), and whether the
+  derived RENDERED envelope may map it to shared R02 is undecided (#422).
+- **`mdux-meduic` has known front-end defects**: an internal error on some invalid sources and a
+  misused `MEDUI-E002` (#427); identifiers diverge from the language contract (#426);
+  `layout: Horizontal` is refused while repeated or unknown header entries are accepted (#425).
+- **Keyboard operation of buttons is undecided** (#429).
+- **The host executes critical actions.** Execution, audit and orderly-stop policy for
+  `TriggerHalt` stays open for domain review (PAR-REQ-006); the examples only log it.
+- **Reviews still open**: ADR-021 to ADR-028 are Proposed, and the verifier-area domain review and
+  the joint rendered/evidence sign-off with TrustSC have not happened.
+- **vi-VN and ru-RU strings are drafts** not reviewed by a native reader (#401), and there is no
+  OpenType shaping, mark positioning or bidirectional text.
+- **Layout containers are local extensions**, outside any MedUI conformance claim; the pin is a
+  release candidate (`v0.3.0-rc.2`).
+- **Verification is still internal consistency, not truth**, and there is no IEC 62304 §5.7 system
+  claim, certification or production-readiness claim.
+
+---
+
 ## 0.8.0 — 6 September 2026
 
 The rest of the component dictionary (#17, all six children and one follow-on), and the rest of

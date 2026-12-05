@@ -1,18 +1,22 @@
-/**
- * @file EmitTests.cpp
- * @brief BDD scenarios for the screen emitter (issue #197).
- *
- * @compliance ADR-004 Trust zones in C++ (host tools zone)
- * @compliance ADR-007 Evidence pipeline doctrine
- * @compliance ADR-011 The deterministic `.medui` compile boundary
- * @compliance ADR-012 What a compiled screen emits, and which parts are committed
- *
- * The emitted C++ is compiled and compared in `GeneratedScreenTests.cpp`, which is where #197's
- * acceptance criterion lives. What these scenarios cover is everything that has to hold before a
- * compiler ever sees the output: that the fixture the emission reads is still what the compiler
- * would produce, that the CMake and C++ halves of the filename rule agree, and that a malformed
- * package is refused rather than rendered.
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-08-21
+//
+// MduX — tests/medui
+// Role: BDD scenarios for the screen emitter (issue #197).
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (host tools zone)
+// Compliance: ADR-007 Evidence pipeline doctrine
+// Compliance: ADR-011 The deterministic `.medui` compile boundary
+// Compliance: ADR-012 What a compiled screen emits, and which parts are committed
+// LLM: Pre-compile checks for mdux-screenemit (#197); compiled output is GeneratedScreenTests.cpp's job. The CMake and
+//      C++ halves of the generated filename rule must agree, or mdux_compile_screen() misses the module.
+//
+// The emitted C++ is compiled and compared in `GeneratedScreenTests.cpp`, which is where #197's
+// acceptance criterion lives. What these scenarios cover is everything that has to hold before a
+// compiler ever sees the output: that the fixture the emission reads is still what the compiler
+// would produce, that the CMake and C++ halves of the filename rule agree, and that a malformed
+// package is refused rather than rendered.
 
 import std;
 import speclab;
@@ -30,6 +34,8 @@ import mdux.tools.medui.parser;
 #include "../framework/TemporaryDirectory.hpp"
 
 namespace {
+
+using speclab::core::Assertions;
 
 namespace md  = mdux::tools::medui;
 namespace ms  = mdux::medui;
@@ -65,9 +71,7 @@ const std::array fixtureCharsets{
 
 [[nodiscard]] std::string fixture(std::string_view name) {
     std::ifstream in{fixturePath(name), std::ios::binary};
-    if (!in) {
-        throw speclab::core::AssertionFailure(std::format("fixture {} could not be opened", name), std::source_location::current());
-    }
+    Assertions::require(static_cast<bool>(in), "fixture {} could not be opened", name);
     std::ostringstream buffer;
     buffer << in.rdbuf();
     return buffer.str();

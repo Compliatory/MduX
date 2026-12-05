@@ -19,7 +19,7 @@
 # argument for running it on every PR rather than on demand.
 #
 # On ADR-007 decision 6: this is the toolchain that sharpens the claim. MSVC, GCC 16 and macOS/Clang
-# 21 already gave byte-identity across three toolchains, but the Clang leg there also changes the
+# (21 then, 23 since #382) already gave byte-identity across three toolchains, but the Clang leg there also changes the
 # platform. This one runs the same standard library and code generator as the macOS lane on the same
 # OS as the GCC lane, which separates "different toolchain" from "different platform" — the
 # comparison the doctrine actually wants.
@@ -36,11 +36,37 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request supersedes the run for the previous one. Every other run - a push to
+# develop or master, a schedule, a dispatch - gets a group of its own (its run id), so it is never
+# cancelled and never replaced. A shared per-branch group would not be enough even without
+# cancel-in-progress: GitHub keeps one pending run per group, so a third push would silently replace
+# the second's queued run, and that develop commit would never get the post-merge run a stacked
+# successor waits for (AGENTS.md "Stacked delivery").
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # A pull request that only edits prose skips the build job below; see the called workflow for the
+  # rule. The build job's condition is `code != 'false'` under `!cancelled()`, so a classifier that
+  # failed or produced nothing selects the build rather than skipping it.
+  changes:
+    uses: ./.github/workflows/changes.yml
+    permissions:
+      contents: read
+      pull-requests: read
+
   clang-build:
-    name: Linux (Clang 21, libc++, Vulkan)
-    runs-on: ubuntu-latest
+    name: Linux (Clang, libc++, Vulkan)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    # Pinned rather than ubuntu-latest (#382): this leg's compiler, libc++ and lavapipe all come
+    # from the image's own apt sources, so an image move is a toolchain change and belongs in a diff.
+    runs-on: ubuntu-26.04
     env:
+      # Tests are independent processes - no RUN_SERIAL, RESOURCE_LOCK or fixed port anywhere - and
+      # most of a case's wall time is process start-up, so they run in parallel (#386).
+      CTEST_PARALLEL_LEVEL: '4'
       MEDUI_CONFORMANCE_DIR: ${{ github.workspace }}/.medui-conformance
 
     steps:
@@ -73,15 +99,15 @@ jobs:
         persist-credentials: false
 
     # Pinned, not 'latest'. The root CMakeLists.txt rejects CMake 4.4+ outright until this project
-    # has reviewed that series' `import std` gate, so a floating version turns this job red the day
-    # 4.4 ships, with no change to the repository. Every other workflow already pins for the
-    # related reason that the gate UUID is version-specific: Windows to 4.1.1, macOS to 4.3.1.
-    - name: Setup CMake (4.3.1, within the qualified 4.0-4.3 window)
-      uses: jwlawson/actions-setup-cmake@0d6a7d60b009d01c9e7523be22153ff8f19460d3 # v2
+    # has reviewed that series' `import std` support, so a floating version turns this job red the
+    # day a new series ships, with no change to the repository. Every CMake in CI is the same
+    # release (#382), so a difference between legs is never a difference in CMake.
+    - name: Setup CMake (4.3.6, within the qualified 4.0-4.3 window)
+      uses: jwlawson/actions-setup-cmake@0d6a7d60b009d01c9e7523be22153ff8f19460d3 # v2.2.0
       with:
-        cmake-version: '4.3.1'
+        cmake-version: '4.3.6'
 
-    - name: Install LLVM/Clang 21 and libc++
+    - name: Install LLVM/Clang 23 and libc++
       run: |
         set -euo pipefail
         sudo apt-get update
@@ -102,16 +128,15 @@ jobs:
         # `jammy` line silently installs nothing on a noble runner, and the failure then surfaces as
         # a missing compiler rather than as a wrong source list.
         codename="$(. /etc/os-release && echo "$VERSION_CODENAME")"
-        echo "deb [signed-by=/etc/apt/keyrings/llvm.gpg] https://apt.llvm.org/${codename}/ llvm-toolchain-${codename}-21 main" \
-          | sudo tee /etc/apt/sources.list.d/llvm-toolchain-21.list
+        echo "deb [signed-by=/etc/apt/keyrings/llvm.gpg] https://apt.llvm.org/${codename}/ llvm-toolchain-${codename}-23 main" \
+          | sudo tee /etc/apt/sources.list.d/llvm-toolchain-23.list
         sudo apt-get update
         sudo apt-get install -y \
           ninja-build \
           build-essential \
-          ccache \
-          clang-21 \
-          libc++-21-dev \
-          libc++abi-21-dev \
+          clang-23 \
+          libc++-23-dev \
+          libc++abi-23-dev \
           vulkan-tools \
           libvulkan-dev \
           vulkan-utility-libraries-dev \
@@ -124,25 +149,20 @@ jobs:
     # version of this step ran `update-alternatives` and then printed `clang --version`; the
     # alternative did not win over Ubuntu's own, so a step named "Setup Clang 21" printed
     # "clang version 18.1.3" twice and passed. The build was genuinely Clang 21 - the toolchain file
-    # addresses /usr/lib/llvm-21/bin directly and never consults PATH - but a verification step that
+    # addresses /usr/lib/llvm-<major>/bin directly and never consults PATH - but a verification step that
     # demonstrates the wrong compiler is worse than none, because it is evidence pointing at the
     # wrong thing.
     #
     # The assertion is exact rather than a print, matching the macOS lane's version gate: a silently
     # different Clang would otherwise change code generation under a byte-identity claim.
-    - name: Verify Clang 21 is the compiler this job uses
+    - name: Verify Clang 23 is the compiler this job uses
       run: |
         set -euo pipefail
-        clangxx=/usr/lib/llvm-21/bin/clang++
+        clangxx=/usr/lib/llvm-23/bin/clang++
         "$clangxx" --version
         major="$("$clangxx" --version | sed -n 's/.*clang version \([0-9]*\).*/\1/p' | head -1)"
-        if [ "$major" != "21" ]; then
-          echo "::error::${clangxx} reports major version ${major}, expected 21."
-          exit 1
-        fi
-        ccache_version="$(ccache --version | sed -n 's/^ccache version \([0-9][0-9.]*\).*/\1/p' | head -1)"
-        if ! dpkg --compare-versions "$ccache_version" ge 4.8; then
-          echo "::error::ccache ${ccache_version:-unknown} cannot accept per-compilation BMI inputs; 4.8+ is required."
+        if [ "$major" != "23" ]; then
+          echo "::error::${clangxx} reports major version ${major}, expected 23."
           exit 1
         fi
 
@@ -152,8 +172,8 @@ jobs:
     - name: Report the libc++ std module manifest
       run: |
         set -euo pipefail
-        echo "Searching /usr/lib/llvm-21 for libc++.modules.json"
-        found="$(find /usr/lib/llvm-21 -name 'libc++.modules.json' 2>/dev/null || true)"
+        echo "Searching /usr/lib/llvm-23 for libc++.modules.json"
+        found="$(find /usr/lib/llvm-23 -name 'libc++.modules.json' 2>/dev/null || true)"
         if [ -z "$found" ]; then
           echo "::warning::No libc++.modules.json in this packaging; import std cannot resolve for libc++. Record on #246."
         else
@@ -173,27 +193,52 @@ jobs:
         ls -1 /usr/share/vulkan/icd.d/ || true
         vulkaninfo --summary
 
+    # The compiler cache (#392, #408): cppmcache, installed from a digest pinned in the action, which
+    # restores the newest cache develop saved, keeps it within 1 GiB, and saves it at the end of a
+    # successful develop job. Its key names the compiler; `key` tells apart jobs that share one.
+    - name: Set up the compiler cache
+      uses: ./.github/actions/setup-compiler-cache
+      with:
+        compiler: /usr/lib/llvm-23/bin/clang++
+        key: ninja-clang
+
     # The preset, not an equivalent-looking configure line: CMakePresets.json's ninja-clang
     # description exists precisely to keep preset and CI from drifting apart, which a
     # hand-written duplicate of its cache variables would defeat.
     - name: Configure CMake
-      run: cmake --preset ninja-clang
+      run: cmake --preset ninja-clang -DMDUX_BUILD_PREVIEW=ON -DCACHE_OPTION=cppmcache
 
     - name: Build
       run: cmake --build --preset ninja-clang
 
+    - name: Report compiler cache statistics
+      if: ${{ !cancelled() }}
+      run: cppmcache -s
+
+    # Everything except the labels a named step below asserts, so each test runs exactly once (#386;
+    # this step used to run the whole suite and the named steps then ran their labels a second time).
+    # -L and -LE are regex matches against the same label strings, so this exclusion and the named
+    # steps' selections cover the suite between them: `evidence` here also excludes `evidence-unit`,
+    # which `-L evidence` below then selects.
     - name: Run Tests
       run: |
         export DISPLAY=:99
         Xvfb :99 -screen 0 1024x768x24 > /dev/null 2>&1 &
-        ctest --preset ninja-clang --output-on-failure
+        # Wait for the display before any test needs it (#386). This used to be implicit: ctest ran
+        # serially and reached the windowed smoke test hundreds of tests later. In parallel it gets there
+        # in under a second, before Xvfb listens, and GLFW then fails to initialise.
+        for _ in $(seq 1 100); do [ -S /tmp/.X11-unix/X99 ] && break; sleep 0.1; done
+        [ -S /tmp/.X11-unix/X99 ] || { echo "::error::Xvfb did not start on :99"; exit 1; }
+        ctest --preset ninja-clang --output-on-failure \
+          -LE "evidence|pixel|verify|conformance|studio" \
+          -E '^build\.cache\.namedModuleIntegrity$'
 
     # #280's negative case changes an exported struct without touching its consumer, then proves
     # that the new BMI invalidates the cached object. The second rebuild also has to be a cache hit:
     # bypassing every module consumer would be correct but would throw away the compile-time benefit
     # this launcher exists to preserve. Kept as a named step with --no-tests=error so losing the
     # registration cannot masquerade as a green run.
-    - name: Verify ccache invalidates named-module consumers
+    - name: Verify the compiler cache invalidates named-module consumers
       run: ctest --preset ninja-clang -R '^build\.cache\.namedModuleIntegrity$' -V --no-tests=error
 
     # The step this workflow's header used to describe as future work. It matches the MSVC and GCC
@@ -233,16 +278,53 @@ jobs:
       shell: bash
       run: ctest --preset ninja-clang -L verify -V --no-tests=error
 
+    # Shared MedUI observation-profile conformance (#314): the RENDERED vectors and the manifest
+    # cases against the corpus checked out at the pinned commit. -V for the vector count and SHA in
+    # the log; --no-tests=error so an empty label fails rather than passing over nothing.
+    - name: Verify MedUI profile conformance
+      run: ctest --preset ninja-clang -L conformance -V --no-tests=error
+
+    # MedUI Studio (#327, ADR-025): the embedded frontend in headless Chrome against a real mdux-preview,
+    # rendering through lavapipe and pushing a proposal to a local bare repository. --no-tests=error: a
+    # runner that lost its browser would otherwise pass this step over nothing.
+    - name: Verify the MedUI Studio browser workflow
+      shell: bash
+      run: ctest --preset ninja-clang -L studio -V --no-tests=error
+
     # Only on failure, and only then. The image is a measurement of the frame rather than a property
     # of the screen, so ADR-014 decision 4 keeps it out of `generated/` and #255 makes it an
     # attachment instead - which is worth nothing unless it is actually attached. `if-no-files-found`
     # is `ignore` because a failure that is not a rendered one (an unreadable artifact, a digest
     # drift) legitimately produces no image, and a red step should not gain a second red mark saying
     # so.
+    # Always, and cheap: the build's own timing record, so the next person tuning this leg's critical
+    # path starts from a measurement rather than a guess (#386). Read it with ninjatracing or any
+    # .ninja_log viewer.
+    - name: Upload the build timing log
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ninja-log-clang
+        path: build-clang/.ninja_log
+        if-no-files-found: warn
+        # The log is a dotfile, and upload-artifact skips hidden files unless told otherwise.
+        include-hidden-files: true
+
     - name: Upload the rendered-truth diff images
       if: failure()
-      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: verify-diff-clang
         path: build-clang/verify-diff/
+        if-no-files-found: ignore
+
+    # The scenario-capture verifier's frames (#321, ADR-021 decision 3): one PNG per capture per
+    # locale, a diagnostic attachment for a person looking at why `verify.scenario.<id>` failed.
+    # Never committed; `if-no-files-found: ignore` for the same reason as the diff images above.
+    - name: Upload the scenario-capture frames
+      if: failure()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: verify-scenario-frames-clang
+        path: build-clang/verify-scenario-frames/
         if-no-files-found: ignore

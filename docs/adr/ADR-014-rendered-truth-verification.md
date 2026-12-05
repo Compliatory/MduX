@@ -3,16 +3,35 @@
 ## Status
 Accepted (2026-08-31)
 
+> **Amendment — 2026-09-07, [#313](https://github.com/ambroise-leclerc/MduX/issues/313),
+> [ADR-016](ADR-016-locally-versioned-observation-profiles.md).**
+> [ADR-015](ADR-015-versioned-sibling-observations.md) decision 2 introduces separately versioned
+> observation profiles. ADR-016 gives each of the four checks below an implementation-local
+> `ObservationProfile` (id and version), recorded per outcome in `verification.json`, and implements
+> the RGBA8 SHA-256 raw-image-digest predicate ADR-015 decision 2 names — the observation TrustSC's
+> `ColorHash` actually performs. **Decision 4 is unchanged, and is the reason that predicate is
+> *not* wired as a committed check on any screen**: a committed RGBA8 baseline is exactly the
+> driver-tuple-dependent measured value decision 4 and alternative 6 reject. A profile *identity* is
+> the name of an observation, not a measured value, so recording it per outcome is consistent with
+> decision 4. `schemaVersion` stays `1`.
+>
+> **Further amendment — 2026-09-09, #313.** `Bounds` and `ColorHash` outcomes now also record a
+> candidate `candidateProfile` — the shared `MEDUI-PROFILE-RENDERED` `{profile, check}` identity
+> (`extent-equality/1`, `tint-composition/1`) — beside their retained `mdux.local/` one, because
+> `goldenBounds()` and `colorHash()` compute exactly R01 and R03, so the committed bundle runs both
+> identities together (ADR-016 §4 / ADR-017 §3). `InkContainment` and `LocalizedTextPresence` do not
+> map — `inkContainment()` is stronger than shared R02, and there is no shared localized-text
+> predicate. Still an identity, not a measurement: decision 4 is unchanged and `schemaVersion` stays `1`.
+
 ## Shared contract
 
 No MedUI shared decision covers verification, so MduX decides it locally and this ADR carries no
 shared identity the way [ADR-011](ADR-011-deterministic-medui-compile-boundary.md) and
 [ADR-012](ADR-012-compiled-screen-artifacts.md) do. One part of the mechanism is *not* local,
 however, and decision 3 depends on it: the `cv_check` names an author may write belong to the shared
-language's `safety` capability, pinned in `medui-conformance.toml` at
-`265df1925a672bd556f69123e287215b45cfd210`, and `MEDUI-E071` is
-what rejects a name outside the set. Adding a check name is an upstream change followed by a re-pin,
-never a change to the verifier.
+language's `safety` capability, pinned at the revision `medui-conformance.toml` records, and
+`MEDUI-E071` is what rejects a name outside the set. Adding a check name is an upstream change
+followed by a re-pin, never a change to the verifier.
 
 ## Context
 
@@ -188,7 +207,7 @@ stronger than the check the epic asked for rather than a relaxation of it.
 
 `goldens.json` is registered through `mdux_compile_screen()`, a front for `mdux_bake_artifact()`,
 so `evidence.screen.<id>` re-runs the compiler into the build tree and byte-compares the result
-against the committed file on Windows/MSVC, Linux/GCC 16, macOS/Clang 21 and Linux/Clang 21 (ADR-007
+against the committed file on Windows/MSVC, Linux/GCC 16, macOS/Clang 23 and Linux/Clang 23 (ADR-007
 decision 6). The compiler applies ADR-011's predicate to the AST — the only place the predicate's
 inputs exist — through the single implementation ADR-012 decision 4 binds the baker to. A golden
 missing for a node the predicate selects therefore cannot reach the verifier: it fails four byte
@@ -339,7 +358,7 @@ show a reading and no others: in the field's own tint, or knocked out of it back
 
 `mdux_compile_screen()` registers `verify.screen.<id>` beside the `evidence.screen.<id>` it already
 registers, running `mdux-verify-ui --screen=generated/screen/<id> --locales=all` over the
-**committed** bundle. All four legs assert it — lavapipe on Linux/GCC 16 and Linux/Clang 21, MoltenVK
+**committed** bundle. All four legs assert it — lavapipe on Linux/GCC 16 and Linux/Clang 23, MoltenVK
 on macOS, and Mesa's Windows lavapipe build on Windows/MSVC — with `--no-tests=error`, so a label
 that matched no screen fails rather than passing over nothing. #255 asserted it on the first three
 and left Windows running the test inside its full suite without a step of its own; #282 added that
@@ -491,6 +510,12 @@ the frame.
 - ADR-011: The deterministic `.medui` compile boundary — the golden predicate and its inputs
 - ADR-012: What a compiled screen emits — decision 4, the sidecar and the single-implementation rule
 - ADR-013: Verified Apple Silicon macOS toolchain — why the pixel-labelled suite may not be skipped
+- ADR-015: Versioned sibling observations — decision 2, why a shared check name is not a shared
+  observation
+- ADR-016: Locally versioned observation profiles — the profile identities added to these checks,
+  the RGBA8 SHA-256 predicate, and why it has no committed baseline; §4 and the #313 amendment, the
+  candidate `MEDUI-PROFILE-RENDERED` identity recorded beside the local one (see the amendments above)
+- ADR-017: Sibling conformance gate status — §3, the committed rendered-id migration and its residual gate
 - `tools/medui/Goldens.cppm` — `collectGoldens()` and the closed `CvCheck` set
 - `tests/render/PixelTests.cpp` and `tests/render/ScreenPixelTests.cpp` — the exact comparator, and
   the rendered golden consumer that replaced the tripwire when decision 5 landed
@@ -511,5 +536,8 @@ the frame.
   current screen; and again when #255 added decisions 5 and 6, which turned those three findings into
   `Held` and put the gate on three CI legs; and again when #282 made that four by asserting the gate
   on Windows/MSVC as a named step, which ADR-007 decision 6 records as a gain in diagnosis rather
-  than in coverage — the check already ran there inside the full suite. Review again when #257 and #258 draw a reading inside a field, since
+  than in coverage — the check already ran there inside the full suite. Reviewed again on 2026-09-07
+  for #313: ADR-016 adds a per-outcome observation-profile identity and the RGBA8 SHA-256 predicate
+  without changing any check's semantics, and the amendment at the top of this record confirms
+  decision 4 is unchanged. Review again when #257 and #258 draw a reading inside a field, since
   decision 5's `ColorHash` consequence constrains how they may.

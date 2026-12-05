@@ -1,26 +1,30 @@
-/**
- * @file GoldenCheckTests.cpp
- * @brief BDD scenarios for `GoldenBounds`, `ColorHash`, and the golden expectation that feeds them.
- *
- * @compliance ADR-004 Trust zones in C++ (governed zone: this suite links MduX::Core only)
- * @compliance ADR-011 The deterministic `.medui` compile boundary
- * @compliance ADR-012 What a compiled screen emits, and which parts are committed
- * @compliance ADR-014 What rendered-truth verification checks, and what it cannot
- *
- * Two halves, and the split is #252's acceptance rather than a filing convention.
- *
- * The first half is the checks themselves, on images a scenario paints: a rectangle in the right
- * place passes, the same rectangle one pixel to the right fails, an empty region fails, and a region
- * painted in a colour no coverage of the tint could produce fails differently from one painted in a
- * blend that never reaches it. No GPU is involved anywhere, which is ADR-014 decision 1's first
- * consequence made mechanical.
- *
- * The second half is `GoldenExpectation::create()`, which is where ADR-014 decision 2 lives: a
- * golden naming a node the screen does not have, and *every* field the sidecar duplicates
- * disagreeing with the node it names. Those are the failures the ownership table assigns to the
- * verifier rather than to the baker's re-derivation, so they are the ones this file has to cover
- * exhaustively rather than representatively.
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-09-01
+//
+// MduX — tests/verify
+// Role: BDD scenarios for `GoldenBounds`, `ColorHash`, and the golden expectation that feeds them.
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (governed zone: this suite links MduX::Core only)
+// Compliance: ADR-011 The deterministic `.medui` compile boundary
+// Compliance: ADR-012 What a compiled screen emits, and which parts are committed
+// Compliance: ADR-014 What rendered-truth verification checks, and what it cannot
+// LLM: Read ADR-014 decisions 1-2 and include/mdux/verify/Verify.cppm. Keep the one-pixel-shift and foreign-colour
+//      cases separate from GoldenExpectation::create(); they fail for different reasons.
+//
+// Two halves, and the split is #252's acceptance rather than a filing convention.
+//
+// The first half is the checks themselves, on images a scenario paints: a rectangle in the right
+// place passes, the same rectangle one pixel to the right fails, an empty region fails, and a region
+// painted in a colour no coverage of the tint could produce fails differently from one painted in a
+// blend that never reaches it. No GPU is involved anywhere, which is ADR-014 decision 1's first
+// consequence made mechanical.
+//
+// The second half is `GoldenExpectation::create()`, which is where ADR-014 decision 2 lives: a
+// golden naming a node the screen does not have, and *every* field the sidecar duplicates
+// disagreeing with the node it names. Those are the failures the ownership table assigns to the
+// verifier rather than to the baker's re-derivation, so they are the ones this file has to cover
+// exhaustively rather than representatively.
 
 import std;
 import speclab;
@@ -40,6 +44,8 @@ namespace {
 
 namespace ms = mdux::medui;
 namespace mv = mdux::verify;
+
+using speclab::core::Assertions;
 
 using mdux::core::ColorRgba8;
 using mdux::test::verify::Canvas;
@@ -179,8 +185,7 @@ constexpr mv::GoldenEntry feedGolden{
 [[nodiscard]] mv::GoldenExpectation expect(const mv::GoldenEntry& entry, const ms::ScreenPackage& screen, mv::RenderScope scope) {
     auto made = mv::GoldenExpectation::create(entry, screen, scope, ground);
     if (!made.has_value()) {
-        throw speclab::core::AssertionFailure(std::string{"the golden was refused: "} + std::string{mv::describe(made.error())},
-                                              std::source_location::current());
+        Assertions::fail(std::format("the golden was refused: {}", mv::describe(made.error())));
     }
     return *made;
 }
@@ -280,6 +285,47 @@ const mdux::spec::Register aRegionOffTheFrameIsNotAPass{
 
                       checks.expect(outcome.finding == mv::Finding::RegionOutsideFrame, "the rectangle leaves the frame");
                       checks.expect(!outcome.held(), "which is a failure, not a skip");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register regionPaintedSeesContentButNotItsValue{
+    "RegionPainted holds when a scene-driven node drew anything and fails only when it went blank",
+    "evidence-unit",
+    [] {
+        return speclab::Test("verify-region-painted")
+            .Given("the rectangle of a live NumericDisplay and the driver's resolved ground", [] {})
+            .When("the node draws its value, then a different value, then nothing, then off the frame", [] {})
+            .Then("only the blank frame and the off-frame rectangle fail - a wrong value is the scenario's binding obligation to catch",
+                  [] {
+                      mdux::spec::Checks checks;
+
+                      constexpr ms::NodeRect rect{4, 4, 8, 6};
+                      const mv::RenderScope  scope = mv::RenderScope::forLocale("en-US");
+
+                      // "120 mmHg": some glyph pixels land inside the box.
+                      Canvas reading120{16, 20, ground};
+                      reading120.fill({5, 5, 2, 1}, ColorRgba8{.r = 200, .g = 210, .b = 220, .a = 255});
+                      const mv::CheckOutcome shown = mv::regionPainted(reading120.view(), rect, ground, "insufflation-pressure", scope);
+                      checks.expect(shown.held(), "a node that painted its value satisfies the check");
+                      checks.expect(shown.profile == mv::regionPaintedProfile, "the outcome is tagged with the region-painted profile");
+
+                      // A different value still paints *something* in the box: RegionPainted cannot
+                      // tell 999 from 120, and ADR-021 does not ask it to - `expect reading` does.
+                      Canvas reading999{16, 20, ground};
+                      reading999.fill({7, 5, 3, 1}, ColorRgba8{.r = 200, .g = 210, .b = 220, .a = 255});
+                      checks.expect(mv::regionPainted(reading999.view(), rect, ground, "insufflation-pressure", scope).held(),
+                                    "a wrong-but-present value is not this check's to reject");
+
+                      Canvas blank{16, 20, ground};
+                      const mv::CheckOutcome gone = mv::regionPainted(blank.view(), rect, ground, "insufflation-pressure", scope);
+                      checks.expect(gone.finding == mv::Finding::NothingPainted, "a node that went blank is caught");
+                      checks.expect(!gone.held(), "which is a failure, not a skip");
+
+                      Canvas                 small{8, 8, ground};
+                      const mv::CheckOutcome off = mv::regionPainted(small.view(), rect, ground, "insufflation-pressure", scope);
+                      checks.expect(off.finding == mv::Finding::RegionOutsideFrame, "a rectangle off the frame fails rather than reading past it");
                       checks.raise();
                   })
             .Execute();
@@ -456,9 +502,7 @@ const mdux::spec::Register aTwoLayerCompositeIsAllowedTwoStepsOfRounding{
 
                       const auto colourAt = [&](std::size_t composites) {
                           const auto expectation = mv::GoldenExpectation::create(haltGolden, haltScreen, mv::RenderScope::localeFree(), topbar, composites);
-                          if (!expectation.has_value()) {
-                              throw speclab::core::AssertionFailure("the fixture golden must resolve", std::source_location::current());
-                          }
+                          Assertions::require(expectation.has_value(), "the fixture golden must resolve");
                           Canvas canvas{16, 20, topbar};
                           canvas.fill({4, 4, 8, 6}, rendered);
                           // One fully covered pixel, so the check is answering ForeignColour or Held
@@ -476,9 +520,7 @@ const mdux::spec::Register aTwoLayerCompositeIsAllowedTwoStepsOfRounding{
                       // colour misses by far more than two steps on the channels that carry the
                       // coverage, so two composites do not admit it either.
                       const auto foreign = mv::GoldenExpectation::create(haltGolden, haltScreen, mv::RenderScope::localeFree(), topbar, 2);
-                      if (!foreign.has_value()) {
-                          throw speclab::core::AssertionFailure("the fixture golden must resolve", std::source_location::current());
-                      }
+                      Assertions::require(foreign.has_value(), "the fixture golden must resolve");
                       Canvas wrong{16, 20, topbar};
                       wrong.fill({4, 4, 8, 6}, ColorRgba8{.r = 215, .g = 20, .b = 135, .a = 255});
                       wrong.set(5, 5, fault);
@@ -681,6 +723,133 @@ const mdux::spec::Register aTintClaimNeedsATintToMake{
                           .cvChecks   = bothChecks
                       };
                       checks.expect(refusal(unknown, unknownTintScreen) == mv::VerifyError::UnresolvedColorToken, "a token the governed table does not define");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register eachGoldenCheckNamesItsOwnObservation{
+    "Bounds and ColorHash carry distinct, versioned observation profiles",
+    "evidence-unit",
+    [] {
+        return speclab::Test("verify-golden-observation-profile")
+            .Given("a golden opted into both checks, and a frame that draws its node", [] {})
+            .When("goldenBounds and colorHash run over it", [] {})
+            .Then("each outcome names the profile its check reports under, and the two differ",
+                  [] {
+                      mdux::spec::Checks checks;
+
+                      // ADR-015 decision 2: MduX's `ColorHash` is a tint-composition predicate, not
+                      // the raw-pixel digest TrustSC's `ColorHash` is. The profile on the outcome is
+                      // what keeps the two from being compared as one observation.
+                      checks.expect(mv::profileOf(mv::CvCheck::Bounds) == mv::extentEqualityProfile, "Bounds maps to extent-equality");
+                      checks.expect(mv::profileOf(mv::CvCheck::ColorHash) == mv::tintCompositionProfile, "ColorHash maps to tint-composition");
+                      checks.expect(mv::profileOf(mv::CvCheck::Bounds) != mv::profileOf(mv::CvCheck::ColorHash), "and the two are not the same observation");
+                      checks.expect(mv::extentEqualityProfile.id().starts_with(mv::localProfilePrefix), "the ids are implementation-local (ADR-016)");
+                      checks.expect(mv::tintCompositionProfile.version() == 1, "at version 1");
+
+                      Canvas canvas{16, 20, ground};
+                      canvas.fill({4, 4, 8, 6}, tintOf(readoutToken));
+
+                      const mv::GoldenExpectation expectation = expect(readoutGolden, textlessScreen, mv::RenderScope::localeFree());
+                      const mv::CheckOutcome      bounds      = mv::goldenBounds(canvas.view(), expectation);
+                      const mv::CheckOutcome      colour      = mv::colorHash(canvas.view(), expectation);
+
+                      checks.expect(bounds.profile == mv::extentEqualityProfile, "the goldenBounds outcome carries extent-equality");
+                      checks.expect(colour.profile == mv::tintCompositionProfile, "the colorHash outcome carries tint-composition");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register eachLocalProfileMapsToItsSharedRenderedCheck{
+    "canonicalRenderedCheckFor pairs a local profile with its shared check only when the predicates agree",
+    "evidence-unit",
+    [] {
+        return speclab::Test("verify-golden-canonical-rendered-mapping")
+            .Given("the five mdux.local observation profiles and the pinned MEDUI-PROFILE-RENDERED check ids", [] {})
+            .When("canonicalRenderedCheckFor is asked for each", [] {})
+            .Then("extent-equality, tint-composition and raw-image-digest map to R01/R03/R04; ink-containment and ink-coverage map to nothing",
+                  [] {
+                      mdux::spec::Checks checks;
+
+                      // The candidate half of the ADR-016 §4 / ADR-017 §3 migration. `spec/profiles.md`
+                      // at the pin defines MEDUI-PROFILE-RENDERED/1 with checks extent-equality/1
+                      // (R01), ink-containment/1 (R02), tint-composition/1 (R03) and rgba8-sha256/1
+                      // (R04). A local profile maps only where the local predicate computes that
+                      // shared check's observation.
+                      const auto namesRenderedProfile = [](const std::optional<mv::CanonicalRenderedCheck>& mapped) {
+                          return mapped.has_value() && mapped->profileId == mv::renderedProfileId && mapped->profileVersion == mv::renderedProfileVersion;
+                      };
+
+                      const auto extent = mv::canonicalRenderedCheckFor(mv::extentEqualityProfile);
+                      checks.expect(namesRenderedProfile(extent) && extent->checkId == "extent-equality" && extent->checkVersion == 1,
+                                    "extent-equality -> MEDUI-PROFILE-RENDERED/1 extent-equality/1 (R01)");
+
+                      const auto tint = mv::canonicalRenderedCheckFor(mv::tintCompositionProfile);
+                      checks.expect(namesRenderedProfile(tint) && tint->checkId == "tint-composition" && tint->checkVersion == 1,
+                                    "tint-composition -> MEDUI-PROFILE-RENDERED/1 tint-composition/1 (R03)");
+
+                      const auto digest = mv::canonicalRenderedCheckFor(mv::rawImageDigestProfile);
+                      checks.expect(namesRenderedProfile(digest) && digest->checkId == "rgba8-sha256" && digest->checkVersion == 1,
+                                    "raw-image-digest -> MEDUI-PROFILE-RENDERED/1 rgba8-sha256/1 (R04), even though it commits no baseline");
+
+                      // `inkContainment()` is NOT R02: R02 is a containment test that passes empty ink
+                      // and tests against an inflated golden, while `inkContainment()` is a compound
+                      // predicate (containment vs the node, predicted-vs-measured extent, non-empty)
+                      // that is strictly stronger. A clipped glyph fails locally but passes R02, so
+                      // the local finding cannot stand in for an R02 result - it stays local, and this
+                      // assertion is the guard against reinstating the mapping without a real R02
+                      // obligation (ADR-016 §4).
+                      checks.expect(!mv::canonicalRenderedCheckFor(mv::inkContainmentProfile).has_value(),
+                                    "ink-containment does not map - inkContainment() is stronger than R02");
+
+                      // `LocalizedTextPresence` is implementation-local: MEDUI-PROFILE-RENDERED has
+                      // no localized-text-presence predicate.
+                      checks.expect(!mv::canonicalRenderedCheckFor(mv::inkCoverageProfile).has_value(),
+                                    "ink-coverage has no shared rendered-check equivalent");
+
+                      // A local profile at a version this build does not produce must not silently
+                      // pair with an unchanged shared id - the mapping is keyed on the whole profile.
+                      checks.expect(!mv::canonicalRenderedCheckFor(mv::ObservationProfile{"mdux.local/tint-composition", 2}).has_value(),
+                                    "a hypothetical tint-composition v2 does not map until the pairing is re-reviewed");
+                      checks.expect(!mv::canonicalRenderedCheckFor(mv::ObservationProfile{}).has_value(), "and a default-constructed profile maps to nothing");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register theExportedRenderedLeavesHoldTheirContracts{
+    "The rendered-check leaves exported for the shared corpus decide as documented",
+    "evidence-unit",
+    [] {
+        return speclab::Test("verify-rendered-leaves")
+            .Given("rectContainedBy, inflate and couldBeBlend, now on the module interface", [] {})
+            .When("they are exercised at the edges rule R02/R03 turn on", [] {})
+            .Then("containment allows the touching edge, inflate widens each side, and a real "
+                  "half-coverage blend lies on the line couldBeBlend accepts",
+                  [] {
+                      mdux::spec::Checks checks;
+                      using ms::NodeRect;
+
+                      // rectContainedBy: touching the outer edge is inside; a pixel past it is not.
+                      checks.expect(mv::rectContainedBy(NodeRect{2, 2, 4, 4}, NodeRect{2, 2, 4, 4}), "an exact fit is contained");
+                      checks.expect(!mv::rectContainedBy(NodeRect{1, 2, 4, 4}, NodeRect{2, 2, 4, 4}), "one pixel left of the box is not");
+
+                      // inflate: R02's margin grows every side, and the containment then holds.
+                      const NodeRect grown = mv::inflate(NodeRect{2, 2, 4, 4}, 1);
+                      checks.expect(grown == NodeRect{1, 1, 6, 6}, "inflate(_, 1) moves the origin out and adds 2 to each extent");
+                      checks.expect(mv::rectContainedBy(NodeRect{1, 1, 6, 6}, grown), "ink flush with the inflated edge is contained (R02)");
+
+                      // couldBeBlend over the precondition both callers meet: opaque ground and
+                      // opaque tint. A real half-coverage blend() output is on the line; a channel
+                      // no single coverage explains is not.
+                      const mdux::core::ColorRgba8 opaqueGround{10, 20, 30, 255};
+                      const mdux::core::ColorRgba8 opaqueTint{200, 60, 60, 255};
+                      const mdux::core::ColorRgba8 painted = mv::blend(opaqueGround, opaqueTint, 128);
+                      checks.expect(mv::couldBeBlend(painted, opaqueGround, opaqueTint, 1), "a real half-coverage blend is on the line");
+                      const mdux::core::ColorRgba8 offLine{painted.r, static_cast<std::uint8_t>(painted.g + 40), painted.b, 255};
+                      checks.expect(!mv::couldBeBlend(offLine, opaqueGround, opaqueTint, 1), "a channel 40 units off the line is not");
                       checks.raise();
                   })
             .Execute();

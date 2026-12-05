@@ -29,6 +29,13 @@ cleared medical device.
   (`docs/iec81001/README.md`'s own caveat: MduX holds no copy of this standard's text and has
   verified clause-numbering confidence only through §4). Included because a manufacturer building
   a connected device on MduX will need to address it regardless of MduX's own confidence level.
+- **IEC 60601-1-8:2006** (alarm systems, as amended in 2012 and 2020) — added by issue #389 as the
+  design input for the alarm components epic #388 proposes (E1). MduX can at most address the
+  on-screen half of an alarm system: presenting visual alarm signals and delivering acknowledge and
+  pause as closed events. Detection, priority assignment, sound, limits, distribution and logging
+  stay with the device. **No alarm mechanism exists in the tree today**, and the corpus's clause
+  numbers were checked against the table of contents only, not the requirements' text
+  (`docs/iec60601-1-8/README.md`).
 
 ## 2. Artifact mapping
 
@@ -73,7 +80,7 @@ way.
 
 `docs/governance/soup-register.toml` is a live, structured register
 of every third-party and build-tool dependency (issue #36). Four entries at time of writing: the
-Vulkan SDK (the only one actually deployed to a device), GLFW 3.4 (examples only), CMake, and the
+Vulkan SDK (the only one actually deployed to a device), GLFW 3.5.1 (examples only), CMake, and the
 MSVC/GCC/Clang C++23 floor. Each entry records `component_id`, supplier, license, `usage`,
 `integration_path`, `pinned_by`, `runtime_deployment`, `support_model`, `boundary_rationale`, and
 `risk_controls` as data, not prose scattered across a wiki. The register's own header states why

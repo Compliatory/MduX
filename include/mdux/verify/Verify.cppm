@@ -1,154 +1,188 @@
-/**
- * @file Verify.cppm
- * @brief Rendered-truth checks: four pure functions over a CPU framebuffer and an artifact-derived
- *        expectation, answering whether a frame shows what the compiled screen said it would.
- *
- * @compliance ADR-004 Trust zones in C++ (governed zone: std only, no Vulkan, no windowing)
- * @compliance ADR-005 Error handling and exceptions policy (Result-returning, noexcept)
- * @compliance ADR-011 The deterministic `.medui` compile boundary
- * @compliance ADR-012 What a compiled screen emits, and which parts are committed
- * @compliance ADR-014 What rendered-truth verification checks, and what it cannot
- *
- * Part of MduXCore, and that placement is ADR-014 decision 1 rather than an inheritance: the checks
- * have the same shape as the screen runtime - bounded arithmetic over caller-owned storage, no
- * allocation, no throw, no file - and putting them in the governed zone is what turns "the verifier
- * does no work a device could not do" from a convention into a lint result. `mdux-governed-lint`
- * and `governed.noThrow.symbolScan` cover this module with no second registration.
- *
- * **The driver is not here.** Rendering a frame, reading `goldens.json`, enumerating obligations and
- * writing `verification.json` are what ADR-004 and ADR-005 keep out of this zone; they are #253's
- * and #254's, and they call in. What this module owns is the four questions themselves.
- *
- * ## The four checks, and which are opt-in
- *
- * - **`goldenBounds()`** - the golden node's rendered content occupies the declared rectangle;
- * - **`colorHash()`** - that content carries the tint its colour token resolves to;
- * - **`inkContainment()`** - a compiled text node's run stays inside its node bounds;
- * - **`localizedTextPresence()`** - the approved locale's bound run is the one on screen.
- *
- * The first two are `Bounds` and `ColorHash`, the closed `CvCheck` set an author opts into per node.
- * That set belongs to the shared language's `safety` capability, pinned in `medui-conformance.toml`,
- * and `MEDUI-E071` rejects a name outside it - so widening it is an upstream change and a re-pin,
- * never an edit here. `CvCheck` is *defined* in this module and aliased by
- * `mdux.tools.medui.goldens` rather than declared twice, for the reason ADR-012 decision 4 gives
- * about the golden predicate: two implementations of one closed set agree until the day they matter.
- *
- * The last two are **not** opt-in and are deliberately not `CvCheck` enumerators. They apply to
- * every compiled node whose spec carries a `textKey`, in every approved locale, whether or not that
- * node has a golden entry. A glyph run leaving the box that was budgeted for it is a defect however
- * the author annotated the node, and #195 already measured that box at compile time - these are the
- * same claim, verified against pixels.
- *
- * ## What a check is given, and what it may never be given
- *
- * A check takes a `FramebufferView` - bytes, extent, row stride, format - and one of two expectation
- * views. Both views are read-only, caller-owned, and obtainable only through a factory that resolves
- * them against a compiled screen; neither carries a Vulkan type, allocates, throws or opens a file.
- * The GPU's involvement ended at the readback that already exists in `mdux.render.offscreen`.
- *
- * ADR-014 decision 2 is the rule the `create()` functions enforce: **every expectation is derived
- * from a committed artifact, and none is supplied by the caller.** A golden expectation is built
- * from a `goldens.json` entry *and* the compiled node it names, and it fails closed when the id does
- * not resolve or when the entry's duplicated bounds, text key or colour token disagree with that
- * node. A text expectation is built from the screen, the node and a `mdux::medui::TextBinding` -
- * the one type in this repository that has already proved the screen's manifest approves this
- * locale, package id and canonical digest, that the text package was baked against this font, and
- * that every run's range hashes to what the package recorded. It looks the run up by the node's own
- * `textKey`; the caller supplies no locale, no bytes and no font.
- *
- * The one admitted exception is `TextExpectation::createSynthetic()`, which ADR-014 decision 1
- * names and bounds in the same sentence: a unit test may construct a synthetic view to exercise a
- * pure check, and production expectations have exactly the artifact sources decision 2 gives them.
- * It establishes no provenance and says so; a driver reaching for it is a review finding on #253.
- *
- * The verifier **never re-applies ADR-011's golden predicate**. `collectGoldens()` is its single
- * implementation, it runs in the baker while the AST still carries the predicate's inputs, and
- * `evidence.screen.<id>` re-derives `goldens.json` and byte-compares it on all four automatic CI
- * legs. A golden missing for a node the predicate selects fails four byte comparisons before it can
- * reach this module. What this module owns is the other direction: a golden naming a node that does
- * not exist, or naming one whose rectangle it does not agree with.
- *
- * ## Two resolved colours, and why one is not enough
- *
- * Both expectation views carry a **tint** and a **ground**, and both are resolved through the same
- * governed table (`mdux::medui::resolveColorToken()`) rather than measured from any frame.
- *
- * The tint is what a check compares *against*: it is the colour the node's token names. The ground
- * is what the frame would show at that node if the node painted nothing - the surface the driver
- * cleared to, or the tint of the compiled panel underneath. Deciding whether a pixel was painted at
- * all needs that second value, and no amount of knowing the tint supplies it: a node drawn in
- * `Theme.Colors.Nominal` over a cleared surface and the same node not drawn at all differ only in
- * what the untouched pixels are. The ground is a property of the screen and of the driver's own
- * fixed clear colour, so it is still derived rather than argued - what it must never be is a value
- * read back out of the frame under test, which would make every check compare a measurement against
- * itself.
- *
- * With both in hand the two colour claims are exact, and stay exact without a tolerance:
- *
- * - a pixel the run or the node painted is an alpha blend of the tint over the ground at **one**
- *   coverage, so every channel has to agree on which coverage that was. Channel-wise membership of
- *   the interval between ground and tint is necessary and is *not* sufficient: with a black ground
- *   and `Theme.Colors.ScoreDigits`, the pixel `(33, 0, 107)` sits inside every channel's interval
- *   while demanding full coverage of red and blue and none of green, which no blend can produce.
- *   `colorHash()` therefore intersects the coverage interval each channel implies, in integer
- *   cross-products, and reports `Finding::ForeignColour` when that intersection is empty.
- * - a **fully covered** pixel is exactly the tint, because coverage modulates alpha and never rgb.
- *   So "carries its tint" is an equality rather than a proximity, which is the same discipline
- *   `tests/render/PixelTests.cpp` applies to a whole frame: a one-channel difference is the smallest
- *   wrong answer a renderer can give, and the one a tolerance would wave through.
- *
- * The cost of that second rule is stated rather than discovered: content that never reaches full
- * coverage anywhere - a hairline trace, or a glyph run rasterised too small for any pixel to be
- * solid - cannot be said to carry its tint, and `colorHash()` reports `TintAbsent` rather than
- * passing on a blend. That is fail-closed in the direction this epic wants.
- *
- * ## What each check can see, and what it cannot
- *
- * Worth stating here rather than leaving a reader to infer it from the implementation, because the
- * limits are structural rather than temporary.
- *
- * `goldenBounds()` asks whether the content inside the declared rectangle *is* that rectangle: the
- * bounding box of everything painted there has to be the box the compiler resolved, edge for edge.
- * ADR-014's worked example is what fixes that reading rather than the weaker "there is something in
- * there" - "a unit test paints a rectangle into one and asserts that `GoldenBounds` passes, then
- * moves it by a pixel and asserts that it fails", and only an equality fails on a rectangle that
- * moved by one pixel while still overlapping its own box.
- *
- * Two consequences, both stated because a reader would otherwise meet them as surprises. Content
- * that deliberately fills part of its node - digits inset in a `NumericDisplay`'s box - does not
- * discharge `Bounds` against that node's rectangle, because the rectangle the golden pins is the
- * node's; a component whose painted extent is smaller than its box needs a golden that says so, and
- * that is a question for whoever gives such a component its geometry. And overflow *into a
- * neighbour* is not attributable to this node at all: the committed screen packs
- * `insufflation-pressure` and `ecg-lead-ii` edge to edge, so a band scanned outside the rectangle
- * would report the neighbour's pixels as this node's spill. Attribution from a framebuffer alone is
- * not available, and a check that guessed at it would fail on a correct screen - which trains a team
- * to ignore it.
- *
- * `inkContainment()` compares the ink the committed run and font metrics *predict*, placed by the
- * rule `mdux.medui.screen` fixes, against the ink the frame actually shows inside the node. A run
- * whose predicted box leaves the node fails on the prediction; a frame that clipped, moved or lost
- * the run fails on the comparison.
- *
- * `localizedTextPresence()` is the one that distinguishes one locale from another, and it does so
- * against the **baked coverage** rather than against the glyph boxes. Every pixel inside a placed
- * glyph must be what that texel's coverage produces for this node's tint over its ground, and every
- * pixel of the node outside every placed glyph must still be the ground. Metrics alone would only
- * support "something is in the right rectangles", which a sparse handful of pixels satisfies and
- * which two different letters of the same size satisfy equally - so the view carries the sheet, and
- * the check compares the shape the approved run actually has. Its limit is the mirror of
- * `goldenBounds()`': a second node overlapping this one would show up as ink where this locale's run
- * paints none.
- *
- * ## No allocation, no throw, and a `create()` that cannot be brace-elided
- *
- * Every check is a bounded walk over the caller's pixels: the loops are over the node's rectangle
- * and the run's records, both fixed before the check runs, and nothing is accumulated into storage
- * this module owns. `FramebufferView`, `GoldenExpectation` and `TextExpectation` are classes with
- * private members rather than aggregates, so `GoldenExpectation{...}` cannot brace-elide its way
- * past the checks `create()` performs - the same guarantee, held the same way, as
- * `mdux::medui::TextBinding`.
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-09-01
+//
+// MduX — mdux.verify
+// Role: Rendered-truth checks: pure functions over a CPU framebuffer and an artifact-derived expectation, answering
+//       whether a frame shows what the compiled screen said it would.
+// Zone: governed | Alloc: none | Throws: never
+// Compliance: ADR-004 Trust zones in C++ (governed zone: std only, no Vulkan, no windowing)
+// Compliance: ADR-005 Error handling and exceptions policy (Result-returning, noexcept)
+// Compliance: ADR-011 The deterministic `.medui` compile boundary
+// Compliance: ADR-012 What a compiled screen emits, and which parts are committed
+// Compliance: ADR-014 What rendered-truth verification checks, and what it cannot
+// Compliance: ADR-015 Versioned sibling observations (decision 2: name the predicate, not its alias)
+// Compliance: ADR-016 Locally versioned observation profiles for rendered checks
+// Compliance: ADR-017 Sibling conformance gate status (§3: the committed rendered-id migration)
+// LLM: Read ADR-014 before adding a check. These stay pure, bounded functions over caller storage; file reading and
+//      verification.json writing belong to mdux-verify-ui, never this governed module.
+//
+// Part of MduXCore, and that placement is ADR-014 decision 1 rather than an inheritance: the checks
+// have the same shape as the screen runtime - bounded arithmetic over caller-owned storage, no
+// allocation, no throw, no file - and putting them in the governed zone is what turns "the verifier
+// does no work a device could not do" from a convention into a lint result. `mdux-governed-lint`
+// and `governed.noThrow.symbolScan` cover this module with no second registration.
+//
+// **The driver is not here.** Rendering a frame, reading `goldens.json`, enumerating obligations and
+// writing `verification.json` are what ADR-004 and ADR-005 keep out of this zone; they are #253's
+// and #254's, and they call in. What this module owns is the questions themselves.
+//
+// ## The checks, and which are opt-in
+//
+// - **`goldenBounds()`** - the golden node's rendered content occupies the declared rectangle;
+// - **`colorHash()`** - that content carries the tint its colour token resolves to;
+// - **`inkContainment()`** - a compiled text node's run stays inside its node bounds;
+// - **`localizedTextPresence()`** - the approved locale's bound run is the one on screen;
+// - **`rawImageDigest()`** - a region's tightly packed RGBA8 hashes to a committed baseline.
+//
+// The first two are `Bounds` and `ColorHash`, the closed `CvCheck` set an author opts into per node.
+// That set belongs to the shared language's `safety` capability, pinned in `medui-conformance.toml`,
+// and `MEDUI-E071` rejects a name outside it - so widening it is an upstream change and a re-pin,
+// never an edit here. `CvCheck` is *defined* in this module and aliased by
+// `mdux.tools.medui.goldens` rather than declared twice, for the reason ADR-012 decision 4 gives
+// about the golden predicate: two implementations of one closed set agree until the day they matter.
+//
+// `inkContainment()` and `localizedTextPresence()` are **not** opt-in and are deliberately not
+// `CvCheck` enumerators. They apply to every compiled node whose spec carries a `textKey`, in every
+// approved locale, whether or not that node has a golden entry. A glyph run leaving the box that was
+// budgeted for it is a defect however the author annotated the node, and #195 already measured that
+// box at compile time - these are the same claim, verified against pixels.
+//
+// `rawImageDigest()` is neither opt-in nor mandatory: it has **no committed baseline and no
+// production caller**. It exists so that the observation TrustSC's `ColorHash` actually performs -
+// a raw-pixel digest - has a name of its own here (ADR-015 decision 2), and so #314 can compare the
+// two implementations without conflating a tint predicate with a pixel hash. ADR-014 decision 4
+// keeps a driver-tuple-dependent digest out of the byte-compared bundle; ADR-016 records why that
+// makes this a fixture-and-future-consumer tool rather than a gate, and why `Finding::NoBaseline`
+// (its answer for every production call) is distinct from a pass.
+//
+// ## Observation profiles
+//
+// ADR-015 decision 2: a shared check *name* is not evidence of a shared *observation*. Every
+// `CheckOutcome` therefore carries an `ObservationProfile` - an id naming what was measured and a
+// version that moves only on a reviewed change - and `verification.json` records it beside each
+// outcome. `profileOf()` maps a `CvCheck` or `TextCheck` to its profile; `rawImageDigest()` carries
+// `rawImageDigestProfile`. Those `mdux.local/` ids are implementation-local (`localProfilePrefix`).
+//
+// The shared rendered-check ids MEDUI-DEC-007 delivered (`MEDUI-PROFILE-RENDERED` in the pinned
+// `spec/profiles.md`) exist alongside them: `canonicalRenderedCheckFor()` maps a local profile onto
+// its canonical `{profile, check}` identity **only when the local predicate computes that shared
+// check's observation** - `extent-equality`, `tint-composition` and `raw-image-digest` (R01/R03/R04)
+// do; `ink-containment` (a stronger compound predicate, not R02) and `ink-coverage` (no shared
+// equivalent) do not and stay implementation-local. The committed `verification.json` records the
+// candidate identity beside the retained `mdux.local/` one for the checks that map (ADR-016 §4,
+// ADR-017 §3).
+//
+// ## What a check is given, and what it may never be given
+//
+// A check takes a `FramebufferView` - bytes, extent, row stride, format - and one of two expectation
+// views. Both views are read-only, caller-owned, and obtainable only through a factory that resolves
+// them against a compiled screen; neither carries a Vulkan type, allocates, throws or opens a file.
+// The GPU's involvement ended at the readback that already exists in `mdux.render.offscreen`.
+//
+// ADR-014 decision 2 is the rule the `create()` functions enforce: **every expectation is derived
+// from a committed artifact, and none is supplied by the caller.** A golden expectation is built
+// from a `goldens.json` entry *and* the compiled node it names, and it fails closed when the id does
+// not resolve or when the entry's duplicated bounds, text key or colour token disagree with that
+// node. A text expectation is built from the screen, the node and a `mdux::medui::TextBinding` -
+// the one type in this repository that has already proved the screen's manifest approves this
+// locale, package id and canonical digest, that the text package was baked against this font, and
+// that every run's range hashes to what the package recorded. It looks the run up by the node's own
+// `textKey`; the caller supplies no locale, no bytes and no font.
+//
+// The one admitted exception is `TextExpectation::createSynthetic()`, which ADR-014 decision 1
+// names and bounds in the same sentence: a unit test may construct a synthetic view to exercise a
+// pure check, and production expectations have exactly the artifact sources decision 2 gives them.
+// It establishes no provenance and says so; a driver reaching for it is a review finding on #253.
+//
+// The verifier **never re-applies ADR-011's golden predicate**. `collectGoldens()` is its single
+// implementation, it runs in the baker while the AST still carries the predicate's inputs, and
+// `evidence.screen.<id>` re-derives `goldens.json` and byte-compares it on all four automatic CI
+// legs. A golden missing for a node the predicate selects fails four byte comparisons before it can
+// reach this module. What this module owns is the other direction: a golden naming a node that does
+// not exist, or naming one whose rectangle it does not agree with.
+//
+// ## Two resolved colours, and why one is not enough
+//
+// Both expectation views carry a **tint** and a **ground**, and both are resolved through the same
+// governed table (`mdux::medui::resolveColorToken()`) rather than measured from any frame.
+//
+// The tint is what a check compares *against*: it is the colour the node's token names. The ground
+// is what the frame would show at that node if the node painted nothing - the surface the driver
+// cleared to, or the tint of the compiled panel underneath. Deciding whether a pixel was painted at
+// all needs that second value, and no amount of knowing the tint supplies it: a node drawn in
+// `Theme.Colors.Nominal` over a cleared surface and the same node not drawn at all differ only in
+// what the untouched pixels are. The ground is a property of the screen and of the driver's own
+// fixed clear colour, so it is still derived rather than argued - what it must never be is a value
+// read back out of the frame under test, which would make every check compare a measurement against
+// itself.
+//
+// With both in hand the two colour claims are exact, and stay exact without a tolerance:
+//
+// - a pixel the run or the node painted is an alpha blend of the tint over the ground at **one**
+//   coverage, so every channel has to agree on which coverage that was. Channel-wise membership of
+//   the interval between ground and tint is necessary and is *not* sufficient: with a black ground
+//   and `Theme.Colors.ScoreDigits`, the pixel `(33, 0, 107)` sits inside every channel's interval
+//   while demanding full coverage of red and blue and none of green, which no blend can produce.
+//   `colorHash()` therefore intersects the coverage interval each channel implies, in integer
+//   cross-products, and reports `Finding::ForeignColour` when that intersection is empty.
+// - a **fully covered** pixel is exactly the tint, because coverage modulates alpha and never rgb.
+//   So "carries its tint" is an equality rather than a proximity, which is the same discipline
+//   `tests/render/PixelTests.cpp` applies to a whole frame: a one-channel difference is the smallest
+//   wrong answer a renderer can give, and the one a tolerance would wave through.
+//
+// The cost of that second rule is stated rather than discovered: content that never reaches full
+// coverage anywhere - a hairline trace, or a glyph run rasterised too small for any pixel to be
+// solid - cannot be said to carry its tint, and `colorHash()` reports `TintAbsent` rather than
+// passing on a blend. That is fail-closed in the direction this epic wants.
+//
+// ## What each check can see, and what it cannot
+//
+// Worth stating here rather than leaving a reader to infer it from the implementation, because the
+// limits are structural rather than temporary.
+//
+// `goldenBounds()` asks whether the content inside the declared rectangle *is* that rectangle: the
+// bounding box of everything painted there has to be the box the compiler resolved, edge for edge.
+// ADR-014's worked example is what fixes that reading rather than the weaker "there is something in
+// there" - "a unit test paints a rectangle into one and asserts that `GoldenBounds` passes, then
+// moves it by a pixel and asserts that it fails", and only an equality fails on a rectangle that
+// moved by one pixel while still overlapping its own box.
+//
+// Two consequences, both stated because a reader would otherwise meet them as surprises. Content
+// that deliberately fills part of its node - digits inset in a `NumericDisplay`'s box - does not
+// discharge `Bounds` against that node's rectangle, because the rectangle the golden pins is the
+// node's; a component whose painted extent is smaller than its box needs a golden that says so, and
+// that is a question for whoever gives such a component its geometry. And overflow *into a
+// neighbour* is not attributable to this node at all: the committed screen packs
+// `insufflation-pressure` and `ecg-lead-ii` edge to edge, so a band scanned outside the rectangle
+// would report the neighbour's pixels as this node's spill. Attribution from a framebuffer alone is
+// not available, and a check that guessed at it would fail on a correct screen - which trains a team
+// to ignore it.
+//
+// `inkContainment()` compares the ink the committed run and font metrics *predict*, placed by the
+// rule `mdux.medui.screen` fixes, against the ink the frame actually shows inside the node. A run
+// whose predicted box leaves the node fails on the prediction; a frame that clipped, moved or lost
+// the run fails on the comparison.
+//
+// `localizedTextPresence()` is the one that distinguishes one locale from another, and it does so
+// against the **baked coverage** rather than against the glyph boxes. Every pixel inside a placed
+// glyph must be what that texel's coverage produces for this node's tint over its ground, and every
+// pixel of the node outside every placed glyph must still be the ground. Metrics alone would only
+// support "something is in the right rectangles", which a sparse handful of pixels satisfies and
+// which two different letters of the same size satisfy equally - so the view carries the sheet, and
+// the check compares the shape the approved run actually has. Its limit is the mirror of
+// `goldenBounds()`': a second node overlapping this one would show up as ink where this locale's run
+// paints none.
+//
+// ## No allocation, no throw, and a `create()` that cannot be brace-elided
+//
+// Every check is a bounded walk over the caller's pixels: the loops are over the node's rectangle
+// and the run's records, both fixed before the check runs, and nothing is accumulated into storage
+// this module owns. `FramebufferView`, `GoldenExpectation` and `TextExpectation` are classes with
+// private members rather than aggregates, so `GoldenExpectation{...}` cannot brace-elide its way
+// past the checks `create()` performs - the same guarantee, held the same way, as
+// `mdux::medui::TextBinding`.
+
 module;
 
 export module mdux.verify;
@@ -156,6 +190,7 @@ export module mdux.verify;
 import std;
 import mdux.core.result;
 import mdux.core.units;
+import mdux.evidence.digest;
 import mdux.font.schema;
 import mdux.medui.schema;
 import mdux.medui.screen;
@@ -198,6 +233,7 @@ enum class VerifyError : std::uint8_t {
     UnknownTextKey,             ///< the bound package carries no run for this node's text key
     AtlasSizeMismatch,          ///< the coverage sheet is not the size the font package declares
     GlyphOutsideAtlas,          ///< a glyph's slot leaves the coverage sheet
+    DigestRoiDegenerate,        ///< a raw-image-digest ROI has a non-positive width or height
 };
 
 [[nodiscard]] std::string_view describe(VerifyError error) noexcept;
@@ -304,6 +340,138 @@ private:
 static_assert(!std::is_aggregate_v<FramebufferView>, "a FramebufferView must only be obtainable through create()");
 
 /**
+ * @brief The identity of one rendered-check observation: what it measures, at which revision.
+ *
+ * [ADR-015](../../../docs/adr/ADR-015-versioned-sibling-observations.md) decision 2 is the reason
+ * this type exists: `ColorHash` is one name for two different observations - a tint-composition
+ * predicate here, a raw-pixel digest in TrustSC - and a shared spelling is not evidence of a shared
+ * measurement. Each predicate in this module therefore carries a profile whose `id` names *what* it
+ * observes and whose `version` moves only when a reviewed migration changes the answer it can give.
+ * `verification.json` records the profile beside every outcome, so a reader (and #314's
+ * cross-implementation gate) compares like with like.
+ *
+ * The ids are **implementation-local** - see [ADR-016](../../../docs/adr/ADR-016-locally-versioned-observation-profiles.md).
+ * MEDUI-DEC-007 accepts the *direction* of shared rendered-check profiles but delivers no canonical
+ * identifiers, schema or corpus, so every id here begins with `localProfilePrefix` and no manifest
+ * or pin claims a shared profile. A later reviewed migration maps these onto the canonical set.
+ *
+ * A value type with a string view and an integer: `constexpr`, no allocation, trivially comparable.
+ * The `id` is a pointer into a string literal that outlives every use.
+ */
+class ObservationProfile {
+public:
+    constexpr ObservationProfile() noexcept = default;
+    constexpr ObservationProfile(std::string_view id, std::uint32_t version) noexcept : id_{id}, version_{version} {}
+
+    [[nodiscard]] constexpr std::string_view id() const noexcept {
+        return id_;
+    }
+    [[nodiscard]] constexpr std::uint32_t version() const noexcept {
+        return version_;
+    }
+    /// Whether this names a profile at all. False for a default-constructed one.
+    [[nodiscard]] constexpr bool valid() const noexcept {
+        return !id_.empty();
+    }
+
+    [[nodiscard]] constexpr bool operator==(const ObservationProfile&) const noexcept = default;
+
+private:
+    std::string_view id_{};
+    std::uint32_t    version_{0};
+};
+
+/// The prefix every profile id in this module carries until MEDUI-DEC-007 delivers canonical ids
+/// (ADR-016). A reader seeing it knows the id is MduX's own, not a shared-contract identifier.
+inline constexpr std::string_view localProfilePrefix = "mdux.local/";
+
+/// `goldenBounds()`: the golden node's content occupies exactly its declared rectangle.
+inline constexpr ObservationProfile extentEqualityProfile{"mdux.local/extent-equality", 1};
+/// `colorHash()`: painted pixels are a blend of ground and tint at one coverage, and one is the tint.
+inline constexpr ObservationProfile tintCompositionProfile{"mdux.local/tint-composition", 1};
+/// `inkContainment()`: a text run's placed ink stays inside the node that names it.
+inline constexpr ObservationProfile inkContainmentProfile{"mdux.local/ink-containment", 1};
+/// `localizedTextPresence()`: the approved locale's run is the shape on screen, per baked coverage.
+inline constexpr ObservationProfile inkCoverageProfile{"mdux.local/ink-coverage", 1};
+/// `rawImageDigest()`: SHA-256 over tightly packed row-major RGBA8 of a rectangle. Uncommitted;
+/// see ADR-016 for why it exists without a committed baseline.
+inline constexpr ObservationProfile rawImageDigestProfile{"mdux.local/raw-image-digest", 1};
+/// `regionPainted()`: some pixel of a rectangle is not the ground - "content was drawn here",
+/// nothing about *what*. For a scene-driven node whose exact rendered content a rendered-truth
+/// check cannot pin without on-device shaping (a live `NumericDisplay` value, a typed field);
+/// #321 / ADR-021.
+inline constexpr ObservationProfile regionPaintedProfile{"mdux.local/region-painted", 1};
+
+/// The shared rendered-check profile MduX claims in `medui-conformance.toml` (since #314 Stage B):
+/// MedUI's `MEDUI-PROFILE-RENDERED`, the candidate delivery of MEDUI-DEC-007. Unlike
+/// `localProfilePrefix`, this id *is* a shared-contract identifier - see `spec/profiles.md` at the
+/// pinned revision, which defines version 1 with checks `extent-equality/1`, `ink-containment/1`,
+/// `tint-composition/1` and `rgba8-sha256/1`.
+inline constexpr std::string_view renderedProfileId      = "MEDUI-PROFILE-RENDERED";
+inline constexpr std::uint32_t     renderedProfileVersion = 1;
+
+/**
+ * @brief A rendered-check outcome's identity in the shared `MEDUI-PROFILE-RENDERED` profile.
+ *
+ * The **candidate** half of the ADR-016 §4 / ADR-017 §3 migration. `spec/profiles.md` requires a
+ * consumer that adopts the shared rendered-check ids to "map legacy obligations explicitly to one
+ * or more identified checks, run old and candidate obligations together, retain both reports, and
+ * rebake changed baselines explicitly" - so `verification.json` records this beside the retained
+ * `mdux.local/` identity rather than in place of it. `profileId`/`profileVersion` are always
+ * `renderedProfileId`/`renderedProfileVersion`; `checkId`/`checkVersion` name the canonical check.
+ */
+struct CanonicalRenderedCheck {
+    std::string_view profileId{renderedProfileId};
+    std::uint32_t    profileVersion{renderedProfileVersion};
+    std::string_view checkId{};
+    std::uint32_t    checkVersion{0};
+
+    [[nodiscard]] constexpr bool operator==(const CanonicalRenderedCheck&) const noexcept = default;
+};
+
+/// The shared `MEDUI-PROFILE-RENDERED` check a `mdux.local/` observation profile maps onto, or
+/// nothing when the local predicate does not compute that shared check's observation.
+///
+/// - `mdux.local/extent-equality`  -> `extent-equality/1`  (R01). `goldenBounds()` is R01: non-empty
+///   ink whose measured extent equals the golden rectangle exactly.
+/// - `mdux.local/tint-composition` -> `tint-composition/1` (R03). `colorHash()` is R03 - it decides
+///   every sample with the same `couldBeBlend()` R03's conformance adapter uses (moved onto this
+///   interface for exactly that reason, #314 Stage B), requires one exact-tint sample, and rejects
+///   empty content.
+/// - `mdux.local/raw-image-digest` -> `rgba8-sha256/1` (R04). `rawImageDigest()` is R04's SHA-256
+///   over tightly packed row-major RGBA8. Arithmetic only - it has no committed baseline and no
+///   production caller, so no outcome under this profile ever reaches `verification.json`.
+///
+/// Two local profiles deliberately map to **nothing**:
+///
+/// - `mdux.local/ink-containment`. `inkContainment()` is *not* R02. R02 (`rectContainedBy` over an
+///   `inflate`d golden, empty ink passes) is a containment test; `inkContainment()` is a compound
+///   predicate - containment against the *node* rectangle, the frame's ink matching the *predicted*
+///   extent, and non-empty content - that is strictly stronger and structurally different. A clipped
+///   glyph fails `inkContainment()` while passing R02, and a MduX `InkContainment` obligation has no
+///   golden rectangle for R02 to test against. Attaching `ink-containment/1` to an `inkContainment()`
+///   finding would assert an R02 result nothing evaluated; a genuine R02 obligation is deferred
+///   (ADR-016 §4, ADR-017 §3).
+/// - `mdux.local/ink-coverage`. `MEDUI-PROFILE-RENDERED` has no localized-text-presence predicate,
+///   so `localizedTextPresence()` stays implementation-local.
+///
+/// Keyed on the whole `ObservationProfile` (id *and* version), so an outcome-changing revision that
+/// takes a local profile to version 2 stops matching here and forces this mapping to be re-reviewed
+/// rather than silently pairing a changed local observation with an unchanged shared id.
+[[nodiscard]] constexpr std::optional<CanonicalRenderedCheck> canonicalRenderedCheckFor(const ObservationProfile& local) noexcept {
+    if (local == extentEqualityProfile) {
+        return CanonicalRenderedCheck{.checkId = "extent-equality", .checkVersion = 1};
+    }
+    if (local == tintCompositionProfile) {
+        return CanonicalRenderedCheck{.checkId = "tint-composition", .checkVersion = 1};
+    }
+    if (local == rawImageDigestProfile) {
+        return CanonicalRenderedCheck{.checkId = "rgba8-sha256", .checkVersion = 1};
+    }
+    return std::nullopt;
+}
+
+/**
  * @brief A verification the shared language lets an author opt a node into.
  *
  * The closed set, defined here and aliased by `mdux.tools.medui.goldens` so that the compiler that
@@ -369,6 +537,68 @@ enum class TextCheck : std::uint8_t {
             return "LocalizedTextPresence";
     }
     return {};
+}
+
+/// The mandatory text check `name` spells, or nothing when the name is not one of the two.
+///
+/// The counterpart of `parseCvCheck` for the checks that have no `CvCheck` enumerator, so a reader
+/// of `verification.json` can resolve any recorded check name back to its kind and its profile.
+[[nodiscard]] constexpr std::optional<TextCheck> parseTextCheck(std::string_view name) noexcept {
+    if (name == spell(TextCheck::InkContainment)) {
+        return TextCheck::InkContainment;
+    }
+    if (name == spell(TextCheck::LocalizedTextPresence)) {
+        return TextCheck::LocalizedTextPresence;
+    }
+    return std::nullopt;
+}
+
+/// The observation profile the golden check `check` reports under (ADR-015 D2 / ADR-016). A pure
+/// mapping: `Bounds` observes extent equality, `ColorHash` observes tint composition. The verifier
+/// and any reader of `verification.json` resolve a check's profile the same way.
+[[nodiscard]] constexpr ObservationProfile profileOf(CvCheck check) noexcept {
+    switch (check) {
+        case CvCheck::Bounds:
+            return extentEqualityProfile;
+        case CvCheck::ColorHash:
+            return tintCompositionProfile;
+    }
+    return {};
+}
+
+/// The observation profile the mandatory text check `check` reports under (ADR-015 D2 / ADR-016).
+[[nodiscard]] constexpr ObservationProfile profileOf(TextCheck check) noexcept {
+    switch (check) {
+        case TextCheck::InkContainment:
+            return inkContainmentProfile;
+        case TextCheck::LocalizedTextPresence:
+            return inkCoverageProfile;
+    }
+    return {};
+}
+
+/// The observation profile a check *spelled* `name` must report under, or nothing when `name` is
+/// not a check this module defines.
+///
+/// One resolver for every consumer, so the driver that sets a profile and the artifact writer that
+/// checks one before committing it cannot disagree about which profile a check name implies. A name
+/// outside the closed set - anything but the four `spell()` strings and `RawImageDigest` - returns
+/// nothing, which the writer treats as a reason to refuse rather than to serialise an
+/// unidentifiable observation.
+[[nodiscard]] constexpr std::optional<ObservationProfile> profileForCheckName(std::string_view name) noexcept {
+    if (const auto cv = parseCvCheck(name); cv.has_value()) {
+        return profileOf(*cv);
+    }
+    if (const auto text = parseTextCheck(name); text.has_value()) {
+        return profileOf(*text);
+    }
+    if (name == "RawImageDigest") {
+        return rawImageDigestProfile;
+    }
+    if (name == "RegionPainted") {
+        return regionPaintedProfile;
+    }
+    return std::nullopt;
 }
 
 /// How a locale-free render scope names itself in a report.
@@ -600,6 +830,130 @@ private:
 };
 
 static_assert(!std::is_aggregate_v<GoldenExpectation>, "a GoldenExpectation must only be obtainable through create()");
+
+/**
+ * @brief A rectangle to hash, and the baseline digest to compare it against - if there is one.
+ *
+ * The expectation `rawImageDigest()` consumes, and the whole of what the `raw-image-digest` profile
+ * (`mdux.local/raw-image-digest`, ADR-016) needs: a region of interest, and optionally a committed
+ * SHA-256 to check it against.
+ * This is TrustSC's `ColorHash` observation - a raw-pixel digest - given a name of its own so the
+ * two implementations' `ColorHash` results are never mistaken for each other.
+ *
+ * **There is no production caller that supplies a baseline**, and there is deliberately no committed
+ * one. [ADR-014](../../../docs/adr/ADR-014-rendered-truth-verification.md) decision 4 and its
+ * alternative 6 keep measured pixel values out of the byte-compared bundle: a committed RGBA8
+ * digest is a property of the driver tuple that produced the frame - lavapipe, MoltenVK, Mesa's
+ * Windows build - not of the screen's declared inputs, so it would fail an evidence leg on any
+ * rendering change while every check still held. TrustSC commits none either. So `createWithBaseline()`
+ * exists for the unit suite and for a future consumer that has declared a presentation/backend
+ * profile (PAR-REQ-009); `create()` is the shape everything else uses, and it resolves to
+ * `Finding::NoBaseline`, which never discharges an obligation.
+ *
+ * Obtainable only through a factory, and not an aggregate, so a `roi` that was never bounded cannot
+ * reach the check.
+ */
+class RawImageExpectation {
+public:
+    /// A region to hash with no baseline to compare it to. The result is `Finding::NoBaseline`.
+    ///
+    /// Refuses a non-positive `roi` extent - `VerifyError::DigestRoiDegenerate` - so the check's
+    /// own bounds walk is over a rectangle by construction.
+    [[nodiscard]] static mdux::core::Result<RawImageExpectation, VerifyError>
+    create(std::string_view nodeId, RenderScope scope, mdux::medui::NodeRect roi) noexcept;
+
+    /// A region to hash and the committed digest it must equal. For the unit suite and a future
+    /// declared-profile consumer; there is no such consumer today. Same `roi` refusal as `create()`.
+    [[nodiscard]] static mdux::core::Result<RawImageExpectation, VerifyError>
+    createWithBaseline(std::string_view nodeId, RenderScope scope, mdux::medui::NodeRect roi, mdux::evidence::Digest baseline) noexcept;
+
+    [[nodiscard]] std::string_view nodeId() const noexcept {
+        return nodeId_;
+    }
+    [[nodiscard]] RenderScope scope() const noexcept {
+        return scope_;
+    }
+    [[nodiscard]] mdux::medui::NodeRect roi() const noexcept {
+        return roi_;
+    }
+    /// Whether a baseline was supplied. When false, `rawImageDigest()` reports `NoBaseline`.
+    [[nodiscard]] bool hasBaseline() const noexcept {
+        return hasBaseline_;
+    }
+    /// The committed digest. Meaningless unless `hasBaseline()`.
+    [[nodiscard]] const mdux::evidence::Digest& baseline() const noexcept {
+        return baseline_;
+    }
+
+private:
+    RawImageExpectation(std::string_view nodeId, RenderScope scope, mdux::medui::NodeRect roi, bool hasBaseline, const mdux::evidence::Digest& baseline) noexcept
+        : nodeId_{nodeId}, scope_{scope}, roi_{roi}, baseline_{baseline}, hasBaseline_{hasBaseline} {}
+
+    std::string_view       nodeId_{};
+    RenderScope            scope_{RenderScope::localeFree()};
+    mdux::medui::NodeRect  roi_{};
+    mdux::evidence::Digest baseline_{};
+    bool                   hasBaseline_{false};
+};
+
+static_assert(!std::is_aggregate_v<RawImageExpectation>, "a RawImageExpectation must only be obtainable through a factory");
+
+/**
+ * @brief Whether `inner` lies wholly inside `outer`. Touching an edge counts as inside.
+ *
+ * 64-bit intermediates so two `int32_t` rectangles at their extremes cannot overflow on the
+ * right/bottom edge addition and admit a containment that does not hold. A non-positive extent on
+ * `inner` still tests by edges - a zero-area rectangle at a point inside `outer` is inside it.
+ *
+ * `goldenBounds()` and the text checks use this to ask whether measured ink stayed in the box that
+ * authorises it. It is exported because MedUI's `MEDUI-PROFILE-RENDERED` rule R02 (ink-containment)
+ * is the same predicate over `inflate(golden, margin)`, and the shared corpus must run the check
+ * this module ships rather than a harness copy of it (ADR-008 decision 1, applied to the verifier).
+ */
+[[nodiscard]] bool rectContainedBy(mdux::medui::NodeRect inner, mdux::medui::NodeRect outer) noexcept;
+
+/**
+ * @brief `rect` grown by `margin` pixels on every side: `{x - m, y - m, width + 2m, height + 2m}`.
+ *
+ * `margin` is expected to be nonnegative, matching `MEDUI-PROFILE-RENDERED` rule R02's margin, which
+ * is a nonnegative integer; a negative value shrinks the rectangle and is left to the caller to rule
+ * out. 64-bit intermediates, then a checked narrow back to `int32_t`: a hostile extent that would
+ * overflow saturates rather than wrapping into a smaller rectangle that wrongly contains its ink.
+ */
+[[nodiscard]] mdux::medui::NodeRect inflate(mdux::medui::NodeRect rect, std::int32_t margin) noexcept;
+
+/**
+ * @brief Whether `pixel` could be `tint` composited over `ground` at a single coverage in [0, 1].
+ *
+ * Channel-wise membership of the interval between ground and tint is necessary and not sufficient:
+ * alpha blending applies one coverage to every channel, so each channel constrains that coverage to
+ * an interval and the pixel is possible exactly when those intervals intersect within [0, 1]. With a
+ * black ground and `Theme.Colors.ScoreDigits` at `(33, 184, 107)`, the pixel `(33, 0, 107)` lies in
+ * every channel's range while demanding full coverage of red and blue and none of green - a
+ * per-channel test accepts it and no blend can produce it. Integer cross-products, no division and
+ * no float.
+ *
+ * `allowance` is the UNORM slack per composite the device performed (one for a single blend, more
+ * for a stacked one): a channel constrains coverage only as tightly as its own span allows, so one
+ * step of device rounding on a narrow span implies a wide coverage interval. A channel whose tint
+ * and ground are equal admits any coverage and only requires the pixel to match within `allowance`.
+ *
+ * **Precondition: `ground` and `tint` share their alpha** - both `colorHash()` (opaque governed
+ * theme colours) and rule R03 (opaque RGB8 samples, per `spec/profiles.md`) meet it. Alpha then
+ * contributes an equal-endpoints channel and drops out. This function models `blend()`, which
+ * preserves the framebuffer's alpha rather than interpolating it, only under that precondition; a
+ * caller passing mismatched alphas gets the fourth channel treated as interpolated, which `blend()`
+ * is not - correcting that is a separate reviewed change with its own profile version.
+ *
+ * `colorHash()` uses this. It is exported because `MEDUI-PROFILE-RENDERED` rule R03
+ * (tint-composition) is this predicate per sample, with `allowance` = the vector's `composites`
+ * count; the spec's R03 `n/2` -> `n` amendment was written against this exact arithmetic and the
+ * MduX narrow-red regression it produced.
+ */
+[[nodiscard]] bool couldBeBlend(mdux::core::ColorRgba8 pixel,
+                                mdux::core::ColorRgba8 ground,
+                                mdux::core::ColorRgba8 tint,
+                                std::int64_t           allowance) noexcept;
 
 /**
  * @brief The colour a coverage value paints when the tint is composited over the ground.
@@ -879,6 +1233,8 @@ enum class Finding : std::uint8_t {
     GlyphMissing,        ///< a non-blank record of the approved run painted nothing
     CoverageDiffers,     ///< a glyph's pixels are not what its baked coverage would produce
     InkOutsideTheRun,    ///< the node shows ink where this locale's run paints none
+    NoBaseline,          ///< `rawImageDigest()` had no committed digest to compare against
+    DigestMismatch,      ///< the region's SHA-256 is not the committed baseline's
 };
 
 [[nodiscard]] std::string_view describe(Finding finding) noexcept;
@@ -917,6 +1273,10 @@ enum class Finding : std::uint8_t {
             return "CoverageDiffers";
         case Finding::InkOutsideTheRun:
             return "InkOutsideTheRun";
+        case Finding::NoBaseline:
+            return "NoBaseline";
+        case Finding::DigestMismatch:
+            return "DigestMismatch";
     }
     return {};
 }
@@ -949,6 +1309,9 @@ struct CheckOutcome {
     mdux::core::ColorRgba8 foundColor{};
     bool                   foundColorValid{false};
     std::size_t            glyphIndex{0};  ///< which record, for a glyph-level finding
+    // Appended rather than slotted beside `check`: this is an aggregate a caller may initialise
+    // positionally (see the same note on `Invocation` in the driver), so a new field goes last.
+    ObservationProfile     profile{};  ///< which observation this outcome is: id and version (ADR-016)
 
     [[nodiscard]] constexpr bool held() const noexcept {
         return finding == Finding::Held;
@@ -1032,5 +1395,44 @@ struct CheckOutcome {
  * misses by far more, and a wrong tint by more still.
  */
 [[nodiscard]] CheckOutcome localizedTextPresence(const FramebufferView& frame, const TextExpectation& expectation) noexcept;
+
+/**
+ * @brief `raw-image-digest`: the region's tightly packed RGBA8 hashes to a committed baseline.
+ *
+ * TrustSC's `ColorHash` observation, named separately here so that the two implementations'
+ * `ColorHash` results are never compared as though they measured the same thing (ADR-015 D2). The
+ * digest is SHA-256 over the region of interest's pixels, row by row, four bytes per pixel, with no
+ * stride padding - the same "tightly packed row-major RGBA8" TrustSC hashes.
+ *
+ * **It reports `Finding::NoBaseline` for every production call**, because there is no committed
+ * baseline and deliberately never will be: ADR-014 decision 4 keeps a driver-tuple-dependent
+ * measurement out of the byte-compared bundle, and ADR-016 records why that makes this profile a
+ * fixture-and-future-consumer tool rather than a committed gate. `NoBaseline` never discharges an
+ * obligation - it is distinct from a pass, the way TrustSC's own `NoBaseline` is. With a baseline
+ * (a unit test, or a consumer that has declared a presentation profile) it reports `Held` on a
+ * match and `Finding::DigestMismatch` otherwise. A region outside the frame is
+ * `Finding::RegionOutsideFrame`, a failure rather than a skip.
+ */
+[[nodiscard]] CheckOutcome rawImageDigest(const FramebufferView& frame, const RawImageExpectation& expectation) noexcept;
+
+/**
+ * @brief `RegionPainted`: some pixel of `rect` is not `ground` - content was drawn there.
+ *
+ * The weakest honest claim a rendered-truth check can make about a **scene-driven** node - a live
+ * `NumericDisplay` value, a typed `patient-id` field - whose exact rendered glyphs a verifier cannot
+ * predict without on-device text shaping (ADR-010 forbids that). It catches the node going blank; it
+ * says nothing about *which* value is shown, which is what the scenario's binding obligation - the
+ * settled state equals the pinned value - asserts instead (#321, ADR-021).
+ *
+ * `ground` is the driver's resolved value - its fixed clear colour, or the tint of a compiled panel
+ * beneath the node - never a colour read back from the frame. `Finding::NothingPainted` when every
+ * pixel of `rect` is `ground`; `Finding::RegionOutsideFrame` when `rect` is not inside the frame.
+ * `found` carries the first painted pixel's position when one is found.
+ */
+[[nodiscard]] CheckOutcome regionPainted(const FramebufferView& frame,
+                                         mdux::medui::NodeRect  rect,
+                                         mdux::core::ColorRgba8 ground,
+                                         std::string_view       nodeId,
+                                         RenderScope            scope) noexcept;
 
 }  // namespace mdux::verify

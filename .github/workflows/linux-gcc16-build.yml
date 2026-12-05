@@ -19,16 +19,37 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request supersedes the run for the previous one. Every other run - a push to
+# develop or master, a schedule, a dispatch - gets a group of its own (its run id), so it is never
+# cancelled and never replaced. A shared per-branch group would not be enough even without
+# cancel-in-progress: GitHub keeps one pending run per group, so a third push would silently replace
+# the second's queued run, and that develop commit would never get the post-merge run a stacked
+# successor waits for (AGENTS.md "Stacked delivery").
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # A pull request that only edits prose skips the build job below; see the called workflow for the
+  # rule. The build job's condition is `code != 'false'` under `!cancelled()`, so a classifier that
+  # failed or produced nothing selects the build rather than skipping it.
+  changes:
+    uses: ./.github/workflows/changes.yml
+    permissions:
+      contents: read
+      pull-requests: read
+
   # Linux Build with GCC 16 container
   linux-build-gcc16:
     name: Linux (GCC 16, Vulkan)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     # Pinned to a patch release, not the floating `gcc:16` tag. That tag moved from 16.1.0 to
     # 16.2.0 on 2026-08-12 and turned develop red on a markdown-only commit (#205): GCC 16.2 could
     # not read the module BMIs the SpecLab sources produce - "failed to read compiled module
     # cluster ... Bad file data". The BMI format is not stable across GCC patch releases, and every
-    # other input to this job is already pinned (SpecLab to a commit SHA, CMake to 4.1.1), so the
+    # other input to this job is already pinned (SpecLab to a commit SHA, CMake to 4.3.6), so the
     # compiler was the one floating input - and the one most likely to break a C++23 modules build.
     #
     # Same reasoning as the CMake pin in windows-build.yml, which that file states at length after
@@ -37,6 +58,9 @@ jobs:
     # the change breaks.
     container: gcc:16.1.0
     env:
+      # Tests are independent processes - no RUN_SERIAL, RESOURCE_LOCK or fixed port anywhere - and
+      # most of a case's wall time is process start-up, so they run in parallel (#386).
+      CTEST_PARALLEL_LEVEL: '4'
       MEDUI_CONFORMANCE_DIR: ${{ github.workspace }}/.medui-conformance
 
     steps:
@@ -92,15 +116,21 @@ jobs:
           libxi-dev \
           xvfb \
           wget \
-          gnupg
+          gnupg \
+          python3
 
-    - name: Install latest CMake
+    - name: Install pinned CMake
       run: |
         # Download to RUNNER_TEMP, not the checkout root - the archive would
         # otherwise trip "Verify no source-tree writes" below.
-        CMAKE_VERSION="4.1.1"
+        CMAKE_VERSION="4.3.6"
         CMAKE_ARCHIVE="${RUNNER_TEMP}/cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz"
+        # Pinned SHA-256 from Kitware's own cmake-4.3.6-SHA-256.txt manifest, as in sanitizers.yml,
+        # security-analysis.yml and compliance-docs.yml - this was the one CMake download that
+        # extracted whatever it received.
+        CMAKE_SHA256="fba967b44c7b40f155f9492dacb5477aab8333699986e1e07a7d90803aba7219"
         wget -O "$CMAKE_ARCHIVE" https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz
+        echo "${CMAKE_SHA256}  ${CMAKE_ARCHIVE}" | sha256sum -c -
         tar -xzf "$CMAKE_ARCHIVE" -C /opt/
         ln -sf /opt/cmake-${CMAKE_VERSION}-linux-x86_64/bin/cmake /usr/bin/cmake
         ln -sf /opt/cmake-${CMAKE_VERSION}-linux-x86_64/bin/ctest /usr/bin/ctest
@@ -113,20 +143,52 @@ jobs:
         cmake --version
         ninja --version
 
+    # The compiler cache (#392, #408): cppmcache, installed from a digest pinned in the action, which
+    # restores the newest cache develop saved, keeps it within 1 GiB, and saves it at the end of a
+    # successful develop job. Its key names the compiler; `key` tells apart jobs that share one.
+    - name: Set up the compiler cache
+      uses: ./.github/actions/setup-compiler-cache
+      with:
+        compiler: g++
+        key: ninja-gcc
+
     # Through the preset, not a hand-written configure line. CMakePresets.json describes
     # ninja-gcc as mirroring what this job runs, and the only way that statement stays true is
     # for the job to actually use it - otherwise the preset is unexercised by CI and free to rot.
     - name: Configure CMake
-      run: cmake --preset ninja-gcc
+      run: cmake --preset ninja-gcc -DMDUX_BUILD_PREVIEW=ON -DCACHE_OPTION=cppmcache
 
     - name: Build
       run: cmake --build --preset ninja-gcc
 
+    - name: Report compiler cache statistics
+      if: ${{ !cancelled() }}
+      run: cppmcache -s
+
+    # Everything except the labels a named step below asserts, so each test runs exactly once (#386;
+    # this step used to run the whole suite and the named steps then ran their labels a second time).
+    # -L and -LE are regex matches against the same label strings, so this exclusion and the named
+    # steps' selections cover the suite between them: `evidence` here also excludes `evidence-unit`,
+    # which `-L evidence` below then selects.
     - name: Run Tests
       run: |
         export DISPLAY=:99
         Xvfb :99 -screen 0 1024x768x24 > /dev/null 2>&1 &
-        ctest --preset ninja-gcc --output-on-failure
+        # Wait for the display before any test needs it (#386). This used to be implicit: ctest ran
+        # serially and reached the windowed smoke test hundreds of tests later. In parallel it gets there
+        # in under a second, before Xvfb listens, and GLFW then fails to initialise.
+        for _ in $(seq 1 100); do [ -S /tmp/.X11-unix/X99 ] && break; sleep 0.1; done
+        [ -S /tmp/.X11-unix/X99 ] || { echo "::error::Xvfb did not start on :99"; exit 1; }
+        ctest --preset ninja-gcc --output-on-failure -LE "evidence|determinism|governed|pixel|verify|conformance" \
+          -E '^build\.cache\.namedModuleIntegrity$'
+
+    # #280's negative case and, with cppmcache, that of ambroise-leclerc/cppmcache#24: a changed BMI
+    # must invalidate a cached consumer, a content-identical rebuild must be a real hit, and a header
+    # added earlier in the search order must reach its includer. Kept as a named step with --no-tests=error, as on Clang,
+    # so losing the registration - cppmcache not found, or not recognised by cmake/Cache.cmake -
+    # cannot masquerade as a green run (#392).
+    - name: Verify the compiler cache invalidates named-module consumers
+      run: ctest --preset ninja-gcc -R '^build\.cache\.namedModuleIntegrity$' -V --no-tests=error
 
     # The second toolchain for the byte-identity check (ADR-007). With the GCC 15 leg retired
     # this pairs with MSVC: an artifact that is byte-identical on two unrelated toolchains is the
@@ -202,6 +264,24 @@ jobs:
       shell: bash
       run: ctest --preset ninja-gcc -L verify -V --no-tests=error
 
+    # Shared MedUI observation-profile conformance (#314). MEDUI_CONFORMANCE_DIR is set for this job
+    # and the corpus is checked out at the pinned commit, so the RENDERED vectors and the manifest
+    # cases must run - `corpusRootOrSkip()` turns a missing checkout into a failure under CI. -V so
+    # the vector count and pinned SHA are visible in the log; --no-tests=error so a label that
+    # matched nothing fails rather than passing over zero vectors.
+    - name: Verify MedUI profile conformance
+      run: ctest --preset ninja-gcc -L conformance -V --no-tests=error
+
+    # Issue #304: a documented `ctest -R <selector>` example that matches nothing reads as
+    # verification evidence and produces none - `.agents/skills/mdux-build-and-test/SKILL.md`
+    # recommended one until this found it. Run here rather than in the Lint workflow because the
+    # question needs a *built* CTest configuration to ask (`--show-only=json-v1` against the tree
+    # `mdux_discover_tests()` actually populated); Lint runs on ubuntu-latest with no
+    # C++ toolchain at all, by design, so a docs-only PR keeps its fast feedback. One leg is
+    # proportionate: the documented names are toolchain-independent, so GCC 16 - the project's
+    # floor and the leg this exact defect was found on - is asked once rather than on all four.
+    - name: Verify documented test selectors are live
+      run: python3 tools/docs-lint/check_documented_test_selectors.py --build-dir build-gcc
 
     - name: Verify no source-tree writes
       run: |
@@ -221,10 +301,33 @@ jobs:
     # is `ignore` because a failure that is not a rendered one (an unreadable artifact, a digest
     # drift) legitimately produces no image, and a red step should not gain a second red mark saying
     # so.
+    # Always, and cheap: the build's own timing record, so the next person tuning this leg's critical
+    # path starts from a measurement rather than a guess (#386). Read it with ninjatracing or any
+    # .ninja_log viewer.
+    - name: Upload the build timing log
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ninja-log-gcc16
+        path: build-gcc/.ninja_log
+        if-no-files-found: warn
+        # The log is a dotfile, and upload-artifact skips hidden files unless told otherwise.
+        include-hidden-files: true
+
     - name: Upload the rendered-truth diff images
       if: failure()
-      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: verify-diff-gcc16
         path: build-gcc/verify-diff/
+        if-no-files-found: ignore
+
+    # The scenario-capture verifier's frames (#321, ADR-021 decision 3): a diagnostic attachment for
+    # a `verify.scenario.<id>` failure. Never committed.
+    - name: Upload the scenario-capture frames
+      if: failure()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: verify-scenario-frames-gcc16
+        path: build-gcc/verify-scenario-frames/
         if-no-files-found: ignore

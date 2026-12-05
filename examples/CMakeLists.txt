@@ -30,9 +30,13 @@ target_link_libraries(MedicalUiExample PRIVATE MduX::MduX)
 # Unconditional again now the compiler guard is gone: this example is always built, so GLFW is
 # always needed. It was moved inside the guard while the example could be excluded, to avoid a
 # find_package and possibly a source download for a target that would not be built.
-find_package(glfw3 QUIET)
+#
+# 3.4 is the floor because examples/support/GlfwInitHints.hpp names GLFW_WAYLAND_LIBDECOR, which
+# 3.4 introduced (#368). An older system GLFW is not an error: it falls through to the pinned 3.5.1.
+find_package(glfw3 3.4 QUIET)
 if(NOT glfw3_FOUND)
-    CPMAddPackage(NAME glfw GITHUB_REPOSITORY glfw/glfw GIT_TAG 3.4
+    # GLFW 3.5.1, pinned by commit rather than by tag, like SpecLab and cpp-httplib.
+    CPMAddPackage(NAME glfw GITHUB_REPOSITORY glfw/glfw GIT_TAG d9d6f0f1f967807ffade6598ea9a631ebaf37a56
                   OPTIONS "GLFW_BUILD_DOCS OFF" "GLFW_BUILD_TESTS OFF" "GLFW_BUILD_EXAMPLES OFF" "GLFW_INSTALL OFF")
     message(STATUS "Using CPM GLFW for VulkanSCTriangleExample")
 else()
@@ -78,12 +82,9 @@ if(UNIX)
     target_link_libraries(VulkanSCTriangleExample PRIVATE Threads::Threads)
 endif()
 
-# Platform-specific libraries for file watching
 if(UNIX)
-    # Linux needs pthread for threading support
     find_package(Threads REQUIRED)
     target_link_libraries(MedicalUiExample PRIVATE Threads::Threads)
-    # target_link_libraries(MduXExample PRIVATE Threads::Threads) # Disabled legacy example
 endif()
 
 # Set C++23 standard for examples and enable import std; support
@@ -102,8 +103,6 @@ endif()
 if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
     target_compile_options(MedicalUiExample PRIVATE /experimental:module)
     target_compile_options(MedicalUiExample PRIVATE /std:c++latest)
-    # target_compile_options(MduXExample PRIVATE /experimental:module) # Disabled legacy example
-    # target_compile_options(MduXExample PRIVATE /std:c++latest) # Disabled legacy example
 endif()
 
 # The ECG classifier demonstrator (issue #64, ADR-008).
@@ -159,3 +158,89 @@ endif()
 if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
     target_compile_options(EcgClassifierExample PRIVATE /experimental:module /std:c++latest)
 endif()
+
+# The medical-screen presentation and input adapter demonstrator (issue #317, ADR-019).
+#
+# Presents the committed `endoscope-monitor` screen in a window and routes real pointer/keyboard
+# input through `mdux.medui.input`. Links `MduX::MduX` (for `mdux.render.vulkan`) and `glfw` - the
+# examples-only windowing boundary, exactly as VulkanSCTriangleExample does. The reusable window +
+# swapchain + event-translation shell is `examples/support/GlfwPresentationAdapter.hpp`; #318 reuses
+# it.
+add_executable(MedicalScreenMonitorExample
+    MedicalScreenMonitorExample.cpp
+)
+
+# Two generated modules from two build-tree directories, so two file sets - EcgClassifierExample's
+# reason. The screen is the endoscope monitor; the shader is `mdux-ui` (the renderer's pipeline).
+target_sources(MedicalScreenMonitorExample
+    PRIVATE
+        FILE_SET generated_screen_modules
+            TYPE CXX_MODULES
+            BASE_DIRS ${MDUX_GENERATED_SCREEN_DIR}
+            FILES ${MDUX_ENDOSCOPE_SCREEN_MODULE}
+        FILE_SET generated_ui_shader_modules
+            TYPE CXX_MODULES
+            BASE_DIRS ${MDUX_GENERATED_SHADER_DIR}
+            FILES ${MDUX_UI_SHADER_MODULE}
+        FILE_SET generated_scenario_modules
+            TYPE CXX_MODULES
+            BASE_DIRS ${MDUX_GENERATED_SCENARIO_DIR}
+            FILES ${MDUX_ENDOSCOPE_SCENARIO_MODULE}
+)
+add_dependencies(MedicalScreenMonitorExample emit-screen-endoscope-monitor emit-shader-mdux-ui emit-scenario-endoscope-monitor-basics)
+
+target_link_libraries(MedicalScreenMonitorExample PRIVATE MduX::MduX glfw)
+target_include_directories(MedicalScreenMonitorExample PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
+# The committed artifacts the screen joins a locale and an image to, embedded as byte arrays so the
+# example opens no files - the same "data, not a path" move EcgClassifierExample makes for weights.
+mdux_embed_blob(MedicalScreenMonitorExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/font/dejavu-ui/package.json
+    SYMBOL dejavuUiPackageJson)
+mdux_embed_blob(MedicalScreenMonitorExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/font/dejavu-ui/atlas.bin
+    SYMBOL dejavuUiAtlas)
+mdux_embed_blob(MedicalScreenMonitorExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/endoscope-monitor-en-us/package.json
+    SYMBOL endoscopeTextEnUsPackageJson)
+mdux_embed_blob(MedicalScreenMonitorExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/endoscope-monitor-en-us/runs.bin
+    SYMBOL endoscopeTextEnUsRuns)
+# The second approved locale (#318): both packages are embedded and the --locale flag picks which
+# TextBinding the monitor builds.
+mdux_embed_blob(MedicalScreenMonitorExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/endoscope-monitor-fr-fr/package.json
+    SYMBOL endoscopeTextFrFrPackageJson)
+mdux_embed_blob(MedicalScreenMonitorExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/endoscope-monitor-fr-fr/runs.bin
+    SYMBOL endoscopeTextFrFrRuns)
+mdux_embed_blob(MedicalScreenMonitorExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/image/brand-mark/package.json
+    SYMBOL brandMarkPackageJson)
+mdux_embed_blob(MedicalScreenMonitorExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/image/brand-mark/pixels.rgba
+    SYMBOL brandMarkPixels)
+
+set_target_properties(MedicalScreenMonitorExample
+    PROPERTIES
+        CXX_STANDARD 23
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS OFF
+)
+
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(MedicalScreenMonitorExample PROPERTIES CXX_MODULE_STD ON)
+endif()
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(MedicalScreenMonitorExample PRIVATE /experimental:module /std:c++latest)
+endif()
+
+if(UNIX)
+    target_link_libraries(MedicalScreenMonitorExample PRIVATE Threads::Threads)
+endif()
+
+# The CI presentation smoke test and the offscreen frame check are registered in
+# tests/CMakeLists.txt as `example.monitor.smoke` / `example.monitor.headless` (ADR-019 clause 5) -
+# `enable_testing()` has not run yet at this point in the configure, so `add_test()` here would be
+# silently dropped.

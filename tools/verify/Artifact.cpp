@@ -1,7 +1,13 @@
-/**
- * @file Artifact.cpp
- * @brief Implementation of `verification.json` and the report members it adds.
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-09-02
+//
+// MduX — mdux.tools.verify.artifact
+// Role: Implementation of `verification.json` and the report members it adds.
+// Zone: host-tool | Alloc: unrestricted | Throws: allowed
+// LLM: Read Artifact.cppm and tests/verify_ui/ArtifactTests.cpp first. verification.json is the fourth committed file
+//      of a screen bundle; it may only serialize RunResult, never re-run a predicate or embed pixels.
+
 module;
 
 module mdux.tools.verify.artifact;
@@ -44,18 +50,57 @@ using mdux::core::err;
 }
 
 /**
- * @brief One outcome as the file records it: the obligation, and whether it held.
+ * @brief One outcome as the file records it: the obligation, which observation performed it, and
+ *        whether it held.
  *
- * Four members and no fifth. `check` and `scope` are what keep a claim scoped to the obligation it
- * came from - a node verified in `en-US` and not in `de-DE` shows up as two entries with different
- * findings rather than as one summary - and `finding` is a named reason rather than a boolean so
- * that "nothing was drawn there" and "it was drawn in the wrong colour" stay distinguishable.
+ * `check` and `scope` are what keep a claim scoped to the obligation it came from - a node verified
+ * in `en-US` and not in `de-DE` shows up as two entries with different findings rather than as one
+ * summary - and `finding` is a named reason rather than a boolean so that "nothing was drawn there"
+ * and "it was drawn in the wrong colour" stay distinguishable.
+ *
+ * `observationProfile` is an **identity, not a measurement**: it names *what* the check observed and
+ * at which revision (ADR-015 decision 2, ADR-016), so a reader - and #314's cross-implementation
+ * gate - never mistakes MduX's `ColorHash` (a tint predicate) for TrustSC's (a pixel digest). It is
+ * a fixed property of the check, so it does not turn this file into the driver-tuple-dependent
+ * artifact ADR-014 decision 4 forbids; no measured pixel value is recorded here.
+ *
+ * `candidateProfile` is the ADR-016 §4 / ADR-017 §3 migration: the shared `MEDUI-PROFILE-RENDERED`
+ * `{profile, check}` identity the outcome's local profile maps onto, recorded *beside* the retained
+ * `observationProfile` so the two run together (`spec/profiles.md`: "run old and candidate
+ * obligations together, retain both reports"). It is derived here from the local profile the writer
+ * has already validated, not carried through the driver - there is no independent source to check it
+ * against, and the mapping is pure. An outcome whose local profile has no shared equivalent
+ * (`LocalizedTextPresence` / `mdux.local/ink-coverage`) carries no `candidateProfile` member: it
+ * stays implementation-local after the migration.
  */
 [[nodiscard]] std::optional<evj::Value> outcomeToJson(const Outcome& outcome) {
+    evj::Value profile = evj::Value::emptyObject();
+    if (!put(profile, "id", evj::Value::string(std::string{outcome.profile.id()}))
+        || !put(profile, "version", evj::Value::unsignedInteger(outcome.profile.version()))) {
+        return std::nullopt;
+    }
+
     evj::Value entry = evj::Value::emptyObject();
     if (!put(entry, "check", evj::Value::string(outcome.check)) || !put(entry, "finding", evj::Value::string(std::string{mdux::verify::spell(outcome.finding)}))
-        || !put(entry, "nodeId", evj::Value::string(outcome.nodeId)) || !put(entry, "scope", evj::Value::string(outcome.scope))) {
+        || !put(entry, "nodeId", evj::Value::string(outcome.nodeId)) || !put(entry, "observationProfile", std::move(profile))
+        || !put(entry, "scope", evj::Value::string(outcome.scope))) {
         return std::nullopt;
+    }
+
+    if (const auto canonical = mdux::verify::canonicalRenderedCheckFor(outcome.profile); canonical.has_value()) {
+        evj::Value candidateProfile = evj::Value::emptyObject();
+        evj::Value candidateCheck   = evj::Value::emptyObject();
+        if (!put(candidateProfile, "id", evj::Value::string(std::string{canonical->profileId}))
+            || !put(candidateProfile, "version", evj::Value::unsignedInteger(canonical->profileVersion))
+            || !put(candidateCheck, "id", evj::Value::string(std::string{canonical->checkId}))
+            || !put(candidateCheck, "version", evj::Value::unsignedInteger(canonical->checkVersion))) {
+            return std::nullopt;
+        }
+        evj::Value candidate = evj::Value::emptyObject();
+        if (!put(candidate, "check", std::move(candidateCheck)) || !put(candidate, "profile", std::move(candidateProfile))
+            || !put(entry, "candidateProfile", std::move(candidate))) {
+            return std::nullopt;
+        }
     }
     return entry;
 }
@@ -87,6 +132,8 @@ std::string_view describe(ArtifactError error) noexcept {
             return "the run discharged no obligations, and a verification of nothing is not evidence";
         case ArtifactError::OutcomeMismatch:
             return "the run produced a different number of outcomes than it enumerated obligations";
+        case ArtifactError::ObservationProfileInvalid:
+            return "an outcome carries no observation profile, or one that is not the profile its check reports under";
         case ArtifactError::MalformedReport:
             return "the screen bundle's report.json is not a bake report";
         case ArtifactError::ReportRewriteFailed:
@@ -121,6 +168,16 @@ mdux::core::Result<std::string, ArtifactError> writeVerification(const RunResult
         const Outcome&    outcome    = result.outcomes[index];
         if (outcome.nodeId != obligation.nodeId || outcome.scope != obligation.scope || outcome.check != obligation.check) {
             return err(ArtifactError::OutcomeMismatch);
+        }
+        // The same "derive, don't trust" rule ADR-014 decision 2 states for expectations, applied to
+        // the identity ADR-016 adds: the profile the driver attached must be exactly the one this
+        // check reports under. A missing profile (`{"", 0}`) or a digest profile on a `ColorHash`
+        // outcome would put an unidentified or misidentified observation into a byte-compared file,
+        // which is the guarantee this field exists to make. `profileForCheckName()` is the same
+        // resolver the driver used, so this cannot disagree with it by construction.
+        const std::optional<mdux::verify::ObservationProfile> expected = mdux::verify::profileForCheckName(outcome.check);
+        if (!expected.has_value() || !outcome.profile.valid() || outcome.profile != *expected) {
+            return err(ArtifactError::ObservationProfileInvalid);
         }
     }
 

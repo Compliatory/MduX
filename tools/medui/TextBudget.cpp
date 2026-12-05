@@ -1,11 +1,16 @@
-/**
- * @file TextBudget.cpp
- * @brief Widest-approved-translation measurement and dynamic-text charset validation.
- *
- * @compliance ADR-004 Trust zones in C++ (host tools zone)
- * @compliance ADR-010 No on-device text shaping
- * @compliance ADR-011 The deterministic `.medui` compile boundary
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-08-17
+//
+// MduX — mdux.tools.medui.textbudget
+// Role: Widest-approved-translation measurement and dynamic-text charset validation.
+// Zone: host-tool | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (host tools zone)
+// Compliance: ADR-010 No on-device text shaping
+// Compliance: ADR-011 The deterministic `.medui` compile boundary
+// LLM: Read tests/medui/TextBudgetTests.cpp and ADR-010 first. Measure against the widest approved translation, not the
+//      authoring locale, or a clipped word ships in a language nobody reviewed.
+
 module;
 
 module mdux.tools.medui.textbudget;
@@ -192,6 +197,25 @@ constexpr std::array dynamicFields{
     return TextExtent{.width = right - left, .height = bottom - top};
 }
 
+/// How many lines a run occupies: the number of distinct baselines (`y`) among its records, which the
+/// baker writes in non-decreasing order, one value per line (#402). An empty run is one line.
+[[nodiscard]] std::int64_t countLines(std::span<const std::byte> records) {
+    std::int64_t lines{0};
+    std::optional<std::int64_t> previous;
+    for (std::size_t offset = 0; offset + mdux::text::draw::recordSize <= records.size(); offset += mdux::text::draw::recordSize) {
+        const auto placement = mdux::text::draw::decodeRecord(records.subspan(offset, mdux::text::draw::recordSize));
+        if (!placement.has_value()) {
+            continue;
+        }
+        const std::int64_t baseline = std::int64_t{placement->y};
+        if (!previous.has_value() || *previous != baseline) {
+            ++lines;
+            previous = baseline;
+        }
+    }
+    return std::max<std::int64_t>(lines, 1);
+}
+
 /// One fail-closed budget pass over a resolved screen.
 class Checker {
 public:
@@ -367,9 +391,11 @@ private:
         // with a narrower one. Under-reporting the worst case is the one direction a budget check
         // must not fail in.
         bool measured{false};
+        std::int64_t worstLines{1};
 
         for (const LocaleText& locale : inputs_.locales) {
             const TextExtent extent = measure(locale, value.text);
+            worstLines              = std::max(worstLines, linesOf(locale, value.text));
 
             if (extent.width > node.bounds.width) {
                 report(Code::TextBudgetExceeded,
@@ -401,7 +427,13 @@ private:
         }
 
         measurements_.push_back(
-            TextMeasurement{.nodeId = node.id, .field = field.name, .textKey = value.text, .locale = std::move(widestLocale), .extent = worst});
+            TextMeasurement{.nodeId = node.id, .field = field.name, .textKey = value.text, .locale = std::move(widestLocale), .extent = worst, .lines = worstLines});
+    }
+
+    /// The line count of one key in one locale; `measure()` has already proved the run is in range.
+    [[nodiscard]] std::int64_t linesOf(const LocaleText& locale, std::string_view key) const {
+        const mdux::text::TextRun* run = locale.package->find(key);
+        return countLines(locale.sidecar.subspan(static_cast<std::size_t>(run->byteOffset), static_cast<std::size_t>(run->byteLength)));
     }
 
     /// Measures one key against one locale's committed package.
@@ -460,11 +492,11 @@ private:
      * that rule, so the template becomes measurable - through the same table mechanism `charset:`
      * already resolves through, and the same envelope a clock is measured with.
      *
-     * A template with no rule behind it is `MEDUI-E053`, and it is the same fail-closed reading
-     * `checkDynamicText()` gives an unknown charset name: "this name does not resolve" means the
-     * compiler cannot bound what it produces, which from here is indistinguishable from a name that
-     * produces something unbakeable. Passing it over in silence is how a device-time overflow gets a
-     * compiler's signature on it.
+     * A template with no rule behind it does not resolve to a baked resource, which since MedUI
+     * 0.2.0 is `MEDUI-E035` (unknown resource identifier), reported by `analyze()` at the semantics
+     * phase - see ADR-010 decision 4's amendment. This stage measures a template it can find and
+     * says nothing about one it cannot, the way `checkFieldLength()` defers a non-positive length
+     * to the `MEDUI-E033` `analyze()` already emitted.
      */
     void checkNumericTemplate(const ResolvedNode& node, const ast::Field& field, const ast::Value& value) {
         if (value.kind != ast::ValueKind::Identifier && value.kind != ast::ValueKind::String) {
@@ -473,10 +505,7 @@ private:
 
         const auto rule = std::ranges::find(inputs_.numericTemplates, value.text, &NumericTemplateRule::name);
         if (rule == inputs_.numericTemplates.end()) {
-            report(Code::CharsetEscape,
-                   value.position,
-                   std::format("template '{}' has no rendering in the numeric-template table, so its widest reading cannot be measured", value.text));
-            return;
+            return;  // MEDUI-E035, reported by analyze(): an unknown template does not resolve to a baked resource.
         }
 
         // Structure before geometry, and through the runtime's own counter rather than a second
@@ -749,17 +778,13 @@ bool needsTextBudget(const ast::Screen& screen) {
         return false;
     };
 
-    for (const ast::Node& node : screen.nodes) {
-        if (carriesMeasurableText(node)) {
-            return true;
-        }
-        for (const ast::Node& child : node.children) {
-            if (carriesMeasurableText(child)) {
-                return true;
-            }
-        }
-    }
-    return false;
+    // Containers nest (A2-DRAFT-A6), so the walk is recursive; the parser bounds its depth.
+    const auto any = [&carriesMeasurableText](const auto& self, std::span<const ast::Node> nodes) -> bool {
+        return std::ranges::any_of(nodes, [&](const ast::Node& node) {
+            return carriesMeasurableText(node) || self(self, node.children);
+        });
+    };
+    return any(any, screen.nodes);
 }
 
 }  // namespace mdux::tools::medui

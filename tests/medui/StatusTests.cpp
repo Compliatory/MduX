@@ -1,29 +1,33 @@
-/**
- * @file StatusTests.cpp
- * @brief BDD scenarios for the screen runtime's status binding (#259).
- *
- * @compliance ADR-004 Trust zones in C++ (governed zone: this suite links MduX::Core only)
- * @compliance ADR-005 Error handling and exceptions policy
- * @compliance ADR-011 The deterministic `.medui` compile boundary
- *
- * A `StatusIndicator`'s `states:` list is closed by the time a device holds it: every key was
- * validated against every approved locale and the widest of them measured against the node's box.
- * What the host still supplies is which of them is on screen, and these scenarios are about the one
- * question that follows - what happens to a position the list does not have.
- *
- * Three of them carry this issue's acceptance rather than ordinary coverage:
- *
- * - `medui-status-state-outside-the-list-is-refused` - an index past the end is refused at
- *   `create()`, where a caller can still act on it. Clamping shows a neighbouring state and wrapping
- *   shows the first one; both are a state the device is not in, drawn as confidently as one it is.
- * - `medui-status-frame-rechecks-the-closed-list` - the same refusal from `render()`, over a screen
- *   whose node lost a state after the binding was made. The id check cannot see that substitution,
- *   which is exactly why the list is indexed only after it has been bounded again.
- * - `medui-status-untinted-indicator-is-refused` - a node with no `colors:` is refused rather than
- *   bound, because its states are told apart by nothing a frame carries unless a locale happens to
- *   be bound. An indicator that paints the same rectangle in every state is the failure here that
- *   looks most like a working one.
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-09-05
+//
+// MduX — tests/medui
+// Role: BDD scenarios for the screen runtime's status binding (#259).
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (governed zone: this suite links MduX::Core only)
+// Compliance: ADR-005 Error handling and exceptions policy
+// Compliance: ADR-011 The deterministic `.medui` compile boundary
+// LLM: StatusIndicator binding (#259): an index outside the closed states list is refused at create() and again at
+//      render(). Never clamp or wrap the index; either draws a device state that is not the real one.
+//
+// A `StatusIndicator`'s `states:` list is closed by the time a device holds it: every key was
+// validated against every approved locale and the widest of them measured against the node's box.
+// What the host still supplies is which of them is on screen, and these scenarios are about the one
+// question that follows - what happens to a position the list does not have.
+//
+// Three of them carry this issue's acceptance rather than ordinary coverage:
+//
+// - `medui-status-state-outside-the-list-is-refused` - an index past the end is refused at
+//   `create()`, where a caller can still act on it. Clamping shows a neighbouring state and wrapping
+//   shows the first one; both are a state the device is not in, drawn as confidently as one it is.
+// - `medui-status-frame-rechecks-the-closed-list` - the same refusal from `render()`, over a screen
+//   whose node lost a state after the binding was made. The id check cannot see that substitution,
+//   which is exactly why the list is indexed only after it has been bounded again.
+// - `medui-status-untinted-indicator-is-refused` - a node with no `colors:` is refused rather than
+//   bound, because its states are told apart by nothing a frame carries unless a locale happens to
+//   be bound. An indicator that paints the same rectangle in every state is the failure here that
+//   looks most like a working one.
 
 import std;
 import speclab;
@@ -40,6 +44,8 @@ import mdux.text.schema;
 #include "../framework/SpecLabBridge.hpp"
 
 namespace {
+
+using speclab::core::Assertions;
 
 namespace ms   = mdux::medui;
 namespace draw = mdux::draw;
@@ -141,9 +147,7 @@ struct StateWords {
         run("STR-ALARM", 6, 18);
 
         const auto written = package.write();
-        if (!written.has_value()) {
-            throw speclab::core::AssertionFailure("the fixture text package does not serialize", std::source_location::current());
-        }
+        Assertions::require(written.has_value(), "the fixture text package does not serialize");
         canonical = *written;
         approval  = ms::TextPackageApproval{.locale = package.locale, .packageId = package.header.id, .packageSha256 = mdux::evidence::sha256(bytes())};
     }
@@ -213,6 +217,13 @@ constexpr ms::ScreenPackage narrowScreen    = screenOver(narrowNodes, "status");
 constexpr ms::ScreenPackage mixedScreen     = screenOver(mixedNodes, "status-mixed");
 constexpr ms::ScreenPackage shortenedScreen = screenOver(shortenedNodes, "status");
 
+/// Two tinted indicators, so a slot can be renamed from one valid target to another.
+constexpr std::array<ms::CompiledNode, 2> pairedNodes{
+    ms::CompiledNode{.id = "status", .bounds = {20, 10, 100, 40}, .payload = tinted},
+    ms::CompiledNode{ .id = "mains", .bounds = {20, 55, 100, 40}, .payload = tinted}
+};
+constexpr ms::ScreenPackage pairedScreen = screenOver(pairedNodes, "status-paired");
+
 static_assert(tintedScreen.validate().has_value(), "the reference screen must be one a device could hold");
 static_assert(untintedScreen.validate().has_value(), "a StatusIndicator with no colors: is a screen the schema admits");
 static_assert(mixedScreen.validate().has_value(), "and so is one with a panel beside it");
@@ -228,8 +239,7 @@ static_assert(mixedScreen.validate().has_value(), "and so is one with a panel be
 [[nodiscard]] ms::TextBinding bindText(const ms::ScreenPackage& screen) {
     auto made = ms::TextBinding::create(screen, theFont(), theWords().package, theWords().bytes(), theWords().sidecar);
     if (!made.has_value()) {
-        throw speclab::core::AssertionFailure(std::format("the fixture text binding is invalid: {}", ms::describe(made.error())),
-                                              std::source_location::current());
+        Assertions::fail(std::format("the fixture text binding is invalid: {}", ms::describe(made.error())));
     }
     return *made;
 }
@@ -237,8 +247,7 @@ static_assert(mixedScreen.validate().has_value(), "and so is one with a panel be
 [[nodiscard]] ms::StatusBinding bindStatus(const ms::ScreenPackage& screen, std::span<const ms::StatusSlot> slots) {
     auto made = ms::StatusBinding::create(screen, slots);
     if (!made.has_value()) {
-        throw speclab::core::AssertionFailure(std::format("the fixture status binding was refused: {}", ms::describe(made.error())),
-                                              std::source_location::current());
+        Assertions::fail(std::format("the fixture status binding was refused: {}", ms::describe(made.error())));
     }
     return *made;
 }
@@ -251,9 +260,7 @@ struct Scratch {
 
     [[nodiscard]] draw::DrawList list() {
         auto created = draw::DrawList::create(vertices, indices, commands, testBudget);
-        if (!created.has_value()) {
-            throw speclab::core::AssertionFailure("the scratch does not satisfy its own budget", std::source_location::current());
-        }
+        Assertions::require(created.has_value(), "the scratch does not satisfy its own budget");
         return std::move(*created);
     }
 };
@@ -400,6 +407,36 @@ const mdux::spec::Register slotsAreCheckedAgainstTheScreen{
                       auto       list  = scratch.list();
                       const auto frame = ms::render(mixedScreen, list, {}, {}, {}, {}, bindStatus(tintedScreen, slots));
                       checks.expect(!frame.has_value() && frame.error() == ms::ScreenError::ScreenNotApproved, "a binding built for another screen is refused");
+
+                      // And a slot changed after create() accepted it. The binding holds a view of
+                      // the caller's slots, so the name is re-checked on every frame: a renamed slot
+                      // used to stop matching and leave the indicator drawn unbound.
+                      std::array mutableSlots{
+                          ms::StatusSlot{.nodeId = "status", .state = 0}
+                      };
+                      const auto bound       = bindStatus(tintedScreen, mutableSlots);
+                      mutableSlots[0].nodeId = "statuz";
+                      Scratch    renamedScratch;
+                      auto       renamedList = renamedScratch.list();
+                      const auto renamed     = ms::render(tintedScreen, renamedList, {}, {}, {}, {}, bound);
+                      checks.expect(!renamed.has_value() && renamed.error() == ms::ScreenError::UnknownStatusNode,
+                                    "a slot renamed after creation is UnknownStatusNode");
+                      checks.expect(renamedList.vertices().empty(), "and nothing is left recorded");
+
+                      // The rename the checks above cannot see: `mains` is an indicator this screen
+                      // carries, with the same closed list, so the slot is valid in every respect -
+                      // and its state would be shown by the wrong indicator.
+                      std::array pairedSlots{
+                          ms::StatusSlot{.nodeId = "status", .state = 1}
+                      };
+                      const auto paired     = bindStatus(pairedScreen, pairedSlots);
+                      pairedSlots[0].nodeId = "mains";
+                      Scratch    retargetedScratch;
+                      auto       retargetedList = retargetedScratch.list();
+                      const auto retargeted     = ms::render(pairedScreen, retargetedList, {}, {}, {}, {}, paired);
+                      checks.expect(!retargeted.has_value() && retargeted.error() == ms::ScreenError::SlotRetargeted,
+                                    "a slot renamed to another indicator on the screen is SlotRetargeted");
+                      checks.expect(retargetedList.vertices().empty(), "and nothing is left recorded");
                       checks.raise();
                   })
             .Execute();

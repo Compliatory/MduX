@@ -1,35 +1,39 @@
-/**
- * @file TextCheckTests.cpp
- * @brief BDD scenarios for the two mandatory text checks and the expectation that feeds them.
- *
- * @compliance ADR-004 Trust zones in C++ (governed zone: this suite links MduX::Core only)
- * @compliance ADR-010 No on-device text shaping
- * @compliance ADR-014 What rendered-truth verification checks, and what it cannot
- *
- * Three claims these scenarios exist to establish.
- *
- * **A compiled text node receives both mandatory checks whether or not it has a golden entry, and
- * whether or not it was positioned.** The screen below carries no golden sidecar at all, and its
- * label declares no `position:` - the layout gave it its box. Both obligations are still raised and
- * both are discharged, because ADR-014 decision 3 makes them a property of the `textKey`.
- *
- * **`LocalizedTextPresence` is a claim about the approved run's shape, not about ink in the right
- * boxes.** Two adversarial scenarios hold it to that: a frame painting one pixel inside each glyph
- * rectangle, and a frame painting a *different* glyph's shape at the right placement and bounds.
- * Both satisfy every check that knows only glyph metrics; both must fail this one.
- *
- * **A production expectation is authorised by artifacts, not by its arguments.** The provenance
- * scenario builds a real `TextBinding` from a self-consistent font package, text package, canonical
- * package bytes and sidecar, then shows that a screen whose manifest does not carry this package's
- * digest, a node from another screen, and a scope naming a locale the binding does not carry are
- * each refused.
- *
- * The font, atlas and run are synthetic. Two four-by-six glyphs with a space between them exercise
- * every branch and let a scenario state the ink box it expects in numbers a reader can check by
- * hand, which a real 12-pixel DejaVu run does not. `mdux.text.draw`'s record layout is the real one:
- * the fixture writes little-endian bytes rather than a struct, so a byte-order defect could not hide
- * behind a helper that shared the bug.
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-09-01
+//
+// MduX — tests/verify
+// Role: BDD scenarios for the two mandatory text checks and the expectation that feeds them.
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (governed zone: this suite links MduX::Core only)
+// Compliance: ADR-010 No on-device text shaping
+// Compliance: ADR-014 What rendered-truth verification checks, and what it cannot
+// LLM: Read ADR-014 decision 3. Both mandatory text checks must be raised per textKey with or without a golden; keep
+//      the adversarial ink-in-every-glyph cases that prove LocalizedTextPresence checks run shape.
+//
+// Three claims these scenarios exist to establish.
+//
+// **A compiled text node receives both mandatory checks whether or not it has a golden entry, and
+// whether or not it was positioned.** The screen below carries no golden sidecar at all, and its
+// label declares no `position:` - the layout gave it its box. Both obligations are still raised and
+// both are discharged, because ADR-014 decision 3 makes them a property of the `textKey`.
+//
+// **`LocalizedTextPresence` is a claim about the approved run's shape, not about ink in the right
+// boxes.** Two adversarial scenarios hold it to that: a frame painting one pixel inside each glyph
+// rectangle, and a frame painting a *different* glyph's shape at the right placement and bounds.
+// Both satisfy every check that knows only glyph metrics; both must fail this one.
+//
+// **A production expectation is authorised by artifacts, not by its arguments.** The provenance
+// scenario builds a real `TextBinding` from a self-consistent font package, text package, canonical
+// package bytes and sidecar, then shows that a screen whose manifest does not carry this package's
+// digest, a node from another screen, and a scope naming a locale the binding does not carry are
+// each refused.
+//
+// The font, atlas and run are synthetic. Two four-by-six glyphs with a space between them exercise
+// every branch and let a scenario state the ink box it expects in numbers a reader can check by
+// hand, which a real 12-pixel DejaVu run does not. `mdux.text.draw`'s record layout is the real one:
+// the fixture writes little-endian bytes rather than a struct, so a byte-order defect could not hide
+// behind a helper that shared the bug.
 
 import std;
 import speclab;
@@ -52,6 +56,8 @@ namespace {
 
 namespace ms = mdux::medui;
 namespace mv = mdux::verify;
+
+using speclab::core::Assertions;
 
 using mdux::core::ColorRgba8;
 using mdux::core::Px;
@@ -238,9 +244,7 @@ constexpr std::uint32_t glyphRows  = 6;
 
 [[nodiscard]] const ms::CompiledNode& titleNode() {
     const ms::CompiledNode* node = labelledScreen.find("title");
-    if (node == nullptr) {
-        throw speclab::core::AssertionFailure("the fixture screen lost its label", std::source_location::current());
-    }
+    Assertions::require(node != nullptr, "the fixture screen lost its label");
     return *node;
 }
 
@@ -255,7 +259,7 @@ constexpr mv::RenderScope approvedLocale = mv::RenderScope::forLocale(localeTag)
 expect(const ms::CompiledNode& node, std::span<const std::byte> records, const mdux::font::FontPackage& font, std::span<const std::byte> atlas) {
     auto made = mv::TextExpectation::createSynthetic(node, approvedLocale, records, font, atlas, ground);
     if (!made.has_value()) {
-        throw speclab::core::AssertionFailure(std::format("the text expectation was refused: {}", mv::describe(made.error())), std::source_location::current());
+        Assertions::fail(std::format("the text expectation was refused: {}", mv::describe(made.error())));
     }
     return *made;
 }
@@ -315,9 +319,7 @@ struct BoundArtifacts {
         };
 
         auto written = text.write();
-        if (!written.has_value()) {
-            throw speclab::core::AssertionFailure("the fixture text package would not serialise", std::source_location::current());
-        }
+        Assertions::require(written.has_value(), "the fixture text package would not serialise");
         packageJson = std::move(*written);
         packageBytes.assign(std::as_bytes(std::span{packageJson}).begin(), std::as_bytes(std::span{packageJson}).end());
 
@@ -333,9 +335,7 @@ struct BoundArtifacts {
 
     [[nodiscard]] const ms::CompiledNode& title() const {
         const ms::CompiledNode* node = screen.find("title");
-        if (node == nullptr) {
-            throw speclab::core::AssertionFailure("the fixture screen lost its label", std::source_location::current());
-        }
+        Assertions::require(node != nullptr, "the fixture screen lost its label");
         return *node;
     }
 
@@ -343,8 +343,7 @@ struct BoundArtifacts {
     [[nodiscard]] ms::TextBinding binding() const {
         auto made = ms::TextBinding::create(screen, font, text, packageBytes, runs);
         if (!made.has_value()) {
-            throw speclab::core::AssertionFailure(std::format("the fixture artifacts were refused: {}", ms::describe(made.error())),
-                                                  std::source_location::current());
+            Assertions::fail(std::format("the fixture artifacts were refused: {}", ms::describe(made.error())));
         }
         return *made;
     }
@@ -614,8 +613,7 @@ const mdux::spec::Register aFaintEdgeOverACompositedGroundStillHolds{
 
                       auto made = mv::TextExpectation::createSynthetic(faintNode, approvedLocale, records, font, atlas, field, 1);
                       if (!made.has_value()) {
-                          throw speclab::core::AssertionFailure(std::format("the expectation was refused: {}", mv::describe(made.error())),
-                                                                std::source_location::current());
+                          Assertions::fail(std::format("the expectation was refused: {}", mv::describe(made.error())));
                       }
                       const mv::TextExpectation run = *made;
 
@@ -855,5 +853,37 @@ const mdux::spec::Register aProductionExpectationIsAuthorisedByArtifacts{
                                   "and a scope that would report an English frame as a German outcome");
                     checks.raise();
                 })
+            .Execute();
+    }};
+
+const mdux::spec::Register eachTextCheckNamesItsOwnObservation{
+    "InkContainment and LocalizedTextPresence carry distinct, versioned observation profiles",
+    "evidence-unit",
+    [] {
+        return speclab::Test("verify-text-observation-profile")
+            .Given("a label whose approved run is drawn where the runtime would draw it", [] {})
+            .When("both mandatory text checks run", [] {})
+            .Then("each outcome names the profile its check reports under (ADR-015 D2 / ADR-016)",
+                  [] {
+                      mdux::spec::Checks checks;
+
+                      checks.expect(mv::profileOf(mv::TextCheck::InkContainment) == mv::inkContainmentProfile, "InkContainment maps to ink-containment");
+                      checks.expect(mv::profileOf(mv::TextCheck::LocalizedTextPresence) == mv::inkCoverageProfile, "LocalizedTextPresence maps to ink-coverage");
+                      checks.expect(mv::profileOf(mv::TextCheck::InkContainment) != mv::profileOf(mv::TextCheck::LocalizedTextPresence), "and the two are distinct observations");
+                      checks.expect(mv::inkContainmentProfile.id().starts_with(mv::localProfilePrefix), "the ids are implementation-local");
+                      checks.expect(mv::inkCoverageProfile.version() == 1, "at version 1");
+
+                      const mdux::font::FontPackage font    = twoGlyphFont();
+                      const std::vector<std::byte>  atlas   = syntheticAtlas();
+                      const std::vector<std::byte>  records = abRun();
+                      const mv::TextExpectation     title   = expect(titleNode(), records, font, atlas);
+
+                      Canvas canvas{64, 48, ground};
+                      paintRun(canvas, title, tintOf(titleToken));
+
+                      checks.expect(mv::inkContainment(canvas.view(), title).profile == mv::inkContainmentProfile, "the InkContainment outcome carries ink-containment");
+                      checks.expect(mv::localizedTextPresence(canvas.view(), title).profile == mv::inkCoverageProfile, "the LocalizedTextPresence outcome carries ink-coverage");
+                      checks.raise();
+                  })
             .Execute();
     }};

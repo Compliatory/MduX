@@ -1,10 +1,14 @@
-/**
- * @file LayoutTests.cpp
- * @brief BDD scenarios for bounded integer `.medui` layout (issue #194).
- *
- * @compliance ADR-004 Trust zones in C++ (host tools zone)
- * @compliance ADR-011 The deterministic `.medui` compile boundary
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-08-16
+//
+// MduX — tests/medui
+// Role: BDD scenarios for bounded integer `.medui` layout (issue #194).
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (host tools zone)
+// Compliance: ADR-011 The deterministic `.medui` compile boundary
+// LLM: Bounded integer .medui layout solver scenarios (#194). Layout must stay integer and deterministic; a float or
+//      platform-dependent rounding would change committed screen artifacts across toolchains.
 
 import std;
 import speclab;
@@ -18,6 +22,8 @@ import mdux.tools.medui.parser;
 
 namespace {
 
+using speclab::core::Assertions;
+
 namespace md  = mdux::tools::medui;
 namespace cli = mdux::tools::cli;
 
@@ -30,10 +36,7 @@ static_assert(std::integral<decltype(md::LayoutRect::height)>);
 [[nodiscard]] std::string fixture(std::string_view name) {
     const std::filesystem::path path = std::filesystem::path{MDUX_REPO_ROOT} / "tests" / "medui" / "fixtures" / name;
     std::ifstream               in{path, std::ios::binary};
-    if (!in) {
-        throw speclab::core::AssertionFailure(std::format("fixture {} could not be opened at {}", name, path.generic_string()),
-                                              std::source_location::current());
-    }
+    Assertions::require(static_cast<bool>(in), "fixture {} could not be opened at {}", name, path.generic_string());
     std::ostringstream buffer;
     buffer << in.rdbuf();
     return buffer.str();
@@ -43,7 +46,7 @@ static_assert(std::integral<decltype(md::LayoutRect::height)>);
 [[nodiscard]] md::LayoutResult layout(std::string_view source, std::int64_t width, std::int64_t height) {
     md::ParseResult parsed = md::parse(source, "layout.medui");
     if (!parsed.screen || !parsed.diagnostics.empty()) {
-        throw speclab::core::AssertionFailure("layout test source did not parse", std::source_location::current());
+        Assertions::fail("layout test source did not parse");
     }
     return md::resolveLayout(*parsed.screen, "layout.medui", {.surfaceWidth = width, .surfaceHeight = height});
 }
@@ -138,7 +141,7 @@ const mdux::spec::Register positionedNodeMustFitSurface{"A positioned node must 
                                                             return speclab::Test("medui-layout-positioned-surface-containment")
                                                                 .Given("a 20px node at 81px,80px on a 100px square surface", [] {})
                                                                 .When("the positioned rectangle is checked", [] {})
-                                                                .Then("MEDUI-E052 is fail-closed with no resolved nodes",
+                                                                .Then("MEDUI-E051 is fail-closed with no resolved nodes",
                                                                       [] {
                                                                           mdux::spec::Checks checks;
                                                                           const std::string  source = sourceWithBody(
@@ -146,8 +149,10 @@ const mdux::spec::Register positionedNodeMustFitSurface{"A positioned node must 
                                                                                "position: 81px, 80px; text: t(\"STR-OUTSIDE\"); "
                                                                                "color: Theme.Colors.Title; }\n");
                                                                           const md::LayoutResult result = layout(source, 100, 100);
-                                                                          checks.expect(find(result, md::Code::SurfaceExceeded) != nullptr,
-                                                                                        "MEDUI-E052 is reported");
+                                                                          checks.expect(find(result, md::Code::LayoutOverflow) != nullptr,
+                                                                                        "MEDUI-E051 is reported: a positioned node left its containing box");
+                                                                          checks.expect(find(result, md::Code::SurfaceExceeded) == nullptr,
+                                                                                        "and not MEDUI-E052");
                                                                           checks.expect(!result.ok() && result.nodes.empty(),
                                                                                         "the rejected screen exposes no partial layout");
                                                                           checks.raise();
@@ -276,7 +281,7 @@ const mdux::spec::Register positionedFillIsRejected{"A positioned component cann
                                                         return speclab::Test("medui-layout-positioned-fill")
                                                             .Given("a component whose exact position contradicts a Fill width", [] {})
                                                             .When("layout preflight runs", [] {})
-                                                            .Then("MEDUI-E051 points at position rather than inventing a rectangle",
+                                                            .Then("MEDUI-E054 points at position rather than inventing a rectangle",
                                                                   [] {
                                                                       mdux::spec::Checks     checks;
                                                                       const std::string      source     = sourceWithBody("    Label {\n"
@@ -288,9 +293,10 @@ const mdux::spec::Register positionedFillIsRejected{"A positioned component cann
                                                                                                                          "        color: Theme.Colors.Title;\n"
                                                                                                                          "    }\n");
                                                                       const md::LayoutResult result     = layout(source, 100, 100);
-                                                                      const cli::Diagnostic* diagnostic = find(result, md::Code::LayoutOverflow);
+                                                                      const cli::Diagnostic* diagnostic = find(result, md::Code::PositionRequiresFixedSize);
                                                                       checks.expect(!result.ok() && result.nodes.empty(), "no partial rectangle is returned");
-                                                                      checks.expect(diagnostic != nullptr, "MEDUI-E051 is reported");
+                                                                      checks.expect(diagnostic != nullptr, "MEDUI-E054 is reported");
+                                                                      checks.expect(find(result, md::Code::LayoutOverflow) == nullptr, "and not MEDUI-E051 - nothing overflowed");
                                                                       if (diagnostic != nullptr) {
                                                                           checks.expect(
                                                                               diagnostic->line == 8 && diagnostic->column == 9,
@@ -390,8 +396,8 @@ const mdux::spec::Register syntheticIdsAreRechecked{
                       const cli::Diagnostic* diagnostic = find(result, md::Code::DuplicateNodeId);
                       checks.expect(diagnostic != nullptr, "MEDUI-E014 is reported after synthesis");
                       if (diagnostic != nullptr) {
-                          checks.expect(diagnostic->line == 5 && diagnostic->column == 13,
-                                        std::format("the authored colliding id is 5:13, got {}:{}", diagnostic->line, diagnostic->column));
+                          checks.expect(diagnostic->line == 5 && diagnostic->column == 17,
+                                        std::format("the authored colliding id value is 5:17, got {}:{}", diagnostic->line, diagnostic->column));
                       }
                       checks.expect(!result.ok(), "the colliding flat node set is rejected");
                       checks.raise();

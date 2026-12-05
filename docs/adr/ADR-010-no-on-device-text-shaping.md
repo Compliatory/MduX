@@ -123,6 +123,18 @@ Concretely:
      record, so per-node work stays a constant a device knows before it runs, and the
      no-heap property is verified the three ways #63 established.
 
+   **Amended by #314 (MedUI `v0.3.0-rc.1`): the diagnostic for a `template:` that names no baked
+   entry moves.** #258 caught an unresolved `NumericDisplay` `template:` in the budget stage and
+   reported it as `MEDUI-E053`. The shared contract, from MedUI 0.2.0, defines `MEDUI-E035`
+   ("unknown resource identifier") for exactly this — an `img()` or `template` name that does not
+   resolve against the identifiers the recipe baked — and emits it at **semantics**, alongside the
+   unknown theme token and text key it now sits beside. MduX follows the contract: `md::analyze`
+   reports `MEDUI-E035` at the reference, the budget stage returns early once the name is known not
+   to resolve, and `MEDUI-E053` reverts to its charset-escape meaning only (the reading in
+   ADR-012's "third category" section is unaffected — that `MEDUI-E053` is the charset/font check,
+   not the template one). The resolution mechanism — a name looked up in a table a recipe supplies
+   — is unchanged; only the code and the phase are.
+
    **Extended by #260: the same exception, over a grid rather than a pattern.** A `TextInput`
    displays a value from an open-ended charset, so the pattern form above does not fit it: no
    fixed string of literals describes what an operator types. What does fit is the clause the
@@ -158,11 +170,36 @@ Concretely:
    shared implementation and a compile-time bound rather than by construction. Static text
    remains stronger, because its positions are bytes in a committed artifact. A component
    that *can* be static should be.
-5. Unsupported scripts (anything outside Latin/Cyrillic/Greek LTR in v1), composite
-   glyph substitutions the baker did not pre-bake, CFF/CFF2 outlines, GPOS
+5. Unsupported scripts (anything outside Latin/Cyrillic/Greek LTR in v1), CFF/CFF2 outlines, GPOS
    positioning, ligatures and hinting **fail the font baker (#160/#161)** with stable codes
    and therefore fail the build. They never reach a device. The restricted-charset table
    of #161 (S5) is what makes this enforceable rather than aspirational.
+
+   **Amended by #318: composite glyphs are pre-baked by the host, not refused.** This decision
+   spoke of "composite glyph substitutions the baker did not pre-bake"; #318 is the pre-baking.
+   `tools/text/Truetype.cpp` now flattens a composite `glyf` record (a base letter plus a
+   combining accent, placed by an F2Dot14 transform) into one flat contour list, on the host,
+   in the baker - so the accented Latin an approved locale needs is baked as ordinary coverage
+   bitmaps and baked advances, and the runtime still walks no font table. Point-matching
+   composites and a nesting chain past a fixed depth cap are refused with stable codes; the
+   `endoscope-monitor` font gained a `latin1-accented` charset range and `fr-FR` approval on
+   the strength of it.
+
+   **Amendment proposed by #396 ([ADR-028](ADR-028-script-support-shaping-in-the-baker.md)),
+   pending maintainer acceptance: the refusal becomes a closed, growing list.** Epic #388's script
+   tiers need exactly what this decision refuses, and Tier 1 already needs mark positioning. ADR-028
+   moves shaping into the baker, implemented in this repository with no shaping library in any
+   target, and lists the features each tier requires. A right-to-left or contextual script, a
+   ligature a script requires, `GPOS` positioning or a CFF outline is admitted only as the ADR-028
+   feature it depends on lands with its tests and its fixture corpus, and only for a locale approved
+   under ADR-028 D5. Until then the mechanisms are the ones in place today, and ADR-028 D7 keeps them
+   distinct: `mdux-textbake`'s declared repertoire refuses an unsupported script's code points
+   (`TXT026`) and widens only with the features its new ranges need; the TrueType parser refuses CFF
+   and CFF2 outlines; and `GSUB`, `GPOS` and `GDEF` are skipped rather than refused, so every run is
+   identity-shaped — safe because the repertoire admits no text that needs them. Hinting is
+   unchanged: its bytecode is stepped over and never applied. The device boundary is unchanged: the runtime still draws positioned glyph
+   runs, and decision 4's exception is not widened. Until ADR-028 is accepted, this decision reads
+   as written above.
 6. The canonical schema that describes both baked packages (`mdux.text.schema`,
    `mdux.font.schema`) is governed and imported by both the host baker and the
    device runtime — one definition, one set of compile flags (ADR-008 decision 1,
@@ -287,6 +324,32 @@ is what makes a rendered mismatch *diagnostic*.
   will use the shared `cli::Diagnostic` envelope (ADR-007, #118) with a `TXT` /
   `MED` code prefix and a `fixHint` pointing at the atlas recipe.
 
+- **Amended by #402 (F9): line breaking is a build-time act, in the baker.** A message longer
+  than one line is broken by `mdux-textbake` from a `[wrap]` table (`lineAdvance`, and the
+  widest line per key) and committed as ordinary glyph records whose `y` differs per line. The
+  v1 record already carried `y`, so the format, the governed runtime and `mdux.text.draw` are
+  unchanged: the runtime draws each record where it says and does no line breaking, no measuring
+  and no reflow.
+  - *Algorithm.* A deliberately small subset of UAX #14: a break is allowed after a run of
+    U+0020 and after a hyphen-minus that is followed by a letter or digit; nothing else. Lines are
+    filled greedily from the left, trailing spaces are dropped, each line restarts its pen at 0. A
+    word wider than its line is a build error (`TXT030`); it is never split, truncated or
+    ellipsised. Scripts that need other break rules (no spaces, mandatory breaks, bidirectional
+    text) are outside the v1 repertoire and refused as before.
+  - *Determinism.* The inputs are the recipe, the committed font package's advances and its
+    kerning, in code-point order; the arithmetic is integer, with the rounding `positionRun()`
+    already places glyphs with. No locale data, no dictionary and no host library is consulted, so
+    the same recipe gives the same bytes on every toolchain, which `ctest -L evidence` asserts.
+  - *Budgets.* `checkTextBudgets()` measures a multi-line run's ink against the node's width and
+    height in every approved locale, and records the line count (distinct baselines) beside the
+    extent. An overflow is `MEDUI-E050` whatever the node: the compiler has no truncation and no
+    ellipsis, so there is no overflow policy to declare and none is offered. A per-node policy for
+    non-critical text that tolerates overflow would need a runtime clip and is not provided.
+  - *Limit found while verifying.* A glyph whose outermost bitmap column holds only a very faint
+    coverage (3/255) can vanish after blending and make `InkContainment` report a one-pixel
+    shortfall at a line's extreme edge. The committed notice's break width was chosen so no such
+    glyph sits at an edge; the verifier was not changed.
+
 ## References
 
 - [ADR-004](ADR-004-trust-zones-in-cpp.md) — trust zones; the mechanism that makes a
@@ -308,4 +371,5 @@ is what makes a rendered mismatch *diagnostic*.
 - **Decision Date**: 2026-08-06
 - **Approved By**: MduX maintainers
 - **Review Date**: (not yet scheduled; review when a later wave proposes widening the
-  script repertoire past Latin/Cyrillic/Greek LTR)
+  script repertoire past Latin/Cyrillic/Greek LTR — epic #388 is that wave, and
+  [ADR-028](ADR-028-script-support-shaping-in-the-baker.md) is its proposed amendment to decision 5)

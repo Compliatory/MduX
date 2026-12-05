@@ -7,7 +7,7 @@ scoping_policy = "The trust-zone split (ADR-004) confines every entry below to t
 [[entries]]
 component_id = "vulkan-sdk"
 name = "Vulkan SDK / loader"
-version = "1.3 (see README.md Prerequisites for the pinned installation instructions; no upper bound)"
+version = "1.3 floor (see README.md Prerequisites; no upper bound). CI installs the 1.4.363.0 headers and loader on Windows and the LunarG 1.4.363.1 SDK with MoltenVK on macOS; the Linux legs use their distribution's packages (#382)."
 classification = "SOUP"
 supplier = "Khronos Group / platform vendor"
 repository = "https://github.com/KhronosGroup/Vulkan-Loader"
@@ -26,57 +26,58 @@ risk_controls = [
 known_anomaly_tracking = "A defect found in this dependency is recorded as a ProblemReport (mdux.governance.compliance, issue #35) with this component_id in its description; none open as of this entry."
 
 [[entries]]
-component_id = "glfw-3.4"
+component_id = "glfw-3.5.1"
 name = "GLFW"
-version = "3.4"
+version = "3.5.1 (CPM fallback pinned by commit d9d6f0f1f967807ffade6598ea9a631ebaf37a56; a system package found first is used as-is)"
 classification = "SOUP"
 supplier = "glfw.org / GLFW contributors"
 repository = "https://github.com/glfw/glfw"
 license = "Zlib"
 usage = "Cross-platform window creation and input handling for the example applications only. Never linked into the MduX library itself - windowing is the consuming application's own choice, not MduX's."
 trust_zone = "examples"
-integration_path = "examples/CMakeLists.txt (find_package(glfw3 QUIET), falling back to CPMAddPackage(NAME glfw GITHUB_REPOSITORY glfw/glfw GIT_TAG 3.4 ...) when no system package is found)"
+integration_path = "examples/CMakeLists.txt (find_package(glfw3 QUIET), falling back to CPMAddPackage(NAME glfw GITHUB_REPOSITORY glfw/glfw GIT_TAG d9d6f0f1f967807ffade6598ea9a631ebaf37a56 ...), the 3.5.1 release commit when no system package is found)"
 pinned_by = ["examples/CMakeLists.txt"]
 runtime_deployment = false
 support_model = "Community-maintained library; no medical-device qualification or vendor support agreement."
 boundary_rationale = "cmake/MduXTrustZones.cmake's banned-dependency list matches ^glfw$ and ^glfw3$ by name against every governed target; GLFW is linked only into the example executables (MedicalUiExample, VulkanSCTriangleExample)."
 risk_controls = [
     "Trust-zone enforcement: mdux_verify_trust_zones() rejects glfw/glfw3 as a link dependency of MduXCore. MduX is the adapter target and is not governed by that check; its no-windowing policy is a separately reviewed target-definition constraint, not a property this check proves.",
-    "GIT_TAG 3.4 pins an exact tagged release rather than a branch, so the fallback CPM path cannot silently pick up an unreviewed newer version.",
+    "The CPM fallback is pinned by the 3.5.1 release commit rather than by tag or branch (#382), as SpecLab and cpp-httplib already were, so it cannot silently pick up an unreviewed newer version or a repointed tag.",
 ]
 known_anomaly_tracking = "A defect found in this dependency is recorded as a ProblemReport (mdux.governance.compliance, issue #35) with this component_id in its description; none open as of this entry."
 
 [[entries]]
 component_id = "cmake-4.0"
 name = "CMake"
-version = "4.0+"
+version = "4.0-4.3; every CI leg runs 4.3.6. 4.4 and 4.5 were reviewed and refused (#382): 4.4 builds sibling-target module imports against a different synthesized std BMI than their producer, which GCC rejects, and SpecLab v0.4.0 refuses 4.5."
 classification = "build-tool"
 supplier = "Kitware"
 repository = "https://github.com/Kitware/CMake"
 license = "BSD-3-Clause"
 usage = "Build system generator: configures, builds, and (via CTest/mdux_discover_tests) runs the test suite. A build-time tool only - no CMake artifact reaches a built binary."
 trust_zone = "build"
-integration_path = "CMakeLists.txt (cmake_minimum_required(VERSION 4.0.0)), required for FILE_SET CXX_MODULES support"
+integration_path = "CMakeLists.txt (cmake_minimum_required(VERSION 4.0.0), required for FILE_SET CXX_MODULES support, and a FATAL_ERROR ceiling on 4.4+ beside the per-series import std gate)"
 pinned_by = ["CMakeLists.txt"]
 runtime_deployment = false
 support_model = "Kitware-maintained open-source project; qualifying a specific tool version for a regulatory submission is the manufacturer's responsibility (IEC 62304 §8.1.2), not something this register substitutes for."
 boundary_rationale = "A development-host tool with no artifact of its own reaching a built binary; the 4.0 floor is C++23 module (FILE_SET CXX_MODULES) support, recorded at the cmake_minimum_required() call site itself."
 risk_controls = [
     "Version floor enforced by cmake_minimum_required(); an older CMake fails the configure step outright rather than silently misbuilding modules.",
+    "Version ceiling enforced by a FATAL_ERROR in CMakeLists.txt, so an unreviewed series fails the configure step by name rather than as hundreds of unresolved std imports; CI pins one release on every leg, so a difference between legs is never a difference in CMake.",
 ]
 known_anomaly_tracking = "Tool qualification, and any anomaly found in it, is the manufacturer's responsibility per IEC 62304 §8.1.2; this register records only that the version floor is mechanically enforced."
 
 [[entries]]
 component_id = "cxx23-toolchain"
 name = "MSVC / GCC / Clang (C++23 modules)"
-version = "MSVC 19.40+, GCC 15+, Clang 20+"
+version = "Floors: MSVC 19.40+, GCC 16+, Clang 20+. CI (#382): gcc:16.1.0, LLVM/Clang 23 with libc++ on Linux, upstream LLVM 23.1.6 on macOS, and the MSVC of the windows-2025-vs2026 image."
 classification = "build-tool"
 supplier = "Microsoft / Free Software Foundation / LLVM Foundation"
 repository = "n/a - three independently developed toolchains"
 license = "n/a - three independently licensed toolchains"
 usage = "Compiles MduX and its tests. A build-time tool only - no compiler artifact other than the object code it produces reaches a built binary, and that object code is exactly what the rest of this project's evidence pipeline (ADR-007) verifies."
 trust_zone = "build"
-integration_path = "CMakeLists.txt version-floor checks (e.g. the explicit GCC 15 FATAL_ERROR guard); docs/adr/ADR-003-compiler-modernization.md records the rationale for each floor"
+integration_path = "CMakeLists.txt version-floor checks (e.g. the explicit GCC 16 FATAL_ERROR guard); docs/adr/ADR-003-compiler-modernization.md records the rationale for each floor"
 pinned_by = ["CMakeLists.txt", "docs/adr/ADR-003-compiler-modernization.md"]
 runtime_deployment = false
 support_model = "Vendor-maintained toolchains; qualifying a specific compiler version for a regulatory submission is the manufacturer's responsibility (IEC 62304 §8.1.2), not something this register substitutes for."
@@ -90,30 +91,31 @@ known_anomaly_tracking = "Tool qualification, and any anomaly found in a specifi
 [[entries]]
 component_id = "speclab"
 name = "SpecLab"
-version = "v0.1.0, pinned by commit 37b51fcec"
+version = "v0.4.0, pinned by commit d85c1f74d95a25b2bf2733316149ba7936ed7df6"
 classification = "SOUP"
 supplier = "ambroise-leclerc / SpecLab contributors"
-repository = "https://github.com/ambroise-leclerc/SpecLab"
-license = "EUPL-1.2 (upstream LICENSE and LICENSING.md at commit 37b51fcec). Alternative commercial terms *may* be available from the project steward, and are granted only through a separate written agreement; upstream states that the notice does not itself grant commercial-licence rights. Recorded with that qualification because this register is consulted to answer what the project is entitled to rely on, and an unconditional reading would answer it wrongly. The same dual-licensing model this repository adopted in #185."
-usage = "Given/When/Then BDD scenarios in eleven test executables (bridge_spec, draw_spec, font_spec, medui_tools_spec, ml_noheap_spec, ml_spec, ml_tools_spec, shader_spec, text_spec, text_tools_spec, tools_spec), adapted to this project's CTest discovery contract by tests/framework/SpecLabBridge.hpp. Never linked into a library, an example, or the install/export set."
+repository = "https://github.com/Compliatory/SpecLab"
+license = "EUPL-1.2 (upstream LICENSE and LICENSING.md at commit d85c1f74d95a25b2bf2733316149ba7936ed7df6, unchanged from v0.1.0's 37b51fceccac6e4db07074ec022fa1a090f8cf8f). Alternative commercial terms *may* be available from the project steward, and are granted only through a separate written agreement; upstream states that the notice does not itself grant commercial-licence rights. Recorded with that qualification because this register is consulted to answer what the project is entitled to rely on, and an unconditional reading would answer it wrongly. The same dual-licensing model this repository adopted in #185."
+usage = "Given/When/Then BDD scenarios in the 25 *_spec test executables of tests/CMakeLists.txt (every target that links speclab::speclab). Since v0.2.0 (#361) SpecLab also supplies the scenario registry (speclab::Register), the --list-tests / --run= runner behind this project's CTest discovery contract (speclab::runMain) and Checks; tests/framework/SpecLabBridge.hpp only forwards the mdux::spec names to them. Since v0.4.0 (ambroise-leclerc/SpecLab#33) speclab::Test<State> also accepts a state that is neither copyable nor movable. The shader specs (tests/shader/EmitTests.cpp, ShaderBakeTests.cpp) exercise that capability: their TempDir fixture, which deletes its copy constructor, is held as in-place Test<State> state (#365). Never linked into a library, an example, or the install/export set."
 trust_zone = "tests"
-integration_path = "tests/CMakeLists.txt (CPMAddPackage NAME SpecLab, pinned by commit, with the repository-owned CMake 4.3 import-std compatibility patch under cmake/patches); linked only into test executables"
-pinned_by = ["tests/CMakeLists.txt", "cmake/patches/speclab-cmake-4.3.patch"]
+integration_path = "tests/CMakeLists.txt (CPMAddPackage NAME SpecLab, pinned by commit, fetched unmodified; the repository-owned CMake 4.3 compatibility patch that v0.1.0 needed was removed when SpecLab v0.1.1 made it unnecessary (#356)); linked only into test executables"
+pinned_by = ["tests/CMakeLists.txt"]
 runtime_deployment = false
-support_model = "Single-maintainer open-source project with no support agreement. Tagged releases began with v0.1.0; this entry read 'no tagged release' until then. Pinned by commit rather than by tag or branch, because a moving reference would make the build non-reproducible, which the evidence pipeline (ADR-007) cannot tolerate - and observed supplier practice is that the tag does move: v0.1.0 was repointed from ea7f2e363 to 37b51fcec within an hour of publication to pick up a release-packaging fix. The tag name is recorded beside the commit in tests/CMakeLists.txt as documentation, not as the pin."
+support_model = "Single-maintainer open-source project with no support agreement. Tagged releases began with v0.1.0; this entry read 'no tagged release' until then. Pinned by commit rather than by tag or branch, because a moving reference would make the build non-reproducible, which the evidence pipeline (ADR-007) cannot tolerate - and observed supplier practice is that the tag does move: v0.1.0 was repointed from ea7f2e363 to 37b51fcec within an hour of publication to pick up a release-packaging fix. The tag name is recorded beside the commit in tests/CMakeLists.txt as documentation, not as the pin. Upstream adopted an immutable-tag rule with v0.1.1 (its CHANGELOG.md and AGENTS.md); the commit pin stays regardless, because the rule is a supplier statement rather than something this build can verify."
 boundary_rationale = "Test-only. No library target links it, it is absent from the install/export set, and mdux_verify_trust_zones() would reject it on a governed target. What that establishes is narrow and worth stating narrowly: no code from this dependency is executed on a device. It does not establish that a defect here is harmless. A test framework that reports a passing result for failing code lets a real defect through verification, and verification is what release decisions rest on - so the risk is to the integrity of verification rather than to runtime behaviour, which is a different thing from no risk. See ADR-009."
 risk_controls = [
     "Pinned to an immutable commit: a rebuild fetches that exact tree, or the fetch fails because the commit is unreachable. There is no third outcome in which it silently builds something else. Deliberately not pinned to the release tag, which upstream has already moved once.",
     "bridge_spec exists solely to test the SpecLab integration, so a broken adapter fails with a name that says so rather than looking like a failure in the code under test.",
-    "Nine further test executables use the in-repository MduXTest framework instead (verified: eleven SpecLab, nine MduXTest), so a SpecLab *runtime* regression cannot silence the whole suite. This does not extend to configure, compile or module-BMI failures, which block the build before any executable runs - the GCC 16.2.0 anomaly below did exactly that and left no tests running at all. Independent coverage begins only after a successful build.",
-    "The CMake 4.3 compatibility patch changes only SpecLab's import-std feature gate and target initialisation. It is committed, applied idempotently, and fails if the pinned source is neither exactly patchable nor already patched; runtime test-framework code is untouched.",
+    "Since v0.2.0 the runner that turns a scenario result into the exit status CTest reads is supplier code, not this repository's. It is covered at three levels: SpecLab's own contract tests check the exit code and exact output of --list-tests, --run= of a passing, a failing and an unknown scenario, and a full run (ambroise-leclerc/SpecLab#28, run on every upstream CI leg); since v0.3.0 upstream also runs its self-tests under ThreadSanitizer, which covers the requirement registry that TestSuite reads from parallel test threads; bridge_spec checks here that a failing Then is reported as not passed and that Checks names every failure; and the contract and output are byte-identical to the in-repository runner they replace, so the discovery script and CI selection are unchanged.",
+    "Nine further test executables use the in-repository MduXTest framework instead (verified at v0.2.0: 25 SpecLab executables, nine MduXTest), so a SpecLab *runtime* regression cannot silence the whole suite. This does not extend to configure, compile or module-BMI failures, which block the build before any executable runs - the GCC 16.2.0 anomaly below did exactly that and left no tests running at all. Independent coverage begins only after a successful build.",
+    "Fetched unmodified since v0.1.1 (#356): the source that builds is exactly the pinned upstream tree. v0.1.1 also stopped SpecLab's build from reaching into this one - it had resolved its cmake/ helpers through this project's CMAKE_MODULE_PATH, so MduX's own same-named helpers configured it and stamped MDUX_VERSION_*=0.1.0 onto the spec targets, and it linked its warnings and definitions PUBLIC. Verified by building with no MDUX_VERSION_MINOR=1 left in build.ninja.",
 ]
-known_anomaly_tracking = "A defect found in this dependency is recorded as a ProblemReport (mdux.governance.compliance, issue #35) with this component_id in its description; none open as of this entry. Note this dependency is also why the project's GCC floor is 16: GCC 15 cannot build it, and upstream dropped GCC 15 support before v0.1.0. One toolchain anomaly is known and shared: GCC 16.2.0 corrupts the module BMIs for speclab.core.testsuite and speclab.runners.testrunner, which turned this repository's develop red (MduX #205) and upstream's CI too (ambroise-leclerc/SpecLab#15). Both projects pin gcc:16.1.0; a working 16.2.x is tracked as ambroise-leclerc/SpecLab#17. Upstream issue numbers are written in full here because a bare #15 or #17 in this repository names the .medui compiler and Content components epics."
+known_anomaly_tracking = "A defect found in this dependency is recorded as a ProblemReport (mdux.governance.compliance, issue #35) with this component_id in its description; none open as of this entry. Resolved before merge of #356: SpecLab v0.1.1 compiled its module interfaces with -fsanitize=... but no longer propagated that flag to importers, so in the ASan+UBSan build the spec targets were compiled uninstrumented while importing instrumented SpecLab modules, and GCC 16 failed with an internal compiler error (expand_UBSAN_NULL). It blocked the sanitizer job only. Fixed upstream by ambroise-leclerc/SpecLab#23 and released in v0.1.2; the fix is carried by every later release, including v0.2.0, which this entry now pins. The spec targets' instrumentation still comes from SpecLab rather than from MduX; #360 tracks making MduX's own sanitizer coverage explicit. Note this dependency is also why the project's GCC floor is 16: GCC 15 cannot build it, and upstream dropped GCC 15 support before v0.1.0. One toolchain anomaly is known and shared: GCC 16.2.0 corrupts the module BMIs for speclab.core.testsuite and speclab.runners.testrunner, which turned this repository's develop red (MduX #205) and upstream's CI too (ambroise-leclerc/SpecLab#15). Both projects pin gcc:16.1.0; a working 16.2.x is tracked as ambroise-leclerc/SpecLab#17. Upstream issue numbers are written in full here because a bare #15 or #17 in this repository names the .medui compiler and Content components epics."
 
 [[entries]]
 component_id = "mesa-lavapipe-win"
 name = "Mesa lavapipe (Windows binaries, mesa-dist-win)"
-version = "26.2.0 (asset mesa3d-26.2.0-release-msvc.7z, sha256 dcb2719ef346dab5b609fcb193a5f13cfc4b0502e3f4de1ad43d349477402f47)"
+version = "26.3.1 (asset mesa3d-26.3.1-release-msvc.7z, sha256 64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1)"
 classification = "build-tool"
 supplier = "Mesa3D project; Windows binaries built and published by pal1000 (mesa-dist-win), not by Mesa itself"
 repository = "https://github.com/pal1000/mesa-dist-win"
@@ -150,4 +152,105 @@ The license's naming restriction binds modified versions. MduX does not modify t
 not engaged; a future change that subsets or edits the .ttf before committing would engage it and
 would need the file renamed. License text: recipes/font/dejavu-ui/LICENSE-DejaVu.txt, which
 is the upstream file byte for byte; provenance is in recipes/font/dejavu-ui/README.md.
+
+Since #401 the approved charset spans Latin, Greek and Cyrillic (573 glyphs), all rasterised from
+this one font. Policy for any font added later: only free licences compatible with redistributing
+the baked atlas in this repository (SIL OFL, Bitstream Vera/DejaVu, public domain); a proprietary,
+EULA-bound or non-redistributable font is not used, whatever its coverage.
 """
+
+[[entries]]
+component_id = "cpp-httplib-0.67.0"
+name = "cpp-httplib"
+version = "0.67.0 (7800c3dc5b33285cbb18baa5998de4ff7ef63515)"
+classification = "SOUP"
+supplier = "Yuji Hirose and contributors"
+repository = "https://github.com/yhirose/cpp-httplib"
+license = "MIT"
+usage = "Authenticated loopback HTTP transport for optional mdux-preview; TLS and compression disabled."
+trust_zone = "host-tools"
+integration_path = "tools/CMakeLists.txt; MduXPreviewTransport and mdux-preview only"
+pinned_by = ["tools/CMakeLists.txt"]
+runtime_deployment = false
+support_model = "Community maintained; no medical-device qualification or support agreement."
+boundary_rationale = "Transport is linked only into an optional host executable, never device targets."
+risk_controls = ["Pinned release commit", "Loopback-only bearer authentication and Host/Origin checks", "Bounded body size, worker count and connection queue"]
+known_anomaly_tracking = "Track dependency findings against cpp-httplib-0.67.0; no qualification claim."
+
+[[entries]]
+component_id = "git-cli"
+name = "Git command-line client"
+version = "Any git on the host PATH; not pinned"
+classification = "SOUP"
+supplier = "Git project"
+repository = "https://github.com/git/git"
+license = "GPL-2.0-only"
+usage = "Optional mdux-preview change proposals (ADR-025): fetches the base branch, builds one commit with plumbing commands in a service-owned repository, and pushes a new branch. Also used by the preview.proposals and preview.studio tests."
+trust_zone = "host-tools"
+integration_path = "tools/preview/Proposal.cpp through tools/preview/Process.cpp; started as an external executable with an argument vector, never linked"
+pinned_by = ["tools/preview/Proposal.cpp"]
+runtime_deployment = false
+support_model = "Community maintained; no medical-device qualification or support agreement."
+boundary_rationale = "Invoked only by an optional host service when started with --proposal-git-dir; never linked into, or run by, any device target. Its output is a pull request branch that CI and maintainer review gate like any other."
+risk_controls = ["No shell, terminal prompts disabled, bounded run time and output per command", "Service-owned --git-dir outside the served root; no working tree, temporary index only", "Push can only create a branch (empty force-with-lease expectation); nothing is merged", "Compile, digest and acknowledgement checks run before any git command"]
+known_anomaly_tracking = "Track dependency findings against git-cli; no qualification claim."
+
+[[entries]]
+component_id = "github-cli"
+name = "GitHub CLI (gh)"
+version = "Any gh on the host PATH; not pinned"
+classification = "SOUP"
+supplier = "GitHub"
+repository = "https://github.com/cli/cli"
+license = "MIT"
+usage = "Opens a draft pull request for a pushed mdux-preview proposal branch, only when the service is started with --proposal-pull-requests."
+trust_zone = "host-tools"
+integration_path = "tools/preview/Proposal.cpp through tools/preview/Process.cpp; started as an external executable, never linked"
+pinned_by = ["tools/preview/Proposal.cpp"]
+runtime_deployment = false
+support_model = "Vendor maintained; no medical-device qualification or support agreement."
+boundary_rationale = "Optional host-side convenience after a branch already exists; failure is reported as a warning and changes nothing else."
+risk_controls = ["Opt-in flag", "Draft pull requests only; the service has no merge path", "Prompts disabled, bounded run time, credentials redacted from reported messages"]
+known_anomaly_tracking = "Track dependency findings against github-cli; no qualification claim."
+
+[[entries]]
+component_id = "chromium-test-browser"
+name = "Google Chrome or Chromium (headless)"
+version = "The CI runner image's installed browser; not pinned"
+classification = "build-tool"
+supplier = "Google / The Chromium Authors"
+repository = "https://chromium.googlesource.com/chromium/src"
+license = "BSD-3-Clause (Chromium); Google Chrome under Google terms"
+usage = "Runs the preview.studio browser workflow test through the DevTools protocol (tests/preview/DevTools.py). Test-only."
+trust_zone = "tests"
+integration_path = "tests/CMakeLists.txt find_program(MDUX_STUDIO_BROWSER); asserted by the studio steps of macos-arm64-build.yml, windows-build.yml and clang-build.yml"
+pinned_by = ["tests/CMakeLists.txt"]
+runtime_deployment = false
+support_model = "Vendor maintained; no qualification claim."
+boundary_rationale = "Test-only: it loads the Studio's compiled-in files from a loopback service. A defect could hide or invent a frontend failure, so the risk is to verification integrity, not device behaviour."
+risk_controls = ["Assertions read the service's own outputs (rendered PNG digests, git branch contents), not only DOM state", "Uncaught exceptions, console errors and CSP violations fail the test", "--no-tests=error on each CI step so a missing browser fails instead of passing over nothing"]
+known_anomaly_tracking = "Track findings against chromium-test-browser; no qualification claim."
+
+[[entries]]
+component_id = "cppmcache-0.5.0"
+name = "cppmcache"
+version = "0.5.0 (setup action pinned by commit 895a887372d5ad2bc8cf3a9e5c375cc801ef5679; release archives pinned by SHA-256 in .github/actions/setup-compiler-cache/action.yml)"
+classification = "build-tool"
+supplier = "ambroise-leclerc / cppmcache contributors"
+repository = "https://github.com/ambroise-leclerc/cppmcache"
+license = "GPL-3.0-or-later"
+usage = "The compiler cache of the Linux GCC, Linux Clang, Windows MSVC and both macOS CI jobs (#392), selected with -DCACHE_OPTION=cppmcache and run as CMAKE_CXX_COMPILER_LAUNCHER. On a hit it restores an object file, and for a module interface its BMI, that the same compiler produced from the same inputs on an earlier develop run, instead of compiling it. CI only: ccache stays the default for local builds, and nothing it produces is committed or released."
+trust_zone = "build"
+integration_path = "cmake/Cache.cmake (CACHE_OPTION=cppmcache, used as the launcher directly; a missing or unrecognised binary fails the configure step); .github/actions/setup-compiler-cache/action.yml (cppmcache's setup action: install, digest check, restore, size limit and, on develop only, save at the end of a successful job; #408), called by clang-build.yml, linux-gcc16-build.yml, windows-build.yml and macos-arm64-build.yml"
+pinned_by = [".github/actions/setup-compiler-cache/action.yml"]
+runtime_deployment = false
+support_model = "Single-maintainer prototype, same steward as this repository; no medical-device qualification and no support agreement. Since 0.4.0 it evicts the entries used least recently beyond CPPMCACHE_MAXSIZE, which .github/actions/setup-compiler-cache sets to 1G."
+boundary_rationale = "A CI-host tool, and unlike CMake it does supply bytes to what CI tests: a cached object stands in for a compilation. A defect that served a stale object would let CI test a binary that does not correspond to the sources under review, so the risk is to the integrity of verification rather than to device behaviour. No released artifact is built through it, and the committed evidence under generated/ is re-derived and byte-compared on these cached builds, so a stale baker would fail evidence rather than change it."
+risk_controls = [
+    "build.cache.namedModuleIntegrity runs as a named step with --no-tests=error on the four toolchains - GCC, Linux Clang, MSVC, and macOS through its Release job; the macOS sanitizer job uses the cache but excludes the test: a changed exported layout must reach a consumer whose source did not change, a content-identical rebuild must be a real hit, and a header added earlier in the include search order must reach its includer in a fresh build directory served by a populated cache (ambroise-leclerc/cppmcache#24), and so must one a __has_include test looked for and did not find (ambroise-leclerc/cppmcache#33), with a positive control that the populated cache did serve the unchanged units.",
+    "cmake/Cache.cmake fails the configure step when cppmcache is requested but missing, not recognised or older than 0.1.3, so a job cannot fall back to another launcher and stay green.",
+    "The setup action is pinned by commit, and each release archive by SHA-256, passed to the action as its sha256sums input; the action compares the download with that digest before the archive is extracted or anything from it runs, so a substituted upload fails the step without executing. Before 0.1.2 the action took no digest and checked only against the release's own checksum file, which a replaced release would replace too (ambroise-leclerc/cppmcache#31). The archives also carry a build provenance attestation; for 0.5.0, the pinned digests were compared with the release's SHA256SUMS and the pinned commit with the commit tag v0.5.0 peels to; the attestation was not re-verified, whereas for 0.4.0 its subjects were checked against the pinned digests and its build definition against release.yml at tag v0.4.0 and commit b5e6cacc0 before it was pinned, as they were for 0.1.3 (the bundle's signature was not verified with gh attestation, which the maintainer's machine lacked).",
+    "Pull requests restore the cache develop saved and never save their own (the setup action's save: develop), so one branch cannot seed objects into another's build.",
+    "The evidence and determinism suites re-derive every committed artifact on the cached build and byte-compare it.",
+]
+known_anomaly_tracking = "Track findings against cppmcache-0.5.0 in the upstream issue tracker, with full ambroise-leclerc/cppmcache#N references. Resolved before adoption: 0.1.0 did not detect a header shadowing a recorded one (ambroise-leclerc/cppmcache#24), fixed in 0.1.1; 0.1.2 added the setup action's sha256sums input (ambroise-leclerc/cppmcache#31); 0.1.2 and earlier did not detect a header that a __has_include test looked for appearing or disappearing (ambroise-leclerc/cppmcache#33), fixed in 0.1.3; 0.4.0 added least-recently-used eviction (ambroise-leclerc/cppmcache#12) and the setup action's save policy, size limit and compiler-keyed cache (ambroise-leclerc/cppmcache#21); 0.5.0, which this entry pins, adds a remote cache over https and cheaper uploads (ambroise-leclerc/cppmcache#17, #18, #19), none of which MduX enables. Known limitation documented upstream (docs/design.md): removing a whole first-level subdirectory of a search directory while a compilation runs is not detected. No qualification claim."

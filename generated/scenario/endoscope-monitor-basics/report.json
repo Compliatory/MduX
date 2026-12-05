@@ -1,0 +1,53 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/endoscope-monitor-basics/basics.scenario",
+      "sha256": "b6afe8e912e696fdea5ebda99977e5c9f577d7a1a227c293879e0ad61a24c587"
+    },
+    {
+      "path": "generated/screen/endoscope-monitor/package.json",
+      "sha256": "f99ccfa3608f8add19b18898b445dda32e8cbdcf3f04e0442255e53c7f5866c1"
+    }
+  ],
+  "options": {
+    "id": "endoscope-monitor-basics",
+    "screen": "endoscope-monitor",
+    "source": "recipes/scenario/endoscope-monitor-basics/basics.scenario",
+    "verification": {
+      "captures": [
+        "freeze-pressed",
+        "halt-activated"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "5f67826efd78a80ea49dd8d535a326444fa6d8000155cd0f0f6b51a38fc2e2b6"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "93831e8fc62803fa53d5338ccf73edcfa57e9df871c35ea59a10da16379b77a0"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/endoscope-monitor-basics.toml",
+    "sha256": "1d3fdf6daf90ad2f59db12d20486de7ae9365cf412cbc24ae00a69db6c3a984d"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

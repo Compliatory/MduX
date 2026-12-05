@@ -19,12 +19,38 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request supersedes the run for the previous one. Every other run - a push to
+# develop or master, a schedule, a dispatch - gets a group of its own (its run id), so it is never
+# cancelled and never replaced. A shared per-branch group would not be enough even without
+# cancel-in-progress: GitHub keeps one pending run per group, so a third push would silently replace
+# the second's queued run, and that develop commit would never get the post-merge run a stacked
+# successor waits for (AGENTS.md "Stacked delivery").
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # A pull request that only edits prose skips the build job below; see the called workflow for the
+  # rule. The build job's condition is `code != 'false'` under `!cancelled()`, so a classifier that
+  # failed or produced nothing selects the build rather than skipping it.
+  changes:
+    uses: ./.github/workflows/changes.yml
+    permissions:
+      contents: read
+      pull-requests: read
+
   # Windows Build with Vulkan
   windows-build:
     name: Windows (MSVC, Vulkan)
-    runs-on: windows-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    # Pinned rather than windows-latest (#382): MSVC comes from the image, so an image move is a
+    # compiler change and belongs in a diff.
+    runs-on: windows-2025-vs2026
     env:
+      # Tests are independent processes - no RUN_SERIAL, RESOURCE_LOCK or fixed port anywhere - and
+      # most of a case's wall time is process start-up, so they run in parallel (#386).
+      CTEST_PARALLEL_LEVEL: '4'
       MEDUI_CONFORMANCE_DIR: ${{ github.workspace }}/.medui-conformance
 
     steps:
@@ -56,24 +82,21 @@ jobs:
         path: .medui-conformance
         persist-credentials: false
 
-    # Pinned, not 'latest': CMakeLists.txt hardcodes CMAKE_EXPERIMENTAL_CXX_IMPORT_STD
-    # to a specific UUID that only matches CMake's `import std` experimental-feature
-    # ABI as of 4.1.1 - CMake changes that UUID as the feature evolves release to
-    # release, so newer CMake versions reject it ("CMAKE_EXPERIMENTAL_CXX_IMPORT_STD
-    # is set to incorrect value") and import std silently stops working, cascading
-    # into hundreds of "could not find module 'std'" errors at compile time. Every
-    # other job in this workflow already pins 4.1.1 for the same reason (grep
-    # CMAKE_VERSION="4.1.1" below) - 'latest' here was the one job that floated,
-    # and it broke as soon as 'latest' moved past 4.1.1.
-    - name: Setup CMake (4.1.1, matching every other job in this workflow)
-      uses: jwlawson/actions-setup-cmake@0d6a7d60b009d01c9e7523be22153ff8f19460d3 # v2
+    # Pinned, not 'latest': CMakeLists.txt sets CMAKE_EXPERIMENTAL_CXX_IMPORT_STD to the UUID of
+    # each qualified CMake series, and CMake changes that UUID as the feature evolves. A series this
+    # project has not reviewed either rejects the value or silently stops providing `import std`,
+    # which cascades into hundreds of "could not find module 'std'" errors at compile time - this
+    # job broke exactly that way when it floated on 'latest'. Every CMake in CI is the same release
+    # (#382), so a difference between legs is never a difference in CMake.
+    - name: Setup CMake (4.3.6, the release every CI leg uses)
+      uses: jwlawson/actions-setup-cmake@0d6a7d60b009d01c9e7523be22153ff8f19460d3 # v2.2.0
       with:
-        cmake-version: '4.1.1'
+        cmake-version: '4.3.6'
 
     - name: Setup Vulkan SDK
       uses: humbletim/setup-vulkan-sdk@c25f41106918cde0bf347e6f201277392b3a9e9d # v1.2.1
       with:
-        vulkan-query-version: 1.3.204.0
+        vulkan-query-version: 1.4.363.0
         vulkan-components: Vulkan-Headers, Vulkan-Loader
         vulkan-use-cache: true
 
@@ -101,8 +124,8 @@ jobs:
       shell: pwsh
       run: |
         $ErrorActionPreference = 'Stop'
-        $version  = '26.2.0'
-        $expected = 'dcb2719ef346dab5b609fcb193a5f13cfc4b0502e3f4de1ad43d349477402f47'
+        $version  = '26.3.1'
+        $expected = '64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1'
         $archive  = Join-Path $env:RUNNER_TEMP 'mesa.7z'
         $target   = Join-Path $env:RUNNER_TEMP 'mesa'
         $url = "https://github.com/pal1000/mesa-dist-win/releases/download/$version/mesa3d-$version-release-msvc.7z"
@@ -161,16 +184,43 @@ jobs:
       with:
         arch: x64
 
+    # The compiler cache (#392, #408): cppmcache, installed from a digest pinned in the action, which
+    # restores the newest cache develop saved, keeps it within 1 GiB, and saves it at the end of a
+    # successful develop job. Its key names the compiler; `key` tells apart jobs that share one.
+    - name: Set up the compiler cache
+      uses: ./.github/actions/setup-compiler-cache
+      with:
+        compiler: cl
+        key: ninja-msvc
+
     - name: Configure CMake (MSVC with Ninja)
-      run: cmake --preset ninja-msvc
+      run: cmake --preset ninja-msvc -DMDUX_BUILD_PREVIEW=ON -DCACHE_OPTION=cppmcache
       shell: cmd
 
     - name: Build
       run: cmake --build --preset ninja-msvc
       shell: cmd
 
+    - name: Report compiler cache statistics
+      if: ${{ !cancelled() }}
+      run: cppmcache -s
+
+    # Everything except the labels a named step below asserts, so each test runs exactly once (#386;
+    # this step used to run the whole suite and the named steps then ran their labels a second time).
+    # -L and -LE are regex matches against the same label strings, so this exclusion and the named
+    # steps' selections cover the suite between them: `evidence` here also excludes `evidence-unit`,
+    # which `-L evidence` below then selects.
     - name: Run Tests
-      run: ctest --preset ninja-msvc
+      run: ctest --preset ninja-msvc -LE "evidence|pixel|verify|conformance|studio|determinism|governed" -E "^build\.cache\.namedModuleIntegrity$"
+      shell: cmd
+
+    # #280's negative case and, with cppmcache, that of ambroise-leclerc/cppmcache#24: a changed BMI
+    # must invalidate a cached consumer, a content-identical rebuild must be a real hit, and a header
+    # added earlier in the search order must reach its includer. Kept as a named step with --no-tests=error, as on Clang,
+    # so losing the registration - cppmcache not found, or not recognised by cmake/Cache.cmake -
+    # cannot masquerade as a green run (#392).
+    - name: Verify the compiler cache invalidates named-module consumers
+      run: ctest --preset ninja-msvc -R "^build\.cache\.namedModuleIntegrity$" -V --no-tests=error
       shell: cmd
 
     # Byte-identity of every baked artifact, on this toolchain (ADR-007). Run as its own step
@@ -201,9 +251,9 @@ jobs:
     # zero screens.
     #
     # #255 left this leg without a step of its own, on the grounds that the four-leg claim is about
-    # bytes and this gate is about pixels. It did not leave the leg unchecked: the unfiltered
-    # `Run Tests` step above has always executed `verify.screen.<id>` along with everything else, so
-    # Mesa's Windows build was already gate-critical. What this step adds is a named failure instead
+    # bytes and this gate is about pixels. It did not leave the leg unchecked: the then-unfiltered
+    # `Run Tests` step executed `verify.screen.<id>` along with everything else, so Mesa's Windows
+    # build was already gate-critical. Since #386 this step is the only one that runs it. What this step adds is a named failure instead
     # of one line in a full-suite log, the `--no-tests=error` guard above, and the diff image
     # uploaded at the end of this job. ADR-007 decision 6 and this component's controls in
     # docs/governance/soup-register.toml record that distinction.
@@ -214,6 +264,20 @@ jobs:
     # this step as itself.
     - name: Verify committed screens against their goldens (lavapipe)
       run: ctest --preset ninja-msvc -L verify -V --no-tests=error
+      shell: cmd
+
+    # Shared MedUI observation-profile conformance (#314): the RENDERED vectors and the manifest
+    # cases against the corpus checked out at the pinned commit. -V for the vector count and SHA in
+    # the log; --no-tests=error so an empty label fails rather than passing over nothing.
+    - name: Verify MedUI profile conformance
+      run: ctest --preset ninja-msvc -L conformance -V --no-tests=error
+      shell: cmd
+
+    # MedUI Studio (#327, ADR-025): the embedded frontend in headless Chrome against a real mdux-preview,
+    # rendering through lavapipe and pushing a proposal to a local bare repository. --no-tests=error: a
+    # runner that lost its browser would otherwise pass this step over nothing.
+    - name: Verify the MedUI Studio browser workflow
+      run: ctest --preset ninja-msvc -L studio -V --no-tests=error
       shell: cmd
 
     # Floating-point determinism (ADR-008, issue #59). The frozen bit patterns in
@@ -254,10 +318,33 @@ jobs:
     # `if-no-files-found` is `ignore` because a failure that is not a rendered one (an unreadable
     # artifact, a digest drift) legitimately produces no image, and a red step should not gain a
     # second red mark saying so. `build/` is this preset's binary dir - see CMakePresets.json.
+    # Always, and cheap: the build's own timing record, so the next person tuning this leg's critical
+    # path starts from a measurement rather than a guess (#386). Read it with ninjatracing or any
+    # .ninja_log viewer.
+    - name: Upload the build timing log
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ninja-log-msvc
+        path: build/.ninja_log
+        if-no-files-found: warn
+        # The log is a dotfile, and upload-artifact skips hidden files unless told otherwise.
+        include-hidden-files: true
+
     - name: Upload the rendered-truth diff images
       if: failure()
-      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: verify-diff-msvc
         path: build/verify-diff/
+        if-no-files-found: ignore
+
+    # The scenario-capture verifier's frames (#321, ADR-021 decision 3): a diagnostic attachment for
+    # a `verify.scenario.<id>` failure. Never committed.
+    - name: Upload the scenario-capture frames
+      if: failure()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: verify-scenario-frames-msvc
+        path: build/verify-scenario-frames/
         if-no-files-found: ignore

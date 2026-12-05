@@ -1,7 +1,12 @@
-/**
- * @file Screen.cpp
- * @brief Implementation of the governed screen runtime.
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-08-22
+//
+// MduX — mdux.medui.screen
+// Role: Implementation of the governed screen runtime.
+// Zone: governed | Alloc: none | Throws: never
+// LLM: Read Screen.cppm and tests/medui/ScreenRuntimeTests.cpp. Every refusal is a Result; recorded geometry must stay
+//      inside the node's bounds, which is checked against verticesBefore.
 
 module;
 
@@ -244,6 +249,48 @@ mdux::core::Result<ImageBinding, ScreenError> ImageBinding::create(const ScreenP
     return ImageBinding{packageSha256, image.width, image.height};
 }
 
+namespace {
+
+/**
+ * @brief The digest of the names a binding's slots carry, in slot order.
+ *
+ * What a slot-viewing binding keeps *by value*, so that `render()` can tell a slot that still names
+ * the node or stream it was created for from one renamed to another valid one. The slot count and
+ * each name's length are absorbed with the names, so no two different sequences share an encoding;
+ * the order is part of it, so two slots that exchange names are a different join, which they are -
+ * each value would be drawn under the other's node.
+ *
+ * SHA-256 rather than a short hash, for the module's existing reason: it is the one digest this
+ * zone already carries, and it leaves no collision to argue about. The input is a handful of short
+ * names, so the cost per frame is a few compression rounds; nothing is allocated. A binding with no
+ * slots keeps the all-zero digest a default-constructed one has, so the two stay interchangeable.
+ */
+template <typename Slot, typename Name>
+[[nodiscard]] mdux::evidence::Digest slotTargets(std::span<const Slot> slots, Name name) noexcept {
+    if (slots.empty()) {
+        return {};
+    }
+    mdux::evidence::Sha256 hash;
+    const auto             absorbSize = [&hash](std::size_t size) noexcept {
+        std::array<std::byte, 8> bytes{};
+        auto                     value = static_cast<std::uint64_t>(size);
+        for (std::byte& byte : bytes) {
+            byte    = static_cast<std::byte>(value & 0xFFU);
+            value >>= 8U;
+        }
+        hash.update(bytes);
+    };
+    absorbSize(slots.size());
+    for (const Slot& slot : slots) {
+        const std::string_view target = name(slot);
+        absorbSize(target.size());
+        hash.update(std::as_bytes(std::span<const char>{target.data(), target.size()}));
+    }
+    return hash.finish();
+}
+
+}  // namespace
+
 mdux::core::Result<SignalBinding, ScreenError> SignalBinding::create(const ScreenPackage& screen, std::span<const SignalSlot> slots) noexcept {
     for (std::size_t index = 0; index < slots.size(); ++index) {
         const SignalSlot& slot = slots[index];
@@ -287,7 +334,48 @@ mdux::core::Result<SignalBinding, ScreenError> SignalBinding::create(const Scree
         }
     }
 
-    return SignalBinding{screen.id, slots};
+    return SignalBinding{screen.id, slots, slotTargets(slots, [](const SignalSlot& slot) noexcept {
+                             return slot.streamSource;
+                         })};
+}
+
+mdux::core::Result<ViewportBinding, ScreenError> ViewportBinding::create(const ScreenPackage& screen, std::span<const ViewportSlot> slots) noexcept {
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        const ViewportSlot& slot = slots[index];
+
+        if (slot.grid == nullptr) {
+            // A slot with no grid is a viewport that would draw nothing at all - indistinguishable
+            // from an unbound one - so it is refused here as a defect in how the caller assembled
+            // its slots, exactly as `SignalBinding::create()` refuses a ringless slot.
+            return mdux::core::err(ScreenError::MissingWaterfallGrid);
+        }
+        if (!std::isfinite(slot.style.minimum) || !std::isfinite(slot.style.maximum) || !(slot.style.maximum > slot.style.minimum)) {
+            return mdux::core::err(ScreenError::MalformedWaterfallStyle);
+        }
+
+        // Quadratic in the slot count, which is a handful - `ScreenPackage::find()` makes the same
+        // trade, and a set would allocate.
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (slots[earlier].streamSource == slot.streamSource) {
+                return mdux::core::err(ScreenError::DuplicateViewportSource);
+            }
+        }
+
+        const bool named = std::ranges::any_of(screen.nodes, [&](const CompiledNode& node) {
+            const NodePayload payload  = node.payload;
+            const auto*       viewport = std::get_if<VulkanViewportSpec>(&payload);
+            return viewport != nullptr && viewport->streamSource == slot.streamSource;
+        });
+        if (!named) {
+            // The check that earns this type. A mistyped stream name would otherwise leave the node
+            // undrawn forever, with nothing to tell that from a stream that has simply not started.
+            return mdux::core::err(ScreenError::UnknownViewportSource);
+        }
+    }
+
+    return ViewportBinding{screen.id, slots, slotTargets(slots, [](const ViewportSlot& slot) noexcept {
+                               return slot.streamSource;
+                           })};
 }
 
 mdux::core::Result<ReadingBinding, ScreenError>
@@ -329,7 +417,9 @@ ReadingBinding::create(const ScreenPackage& screen, std::span<const ReadingSlot>
         }
     }
 
-    return ReadingBinding{screen.id, readings, now, clockColorToken};
+    return ReadingBinding{screen.id, readings, now, clockColorToken, slotTargets(readings, [](const ReadingSlot& slot) noexcept {
+                              return slot.nodeId;
+                          })};
 }
 
 mdux::core::Result<StatusBinding, ScreenError> StatusBinding::create(const ScreenPackage& screen, std::span<const StatusSlot> slots) noexcept {
@@ -374,7 +464,9 @@ mdux::core::Result<StatusBinding, ScreenError> StatusBinding::create(const Scree
         }
     }
 
-    return StatusBinding{screen.id, slots};
+    return StatusBinding{screen.id, slots, slotTargets(slots, [](const StatusSlot& slot) noexcept {
+                             return slot.nodeId;
+                         })};
 }
 
 mdux::core::Result<TextInputBinding, ScreenError> TextInputBinding::create(const ScreenPackage& screen, std::span<const TextInputSlot> slots) noexcept {
@@ -426,7 +518,9 @@ mdux::core::Result<TextInputBinding, ScreenError> TextInputBinding::create(const
         }
     }
 
-    return TextInputBinding{screen.id, slots};
+    return TextInputBinding{screen.id, slots, slotTargets(slots, [](const TextInputSlot& slot) noexcept {
+                                return slot.nodeId;
+                            })};
 }
 
 std::string_view describe(ScreenError error) noexcept {
@@ -471,8 +565,28 @@ std::string_view describe(ScreenError error) noexcept {
             return "a bound ring holds more samples than this runtime will expand in one trace";
         case ScreenError::TraceBandTooSmall:
             return "a bound trace's node is too small to hold its stroke";
+        case ScreenError::UnknownViewportSource:
+            return "a viewport slot names a stream no VulkanViewport on this screen carries";
+        case ScreenError::DuplicateViewportSource:
+            return "two viewport slots name the same stream";
+        case ScreenError::MissingWaterfallGrid:
+            return "a viewport slot names a stream but carries no grid to read rows from";
+        case ScreenError::MalformedWaterfallGrid:
+            return "a bound grid's shape does not describe a position in its own storage";
+        case ScreenError::WaterfallTooManyRows:
+            return "a bound grid holds more live rows than this runtime will expand in one waterfall";
+        case ScreenError::WaterfallTooManyBins:
+            return "a bound grid declares more bins per row than this runtime will expand in one waterfall";
+        case ScreenError::NonFiniteWaterfallSample:
+            return "a live waterfall sample is not a finite number";
+        case ScreenError::MalformedWaterfallStyle:
+            return "a viewport slot's numeric range is empty, inverted, or not finite";
+        case ScreenError::WaterfallBandTooSmall:
+            return "a bound waterfall's node is too small to hold one pixel per row or bin";
         case ScreenError::ScreenNotApproved:
             return "the binding was built for a different screen";
+        case ScreenError::SlotRetargeted:
+            return "a slot names another node or stream than the one its binding was created for";
         case ScreenError::UnknownReadingNode:
             return "a reading slot names no NumericDisplay on this screen";
         case ScreenError::DuplicateReading:
@@ -553,6 +667,30 @@ namespace {
     }
     // Named rather than defaulted, so a new TraceError is a warning here rather than a frame refused
     // with a reason that names the wrong thing.
+    return ScreenError::BudgetExhausted;
+}
+
+/// `asScreenError(TraceError)`'s reasoning, unchanged for the waterfall's own five parties: the
+/// producer's grid, the integrator's two caps, a driver's NaN, and a malformed style.
+[[nodiscard]] ScreenError asScreenError(mdux::medui::WaterfallError error) noexcept {
+    switch (error) {
+        case WaterfallError::MalformedGrid:
+            return ScreenError::MalformedWaterfallGrid;
+        case WaterfallError::TooManyRows:
+            return ScreenError::WaterfallTooManyRows;
+        case WaterfallError::TooManyBins:
+            return ScreenError::WaterfallTooManyBins;
+        case WaterfallError::NonFiniteSample:
+            return ScreenError::NonFiniteWaterfallSample;
+        case WaterfallError::MalformedStyle:
+            return ScreenError::MalformedWaterfallStyle;
+        case WaterfallError::BandTooSmall:
+            return ScreenError::WaterfallBandTooSmall;
+        case WaterfallError::ListRejected:
+            return ScreenError::BudgetExhausted;
+    }
+    // Named rather than defaulted, so a new WaterfallError is a warning here rather than a frame
+    // refused with a reason that names the wrong thing.
     return ScreenError::BudgetExhausted;
 }
 
@@ -650,7 +788,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const SignalBinding&    signals,
                                                    const ReadingBinding&   readings,
                                                    const StatusBinding&    status,
-                                                   const TextInputBinding& inputs) noexcept {
+                                                   const TextInputBinding& inputs,
+                                                   const ViewportBinding&  viewports) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -687,6 +826,49 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     }
     if (!inputs.approvedBy(screen)) {
         return refuse(ScreenError::ScreenNotApproved);
+    }
+    if (!viewports.approvedBy(screen)) {
+        return refuse(ScreenError::ScreenNotApproved);
+    }
+
+    // What `create()` proved, proved again. These five bindings keep a *view* of slots the caller
+    // owns and writes between frames - that is how a new reading arrives - so everything `create()`
+    // checked about a slot is something the producer can have changed since: the node or stream it
+    // names, its pattern, its state, its ring. A slot renamed after creation used to stop matching
+    // its node, which then drew its unbound field as though no reading had ever been offered, and
+    // the frame was accepted. Running the same checks here refuses that frame by the error
+    // `create()` would have given. It is the same function rather than a second copy of its rules,
+    // so the two cannot drift; it allocates nothing, and an unbound binding has no slots to walk.
+    //
+    // Those checks pass for a slot renamed to *another* node or stream this screen carries, and that
+    // is the case that matters most: nothing is unbound-looking about it, the value is simply drawn
+    // under the wrong component. So the result is not discarded - it carries the digest of the
+    // names the slots hold now, and the binding carries the one they held when it was made. A
+    // difference is `SlotRetargeted`. A slot's target is fixed for the life of its binding; joining
+    // it elsewhere means making a new binding, which is where a join is proved.
+    const auto signalsAgain = SignalBinding::create(screen, signals.slots());
+    if (!signalsAgain.has_value()) {
+        return refuse(signalsAgain.error());
+    }
+    const auto readingsAgain = ReadingBinding::create(screen, readings.readings(), readings.now(), readings.clockColorToken());
+    if (!readingsAgain.has_value()) {
+        return refuse(readingsAgain.error());
+    }
+    const auto statusAgain = StatusBinding::create(screen, status.slots());
+    if (!statusAgain.has_value()) {
+        return refuse(statusAgain.error());
+    }
+    const auto inputsAgain = TextInputBinding::create(screen, inputs.slots());
+    if (!inputsAgain.has_value()) {
+        return refuse(inputsAgain.error());
+    }
+    const auto viewportsAgain = ViewportBinding::create(screen, viewports.slots());
+    if (!viewportsAgain.has_value()) {
+        return refuse(viewportsAgain.error());
+    }
+    if (!signalsAgain->sameTargetsAs(signals) || !readingsAgain->sameTargetsAs(readings) || !statusAgain->sameTargetsAs(status)
+        || !inputsAgain->sameTargetsAs(inputs) || !viewportsAgain->sameTargetsAs(viewports)) {
+        return refuse(ScreenError::SlotRetargeted);
     }
 
     // Where the list stood before this frame. The screen's own budget bounds what *this screen*
@@ -1043,6 +1225,35 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 stats.steps += static_cast<std::uint32_t>(slot->ring->count);
                 stats.rects += static_cast<std::uint32_t>((list.vertices().size() - verticesBefore) / 4);
                 ++stats.traces;
+                ++stats.steps;
+                continue;
+            }
+        }
+
+        // A `VulkanViewport` the caller has a grid for. Unlike every branch above and below, an
+        // unbound one falls through to nothing rather than to the generic field-painting path just
+        // beyond this loop: `fieldColorToken()` has no case for `VulkanViewportSpec` (deliberately -
+        // see the module comment), so an unmatched node reaches the `deferred` counter below exactly
+        // as it did before #323.
+        if (const auto* viewport = std::get_if<VulkanViewportSpec>(&node.payload); viewport != nullptr) {
+            if (const ViewportSlot* slot = viewports.find(viewport->streamSource); slot != nullptr) {
+                const std::size_t verticesBefore = list.vertices().size();
+                if (const auto recorded = mdux::medui::recordWaterfall(list, toRect(node.bounds), *slot->grid, slot->style); !recorded.has_value()) {
+                    // `recordWaterfall()` rolls its own writes back and this rolls the whole frame
+                    // back, exactly as the trace path above. Its error is forwarded for the same
+                    // reason: every way it fails is a distinct, actionable thing, and none of them
+                    // was already refused here.
+                    return refuse(asScreenError(recorded.error()));
+                }
+                if (!withinScreenBudget()) {
+                    return refuse(ScreenError::BudgetExhausted);
+                }
+
+                // Payload-proportional work, bounded by `maxWaterfallRows * maxWaterfallBins` exactly
+                // as a trace's is by `maxSamplesPerTrace`.
+                stats.steps += static_cast<std::uint32_t>(slot->grid->rowCount * slot->grid->bins);
+                stats.rects += static_cast<std::uint32_t>((list.vertices().size() - verticesBefore) / 4);
+                ++stats.waterfalls;
                 ++stats.steps;
                 continue;
             }

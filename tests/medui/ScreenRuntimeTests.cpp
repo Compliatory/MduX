@@ -1,17 +1,21 @@
-/**
- * @file ScreenRuntimeTests.cpp
- * @brief BDD scenarios for the governed screen runtime (issue #199).
- *
- * @compliance ADR-004 Trust zones in C++ (governed zone: this suite links MduX::Core only)
- * @compliance ADR-005 Error handling and exceptions policy
- * @compliance ADR-012 What a compiled screen emits, and which parts are committed
- *
- * Two of these are #199's acceptance rather than ordinary coverage: the work a frame does must be a
- * pure function of the package, and it must scale with the node count. Both are read off
- * `FrameStats::steps`, which exists for them. A future component that looped until a condition, or
- * whose work grew with its data, breaks one or the other - which is the point, since the bound
- * otherwise holds only by argument.
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-08-22
+//
+// MduX — tests/medui
+// Role: BDD scenarios for the governed screen runtime (issue #199).
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (governed zone: this suite links MduX::Core only)
+// Compliance: ADR-005 Error handling and exceptions policy
+// Compliance: ADR-012 What a compiled screen emits, and which parts are committed
+// LLM: Screen runtime (#199): per-frame work, read off FrameStats::steps, must be a pure function of the package and
+//      scale with node count. A component looping on data breaks this bound only here.
+//
+// Two of these are #199's acceptance rather than ordinary coverage: the work a frame does must be a
+// pure function of the package, and it must scale with the node count. Both are read off
+// `FrameStats::steps`, which exists for them. A future component that looped until a condition, or
+// whose work grew with its data, breaks one or the other - which is the point, since the bound
+// otherwise holds only by argument.
 
 import std;
 import speclab;
@@ -29,6 +33,8 @@ import mdux.text.schema;
 
 namespace {
 
+using speclab::core::Assertions;
+
 namespace ms = mdux::medui;
 
 /// Storage a caller sizes once from a screen's budget, exactly as a device would.
@@ -42,9 +48,7 @@ struct Scratch {
 
     [[nodiscard]] mdux::draw::DrawList list(const mdux::draw::DrawBudget& budget) {
         auto created = mdux::draw::DrawList::create(vertices, indices, commands, budget);
-        if (!created.has_value()) {
-            throw speclab::core::AssertionFailure("the scratch does not satisfy the screen's budget", std::source_location::current());
-        }
+        Assertions::require(created.has_value(), "the scratch does not satisfy the screen's budget");
         return std::move(*created);
     }
 };
@@ -586,9 +590,7 @@ constexpr ms::ScreenPackage labelScreen{.id                   = "label",
 
 [[nodiscard]] ms::TextPackageApproval approvalFor(const mdux::text::TextPackage& text) {
     const auto canonical = text.write();
-    if (!canonical.has_value()) {
-        throw speclab::core::AssertionFailure("the fixture text package did not serialize", std::source_location::current());
-    }
+    Assertions::require(canonical.has_value(), "the fixture text package did not serialize");
     return ms::TextPackageApproval{.locale        = text.locale,
                                    .packageId     = text.header.id,
                                    .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{canonical->data(), canonical->size()}))};
@@ -596,9 +598,7 @@ constexpr ms::ScreenPackage labelScreen{.id                   = "label",
 
 [[nodiscard]] std::string packageJsonFor(const mdux::text::TextPackage& text) {
     const auto canonical = text.write();
-    if (!canonical.has_value()) {
-        throw speclab::core::AssertionFailure("the fixture text package did not serialize", std::source_location::current());
-    }
+    Assertions::require(canonical.has_value(), "the fixture text package did not serialize");
     return *canonical;
 }
 
@@ -618,7 +618,7 @@ bindOrThrow(const ms::ScreenPackage& screen, const mdux::font::FontPackage& font
     const std::string packageJson = packageJsonFor(text);
     auto              made        = ms::TextBinding::create(screen, font, text, bytesOf(packageJson), records);
     if (!made.has_value()) {
-        throw speclab::core::AssertionFailure(std::format("the fixture binding was refused: {}", ms::describe(made.error())), std::source_location::current());
+        Assertions::fail(std::format("the fixture binding was refused: {}", ms::describe(made.error())));
     }
     return *made;
 }
@@ -981,9 +981,7 @@ const mdux::spec::Register imageBindingIsAuthenticated{
                       image.sidecarByteLength = pixels.size();
                       image.sidecarSha256     = mdux::evidence::sha256(pixels);
                       const auto packageJson  = image.write();
-                      if (!packageJson.has_value()) {
-                          throw speclab::core::AssertionFailure("the fixture image package did not serialize", std::source_location::current());
-                      }
+                      Assertions::require(packageJson.has_value(), "the fixture image package did not serialize");
 
                       const std::array approvals{
                           ms::ImagePackageApproval{.packageId     = "runtime-image",

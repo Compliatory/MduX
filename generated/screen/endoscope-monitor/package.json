@@ -11,7 +11,22 @@
     {
       "locale": "en-US",
       "packageId": "endoscope-monitor-en-us",
-      "packageSha256": "7544985e5d81aca4168cfcb04f8164cbe222419a860e02d95a059622642f56ac"
+      "packageSha256": "71fceb50334bd32b054c1b144b96c4551099f145163b1a14221f4da599db4fe0"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "endoscope-monitor-fr-fr",
+      "packageSha256": "55593be13f80d1d5ab4cb171cfbc3e691e4f3fa949fa2dae7005c542300ae9a3"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "endoscope-monitor-ru-ru",
+      "packageSha256": "4cb5abff6109660db08096cf2d16ff885eb2e68bbbccbb01e93e5db82e94cd4c"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "endoscope-monitor-vi-vn",
+      "packageSha256": "3afb1a9d2fccf9a76fe572b9e61852f12a2e998565d7283b26892681fa798ba0"
     }
   ],
   "budget": {
@@ -51,7 +66,7 @@
     {
       "bounds": {
         "height": 72,
-        "width": 480,
+        "width": 242,
         "x": 240,
         "y": 0
       },
@@ -65,8 +80,36 @@
     {
       "bounds": {
         "height": 72,
+        "width": 110,
+        "x": 482,
+        "y": 0
+      },
+      "id": "wall-clock",
+      "kind": "Clock",
+      "spec": {
+        "format": "TimeSeconds"
+      }
+    },
+    {
+      "bounds": {
+        "height": 72,
+        "width": 120,
+        "x": 592,
+        "y": 0
+      },
+      "id": "freeze",
+      "kind": "Button",
+      "spec": {
+        "colorToken": "Theme.Colors.Neutral",
+        "labelKey": "STR-EM-FREEZE",
+        "source": "FREEZE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 72,
         "width": 160,
-        "x": 720,
+        "x": 712,
         "y": 0
       },
       "id": "emergency-halt",
@@ -81,8 +124,8 @@
     {
       "bounds": {
         "height": 72,
-        "width": 200,
-        "x": 880,
+        "width": 190,
+        "x": 872,
         "y": 0
       },
       "id": "classifier-state",
@@ -107,8 +150,8 @@
     {
       "bounds": {
         "height": 72,
-        "width": 200,
-        "x": 1080,
+        "width": 218,
+        "x": 1062,
         "y": 0
       },
       "id": "patient-id",

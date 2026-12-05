@@ -62,10 +62,13 @@ Three decisions from that programme apply repository-wide:
    closed) — see `regulatory-citations` in § 7 and [ADR-006](docs/adr/ADR-006-no-reproduction-of-normative-standard-text.md).
    Do not add new material that reproduces or closely paraphrases a standard's wording.
    `mdux-docs-lint` enforces this in CI.
-4. **Evidence is baked and committed** (issue `#12`, closed). Five artifacts live under
-   `generated/`: two shader packages, two ML model packages and one font package. A normal build never writes into
+4. **Evidence is baked and committed** (issue `#12`, closed). Artifacts live under `generated/` —
+   see the `evidence-pipeline` skill's own status line for the current count and kinds rather than
+   a second copy of it here, which is exactly the number this sentence used to restate and go
+   stale by. A normal build never writes into
    the source tree — `mdux-bake-update` is the only path that does, run deliberately by an author
-   who commits the diff. CI asserts byte-identity on both toolchain legs.
+   who commits the diff. CI asserts byte-identity on every toolchain leg that runs the evidence
+   label.
 5. **Zero-SOUP ML inference has landed** (issue `#18`, closed). `mdux.ml.kernels` is imported by
    both the device runtime and the host baker, and `Classifier1D::create()` fails closed on a
    digest or golden-vector mismatch. See [ADR-008](docs/adr/ADR-008-zero-soup-ml-inference.md).
@@ -134,7 +137,8 @@ that context; it does not create a device, instance, or swapchain.
 **Vulkan SC module**: `mdux.vulkansc.memory` and `mdux.vulkansc.objects` implement static
 memory-pool and device-lifetime-object management patterns required by Vulkan SC (memory/objects
 that cannot be freed until device destruction). These are independent of the `mdux` UI module and
-carry their own `@compliance` Doxygen annotations referencing IEC 62304 Class C / ISO 14971.
+carry their own `Compliance:` header lines and `@compliance` annotations referencing IEC 62304
+Class C / ISO 14971.
 
 **Windowing-dependency policy**: the `MduX` library target itself has no windowing dependency.
 GLFW is linked only into `VulkanSCTriangleExample`, as *one* way a host application can create a
@@ -167,10 +171,13 @@ in `include/` or `src/`.
   discovery helpers, etc.), included from the root `CMakeLists.txt`.
 - `docs/adr/` — Architecture Decision Records (see § "Verified architecture summary" above for how
   their status matters).
-- `docs/iec62304/`, `docs/iso13485/`, `docs/iso14971/`, `docs/iec62366/`, `docs/iec81001/` — the
-  regulatory corpus, one directory per standard: clause-range modules, a generated per-clause
-  `AI-Reference.md`/`.json` index, and `schemas/*.json` field-aligned with the governance types.
-  `tools/docs-lint/` checks all of it in CI.
+- `docs/iec62304/`, `docs/iso13485/`, `docs/iso14971/`, `docs/iec62366/`, `docs/iec81001/`,
+  `docs/iec60601-1-8/` — the regulatory corpus, one directory per standard: clause-range modules, a
+  generated per-clause `AI-Reference.md`/`.json` index, and `schemas/*.json` field-aligned with the
+  governance types. `tools/docs-lint/` checks all of it in CI. `docs/iec60601-1-8/` (alarm systems,
+  issue #389) is the design input for epic #388's alarm components; it has no `schemas/` yet, its
+  clause numbers and headings were checked against the table of contents only (the maintainer
+  confirmed that review on 2026-12-02), and no alarm mechanism exists in the tree — every pointer in it reads "planned under #388" or "not provided".
 - `docs/regulatory-compliance.md` — the scope limits this project claims, and the ones it does not.
 - `docs/governance/` — the citation convention, the shared `Justification` schema, the SOUP
   register, and `superseded-documents.md`, which records every point-in-time document that was
@@ -178,11 +185,19 @@ in `include/` or `src/`.
   `risk-assessment-templates.md` and the Catch2 implementation plan are all retired there, each
   superseded by the clause corpus above or by an ADR. Read that file before concluding content was
   lost — `git log --follow --diff-filter=D -- <path>` recovers any of them in full.
-- `.github/workflows/*.yml` — one file per CI job (`windows-build.yml`, `linux-gcc16-build.yml`,
-  `macos-arm64-build.yml`,
-  `security-analysis.yml`, `compliance-docs.yml`, `docs-lint.yml`, `evidence-lint.yml`, plus
-  `codeql.yml`/`osv-scanner.yml`/`scorecard.yml`), the authoritative description of what actually
-  gets built/tested in CI.
+- `.github/workflows/*.yml` — the authoritative description of what actually gets built/tested in
+  CI: `windows-build.yml`, `linux-gcc16-build.yml`, `clang-build.yml`, `sanitizers.yml`,
+  `macos-arm64-build.yml` (a Release job and a parallel ASan/UBSan job, sharing
+  `.github/actions/setup-macos-toolchain`), `security-analysis.yml`, `compliance-docs.yml`,
+  `lint.yml` (every Python lint and the CI classifier's tests, one job), `branch-topology.yml`,
+  plus `codeql.yml`/`osv-scanner.yml`/`scorecard.yml`, and `prune-compiler-cache.yml`, which runs
+  after a toolchain workflow's `develop` push and deletes all but the newest cppmcache cache of each
+  job (#392). The toolchain workflows call the reusable
+  `changes.yml` first, which lets a pull request that only edits prose skip their build job
+  (`tools/ci/classify_changes.py` holds the rule, and fails toward building); every workflow on a
+  pull request cancels the run a newer push supersedes, and none ever cancels a push to `develop`.
+  CTest runs in parallel on every leg, and each test runs once: the full-suite step excludes the
+  labels the named steps assert.
 - `CMakePresets.json` — `ninja-msvc`, `ninja-msvc-debug`, `ninja-gcc`, `ninja-gcc-debug`,
   `ninja-clang`, `ninja-macos-clang` and `ninja-macos-clang-debug`.
 - `CONTRIBUTING.md` — coding style, formatting, and PR conventions.
@@ -190,8 +205,8 @@ in `include/` or `src/`.
 ## 5. Supported environment and common commands
 
 **Platforms**: Windows 10+, Linux, and Apple Silicon macOS are supported and tested. macOS has one
-verified tuple: upstream LLVM/Clang 21.1.8 with libc++, CMake 4.3.1, Ninja, and LunarG Vulkan SDK
-1.4.309.0/MoltenVK. `cmake --preset ninja-macos-clang` selects the repository toolchain file, which
+verified tuple: upstream LLVM/Clang 23.1.6 with libc++, CMake 4.3.6, Ninja, and LunarG Vulkan SDK
+1.4.363.1/MoltenVK. `cmake --preset ninja-macos-clang` selects the repository toolchain file, which
 also supplies `llvm-ar`, `llvm-ranlib`, the libc++ modules manifest and the active macOS SDK.
 AppleClang, GCC on macOS, Intel Macs, and version drift are rejected deliberately. Do not generalise
 a result from that tuple into support for an untested macOS configuration.
@@ -199,8 +214,8 @@ a result from that tuple into support for an untested macOS configuration.
 **Toolchain minimums** (enforced by fatal CMake checks in the root `CMakeLists.txt`):
 - MSVC 17.14+ (Visual Studio 2022 version 17.10+)
 - GCC 16+
-- Clang 20+ on Linux remains manual-CI only. macOS requires upstream Clang 21.1.8 exactly and is
-  automatic CI; that does not verify Linux Clang.
+- Clang 20+ on Linux; CI runs LLVM/Clang 23 with libc++ on every push. macOS requires upstream
+  Clang 23.1.6 exactly and is automatic CI; that does not verify Linux Clang.
 - CMake 4.0-4.3. This is a window, not a floor: the root `CMakeLists.txt` rejects 4.4+ with a
   fatal error until that series' experimental `import std` gate has been reviewed, because the
   gate UUID is version-specific and an unreviewed value silently disables `import std` rather
@@ -224,7 +239,7 @@ takes the platform default and stops with a message naming the generator it foun
 On Apple Silicon macOS use the verified preset instead:
 
 ```bash
-export MDUX_LLVM_ROOT=/path/to/llvm-21.1.8
+export MDUX_LLVM_ROOT=/path/to/llvm-23.1.6
 cmake --preset ninja-macos-clang
 cmake --build --preset ninja-macos-clang
 ctest --preset ninja-macos-clang --output-on-failure
@@ -253,19 +268,55 @@ look-alike command line; they are not needed to build by hand, and each uses its
   GCC 15 ICE guard was removed when the floor rose to GCC 16); `EcgClassifierExample` (epic #18 -
   links `MduX::Core`, needs no Vulkan or window, consumes generated `constexpr` model metadata, and
   embeds only its weight blob with `mdux_embed_blob()`)
-- Tests: twenty-seven executables. Nine on the in-repository MduXTest framework (`core_tests`,
-  `evidence_tests`, `tools_tests`, `unit_tests`, `compliance_tests`, `render_tests`,
-  `offscreen_tests`, `vulkansc_memory_tests`, `vulkansc_object_tests`) and seventeen on SpecLab
-  (`shader_spec`, `draw_spec`, `tools_spec`, `bridge_spec`, `ml_spec`, `ml_tools_spec`, `image_spec`, `image_tools_spec`,
-  `ml_noheap_spec`, `font_spec`, `text_spec`, `text_tools_spec`, `medui_spec`,
-  `medui_tools_spec`, `medui_noheap_spec`, `verify_spec`, `verify_ui_spec`) — see ADR-009 — plus the
-  dedicated `verify_ui_pixel_test`. `mdux_discover_tests()` registers one CTest entry per case, so
-  `ctest -R <scenario>` selects an individual test.
+- Spec suites use SpecLab's own facilities: `speclab::Test<State>` for state shared between
+  Given/When/Then (state structs at namespace scope, an MSVC 19.44 constraint),
+  `Assertions::require(cond, "fmt", args)` for a hard failure, `Assertions::fail` when the message
+  must read a failure payload that `require` would evaluate on the success path, and
+  `mdux::spec::Checks` for collected expectations. `tests/draw/DrawTests.cpp` is the reference
+  pattern; the conversion (#365) is complete. `tests/spec/BridgeSpec.cpp` deliberately retains
+  `make_shared` for shared state across its bridge scenarios, including failure propagation.
+  Separately, helpers that forward their caller's `std::source_location` retain explicit failure
+  calls to preserve that location; these helpers do not use `make_shared`.
+- Tests: thirty-five executables. Eight on the in-repository MduXTest framework, whose module is
+  compiled once into `mdux_test_framework` (`core_tests`, `evidence_tests`, `tools_tests`,
+  `compliance_tests`, `render_tests`, `offscreen_tests`, `vulkansc_memory_tests`,
+  `vulkansc_object_tests`), and twenty-six on SpecLab (`shader_spec`, `draw_spec`, `draw_noheap_spec`, `tools_spec`,
+  `bridge_spec`, `ml_spec`, `ml_tools_spec`, `image_spec`, `image_tools_spec`, `ml_noheap_spec`,
+  `font_spec`, `text_spec`, `text_tools_spec`, `medui_spec`, `medui_tools_spec`, `medui_noheap_spec`,
+  `input_noheap_spec`, `verify_spec`, `verify_ui_spec`, `verify_scenario_spec`, `conformance_spec`,
+  `glfw_translation_spec`, `monitor_loop_spec`, `scenario_spec`, `scenario_tools_spec`,
+  `scenario_noheap_spec`) — see ADR-009 — plus the dedicated `verify_ui_pixel_test`.
+  `mdux_discover_tests()` registers one CTest
+  entry per case, so `ctest -R <scenario>` selects an individual test. In optimised configurations
+  the test directory's own code (and SpecLab) compiles at `-O1` (`/Od` on MSVC) while every library
+  under test keeps its configuration's flags (#386); the reasoning is at the top of
+  `tests/CMakeLists.txt`.
 - Test labels, which the CI steps select on: `evidence` (a committed artifact is byte-identical to
   a freshly baked one, and nothing else carries it), `evidence-unit`, `determinism`, `noheap`,
   `pixel`, `regulatory`, `verify` (`mdux-verify-ui` over a committed screen bundle, registered per
   screen by `mdux_compile_screen()`; asserted as a named step on all four CI legs since `#282`, and
-  distinct from `evidence` because it compares a frame to a screen rather than bytes to bytes).
+  distinct from `evidence` because it compares a frame to a screen rather than bytes to bytes — also
+  carries `verify_ui_spec`'s end-to-end check of `--medui-evidence-out`, the derived, uncommitted
+  `MEDUI-PROFILE-RENDERED` E01 envelope, since `#314`),
+  `conformance` (`conformance_spec` runs the pinned MedUI observation-profile corpus — the
+  `MEDUI-PROFILE-RENDERED` and `MEDUI-PROFILE-EVIDENCE` vectors, the `consumer-manifest` and
+  `evidence` contract cases, and negative failure-mode fixtures — validated with
+  `mdux.tools.schema` (a JSON-Schema-subset engine in `MduX::ToolsCommon`); asserted as a named step
+  on all five CI legs since `#314`), and `sanitizer-coverage` (registered only when a sanitizer is
+  enabled: `sanitizers.coverage` reads `compile_commands.json` and fails if any translation unit
+  is not compiled with the sanitizers in effect, evaluating each command's options in order so a
+  later `-fno-sanitize=` or `-fsanitize-recover=` counts; its self-test is
+  `sanitizers.coverage.selftest`, label `build`; asserted as a named step in `sanitizers.yml` since `#360`, which moved
+  those flags from `MduX_options` onto every translation unit so `MduXCore` is instrumented too).
+- Optional host service: `mdux-preview`, enabled by `MDUX_BUILD_PREVIEW=ON`; native loopback HTTP,
+  explicit locale/fixture data, and production offscreen rendering. `MduXPreviewLib` owns the
+  backend; `MduXPreviewTransport` isolates cpp-httplib's C++17 textual headers from the C++23
+  module graph. Neither is installed into device libraries. See `docs/tools/preview.md` and ADR-024.
+  It also serves the embedded MedUI Studio editor and, with `--proposal-git-dir`, pushes reviewed
+  change-proposal branches built with git plumbing outside the served checkout; it never merges
+  (ADR-025). Its `preview` CTest label includes HTTP contract, unavailable-device, required GPU pixel
+  and git-backed proposal tests; `studio` is the headless-browser workflow test, registered where
+  Chrome or Chromium is found.
 - Documentation: `doxygen-docs` (only available when `MDUX_BUILD_DOCS=ON`)
 
 **Testing**:
@@ -333,9 +384,18 @@ required check to report success.
 
 `Branch Topology` is not evidence either, and for the opposite reason: `pull_request_target` needs
 no merge commit, so it runs and passes on an unmergeable PR exactly as it does on a healthy one. It
-is also required on `master`, which makes it the one required check that can report green while the
-other eleven sit pending — the most visible reassurance on precisely the PR that has earned none. It
-says the base branch is legitimate, and nothing whatever about whether the build ran.
+is also required on `master`, which makes it the one required check that can report green while
+every other one sits pending — the most visible reassurance on precisely the PR that has earned
+none. It says the base branch is legitimate, and nothing whatever about whether the build ran.
+
+A **skipped** toolchain job is a third case, and a deliberate one (#386). The toolchain workflows
+first call `changes.yml`, and a pull request whose every changed path is prose that nothing builds
+or tests reads skips their build job; GitHub reports that skip to branch protection as a success.
+The rule is `tools/ci/classify_changes.py`, and it fails toward building: any source, CMake,
+workflow, schema or non-Markdown change, `AGENTS.md`, `docs/getting-started.md`, a skill, or an
+unreadable file list selects the full build. Lint still runs on every PR, and a push to `develop`
+always builds everything. If a skip surprises you, the job's `Classify changed paths` log lists the
+paths it saw.
 
 ### Stacked delivery
 
@@ -368,10 +428,17 @@ is one of the things that would have caught that earlier.
 
 ### Conventions
 
+- **Read a C++ file's `//` header before editing it.** Every tracked `.cpp`, `.cppm` and `.hpp`
+  opens with one (#406): its module, its `Role`, its trust `Zone`, whether it may allocate
+  (`Alloc`) or throw (`Throws`), the ADRs it is written against, and an `LLM:` line saying what to
+  read first and which invariant breaks silently. `CONTRIBUTING.md` ("Documentation", "File header") defines the
+  fields; `check_file_headers.py` refuses one the build contradicts. A new file takes its own
+  header, with a `Role` and an `LLM` line written for it, never copied from a neighbour; when a
+  change makes either untrue, update it in the same commit.
 - Follow the naming, formatting, and documentation conventions in
   [`CONTRIBUTING.md`](CONTRIBUTING.md): `UpperCamelCase` classes/structs, `lowerCamelCase`
   functions/methods/variables, lowercase namespaces, no macros, 4-space indentation, Doxygen
-  `@brief`-first comments. `.clang-format` and `.clang-tidy` are present at the repository root —
+  `@brief`-first comments on declarations. `.clang-format` and `.clang-tidy` are present at the repository root —
   run them before submitting changes.
 - Keep changes focused and proportionate to the task.
 - When adding, removing, or moving a `.cppm`/`.cpp` module pair, update the corresponding
@@ -393,9 +460,9 @@ is one of the things that would have caught that earlier.
 | [`mdux-clang-tidy`](.agents/skills/mdux-clang-tidy/SKILL.md) | Running clang-tidy, interpreting its findings, or remediating static-analysis warnings. | Compilation-database selection, focused analysis, reporting, and the limits of clang-tidy on C++ module interfaces. |
 | [`mdux-cpp23-vulkan-development`](.agents/skills/mdux-cpp23-vulkan-development/SKILL.md) | Changing module interfaces/implementations, Vulkan or Vulkan SC integration, rendering resources, examples, or public APIs. | Module file placement and CMake registration, import/export conventions, the Vulkan/Vulkan SC resource-ownership model, windowing policy, required test/doc updates. |
 | [`mdux-regulated-change`](.agents/skills/mdux-regulated-change/SKILL.md) | A change can affect safety behavior, risk controls, compliance metadata, traceability, auditability, lifecycle documents, or claims about medical-device standards. | Impact classification, affected-artifact identification, proportionate documentation updates, traceability, review/escalation triggers, evidence-vs-intent-vs-certification distinctions. |
-| [`regulatory-citations`](.agents/skills/regulatory-citations/SKILL.md) | Writing or reviewing anything that claims alignment with IEC 62304, ISO 13485, ISO 14971, IEC 62366-1, or IEC 81001-5-1. | Citation-key format, the `Justification` object, the prohibition on reproducing normative text. **Target convention** — see § 2's parity-programme note. |
+| [`regulatory-citations`](.agents/skills/regulatory-citations/SKILL.md) | Writing or reviewing anything that claims alignment with IEC 62304, ISO 13485, ISO 14971, IEC 62366-1, IEC 81001-5-1, or IEC 60601-1-8. | Citation-key format, the `Justification` object, the prohibition on reproducing normative text. **Target convention** — see § 2's parity-programme note. |
 | [`evidence-pipeline`](.agents/skills/evidence-pipeline/SKILL.md) | Adding or modifying a baked asset (font, shader, image, `.medui` screen, ML model) or anything under `generated/`. | Recipe→baker→committed-artifact doctrine, canonical-JSON rules, why `generated/` is never hand-edited. Each kind's **resolved** option set is published as `docs/recipes/<kind>.schema.json` (#264) and checked against every committed report. **Live** — `mdux-shaderbake` and `mdux-mlbake` both register through `mdux_bake_artifact()`, and `generated/shader/` and `generated/model/` are committed and byte-verified. |
-| [`medui-authoring`](.agents/skills/medui-authoring/SKILL.md) | Authoring or discussing a `.medui` screen. | Grammar, component dictionary, theme tokens, text budgets, `@safety_critical`. The machine-readable form of all of it is `docs/medui/grammar.json`, emitted by `mdux-meduic --grammar` from the compiler's own tables (#263) — read that for the *set* of anything, and `mdux-meduic --explain MEDUI-EXXX` for one diagnostic. **Live** — a `.medui` file compiles to a committed artifact, emits `constexpr` C++, and reaches compared pixels; what it cannot yet carry is text (issue `#235`). |
+| [`medui-authoring`](.agents/skills/medui-authoring/SKILL.md) | Authoring or discussing a `.medui` screen. | Grammar, component dictionary, theme tokens, text budgets, `@safety_critical`. The machine-readable form of all of it is `docs/medui/grammar.json`, emitted by `mdux-meduic --grammar` from the compiler's own tables (#263) — read that for the *set* of anything, and `mdux-meduic --explain MEDUI-EXXX` for one diagnostic. **Live** — a `.medui` file compiles to a committed artifact, emits `constexpr` C++, and reaches compared pixels; every component the dictionary names draws (epic `#17`, closed). |
 | [`sdf-documents`](.agents/skills/sdf-documents/SKILL.md) | Filling in or reviewing a `software_development_file/` document. | Structure, the summarize-don't-duplicate rule, citing into the corpus. **Live** — `software_development_file/` exists with templates and records (issue `#9`). |
 
 Detailed procedures live in the skill files, not here — this table only routes.
@@ -407,6 +474,25 @@ from the tree rather than written about it: [`docs/tools/manifest.json`](docs/to
 [`docs/recipes/`](docs/recipes/) (each baker's resolved option set). All three are gated by
 `docs-lint`, so one that stops describing the tree fails a build rather than misleading a reader.
 `mdux-meduic --dump-ir <recipe>` answers the fourth question — what one compile actually resolved.
+
+A fifth document is partly judgement and says so: [`docs/medui/component-inventory.json`](docs/medui/component-inventory.json)
+records every component epic `#388` names against the twelve admission criteria of
+[ADR-026](docs/adr/ADR-026-component-admission-criteria.md). A component in the dictionary is
+`admitted` when it meets all twelve and `provisional` when it meets the four floor criteria and
+still owes others; the eleven present today are all provisional.
+`check_component_inventory.py` gates the mechanical half (the dictionary set equals the grammar's,
+every evidence path exists, the floor is never short, `not-applicable` is refused on the eight universal criteria and needs a
+stated reason on the other four, a status matches what the criteria record,
+every shortfall names the epic child that closes it); whether a criterion is met is a reviewed
+claim. Each dictionary entry also states its `contract`, `pinned` or `local-extension`:
+[ADR-027](docs/adr/ADR-027-dictionary-extension-and-local-extensions.md) D3 labels an entry the
+pinned MedUI release does not define - a component, or a field, closed-set member or diagnostic
+added to a pinned one (`localEntries`) - in `medui-conformance.toml`, `docs/parity/requirements.md`
+and the inventory, and the same script refuses any disagreement among the three. The drafted upstream
+records for workstreams B-E, and the contract release each epic child needs, are in
+[`docs/parity/dictionary-extension/`](docs/parity/dictionary-extension/README.md); read the
+sequencing table there before adding a component. Read it before adding a component, and update it when one
+changes status.
 
 ## 8. Definition of done
 

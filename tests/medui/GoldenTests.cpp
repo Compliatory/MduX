@@ -1,17 +1,21 @@
-/**
- * @file GoldenTests.cpp
- * @brief BDD scenarios for golden references on safety-critical nodes (issue #196).
- *
- * @compliance ADR-004 Trust zones in C++ (host tools zone)
- * @compliance ADR-011 The deterministic `.medui` compile boundary
- * @compliance ADR-012 What a compiled screen emits, and which parts are committed
- *
- * The predicate is the whole subject here: which nodes are selected, that a node matching both
- * rules is selected exactly once, and that what a golden pins for dynamic content is where it
- * appears rather than what it says. `accepted-goldens.medui` carries all of that in one screen an
- * author could open, which is why it is a fixture rather than a string literal - #200's
- * `mdux-medui-check` will be pointed at the same corpus.
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-08-17
+//
+// MduX — tests/medui
+// Role: BDD scenarios for golden references on safety-critical nodes (issue #196).
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (host tools zone)
+// Compliance: ADR-011 The deterministic `.medui` compile boundary
+// Compliance: ADR-012 What a compiled screen emits, and which parts are committed
+// LLM: Golden-selection predicate for safety-critical nodes (#196) over accepted-goldens.medui. A node matching both
+//      rules is selected once, and a dynamic golden pins position not text; keep fixtures as real files.
+//
+// The predicate is the whole subject here: which nodes are selected, that a node matching both
+// rules is selected exactly once, and that what a golden pins for dynamic content is where it
+// appears rather than what it says. `accepted-goldens.medui` carries all of that in one screen an
+// author could open, which is why it is a fixture rather than a string literal - #200's
+// `mdux-medui-check` will be pointed at the same corpus.
 
 import std;
 import speclab;
@@ -28,6 +32,8 @@ import mdux.tools.medui.semantic;
 
 namespace {
 
+using speclab::core::Assertions;
+
 namespace md  = mdux::tools::medui;
 namespace cli = mdux::tools::cli;
 
@@ -35,10 +41,7 @@ namespace cli = mdux::tools::cli;
 [[nodiscard]] std::string fixture(std::string_view name) {
     const std::filesystem::path path = std::filesystem::path{MDUX_REPO_ROOT} / "tests" / "medui" / "fixtures" / name;
     std::ifstream               in{path, std::ios::binary};
-    if (!in) {
-        throw speclab::core::AssertionFailure(std::format("fixture {} could not be opened at {}", name, path.generic_string()),
-                                              std::source_location::current());
-    }
+    Assertions::require(static_cast<bool>(in), "fixture {} could not be opened at {}", name, path.generic_string());
     std::ostringstream buffer;
     buffer << in.rdbuf();
     return buffer.str();
@@ -47,7 +50,7 @@ namespace cli = mdux::tools::cli;
 [[nodiscard]] md::ast::Screen parseOrFail(std::string_view source) {
     md::ParseResult parsed = md::parse(source, "goldens.medui");
     if (!parsed.screen || !parsed.diagnostics.empty()) {
-        throw speclab::core::AssertionFailure("golden test source did not parse", std::source_location::current());
+        Assertions::fail("golden test source did not parse");
     }
     return std::move(*parsed.screen);
 }
@@ -56,9 +59,7 @@ namespace cli = mdux::tools::cli;
 [[nodiscard]] md::LayoutResult layoutOf(std::string_view source, std::int64_t width, std::int64_t height) {
     const md::ast::Screen screen   = parseOrFail(source);
     md::LayoutResult      resolved = md::resolveLayout(screen, "goldens.medui", {.surfaceWidth = width, .surfaceHeight = height});
-    if (!resolved.ok()) {
-        throw speclab::core::AssertionFailure("golden test source did not resolve", std::source_location::current());
-    }
+    Assertions::require(resolved.ok(), "golden test source did not resolve");
     return resolved;
 }
 

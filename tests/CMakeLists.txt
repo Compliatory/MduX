@@ -7,6 +7,52 @@
 
 include(${CMAKE_SOURCE_DIR}/cmake/MduXTestDiscovery.cmake)
 
+# Test code is compiled at -O1 in optimised configurations (#386). This changes the harness, not the
+# code under test: MduXCore, MduX and every host library are defined outside this directory and keep
+# their configuration's flags, so the objects a test exercises are the objects that ship. (The
+# generated screen, shader, model and scenario modules a few suites compile in directly are the
+# exception: they are data plus small accessors, and their shipped copies are the examples'.) Test
+# translation units were half of the whole build's compile time, and the -O3 pass was most of
+# theirs - -O1 compiles them in about 60 % of the time. The ASan/UBSan jobs already run this suite
+# at -O0, so nothing here depends on the harness being optimised.
+#
+# Directory-scoped on purpose: this rewrites only this directory's copy of the variables, so it
+# reaches the test targets and SpecLab (added below by CPM) and nothing else.
+#
+# MSVC has no middle level that saves compile time (/O1 is a full optimiser tuned for size), so its
+# test code is compiled /Od, which is what the GCC and Clang sanitizer jobs already do with -O0.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    foreach(mdux_test_config RELEASE RELWITHDEBINFO MINSIZEREL)
+        string(REGEX REPLACE "(^| )-O[23s]( |$)" "\\1-O1\\2"
+               CMAKE_CXX_FLAGS_${mdux_test_config} "${CMAKE_CXX_FLAGS_${mdux_test_config}}")
+    endforeach()
+elseif(MSVC)
+    foreach(mdux_test_config RELEASE RELWITHDEBINFO MINSIZEREL)
+        string(REGEX REPLACE "(^| )[/-]O[12xs]( |$)" "\\1/Od\\2"
+               CMAKE_CXX_FLAGS_${mdux_test_config} "${CMAKE_CXX_FLAGS_${mdux_test_config}}")
+        string(REGEX REPLACE "(^| )[/-]Ob[123]( |$)" "\\1"
+               CMAKE_CXX_FLAGS_${mdux_test_config} "${CMAKE_CXX_FLAGS_${mdux_test_config}}")
+    endforeach()
+endif()
+
+# The MduXTest runner as one library, so its module interface is compiled once rather than once per
+# executable that uses it (it was compiled eight times, #386). The macros in MduXTest.hpp still come
+# in through each suite's include path.
+add_library(mdux_test_framework STATIC)
+target_sources(mdux_test_framework PUBLIC FILE_SET CXX_MODULES FILES framework/MduXTest.cppm)
+set_target_properties(mdux_test_framework
+    PROPERTIES
+        CXX_STANDARD 23
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS OFF
+)
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(mdux_test_framework PROPERTIES CXX_MODULE_STD ON)
+endif()
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(mdux_test_framework PRIVATE /experimental:module /std:c++latest)
+endif()
+
 # Issue #280: Ccache does not model C++20 named-module dependencies. The classifier test is always
 # present and pins the fail-closed response-file parser. The integration test needs real ccache and
 # Clang's explicit BMI paths; the Linux Clang workflow installs ccache so this negative layout-change
@@ -18,9 +64,15 @@ add_test(NAME build.cache.classifier
         -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/CompilerCacheClassifierTest.cmake)
 set_tests_properties(build.cache.classifier PROPERTIES LABELS "build")
 
-if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND
-   MDUX_CACHE_KIND STREQUAL "ccache" AND
-   MDUX_CACHE_CAN_HASH_BMIS)
+# cppmcache caches module consumers on every compiler, so the check follows it everywhere; ccache
+# only does so through the launcher's Clang path.
+if(MDUX_CACHE_KIND STREQUAL "cppmcache" OR
+   (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND
+    MDUX_CACHE_KIND STREQUAL "ccache" AND
+    MDUX_CACHE_CAN_HASH_BMIS))
+    # The TIMEOUT is a guard against a hang, not a budget: on the pull request that brought the
+    # test to every compiler (#392), it took 1.4-3.7 s with MSVC, 1.7 s with GCC 16, 1.9 s with
+    # Clang 23 on Linux and 6.0 s on macOS, two configures and four builds included.
     add_test(NAME build.cache.namedModuleIntegrity
         COMMAND ${CMAKE_COMMAND}
             -DSOURCE_DIR=${CMAKE_SOURCE_DIR}
@@ -28,13 +80,14 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND
             -DCXX_COMPILER=${CMAKE_CXX_COMPILER}
             -DGENERATOR=${CMAKE_GENERATOR}
             -DCACHE_BINARY=${MDUX_CACHE_BINARY}
+            -DCACHE_KIND=${MDUX_CACHE_KIND}
             "-DCXX_FLAGS=${CMAKE_CXX_FLAGS}"
             "-DEXE_LINKER_FLAGS=${CMAKE_EXE_LINKER_FLAGS}"
             -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/CompilerCacheIntegrityTest.cmake)
     set_tests_properties(build.cache.namedModuleIntegrity PROPERTIES LABELS "build" TIMEOUT 120)
 else()
     message(STATUS
-        "build.cache.namedModuleIntegrity not registered: it requires Clang and ccache 4.8+; "
+        "build.cache.namedModuleIntegrity not registered: it requires cppmcache, or Clang and ccache 4.8+; "
         "build.cache.classifier still verifies fail-closed module-map handling")
 endif()
 
@@ -45,8 +98,7 @@ add_executable(core_tests
     core/CoreTests.cpp
 )
 
-target_sources(core_tests PRIVATE FILE_SET CXX_MODULES FILES framework/MduXTest.cppm)
-target_link_libraries(core_tests PRIVATE MduX::Core)
+target_link_libraries(core_tests PRIVATE mdux_test_framework MduX::Core)
 target_include_directories(core_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 set_target_properties(core_tests
@@ -80,8 +132,7 @@ add_executable(evidence_tests
     governance/ComplianceTests.cpp
 )
 
-target_sources(evidence_tests PRIVATE FILE_SET CXX_MODULES FILES framework/MduXTest.cppm)
-target_link_libraries(evidence_tests PRIVATE MduX::Core)
+target_link_libraries(evidence_tests PRIVATE mdux_test_framework MduX::Core)
 target_include_directories(evidence_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 set_target_properties(evidence_tests
@@ -109,8 +160,7 @@ add_executable(tools_tests
     tools/TomlTests.cpp
 )
 
-target_sources(tools_tests PRIVATE FILE_SET CXX_MODULES FILES framework/MduXTest.cppm)
-target_link_libraries(tools_tests PRIVATE MduX::ToolsCommon)
+target_link_libraries(tools_tests PRIVATE mdux_test_framework MduX::ToolsCommon)
 target_include_directories(tools_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 set_target_properties(tools_tests
@@ -225,6 +275,7 @@ mdux_discover_tests(shader_spec)
 add_executable(draw_spec
     draw/DrawSpecMain.cpp
     draw/DrawTests.cpp
+    draw/PrimitiveTests.cpp
 )
 
 target_link_libraries(draw_spec PRIVATE MduX::Core speclab::speclab)
@@ -258,8 +309,7 @@ add_executable(render_tests
     render/VulkanRendererTests.cpp
 )
 
-target_sources(render_tests PRIVATE FILE_SET CXX_MODULES FILES framework/MduXTest.cppm)
-target_link_libraries(render_tests PRIVATE MduX::MduX)
+target_link_libraries(render_tests PRIVATE mdux_test_framework MduX::MduX)
 target_include_directories(render_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 set_target_properties(render_tests
@@ -293,13 +343,13 @@ add_executable(offscreen_tests
     render/OffscreenTestMain.cpp
     render/OffscreenTests.cpp
     render/PixelTests.cpp
+    render/PrimitivePixelTests.cpp
     render/TextPixelTests.cpp
     render/ScreenPixelTests.cpp
 )
 
 target_sources(offscreen_tests
     PRIVATE
-        FILE_SET CXX_MODULES FILES framework/MduXTest.cppm
         FILE_SET generated_modules
             TYPE CXX_MODULES
             BASE_DIRS ${MDUX_GENERATED_SHADER_DIR}
@@ -318,7 +368,7 @@ add_dependencies(offscreen_tests emit-shader-mdux-ui emit-screen-endoscope-monit
 # source tree rather than anything the build produces. It reads only; the source-tree-cleanliness
 # gate in CI stays satisfied.
 target_compile_definitions(offscreen_tests PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")
-target_link_libraries(offscreen_tests PRIVATE MduX::MduX)
+target_link_libraries(offscreen_tests PRIVATE mdux_test_framework MduX::MduX)
 target_include_directories(offscreen_tests PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${MDUX_GENERATED_SHADER_DIR}
@@ -347,46 +397,12 @@ endif()
 add_test(NAME offscreen_tests COMMAND offscreen_tests)
 set_tests_properties(offscreen_tests PROPERTIES LABELS "pixel" SKIP_RETURN_CODE 77)
 
-# Basic unit tests
-add_executable(unit_tests
-    TestMain.cpp
-    TestVersion.cpp
-    TestCompliance.cpp
-)
-
-target_sources(unit_tests PRIVATE FILE_SET CXX_MODULES FILES framework/MduXTest.cppm)
-target_link_libraries(unit_tests PRIVATE MduX::MduX)
-target_include_directories(unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-
-# Set C++23 standard for tests and enable module imports
-set_target_properties(unit_tests
-    PROPERTIES
-        CXX_STANDARD 23
-        CXX_STANDARD_REQUIRED ON
-        CXX_EXTENSIONS OFF
-)
-
-# Only set CXX_MODULE_STD if __CMAKE::CXX23 target is available
-if(TARGET __CMAKE::CXX23)
-    set_target_properties(unit_tests PROPERTIES CXX_MODULE_STD ON)
-endif()
-
-# MSVC-specific configuration for import std support
-if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-    target_compile_options(unit_tests PRIVATE /experimental:module)
-    target_compile_options(unit_tests PRIVATE /std:c++latest)
-endif()
-
-mdux_discover_tests(unit_tests)
-
-# Medical device compliance tests
 add_executable(compliance_tests
     ComplianceTestMain.cpp
     TestRegulatoryCompliance.cpp
 )
 
-target_sources(compliance_tests PRIVATE FILE_SET CXX_MODULES FILES framework/MduXTest.cppm)
-target_link_libraries(compliance_tests PRIVATE MduX::MduX)
+target_link_libraries(compliance_tests PRIVATE mdux_test_framework MduX::MduX)
 target_include_directories(compliance_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 set_target_properties(compliance_tests
@@ -414,8 +430,7 @@ add_executable(vulkansc_memory_tests
     vulkansc/MemoryPoolManagerTests.cpp
 )
 
-target_sources(vulkansc_memory_tests PRIVATE FILE_SET CXX_MODULES FILES framework/MduXTest.cppm)
-target_link_libraries(vulkansc_memory_tests PRIVATE MduX::MduX)
+target_link_libraries(vulkansc_memory_tests PRIVATE mdux_test_framework MduX::MduX)
 target_include_directories(vulkansc_memory_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 set_target_properties(vulkansc_memory_tests
@@ -454,8 +469,7 @@ add_executable(vulkansc_object_tests
     vulkansc/DeviceObjectManagerTests.cpp
 )
 
-target_sources(vulkansc_object_tests PRIVATE FILE_SET CXX_MODULES FILES framework/MduXTest.cppm)
-target_link_libraries(vulkansc_object_tests PRIVATE MduX::MduX)
+target_link_libraries(vulkansc_object_tests PRIVATE mdux_test_framework MduX::MduX)
 target_include_directories(vulkansc_object_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 set_target_properties(vulkansc_object_tests
@@ -482,7 +496,7 @@ mdux_discover_tests(vulkansc_object_tests)
 # SpecLab BDD specs
 # ---------------------------------------------------------------------------
 #
-# SpecLab (https://github.com/ambroise-leclerc/SpecLab) provides Given/When/Then without macros,
+# SpecLab (https://github.com/Compliatory/SpecLab) provides Given/When/Then without macros,
 # via `import speclab;`. It is a test-only dependency: no library target links it, and
 # mdux_verify_trust_zones() would fail the configure step if a governed target ever did.
 #
@@ -494,13 +508,43 @@ mdux_discover_tests(vulkansc_object_tests)
 # reproducibility argument ADR-007 makes about baked artifacts. Bump this deliberately, in a
 # reviewable diff.
 #
-# The commit is SpecLab v0.1.0, its first release. Pinned by SHA and not by the tag name, and the
-# reason is not theoretical: this pin was written against `v0.1.0` while the tag pointed at
-# ea7f2e363, and within the hour the tag was moved to 37b51fcec to pick up a release-packaging fix
-# (ambroise-leclerc/SpecLab#18). Nothing in that commit affects this build - it makes SpecLab's project version a
-# cache variable and edits its own release workflow - but a reference that can change under a
-# frozen MduX commit is a moving reference whatever it is called, and ADR-007's reproducibility
-# argument does not distinguish between a branch and a retagged release.
+# The commit is SpecLab v0.4.0. Pinned by SHA and not by the tag name, and the reason is not
+# theoretical: SpecLab's v0.1.0 tag was published on ea7f2e363 and moved within the hour to
+# 37b51fcec (ambroise-leclerc/SpecLab#18). A reference that can change under a frozen MduX commit
+# is a moving reference whatever it is called, and ADR-007's reproducibility argument does not
+# distinguish between a branch and a retagged release. Upstream has since adopted an
+# immutable-tag rule (its CHANGELOG.md), but the pin does not rely on it.
+#
+# v0.1.1 is what removed this repository's SpecLab patch (#356). v0.1.0 only knew CMake 4.0-4.2's
+# `import std` gate, so cmake/patches/speclab-cmake-4.3.patch was applied on top of it; v0.1.1
+# selects the gate per CMake series (4.0-4.4). It also stopped SpecLab's build from reaching into
+# this one: it included its cmake/ helpers by name, so seven of MduX's own same-named helpers ran
+# in their place - which is how MduX's configure_medical_compliance() stamped
+# MDUX_VERSION_*=0.1.0 onto the spec targets - and it linked its warnings and definitions PUBLIC.
+#
+# v0.1.2 rather than v0.1.1: v0.1.1 stopped passing -fsanitize to importers of its modules, so in
+# the ASan+UBSan job the spec targets were compiled uninstrumented while importing instrumented
+# SpecLab modules, and GCC 16 hit an internal compiler error (expand_UBSAN_NULL).
+# v0.1.2 (ambroise-leclerc/SpecLab#23) makes -fsanitize PUBLIC on speclab, which restores the
+# instrumentation the spec targets had with v0.1.0. That instrumentation still comes from SpecLab
+# rather than from MduX; #360 tracks making MduX's own sanitizer coverage explicit.
+#
+# v0.2.0 (#361, ambroise-leclerc/SpecLab#28) provides the scenario registry, the --list-tests /
+# --run= runner and Checks that tests/framework/SpecLabBridge.hpp used to implement, with the same
+# contract and output; the bridge now forwards to them.
+#
+# v0.3.0 (#363, ambroise-leclerc/SpecLab#30) makes the Requirement/Feature/IEC62304Process builders
+# run their tests instead of returning an empty result list, and locks the requirement registry
+# (checked by an upstream ThreadSanitizer leg). No suite here uses those builders, so the bump is
+# routine; the registry lock is what reaches this repository, through TestSuite.
+#
+# v0.4.0 (#365, ambroise-leclerc/SpecLab#33) makes `speclab::Test<State>(id)` its own overload,
+# building the shared state in place instead of materialising and moving a default-constructed
+# value. A state that is neither copyable nor movable - the shader specs' `TempDir`, which removes
+# its directory in the destructor and so deletes its copy constructor - could not be used before;
+# the shader specs now use this overload for exactly that state. Source
+# compatibility is not total: `Test<State>` is now an overload set, so naming it without calling
+# it (`&speclab::Test<S>`) no longer deduces. Nothing here does that.
 #
 # Read the tag name as documentation and the SHA as the pin. To bump, resolve the new tag to its
 # commit and change both, in a reviewable diff.
@@ -515,14 +559,9 @@ mdux_discover_tests(vulkansc_object_tests)
 # accident in a comment about a different repository.
 CPMAddPackage(
     NAME SpecLab
-    GITHUB_REPOSITORY ambroise-leclerc/SpecLab
-    # SpecLab v0.1.0
-    GIT_TAG 37b51fcec
-    PATCH_COMMAND
-        ${CMAKE_COMMAND}
-            -D "SOURCE_DIR=<SOURCE_DIR>"
-            -D "PATCH_FILE=${CMAKE_SOURCE_DIR}/cmake/patches/speclab-cmake-4.3.patch"
-            -P "${CMAKE_SOURCE_DIR}/cmake/patches/ApplySpecLabPatch.cmake"
+    GITHUB_REPOSITORY Compliatory/SpecLab
+    # SpecLab v0.4.0
+    GIT_TAG d85c1f74d95a25b2bf2733316149ba7936ed7df6
     OPTIONS
         "SPECLAB_BUILD_TESTS OFF"
         "SPECLAB_BUILD_EXAMPLES OFF"
@@ -811,6 +850,8 @@ add_executable(medui_spec
     medui/ScreenRuntimeTests.cpp
     medui/StatusTests.cpp
     medui/TraceTests.cpp
+    medui/ViewportContractTests.cpp
+    medui/InputContractTests.cpp
     medui/GeneratedScreenTests.cpp
     medui/GeneratedScreenModuleConsumer.cpp
     medui/GeneratedScreenHeaderConsumer.cpp
@@ -876,6 +917,7 @@ add_executable(verify_spec
     verify/FramebufferTests.cpp
     verify/GoldenCheckTests.cpp
     verify/TextCheckTests.cpp
+    verify/RawImageDigestTests.cpp
 )
 
 target_link_libraries(verify_spec PRIVATE MduX::Core speclab::speclab)
@@ -907,6 +949,7 @@ add_executable(verify_ui_spec
     verify_ui/DriverTests.cpp
     verify_ui/ArtifactTests.cpp
     verify_ui/DiffTests.cpp
+    verify_ui/MeduiEvidenceTests.cpp
 )
 target_link_libraries(verify_ui_spec PRIVATE MduX::VerifyUiLib speclab::speclab)
 target_include_directories(verify_ui_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -920,7 +963,10 @@ if(TARGET __CMAKE::CXX23)
     set_target_properties(verify_ui_spec PROPERTIES CXX_MODULE_STD ON)
 endif()
 if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-    target_compile_options(verify_ui_spec PRIVATE /experimental:module /std:c++latest)
+    # /wd4996: MeduiEvidenceTests.cpp includes CorpusFixture.hpp, which reads MEDUI_CONFORMANCE_DIR
+    # and CI through getenv() - the same boundary suppression medui_tools_spec and conformance_spec
+    # apply for the same header.
+    target_compile_options(verify_ui_spec PRIVATE /experimental:module /std:c++latest /wd4996)
 endif()
 mdux_discover_tests(verify_ui_spec)
 
@@ -940,6 +986,35 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
 endif()
 add_test(NAME verify_ui_pixel_test COMMAND verify_ui_pixel_test)
 set_tests_properties(verify_ui_pixel_test PROPERTIES LABELS "pixel" SKIP_RETURN_CODE 77)
+
+# verify_scenario_spec (issue #321, ADR-021) - the dynamic scenario-capture verifier.
+#
+# Links MduX::VerifyScenarioLib, so it drags the generated screen/shader/scenario modules and the
+# embedded committed packages the tool does. Most scenarios are pure - obligation enumeration, the
+# fail-closed reconciliation, the artifact writer's refusals, CLI policy - and run everywhere; the
+# one real replay ("verify-scenario-committed", label pixel) needs a device, and treats an absent
+# one as an infrastructure failure because the bake proved a device existed (cmake/MduXCompileScreen
+# .cmake's reasoning). The suite exit status is not 77, so a device that vanished fails rather than
+# skips - matching verify.scenario.<id>.
+add_executable(verify_scenario_spec
+    verify-scenario/ScenarioSpecMain.cpp
+    verify-scenario/ScenarioVerifyTests.cpp
+)
+target_link_libraries(verify_scenario_spec PRIVATE MduX::VerifyScenarioLib speclab::speclab)
+target_include_directories(verify_scenario_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(verify_scenario_spec PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")
+set_target_properties(verify_scenario_spec PROPERTIES
+    CXX_STANDARD 23
+    CXX_STANDARD_REQUIRED ON
+    CXX_EXTENSIONS OFF
+)
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(verify_scenario_spec PROPERTIES CXX_MODULE_STD ON)
+endif()
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(verify_scenario_spec PRIVATE /experimental:module /std:c++latest)
+endif()
+mdux_discover_tests(verify_scenario_spec)
 
 # .medui compiler host-tools suite (issues #191, #192, #193, #194, #195, #196)
 #
@@ -985,6 +1060,7 @@ add_executable(medui_tools_spec
     medui/ParserTests.cpp
     medui/SemanticTests.cpp
     medui/LayoutTests.cpp
+    medui/ContainerLayoutTests.cpp
     medui/TextBudgetTests.cpp
     medui/GoldenTests.cpp
     medui/PackageTests.cpp
@@ -992,7 +1068,10 @@ add_executable(medui_tools_spec
     medui/CompileTests.cpp
     medui/CheckTests.cpp
     medui/GrammarTests.cpp
+    medui/SchemaSubsetTests.cpp
     medui/SharedConformanceTests.cpp
+    medui/SerializeTests.cpp
+    medui/DocumentTests.cpp
 )
 
 target_link_libraries(medui_tools_spec PRIVATE MduX::MeduiLib speclab::speclab)
@@ -1050,6 +1129,48 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
 endif()
 
 mdux_discover_tests(medui_tools_spec)
+
+# Shared MedUI observation-profile conformance (#314 Stage B).
+#
+# Runs MedUI's `MEDUI-PROFILE-RENDERED` vectors and `conformance/contracts` manifest cases from the
+# pinned checkout named by `medui-conformance.toml`. Links MduX::ToolsCommon for the TOML/JSON
+# readers and, through MduX::Core, `mdux.verify`'s exported rendered-check arithmetic - no Vulkan and
+# no compiler, so it is kept out of both verify_spec (needs a framebuffer) and medui_tools_spec
+# (links the compiler). `tests/conformance/CorpusFixture.hpp` is shared with medui_tools_spec's
+# SharedConformanceTests. The `conformance` label is what the per-leg `ctest -L conformance` step
+# selects on; the suite also runs as part of the full `ctest`.
+add_executable(conformance_spec
+    conformance/ConformanceSpecMain.cpp
+    conformance/RenderedCheckTests.cpp
+    conformance/EvidenceVectorTests.cpp
+    conformance/ManifestContractTests.cpp
+    conformance/EvidenceContractTests.cpp
+)
+
+target_link_libraries(conformance_spec PRIVATE MduX::ToolsCommon speclab::speclab)
+target_include_directories(conformance_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+# RenderedCheckTests reads its negative fixtures from tests/conformance/fixtures/, committed .json
+# vectors an author can open, the same rationale as the parser fixture corpus.
+target_compile_definitions(conformance_spec PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")
+
+set_target_properties(conformance_spec
+    PROPERTIES
+        CXX_STANDARD 23
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS OFF
+)
+
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(conformance_spec PROPERTIES CXX_MODULE_STD ON)
+endif()
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    # CorpusFixture.hpp reads MEDUI_CONFORMANCE_DIR and CI through getenv(); suppress MSVC's blanket
+    # deprecation at the target boundary, as medui_tools_spec does for the same reason.
+    target_compile_options(conformance_spec PRIVATE /experimental:module /std:c++latest /wd4996)
+endif()
+
+mdux_discover_tests(conformance_spec)
 
 # mdux_compile_screen()'s recipe reading (issue #198)
 #
@@ -1201,6 +1322,63 @@ endif()
 
 mdux_discover_tests(medui_noheap_spec)
 
+# The same layer-1 measurement for `mdux.medui.input` (#316): its own binary for the reason
+# medui_noheap_spec has one - `CountingAllocations.hpp` replaces the global operator new family, so
+# exactly one translation unit per binary may include it. The event queue and the field editor
+# work entirely in caller-owned spans; this proves it, including on the refused-edit paths.
+add_executable(input_noheap_spec
+    medui/InputNoHeapSpecMain.cpp
+    medui/InputNoHeapTests.cpp
+)
+
+target_link_libraries(input_noheap_spec PRIVATE MduX::Core speclab::speclab)
+target_include_directories(input_noheap_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
+set_target_properties(input_noheap_spec
+    PROPERTIES
+        CXX_STANDARD 23
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS OFF
+)
+
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(input_noheap_spec PROPERTIES CXX_MODULE_STD ON)
+endif()
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(input_noheap_spec PRIVATE /experimental:module /std:c++latest)
+endif()
+
+mdux_discover_tests(input_noheap_spec)
+
+# The same layer-1 measurement for `mdux.draw` (#397): its own binary for the reason the others
+# have one - `CountingAllocations.hpp` replaces the global operator new family. Every primitive
+# tessellates into fixed-size arrays on the stack; this proves it on the accepted and refused paths.
+add_executable(draw_noheap_spec
+    draw/NoHeapSpecMain.cpp
+    draw/NoHeapTests.cpp
+)
+
+target_link_libraries(draw_noheap_spec PRIVATE MduX::Core speclab::speclab)
+target_include_directories(draw_noheap_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
+set_target_properties(draw_noheap_spec
+    PROPERTIES
+        CXX_STANDARD 23
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS OFF
+)
+
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(draw_noheap_spec PROPERTIES CXX_MODULE_STD ON)
+endif()
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(draw_noheap_spec PRIVATE /experimental:module /std:c++latest)
+endif()
+
+mdux_discover_tests(draw_noheap_spec)
+
 # No-heap verification, layer 2 (issue #63): object-file symbol scan.
 #
 # Catches an allocator reference at build time, in the PR that introduced it, rather than whenever
@@ -1221,6 +1399,13 @@ set(mdux_screen_object_list "${CMAKE_CURRENT_BINARY_DIR}/screen_objects_$<CONFIG
 file(GENERATE
     OUTPUT "${mdux_screen_object_list}"
     CONTENT "$<JOIN:$<FILTER:$<TARGET_OBJECTS:MduXCore>,INCLUDE,/medui/>,\n>"
+)
+
+# And over mdux.draw's objects (#397), whose primitives tessellate on the stack and must keep doing so.
+set(mdux_draw_object_list "${CMAKE_CURRENT_BINARY_DIR}/draw_objects_$<CONFIG>.txt")
+file(GENERATE
+    OUTPUT "${mdux_draw_object_list}"
+    CONTENT "$<JOIN:$<FILTER:$<TARGET_OBJECTS:MduXCore>,INCLUDE,/draw/>,\n>"
 )
 
 # The same mechanism over the whole governed target (issue #116), with the forbidden set narrowed
@@ -1275,6 +1460,16 @@ if(MDUX_SYMBOL_TOOL)
             -P ${CMAKE_SOURCE_DIR}/cmake/MduXNoHeapScan.cmake
     )
     set_tests_properties(screen.noheap.symbolScan PROPERTIES LABELS "noheap")
+
+    add_test(NAME draw.noheap.symbolScan
+        COMMAND ${CMAKE_COMMAND}
+            -DMDUX_SCAN_PROFILE=ml-noheap
+            -DMDUX_NOHEAP_OBJECT_LIST=${mdux_draw_object_list}
+            -DMDUX_NOHEAP_TOOL=${mdux_symbol_tool_kind}
+            -DMDUX_NOHEAP_COMMAND=${MDUX_SYMBOL_TOOL}
+            -P ${CMAKE_SOURCE_DIR}/cmake/MduXNoHeapScan.cmake
+    )
+    set_tests_properties(draw.noheap.symbolScan PROPERTIES LABELS "noheap")
 
     add_test(NAME ml.noheap.symbolScan
         COMMAND ${CMAKE_COMMAND}
@@ -1362,4 +1557,254 @@ else()
         "No symbol tool (nm/dumpbin) found - ml.noheap.symbolScan and governed.noThrow.symbolScan "
         "will not run, so issue #63's layer 2 and issue #116's object-level no-throw check are "
         "both unverified in this build.")
+endif()
+
+# ---------------------------------------------------------------------------
+# The windowed presentation + input adapter (#317, ADR-019)
+# ---------------------------------------------------------------------------
+
+# The pure half of the adapter — the GLFW -> mdux.medui.input translation table — unit-tested with
+# no window and no display. Links `glfw` for the key constants only (no glfwInit).
+#
+# When examples pull GLFW via CPM the `glfw` target is global and already visible here; when they
+# find it with find_package() the imported target is scoped to examples/, so re-resolve it.
+if(NOT TARGET glfw)
+    find_package(glfw3 QUIET)
+endif()
+if(TARGET glfw)
+    add_executable(glfw_translation_spec
+        adapter/GlfwTranslationMain.cpp
+        adapter/GlfwTranslationTests.cpp
+    )
+    target_link_libraries(glfw_translation_spec PRIVATE MduX::Core speclab::speclab glfw)
+    target_include_directories(glfw_translation_spec
+        PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/examples/support)
+    set_target_properties(glfw_translation_spec
+        PROPERTIES
+            CXX_STANDARD 23
+            CXX_STANDARD_REQUIRED ON
+            CXX_EXTENSIONS OFF
+    )
+    if(TARGET __CMAKE::CXX23)
+        set_target_properties(glfw_translation_spec PROPERTIES CXX_MODULE_STD ON)
+    endif()
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+        target_compile_options(glfw_translation_spec PRIVATE /experimental:module /std:c++latest)
+    endif()
+    mdux_discover_tests(glfw_translation_spec)
+endif()
+
+# The assembled monitor update (`examples/support/MonitorApp.hpp`, #318) - unit-tested with no
+# window, no Vulkan and no display. `updateMonitor()` is `std` and `mdux.medui.*`, so this links
+# MduX::Core and the committed endoscope-monitor screen module and nothing else. The `--headless-smoke`
+# mode of the example is the end-to-end counterpart that also renders a frame.
+add_executable(monitor_loop_spec
+    adapter/MonitorLoopMain.cpp
+    adapter/MonitorLoopTests.cpp
+)
+target_sources(monitor_loop_spec
+    PRIVATE
+        FILE_SET generated_screen_modules
+            TYPE CXX_MODULES
+            BASE_DIRS ${MDUX_GENERATED_SCREEN_DIR}
+            FILES ${MDUX_ENDOSCOPE_SCREEN_MODULE}
+)
+add_dependencies(monitor_loop_spec emit-screen-endoscope-monitor)
+target_link_libraries(monitor_loop_spec PRIVATE MduX::Core speclab::speclab)
+target_include_directories(monitor_loop_spec
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${MDUX_GENERATED_SCREEN_DIR} ${CMAKE_SOURCE_DIR}/examples/support)
+target_compile_definitions(monitor_loop_spec PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")
+set_target_properties(monitor_loop_spec
+    PROPERTIES
+        CXX_STANDARD 23
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS OFF
+)
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(monitor_loop_spec PROPERTIES CXX_MODULE_STD ON)
+endif()
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(monitor_loop_spec PRIVATE /experimental:module /std:c++latest)
+endif()
+mdux_discover_tests(monitor_loop_spec)
+
+# ---------------------------------------------------------------------------
+# The interaction-scenario compiler and its committed artifact (#319, ADR-020)
+# ---------------------------------------------------------------------------
+#
+# scenario_tools_spec - the host tool: the `.scenario` line parser (every SCN0NN rejection path),
+#   the baker's run()/verify() over the committed scenario, and the emitter's round-trip. Links
+#   MduX::ScenarioLib, so it is deliberately apart from scenario_spec, whose MduX::Core-only link
+#   line is the standing evidence that a device reaching a compiled scenario links no compiler.
+add_executable(scenario_tools_spec
+    scenario/ScenarioToolsSpecMain.cpp
+    scenario/ScenarioScriptTests.cpp
+)
+target_link_libraries(scenario_tools_spec PRIVATE MduX::ScenarioLib speclab::speclab)
+target_include_directories(scenario_tools_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(scenario_tools_spec PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")
+set_target_properties(scenario_tools_spec PROPERTIES CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(scenario_tools_spec PROPERTIES CXX_MODULE_STD ON)
+endif()
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(scenario_tools_spec PRIVATE /experimental:module /std:c++latest)
+endif()
+mdux_discover_tests(scenario_tools_spec)
+
+# scenario_spec - the governed side: the committed scenario as generated `constexpr` C++, and
+#   CompiledScenario::validate()'s refusals. Links MduX::Core and the generated scenario module.
+add_executable(scenario_spec
+    scenario/ScenarioSpecMain.cpp
+    scenario/GeneratedScenarioTests.cpp
+    scenario/ReplayTests.cpp
+)
+target_sources(scenario_spec
+    PRIVATE
+        FILE_SET generated_scenario_modules
+            TYPE CXX_MODULES
+            BASE_DIRS ${MDUX_GENERATED_SCENARIO_DIR}
+            FILES ${MDUX_ENDOSCOPE_SCENARIO_MODULE}
+        FILE_SET generated_screen_modules
+            TYPE CXX_MODULES
+            BASE_DIRS ${MDUX_GENERATED_SCREEN_DIR}
+            FILES ${MDUX_ENDOSCOPE_SCREEN_MODULE}
+)
+add_dependencies(scenario_spec emit-scenario-endoscope-monitor-basics emit-screen-endoscope-monitor)
+target_link_libraries(scenario_spec PRIVATE MduX::Core speclab::speclab)
+target_include_directories(scenario_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${MDUX_GENERATED_SCENARIO_DIR} ${MDUX_GENERATED_SCREEN_DIR})
+target_compile_definitions(scenario_spec PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")
+set_target_properties(scenario_spec PROPERTIES CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(scenario_spec PROPERTIES CXX_MODULE_STD ON)
+endif()
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(scenario_spec PRIVATE /experimental:module /std:c++latest)
+endif()
+mdux_discover_tests(scenario_spec)
+
+# scenario_noheap_spec - its own binary, medui_noheap_spec's reason: it replaces the global
+#   operator new family, which one TU per binary may do.
+add_executable(scenario_noheap_spec
+    scenario/ScenarioSpecMain.cpp
+    scenario/ScenarioNoHeapTests.cpp
+)
+target_link_libraries(scenario_noheap_spec PRIVATE MduX::Core speclab::speclab)
+target_include_directories(scenario_noheap_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+set_target_properties(scenario_noheap_spec PROPERTIES CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(scenario_noheap_spec PROPERTIES CXX_MODULE_STD ON)
+endif()
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(scenario_noheap_spec PRIVATE /experimental:module /std:c++latest)
+endif()
+mdux_discover_tests(scenario_noheap_spec)
+
+# `MedicalScreenMonitorExample` is built by examples/CMakeLists.txt, which is processed before
+# enable_testing() - so its CI checks are registered here instead, where add_test() takes effect.
+#
+# example.monitor.smoke  - the bounded windowed presentation smoke path (ADR-019 clause 5): a real
+#                          swapchain + vkQueuePresentKHR under the CI leg's display/ICD. No
+#                          SKIP_RETURN_CODE, so an absent display or device is a failure, never a
+#                          CTest Skip - a broken ICD cannot make this a silent no-op. **Not** labelled
+#                          `pixel`: it needs a window server, so it runs in the unfiltered "Run
+#                          Tests" step (Xvfb on Linux, the desktop session on Windows/macOS) and not
+#                          in the headless `-L pixel` step, which has no display.
+# example.monitor.headless{,.fr} - a fixed script of events driven through the same updateMonitor()
+#                            the window uses (#318, ADR-018 clause 6), then one frame rendered
+#                            through mdux.render.offscreen with no window: deterministic evidence
+#                            that the refused edits, the resolved freeze/emergency-halt actions and
+#                            the painted content all hold, in each approved locale. Headless, so it
+#                            is `-L pixel` like the rest of the offscreen suite.
+if(MDUX_BUILD_EXAMPLES AND TARGET MedicalScreenMonitorExample)
+    add_test(NAME example.monitor.smoke
+             COMMAND MedicalScreenMonitorExample --smoke-test)
+    set_tests_properties(example.monitor.smoke PROPERTIES TIMEOUT 120)
+
+    add_test(NAME example.monitor.headless
+             COMMAND MedicalScreenMonitorExample --headless-smoke)
+    set_tests_properties(example.monitor.headless PROPERTIES LABELS "pixel" TIMEOUT 120)
+
+    add_test(NAME example.monitor.headless.fr
+             COMMAND MedicalScreenMonitorExample --headless-smoke --locale=fr-FR)
+    set_tests_properties(example.monitor.headless.fr PROPERTIES LABELS "pixel" TIMEOUT 120)
+
+    # example.monitor.replay - the committed endoscope-monitor-basics scenario replayed through the
+    # same updateMonitor() loop the window drives (#320, ADR-020 §3), rendering one offscreen frame
+    # per `capture` marker. Fails on a failed expectation, a queue that overflows, a missing capture
+    # or a render failure. Headless, `-L pixel` like the rest of the offscreen suite.
+    add_test(NAME example.monitor.replay
+             COMMAND MedicalScreenMonitorExample --replay=endoscope-monitor-basics)
+    set_tests_properties(example.monitor.replay PROPERTIES LABELS "pixel" TIMEOUT 120)
+endif()
+
+if(MDUX_BUILD_PREVIEW)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    set(previewModes contract pixel)
+    # Elevated Windows loaders ignore ICD environment overrides and use the registered driver.
+    if(NOT WIN32)
+        list(APPEND previewModes no-device)
+    endif()
+    foreach(previewMode IN LISTS previewModes)
+        add_test(NAME preview.${previewMode}
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/preview/PreviewTests.py
+                $<TARGET_FILE:mdux-preview> ${PROJECT_SOURCE_DIR} ${previewMode})
+        set_tests_properties(preview.${previewMode} PROPERTIES LABELS "preview" TIMEOUT 180)
+    endforeach()
+    set_tests_properties(preview.pixel PROPERTIES LABELS "preview;pixel")
+    # Studio documents and change proposals against real git (#327, ADR-025). Compiles, never renders.
+    add_test(NAME preview.proposals
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/preview/ProposalTests.py
+            $<TARGET_FILE:mdux-preview> ${PROJECT_SOURCE_DIR})
+    set_tests_properties(preview.proposals PROPERTIES LABELS "preview" TIMEOUT 300)
+    # The browser workflow test drives the embedded Studio in headless Chrome or Chromium, and renders
+    # through the production GPU path. CI legs that have a browser assert it with `ctest -L studio`.
+    find_program(MDUX_STUDIO_BROWSER
+        NAMES google-chrome google-chrome-stable chromium chromium-browser chrome "Google Chrome"
+        PATHS "/Applications/Google Chrome.app/Contents/MacOS"
+              "$ENV{PROGRAMFILES}/Google/Chrome/Application"
+              "$ENV{LOCALAPPDATA}/Google/Chrome/Application"
+        DOC "Chrome or Chromium for the preview.studio browser workflow test")
+    if(MDUX_STUDIO_BROWSER)
+        add_test(NAME preview.studio
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/preview/StudioBrowserTests.py
+                $<TARGET_FILE:mdux-preview> ${PROJECT_SOURCE_DIR} ${MDUX_STUDIO_BROWSER})
+        set_tests_properties(preview.studio PROPERTIES LABELS "preview;studio" TIMEOUT 300)
+    else()
+        message(STATUS "preview.studio not registered: no Chrome or Chromium found (set MDUX_STUDIO_BROWSER)")
+    endif()
+endif()
+
+# The coverage checker's own self-test (#360): it reads hand-written compile commands, including
+# ones whose later options switch the sanitizers off or recovery back on, so it needs no sanitizer
+# build and runs in every build. Labelled `build` rather than `sanitizer-coverage`, so it cannot
+# satisfy sanitizers.yml's --no-tests=error selection in place of the real check below.
+add_test(NAME sanitizers.coverage.selftest
+    COMMAND ${CMAKE_COMMAND}
+        "-DCHECKER=${PROJECT_SOURCE_DIR}/cmake/CheckSanitizerCoverage.cmake"
+        "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/sanitizer-coverage-selftest"
+        -P ${PROJECT_SOURCE_DIR}/cmake/TestCheckSanitizerCoverage.cmake)
+set_tests_properties(sanitizers.coverage.selftest PROPERTIES LABELS "build")
+
+# Sanitizer coverage (#360). Registered only when enable_sanitizers() switched a sanitizer on, and
+# asserted by name in sanitizers.yml with --no-tests=error, so a job that stopped registering it
+# fails instead of passing. It reads compile_commands.json and fails if any translation unit lacks
+# the sanitizer flags, or if a target named here compiled nothing. The targets are the ones the
+# ASan+UBSan job used to leave uninstrumented: the governed library, the host libraries, and the
+# MduXTest suites that link only MduX::Core. mdux_test_framework is named because, since #386, it is
+# the one target that compiles MduXTest.cppm; compliance_tests replaced the removed unit_tests.
+if(MDUX_SANITIZER_FLAGS)
+    set(MDUX_SANITIZER_REQUIRED_TARGETS
+        MduXCore MduX MduXToolsCommon MduXMeduiLib MduXShaderBakeLib MduXMlBakeLib MduXTextBakeLib
+        MduXImageBakeLib mdux_test_framework core_tests evidence_tests tools_tests compliance_tests
+        draw_spec)
+    # Comma-joined: a semicolon list would be split into separate arguments on its way to CTest.
+    string(JOIN "," MDUX_SANITIZER_REQUIRED_TARGETS ${MDUX_SANITIZER_REQUIRED_TARGETS})
+    add_test(NAME sanitizers.coverage
+        COMMAND ${CMAKE_COMMAND}
+            "-DCOMPILE_COMMANDS=${PROJECT_BINARY_DIR}/compile_commands.json"
+            "-DSANITIZER_FLAGS=${MDUX_SANITIZER_FLAGS}"
+            "-DREQUIRED_TARGETS=${MDUX_SANITIZER_REQUIRED_TARGETS}"
+            -P ${PROJECT_SOURCE_DIR}/cmake/CheckSanitizerCoverage.cmake)
+    set_tests_properties(sanitizers.coverage PROPERTIES LABELS "sanitizer-coverage")
 endif()

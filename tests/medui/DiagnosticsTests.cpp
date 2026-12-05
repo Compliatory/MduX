@@ -1,15 +1,19 @@
-/**
- * @file DiagnosticsTests.cpp
- * @brief BDD scenarios for the `.medui` diagnostic code registry (issue #191).
- *
- * @compliance ADR-004 Trust zones in C++ (host tools zone)
- * @compliance ADR-011 The deterministic `.medui` compile boundary
- *
- * The registry's whole value is that questions about the *set* of codes are answerable
- * mechanically. These are the questions, as tests. A registry nobody enumerates is a table of
- * string literals with extra steps, so if these scenarios were deleted the module below would be
- * worth deleting with them.
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-08-12
+//
+// MduX — tests/medui
+// Role: BDD scenarios for the `.medui` diagnostic code registry (issue #191).
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (host tools zone)
+// Compliance: ADR-011 The deterministic `.medui` compile boundary
+// LLM: Enumerates the MEDUI-EXXX registry (#191); codes are the compiler's public contract, messages are rewordable.
+//      Never reuse or renumber a code: docs/medui/grammar.json and --explain publish them.
+//
+// The registry's whole value is that questions about the *set* of codes are answerable
+// mechanically. These are the questions, as tests. A registry nobody enumerates is a table of
+// string literals with extra steps, so if these scenarios were deleted the module below would be
+// worth deleting with them.
 
 import std;
 import speclab;
@@ -29,7 +33,7 @@ namespace cli = mdux::tools::cli;
 /// cast in a loop would assume contiguity this enum does not promise. The duplication is the point
 /// - adding an enumerator without adding it here fails `every code is registered`, which is the
 /// nudge that also gets it a table row.
-constexpr std::array<md::Code, 24> allCodes{
+constexpr std::array<md::Code, 26> allCodes{
     md::Code::RecipeUnreadable,
     md::Code::RecipeUnparsed,
     md::Code::RecipeMissingMember,
@@ -48,10 +52,12 @@ constexpr std::array<md::Code, 24> allCodes{
     md::Code::TextKeyMissingForLocale,
     md::Code::FieldValueKind,
     md::Code::NamedValueOutsideSet,
+    md::Code::UnknownResourceId,
     md::Code::TextBudgetExceeded,
     md::Code::LayoutOverflow,
     md::Code::SurfaceExceeded,
     md::Code::CharsetEscape,
+    md::Code::PositionRequiresFixedSize,
     md::Code::SafetyCriticalWithoutRequirement,
     md::Code::UnknownCvCheck,
 };

@@ -16,13 +16,28 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-007](ADR-007-evidence-pipeline-doctrine.md) | Evidence pipeline doctrine | Accepted | 2026-07-27 |
 | [ADR-008](ADR-008-zero-soup-ml-inference.md) | Zero-SOUP ML inference | Accepted | 2026-08-03 |
 | [ADR-009](ADR-009-in-repository-test-framework.md) | In-repository test framework, and SpecLab for BDD | Accepted | 2026-08-03 |
-| [ADR-010](ADR-010-no-on-device-text-shaping.md) | No on-device text shaping | Accepted | 2026-08-06 |
+| [ADR-010](ADR-010-no-on-device-text-shaping.md) | No on-device text shaping | Accepted; decision 5 amendment proposed by ADR-028 | 2026-08-06 |
 | [ADR-011](ADR-011-deterministic-medui-compile-boundary.md) | The deterministic `.medui` compile boundary | Accepted | 2026-08-11 |
 | [ADR-012](ADR-012-compiled-screen-artifacts.md) | What a compiled screen emits, and which parts are committed | Accepted | 2026-08-11 |
 | [ADR-013](ADR-013-verified-apple-silicon-macos-toolchain.md) | Verified Apple Silicon macOS toolchain | Accepted | 2026-08-23 |
 | [ADR-014](ADR-014-rendered-truth-verification.md) | What rendered-truth verification checks, and what it cannot | Accepted | 2026-08-31 |
+| [ADR-015](ADR-015-versioned-sibling-observations.md) | Versioned sibling observations | Accepted | 2026-09-07 |
+| [ADR-016](ADR-016-locally-versioned-observation-profiles.md) | Locally versioned observation profiles for rendered checks | Accepted (verifier-area domain review open) | 2026-09-09 |
+| [ADR-017](ADR-017-sibling-conformance-gate-status.md) | Sibling conformance gate status and PAR-REQ dispositions | Accepted | 2026-09-08 |
+| [ADR-018](ADR-018-bounded-input-and-update-order.md) | Bounded input, application update order and action policy | Accepted | 2026-09-08 |
+| [ADR-019](ADR-019-windowed-presentation-and-input-adapter.md) | The windowed presentation and input adapter | Accepted | 2026-09-09 |
+| [ADR-020](ADR-020-bounded-interaction-scenarios-and-replay.md) | Bounded interaction scenarios and their replay | Accepted | 2026-09-09 |
+| [ADR-021](ADR-021-dynamic-scenario-capture-evidence.md) | Dynamic scenario-capture evidence and its CI gate | **Proposed** (verifier-area domain review) | 2026-09-10 |
+| [ADR-022](ADR-022-streaming-viewport-data-and-composition-contract.md) | Streaming viewport data and composition contract | **Proposed** (maintainer acceptance, domain review) | 2026-09-12 |
+| [ADR-023](ADR-023-medui-host-editing-api-and-round-trip-source-contract.md) | MedUI host editing API and round-trip source contract | **Proposed** (maintainer acceptance) | 2026-09-13 |
+| [ADR-024](ADR-024-local-native-preview-service.md) | Local native preview service | **Proposed** (preview-fidelity review) | 2026-09-13 |
+| [ADR-025](ADR-025-medui-studio-editing-and-reviewable-change-proposals.md) | MedUI Studio editing and reviewable change proposals | **Proposed** (maintainer acceptance, domain review) | 2026-09-14 |
+| [ADR-026](ADR-026-component-admission-criteria.md) | Component admission criteria | **Proposed** (maintainer acceptance) | 2026-11-26 |
+| [ADR-027](ADR-027-dictionary-extension-and-local-extensions.md) | Dictionary extension, dictionary versioning and local extensions | **Proposed** (maintainer acceptance) | 2026-11-29 |
+| [ADR-028](ADR-028-script-support-shaping-in-the-baker.md) | Script support: shaping moves into the baker, implemented in this repository | **Proposed** (maintainer acceptance) | 2026-11-29 |
+| [ADR-029](ADR-029-draw-primitives-by-tessellation.md) | Draw primitives by tessellation, with gradients and shadows left out | Accepted | 2026-11-30 |
 
-Every number from 001 to 014 appears exactly once. A superseded decision keeps its number and its
+Every number from 001 to 029 appears exactly once. A superseded decision keeps its number and its
 file — the trail is only useful if the abandoned turns are still visible.
 
 ## What is not here
@@ -56,7 +71,7 @@ decision record that lists only benefits documents an advertisement rather than 
 ## Writing a new ADR
 
 1. Copy [`template.md`](template.md).
-2. Take the next free number from the index above — currently **ADR-015**.
+2. Take the next free number from the index above — currently **ADR-030**.
 3. Name the file `ADR-NNN-short-description.md`, lowercase and hyphenated.
 4. Add a row to the index in this file. An ADR that is not indexed does not exist.
 5. If it supersedes an earlier decision, set that ADR's status to `Superseded by ADR-NNN`, link

@@ -1,30 +1,34 @@
-/**
- * @file FieldTests.cpp
- * @brief BDD scenarios for `mdux.medui.field` and the screen runtime's text-input binding (#260).
- *
- * @compliance ADR-004 Trust zones in C++ (governed zone: this suite links MduX::Core only)
- * @compliance ADR-005 Error handling and exceptions policy
- * @compliance ADR-010 No on-device text shaping (decision 4, as amended by #258 and #260)
- *
- * Two halves, tested apart for the reason the module is split apart. The grid half reads glyph
- * rectangles back and checks numbers - which cell a character landed in, what a field's envelope
- * bounds, where a caret stands. The binding half checks the join: what `TextInputBinding::create()`
- * refuses once, and what `render()` draws for a node that has a value against one that does not.
- *
- * The fixture font is built so the fixed pitch is *visible* in the numbers: `i` is narrow, `W` is
- * wide, and both occupy a cell of the same width. A proportional pen would put the second character
- * of `iW` somewhere else, and several scenarios below would fail if one were introduced.
- *
- * Three scenarios carry this issue's acceptance rather than ordinary coverage:
- *
- * - `medui-field-envelope-bounds-every-value` - what `measureField()` certifies at build time really
- *   does bound what the runtime draws, checked by drawing values rather than by arguing it follows.
- *   The compile-time check the budget stage performs rests on exactly that implication.
- * - `medui-field-refuses-an-oversized-value` - a value longer than the field is refused, not
- *   truncated. A truncated identifier is a different identifier and looks like a whole one.
- * - `medui-field-refuses-a-glyph-the-package-lacks` - no fallback, which is what makes the charset a
- *   bound on what can be displayed rather than a hint.
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-09-06
+//
+// MduX — tests/medui
+// Role: BDD scenarios for `mdux.medui.field` and the screen runtime's text-input binding (#260).
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (governed zone: this suite links MduX::Core only)
+// Compliance: ADR-005 Error handling and exceptions policy
+// Compliance: ADR-010 No on-device text shaping (decision 4, as amended by #258 and #260)
+// LLM: mdux.medui.field grid and TextInput binding (#260); read the second ADR-010 decision 4 amendment first. The
+//      fixture font makes fixed pitch visible ('i' vs 'W'); an oversized value must be refused, never clipped.
+//
+// Two halves, tested apart for the reason the module is split apart. The grid half reads glyph
+// rectangles back and checks numbers - which cell a character landed in, what a field's envelope
+// bounds, where a caret stands. The binding half checks the join: what `TextInputBinding::create()`
+// refuses once, and what `render()` draws for a node that has a value against one that does not.
+//
+// The fixture font is built so the fixed pitch is *visible* in the numbers: `i` is narrow, `W` is
+// wide, and both occupy a cell of the same width. A proportional pen would put the second character
+// of `iW` somewhere else, and several scenarios below would fail if one were introduced.
+//
+// Three scenarios carry this issue's acceptance rather than ordinary coverage:
+//
+// - `medui-field-envelope-bounds-every-value` - what `measureField()` certifies at build time really
+//   does bound what the runtime draws, checked by drawing values rather than by arguing it follows.
+//   The compile-time check the budget stage performs rests on exactly that implication.
+// - `medui-field-refuses-an-oversized-value` - a value longer than the field is refused, not
+//   truncated. A truncated identifier is a different identifier and looks like a whole one.
+// - `medui-field-refuses-a-glyph-the-package-lacks` - no fallback, which is what makes the charset a
+//   bound on what can be displayed rather than a hint.
 
 import std;
 import speclab;
@@ -42,6 +46,8 @@ import mdux.text.schema;
 #include "../framework/SpecLabBridge.hpp"
 
 namespace {
+
+using speclab::core::Assertions;
 
 namespace ms   = mdux::medui;
 namespace draw = mdux::draw;
@@ -142,9 +148,7 @@ struct Scratch {
 
     [[nodiscard]] draw::DrawList list() {
         auto created = draw::DrawList::create(vertices, indices, commands, budget());
-        if (!created.has_value()) {
-            throw speclab::core::AssertionFailure("the scratch does not satisfy its own budget", std::source_location::current());
-        }
+        Assertions::require(created.has_value(), "the scratch does not satisfy its own budget");
         return std::move(*created);
     }
 };
@@ -204,6 +208,22 @@ constexpr ms::ScreenPackage inputScreen{.id                   = "field",
 
 static_assert(inputScreen.validate().has_value(), "the reference screen must be one a device could hold");
 
+/// Two inputs, so a slot can be renamed from one valid target to another.
+constexpr std::array<ms::CompiledNode, 2> pairedInputNodes{
+    ms::CompiledNode{.id = "entry", .bounds = {20, 10, 100, 40}, .payload = patientId},
+    ms::CompiledNode{ .id = "ward", .bounds = {20, 55, 100, 40}, .payload = patientId}
+};
+
+constexpr ms::ScreenPackage pairedInputScreen{.id                   = "field-paired",
+                                              .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                              .surfaceWidth         = 200,
+                                              .surfaceHeight        = 100,
+                                              .approvedTextPackages = placeholderApprovals,
+                                              .nodes                = pairedInputNodes,
+                                              .budget               = testBudget};
+
+static_assert(pairedInputScreen.validate().has_value(), "the paired screen must be one a device could hold");
+
 /**
  * @brief The text binding a field needs, for the font it carries rather than for its words.
  *
@@ -231,9 +251,7 @@ struct FontCarrier {
             mdux::text::TextRun{.id = "STR-UNUSED", .byteOffset = 0, .byteLength = sidecar.size(), .sha256 = mdux::evidence::sha256(sidecar)});
 
         const auto written = package.write();
-        if (!written.has_value()) {
-            throw speclab::core::AssertionFailure("the fixture text package does not serialize", std::source_location::current());
-        }
+        Assertions::require(written.has_value(), "the fixture text package does not serialize");
         canonical = *written;
         approval  = ms::TextPackageApproval{.locale = package.locale, .packageId = package.header.id, .packageSha256 = mdux::evidence::sha256(bytes())};
     }
@@ -262,8 +280,7 @@ const FontCarrier& theCarrier() {
 [[nodiscard]] ms::TextBinding textOnlyBinding(const ms::ScreenPackage& screen) {
     auto made = ms::TextBinding::create(screen, theFont(), theCarrier().package, theCarrier().bytes(), theCarrier().sidecar);
     if (!made.has_value()) {
-        throw speclab::core::AssertionFailure(std::format("the fixture text binding is invalid: {}", ms::describe(made.error())),
-                                              std::source_location::current());
+        Assertions::fail(std::format("the fixture text binding is invalid: {}", ms::describe(made.error())));
     }
     return *made;
 }
@@ -989,6 +1006,41 @@ const mdux::spec::Register aBindingBuiltForOneScreenIsRefusedByAnother{
                       const auto frame = ms::render(other, list, {}, {}, {}, {}, {}, *binding);
                       checks.expect(!frame.has_value() && frame.error() == ms::ScreenError::ScreenNotApproved, "the substituted screen is refused");
                       checks.expect(list.vertices().empty(), "and nothing is left recorded");
+
+                      // The slot's own name is re-checked per frame too: the binding holds a view of
+                      // the caller's slots, and a slot renamed after create() used to stop matching.
+                      std::array mutableSlots{
+                          ms::TextInputSlot{.nodeId = "entry", .text = value, .caret = std::nullopt}
+                      };
+                      auto rebound = ms::TextInputBinding::create(inputScreen, mutableSlots);
+                      checks.expect(rebound.has_value(), "the second binding is made");
+                      if (rebound.has_value()) {
+                          mutableSlots[0].nodeId = "entrz";
+                          Scratch    renamedScratch;
+                          auto       renamedList = renamedScratch.list();
+                          const auto renamed     = ms::render(inputScreen, renamedList, {}, {}, {}, {}, {}, *rebound);
+                          checks.expect(!renamed.has_value() && renamed.error() == ms::ScreenError::UnknownTextInputNode,
+                                        "a slot renamed after creation is UnknownTextInputNode");
+                          checks.expect(renamedList.vertices().empty(), "and nothing is left recorded");
+                      }
+
+                      // The rename those checks cannot see: `ward` is an input this screen carries,
+                      // so the slot is valid in every respect - and the operator's entry would be
+                      // displayed in the other field.
+                      std::array pairedSlots{
+                          ms::TextInputSlot{.nodeId = "entry", .text = value, .caret = std::nullopt}
+                      };
+                      auto paired = ms::TextInputBinding::create(pairedInputScreen, pairedSlots);
+                      checks.expect(paired.has_value(), "the paired binding is made");
+                      if (paired.has_value()) {
+                          pairedSlots[0].nodeId = "ward";
+                          Scratch    retargetedScratch;
+                          auto       retargetedList = retargetedScratch.list();
+                          const auto retargeted     = ms::render(pairedInputScreen, retargetedList, {}, {}, {}, {}, {}, *paired);
+                          checks.expect(!retargeted.has_value() && retargeted.error() == ms::ScreenError::SlotRetargeted,
+                                        "a slot renamed to another input on the screen is SlotRetargeted");
+                          checks.expect(retargetedList.vertices().empty(), "and nothing is left recorded");
+                      }
                       checks.raise();
                   })
             .Execute();

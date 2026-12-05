@@ -1,24 +1,28 @@
-/**
- * @file SchemaTests.cpp
- * @brief BDD scenarios for the governed font package schema (issue #161).
- *
- * @compliance ADR-004 Trust zones in C++ (governed zone)
- * @compliance ADR-007 Evidence pipeline doctrine
- * @compliance ADR-010 No on-device text shaping
- *
- * Two kinds of scenario here, and the distinction is deliberate.
- *
- * The **round trip** is the one that matters most: this module exists so that the baker that
- * writes a package and the runtime that reads one cannot drift apart, and the way to check that
- * is to write a package, read it back, and compare - not to assert that each side independently
- * produces what a test author expected. A writer and a reader can both be wrong in the same way
- * only if they share code, which is the point.
- *
- * The **rejection corpus** pins one `SchemaError` per rule. `validate()` is called on the way out
- * of `write()` and on the way in from `parse()`, so a package that exists anywhere in the system
- * is one that passed - and each rule is worth a distinct code because "invalid package" tells an
- * author nothing about which of two dozen rules they broke.
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-08-08
+//
+// MduX — tests/font
+// Role: BDD scenarios for the governed font package schema (issue #161).
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (governed zone)
+// Compliance: ADR-007 Evidence pipeline doctrine
+// Compliance: ADR-010 No on-device text shaping
+// LLM: Font package round trip plus one SchemaError per rule (#161). Keep each rejection on its own code: merging codes
+//      hides which rule an author broke, and dropping the round trip lets baker and runtime drift.
+//
+// Two kinds of scenario here, and the distinction is deliberate.
+//
+// The **round trip** is the one that matters most: this module exists so that the baker that
+// writes a package and the runtime that reads one cannot drift apart, and the way to check that
+// is to write a package, read it back, and compare - not to assert that each side independently
+// produces what a test author expected. A writer and a reader can both be wrong in the same way
+// only if they share code, which is the point.
+//
+// The **rejection corpus** pins one `SchemaError` per rule. `validate()` is called on the way out
+// of `write()` and on the way in from `parse()`, so a package that exists anywhere in the system
+// is one that passed - and each rule is worth a distinct code because "invalid package" tells an
+// author nothing about which of two dozen rules they broke.
 
 import std;
 import speclab;
@@ -28,6 +32,8 @@ import mdux.font.schema;
 #include "../framework/SpecLabBridge.hpp"
 
 namespace {
+
+using speclab::core::Assertions;
 
 namespace fp = mdux::font;
 using fp::SchemaError;
@@ -71,6 +77,16 @@ using fp::SchemaError;
 
 }  // namespace
 
+namespace {
+/// State shared by the steps of `packageSurvivesARoundTrip`. At namespace scope because MSVC 19.44
+/// cannot instantiate speclab::Test<State> for a function-local type.
+struct PackageSurvivesARoundTripState {
+    fp::FontPackage original;
+    std::string     text;
+    std::optional<fp::FontPackage> parsed;
+};
+}  // namespace
+
 const mdux::spec::Register packageSurvivesARoundTrip{
     "A package written by this module reads back identical through it",
     "evidence-unit",
@@ -78,39 +94,30 @@ const mdux::spec::Register packageSurvivesARoundTrip{
         // The assertion the module exists for. If the writer and the reader disagreed about a
         // field's name, width or units, this is where it shows - and it shows as a difference in
         // the value rather than as an opinion about what the JSON should have looked like.
-        struct State {
-            fp::FontPackage original;
-            std::string     text;
-            std::optional<fp::FontPackage> parsed;
-        };
-        auto state = std::make_shared<State>();
-
-        return speclab::Test("font-schema-round-trip")
+        return speclab::Test<PackageSurvivesARoundTripState>("font-schema-round-trip")
             .Given("a valid package with glyphs, a charset and kerning",
-                   [state] {
-                       state->original = validPackage();
-                       state->original.kerning = {fp::KerningPair{.left = U'1', .right = U'2', .adjustment = -40}};
+                   [](PackageSurvivesARoundTripState& state) {
+                       state.original = validPackage();
+                       state.original.kerning = {fp::KerningPair{.left = U'1', .right = U'2', .adjustment = -40}};
                    })
             .When("it is written and parsed back",
-                  [state] {
-                      auto text = state->original.write();
+                  [](PackageSurvivesARoundTripState& state) {
+                      auto text = state.original.write();
                       if (!text.has_value()) {
-                          throw speclab::core::AssertionFailure(std::format("write failed: {}", fp::describe(text.error())),
-                                                                std::source_location::current());
+                          Assertions::fail(std::format("write failed: {}", fp::describe(text.error())));
                       }
-                      state->text  = std::move(*text);
-                      auto parsed  = fp::FontPackage::parse(state->text);
+                      state.text  = std::move(*text);
+                      auto parsed  = fp::FontPackage::parse(state.text);
                       if (!parsed.has_value()) {
-                          throw speclab::core::AssertionFailure(std::format("parse failed: {}", fp::describe(parsed.error())),
-                                                                std::source_location::current());
+                          Assertions::fail(std::format("parse failed: {}", fp::describe(parsed.error())));
                       }
-                      state->parsed = std::move(*parsed);
+                      state.parsed = std::move(*parsed);
                   })
             .Then("every field survives, and writing it again produces the same bytes",
-                  [state] {
+                  [](PackageSurvivesARoundTripState& state) {
                       mdux::spec::Checks checks;
-                      const auto&        a = state->original;
-                      const auto&        b = *state->parsed;
+                      const auto&        a = state.original;
+                      const auto&        b = *state.parsed;
                       checks.expect(a.id == b.id && a.unitsPerEm == b.unitsPerEm && a.pixelSize == b.pixelSize,
                                     "identity and metrics survive");
                       checks.expect(a.locales == b.locales, "locales survive");
@@ -137,7 +144,7 @@ const mdux::spec::Register packageSurvivesARoundTrip{
 
                       // Byte-level idempotence, which is what the committed artifact depends on.
                       auto again = b.write();
-                      checks.expect(again.has_value() && *again == state->text,
+                      checks.expect(again.has_value() && *again == state.text,
                                     "re-writing the parsed package produces identical bytes");
                       checks.raise();
                   })
@@ -344,6 +351,15 @@ const mdux::spec::Register parserRejectsOutOfRangeIntegers{
             .Execute();
     }};
 
+namespace {
+/// State shared by the steps of `committedPackageParses`. At namespace scope because MSVC 19.44
+/// cannot instantiate speclab::Test<State> for a function-local type.
+struct CommittedPackageParsesState {
+    std::string                    text;
+    std::optional<fp::FontPackage> package;
+};
+}  // namespace
+
 const mdux::spec::Register committedPackageParses{
     "The committed dejavu-ui package parses and permits exactly its charset",
     "evidence-unit",
@@ -351,55 +367,61 @@ const mdux::spec::Register committedPackageParses{
         // The end-to-end assertion: the artifact this repository ships is one this module accepts.
         // A schema that only ever validated its own fixtures would not have caught a baker writing
         // a field under a different name.
-        struct State {
-            std::string                    text;
-            std::optional<fp::FontPackage> package;
-        };
-        auto state = std::make_shared<State>();
-
-        return speclab::Test("font-schema-committed-package")
+        return speclab::Test<CommittedPackageParsesState>("font-schema-committed-package")
             .Given("generated/font/dejavu-ui/package.json",
-                   [state] {
+                   [](CommittedPackageParsesState& state) {
                        const std::filesystem::path path =
                            std::filesystem::path{MDUX_REPO_ROOT} / "generated" / "font" / "dejavu-ui" / "package.json";
                        std::ifstream in{path, std::ios::binary};
-                       if (!in) {
-                           throw speclab::core::AssertionFailure(std::format("cannot open {}", path.string()),
-                                                                 std::source_location::current());
-                       }
-                       state->text.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+                       Assertions::require(static_cast<bool>(in), "cannot open {}", path.string());
+                       state.text.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
                    })
             .When("it is parsed",
-                  [state] {
-                      auto package = fp::FontPackage::parse(state->text);
+                  [](CommittedPackageParsesState& state) {
+                      auto package = fp::FontPackage::parse(state.text);
                       if (!package.has_value()) {
-                          throw speclab::core::AssertionFailure(
-                              std::format("the committed package does not validate: {}", fp::describe(package.error())),
-                              std::source_location::current());
+                          Assertions::fail(std::format("the committed package does not validate: {}", fp::describe(package.error())));
                       }
-                      state->package = std::move(*package);
+                      state.package = std::move(*package);
                   })
-            .Then("it carries 95 printable-ASCII glyphs with tabular digits",
-                  [state] {
+            .Then("it carries the Tier 1 repertoire (#318, #401), with tabular digits",
+                  [](CommittedPackageParsesState& state) {
                       mdux::spec::Checks checks;
-                      const auto&        package = *state->package;
+                      const auto&        package = *state.package;
                       checks.expect(package.id == "dejavu-ui", "id");
-                      checks.expect(package.glyphs.size() == 95, std::format("95 glyphs, got {}", package.glyphs.size()));
-                      // Every code point, not just the ends: a package missing an interior one
-                      // could still have 95 glyphs and pass an endpoint check.
-                      bool everyPointPresent = true;
-                      char32_t firstMissing  = 0;
-                      for (char32_t point = U' '; point <= U'~'; ++point) {
-                          if (!package.permits(point) || package.find(point) == nullptr) {
-                              everyPointPresent = false;
-                              firstMissing      = point;
-                              break;
+                      // 95 printable ASCII + 85 of U+00AB..U+00FF + Latin Extended-A (128) + the
+                      // Vietnamese horns and Romanian comma-below letters (8) + Latin Extended
+                      // Additional (90) + Greek (49 with the tonos letters) + Cyrillic (96 + 2).
+                      // The exact total is pinned so a font swap that quietly dropped a composite is
+                      // visible in the diff.
+                      checks.expect(package.glyphs.size() == 573, std::format("573 glyphs, got {}", package.glyphs.size()));
+                      // Every code point in each approved range, not just the ends: a package
+                      // missing an interior one could still pass an endpoint check.
+                      bool     everyPointPresent = true;
+                      char32_t firstMissing      = 0;
+                      const auto require = [&](char32_t lo, char32_t hi) {
+                          for (char32_t point = lo; point <= hi && everyPointPresent; ++point) {
+                              if (!package.permits(point) || package.find(point) == nullptr) {
+                                  everyPointPresent = false;
+                                  firstMissing      = point;
+                              }
                           }
-                      }
+                      };
+                      require(U' ', U'~');
+                      require(U'«', U'ÿ');
+                      require(U'Ā', U'ſ');
+                      require(U'Ạ', U'ỹ');
+                      require(U'Α', U'Ρ');
+                      require(U'Σ', U'ω');
+                      require(U'Ѐ', U'џ');
                       checks.expect(everyPointPresent,
-                                    everyPointPresent ? "every printable-ASCII point is permitted and baked"
+                                    everyPointPresent ? "every approved point is permitted and baked"
                                                       : std::format("U+{:04X} is missing", static_cast<std::uint32_t>(firstMissing)));
-                      checks.expect(!package.permits(U'é'), "an accented letter outside the charset is refused");
+                      checks.expect(package.permits(U'é') && package.find(U'é') != nullptr,
+                                    "a composite accented letter is now baked (#318)");
+                      checks.expect(!package.permits(U'א'), "a letter outside the approved ranges is still refused");
+                      checks.expect(package.permits(U'ẫ') && package.permits(U'я') && package.permits(U'ă'),
+                                    "a stacked-mark Vietnamese letter, a Cyrillic one and a Romanian one are baked");
                       // The tabular rule already passed inside validate(); this pins the value so a
                       // future font swap that quietly broke it is visible in the diff.
                       const auto* zero = package.find(U'0');

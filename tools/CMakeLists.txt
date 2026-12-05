@@ -23,9 +23,12 @@ target_sources(MduXToolsCommon
         FILES
             common/Toml.cppm
             common/Cli.cppm
+            common/Schema.cppm
+            common/Input.cppm
     PRIVATE
         common/Toml.cpp
         common/Cli.cpp
+        common/Schema.cpp
 )
 
 target_compile_features(MduXToolsCommon PUBLIC cxx_std_23)
@@ -378,6 +381,8 @@ target_sources(MduXMeduiLib
             medui/Check.cppm
             medui/Grammar.cppm
             medui/Ir.cppm
+            medui/Serialize.cppm
+            medui/Document.cppm
     PRIVATE
         medui/Diagnostics.cpp
         medui/Lexer.cpp
@@ -392,6 +397,8 @@ target_sources(MduXMeduiLib
         medui/Check.cpp
         medui/Grammar.cpp
         medui/Ir.cpp
+        medui/Serialize.cpp
+        medui/Document.cpp
 )
 
 target_compile_features(MduXMeduiLib PUBLIC cxx_std_23)
@@ -493,6 +500,90 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
 endif()
 
 # ---------------------------------------------------------------------------
+# mdux-scenariobake / mdux-scenarioemit (issue #319, ADR-020)
+# ---------------------------------------------------------------------------
+#
+# The `.scenario` compiler as a baker, and the emitter that renders a committed `scenario.json` into
+# `constexpr` C++. Same library/executable split every baker has. Links MduX::ToolsCommon (and
+# through it MduX::Core), so it reads the screen it validates against and writes its artifact
+# through the same governed evidence modules the replay reads them with. It is deliberately not
+# declared governed: it parses untrusted `.scenario` text and may throw.
+
+add_library(MduXScenarioLib)
+add_library(MduX::ScenarioLib ALIAS MduXScenarioLib)
+
+target_sources(MduXScenarioLib
+    PUBLIC
+        FILE_SET CXX_MODULES
+        BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}
+        FILES
+            scenario/ScenarioScript.cppm
+            scenario/Scenario.cppm
+            scenario/ScenarioEmit.cppm
+            scenario/ScenarioTrace.cppm
+    PRIVATE
+        scenario/ScenarioScript.cpp
+        scenario/Scenario.cpp
+        scenario/ScenarioEmit.cpp
+        scenario/ScenarioTrace.cpp
+)
+
+target_compile_features(MduXScenarioLib PUBLIC cxx_std_23)
+target_link_libraries(MduXScenarioLib PUBLIC MduX::ToolsCommon)
+target_link_libraries(MduXScenarioLib PRIVATE MduX_warnings)
+
+set_target_properties(MduXScenarioLib
+    PROPERTIES
+        CXX_STANDARD 23
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS OFF
+)
+
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(MduXScenarioLib PROPERTIES CXX_MODULE_STD ON)
+endif()
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(MduXScenarioLib PRIVATE /experimental:module /std:c++latest)
+endif()
+
+add_executable(mdux-scenariobake scenario/ScenarioBakeMain.cpp)
+target_link_libraries(mdux-scenariobake PRIVATE MduX::ScenarioLib MduX_warnings)
+
+set_target_properties(mdux-scenariobake
+    PROPERTIES
+        CXX_STANDARD 23
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS OFF
+)
+
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(mdux-scenariobake PROPERTIES CXX_MODULE_STD ON)
+endif()
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(mdux-scenariobake PRIVATE /experimental:module /std:c++latest)
+endif()
+
+add_executable(mdux-scenarioemit scenario/ScenarioEmitMain.cpp)
+target_link_libraries(mdux-scenarioemit PRIVATE MduX::ScenarioLib MduX_warnings)
+
+set_target_properties(mdux-scenarioemit
+    PROPERTIES
+        CXX_STANDARD 23
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS OFF
+)
+
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(mdux-scenarioemit PROPERTIES CXX_MODULE_STD ON)
+endif()
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(mdux-scenarioemit PRIVATE /experimental:module /std:c++latest)
+endif()
+
+# ---------------------------------------------------------------------------
 # mdux-verify-ui (issue #253) - rendered-truth verification driver
 # ---------------------------------------------------------------------------
 #
@@ -508,13 +599,17 @@ target_sources(MduXVerifyUiLib
         FILE_SET CXX_MODULES
         BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}
         FILES
+            verify/Artifacts.cppm
             verify/Driver.cppm
             verify/Artifact.cppm
             verify/Diff.cppm
+            verify/MeduiEvidence.cppm
     PRIVATE
+        verify/Artifacts.cpp
         verify/Driver.cpp
         verify/Artifact.cpp
         verify/Diff.cpp
+        verify/MeduiEvidence.cpp
 )
 
 target_compile_features(MduXVerifyUiLib PUBLIC cxx_std_23)
@@ -574,4 +669,119 @@ endif()
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
     target_compile_options(mdux-verify-bake PRIVATE /experimental:module /std:c++latest)
+endif()
+
+# ---------------------------------------------------------------------------
+# mdux-verify-scenario / mdux-verify-scenario-bake (issue #321, ADR-021) - dynamic-evidence driver
+# ---------------------------------------------------------------------------
+#
+# The scenario-capture half of rendered-truth verification. It replays a committed `.scenario`
+# through the assembled `updateMonitor()` loop (the examples-zone glue it deliberately links, ADR-021
+# decision 1) and verifies the frame each `capture` marker settles against the screen's own golden
+# and text obligations, in every approved locale. Shares `MduX::VerifyUiLib` for the committed
+# artifact loaders, `evaluateFrame()` and the atomic publish - so the scenario gate and the screen
+# gate cannot disagree about what a rendered check means, or about what "the committed mdux-ui
+# shader" is.
+#
+# Not a module target: `ScenarioDriver.cpp` / `ScenarioArtifact.cpp` are ordinary translation units
+# that `import` the modules they need and `#include` the global-module examples-support glue in
+# ordinary code - a module interface would attach a declaration of that glue to the module, and
+# Clang rejects the linkage mismatch. The API is the two plain headers, on the PUBLIC include path.
+#
+# It reads every committed artifact from `generated/` at run time (like `mdux-verify-ui`), so it
+# embeds nothing and links no generated module - a scenario edit never needs the tool rebuilt.
+add_library(MduXVerifyScenarioLib STATIC
+    verify-scenario/ScenarioDriver.cpp
+    verify-scenario/ScenarioArtifact.cpp
+    verify-scenario/ScenarioDriver.hpp
+    verify-scenario/ScenarioArtifact.hpp
+)
+add_library(MduX::VerifyScenarioLib ALIAS MduXVerifyScenarioLib)
+
+target_compile_features(MduXVerifyScenarioLib PUBLIC cxx_std_23)
+# Only MduX::VerifyUiLib is a usage requirement (consumers `import mdux.tools.verify.driver` etc.
+# themselves). MduX (render), the scenario reader and Vulkan are PRIVATE - the .cpp files need them,
+# and a PUBLIC MduX would make a consumer inherit `MduX_options`' version macros a second time
+# (GCC -Werror redefinition).
+target_link_libraries(MduXVerifyScenarioLib PUBLIC MduX::VerifyUiLib)
+target_link_libraries(MduXVerifyScenarioLib PRIVATE MduX::MduX MduX::ScenarioLib Vulkan::Vulkan MduX_warnings)
+# PUBLIC `tools/` so a consumer's `#include "verify-scenario/ScenarioDriver.hpp"` resolves; PRIVATE
+# `tools/verify` and `examples` for `HeadlessDevice.hpp` and the examples-support replay glue.
+target_include_directories(MduXVerifyScenarioLib PUBLIC ${CMAKE_SOURCE_DIR}/tools)
+target_include_directories(MduXVerifyScenarioLib PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/verify ${CMAKE_SOURCE_DIR}/examples)
+
+set_target_properties(MduXVerifyScenarioLib PROPERTIES CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(MduXVerifyScenarioLib PROPERTIES CXX_MODULE_STD ON)
+endif()
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(MduXVerifyScenarioLib PRIVATE /experimental:module /std:c++latest)
+endif()
+if(UNIX)
+    target_link_libraries(MduXVerifyScenarioLib PRIVATE Threads::Threads)
+endif()
+
+add_executable(mdux-verify-scenario verify-scenario/VerifyScenarioMain.cpp)
+target_link_libraries(mdux-verify-scenario PRIVATE MduX::VerifyScenarioLib MduX_warnings)
+
+add_executable(mdux-verify-scenario-bake verify-scenario/VerifyScenarioBakeMain.cpp)
+target_link_libraries(mdux-verify-scenario-bake PRIVATE MduX::VerifyScenarioLib MduX_warnings)
+
+foreach(vsTarget mdux-verify-scenario mdux-verify-scenario-bake)
+    set_target_properties(${vsTarget} PROPERTIES CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+    if(TARGET __CMAKE::CXX23)
+        set_target_properties(${vsTarget} PROPERTIES CXX_MODULE_STD ON)
+    endif()
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+        target_compile_options(${vsTarget} PRIVATE /experimental:module /std:c++latest)
+    endif()
+endforeach()
+
+# Optional authoring host service; transport never enters an installed device target.
+option(MDUX_BUILD_PREVIEW "Build the authenticated local preview service" OFF)
+if(MDUX_BUILD_PREVIEW)
+    CPMAddPackage(NAME cpp_httplib
+        GITHUB_REPOSITORY yhirose/cpp-httplib
+        GIT_TAG 7800c3dc5b33285cbb18baa5998de4ff7ef63515 # v0.67.0
+        OPTIONS "HTTPLIB_USE_OPENSSL_IF_AVAILABLE OFF" "HTTPLIB_USE_ZLIB_IF_AVAILABLE OFF"
+                "HTTPLIB_USE_BROTLI_IF_AVAILABLE OFF" "HTTPLIB_USE_ZSTD_IF_AVAILABLE OFF"
+                "HTTPLIB_COMPILE OFF" "HTTPLIB_INSTALL OFF")
+    # Child processes (git, gh) use operating-system headers, kept out of the module graph like the
+    # transport's (ADR-025).
+    add_library(MduXPreviewProcess OBJECT preview/Process.cpp)
+    set_target_properties(MduXPreviewProcess PROPERTIES CXX_STANDARD 17 CXX_MODULE_STD OFF)
+    target_link_libraries(MduXPreviewProcess PRIVATE MduX_warnings)
+    add_library(MduXPreviewLib STATIC preview/Preview.cpp preview/Proposal.cpp $<TARGET_OBJECTS:MduXPreviewProcess>)
+    add_library(MduX::PreviewLib ALIAS MduXPreviewLib)
+    target_link_libraries(MduXPreviewLib PUBLIC MduX::MeduiLib MduX::VerifyUiLib)
+    target_link_libraries(MduXPreviewLib PRIVATE MduX::MduX Vulkan::Vulkan MduX_warnings)
+    # The Studio frontend is plain files compiled into the executable: nothing on disk is served.
+    set(studioSources index.html studio.css studio.js model.js)
+    list(TRANSFORM studioSources PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/preview/studio/)
+    string(JOIN "|" studioSourceList ${studioSources})
+    set(studioAssets ${CMAKE_CURRENT_BINARY_DIR}/preview/StudioAssets.cpp)
+    add_custom_command(OUTPUT ${studioAssets}
+        COMMAND ${CMAKE_COMMAND} -DMDUX_STUDIO_FILES=${studioSourceList} -DMDUX_STUDIO_OUTPUT=${studioAssets}
+                -P ${PROJECT_SOURCE_DIR}/cmake/MduXEmbedStudio.cmake
+        DEPENDS ${studioSources} ${PROJECT_SOURCE_DIR}/cmake/MduXEmbedStudio.cmake
+        COMMENT "Embedding the MedUI Studio frontend"
+        VERBATIM)
+    # Keep the third-party textual-header transport separate from the C++23 module graph.
+    # LLVM 21 + current macOS SDK's math/float headers cannot include <random> in
+    # named-module mode; the HTTP boundary itself needs only C++17 standard types.
+    # Header-only mode exposes the pinned SocketStream deadline API to this one TU.
+    add_library(MduXPreviewTransport OBJECT preview/Main.cpp)
+    target_sources(MduXPreviewTransport PRIVATE ${studioAssets})
+    set_target_properties(MduXPreviewTransport PROPERTIES CXX_STANDARD 17 CXX_MODULE_STD OFF)
+    target_include_directories(MduXPreviewTransport PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/preview)
+    target_link_libraries(MduXPreviewTransport PRIVATE httplib::httplib MduX_warnings)
+    add_executable(mdux-preview $<TARGET_OBJECTS:MduXPreviewTransport>)
+    target_link_libraries(mdux-preview PRIVATE MduX::PreviewLib httplib::httplib MduX_warnings)
+    foreach(previewTarget MduXPreviewLib mdux-preview)
+        target_compile_features(${previewTarget} PRIVATE cxx_std_23)
+        set_target_properties(${previewTarget} PROPERTIES CXX_MODULE_STD ON)
+        if(MSVC)
+            target_compile_options(${previewTarget} PRIVATE /experimental:module /std:c++latest)
+        endif()
+    endforeach()
 endif()

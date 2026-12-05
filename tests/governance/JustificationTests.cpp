@@ -1,13 +1,17 @@
-/**
- * @file JustificationTests.cpp
- * @brief Tests for the governed-zone mdux.governance module.
- *
- * @compliance ADR-007 (indirectly, via mdux.evidence.json)
- *
- * Every constraint here has a sibling test in tools/docs-lint/test_mdux_docs_lint.py, checking
- * the same rule against the JSON Schema and against the fenced-```json-block heuristic
- * respectively. All three should agree on what a valid Justification looks like.
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-07-28
+//
+// MduX — tests/governance
+// Role: Tests for the governed-zone mdux.governance module.
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-007 (indirectly, via mdux.evidence.json)
+// LLM: Justification rules here mirror tools/docs-lint/test_mdux_docs_lint.py and docs/governance schema. Change all
+//      three together, or the C++ type, JSON Schema and docs heuristic disagree on what is valid.
+//
+// Every constraint here has a sibling test in tools/docs-lint/test_mdux_docs_lint.py, checking
+// the same rule against the JSON Schema and against the fenced-```json-block heuristic
+// respectively. All three should agree on what a valid Justification looks like.
 
 import std;
 import mdux.core.result;
@@ -52,14 +56,15 @@ void expectInvalid(const Justification& justification, GovernanceError expected,
 // isApprovedStandard()
 // ---------------------------------------------------------------------------
 
-TEST_CASE("isApprovedStandard accepts exactly the five approved standards", "evidence-unit") {
+TEST_CASE("isApprovedStandard accepts exactly the six approved standards", "evidence-unit") {
     for (const std::string_view standard :
          {"IEC 62304:2006", "ISO 13485:2016", "ISO 14971:2019", "IEC 62366-1:2015",
-          "IEC 81001-5-1:2021"}) {
+          "IEC 81001-5-1:2021", "IEC 60601-1-8:2006"}) {
         CHECK_MESSAGE(isApprovedStandard(standard), std::string{standard} + " should be approved");
     }
     for (const std::string_view standard :
-         {"IEC 60601-1:2005", "iec 62304:2006", "IEC 62304:2006 ", "", "IEC 62304"}) {
+         {"IEC 60601-1:2005", "IEC 60601-1-8:2020", "IEC 60601-1-8", "iec 62304:2006",
+          "IEC 62304:2006 ", "", "IEC 62304"}) {
         CHECK_MESSAGE(!isApprovedStandard(standard),
                       std::string{"'"} + std::string{standard} + "' should not be approved");
     }
@@ -146,6 +151,7 @@ TEST_CASE("validate() accepts every real clause shape used in the regulatory cor
          {"IEC 62304:2006 §5.3 Software architectural design",
           "ISO 14971:2019 §6 Risk evaluation",
           "IEC 81001-5-1:2021 §4 General requirements",
+          "IEC 60601-1-8:2006 §6 Alarm systems",
           "ISO 13485:2016 §7.3 Design and development"}) {
         Justification j = validJustification();
         j.standard = std::string{clauseRef.substr(0, clauseRef.find(" §"))};

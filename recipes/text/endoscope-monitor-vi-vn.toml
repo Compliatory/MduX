@@ -1,0 +1,34 @@
+# The endoscope monitor's text in Vietnamese - a Tier 1 locale added by #401.
+#
+# ## Review status
+#
+# These strings were drafted for the demonstrator and have NOT been reviewed by a native reader or a
+# domain expert. They exist to exercise the stacked-diacritic coverage (precomposed Latin Extended Additional letters) end to end (bake, budget, rendered verification); a
+# product would replace them with reviewed wording before showing them to an operator. Nothing here
+# is a clinical claim: the `STR-EM-CLASS-*` keys stay "Lớp N" for the reason the English keys stay
+# "Class N" (the demonstrator model has synthetic weights and no clinical validity).
+#
+# One recipe per locale, measured against the committed DejaVu Sans atlas (see
+# `endoscope-monitor-en-us.toml` for the evidence update loop and why a fixpoint is required).
+
+[package]
+id      = "endoscope-monitor-vi-vn"
+atlas   = "dejavu-ui"
+locale  = "vi-VN"
+
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-EM-TITLE", "STR-EM-CLASS-0", "STR-EM-CLASS-1", "STR-EM-CLASS-2", "STR-EM-CLASS-3", "STR-EM-HALT", "STR-EM-FREEZE", "STR-EM-NOTICE"]
+values = ["Máy theo dõi nội soi", "Lớp 0", "Lớp 1", "Lớp 2", "Lớp 3", "DỪNG", "ĐÓNG BĂNG", "Kiểm tra ống thổi khí và kết nối của ống với thiết bị trước khi khởi động lại."]
+
+# Build-time line breaking (#402, F9). `STR-EM-NOTICE` is a message longer than one line, drawn by the
+# `notice-panel` screen. It is broken here, in the baker, at spaces and after hyphens, into lines no
+# wider than 480px that sit 20px apart; the breaks are committed in `runs.bin` as glyph records with a
+# per-line `y`, so the device draws them like any other run and does no line breaking (ADR-010). A word
+# wider than the line fails the bake rather than being split. Every other key stays on one line.
+[wrap]
+lineAdvance = 20
+keys        = ["STR-EM-NOTICE"]
+maxWidths   = [440]

@@ -25,7 +25,7 @@ this high.
 | **Vulkan SDK** | 1.3+ | `find_package(Vulkan REQUIRED)` |
 
 On macOS the supported tuple is exact rather than a minimum: Apple Silicon, upstream LLVM/Clang
-21.1.8, libc++, CMake 4.3.1, Ninja, and LunarG Vulkan SDK 1.4.309.0 with MoltenVK. AppleClang,
+23.1.6, libc++, CMake 4.3.6, Ninja, and LunarG Vulkan SDK 1.4.363.1 with MoltenVK. AppleClang,
 Homebrew GCC, Intel Macs, and other macOS toolchain versions are intentionally unsupported.
 
 A version below the floor fails at configure with a message naming the version it found.
@@ -54,18 +54,18 @@ ctest --output-on-failure
 That is the whole thing. `MDUX_BUILD_EXAMPLES` and `MDUX_BUILD_TESTS` default to `ON`, so the
 default configure already builds everything the test suite needs.
 
-On Apple Silicon macOS, install CMake 4.3.1, Ninja, GLFW, upstream LLVM 21.1.8 and LunarG's Vulkan
+On Apple Silicon macOS, install CMake 4.3.6, Ninja, GLFW, upstream LLVM 23.1.6 and LunarG's Vulkan
 SDK, source the SDK's `setup-env.sh`, then use the guarded preset:
 
 ```bash
-export MDUX_LLVM_ROOT=/path/to/llvm-21.1.8
+export MDUX_LLVM_ROOT=/path/to/llvm-23.1.6
 cmake --preset ninja-macos-clang
 cmake --build --preset ninja-macos-clang
 ctest --preset ninja-macos-clang --output-on-failure
 ```
 
 The toolchain file discovers Homebrew's `llvm` installation when `MDUX_LLVM_ROOT` is unset, but
-still rejects any version other than 21.1.8. MoltenVK is a Vulkan portability implementation over
+still rejects any version other than 23.1.6. MoltenVK is a Vulkan portability implementation over
 Metal: application instances must enable portability enumeration and devices must enable
 `VK_KHR_portability_subset` when exposed. MduX's headless harness and triangle example do this;
 host applications remain responsible for the same setup.
@@ -105,7 +105,7 @@ build and a plain `build/` one do not collide.
 | `MDUX_BUILD_DOCS` | `OFF` |
 | `MDUX_ENABLE_REGULATORY_DOCS` | `ON` |
 | `ENABLE_CACHE` | `ON` |
-| `CACHE_OPTION` | `ccache` |
+| `CACHE_OPTION` | `ccache` (`cppmcache` in CI) |
 | `CACHE_BINARY` | empty (search `PATH` for `CACHE_OPTION`) |
 
 ### Compiler cache
@@ -126,7 +126,30 @@ cache executable, for example when bisecting a ccache version regression.
 
 `build.cache.namedModuleIntegrity` is the negative check behind this policy: it changes the layout
 of an exported struct without touching its consumer, asserts that the consumer observes the new
-layout, then forces a content-identical rebuild and asserts that it was a real ccache hit.
+layout, then forces a content-identical rebuild and asserts that it was a real cache hit.
+
+#### cppmcache
+
+`-DCACHE_OPTION=cppmcache` selects [cppmcache](https://github.com/ambroise-leclerc/cppmcache), which
+CI uses on every toolchain (#392). Unlike ccache it models named-module state itself: the key of a
+module consumer holds the content of each BMI it imports, under the module's name, and a hit on a
+module interface restores its BMI along with its object. MduX therefore makes it the compiler
+launcher directly, without the triage described above, and module interfaces and consumers are both
+cached on GCC, Clang and MSVC. A command it does not understand is passed to the compiler unchanged.
+Unlike the other caches, it is never the default, so a cppmcache that is missing or does not
+report a cppmcache version fails the configure step rather than being skipped with a warning. So
+does a cppmcache older than 0.1.3, and a `CACHE_BINARY` that reports ccache or cppmcache when
+`CACHE_OPTION` names the other: the option, the launcher and the registered tests always describe
+the same cache.
+
+With cppmcache selected, `build.cache.namedModuleIntegrity` is registered on every compiler rather
+than on Clang alone, and has a second negative case: a header created earlier in the include search
+order than one a cached object was compiled with must reach its includer, and so must a header that
+a `__has_include` test looked for and did not find, in a fresh build directory that the populated
+cache must still serve, object by object, for the unchanged units.
+Since 0.4.0, cppmcache evicts the entries used least recently once its cache directory exceeds
+`CPPMCACHE_MAXSIZE` (5G by default); CI sets 1G through cppmcache's setup action, which also
+restores and saves the cache (#408). It is a prototype; ccache remains the default for local builds.
 
 ### Selecting suites
 
@@ -354,18 +377,18 @@ combinations fail at configure time. MoltenVK translates Vulkan to Metal and doe
 Vulkan feature or performance parity.
 
 **Linux Clang is unverified.** The general floor is enforced and `ninja-clang` exists, but its CI
-job is manual-only ([#48](https://github.com/ambroise-leclerc/MduX/issues/48)). The automatic macOS
+job is manual-only ([#48](https://github.com/Compliatory/MduX/issues/48)). The automatic macOS
 Clang job covers only the exact Apple Silicon tuple above. Cross-toolchain evidence claims remain
 anchored by MSVC and GCC; the macOS run is an additional check, not a certification claim.
 
 **Rendering is a vertical slice, not a UI toolkit.** `mdux.draw` records solid and textured rects
 into a fixed budget, `mdux.render.vulkan` draws them, and the `.medui` path supplies bounded layout
 plus baked `Label` text. The remaining component appearances and live-data geometry are still
-[#17](https://github.com/ambroise-leclerc/MduX/issues/17); they are not a general widget toolkit.
+[#17](https://github.com/Compliatory/MduX/issues/17); they are not a general widget toolkit.
 
 **The HTML/CSS path is gone.** If you find documentation elsewhere describing `MedicalUiRenderer`,
 `UiFileWatcher` or loading `.html` files, it is stale — that path was deleted by
-[#127](https://github.com/ambroise-leclerc/MduX/issues/127) because it rendered nothing.
+[#127](https://github.com/Compliatory/MduX/issues/127) because it rendered nothing.
 
 **ML is `f32` and eight operations.** Dense, Conv1D, MaxPool1D, AvgPool1D, Flatten, and
 relu/sigmoid/softmax. `int8`, recurrent layers and attention are out of scope by decision, not by

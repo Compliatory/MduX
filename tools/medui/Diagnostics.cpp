@@ -1,15 +1,20 @@
-/**
- * @file Diagnostics.cpp
- * @brief The `.medui` diagnostic registry table.
- *
- * @compliance ADR-004 Trust zones in C++ (host tools zone)
- * @compliance ADR-011 The deterministic `.medui` compile boundary
- *
- * The table is the interesting part of this file; everything else is lookup. Each row's `summary`
- * says what the code means rather than what one call site happened to print, because the summary is
- * what a reader consults when deciding whether an existing code already covers a new situation -
- * and reusing a code whose meaning nearly fits is how a stable identifier stops being stable.
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-08-12
+//
+// MduX — mdux.tools.medui.diagnostics
+// Role: The `.medui` diagnostic registry table.
+// Zone: host-tool | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (host tools zone)
+// Compliance: ADR-011 The deterministic `.medui` compile boundary
+// LLM: Read tests/medui/DiagnosticsTests.cpp and the block layout on the enum in Diagnostics.cppm. Never renumber or
+//      reuse a code: summaries define meaning, and agents key off the stable identifier.
+//
+// The table is the interesting part of this file; everything else is lookup. Each row's `summary`
+// says what the code means rather than what one call site happened to print, because the summary is
+// what a reader consults when deciding whether an existing code already covers a new situation -
+// and reusing a code whose meaning nearly fits is how a stable identifier stops being stable.
+
 module;
 
 module mdux.tools.medui.diagnostics;
@@ -26,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 24> table{{
+constexpr std::array<CodeInfo, 26> table{{
     {Code::RecipeUnreadable, "MEDUI-E000", Severity::Error,
      "the recipe file could not be opened",
      "check the path passed on the command line, and that the file is readable"},
@@ -89,6 +94,10 @@ constexpr std::array<CodeInfo, 24> table{{
      "use one of the members the shared component model lists for this field. This is not "
      "MEDUI-E033: the value is a well-formed identifier, so its kind is right and only its "
      "membership is wrong"},
+    {Code::UnknownResourceId, "MEDUI-E035", Severity::Error,
+     "an img() or template identifier does not resolve to a baked resource",
+     "the identifiers a screen may use are the ones the product baked; declare the image package "
+     "or the numeric-template table entry, or correct the name"},
 
     {Code::TextBudgetExceeded, "MEDUI-E050", Severity::Error,
      "a component's bounds cannot contain the widest approved translation",
@@ -104,6 +113,10 @@ constexpr std::array<CodeInfo, 24> table{{
      "dynamic text could produce a character outside the restricted charset",
      "restrict the format, or extend the charset in the font recipe and re-bake. The charset is "
      "what makes \"no shaping on device\" checkable rather than conventional (ADR-010)"},
+    {Code::PositionRequiresFixedSize, "MEDUI-E054", Severity::Error,
+     "a positioned node has Fill for its width or height",
+     "give a positioned node fixed pixel dimensions. Distinct from MEDUI-E051: nothing overflowed, "
+     "the node's geometry simply cannot be resolved out of flow"},
 
     {Code::SafetyCriticalWithoutRequirement, "MEDUI-E070", Severity::Error,
      "a @safety_critical node carries no requirement:",

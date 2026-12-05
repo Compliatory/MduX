@@ -2,32 +2,39 @@
   "inputs": [
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "34bff16611756b163fc7fbedcfa4935d614d23e4b35c705ccab75f1814f28873"
+      "sha256": "f853b595980dafa689694c0dfcfc2969cfd4ee6914e27b45a4c4eeec17be2d10"
     }
   ],
   "options": {
     "atlas": "dejavu-ui",
     "font": "generated/font/dejavu-ui/package.json",
     "id": "endoscope-monitor-en-us",
+    "lineAdvance": 20,
     "locale": "en-US",
     "sidecar": "runs.bin",
-    "strings": 6
+    "strings": 8,
+    "wrap": [
+      {
+        "key": "STR-EM-NOTICE",
+        "maxWidth": 440
+      }
+    ]
   },
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "7544985e5d81aca4168cfcb04f8164cbe222419a860e02d95a059622642f56ac"
+      "sha256": "71fceb50334bd32b054c1b144b96c4551099f145163b1a14221f4da599db4fe0"
     },
     {
       "path": "runs.bin",
-      "sha256": "bd09d7ab2998ac6fdbe9624129387f3d63358d4bede51f59e37096fceb81001d"
+      "sha256": "e6b732cbb41a8f303a990cd75fd9fddbd50b80cba34b7d6fea78297b06f21ffd"
     }
   ],
   "recipe": {
     "path": "recipes/text/endoscope-monitor-en-us.toml",
-    "sha256": "212b38a0e0f581a8c4f250e7000087cf525fe2815bee21b8797ecf916c118b95"
+    "sha256": "37568137a866a9b2eeff630d5304ea4a2434d898b2493806a0af099d7ebd6a25"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",
-  "toolVersion": "0.8.0"
+  "toolVersion": "0.9.0"
 }

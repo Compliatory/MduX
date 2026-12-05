@@ -1,34 +1,38 @@
-/**
- * @file SharedConformanceTests.cpp
- * @brief The pinned `Compliatory/MedUI` conformance cases, run against this parser.
- *
- * @compliance ADR-004 Trust zones in C++ (host tools zone)
- * @compliance ADR-011 The deterministic `.medui` compile boundary
- *
- * Every expectation is read from the pinned checkout's `case.json`, never from a copy in this
- * file. A hand-written copy is a second source of truth: the shared contract can change an
- * expected code or position and a copy keeps passing, which is the one thing pinning a contract
- * is supposed to prevent.
- *
- * `MEDUI-DEC-005` says a consumer "must not silently skip a claimed phase". Two rules follow:
- *
- * - CI has the checkout, so a missing one there is a failure rather than a skip. A developer
- *   without it gets a notice on stderr; `CI` in the environment turns that into a hard failure,
- *   so the run that produces evidence can never be vacuous.
- * - A capability named in `medui-conformance.toml` must be one this file can actually observe,
- *   and must be backed by a case that really executed. Claiming a phase with no adapter fails
- *   here instead of passing quietly.
- *
- * Syntax, semantics, layout and safety are observable: `md::parse` answers syntax acceptance,
- * `md::analyze` checks the portable theme-token and per-locale key views in semantic case inputs,
- * `md::resolveLayout` runs the integer-only bounded solver, and `md::validateSafetyAnnotations`
- * applies the `@safety_critical` rules (#196).
- *
- * The safety adapter deliberately does not run semantic analysis first. Those rules are decidable
- * from source alone, the shared case schema carries no inputs for a safety case, and a screen that
- * declares no `surface:` - as `MEDUI-CASE-SAFETY-MISSING-REQUIREMENT` does not - cannot reach the
- * solver at all. Running analyze would add theme and locale findings the case never claimed.
- */
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-08-15
+//
+// MduX — tests/medui
+// Role: The pinned `Compliatory/MedUI` conformance cases, run against this parser.
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (host tools zone)
+// Compliance: ADR-011 The deterministic `.medui` compile boundary
+// LLM: Runs the pinned MedUI compiler case corpus; read CorpusFixture.hpp and MEDUI-DEC-005. Expectations come only
+//      from case.json, and each capability claimed in medui-conformance.toml must be backed by an executed case.
+//
+// Every expectation is read from the pinned checkout's `case.json`, never from a copy in this
+// file. A hand-written copy is a second source of truth: the shared contract can change an
+// expected code or position and a copy keeps passing, which is the one thing pinning a contract
+// is supposed to prevent.
+//
+// `MEDUI-DEC-005` says a consumer "must not silently skip a claimed phase". Two rules follow:
+//
+// - CI has the checkout, so a missing one there is a failure rather than a skip. A developer
+//   without it gets a notice on stderr; `CI` in the environment turns that into a hard failure,
+//   so the run that produces evidence can never be vacuous.
+// - A capability named in `medui-conformance.toml` must be one this file can actually observe,
+//   and must be backed by a case that really executed. Claiming a phase with no adapter fails
+//   here instead of passing quietly.
+//
+// Syntax, semantics, layout and safety are observable: `md::parse` answers syntax acceptance,
+// `md::analyze` checks the portable theme-token and per-locale key views in semantic case inputs,
+// `md::resolveLayout` runs the integer-only bounded solver, and `md::validateSafetyAnnotations`
+// applies the `@safety_critical` rules (#196).
+//
+// The safety adapter deliberately does not run semantic analysis first. Those rules are decidable
+// from source alone, the shared case schema carries no inputs for a safety case, and a screen that
+// declares no `surface:` - as `MEDUI-CASE-SAFETY-MISSING-REQUIREMENT` does not - cannot reach the
+// solver at all. Running analyze would add theme and locale findings the case never claimed.
 
 import std;
 import speclab;
@@ -39,215 +43,25 @@ import mdux.tools.cli;
 import mdux.tools.medui.ast;
 import mdux.tools.medui.diagnostics;
 import mdux.tools.medui.goldens;
+import mdux.tools.medui.grammar;
 import mdux.tools.medui.layout;
 import mdux.tools.medui.parser;
 import mdux.tools.medui.semantic;
+import mdux.tools.schema;
 import mdux.tools.toml;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../conformance/CorpusFixture.hpp"
 
 namespace {
 
 namespace md   = mdux::tools::medui;
 namespace cli  = mdux::tools::cli;
 namespace json = mdux::evidence::json;
-namespace toml = mdux::tools::toml;
 
-/// Phases this file can genuinely observe. Anything else in `capabilities` is a claim with no
-/// adapter behind it.
-constexpr std::array<std::string_view, 4> runnableCapabilities{"syntax", "semantics", "layout", "safety"};
-
-[[noreturn]] void fail(std::string message, std::source_location where = std::source_location::current()) {
-    throw speclab::core::AssertionFailure(std::move(message), where);
-}
-
-[[nodiscard]] const char* env(const char* name) {
-    return std::getenv(name);
-}
-
-[[nodiscard]] bool isSet(const char* name) {
-    const char* value = env(name);
-    return value != nullptr && *value != '\0';
-}
-
-[[nodiscard]] std::string readFile(const std::filesystem::path& path) {
-    std::ifstream in{path, std::ios::binary};
-    if (!in) {
-        fail(std::format("could not open {}", path.generic_string()));
-    }
-    std::ostringstream buffer;
-    buffer << in.rdbuf();
-    return buffer.str();
-}
-
-[[nodiscard]] std::string trim(std::string value) {
-    const auto isWhitespace = [](unsigned char c) {
-        return std::isspace(c) != 0;
-    };
-    const auto first = std::ranges::find_if_not(value, isWhitespace);
-    const auto last  = std::ranges::find_if_not(value | std::views::reverse, isWhitespace).base();
-    if (first >= last) {
-        return {};
-    }
-    return std::string{first, last};
-}
-
-void rejectUnknownMembers(const json::Value&                      object,
-                          std::initializer_list<std::string_view> known,
-                          std::string_view                        context,
-                          const std::filesystem::path&            path) {
-    for (const json::Member& entry : object.members()) {
-        if (std::ranges::find(known, entry.key) == known.end()) {
-            fail(std::format("{}: unknown {} member '{}'; shared inputs are rejected unless this "
-                             "adapter consumes them",
-                             path.generic_string(),
-                             context,
-                             entry.key));
-        }
-    }
-}
-
-[[nodiscard]] bool isCommitSha(std::string_view value) {
-    return value.size() == 40 && std::ranges::all_of(value, [](unsigned char c) {
-               return std::isxdigit(c) != 0;
-           });
-}
-
-[[nodiscard]] std::filesystem::path resolveGitDirectory(const std::filesystem::path& root) {
-    const std::filesystem::path dotGit = root / ".git";
-    if (std::filesystem::is_directory(dotGit)) {
-        return dotGit;
-    }
-    if (!std::filesystem::is_regular_file(dotGit)) {
-        fail(std::format("{} has no .git metadata; cannot verify the checked-out MedUI revision", root.generic_string()));
-    }
-
-    constexpr std::string_view prefix{"gitdir: "};
-    const std::string          metadata = trim(readFile(dotGit));
-    if (!metadata.starts_with(prefix)) {
-        fail(std::format("{} has malformed gitdir metadata", dotGit.generic_string()));
-    }
-    std::filesystem::path directory{metadata.substr(prefix.size())};
-    if (directory.is_relative()) {
-        directory = root / directory;
-    }
-    return directory.lexically_normal();
-}
-
-[[nodiscard]] std::filesystem::path resolveCommonGitDirectory(const std::filesystem::path& gitDirectory) {
-    const std::filesystem::path marker = gitDirectory / "commondir";
-    if (!std::filesystem::is_regular_file(marker)) {
-        return gitDirectory;
-    }
-
-    std::filesystem::path common{trim(readFile(marker))};
-    if (common.is_relative()) {
-        common = gitDirectory / common;
-    }
-    return common.lexically_normal();
-}
-
-[[nodiscard]] std::string checkoutRevision(const std::filesystem::path& root) {
-    const std::filesystem::path gitDirectory = resolveGitDirectory(root);
-    const std::string           head         = trim(readFile(gitDirectory / "HEAD"));
-    if (isCommitSha(head)) {
-        return head;
-    }
-
-    constexpr std::string_view prefix{"ref: "};
-    if (!head.starts_with(prefix)) {
-        fail(std::format("{} has malformed HEAD metadata", gitDirectory.generic_string()));
-    }
-    const std::string reference = head.substr(prefix.size());
-    if (!reference.starts_with("refs/") || reference.contains("..") || reference.contains('\\')) {
-        fail(std::format("{} names an unsafe HEAD reference '{}'", gitDirectory.generic_string(), reference));
-    }
-
-    const std::filesystem::path commonDirectory = resolveCommonGitDirectory(gitDirectory);
-    for (const std::filesystem::path& directory : {gitDirectory, commonDirectory}) {
-        const std::filesystem::path looseReference = directory / reference;
-        if (std::filesystem::is_regular_file(looseReference)) {
-            const std::string revision = trim(readFile(looseReference));
-            if (isCommitSha(revision)) {
-                return revision;
-            }
-            fail(std::format("{} does not contain a commit SHA", looseReference.generic_string()));
-        }
-    }
-
-    const std::filesystem::path packedReferences = commonDirectory / "packed-refs";
-    if (std::filesystem::is_regular_file(packedReferences)) {
-        std::istringstream lines{readFile(packedReferences)};
-        for (std::string line; std::getline(lines, line);) {
-            const std::size_t separator = line.find(' ');
-            if (separator != std::string::npos && line.substr(separator + 1) == reference) {
-                const std::string revision = line.substr(0, separator);
-                if (isCommitSha(revision)) {
-                    return revision;
-                }
-                fail(std::format("{} has a malformed entry for '{}'", packedReferences.generic_string(), reference));
-            }
-        }
-    }
-    fail(std::format("could not resolve HEAD reference '{}' under {}", reference, gitDirectory.generic_string()));
-}
-
-// ---------------------------------------------------------------------------
-// medui-conformance.toml
-// ---------------------------------------------------------------------------
-
-/// The declared diagnostic position precision from `spec/diagnostics.md`. MduX's lexer carries
-/// exact columns, so it declares `full`; the other two exist because the manifest may name them
-/// and a declaration this file ignored would be a declaration nothing checks.
-enum class Positions : std::uint8_t { Full, LineOnly, None };
-
-struct Manifest {
-    std::string              commit;
-    std::vector<std::string> capabilities;
-    Positions                positions{Positions::Full};
-};
-
-/// `governance/versioning.md` makes an unknown key an error rather than something to ignore, so a
-/// misspelled `capabilties` fails here instead of silently claiming nothing.
-constexpr std::array<std::string_view, 5> knownManifestKeys{"repository", "version", "commit", "capabilities", "positions"};
-
-[[nodiscard]] Manifest manifest() {
-    const std::filesystem::path path     = std::filesystem::path{MDUX_REPO_ROOT} / "medui-conformance.toml";
-    const std::string           text     = readFile(path);
-    const toml::Document        document = toml::parse(text);
-    const toml::Table&          root     = document.root();
-
-    Manifest result{.commit = root.require("commit").asString(), .capabilities = root.require("capabilities").asStringArray(), .positions = Positions::Full};
-
-    for (const auto& entry : root.entries()) {
-        if (std::ranges::find(knownManifestKeys, entry.first) == knownManifestKeys.end()) {
-            fail(std::format("{}: unknown key '{}'; the consumer manifest rejects keys it does "
-                             "not define",
-                             path.generic_string(),
-                             entry.first));
-        }
-    }
-
-    const std::string declared = root.require("positions").asString();
-    if (declared == "full") {
-        result.positions = Positions::Full;
-    } else if (declared == "line-only") {
-        result.positions = Positions::LineOnly;
-    } else if (declared == "none") {
-        result.positions = Positions::None;
-    } else {
-        fail(std::format("{}: positions must be \"full\", \"line-only\" or \"none\", got '{}'", path.generic_string(), declared));
-    }
-
-    if (!isCommitSha(result.commit)) {
-        fail(std::format("{} must pin a 40-character commit SHA, got '{}'", path.generic_string(), result.commit));
-    }
-    if (result.capabilities.empty()) {
-        // An empty claim would make this whole suite assert nothing while still looking green.
-        fail(std::format("{} claims no capabilities, so nothing would be checked", path.generic_string()));
-    }
-    return result;
-}
+// The corpus location, the checkout-revision reader, the consumer-manifest reader and validator,
+// and the JSON helpers are shared with `conformance_spec`; see `tests/conformance/CorpusFixture.hpp`.
+using namespace mdux::conformance;
 
 // ---------------------------------------------------------------------------
 // conformance/**/case.json
@@ -272,53 +86,9 @@ struct Case {
     std::vector<ExpectedDiagnostic> diagnostics;
     std::vector<std::string>        themeTokens;
     std::vector<TextPackageInput>   textPackages;
+    std::vector<std::string>        templates;  ///< resolvable NumericDisplay template ids (MEDUI-E035)
+    std::vector<std::string>        imageIds;   ///< resolvable img("ID") ids (MEDUI-E035)
 };
-
-[[nodiscard]] const json::Value& member(const json::Value& object, std::string_view key, const std::filesystem::path& path) {
-    const json::Value* found = object.find(key);
-    if (found == nullptr) {
-        fail(std::format("{}: missing required member '{}'", path.generic_string(), key));
-    }
-    return *found;
-}
-
-[[nodiscard]] std::string requireString(const json::Value& object, std::string_view key, const std::filesystem::path& path) {
-    const auto text = member(object, key, path).asString();
-    if (!text) {
-        fail(std::format("{}: member '{}' is not a string", path.generic_string(), key));
-    }
-    return std::string{*text};
-}
-
-[[nodiscard]] std::size_t requirePosition(const json::Value& object, std::string_view key, const std::filesystem::path& path) {
-    const auto number = member(object, key, path).asInt();
-    if (!number) {
-        fail(std::format("{}: member '{}' is not an integer", path.generic_string(), key));
-    }
-    if (*number < 0) {
-        fail(std::format("{}: member '{}' is negative", path.generic_string(), key));
-    }
-    return static_cast<std::size_t>(*number);
-}
-
-/// `Value::elements()` yields an empty span for anything that is not an array, so a `diagnostics`
-/// member of the wrong shape would silently read as "no expectations" and the case would assert
-/// almost nothing. Check the kind instead of trusting the span.
-[[nodiscard]] std::span<const json::Value> requireArray(const json::Value& object, std::string_view key, const std::filesystem::path& path) {
-    const json::Value& found = member(object, key, path);
-    if (found.kind() != json::Value::Kind::Array) {
-        fail(std::format("{}: member '{}' is not an array", path.generic_string(), key));
-    }
-    return found.elements();
-}
-
-[[nodiscard]] bool requireBool(const json::Value& object, std::string_view key, const std::filesystem::path& path) {
-    const auto flag = member(object, key, path).asBool();
-    if (!flag) {
-        fail(std::format("{}: member '{}' is not a boolean", path.generic_string(), key));
-    }
-    return *flag;
-}
 
 [[nodiscard]] Case readCase(const std::filesystem::path& path) {
     const std::string text     = readFile(path);
@@ -348,7 +118,19 @@ struct Case {
         if (inputs->kind() != json::Value::Kind::Object) {
             fail(std::format("{}: member 'inputs' is not an object", path.generic_string()));
         }
-        rejectUnknownMembers(*inputs, {"themeTokens", "textPackages"}, "inputs", path);
+        rejectUnknownMembers(*inputs, {"themeTokens", "textPackages", "templates", "imageIds"}, "inputs", path);
+        const auto readStringList = [&](std::string_view key, std::vector<std::string>& into) {
+            if (inputs->find(key) == nullptr) {
+                return;
+            }
+            for (const json::Value& entry : requireArray(*inputs, key, path)) {
+                const auto value = entry.asString();
+                if (!value) {
+                    fail(std::format("{}: {} contains a non-string", path.generic_string(), key));
+                }
+                into.emplace_back(*value);
+            }
+        };
         if (inputs->find("themeTokens") != nullptr) {
             for (const json::Value& token : requireArray(*inputs, "themeTokens", path)) {
                 const auto value = token.asString();
@@ -358,6 +140,8 @@ struct Case {
                 result.themeTokens.emplace_back(*value);
             }
         }
+        readStringList("templates", result.templates);
+        readStringList("imageIds", result.imageIds);
         if (inputs->find("textPackages") != nullptr) {
             for (const json::Value& package : requireArray(*inputs, "textPackages", path)) {
                 if (package.kind() != json::Value::Kind::Object) {
@@ -482,10 +266,229 @@ using DictionaryEntry = std::tuple<std::string, std::string, bool>;
     return entries;
 }
 
+/// @brief A closed named value as (component, field, member), e.g. (`CriticalButton`, `on_press`,
+/// `TriggerHalt`). The component is part of the identity: two components may share a field name, and
+/// a member accepted on the wrong one is an extension like any other.
+using NamedValueEntry = std::tuple<std::string, std::string, std::string>;
+
+/// @brief Reads the pinned "Closed named values" table, whose continuation rows leave the field and
+/// component blank.
+[[nodiscard]] std::set<NamedValueEntry> contractNamedValues(const std::filesystem::path& checkout) {
+    const std::filesystem::path path = checkout / "spec" / "component-model.md";
+    std::istringstream          lines{readFile(path)};
+    std::set<NamedValueEntry>   entries;
+    bool                        inTable = false;
+    std::string                 field;
+    std::string                 component;
+    for (std::string line; std::getline(lines, line);) {
+        if (line.starts_with("| Field | Component | Members |")) {
+            inTable = true;
+            continue;
+        }
+        if (!inTable) {
+            continue;
+        }
+        if (!line.starts_with('|')) {
+            break;
+        }
+        if (line.starts_with("|---")) {
+            continue;
+        }
+        const std::vector<std::string_view> cells = tableCells(line);
+        if (cells.size() != 4) {
+            fail(std::format("{}: malformed closed named-value row '{}'", path.generic_string(), line));
+        }
+        if (const std::vector<std::string> named = backtickValues(cells[0]); !named.empty()) {
+            field = named.front();
+            const std::vector<std::string> owner = backtickValues(cells[1]);
+            if (owner.size() != 1) {
+                fail(std::format("{}: closed named-value row '{}' names no single component", path.generic_string(), line));
+            }
+            component = owner.front();
+        }
+        const std::vector<std::string> member = backtickValues(cells[2]);
+        if (field.empty() || member.size() != 1) {
+            fail(std::format("{}: closed named-value row '{}' names no single member of a field", path.generic_string(), line));
+        }
+        entries.emplace(component, field, member.front());
+    }
+    if (entries.empty()) {
+        fail(std::format("{}: closed named-value table is empty or missing", path.generic_string()));
+    }
+    return entries;
+}
+
+/// @brief The closed named values the compiler accepts, from the grammar it publishes: every member
+/// of a set, on every component field whose domain is that set.
+[[nodiscard]] std::set<NamedValueEntry> implementedNamedValues() {
+    const json::Value  document   = md::grammar();
+    const json::Value* named      = document.find("namedValues");
+    const json::Value* domains    = document.find("fieldDomains");
+    const json::Value* components = document.find("components");
+    if (named == nullptr || domains == nullptr || components == nullptr) {
+        fail("the compiler's grammar publishes no namedValues, fieldDomains or components");
+    }
+    const auto stringAt = [](const json::Value& object, std::string_view key) {
+        const json::Value* value = object.find(key);
+        return value == nullptr ? std::string{} : std::string{value->asString().value_or("")};
+    };
+
+    // A domain whose form is "a member of namedValues.<set>" draws its values from that set.
+    constexpr std::string_view setPrefix = "a member of namedValues.";
+    std::map<std::string, std::string> setOfDomain;
+    for (const json::Value& domain : domains->elements()) {
+        if (const std::string form = stringAt(domain, "form"); form.starts_with(setPrefix)) {
+            setOfDomain.emplace(stringAt(domain, "name"), form.substr(setPrefix.size()));
+        }
+    }
+
+    std::set<NamedValueEntry> entries;
+    for (const json::Value& component : components->elements()) {
+        const json::Value* fields = component.find("fields");
+        if (fields == nullptr) {
+            continue;
+        }
+        for (const json::Value& field : fields->elements()) {
+            const auto set = setOfDomain.find(stringAt(field, "domain"));
+            if (set == setOfDomain.end()) {
+                continue;
+            }
+            const json::Value* members = named->find(set->second);
+            if (members == nullptr) {
+                fail(std::format("the compiler's grammar names namedValues.{} and publishes no such set", set->second));
+            }
+            for (const json::Value& member : members->elements()) {
+                entries.emplace(stringAt(component, "name"), stringAt(field, "name"), std::string{member.asString().value_or("")});
+            }
+        }
+    }
+    return entries;
+}
+
+/// @brief Reads every registered `MEDUI-E###` code from the pinned `spec/diagnostics.md`.
+[[nodiscard]] std::set<std::string> contractDiagnosticCodes(const std::filesystem::path& checkout) {
+    const std::filesystem::path path = checkout / "spec" / "diagnostics.md";
+    std::istringstream          lines{readFile(path)};
+    std::set<std::string>       codes;
+    for (std::string line; std::getline(lines, line);) {
+        if (!line.starts_with("| `MEDUI-E")) {
+            continue;
+        }
+        const std::vector<std::string> code = backtickValues(tableCells(line).front());
+        if (code.size() != 1) {
+            fail(std::format("{}: diagnostic row '{}' names no single code", path.generic_string(), line));
+        }
+        codes.insert(code.front());
+    }
+    if (codes.empty()) {
+        fail(std::format("{}: diagnostic registry is empty or missing", path.generic_string()));
+    }
+    return codes;
+}
+
+[[nodiscard]] std::set<std::string> implementedDiagnosticCodes() {
+    std::set<std::string> codes;
+    for (const md::CodeInfo& entry : md::registry()) {
+        codes.emplace(entry.id);
+    }
+    return codes;
+}
+
+/// @brief One `# local-extension: <Entry> <draft-id>` label of `medui-conformance.toml` (ADR-027 D3),
+/// split into the entry form it names: a component, `Component.field`, `Component.field=Member`, or an
+/// implementation-local `MDUX-X###` diagnostic. The inventory lint checks the form; this only splits it.
+struct LocalLabel {
+    std::string entry;
+    std::string component;
+    std::string field;
+    std::string member;
+    std::string diagnostic;
+};
+
+[[nodiscard]] std::vector<LocalLabel> localExtensionLabels() {
+    const std::filesystem::path path = std::filesystem::path{MDUX_REPO_ROOT} / "medui-conformance.toml";
+    std::istringstream          lines{readFile(path)};
+    constexpr std::string_view  prefix = "# local-extension:";
+    std::vector<LocalLabel>     labels;
+    for (std::string line; std::getline(lines, line);) {
+        if (!line.starts_with(prefix)) {
+            continue;
+        }
+        std::istringstream words{line.substr(prefix.size())};
+        std::string        entry;
+        std::string        draft;
+        std::string        extra;
+        if (!(words >> entry >> draft) || (words >> extra)) {
+            fail(std::format("{}: malformed local-extension label '{}'", path.generic_string(), line));
+        }
+        LocalLabel label{.entry = entry};
+        if (entry.starts_with("MDUX-X")) {
+            label.diagnostic = entry;
+        } else {
+            const std::size_t dot = entry.find('.');
+            label.component       = entry.substr(0, dot);
+            if (dot != std::string::npos) {
+                const std::string rest  = entry.substr(dot + 1);
+                const std::size_t equal = rest.find('=');
+                label.field             = rest.substr(0, equal);
+                if (equal != std::string::npos) {
+                    label.member = rest.substr(equal + 1);
+                }
+            }
+        }
+        labels.push_back(std::move(label));
+    }
+    return labels;
+}
+
+/// @brief Compares every kind of dictionary entry the compiler accepts with the pinned contract.
+///
+/// ADR-027 D3 labels an entry the pin does not define. The comparison is exact once the labelled
+/// entries are set aside, so an unlabelled extension fails it; and a label on an entry the pin does
+/// define fails it too, so a local-extension claim cannot be made about the contract's own entries.
 void checkComponentDictionary(const std::filesystem::path& checkout, mdux::spec::Checks& checks) {
-    checks.expect(implementedDictionary() == contractDictionary(checkout),
-                  "the implemented component/field/requiredness set exactly matches the pinned "
-                  "spec/component-model.md table");
+    const std::set<DictionaryEntry> contract       = contractDictionary(checkout);
+    const std::set<NamedValueEntry> contractValues = contractNamedValues(checkout);
+    const std::set<std::string>     contractCodes  = contractDiagnosticCodes(checkout);
+    std::set<DictionaryEntry>       implemented    = implementedDictionary();
+    std::set<NamedValueEntry>       values         = implementedNamedValues();
+    std::set<std::string>           codes          = implementedDiagnosticCodes();
+
+    for (const LocalLabel& label : localExtensionLabels()) {
+        const auto inComponent = [&label](const auto& entry) { return std::get<0>(entry) == label.component; };
+        const auto inField     = [&](const auto& entry) { return inComponent(entry) && std::get<1>(entry) == label.field; };
+        bool       pinned      = false;
+        if (!label.diagnostic.empty()) {
+            pinned = contractCodes.contains(label.diagnostic);
+            codes.erase(label.diagnostic);
+        } else if (label.field.empty()) {
+            pinned = std::ranges::any_of(contract, inComponent);
+            std::erase_if(implemented, inComponent);
+            std::erase_if(values, inComponent);
+        } else if (label.member.empty()) {
+            pinned = std::ranges::any_of(contract, inField);
+            std::erase_if(implemented, inField);
+            std::erase_if(values, inField);
+        } else {
+            const NamedValueEntry member{label.component, label.field, label.member};
+            pinned = contractValues.contains(member);
+            values.erase(member);
+        }
+        checks.expect(!pinned,
+                      std::format("medui-conformance.toml labels {} a local extension, but the pinned contract "
+                                  "defines it",
+                                  label.entry));
+    }
+
+    checks.expect(implemented == contract,
+                  "the implemented component/field/requiredness set, less labelled local extensions, exactly "
+                  "matches the pinned spec/component-model.md table");
+    checks.expect(values == contractValues,
+                  "the implemented closed named values, less labelled local extensions, exactly match the "
+                  "pinned spec/component-model.md 'Closed named values' table");
+    checks.expect(codes == contractCodes,
+                  "the implemented diagnostic codes, less labelled local extensions, exactly match the pinned "
+                  "spec/diagnostics.md registry");
 }
 
 [[nodiscard]] std::vector<Case> loadCases(const std::filesystem::path& root) {
@@ -541,13 +544,19 @@ void checkComponentDictionary(const std::filesystem::path& checkout, mdux::spec:
 }
 
 /// Collects authored external names so layout cases can pass the semantic shape gate without
-/// inventing theme or locale failures that belong to the semantics phase.
-void collectLayoutSemanticNames(const md::ast::Node& node, std::set<std::string>& themeTokens, std::set<std::string>& textKeys) {
+/// inventing theme, locale, or resource-identifier failures that belong to the semantics phase.
+void collectLayoutSemanticNames(const md::ast::Node&   node,
+                                std::set<std::string>& themeTokens,
+                                std::set<std::string>& textKeys,
+                                std::set<std::string>& imageIds,
+                                std::set<std::string>& templateIds) {
     const auto collectValue = [&](auto&& self, const md::ast::Value& value) -> void {
         if (value.kind == md::ast::ValueKind::ColorToken) {
             themeTokens.insert(value.text);
         } else if (value.kind == md::ast::ValueKind::TextKey) {
             textKeys.insert(value.text);
+        } else if (value.kind == md::ast::ValueKind::ImageRef) {
+            imageIds.insert(value.text);
         }
         for (const std::shared_ptr<md::ast::Value>& element : value.list) {
             if (element != nullptr) {
@@ -559,11 +568,33 @@ void collectLayoutSemanticNames(const md::ast::Node& node, std::set<std::string>
     for (const md::ast::Field& field : node.fields) {
         if (field.value != nullptr) {
             collectValue(collectValue, *field.value);
+            if (node.component == "NumericDisplay" && field.name == "template" && field.value->kind == md::ast::ValueKind::String) {
+                templateIds.insert(field.value->text);
+            }
         }
     }
     for (const md::ast::Node& child : node.children) {
-        collectLayoutSemanticNames(child, themeTokens, textKeys);
+        collectLayoutSemanticNames(child, themeTokens, textKeys, imageIds, templateIds);
     }
+}
+
+/// Views over an owning string container, for the `SemanticInputs` spans.
+[[nodiscard]] std::vector<std::string_view> asViews(const std::vector<std::string>& values) {
+    std::vector<std::string_view> views;
+    views.reserve(values.size());
+    for (const std::string& value : values) {
+        views.push_back(value);
+    }
+    return views;
+}
+
+[[nodiscard]] std::vector<std::string_view> asViews(const std::set<std::string>& values) {
+    std::vector<std::string_view> views;
+    views.reserve(values.size());
+    for (const std::string& value : values) {
+        views.push_back(value);
+    }
+    return views;
 }
 
 /// `spec/diagnostics.md`, "Positions in conformance cases": a pinned position is matched as far as
@@ -609,11 +640,9 @@ void runCase(const Case& item, Positions positions, mdux::spec::Checks& checks) 
     std::vector<cli::Diagnostic> diagnostics = parsed.diagnostics;
 
     if (item.phase == "semantics" && parsed.screen) {
-        std::vector<std::string_view> themeTokens;
-        themeTokens.reserve(item.themeTokens.size());
-        for (const std::string& token : item.themeTokens) {
-            themeTokens.push_back(token);
-        }
+        const std::vector<std::string_view> themeTokens  = asViews(item.themeTokens);
+        const std::vector<std::string_view> templateIds  = asViews(item.templates);
+        const std::vector<std::string_view> imageIds     = asViews(item.imageIds);
 
         std::vector<mdux::text::TextPackage> packages;
         packages.reserve(item.textPackages.size());
@@ -629,21 +658,26 @@ void runCase(const Case& item, Positions positions, mdux::spec::Checks& checks) 
             packages.push_back(std::move(package));
         }
 
-        md::SemanticResult semantic = md::analyze(*parsed.screen, file, md::SemanticInputs{.themeTokens = themeTokens, .textPackages = packages});
+        md::SemanticResult semantic = md::analyze(*parsed.screen,
+                                                 file,
+                                                 md::SemanticInputs{.themeTokens         = themeTokens,
+                                                                    .textPackages        = packages,
+                                                                    .numericTemplateNames = templateIds,
+                                                                    .imageIds            = imageIds});
         diagnostics.insert(diagnostics.end(), std::make_move_iterator(semantic.diagnostics.begin()), std::make_move_iterator(semantic.diagnostics.end()));
     }
     if (item.phase == "layout" && parsed.screen && diagnostics.empty()) {
         std::set<std::string> themeTokenStorage;
         std::set<std::string> textKeyStorage;
+        std::set<std::string> imageIdStorage;
+        std::set<std::string> templateIdStorage;
         for (const md::ast::Node& node : parsed.screen->nodes) {
-            collectLayoutSemanticNames(node, themeTokenStorage, textKeyStorage);
+            collectLayoutSemanticNames(node, themeTokenStorage, textKeyStorage, imageIdStorage, templateIdStorage);
         }
 
-        std::vector<std::string_view> themeTokens;
-        themeTokens.reserve(themeTokenStorage.size());
-        for (const std::string& token : themeTokenStorage) {
-            themeTokens.push_back(token);
-        }
+        const std::vector<std::string_view> themeTokens  = asViews(themeTokenStorage);
+        const std::vector<std::string_view> layoutImages = asViews(imageIdStorage);
+        const std::vector<std::string_view> layoutTmpls  = asViews(templateIdStorage);
 
         mdux::text::TextPackage textPackage;
         textPackage.header.id   = "shared-layout-semantic-gate";
@@ -655,7 +689,12 @@ void runCase(const Case& item, Positions positions, mdux::spec::Checks& checks) 
         }
         const std::array textPackages{textPackage};
 
-        md::SemanticResult semantic = md::analyze(*parsed.screen, file, md::SemanticInputs{.themeTokens = themeTokens, .textPackages = textPackages});
+        md::SemanticResult semantic = md::analyze(*parsed.screen,
+                                                 file,
+                                                 md::SemanticInputs{.themeTokens          = themeTokens,
+                                                                    .textPackages         = textPackages,
+                                                                    .numericTemplateNames = layoutTmpls,
+                                                                    .imageIds             = layoutImages});
         diagnostics.insert(diagnostics.end(), std::make_move_iterator(semantic.diagnostics.begin()), std::make_move_iterator(semantic.diagnostics.end()));
 
         if (diagnostics.empty()) {
@@ -745,20 +784,13 @@ const mdux::spec::Register pinnedCasesPass{"The parser satisfies every pinned ca
                                                              mdux::spec::Checks checks;
                                                              const Manifest     pinned = manifest();
 
-                                                             const char* root = env("MEDUI_CONFORMANCE_DIR");
-                                                             if (root == nullptr || *root == '\0') {
-                                                                 // Never a silent skip: in CI this is the failure that keeps the claim honest,
-                                                                 // and offline it says out loud that nothing shared was checked.
-                                                                 checks.expect(!isSet("CI"),
-                                                                               "MEDUI_CONFORMANCE_DIR is set in CI, so the capabilities "
-                                                                               "claimed in medui-conformance.toml are actually substantiated");
+                                                             const std::optional<std::filesystem::path> root = corpusRootOrSkip(checks);
+                                                             if (!root) {
                                                                  checks.raise();
-                                                                 std::cerr << "MedUI conformance: SKIPPED - set MEDUI_CONFORMANCE_DIR to a "
-                                                                              "checkout of the pinned commit to run the shared cases locally.\n";
                                                                  return;
                                                              }
 
-                                                             const std::filesystem::path checkout{root};
+                                                             const std::filesystem::path checkout = *root;
                                                              const std::string           actualCommit = checkoutRevision(checkout);
                                                              checks.expect(actualCommit == pinned.commit,
                                                                            std::format("MEDUI_CONFORMANCE_DIR is checked out at {}, but "

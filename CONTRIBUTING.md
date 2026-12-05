@@ -14,7 +14,7 @@ an invitation does not guarantee merge.
 ## Supported build hosts
 
 CI verifies Windows, Linux/GCC, and Apple Silicon macOS. The macOS leg is deliberately exact:
-upstream Clang 21.1.8 with libc++, CMake 4.3.1, Ninja, and LunarG Vulkan SDK 1.4.309.0/MoltenVK.
+upstream Clang 23.1.6 with libc++, CMake 4.3.6, Ninja, and LunarG Vulkan SDK 1.4.363.1/MoltenVK.
 Use `cmake --preset ninja-macos-clang`; AppleClang, GCC on macOS, and Intel Macs are unsupported.
 For rendering changes, a passing compile is insufficient: the macOS pixel suite must run without a
 skip and `VulkanSCTriangleExample --smoke-test` must present through MoltenVK.
@@ -62,33 +62,80 @@ re-bakes them and reviews the diff.
 
 We use **Doxygen** syntax for code documentation. Follow these guidelines:
 
-- **File-level documentation:** open the block with `@file`, naming the file **with its
-  extension and no path**, then `@brief`. Still no `@author` tags.
+- **File header:** every tracked `.cpp`, `.cppm` and `.hpp` opens with a fixed header written in
+  plain `//` lines (#406). It says, in a fixed place and a closed vocabulary, what someone has to
+  know *before* editing the file, not only what the file is. An agent reads it first.
 
   ```cpp
-  /**
-   * @file VulkanRenderer.cppm
-   * @brief One sentence on what this file is.
-   */
+  // SPDX-License-Identifier: EUPL-1.2
+  // Author: Ambroise Leclerc
+  // Created: 2026-08-02
+  //
+  // MduX — mdux.draw
+  // Role: Governed-zone fixed-budget draw types: what a frame is, before Vulkan sees it.
+  // Zone: governed | Alloc: none | Throws: never
+  // Compliance: ADR-004 Trust zones in C++ (governed zone: std only, no Vulkan, no windowing)
+  // Compliance: ADR-005 Error handling and exceptions policy (Result-returning, noexcept)
+  // LLM: Read recipes/shader/mdux-ui/ui.vert beside the UiVertex static_asserts. Changing the 24-byte layout or DrawMode
+  //      values without the shader corrupts every frame with no compile error.
+  //
+  // <optional free prose, still in // lines: the design notes that used to follow @brief>
+
+  export module mdux.draw;
   ```
 
-  The extension matters: `Draw.cppm` and `Draw.cpp` are different files with the same stem, and
-  this tree has several such pairs.
+  The fields, in this order:
 
-  `@file` is what makes Doxygen attach the block to the *file*. Without it the block is not
-  ignored — it silently becomes the documentation of whatever comes next. Measured on
-  `tests/framework/RunRecords.hpp` with Doxygen 1.15: with the tag, the file page carries "The v1
-  glyph-run record encoder, shared by…"; without it, the file page's brief is empty and that
-  sentence turns up as the documentation for `namespace mdux::spec`. Wrong documentation, with no
-  warning, rather than missing documentation.
+  - **`SPDX-License-Identifier`**: exactly `EUPL-1.2`, on the first line.
+  - **`Author`**: the original author of the file — the author of the commit that added it
+    (`git log --diff-filter=A --follow --format=%an -- <file>`, oldest entry). Later contributors
+    are in git history; the line is never updated.
+  - **`Created`**: the date of that same commit, `YYYY-MM-DD`. Never updated either.
+  - **`MduX — <subsystem>`** (an em dash): the C++ module the file declares (`mdux.draw`,
+    `mdux.tools.medui.lexer`), or, for a file that declares none, its directory (`tests/framework`).
+  - **`Role`**: the file's exact responsibility, in one sentence. It replaces `@brief`.
+  - **`Zone`** (ADR-004): `governed` (an `MduXCore` source: std only, no Vulkan), `adapter` (an
+    `MduX` source, the Vulkan boundary), `host-tool` (`tools/`, `recipes/`, never on a device),
+    `test`, `example`.
+  - **`Alloc`**: `none` (the file's code never touches the heap — the `noheap` contract),
+    `init-only` (heap at construction or setup, never per frame or per call), `unrestricted`.
+  - **`Throws`**: `never` (the file throws nothing itself and reports failure by return value,
+    ADR-005) or `allowed`. An allocation failure in an `Alloc: unrestricted` file is not counted
+    here; that is what `Alloc` says.
+  - **`Compliance`**: the ADRs and other references the file is written against, one per
+    `// Compliance:` line. Omitted when there are none.
+  - **`LLM`**: how to read or modify the file — what to read first, and which invariant breaks
+    silently if it is changed carelessly.
+  - Then, optionally, a bare `//` line and free prose in `//` lines.
 
-  This rule previously said the opposite. It was never what the tree did — 82 files used `@file`
-  against 56 that did not — and review bots cite this document, so the contradiction kept
-  resurfacing on unrelated pull requests. #180 settled it in favour of the half that works.
+  `Role`, `Compliance` and `LLM` may continue on following lines indented by two spaces or more.
+  **`Role` and `LLM` are written for the file, never copied from a neighbour**, and kept true when
+  the file changes: a header that describes the file it was copied from is worse than none.
 
-  `tools/docs-lint/check_file_headers.py` now enforces it, in the `Documentation Lint` job. #223
-  added it after finding ten files back in the retired order, all in one epic and all copied from
-  a neighbour: settling a rule in prose twice had not been enough to keep it true.
+  There is no `Thread` field. Almost the whole tree is single-threaded per object, so a field that
+  reads the same on every file would carry no information; add one only when files start to differ.
+
+  `tools/docs-lint/check_file_headers.py` enforces this in the `Lint` job: the shape, the order,
+  the vocabularies, the date, no `Role` or `LLM` line copied between files, and agreement with the
+  build — a file listed in `MduXCore`'s `target_sources()` must say `Zone: governed` and
+  `Throws: never`, one in `MduX`'s `Zone: adapter`, and one whose objects a `noheap` symbol scan
+  covers `Alloc: none`. A field that contradicts the build is worse than a missing one. Fetched
+  dependencies (`_deps`) and `fixtures` are not this project's to annotate and are not scanned.
+
+  **Plain `//`, never `///` or `//!`, and no file-level `/** */` block.** Doxygen ignores `//`, so
+  the header cannot be attributed to the next declaration. `///` and `//!` *are* Doxygen comments,
+  and a header written with them would document whatever follows — the failure #180 measured on
+  `tests/framework/RunRecords.hpp`, where a block without `@file` became the documentation of
+  `namespace mdux::spec`, with no warning.
+
+  *Why the `@file` rule was retired.* Until #406 a file opened with `/** @file <name.ext> @brief …
+  */`, no `@author` (#180, enforced since #223). That block said what a file was, and nothing an
+  editor needed before touching it; the rules about it (`@file` first, the name with its extension,
+  no `@author`) existed only to keep Doxygen from misattributing it. The `//` header has no such
+  failure mode, so those rules went with the block. The cost is accepted: Doxygen file pages no
+  longer carry a brief. Declaration-level documentation (`/** @brief */` on a class or a function,
+  `///` on a member) is unchanged. Do not re-propose a file-level Doxygen block without answering
+  this paragraph.
 - **Named CI mechanisms:** when prose under `docs/` or a full-line workflow comment names a local
   `*.yml` workflow, a `ctest -L <label>`, or a standalone `mdux-*` CMake/tool target,
   `tools/docs-lint/check_named_mechanisms.py` requires that name to resolve. For workflows,
@@ -151,7 +198,13 @@ Please run these tools on your code before submitting a pull request.
 
 ## Pull Requests
 
-- **One commit per pull request.**
+- **Pull requests into `develop` are squash-merged.** Each one lands on `develop` as a single
+  commit titled with the pull request title, which is why the title must reference the issue.
+  Commit on the branch as the review needs. Once review has started, add commits rather than
+  rewriting the branch with force-pushes, so reviewers can see what changed since their last pass
+  and a stacked successor can name the exact head SHA it incorporated (see "Stacked delivery"
+  below). The exception is a `release/vX.Y.Z` pull request into `master`, which is merged with
+  `--merge`; see [`docs/release-process.md`](docs/release-process.md), step 8.
 - The pull request (PR) title must reference the related issue or feature (e.g., `Add CameraManager class [#42]`).
 - Provide a clear description of the changes and the motivation.
 - Ensure your branch is up to date with `develop` before submitting.
