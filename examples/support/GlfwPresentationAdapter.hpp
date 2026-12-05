@@ -900,7 +900,7 @@ private:
     }
     static void onKey(GLFWwindow* window, int key, int /*scancode*/, int action, int mods) {
         auto* pump = self(window);
-        if (pump == nullptr) {
+        if (pump == nullptr || !pump->enterKeys_.admits(key, action)) {
             return;
         }
         // MduX synthesises no key-repeat (ADR-018 clause 1); `glfwKeyEvent()` says which of the
@@ -917,6 +917,7 @@ private:
     static void onFocus(GLFWwindow* window, int focused) {
         if (auto* pump = self(window); pump != nullptr && focused == GLFW_FALSE) {
             pump->focusLost_ = true;
+            pump->enterKeys_.reset();
             // In the queue as well, so that it takes effect after the input that preceded it.
             pump->enqueue(mdux::medui::FocusEvent{.kind = mdux::medui::FocusKind::Leave, .nodeId = {}});
             pump->enqueue(mdux::medui::PointerEvent{.kind = mdux::medui::PointerKind::Cancel});
@@ -964,6 +965,7 @@ private:
     mdux::medui::SurfaceMapping mapping_{};
     bool                        surfaceDirty_{false};
     bool                        focusLost_{false};
+    EnterKeyOwner               enterKeys_{};
     bool                        overflowed_{false};
 };
 

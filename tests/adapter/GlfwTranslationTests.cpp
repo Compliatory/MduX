@@ -139,4 +139,25 @@ const mdux::spec::Register repeatsAndModifiersAreCarried{
             .Execute();
     }};
 
+const mdux::spec::Register oneEnterKeyOwnsCommit{"While one Enter key is held, the other one is ignored", "evidence-unit", [] {
+                                                     return speclab::Test("glfw-translation-two-enter-keys")
+                                                         .Given("the main Enter held", [] {})
+                                                         .When("the keypad Enter is pressed and released", [] {})
+                                                         .Then("only the owner's transitions pass, until it is released or focus is lost",
+                                                               [] {
+                                                                   mdux::spec::Checks checks;
+                                                                   mx::EnterKeyOwner  owner;
+                                                                   checks.expect(owner.admits(GLFW_KEY_ENTER, GLFW_PRESS), "the first press owns Commit");
+                                                                   checks.expect(!owner.admits(GLFW_KEY_KP_ENTER, GLFW_PRESS), "the other press is dropped");
+                                                                   checks.expect(!owner.admits(GLFW_KEY_KP_ENTER, GLFW_RELEASE), "and so is its release");
+                                                                   checks.expect(owner.admits(GLFW_KEY_ENTER, GLFW_RELEASE), "the owner's release passes");
+                                                                   checks.expect(owner.admits(GLFW_KEY_KP_ENTER, GLFW_PRESS), "then the other may own it");
+                                                                   owner.reset();
+                                                                   checks.expect(owner.admits(GLFW_KEY_ENTER, GLFW_PRESS), "a focus loss frees it");
+                                                                   checks.expect(owner.admits(GLFW_KEY_TAB, GLFW_PRESS), "other keys are untouched");
+                                                                   checks.raise();
+                                                               })
+                                                         .Execute();
+                                                 }};
+
 }  // namespace

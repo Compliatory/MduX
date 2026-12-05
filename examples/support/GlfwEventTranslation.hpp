@@ -66,6 +66,34 @@ namespace mdux::examples {
                                  .modified = (mods & modifiers) != 0};
 }
 
+/// A keyboard may have two `Enter` keys, which are one `KeyCode`. The first one pressed owns `Commit`
+/// until it is released; the other one's transitions are dropped, so a release always belongs to
+/// the press that armed.
+class EnterKeyOwner {
+public:
+    [[nodiscard]] constexpr bool admits(int key, int action) noexcept {
+        if (key != GLFW_KEY_ENTER && key != GLFW_KEY_KP_ENTER) {
+            return true;
+        }
+        if (held_ == 0 && action == GLFW_PRESS) {
+            held_ = key;
+        }
+        const bool owner = held_ == key;
+        if (owner && action == GLFW_RELEASE) {
+            held_ = 0;
+        }
+        return owner;
+    }
+
+    /// The window lost focus: its releases may never arrive.
+    constexpr void reset() noexcept {
+        held_ = 0;
+    }
+
+private:
+    int held_{0};
+};
+
 [[nodiscard]] inline mdux::medui::PointerKind glfwButtonAction(int action) noexcept {
     return action == GLFW_PRESS ? mdux::medui::PointerKind::Down : mdux::medui::PointerKind::Up;
 }
