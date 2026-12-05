@@ -125,6 +125,12 @@
 > ADR-024's preview-fidelity review and ADR-025's domain review of the acknowledgement model. All
 > five Phase-2 epics (#307–#311) are now closed.
 
+> **Update, 5 December 2026 — v0.9.0.** Phase 2 (#307–#311) ships in v0.9.0, together with the first
+> children of epic [#388](https://github.com/Compliatory/MduX/issues/388) (component set and
+> international text), which opened after Phase 2 and remains in progress. Status verified at
+> `df47915`; the [CHANGELOG](../CHANGELOG.md) lists the known limits. Later sections keep their
+> original dates.
+
 The original six waves delivered the foundations: trust zones, governance records, baked evidence,
 a real Vulkan renderer, deterministic ML inference, fonts and text, a host-side MedUI compiler,
 bounded widget rendering and rendered-screen verification. Those features are implemented. The
@@ -140,6 +146,7 @@ metadata scope and TrustSC's B/C scope remain an intentional difference.
 |---|---|
 | Original parity epics #7–#19 | 13 closed; no remaining children |
 | Original release waves | Six shipped, v0.2.0 through v0.8.0 |
+| Phase 2 release | Shipped in v0.9.0, with the first children of epic #388 (still open) |
 | Phase 2 epics | 5 of 5 closed (#307, #308, #309, #310, #311) |
 | Phase 2 child issues | 16 total (#312–#327): all closed; residual reviews carried on the Proposed ADRs |
 | Additional platform epic #222 | Closed; outside the original thirteen-epic count |
@@ -1121,4 +1128,4 @@ _Original programme: 13 closed epics and six shipped waves. Phase 2: all 5 epics
 (#307, #308, #309, #310, #311) and all 16 child issues (#312–#327) closed. Residual maintainer and
 domain reviews are carried on the Proposed ADRs (ADR-016/017 §3, ADR-021, ADR-022, ADR-023,
 ADR-024, ADR-025) rather than on open issues.
-Status assessed 25 November 2026._
+Status assessed 25 November 2026; v0.9.0 release recorded 5 December 2026, verified at `df47915`._

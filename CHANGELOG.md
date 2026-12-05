@@ -23,7 +23,35 @@ because the history is unavailable.
 
 ---
 
-## Unreleased
+## 0.9.0 — 5 December 2026
+
+Phase 2 of the parity programme (epics #307–#311, all sixteen children): a compiled screen becomes an
+interactive application and gets an authoring workflow. On top of it, the first steps of epic #388
+(complete component set and international text): draw primitives, nested layout, multi-line text and
+two more locales. **Epic #388 is still open**; nothing here claims it.
+
+### Phase 2: application and authoring (#307–#311)
+
+- **Shared behaviour and verification contract (#307).** Pinned sibling behaviour matrix, locally
+  versioned observation profiles (ADR-015 to ADR-017) and a gate over the MedUI observation corpus
+  (`conformance_spec`).
+- **Interactive monitor and bounded input (#308).** Closed input vocabulary, bounded `EventQueue` and
+  field editing (ADR-018), an optional windowed presentation adapter (ADR-019) and
+  `MedicalScreenMonitorExample` with approved locales.
+- **Interaction scenarios and dynamic evidence (#309).** Host-compiled scenarios, replay through the
+  application's real update path, and the `verify.scenario.<id>` gate (ADR-020, ADR-021).
+- **Streaming `VulkanViewport` (#310).** A bounded waterfall drawn inside the compiled viewport,
+  checked cell by cell against rendered bytes (ADR-022).
+- **Authoring tools (#311).** A host editing API and canonical source serialisation (ADR-023), the
+  optional loopback `mdux-preview` service (ADR-024) and the embedded MedUI Studio editor, which
+  pushes reviewable change-proposal branches and never merges (ADR-025). Canonical serialisation
+  drops `//` comments.
+
+### Fixes
+
+- **Sanitizer builds instrument every translation unit** (#360); `MduXCore` was not instrumented
+  before.
+- **Wayland teardown no longer segfaults** in `glfwTerminate()` with GLFW 3.4 (#368).
 
 ### MedUI pin: `v0.3.0-rc.2` (Compliatory/MedUI#36)
 
@@ -266,6 +294,27 @@ because the history is unavailable.
   final 0.3 release exists.
 - **Actions**: codeql-action v4.39.5, scorecard-action v2.6.0, osv-scanner-action v2.7.1 (one version
   for both reusable workflows).
+
+### Known limits, stated because they are easy to mistake for defects
+
+- **`mdux-verify-ui` passes screens with unreadable text** (#428): contrast is not a check; button
+  labels at 1.46:1 and a title at 1.27:1 pass.
+- **`InkContainment` misses faint edge texels** of about 3/255 after blending (#420), and whether the
+  derived RENDERED envelope may map it to shared R02 is undecided (#422).
+- **`mdux-meduic` has known front-end defects**: an internal error on some invalid sources and a
+  misused `MEDUI-E002` (#427); identifiers diverge from the language contract (#426);
+  `layout: Horizontal` is refused while repeated or unknown header entries are accepted (#425).
+- **Keyboard operation of buttons is undecided** (#429).
+- **The host executes critical actions.** Execution, audit and orderly-stop policy for
+  `TriggerHalt` stays open for domain review (PAR-REQ-006); the examples only log it.
+- **Reviews still open**: ADR-021 to ADR-028 are Proposed, and the verifier-area domain review and
+  the joint rendered/evidence sign-off with TrustSC have not happened.
+- **vi-VN and ru-RU strings are drafts** not reviewed by a native reader (#401), and there is no
+  OpenType shaping, mark positioning or bidirectional text.
+- **Layout containers are local extensions**, outside any MedUI conformance claim; the pin is a
+  release candidate (`v0.3.0-rc.2`).
+- **Verification is still internal consistency, not truth**, and there is no IEC 62304 §5.7 system
+  claim, certification or production-readiness claim.
 
 ---
 
