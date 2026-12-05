@@ -917,6 +917,8 @@ private:
     static void onFocus(GLFWwindow* window, int focused) {
         if (auto* pump = self(window); pump != nullptr && focused == GLFW_FALSE) {
             pump->focusLost_ = true;
+            // In the queue as well, so that it takes effect after the input that preceded it.
+            pump->enqueue(mdux::medui::FocusEvent{.kind = mdux::medui::FocusKind::Leave, .nodeId = {}});
             pump->enqueue(mdux::medui::PointerEvent{.kind = mdux::medui::PointerKind::Cancel});
         }
     }

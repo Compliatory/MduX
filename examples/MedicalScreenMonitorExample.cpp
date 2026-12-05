@@ -199,8 +199,6 @@ int runWindowed(bool smokeTest, Locale locale) {
         }
         if (pump.takeFocusLost()) {
             latch.cancel();
-            state.keyboard.blur();
-            state.followFocus();
         }
 
         const mx::MonitorUpdateOutcome update =

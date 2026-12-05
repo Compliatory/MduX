@@ -1381,6 +1381,9 @@ public:
     /// `focusNext()` backwards. An MduX addition: the keyboard rules name only the forward step.
     void focusPrevious(const ScreenPackage& screen, Ineligible ineligible = {}) noexcept;
 
+    /// Focuses `nodeId` on the host's request; clears focus if it names no focusable node.
+    void focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible = {}) noexcept;
+
     /// A primary pointer press at a surface coordinate: focuses the eligible `TextInput` it hits,
     /// and clears focus otherwise.
     void pointerPressed(const ScreenPackage& screen, std::int32_t x, std::int32_t y, Ineligible ineligible = {}) noexcept;

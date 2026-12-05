@@ -1449,6 +1449,15 @@ void KeyboardOperator::focusPrevious(const ScreenPackage& screen, Ineligible ine
     traverse(screen, ineligible, false);
 }
 
+void KeyboardOperator::focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible) noexcept {
+    const std::size_t      index  = focusableIndex(screen, nodeId, ineligible);
+    const std::string_view target = index < screen.nodes.size() ? screen.nodes[index].id : std::string_view{};
+    if (target != focused_) {
+        focused_ = target;
+        armed_   = {};
+    }
+}
+
 void KeyboardOperator::pointerPressed(const ScreenPackage& screen, std::int32_t x, std::int32_t y, Ineligible ineligible) noexcept {
     std::string_view  target{};
     const std::size_t index = topmostAt(screen, x, y);

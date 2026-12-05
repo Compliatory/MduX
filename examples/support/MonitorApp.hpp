@@ -335,12 +335,15 @@ struct MonitorUpdateOutcome {
                             }
                         }
                     } else if constexpr (std::is_same_v<T, ms::FocusEvent>) {
-                        if (value.kind == ms::FocusKind::Leave && value.nodeId == state.keyboard.focused()) {
+                        if (value.kind == ms::FocusKind::Enter) {
+                            state.keyboard.focus(screen, value.nodeId);
+                        } else if (value.nodeId.empty()) {  // the window itself lost focus
+                            latch.cancel();
+                            state.keyboard.blur();
+                        } else if (value.nodeId == state.keyboard.focused()) {
                             state.keyboard.blur();
                         }
-                        if (state.field) {
-                            state.field->focus(value);
-                        }
+                        state.followFocus();
                     } else if constexpr (std::is_same_v<T, ms::KeyEvent>) {
                         if (value.key == ms::KeyCode::Commit) {
                             if (value.kind == ms::KeyKind::Down) {

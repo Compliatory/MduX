@@ -319,4 +319,36 @@ const mdux::spec::Register theKeyboardOperatesTheMonitor{
             .Execute();
     }};
 
+const mdux::spec::Register focusEventsKeepEditorAndKeyboardTogether{
+    "Focus events move keyboard focus and field editing together, in queue order",
+    "evidence-unit",
+    [] {
+        return speclab::Test("monitor-loop-focus-events")
+            .Given("an explicit focus on the field, then input followed by a window focus loss", [] {})
+            .When("updateMonitor() drains each batch", [] {})
+            .Then("the field commits when focused, and nothing stays focused after the loss",
+                  [] {
+                      mdux::spec::Checks checks;
+                      QueueHolder        q;
+                      mx::DemoState      state;
+                      state.bindField(monitorScreen(), committedFont());
+                      ms::PressLatch   latch;
+                      mx::MonitorClock clock;
+                      std::uint64_t    sequence = 0;
+
+                      (void)q.queue.push(ms::FocusEvent{.kind = ms::FocusKind::Enter, .nodeId = mx::kPatientNode});
+                      (void)q.queue.push(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit});
+                      const auto first = mx::updateMonitor(q.queue, false, monitorScreen(), state, latch, clock, sequence);
+                      checks.expect(first.commit.has_value(), "the explicitly focused field is committed");
+
+                      (void)q.queue.push(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::FocusNext});
+                      (void)q.queue.push(ms::FocusEvent{.kind = ms::FocusKind::Leave, .nodeId = {}});
+                      (void)mx::updateMonitor(q.queue, false, monitorScreen(), state, latch, clock, sequence);
+                      checks.expect(state.keyboard.focused().empty(), "no keyboard focus after the window lost focus");
+                      checks.expect(state.field.has_value() && !state.field->caret().has_value(), "and no field editing");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 }  // namespace
