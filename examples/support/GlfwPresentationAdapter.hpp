@@ -934,6 +934,8 @@ private:
     static void onFramebufferSize(GLFWwindow* window, int /*w*/, int /*h*/) {
         if (auto* pump = self(window)) {
             pump->surfaceDirty_ = true;
+            // Queued too: a press made before the resize must not stay armed by being drained after it.
+            pump->enqueue(mdux::medui::PointerEvent{.kind = mdux::medui::PointerKind::Cancel});
         }
     }
 
