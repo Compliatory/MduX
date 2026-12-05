@@ -197,12 +197,18 @@ int runWindowed(bool smokeTest, Locale locale) {
                 return 1;
             }
         }
-        if (pump.takeFocusLost()) {
+        const bool focusLost = pump.takeFocusLost();
+        if (focusLost) {
             latch.cancel();
         }
 
         const mx::MonitorUpdateOutcome update =
             mx::updateMonitor(queue, pump.takeOverflow(), bound->screen, state, latch, clock, sequence);
+        if (update.droppedBatch && focusLost) {
+            // The queued focus-loss event went with the batch.
+            state.keyboard.blur();
+            state.followFocus();
+        }
         if (update.droppedBatch) {
             std::println("(input overflowed - dropped a partial batch)");
         }
