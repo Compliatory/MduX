@@ -8,7 +8,7 @@
     {
       "id": "endoscope-monitor-basics",
       "role": "scenarioPackage",
-      "sha256": "5f67826efd78a80ea49dd8d535a326444fa6d8000155cd0f0f6b51a38fc2e2b6"
+      "sha256": "6ff7523d4ee7fb8e260f2b15e50de489a935ec5b537f53664c154d8aae0f7727"
     },
     {
       "id": "endoscope-monitor",
@@ -585,49 +585,49 @@
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 12
+      "step": 13
     },
     {
       "expectKind": "refused",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 13
+      "step": 14
     },
     {
       "expectKind": "button",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 17
+      "step": 18
     },
     {
       "expectKind": "latch",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 18
+      "step": 19
     },
     {
       "expectKind": "action",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 23
+      "step": 24
     },
     {
       "expectKind": "state",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 26
+      "step": 27
     },
     {
       "expectKind": "clock",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 27
+      "step": 28
     },
     {
       "capture": "freeze-pressed",
@@ -1145,49 +1145,49 @@
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 12
+      "step": 13
     },
     {
       "expectKind": "refused",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 13
+      "step": 14
     },
     {
       "expectKind": "button",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 17
+      "step": 18
     },
     {
       "expectKind": "latch",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 18
+      "step": 19
     },
     {
       "expectKind": "action",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 23
+      "step": 24
     },
     {
       "expectKind": "state",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 26
+      "step": 27
     },
     {
       "expectKind": "clock",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 27
+      "step": 28
     },
     {
       "capture": "freeze-pressed",
@@ -1705,49 +1705,49 @@
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 12
+      "step": 13
     },
     {
       "expectKind": "refused",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 13
+      "step": 14
     },
     {
       "expectKind": "button",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 17
+      "step": 18
     },
     {
       "expectKind": "latch",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 18
+      "step": 19
     },
     {
       "expectKind": "action",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 23
+      "step": 24
     },
     {
       "expectKind": "state",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 26
+      "step": 27
     },
     {
       "expectKind": "clock",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 27
+      "step": 28
     },
     {
       "capture": "freeze-pressed",
@@ -2265,49 +2265,49 @@
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 12
+      "step": 13
     },
     {
       "expectKind": "refused",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 13
+      "step": 14
     },
     {
       "expectKind": "button",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 17
+      "step": 18
     },
     {
       "expectKind": "latch",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 18
+      "step": 19
     },
     {
       "expectKind": "action",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 23
+      "step": 24
     },
     {
       "expectKind": "state",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 26
+      "step": 27
     },
     {
       "expectKind": "clock",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 27
+      "step": 28
     },
     {
       "capture": "freeze-pressed",

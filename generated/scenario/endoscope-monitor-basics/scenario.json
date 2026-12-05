@@ -73,11 +73,20 @@
       "kind": "expect"
     },
     {
-      "key": {
-        "code": "Commit",
-        "transition": "Down"
-      },
-      "kind": "key"
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 1171,
+        "y": 36
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 1171,
+        "y": 36
+      }
     },
     {
       "kind": "text",

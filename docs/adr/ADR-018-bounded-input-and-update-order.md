@@ -260,6 +260,32 @@ The governed `mdux.medui.input` module receives only the normalized vocabulary o
 Initial adapter scope (#317) is a pointer and a physical keyboard; everything in clause 1's
 deferred list is out.
 
+### Amendment (#429): keyboard operation of buttons
+
+Clauses 4 and 5 described activation by pointer only. A device with a keyboard and no pointer could
+not operate a button. This amendment adopts the rules of MedUI's candidate
+`MEDUI-PROFILE-KEYBOARD` version 1 (MEDUI-DEC-017); it claims neither that profile nor the
+interaction profile it extends. The maintainer accepted these rules on 2026-12-05.
+
+- `KeyboardOperator` (`mdux.medui.screen`) holds the focused node and the key arm. Nothing is
+  focused at start. `Tab` visits, in compiled node order, every eligible `Button`, `CriticalButton`
+  and `TextInput` of which a pointer can reach at least one pixel. `Shift+Tab` visits them
+  backwards, which is an MduX addition.
+- An unmodified, non-repeat `Enter` down on a button arms it; the `Enter` up activates it only if
+  that press armed it and it is still focused and eligible, with no modifier held. A pointer
+  release, a focus change, cancellation, focus loss, removal, loss of eligibility and a dropped
+  batch withdraw the arm. The key never touches `PressLatch`. `Space` activates nothing.
+- The same `Enter` down on a `TextInput` yields one `KeyboardCommit`.
+- A primary press focuses the `TextInput` it hits and clears focus otherwise.
+- `KeyEvent` carries `repeat` and `modified`. The GLFW adapter forwards repeats except of focus
+  traversal and Escape. The scenario format records neither flag, so a replayed key is a first,
+  unmodified press.
+- Deletion at an edge is consumed by `FieldEditor::handleKey()` and changes nothing.
+
+The operator lives beside `resolvePress()` because traversal needs the screen's occlusion rule;
+eligibility is passed by the host, as a compiled screen has no such state. How focus is shown, and
+whether a critical control needs confirmation, remain product decisions.
+
 ## Alternatives Considered
 
 - **Adopt TrustSC's interaction model directly** — per-target button lists, separately managed

@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "recipes/scenario/endoscope-monitor-basics/basics.scenario",
-      "sha256": "b6afe8e912e696fdea5ebda99977e5c9f577d7a1a227c293879e0ad61a24c587"
+      "sha256": "db42940d5c9902d30d2bbf6964d3f25061c16b51c0984bdbdb9900403dceecc9"
     },
     {
       "path": "generated/screen/endoscope-monitor/package.json",
@@ -29,11 +29,11 @@
   "outputs": [
     {
       "path": "scenario.json",
-      "sha256": "5f67826efd78a80ea49dd8d535a326444fa6d8000155cd0f0f6b51a38fc2e2b6"
+      "sha256": "6ff7523d4ee7fb8e260f2b15e50de489a935ec5b537f53664c154d8aae0f7727"
     },
     {
       "path": "scenario-verification.json",
-      "sha256": "93831e8fc62803fa53d5338ccf73edcfa57e9df871c35ea59a10da16379b77a0"
+      "sha256": "4cc569dc6f2936dbcd8c248b1a253b935afe6a0084cd615e90a1f1f00a691427"
     }
   ],
   "recipe": {

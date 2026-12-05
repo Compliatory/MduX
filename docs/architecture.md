@@ -358,6 +358,10 @@ focus, no text. That is `mdux.medui.input` (#315/#316/#317,
 [ADR-018](adr/ADR-018-bounded-input-and-update-order.md),
 [ADR-019](adr/ADR-019-windowed-presentation-and-input-adapter.md)), a header-only governed module:
 
+Keyboard operation of those controls is `KeyboardOperator`, beside `resolvePress()` in
+`mdux.medui.screen` (#429, ADR-018's keyboard amendment): focus traversal over what a pointer can
+reach, activation on the release of `Enter`, and the commit of a `TextInput`.
+
 - a closed pointer/key/text/focus event vocabulary with contract spellings;
 - `normalizeSurfacePoint()` — the one physical→authored coordinate conversion the adapter does,
   flooring toward −∞ and failing closed rather than wrapping — and `SurfaceMapping`, the value an

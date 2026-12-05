@@ -47,6 +47,53 @@ namespace mdux::examples {
 }
 
 /// A GLFW mouse-button action (`GLFW_PRESS` / `GLFW_RELEASE`) → the pointer transition it is.
+/// One GLFW key callback as a `KeyEvent`, or nothing. A repeat is forwarded for navigation and
+/// deletion, where holding the key means doing it again, and for `Enter`, marked so that it
+/// activates nothing; a repeated traversal or Escape is dropped.
+[[nodiscard]] inline std::optional<mdux::medui::KeyEvent> glfwKeyEvent(int key, int action, int mods) noexcept {
+    const auto code = glfwKeyToKeyCode(key, mods);
+    if (!code) {
+        return std::nullopt;
+    }
+    if (action == GLFW_REPEAT
+        && (*code == mdux::medui::KeyCode::FocusNext || *code == mdux::medui::KeyCode::FocusPrev || *code == mdux::medui::KeyCode::Cancel)) {
+        return std::nullopt;
+    }
+    constexpr int modifiers = GLFW_MOD_SHIFT | GLFW_MOD_CONTROL | GLFW_MOD_ALT | GLFW_MOD_SUPER;
+    return mdux::medui::KeyEvent{.kind     = action == GLFW_RELEASE ? mdux::medui::KeyKind::Up : mdux::medui::KeyKind::Down,
+                                 .key      = *code,
+                                 .repeat   = action == GLFW_REPEAT,
+                                 .modified = (mods & modifiers) != 0};
+}
+
+/// A keyboard may have two `Enter` keys, which are one `KeyCode`. The first one pressed owns `Commit`
+/// until it is released; the other one's transitions are dropped, so a release always belongs to
+/// the press that armed.
+class EnterKeyOwner {
+public:
+    [[nodiscard]] constexpr bool admits(int key, int action) noexcept {
+        if (key != GLFW_KEY_ENTER && key != GLFW_KEY_KP_ENTER) {
+            return true;
+        }
+        if (held_ == 0 && action == GLFW_PRESS) {
+            held_ = key;
+        }
+        const bool owner = held_ == key;
+        if (owner && action == GLFW_RELEASE) {
+            held_ = 0;
+        }
+        return owner;
+    }
+
+    /// The window lost focus: its releases may never arrive.
+    constexpr void reset() noexcept {
+        held_ = 0;
+    }
+
+private:
+    int held_{0};
+};
+
 [[nodiscard]] inline mdux::medui::PointerKind glfwButtonAction(int action) noexcept {
     return action == GLFW_PRESS ? mdux::medui::PointerKind::Down : mdux::medui::PointerKind::Up;
 }

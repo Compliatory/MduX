@@ -207,7 +207,7 @@ const mdux::spec::Register editingRespectsTheFieldCharset{
                       mx::MonitorClock clock;
                       std::uint64_t    sequence = 0;
 
-                      (void)q.queue.push(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit});
+                      clickNode(q.queue, mx::kPatientNode);
                       (void)q.queue.push(ms::TextEvent{.scalar = U'A'});
                       (void)q.queue.push(ms::TextEvent{.scalar = U'7'});
                       (void)q.queue.push(ms::TextEvent{.scalar = U'a'});
@@ -278,6 +278,74 @@ const mdux::spec::Register theClockAdvancesDeterministically{
                       checks.expect(clock.now.hour == 8 && clock.now.minute == 1 && clock.now.second == 5,
                                     std::format("08:01:05, got {:02}:{:02}:{:02}", clock.now.hour, clock.now.minute, clock.now.second));
                       checks.expect(state.tick == 65, std::format("the demo generators stepped once per update, tick {}", state.tick));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register theKeyboardOperatesTheMonitor{
+    "Tab reaches the controls and Enter released on a button does what a click does",
+    "evidence-unit",
+    [] {
+        return speclab::Test("monitor-loop-keyboard")
+            .Given("the monitor with nothing focused", [] {})
+            .When("Tab and Enter are pressed until each control has been operated", [] {})
+            .Then("the halt, the freeze request and the field commit all come from the keyboard",
+                  [] {
+                      mdux::spec::Checks checks;
+                      QueueHolder        q;
+                      mx::DemoState      state;
+                      state.bindField(monitorScreen(), committedFont());
+                      ms::PressLatch   latch;
+                      mx::MonitorClock clock;
+                      std::uint64_t    sequence = 0;
+                      bool             halted = false, frozen = false, committed = false;
+
+                      for (int step = 0; step < 3; ++step) {
+                          (void)q.queue.push(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::FocusNext});
+                          (void)q.queue.push(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit});
+                          (void)q.queue.push(ms::KeyEvent{.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit});
+                          const mx::MonitorUpdateOutcome out = mx::updateMonitor(q.queue, false, monitorScreen(), state, latch, clock, sequence);
+                          halted                             = halted || out.criticalAction.has_value();
+                          frozen                             = frozen || out.buttonSource.has_value();
+                          committed                          = committed || out.commit.has_value();
+                      }
+
+                      checks.expect(halted, "the critical button was activated");
+                      checks.expect(frozen, "the ordinary button was activated");
+                      checks.expect(committed, "the field was committed");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register focusEventsKeepEditorAndKeyboardTogether{
+    "Focus events move keyboard focus and field editing together, in queue order",
+    "evidence-unit",
+    [] {
+        return speclab::Test("monitor-loop-focus-events")
+            .Given("an explicit focus on the field, then input followed by a window focus loss", [] {})
+            .When("updateMonitor() drains each batch", [] {})
+            .Then("the field commits when focused, and nothing stays focused after the loss",
+                  [] {
+                      mdux::spec::Checks checks;
+                      QueueHolder        q;
+                      mx::DemoState      state;
+                      state.bindField(monitorScreen(), committedFont());
+                      ms::PressLatch   latch;
+                      mx::MonitorClock clock;
+                      std::uint64_t    sequence = 0;
+
+                      (void)q.queue.push(ms::FocusEvent{.kind = ms::FocusKind::Enter, .nodeId = mx::kPatientNode});
+                      (void)q.queue.push(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit});
+                      const auto first = mx::updateMonitor(q.queue, false, monitorScreen(), state, latch, clock, sequence);
+                      checks.expect(first.commit.has_value(), "the explicitly focused field is committed");
+
+                      (void)q.queue.push(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::FocusNext});
+                      (void)q.queue.push(ms::FocusEvent{.kind = ms::FocusKind::Leave, .nodeId = {}});
+                      (void)mx::updateMonitor(q.queue, false, monitorScreen(), state, latch, clock, sequence);
+                      checks.expect(state.keyboard.focused().empty(), "no keyboard focus after the window lost focus");
+                      checks.expect(state.field.has_value() && !state.field->caret().has_value(), "and no field editing");
                       checks.raise();
                   })
             .Execute();

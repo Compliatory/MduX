@@ -124,6 +124,8 @@ struct PointerEvent {
 struct KeyEvent {
     KeyKind kind{KeyKind::Unspecified};
     KeyCode key{KeyCode::Unspecified};
+    bool    repeat{false};    ///< a `Down` the platform generated because the key is held
+    bool    modified{false};  ///< Shift, Control, Alt or Super was held at this transition
 
     [[nodiscard]] constexpr bool operator==(const KeyEvent&) const noexcept = default;
 };
@@ -774,9 +776,11 @@ public:
     }
 
     /**
-     * @brief Routes a key event to an edit. Returns `true` when it was an edit this field consumed,
-     *        `false` for a key that is not an edit (`Commit`, `Cancel`, focus traversal — the
-     *        caller's to act on), a key-up, or an unfocused field. An error is a refused edit.
+     * @brief Routes a key event to an edit. Returns `true` when it was an edit key this field
+     *        consumed, `false` for a key that is not an edit (`Commit`, `Cancel`, focus traversal —
+     *        the caller's to act on), a key-up, or an unfocused field. An error is a refused edit.
+     *        Navigation and deletion at an edge are consumed and change nothing; `apply()` still
+     *        reports `EmptyEdit` to a caller that asks for such a deletion directly.
      */
     [[nodiscard]] constexpr mdux::core::Result<bool, InputError> handleKey(const KeyEvent& event) noexcept {
         if (event.kind != KeyKind::Down || !caret_.has_value()) {
@@ -798,7 +802,7 @@ public:
             case KeyCode::Unspecified:
                 return false;
         }
-        if (auto r = apply(op); !r) {
+        if (auto r = apply(op); !r && r.error() != InputError::EmptyEdit) {
             return mdux::core::err(r.error());
         }
         return true;

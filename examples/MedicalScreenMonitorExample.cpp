@@ -30,8 +30,10 @@
 //   `source` string and also executes nothing.
 // - Typing routes through a `FieldEditor` bound to `patient-id`, whose `charset:` admits digits and
 //   `A`-`Z` only; a lowercase letter or a symbol is refused with no mutation.
-// - A resize rebuilds the `SurfaceMapping` and cancels the latch; a focus loss cancels it; a dropped
-//   batch is discarded whole and the latch cancelled (ADR-019 clause 3).
+// - Tab and Shift+Tab move keyboard focus over the controls; `Enter` released on the button it was
+//   pressed on does what a click does. Focus has no visible appearance in this demonstration.
+// - A resize rebuilds the `SurfaceMapping` and cancels both arms; a focus loss also clears focus; a
+//   dropped batch is discarded whole and both arms cancelled (ADR-019 clause 3).
 //
 // **The readings, the waveform and the classifier state are demonstration data, not clinically
 // qualified input.**
@@ -170,6 +172,7 @@ int runWindowed(bool smokeTest, Locale locale) {
         const core::Extent2D win = window->windowExtent();
         if (fb.width == 0 || fb.height == 0 || win.width == 0 || win.height == 0) {
             latch.cancel();
+            state.keyboard.cancel();
             return true;
         }
         auto rebuilt = buildMapping();
@@ -179,11 +182,12 @@ int runWindowed(bool smokeTest, Locale locale) {
         }
         pump.setMapping(*rebuilt);
         latch.cancel();
+        state.keyboard.cancel();
         return true;
     };
 
     std::println("Monitor running ({}). Click the red halt control or the grey FREEZE button;", localeTag(locale));
-    std::println("type a patient id (digits, A-Z). Press Esc to stop editing, close the window to exit.");
+    std::println("type a patient id (digits, A-Z). Tab moves focus, Enter operates a button, Esc clears focus.");
 
     while (!window->shouldClose()) {
         glfwPollEvents();
@@ -193,12 +197,18 @@ int runWindowed(bool smokeTest, Locale locale) {
                 return 1;
             }
         }
-        if (pump.takeFocusLost()) {
+        const bool focusLost = pump.takeFocusLost();
+        if (focusLost) {
             latch.cancel();
         }
 
         const mx::MonitorUpdateOutcome update =
             mx::updateMonitor(queue, pump.takeOverflow(), bound->screen, state, latch, clock, sequence);
+        if (update.droppedBatch && focusLost) {
+            // The queued focus-loss event went with the batch.
+            state.keyboard.blur();
+            state.followFocus();
+        }
         if (update.droppedBatch) {
             std::println("(input overflowed - dropped a partial batch)");
         }
@@ -209,6 +219,10 @@ int runWindowed(bool smokeTest, Locale locale) {
         }
         if (update.buttonSource) {
             std::println("Button press: node='freeze' source='{}' - the host owns this action, not MduX", *update.buttonSource);
+        }
+
+        if (update.commit) {
+            std::println("Field commit: node='{}' source='{}' - the host owns this action, not MduX", update.commit->nodeId, update.commit->source);
         }
 
         auto list = recordMonitorFrame(bound->screen, bound->textBinding, bound->imageBinding, storage, state, clock);
@@ -309,7 +323,7 @@ int runHeadlessSmoke(Locale locale) {
     std::uint64_t                                  sequence = 0;
 
     // Frame 1: start editing the field, type two accepted characters and two refused ones.
-    (void)queue.push(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit});
+    clickNode(bound->screen, queue, mx::kPatientNode);
     (void)queue.push(ms::TextEvent{.scalar = U'A'});
     (void)queue.push(ms::TextEvent{.scalar = U'7'});
     (void)queue.push(ms::TextEvent{.scalar = U'a'});   // lowercase: not in the PATIENT-ID charset
