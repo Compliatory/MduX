@@ -25,6 +25,13 @@ because the history is unavailable.
 
 ## Unreleased
 
+### MedUI pin: `v0.3.0-rc.2` (Compliatory/MedUI#36)
+
+- **`medui-conformance.toml` pins MedUI `v0.3.0-rc.2`** (`401bdcb`), the release candidate at which
+  `v0.3.0` is to be tagged once every claiming consumer has passed it. No compiler outcome changes;
+  the corpus gains two R02 vectors and the shared check-identity rule (Compliatory/MedUI#37), and
+  each profile now has a registry `status`. The RENDERED gate expects 35 `rendered-check` vectors.
+
 ### Text: multi-line text with build-time line breaking (#402, F9, partial)
 
 - **`mdux-textbake` breaks lines.** A `[wrap]` table (`lineAdvance`, parallel `keys` / `maxWidths`)

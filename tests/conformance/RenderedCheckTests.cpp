@@ -286,8 +286,8 @@ const mdux::spec::Register renderedProfileVectors{
                                         std::format("{} ({}): expected {}, adapter said {}", path.filename().string(), check, expected, got));
                       }
 
-                      checks.expect(renderedVectors == 33,
-                                    std::format("all 33 pinned rendered-check vectors ran, saw {}", renderedVectors));
+                      checks.expect(renderedVectors == 35,
+                                    std::format("all 35 pinned rendered-check vectors ran, saw {}", renderedVectors));
 
                       // A claim with no adapter here fails rather than passing quietly (analogue of
                       // SharedConformanceTests' capability machinery). The per-profile "ran its
