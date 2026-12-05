@@ -45,9 +45,9 @@
     {
       "output": "scenario-verification.json",
       "tool": "mdux-verify-scenario-bake",
-      "toolVersion": "0.8.0"
+      "toolVersion": "0.9.0"
     }
   ],
   "tool": "mdux-scenariobake",
-  "toolVersion": "0.8.0"
+  "toolVersion": "0.9.0"
 }
