@@ -1307,6 +1307,94 @@ namespace {
     return x >= left && y >= top && static_cast<std::int64_t>(x) < left + bounds.width && static_cast<std::int64_t>(y) < top + bounds.height;
 }
 
+/// The node on top at a surface coordinate; `screen.nodes.size()` when there is none.
+[[nodiscard]] std::size_t topmostAt(const ScreenPackage& screen, std::int64_t x, std::int64_t y) noexcept {
+    if (x < 0 || y < 0 || x >= screen.surfaceWidth || y >= screen.surfaceHeight) {
+        return screen.nodes.size();
+    }
+    for (std::size_t index = screen.nodes.size(); index > 0; --index) {
+        if (covers(screen.nodes[index - 1].bounds, static_cast<std::int32_t>(x), static_cast<std::int32_t>(y))) {
+            return index - 1;
+        }
+    }
+    return screen.nodes.size();
+}
+
+/// Whether at least one pixel of node `target` is on the surface and not covered by a later node.
+/// If any such pixel exists, one exists whose column is the node's left edge or a later node's right
+/// edge, and whose row is its top edge or a later node's bottom edge, so only those are tried.
+[[nodiscard]] bool pointerReachable(const ScreenPackage& screen, std::size_t target) noexcept {
+    const NodeRect&    bounds = screen.nodes[target].bounds;
+    const std::int64_t left   = std::max<std::int64_t>(bounds.x, 0);
+    const std::int64_t top    = std::max<std::int64_t>(bounds.y, 0);
+    const std::int64_t right  = static_cast<std::int64_t>(bounds.x) + bounds.width;
+    const std::int64_t bottom = static_cast<std::int64_t>(bounds.y) + bounds.height;
+    for (std::size_t i = target; i < screen.nodes.size(); ++i) {
+        const std::int64_t x = i == target ? left : static_cast<std::int64_t>(screen.nodes[i].bounds.x) + screen.nodes[i].bounds.width;
+        if (x < left || x >= right) {
+            continue;
+        }
+        for (std::size_t j = target; j < screen.nodes.size(); ++j) {
+            const std::int64_t y = j == target ? top : static_cast<std::int64_t>(screen.nodes[j].bounds.y) + screen.nodes[j].bounds.height;
+            if (y >= top && y < bottom && topmostAt(screen, x, y) == target) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+[[nodiscard]] bool isEligible(std::string_view id, KeyboardOperator::Ineligible ineligible) noexcept {
+    return std::ranges::find(ineligible, id) == ineligible.end();
+}
+
+[[nodiscard]] bool isFocusable(const ScreenPackage& screen, std::size_t index, KeyboardOperator::Ineligible ineligible) noexcept {
+    const CompiledNode& node    = screen.nodes[index];
+    const NodePayload   payload = node.payload;  // copied for the reason `actionOf()` records
+    const bool          control = std::holds_alternative<ButtonSpec>(payload) || std::holds_alternative<CriticalButtonSpec>(payload)
+                         || std::holds_alternative<TextInputSpec>(payload);
+    return control && isEligible(node.id, ineligible) && pointerReachable(screen, index);
+}
+
+/// The index of `id`, if it names a focusable node; `screen.nodes.size()` otherwise.
+[[nodiscard]] std::size_t focusableIndex(const ScreenPackage& screen, std::string_view id, KeyboardOperator::Ineligible ineligible) noexcept {
+    for (std::size_t index = 0; index < screen.nodes.size(); ++index) {
+        if (!id.empty() && screen.nodes[index].id == id) {
+            return isFocusable(screen, index, ineligible) ? index : screen.nodes.size();
+        }
+    }
+    return screen.nodes.size();
+}
+
+/// What activating `node` asks for; `nullopt` for a node that is not a button.
+[[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError> actionOf(const CompiledNode& node) noexcept {
+    // The payload is copied for `validatePayload()`'s documented reason: `std::get_if` over a
+    // subobject of an external `inline` variable is refused during constant evaluation under
+    // GCC 16.1 with `-fsanitize=undefined`, and a generated screen has exactly that storage.
+    const NodePayload payload = node.payload;
+
+    if (const auto* button = std::get_if<ButtonSpec>(&payload); button != nullptr) {
+        return PressAction{.nodeId = node.id, .requirement = button->requirement, .source = button->source, .event = std::nullopt};
+    }
+
+    if (const auto* critical = std::get_if<CriticalButtonSpec>(&payload); critical != nullptr) {
+        // Both of these are already compile errors and neither can reach a device through the
+        // normal path; see Screen.cppm for why a press is nevertheless the wrong place to be
+        // lenient about them. `toWire()` is the membership test the schema uses, so an event
+        // cast from a number the enumeration has no name for is caught here as well as one left
+        // at `Unspecified`.
+        if (critical->onPress == SystemEvent::Unspecified || toWire(critical->onPress).empty()) {
+            return mdux::core::err(ScreenError::UnimplementedEvent);
+        }
+        if (critical->requirement.empty()) {
+            return mdux::core::err(ScreenError::UntracedCriticalControl);
+        }
+        return PressAction{.nodeId = node.id, .requirement = critical->requirement, .source = {}, .event = critical->onPress};
+    }
+
+    return std::optional<PressAction>{};
+}
+
 }  // namespace
 
 mdux::core::Result<std::optional<PressAction>, ScreenError> resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y) noexcept {
@@ -1318,38 +1406,99 @@ mdux::core::Result<std::optional<PressAction>, ScreenError> resolvePress(const S
             continue;
         }
 
-        // The payload is copied for `validatePayload()`'s documented reason: `std::get_if` over a
-        // subobject of an external `inline` variable is refused during constant evaluation under
-        // GCC 16.1 with `-fsanitize=undefined`, and a generated screen has exactly that storage.
-        const NodePayload payload = node.payload;
-
-        if (const auto* button = std::get_if<ButtonSpec>(&payload); button != nullptr) {
-            return PressAction{.nodeId = node.id, .requirement = button->requirement, .source = button->source, .event = std::nullopt};
-        }
-
-        if (const auto* critical = std::get_if<CriticalButtonSpec>(&payload); critical != nullptr) {
-            // Both of these are already compile errors and neither can reach a device through the
-            // normal path; see Screen.cppm for why a press is nevertheless the wrong place to be
-            // lenient about them. `toWire()` is the membership test the schema uses, so an event
-            // cast from a number the enumeration has no name for is caught here as well as one left
-            // at `Unspecified`.
-            if (critical->onPress == SystemEvent::Unspecified || toWire(critical->onPress).empty()) {
-                return mdux::core::err(ScreenError::UnimplementedEvent);
-            }
-            if (critical->requirement.empty()) {
-                return mdux::core::err(ScreenError::UntracedCriticalControl);
-            }
-            return PressAction{.nodeId = node.id, .requirement = critical->requirement, .source = {}, .event = critical->onPress};
-        }
-
-        // A node that is not a control. It is *not* transparent to a press: a panel, a viewport or a
-        // label drawn over a button covers it, and resolving through to the button underneath would
-        // fire a control the operator cannot see. The press lands on nothing, which is what it looks
-        // like from the operator's side.
-        return std::optional<PressAction>{};
+        // A node that is not a control yields nothing, and is *not* transparent to a press: a panel,
+        // a viewport or a label drawn over a button covers it, and resolving through to the button
+        // underneath would fire a control the operator cannot see.
+        return actionOf(node);
     }
 
     return std::optional<PressAction>{};
+}
+
+void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligible, bool forward) noexcept {
+    const std::size_t count = screen.nodes.size();
+    std::size_t       from  = count;
+    for (std::size_t index = 0; index < count; ++index) {
+        if (!focused_.empty() && screen.nodes[index].id == focused_) {
+            from = index;
+            break;
+        }
+    }
+
+    armed_ = {};
+    for (std::size_t step = 1; step <= count; ++step) {
+        std::size_t index = 0;
+        if (from == count) {
+            index = forward ? step - 1 : count - step;
+        } else {
+            index = forward ? (from + step) % count : (from + count - step) % count;
+        }
+        if (isFocusable(screen, index, ineligible)) {
+            focused_ = screen.nodes[index].id;
+            return;
+        }
+    }
+    focused_ = {};
+}
+
+void KeyboardOperator::focusNext(const ScreenPackage& screen, Ineligible ineligible) noexcept {
+    traverse(screen, ineligible, true);
+}
+
+void KeyboardOperator::focusPrevious(const ScreenPackage& screen, Ineligible ineligible) noexcept {
+    traverse(screen, ineligible, false);
+}
+
+void KeyboardOperator::pointerPressed(const ScreenPackage& screen, std::int32_t x, std::int32_t y, Ineligible ineligible) noexcept {
+    std::string_view  target{};
+    const std::size_t index = topmostAt(screen, x, y);
+    if (index < screen.nodes.size()) {
+        const NodePayload payload = screen.nodes[index].payload;
+        if (std::holds_alternative<TextInputSpec>(payload) && isEligible(screen.nodes[index].id, ineligible)) {
+            target = screen.nodes[index].id;
+        }
+    }
+    if (target != focused_) {
+        focused_ = target;
+        armed_   = {};
+    }
+}
+
+void KeyboardOperator::revalidate(const ScreenPackage& screen, Ineligible ineligible) noexcept {
+    if (!focused_.empty() && focusableIndex(screen, focused_, ineligible) == screen.nodes.size()) {
+        blur();
+    }
+}
+
+std::optional<KeyboardCommit> KeyboardOperator::enterDown(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible) noexcept {
+    if (event.key != KeyCode::Commit || event.kind != KeyKind::Down || event.repeat || event.modified) {
+        return std::nullopt;
+    }
+    revalidate(screen, ineligible);
+    const std::size_t index = focusableIndex(screen, focused_, ineligible);
+    if (index == screen.nodes.size()) {
+        return std::nullopt;
+    }
+    const NodePayload payload = screen.nodes[index].payload;
+    if (const auto* field = std::get_if<TextInputSpec>(&payload); field != nullptr) {
+        return KeyboardCommit{.nodeId = screen.nodes[index].id, .source = field->source};
+    }
+    armed_ = screen.nodes[index].id;
+    return std::nullopt;
+}
+
+mdux::core::Result<std::optional<PressAction>, ScreenError>
+KeyboardOperator::enterUp(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible) noexcept {
+    if (event.key != KeyCode::Commit || event.kind != KeyKind::Up) {
+        return std::optional<PressAction>{};
+    }
+    revalidate(screen, ineligible);
+    const std::string_view armed = std::exchange(armed_, {});
+    const std::size_t      index = focusableIndex(screen, focused_, ineligible);
+    if (event.modified || armed.empty() || armed != focused_ || index == screen.nodes.size()) {
+        return std::optional<PressAction>{};
+    }
+    return actionOf(screen.nodes[index]);
 }
 
 }  // namespace mdux::medui

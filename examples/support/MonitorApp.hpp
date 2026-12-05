@@ -219,6 +219,18 @@ struct DemoState {
     std::uint64_t                                      tick{0};
     std::array<char32_t, 64>                           fieldBuffer{};
     std::optional<mdux::medui::FieldEditor>            field{};
+    mdux::medui::KeyboardOperator                      keyboard{};  ///< focus and the key arm
+
+    /// Starts or ends the field's editing to match the keyboard focus.
+    constexpr void followFocus() noexcept {
+        if (!field) {
+            return;
+        }
+        const bool focused = keyboard.focused() == kPatientNode;
+        if (focused != field->caret().has_value()) {
+            field->focus(mdux::medui::FocusEvent{.kind = focused ? mdux::medui::FocusKind::Enter : mdux::medui::FocusKind::Leave, .nodeId = kPatientNode});
+        }
+    }
 
     /// Binds the `patient-id` `FieldEditor` over `fieldBuffer`, bounded by the font charset and the
     /// node's `charset:`. Leaves `field` empty if the node is absent or of the wrong kind.
@@ -262,6 +274,7 @@ struct MonitorUpdateOutcome {
     std::optional<mdux::medui::ActionTrace> criticalAction{};     ///< a resolved `emergency-halt` press
     std::optional<std::string>              buttonSource{};       ///< a resolved `freeze` press, its open `source`
     std::string_view                        buttonNode{};         ///< the node `buttonSource` resolved to (empty = none)
+    std::optional<mdux::medui::KeyboardCommit> commit{};             ///< a `TextInput` committed from the keyboard
     std::uint32_t                           refusedEdits{0};      ///< edits the `FieldEditor` refused this batch
     bool                                    droppedBatch{false};  ///< the batch overflowed and was discarded whole
 };
@@ -281,9 +294,21 @@ struct MonitorUpdateOutcome {
     namespace ms = mdux::medui;
     MonitorUpdateOutcome outcome;
 
+    // What an activation asks for, whether a pointer or a key made it.
+    const auto activate = [&](const ms::PressAction& action) {
+        if (action.nodeId == kHaltNode && action.event.has_value()) {
+            outcome.criticalAction =
+                ms::ActionTrace{.nodeId = action.nodeId, .requirement = action.requirement, .event = *action.event, .sequence = ++sequence};
+        } else if (action.nodeId == kFreezeNode && !action.source.empty()) {
+            outcome.buttonSource = std::string{action.source};
+            outcome.buttonNode   = kFreezeNode;
+        }
+    };
+
     if (overflowed) {
         queue.clear();
         latch.cancel();
+        state.keyboard.cancel();
         outcome.droppedBatch = true;
     } else {
         while (const auto event = queue.pop()) {
@@ -294,44 +319,59 @@ struct MonitorUpdateOutcome {
                     if constexpr (std::is_same_v<T, ms::PointerEvent>) {
                         if (value.kind == ms::PointerKind::Cancel) {
                             latch.cancel();
+                            state.keyboard.cancel();
                             return;
                         }
                         const auto             press = ms::resolvePress(screen, value.x, value.y);
                         const std::string_view node  = (press && press->has_value()) ? (*press)->nodeId : std::string_view{};
                         if (value.kind == ms::PointerKind::Down) {
                             latch.arm(node);
+                            state.keyboard.pointerPressed(screen, value.x, value.y);
+                            state.followFocus();
                         } else if (value.kind == ms::PointerKind::Up) {
+                            state.keyboard.pointerReleased();
                             if (latch.release(node) && press && press->has_value()) {
-                                const ms::PressAction& action = **press;
-                                if (node == kHaltNode && action.event.has_value()) {
-                                    outcome.criticalAction = ms::ActionTrace{.nodeId      = action.nodeId,
-                                                                             .requirement = action.requirement,
-                                                                             .event       = *action.event,
-                                                                             .sequence    = ++sequence};
-                                } else if (node == kFreezeNode && !action.source.empty()) {
-                                    outcome.buttonSource = std::string{action.source};
-                                    outcome.buttonNode   = kFreezeNode;
-                                }
+                                activate(**press);
                             }
                         }
                     } else if constexpr (std::is_same_v<T, ms::FocusEvent>) {
+                        if (value.kind == ms::FocusKind::Leave && value.nodeId == state.keyboard.focused()) {
+                            state.keyboard.blur();
+                        }
                         if (state.field) {
                             state.field->focus(value);
                         }
                     } else if constexpr (std::is_same_v<T, ms::KeyEvent>) {
-                        if (!state.field) {
+                        if (value.key == ms::KeyCode::Commit) {
+                            if (value.kind == ms::KeyKind::Down) {
+                                if (const auto commit = state.keyboard.enterDown(screen, value)) {
+                                    outcome.commit = *commit;
+                                }
+                            } else if (const auto action = state.keyboard.enterUp(screen, value); action && action->has_value()) {
+                                activate(**action);
+                            }
                             return;
                         }
-                        if (value.kind == ms::KeyKind::Down && (value.key == ms::KeyCode::FocusNext || value.key == ms::KeyCode::Commit)) {
-                            state.field->focus(ms::FocusEvent{.kind = ms::FocusKind::Enter, .nodeId = kPatientNode});
-                            return;
+                        if (value.kind == ms::KeyKind::Down) {
+                            if (value.key == ms::KeyCode::FocusNext || value.key == ms::KeyCode::FocusPrev) {
+                                if (value.key == ms::KeyCode::FocusNext) {
+                                    state.keyboard.focusNext(screen);
+                                } else {
+                                    state.keyboard.focusPrevious(screen);
+                                }
+                                state.followFocus();
+                                return;
+                            }
+                            if (value.key == ms::KeyCode::Cancel) {
+                                state.keyboard.blur();
+                                state.followFocus();
+                                return;
+                            }
                         }
-                        if (value.kind == ms::KeyKind::Down && value.key == ms::KeyCode::Cancel) {
-                            state.field->focus(ms::FocusEvent{.kind = ms::FocusKind::Leave, .nodeId = kPatientNode});
-                            return;
-                        }
-                        if (const auto handled = state.field->handleKey(value); !handled) {
-                            ++outcome.refusedEdits;
+                        if (state.field) {
+                            if (const auto handled = state.field->handleKey(value); !handled) {
+                                ++outcome.refusedEdits;
+                            }
                         }
                     } else if constexpr (std::is_same_v<T, ms::TextEvent>) {
                         if (state.field) {

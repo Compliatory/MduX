@@ -188,7 +188,7 @@ const mdux::spec::Register theCommittedScenarioBakesAndVerifies{
                       if (first && second) {
                           checks.expect(first->scenarioJson == second->scenarioJson, "two bakes produce one scenario.json");
                           checks.expect(first->reportJson == second->reportJson, "two bakes produce one report.json");
-                          checks.expect(first->stepCount == 28, std::format("28 steps, got {}", first->stepCount));
+                          checks.expect(first->stepCount == 29, std::format("29 steps, got {}", first->stepCount));
 
                           // Since #321 the committed bundle is a two-stage artifact: mdux-scenariobake
                           // writes scenario.json and a report, then mdux-verify-scenario-bake adds

@@ -900,14 +900,13 @@ private:
     }
     static void onKey(GLFWwindow* window, int key, int /*scancode*/, int action, int mods) {
         auto* pump = self(window);
-        if (pump == nullptr || action == GLFW_REPEAT) {
-            return;  // ADR-018 clause 1: MduX does not synthesise key-repeat; a repeat is the
-                     // platform's to deliver, and GLFW_REPEAT here would double every caret move.
+        if (pump == nullptr) {
+            return;
         }
-        if (const auto code = glfwKeyToKeyCode(key, mods)) {
-            pump->enqueue(mdux::medui::KeyEvent{
-                .kind = action == GLFW_PRESS ? mdux::medui::KeyKind::Down : mdux::medui::KeyKind::Up,
-                .key  = *code});
+        // MduX synthesises no key-repeat (ADR-018 clause 1); `glfwKeyEvent()` says which of the
+        // platform's own repeats are delivered.
+        if (const auto event = glfwKeyEvent(key, action, mods)) {
+            pump->enqueue(*event);
         }
     }
     static void onChar(GLFWwindow* window, unsigned int codepoint) {

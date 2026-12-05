@@ -114,4 +114,29 @@ const mdux::spec::Register buttonAndCharTranslation{
             .Execute();
     }};
 
+const mdux::spec::Register repeatsAndModifiersAreCarried{
+    "A key callback keeps repeats for navigation, deletion and Enter, and records modifiers",
+    "evidence-unit",
+    [] {
+        return speclab::Test("glfw-translation-repeat-and-modifiers")
+            .Given("press, repeat and release callbacks", [] {})
+            .When("they are translated", [] {})
+            .Then("traversal and Escape repeats are dropped and the others are marked",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         left = mx::glfwKeyEvent(GLFW_KEY_LEFT, GLFW_REPEAT, 0);
+                      checks.expect(left.has_value() && left->repeat && left->kind == ms::KeyKind::Down, "a held Left repeats");
+                      const auto enter = mx::glfwKeyEvent(GLFW_KEY_ENTER, GLFW_REPEAT, 0);
+                      checks.expect(enter.has_value() && enter->repeat, "a held Enter is marked as a repeat");
+                      checks.expect(!mx::glfwKeyEvent(GLFW_KEY_TAB, GLFW_REPEAT, 0).has_value(), "a held Tab is dropped");
+                      checks.expect(!mx::glfwKeyEvent(GLFW_KEY_ESCAPE, GLFW_REPEAT, 0).has_value(), "a held Escape is dropped");
+                      const auto chord = mx::glfwKeyEvent(GLFW_KEY_ENTER, GLFW_RELEASE, GLFW_MOD_CONTROL);
+                      checks.expect(chord.has_value() && chord->modified && chord->kind == ms::KeyKind::Up, "Control+Enter release");
+                      const auto lock = mx::glfwKeyEvent(GLFW_KEY_ENTER, GLFW_PRESS, GLFW_MOD_NUM_LOCK);
+                      checks.expect(lock.has_value() && !lock->modified, "a lock key is not a modifier");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 }  // namespace

@@ -22,7 +22,8 @@ expect latch -
 expect overflow false
 
 # --- frame 2: focus the patient-id field and type two accepted, two refused characters ---
-key Commit
+pointer down patient-id
+pointer up patient-id
 text A
 text 7
 text a

@@ -25,6 +25,19 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Keyboard operation of buttons (#429)
+
+- **Buttons can be operated without a pointer.** `mdux.medui.screen` gains `KeyboardOperator`:
+  traversal in compiled node order over every control a pointer can reach, `Enter` released on a
+  button activating it, and `Enter` on a `TextInput` reporting a `KeyboardCommit`. The rules follow
+  MedUI's candidate `MEDUI-PROFILE-KEYBOARD` (MEDUI-DEC-017); MduX claims no interaction or
+  keyboard profile.
+- **Behaviour changes.** `Enter` no longer focuses the monitor's patient field; `Tab` or a pointer
+  press does. A pointer press elsewhere than a `TextInput` now ends editing. `KeyEvent` gains
+  `repeat` and `modified`; the GLFW adapter forwards the platform's repeats for caret movement,
+  deletion and `Enter`. A deletion at an edge is no longer counted as a refused edit.
+- The `endoscope-monitor-basics` scenario focuses the field with a pointer press and was re-baked.
+
 ### MedUI pin: `v0.3.0-rc.2` (Compliatory/MedUI#36)
 
 - **`medui-conformance.toml` pins MedUI `v0.3.0-rc.2`** (`401bdcb`), the release candidate at which

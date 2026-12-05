@@ -230,6 +230,7 @@ import mdux.evidence.digest;
 import mdux.font.schema;
 import mdux.image.schema;
 import mdux.medui.field;
+import mdux.medui.input;
 import mdux.medui.reading;
 import mdux.medui.schema;
 import mdux.medui.trace;
@@ -1339,5 +1340,82 @@ struct PressAction {
  * between frames or on a thread that never draws.
  */
 [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError> resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y) noexcept;
+
+/// The request a `TextInput` makes when its value is committed from a keyboard. Like a
+/// `PressAction`, it is a record for the host and executes nothing.
+struct KeyboardCommit {
+    std::string_view nodeId{};
+    std::string_view source{};
+
+    [[nodiscard]] constexpr bool operator==(const KeyboardCommit&) const noexcept = default;
+};
+
+/**
+ * @brief Keyboard operation of a compiled screen: which node is focused and which button a held
+ *        `Enter` has armed (ADR-018, keyboard amendment).
+ *
+ * A focusable node is a `Button`, `CriticalButton` or `TextInput` that is not listed in
+ * `ineligible` and that a pointer can reach: at least one pixel of it, inside the surface, is not
+ * covered by a later node. Traversal follows the compiled node order. Nothing is focused at start.
+ *
+ * The pointer latch stays `PressLatch`; the host reports pointer presses and releases here too,
+ * because a press moves focus and a release withdraws a key arm. A key release never touches the
+ * pointer latch. Eligibility is the host's: every call that depends on it takes the ids of the
+ * nodes that are not eligible now.
+ *
+ * Holds `string_view`s into the screen's storage: `blur()` before that storage is rebuilt.
+ */
+class KeyboardOperator {
+public:
+    using Ineligible = std::span<const std::string_view>;
+
+    [[nodiscard]] constexpr std::string_view focused() const noexcept {
+        return focused_;
+    }  ///< empty = none
+    [[nodiscard]] constexpr std::string_view armed() const noexcept {
+        return armed_;
+    }  ///< empty = none
+
+    /// Focuses the next focusable node, wrapping, and clears the arm.
+    void focusNext(const ScreenPackage& screen, Ineligible ineligible = {}) noexcept;
+    /// `focusNext()` backwards. An MduX addition: the keyboard rules name only the forward step.
+    void focusPrevious(const ScreenPackage& screen, Ineligible ineligible = {}) noexcept;
+
+    /// A primary pointer press at a surface coordinate: focuses the eligible `TextInput` it hits,
+    /// and clears focus otherwise.
+    void pointerPressed(const ScreenPackage& screen, std::int32_t x, std::int32_t y, Ineligible ineligible = {}) noexcept;
+    /// A primary pointer release: withdraws a key arm and never activates it.
+    constexpr void pointerReleased() noexcept {
+        cancel();
+    }
+
+    /// Withdraws the arm and keeps focus: pointer cancellation, a dropped batch, a remapped surface.
+    constexpr void cancel() noexcept {
+        armed_ = {};
+    }
+    /// Clears focus and the arm: focus loss, Escape, a screen-storage rebuild.
+    constexpr void blur() noexcept {
+        focused_ = {};
+        armed_   = {};
+    }
+    /// Clears focus and the arm if the focused node was removed or is no longer eligible.
+    void revalidate(const ScreenPackage& screen, Ineligible ineligible = {}) noexcept;
+
+    /// `Enter` (`KeyCode::Commit`) going down. Arms a focused button, or returns the commit of a
+    /// focused `TextInput`. A repeated or modified press does neither.
+    [[nodiscard]] std::optional<KeyboardCommit> enterDown(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible = {}) noexcept;
+
+    /// `Enter` going up. Yields the armed button's action if that button is still focused and
+    /// eligible and no modifier is held; clears the arm either way. Refuses a `CriticalButton`
+    /// exactly as `resolvePress()` does.
+    [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
+    enterUp(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible = {}) noexcept;
+
+private:
+    void traverse(const ScreenPackage& screen, Ineligible ineligible, bool forward) noexcept;
+
+    std::string_view focused_{};
+    std::string_view armed_{};
+};
 
 }  // namespace mdux::medui

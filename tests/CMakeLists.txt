@@ -845,6 +845,7 @@ add_executable(medui_spec
     medui/MeduiSpecMain.cpp
     medui/SchemaTests.cpp
     medui/ButtonTests.cpp
+    medui/KeyboardTests.cpp
     medui/FieldTests.cpp
     medui/ReadingTests.cpp
     medui/ScreenRuntimeTests.cpp

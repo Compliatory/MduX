@@ -50,7 +50,7 @@ const mdux::spec::Register theGeneratedScenarioValidates{
                       checks.expect(compiled.sampleSeed.beatPeriod == 60, "sample seed");
                       checks.expect(compiled.requirements.size() == 2, "two requirements cited");
                       checks.expect(compiled.captureNames.size() == 2, "two capture markers");
-                      checks.expect(compiled.steps.size() == 28, std::format("28 steps, got {}", compiled.steps.size()));
+                      checks.expect(compiled.steps.size() == 29, std::format("29 steps, got {}", compiled.steps.size()));
 
                       std::size_t advances = 0;
                       std::size_t expects  = 0;
