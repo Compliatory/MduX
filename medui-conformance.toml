@@ -1,5 +1,5 @@
 repository = "https://github.com/Compliatory/MedUI"
-version = "0.3.0-rc.2"
+version = "0.3.0"
 commit = "401bdcb69fab413f2926e2965c54d231cff2df3f"
 capabilities = ["syntax", "semantics", "layout", "safety"]
 # Diagnostic position precision, per `spec/diagnostics.md`. The lexer carries exact 1-based UTF-8
