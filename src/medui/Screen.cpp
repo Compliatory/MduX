@@ -255,7 +255,8 @@ ThemeBinding::create(const ScreenPackage& screen, std::span<const mdux::theme::T
     // The whole closed set is proved, not only the member being selected: a screen that approved
     // three themes and is handed two has not been given the set it was reviewed against, and the
     // missing one would be a selection that works in review and fails in the field.
-    if (themes.size() != screen.approvedThemes.size() || themes.empty()) {
+    // `maxApprovedThemes` bounds the binding's own storage; a screen past it was never valid.
+    if (themes.size() != screen.approvedThemes.size() || themes.empty() || themes.size() > maxApprovedThemes) {
         return mdux::core::err(ScreenError::ThemeNotApproved);
     }
     for (std::size_t index = 0; index < themes.size(); ++index) {

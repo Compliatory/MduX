@@ -287,6 +287,14 @@ const mdux::spec::Register mismatchedThemeDigest{
                       const std::array<theme::ThemePackage, 2> swapped{themes[1], themes[0]};
                       checks.expect(refused(swapped), "the same themes in another order are not the approved set");
 
+                      // A set larger than the binding can hold is refused, not written past the end.
+                      std::vector<theme::ThemePackage> many(ms::maxApprovedThemes + 1, themes[0]);
+                      std::vector<ms::ThemeApproval>   manyApprovals(many.size(), ms::ThemeApproval{.id = "light", .packageSha256 = digestOf(themes[0])});
+                      const ms::ScreenPackage          oversized = screenWith("oversized", manyApprovals);
+                      const auto                       tooMany   = ms::ThemeBinding::create(oversized, many, 0);
+                      checks.expect(!tooMany.has_value() && tooMany.error() == ms::ScreenError::ThemeNotApproved,
+                                    "more themes than the binding holds are refused");
+
                       // The whole set must be handed over, not the member being selected.
                       checks.expect(refused(std::span<const theme::ThemePackage>{themes}.first(1)), "a partial set is refused");
                       checks.expect(refused(std::span<const theme::ThemePackage>{}), "no set at all is refused");
