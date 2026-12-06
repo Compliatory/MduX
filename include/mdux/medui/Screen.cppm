@@ -376,6 +376,7 @@ enum class ScreenError : std::uint8_t {
     UnknownDataQuality,            ///< a slot's data quality is not a member of the closed `DataQuality` set
     StateNotApplicable,            ///< a state is offered to a node of a kind that cannot show it
     StateNodeTooSmall,             ///< a node is too small to hold the mark its state is drawn with
+    FieldNotLegible,               ///< a text input's ink equals the colour of both field fills the theme offers it
     StateNotLegible,               ///< no mark colour in the theme stands clear of the colours the node is drawn in
 };
 

@@ -758,6 +758,8 @@ std::string_view describe(ScreenError error) noexcept {
             return "a state is offered to a node of a kind that cannot show it";
         case ScreenError::StateNodeTooSmall:
             return "a node is too small to hold the mark its state is drawn with";
+        case ScreenError::FieldNotLegible:
+            return "a text input's ink is the colour of both of the fields it can be drawn on";
         case ScreenError::StateNotLegible:
             return "no mark colour in the theme stands clear of the colours the node is drawn in";
         case ScreenError::UnknownTheme:
@@ -972,6 +974,30 @@ namespace {
 inline constexpr std::string_view inputFillToken         = "Theme.Colors.Neutral";
 inline constexpr std::string_view inputFillFallbackToken = "Theme.Colors.Title";
 
+/// The token a `TextInput` whose ink is `inkToken` is filled with: `Neutral`, or `Title` when the ink
+/// resolves to `Neutral`'s own colour. The one rule both the drawing path and the state-mark legibility
+/// check evaluate, so a mark is chosen against the face that is drawn. A theme in which the fallback
+/// is the ink's colour too has no field a value can be told from; that is `FieldNotLegible`, not a
+/// frame with an invisible value.
+[[nodiscard]] mdux::core::Result<std::string_view, ScreenError> inputFillTokenFor(const ThemeBinding& theme, std::string_view inkToken) noexcept {
+    const auto ink = theme.resolve(inkToken);
+    if (!ink.has_value()) {
+        return mdux::core::err(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    const auto sameColour = [](const mdux::core::ColorRgba8& a, const mdux::core::ColorRgba8& b) noexcept { return a.r == b.r && a.g == b.g && a.b == b.b; };
+    const auto inkColour  = quantise(*ink);
+    for (const std::string_view candidate : {inputFillToken, inputFillFallbackToken}) {
+        const auto fill = theme.resolve(candidate);
+        if (!fill.has_value()) {
+            return mdux::core::err(fill.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+        }
+        if (!sameColour(quantise(*fill), inkColour)) {
+            return candidate;
+        }
+    }
+    return mdux::core::err(ScreenError::FieldNotLegible);
+}
+
 /// The colour of a theme token with its alpha replaced, as a draw colour.
 [[nodiscard]] mdux::core::Result<mdux::core::ColorRgba8, ScreenError>
 stateColour(const ThemeBinding& theme, std::string_view token, std::uint8_t alpha) noexcept {
@@ -1146,10 +1172,13 @@ private:
             visit(spec->colorToken);
         } else if (const auto* critical = std::get_if<CriticalButtonSpec>(&payload_)) {
             visit(critical->colorToken);
-        } else if (std::holds_alternative<TextInputSpec>(payload_)) {
-            // The fill it is drawn on since #432, not its ink: a `Neutral` mark over a `Neutral`
-            // field is the invisible mark this guard exists to catch.
-            visit(inputFillToken);
+        } else if (const auto* input = std::get_if<TextInputSpec>(&payload_)) {
+            // The fill it is drawn on since #432, not its ink - selected by the very function the
+            // drawing path uses, so a mark is judged against the field that is drawn. When no field
+            // can be drawn the frame is refused as `FieldNotLegible`; nothing is visited.
+            if (const auto fillToken = inputFillTokenFor(theme_, input->colorToken); fillToken.has_value()) {
+                visit(*fillToken);
+            }
         } else if (const auto* number = std::get_if<NumericDisplaySpec>(&payload_)) {
             // A live reading's field is drawn at partial coverage, so the panel shows through it.
             visit(number->colorToken);
@@ -1622,18 +1651,11 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             // The node's own `color:` stays the ink, which is what the author chose to be read in;
             // on the default palette `Title` on `Neutral` is 6.8:1. Which fill an input has is this
             // module's rule rather than the artifact's, exactly as the button face's ink is.
-            const auto sameColour = [](const mdux::core::ColorRgba8& a, const mdux::core::ColorRgba8& b) noexcept {
-                return a.r == b.r && a.g == b.g && a.b == b.b;
-            };
-            const mdux::core::ColorRgba8 ink  = quantise(*colour);
-            auto                         fill = theme.resolve(inputFillToken);
-            if (fill.has_value() && sameColour(quantise(*fill), ink)) {
-                // The author chose the field's own colour as the ink. `Title`, the dark ink the
-                // palettes pair with `Neutral`, stands clear of it on every shipped theme; a theme
-                // that makes `Title` the same colour has no field a value can be told from, and
-                // nothing here detects that (a verification run leaves an input unbound).
-                fill = theme.resolve(inputFillFallbackToken);
+            const auto fillToken = inputFillTokenFor(theme, input->colorToken);
+            if (!fillToken.has_value()) {
+                return refuse(fillToken.error());
             }
+            const auto fill = theme.resolve(*fillToken);
             if (!fill.has_value()) {
                 return refuse(fill.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
             }

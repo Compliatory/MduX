@@ -83,7 +83,8 @@ fixed here rather than reproduced there.
 6. **A text input is drawn on an opaque `Neutral` field**, so it differs from its ground; its
    `color:` stays the ink (`Title` on `Neutral` is 6.84:1 on the default palette). An input whose own
    colour is `Neutral` is drawn on a `Title` field instead, since the value would otherwise be the colour
-   of what it sits on. The field is one rectangle more than the value and caret alone need, which a
+   of what it sits on; if `Title` is that colour too the frame is refused as `FieldNotLegible`, and a
+   state mark is judged against the fill so chosen. The field is one rectangle more than the value and caret alone need, which a
    recipe's declared draw budget has to allow for: the compiler does not compute that budget.
    A theme colour is opaque (`ThemePackage::validate()` and the baker refuse any other alpha), because
    faces, ink and the ground are drawn opaque and the verifier measures the token's own colour.
