@@ -752,6 +752,61 @@ const mdux::spec::Register aDeferredInputsMarkIsJudgedAgainstWhatLiesUnderIt{
             .Execute();
     }};
 
+const mdux::spec::Register aDeferredInputsMarkOnTheClearGroundStandsClearOfIt{
+    "A state mark on a deferred TextInput with no panel beneath it is chosen against the clear ground",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-field-deferred-state-mark-uses-ground")
+            .Given("a theme whose Background is its PrimaryAction, and a focused input with no value and no panel", [] {})
+            .When("a frame is recorded", [] {})
+            .Then("the Focused mark is not PrimaryAction, which would vanish on the ground",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         theme = editedPalette([](mdux::theme::ThemeColorEntry& entry) {
+                          if (entry.token == "Theme.Colors.Background" || entry.token == "Theme.Colors.PrimaryAction") {
+                              entry.rgba8 = {20, 20, 20, 255};
+                          } else if (entry.token == "Theme.Colors.Title") {
+                              entry.rgba8 = {250, 250, 250, 255};
+                          }
+                      });
+                      const std::array   themes{theme};
+                      const auto         digest = theme.canonicalSha256();
+                      Assertions::require(digest.has_value(), "the edited theme is a valid package");
+                      const std::array approvals{
+                          ms::ThemeApproval{.id = "edited", .packageSha256 = *digest}
+                      };
+                      const std::array<ms::CompiledNode, 1> nodes{
+                          ms::CompiledNode{.id = "entry", .bounds = {20, 30, 100, 40}, .payload = patientId}
+                      };
+                      ms::ScreenPackage screen    = inputScreen;
+                      screen.nodes                = nodes;
+                      screen.approvedTextPackages = std::span{&theCarrier().approval, 1};
+                      screen.approvedThemes       = approvals;
+                      const auto themed           = ms::ThemeBinding::create(screen, themes, 0);
+                      Assertions::require(themed.has_value(), "the theme binds");
+                      const auto inputs = ms::TextInputBinding::create(screen, {});
+                      Assertions::require(inputs.has_value(), "an empty input binding is made");
+                      const std::array stateSlots{
+                          ms::StateSlot{.nodeId = "entry", .interaction = static_cast<std::uint8_t>(ms::InteractionState::Focused)}
+                      };
+                      const auto states = ms::StateBinding::create(screen, stateSlots);
+                      Assertions::require(states.has_value(), "the state binds");
+
+                      Scratch    scratch;
+                      auto       list  = scratch.list();
+                      const auto frame = ms::render(screen, list, textOnlyBinding(screen), {}, {}, {}, {}, *inputs, {}, *themed, *states);
+                      checks.expect(frame.has_value(), std::format("the frame is recorded, got '{}'", frame.has_value() ? "" : ms::describe(frame.error())));
+                      if (frame.has_value()) {
+                          const std::uint32_t lost = mdux::draw::packColor(mdux::core::ColorRgba8{.r = 20, .g = 20, .b = 20, .a = 255});
+                          checks.expect(!list.vertices().empty(), "a mark is drawn");
+                          checks.expect(std::ranges::none_of(list.vertices(), [lost](const mdux::draw::UiVertex& vertex) { return vertex.color == lost; }),
+                                        "and not in the colour of the ground");
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 constexpr ms::TextInputSpec alertInkInput{.source = "PATIENT_ID", .colorToken = "Theme.Colors.Alert", .maxLength = 4, .charset = {}, .requirement = {}};
 
 const mdux::spec::Register aFieldTheInkAlmostMatchesFallsBack{

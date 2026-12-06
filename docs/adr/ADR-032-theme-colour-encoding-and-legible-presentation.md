@@ -98,7 +98,7 @@ fixed here rather than reproduced there.
    not whether the colours differ, since ink one channel value from its field differs and is as
    invisible. It uses `inkContrast()`, the arithmetic `mdux-verify-ui` measures with, and the 4.5:1 figure is provisional and unreviewed, as the status above says.
    A state mark is judged against the fill so chosen, or, for an input that is deferred and draws no
-   field, against the panels beneath it. The field is one rectangle more than the value and caret alone need, which a
+   field, against the panels beneath it and, where none covers it whole, the `Background` ground. The field is one rectangle more than the value and caret alone need, which a
    recipe's declared draw budget has to allow for: the compiler does not compute that budget.
    A theme colour is opaque (`ThemePackage::validate()` and the baker refuse any other alpha), because
    faces, ink and the ground are drawn opaque and the verifier measures the token's own colour.

@@ -1197,10 +1197,13 @@ private:
     /// components, one per state for a `StatusIndicator` - and, for a node with no opaque face of its
     /// own (a `Clock`, a `VulkanViewport`, and the partly transparent field of a live reading or
     /// trace), every earlier `Panel` it overlaps, because it is seen against whatever was drawn
-    /// beneath it.
+    /// beneath it. Where no such panel covers it whole and the node names no colour of its own here,
+    /// the clear ground (`Background`, #432) shows beneath it and is one of those faces. A live
+    /// reading or trace is not judged against the ground: its own token is what the mark is held to.
     template <typename Visitor>
     void forEachFaceToken(Visitor&& visit) const noexcept {
-        bool faced = true;
+        bool faced   = true;
+        bool ownInk  = false;
         if (const auto* spec = std::get_if<ButtonSpec>(&payload_)) {
             visit(spec->colorToken);
         } else if (const auto* critical = std::get_if<CriticalButtonSpec>(&payload_)) {
@@ -1219,10 +1222,12 @@ private:
         } else if (const auto* number = std::get_if<NumericDisplaySpec>(&payload_)) {
             // A live reading's field is drawn at partial coverage, so the panel shows through it.
             visit(number->colorToken);
-            faced = false;
+            faced  = false;
+            ownInk = true;
         } else if (const auto* traceSpec = std::get_if<SignalTraceSpec>(&payload_)) {
             visit(traceSpec->colorToken);
-            faced = false;
+            faced  = false;
+            ownInk = true;
         } else if (const auto* status = std::get_if<StatusIndicatorSpec>(&payload_)) {
             for (const std::string_view token : status->colorTokens) {
                 visit(token);
@@ -1235,6 +1240,7 @@ private:
             return;
         }
         // No opaque face of its own: the node is seen against whatever was drawn beneath it.
+        bool covered = std::holds_alternative<PanelSpec>(payload_) || std::holds_alternative<ImageSpec>(payload_);
         for (const CompiledNode& earlier : screen_.nodes) {
             if (&earlier == &node_) {
                 break;
@@ -1244,7 +1250,14 @@ private:
             if (backing != nullptr && earlier.bounds.x < node_.bounds.x + node_.bounds.width && node_.bounds.x < earlier.bounds.x + earlier.bounds.width
                 && earlier.bounds.y < node_.bounds.y + node_.bounds.height && node_.bounds.y < earlier.bounds.y + earlier.bounds.height) {
                 visit(backing->colorToken);
+                covered = covered
+                          || (earlier.bounds.x <= node_.bounds.x && earlier.bounds.y <= node_.bounds.y
+                              && earlier.bounds.x + earlier.bounds.width >= node_.bounds.x + node_.bounds.width
+                              && earlier.bounds.y + earlier.bounds.height >= node_.bounds.y + node_.bounds.height);
             }
+        }
+        if (!covered && !ownInk) {
+            visit(std::string_view{"Theme.Colors.Background"});
         }
     }
 
