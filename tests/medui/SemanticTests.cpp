@@ -587,6 +587,14 @@ const mdux::spec::Register screenHeaderIsStrict{
                       only("layout: Vertical { spacing: 0px; }", "MEDUI-E012");
                       only("layout: Vertical { spacing: 0px; padding: 0px; margin: 0px; }", "MEDUI-E013");
                       only("layout: Diagonal { spacing: 0px; padding: 0px; }", "MEDUI-E034");
+                      const auto sourceWith = [](std::string_view id) {
+                          return std::format("Screen S {{ layout: Vertical {{ spacing: 0px; padding: 0px; }} Label {{ id: {}; width: 1px; height: 1px; text: t(\"K\"); color: Theme.Colors.C; }} }}", id);
+                      };
+                      checks.expect(std::ranges::contains(headerCodes(sourceWith("a.b")), std::string{"MEDUI-E033"}), "a dot is not in the identifier alphabet: MEDUI-E033");
+                      for (const std::string_view id : {"1a", "12-3", "a1", "_x", "a-b"}) {
+                          checks.expect(!std::ranges::contains(headerCodes(sourceWith(id)), std::string{"MEDUI-E010"}) && !std::ranges::contains(headerCodes(sourceWith(id)), std::string{"MEDUI-E033"}),
+                                        std::format("'{}' is an identifier: the contract has no leading-digit rule", id));
+                      }
                       const auto repeatedField = headerCodes("Screen S { layout: Vertical { spacing: 0px; padding: 0px; } Label { id: a; id: b; width: 1px; height: 1px; text: t(\"K\"); color: Theme.Colors.C; } }");
                       checks.expect(std::ranges::contains(repeatedField, std::string{"MEDUI-E010"}), "a field written twice in one component is MEDUI-E010");
                       checks.raise();
