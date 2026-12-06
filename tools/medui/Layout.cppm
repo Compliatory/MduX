@@ -8,7 +8,8 @@
 // Compliance: ADR-004 Trust zones in C++ (host tools zone)
 // Compliance: ADR-011 The deterministic `.medui` compile boundary
 // LLM: Read ADR-011 on the Vertical/Row solver first. Output is one absolute rectangle per node in source order;
-//      reordering entries shifts every downstream golden and package node index.
+//      reordering entries shifts every downstream golden and package node index. An Image is held to
+//      LayoutInputs::imageSizes (MEDUI-E055); an empty list silently checks nothing, so a caller must supply them.
 //
 // This host-only stage turns the parser's unresolved Vertical/Row tree into a flat sequence of
 // absolute rectangles. It owns no device behavior: later compiler stages consume this result,
@@ -24,11 +25,25 @@ import mdux.tools.medui.ast;
 
 export namespace mdux::tools::medui {
 
+/// The intrinsic pixel size of one baked image (MEDUI-DEC-015), keyed by the id `img("ID")` names.
+struct ImageIntrinsicSize {
+    std::string_view id;
+    std::int64_t     width{0};
+    std::int64_t     height{0};
+};
+
 /// Build-selected surface dimensions. A source-level `surface:` declaration, when present, must
 /// agree with these values.
+///
+/// `imageSizes` is what the product knows about its baked images. An `Image` that names a listed id
+/// must resolve to exactly that width and height, `Fill` included, or the result carries
+/// `MEDUI-E055` at the `img` value. An image the list does not name is not checked here - an
+/// unresolved id is `MEDUI-E035`, the analyzer's - and an empty list checks nothing, which is the
+/// caller that has no baked sizes (a standalone file check) saying so.
 struct LayoutInputs {
-    std::int64_t surfaceWidth{0};
-    std::int64_t surfaceHeight{0};
+    std::int64_t                          surfaceWidth{0};
+    std::int64_t                          surfaceHeight{0};
+    std::span<const ImageIntrinsicSize>   imageSizes{};
 };
 
 /// An absolute rectangle in integer surface pixels.

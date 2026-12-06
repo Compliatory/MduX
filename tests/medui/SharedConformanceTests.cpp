@@ -518,20 +518,17 @@ struct PendingGap {
 };
 
 /// Diagnostic codes the pinned `spec/diagnostics.md` registers and the compiler does not.
-inline constexpr std::array<PendingGap, 3> pendingCodes{{
-    {"MEDUI-E037", "#435"},
+inline constexpr std::array<PendingGap, 2> pendingCodes{{
     {"MEDUI-E072", "#436"},
     {"MEDUI-E073", "#436"},
 }};
 
 /// Pinned compiler cases the parser, analyzer, solver or safety pass does not satisfy yet.
-inline constexpr std::array<PendingGap, 37> pendingCases{{
+inline constexpr std::array<PendingGap, 15> pendingCases{{
     {"LAYOUT-COLUMN-CHILD-TOO-WIDE", "#436"},
     {"LAYOUT-COLUMN-OVERFLOW", "#436"},
     {"LAYOUT-GRID-CELL-WITHOUT-AREA", "#436"},
     {"LAYOUT-GRID-CHILD-LARGER-THAN-CELL", "#436"},
-    {"LAYOUT-IMAGE-FILL-SIZE-MISMATCH", "#435"},
-    {"LAYOUT-IMAGE-SIZE-MISMATCH", "#435"},
     {"LAYOUT-OVERLAY-CHILD-LARGER-THAN-BOX", "#436"},
     {"LAYOUT-TEXT-BUDGET-LINE-ADVANCE", "#436"},
     {"LAYOUT-TEXT-BUDGET-LINES-EXCEEDED", "#436"},
@@ -541,26 +538,6 @@ inline constexpr std::array<PendingGap, 37> pendingCases{{
     {"SAFETY-COVERED-CRITICAL-BUTTON", "#436"},
     {"SAFETY-COVERED-POSITIONED-NODE", "#436"},
     {"SEMANTICS-ANNOTATED-CONTAINER-WITHOUT-BACKGROUND", "#436"},
-    {"SEMANTICS-ANNOTATED-ROW", "#435"},
-    {"SEMANTICS-ANNOTATED-ROW-REQUIREMENT", "#435"},
-    {"SEMANTICS-COLUMNS-ABOVE-LIMIT", "#436"},
-    {"SEMANTICS-CONTAINER-SPACING-FILL", "#436"},
-    {"SEMANTICS-HEIGHT-ABOVE-LIMIT", "#435"},
-    {"SEMANTICS-HEIGHT-ZERO", "#435"},
-    {"SEMANTICS-LAYOUT-PADDING-ABOVE-LIMIT", "#435"},
-    {"SEMANTICS-LAYOUT-SPACING-ABOVE-LIMIT", "#435"},
-    {"SEMANTICS-MAX-LENGTH-ABOVE-LIMIT", "#435"},
-    {"SEMANTICS-POSITION-ABOVE-LIMIT", "#435"},
-    {"SEMANTICS-POSITION-X-ABOVE-LIMIT", "#435"},
-    {"SEMANTICS-ROW-SPACING-ABOVE-LIMIT", "#435"},
-    {"SEMANTICS-ROW-SPACING-FILL", "#435"},
-    {"SEMANTICS-SURFACE-ABOVE-LIMIT", "#435"},
-    {"SEMANTICS-SURFACE-HEIGHT-ZERO", "#435"},
-    {"SEMANTICS-SURFACE-WIDTH-ABOVE-LIMIT", "#435"},
-    {"SEMANTICS-SURFACE-ZERO", "#435"},
-    {"SEMANTICS-UNKNOWN-CHARSET", "#435"},
-    {"SEMANTICS-WIDTH-ABOVE-LIMIT", "#435"},
-    {"SEMANTICS-WIDTH-ZERO", "#435"},
     {"SYNTAX-BACKGROUND-ID-COLLISION", "#436"},
     {"SYNTAX-COLUMN-BACKGROUND-ID-COLLISION", "#436"},
 }};
@@ -693,7 +670,8 @@ void collectLayoutSemanticNames(const md::ast::Node&   node,
                                 std::set<std::string>& themeTokens,
                                 std::set<std::string>& textKeys,
                                 std::set<std::string>& imageIds,
-                                std::set<std::string>& templateIds) {
+                                std::set<std::string>& templateIds,
+                                std::set<std::string>& charsets) {
     const auto collectValue = [&](auto&& self, const md::ast::Value& value) -> void {
         if (value.kind == md::ast::ValueKind::ColorToken) {
             themeTokens.insert(value.text);
@@ -715,10 +693,13 @@ void collectLayoutSemanticNames(const md::ast::Node&   node,
             if (node.component == "NumericDisplay" && field.name == "template" && field.value->kind == md::ast::ValueKind::String) {
                 templateIds.insert(field.value->text);
             }
+            if (node.component == "TextInput" && field.name == "charset" && field.value->kind == md::ast::ValueKind::Identifier) {
+                charsets.insert(field.value->text);
+            }
         }
     }
     for (const md::ast::Node& child : node.children) {
-        collectLayoutSemanticNames(child, themeTokens, textKeys, imageIds, templateIds);
+        collectLayoutSemanticNames(child, themeTokens, textKeys, imageIds, templateIds, charsets);
     }
 }
 
@@ -787,6 +768,7 @@ void runCase(const Case& item, Positions positions, mdux::spec::Checks& checks) 
         const std::vector<std::string_view> themeTokens  = asViews(item.themeTokens);
         const std::vector<std::string_view> templateIds  = asViews(item.templates);
         const std::vector<std::string_view> imageIds     = asViews(item.imageIds);
+        const std::vector<std::string_view> charsets     = asViews(item.charsets);
 
         std::vector<mdux::text::TextPackage> packages;
         packages.reserve(item.textPackages.size());
@@ -807,7 +789,8 @@ void runCase(const Case& item, Positions positions, mdux::spec::Checks& checks) 
                                                  md::SemanticInputs{.themeTokens         = themeTokens,
                                                                     .textPackages        = packages,
                                                                     .numericTemplateNames = templateIds,
-                                                                    .imageIds            = imageIds});
+                                                                    .imageIds            = imageIds,
+                                                                    .charsets            = charsets});
         diagnostics.insert(diagnostics.end(), std::make_move_iterator(semantic.diagnostics.begin()), std::make_move_iterator(semantic.diagnostics.end()));
     }
     if (item.phase == "layout" && parsed.screen && diagnostics.empty()) {
@@ -815,13 +798,15 @@ void runCase(const Case& item, Positions positions, mdux::spec::Checks& checks) 
         std::set<std::string> textKeyStorage;
         std::set<std::string> imageIdStorage;
         std::set<std::string> templateIdStorage;
+        std::set<std::string> charsetStorage;
         for (const md::ast::Node& node : parsed.screen->nodes) {
-            collectLayoutSemanticNames(node, themeTokenStorage, textKeyStorage, imageIdStorage, templateIdStorage);
+            collectLayoutSemanticNames(node, themeTokenStorage, textKeyStorage, imageIdStorage, templateIdStorage, charsetStorage);
         }
 
         const std::vector<std::string_view> themeTokens  = asViews(themeTokenStorage);
         const std::vector<std::string_view> layoutImages = asViews(imageIdStorage);
         const std::vector<std::string_view> layoutTmpls  = asViews(templateIdStorage);
+        const std::vector<std::string_view> layoutCharsets = asViews(charsetStorage);
 
         mdux::text::TextPackage textPackage;
         textPackage.header.id   = "shared-layout-semantic-gate";
@@ -838,7 +823,8 @@ void runCase(const Case& item, Positions positions, mdux::spec::Checks& checks) 
                                                  md::SemanticInputs{.themeTokens          = themeTokens,
                                                                     .textPackages         = textPackages,
                                                                     .numericTemplateNames = layoutTmpls,
-                                                                    .imageIds             = layoutImages});
+                                                                    .imageIds             = layoutImages,
+                                                                    .charsets             = layoutCharsets});
         diagnostics.insert(diagnostics.end(), std::make_move_iterator(semantic.diagnostics.begin()), std::make_move_iterator(semantic.diagnostics.end()));
 
         if (diagnostics.empty()) {
@@ -851,6 +837,12 @@ void runCase(const Case& item, Positions positions, mdux::spec::Checks& checks) 
                 inputs.surfaceWidth  = parsed.screen->surface->x;
                 inputs.surfaceHeight = parsed.screen->surface->y;
             }
+            std::vector<md::ImageIntrinsicSize> imageSizes;
+            imageSizes.reserve(item.imageSizes.size());
+            for (const ImageSizeInput& size : item.imageSizes) {
+                imageSizes.push_back({.id = size.id, .width = size.width, .height = size.height});
+            }
+            inputs.imageSizes         = imageSizes;
             md::LayoutResult resolved = md::resolveLayout(*parsed.screen, file, inputs);
             diagnostics.insert(diagnostics.end(), std::make_move_iterator(resolved.diagnostics.begin()), std::make_move_iterator(resolved.diagnostics.end()));
         }

@@ -8,7 +8,8 @@
 // Compliance: ADR-004 Trust zones in C++ (host tools zone)
 // Compliance: ADR-011 The deterministic `.medui` compile boundary
 // LLM: Read tests/medui/SemanticTests.cpp and docs/medui/component-inventory.json first. A dictionary edit changes
-//      grammar.json and the ADR-027 extension labels, which check_component_inventory.py cross-checks.
+//      grammar.json and the ADR-027 extension labels, which check_component_inventory.py cross-checks. The numeric
+//      ranges (65535, minimum 1) are MEDUI-DEC-015's; a range check must run only after the kind check passed.
 
 module;
 
@@ -169,6 +170,10 @@ constexpr std::array<ComponentRule, 14> componentRules{
            });
 }
 
+/// The largest integer a source may write (MEDUI-DEC-015): pixel sizes, spacing, padding, coordinates,
+/// surface dimensions, `columns` and `max_length`.
+constexpr std::int64_t maxWritten = 65535;
+
 /// Whether a string holds nothing but U+0009 to U+000D and U+0020 (MEDUI-DEC-014).
 [[nodiscard]] bool isBlankString(std::string_view text) noexcept {
     return std::ranges::all_of(text, [](char c) { return c == ' ' || (c >= '\t' && c <= '\r'); });
@@ -293,6 +298,20 @@ public:
         for (const ast::Field& field : screen.layout) {
             if (field.name != "spacing" && field.name != "padding") {
                 report(Code::UnknownField, field.namePosition, std::format("'{}' is not a layout entry; the entries are spacing and padding", field.name));
+            } else if (field.value != nullptr && field.value->kind == ast::ValueKind::Size) {
+                analyzeRange(field, *field.value);
+                if (field.name == "padding" && field.value->size.fill) {
+                    report(Code::FieldValueKind, field.value->position, "field 'padding' is a pixel size; Fill is not one (MEDUI-DEC-015)");
+                }
+            }
+        }
+        if (screen.surface) {
+            const ast::Point& surface = *screen.surface;
+            if (surface.x < 1 || surface.x > maxWritten) {
+                reportRange(surface.xPosition, "the surface width", surface.x, 1);
+            }
+            if (surface.y < 1 || surface.y > maxWritten) {
+                reportRange(surface.yPosition, "the surface height", surface.y, 1);
             }
         }
         for (const std::string_view required : {"spacing", "padding"}) {
@@ -393,9 +412,9 @@ private:
 
     /// `spec/component-model.md`, "Resource identifiers": an `Image` `source:` and a
     /// `NumericDisplay` `template:` name a baked resource. One that does not resolve against the
-    /// declared set is `MEDUI-E035`, with the kind named. `charset` deliberately stays outside this
-    /// check - an unresolved charset is fatal with no code assigned, because a case cannot yet
-    /// declare which character sets exist.
+    /// declared set is `MEDUI-E035`, with the kind named. A `TextInput` `charset:` name resolves
+    /// against `charsets` the same way (MEDUI-DEC-018); an omitted `charset` leaves the accepted set
+    /// to the implementation and is not checked.
     void analyzeResourceId(std::string_view component, const ast::Field& field, FieldDomain domain) {
         if (inputs_.resources == ResourcePolicy::Skipped) {
             return;
@@ -407,11 +426,55 @@ private:
             report(Code::UnknownResourceId, field.value->position, std::format("image identifier '{}' does not resolve to a baked image", field.value->text));
             return;
         }
+        if (component == "TextInput" && field.name == "charset" && field.value->kind == ast::ValueKind::Identifier
+            && unresolved(inputs_.charsets, field.value->text)) {
+            report(Code::UnknownResourceId, field.value->position, std::format("charset '{}' does not resolve to a declared character set", field.value->text));
+            return;
+        }
         if (component == "NumericDisplay" && field.name == "template" && field.value->kind == ast::ValueKind::String
             && unresolved(inputs_.numericTemplateNames, field.value->text)) {
             report(Code::UnknownResourceId,
                    field.value->position,
                    std::format("template identifier '{}' does not resolve to a baked numeric template", field.value->text));
+        }
+    }
+
+    void reportRange(const ast::Position& at, std::string_view what, std::int64_t value, std::int64_t minimum) {
+        report(Code::FieldValueKind,
+               at,
+               std::format("{} is {}; written integers are {} to {} (MEDUI-DEC-015)", what, value, minimum, maxWritten));
+    }
+
+    /// The numeric ranges of MEDUI-DEC-015, for a value whose kind already matched its field.
+    void analyzeRange(const ast::Field& field, const ast::Value& value) {
+        const std::string what = std::format("field '{}'", field.name);
+        switch (value.kind) {
+            case ast::ValueKind::Size: {
+                const bool dimension = field.name == "width" || field.name == "height";
+                if (value.size.fill) {
+                    if (field.name == "spacing") {
+                        report(Code::FieldValueKind, value.position, "field 'spacing' is a pixel size; Fill is not one (MEDUI-DEC-015)");
+                    }
+                } else if (value.size.pixels > maxWritten || value.size.pixels < (dimension ? 1 : 0)) {
+                    reportRange(value.position, what, value.size.pixels, dimension ? 1 : 0);
+                }
+                return;
+            }
+            case ast::ValueKind::Point:
+                if (value.point.x < 0 || value.point.x > maxWritten) {
+                    reportRange(value.point.xPosition, what + " x coordinate", value.point.x, 0);
+                }
+                if (value.point.y < 0 || value.point.y > maxWritten) {
+                    reportRange(value.point.yPosition, what + " y coordinate", value.point.y, 0);
+                }
+                return;
+            case ast::ValueKind::Number:
+                if (value.number > maxWritten) {
+                    reportRange(value.position, what, value.number, 1);
+                }
+                return;
+            default:
+                return;
         }
     }
 
@@ -441,6 +504,13 @@ private:
             }
 
             analyzeStateColors(node);
+            if (node.component == "Row") {
+                for (const ast::Annotation& annotation : node.annotations) {
+                    if (annotation.name == "safety_critical") {
+                        report(Code::AnnotationNotAllowed, annotation.position, "a Row cannot be annotated; annotate the components it holds");
+                    }
+                }
+            }
             for (const ast::Field& fieldValue : node.fields) {
                 const FieldRule* fieldRule = ruleFor(*component, fieldValue.name);
                 if (fieldRule == nullptr) {
@@ -476,6 +546,7 @@ private:
                                        fieldValue.name,
                                        members(fieldRule->domain)));
                 } else {
+                    analyzeRange(fieldValue, *fieldValue.value);
                     analyzeResourceId(node.component, fieldValue, fieldRule->domain);
                 }
             }

@@ -668,6 +668,12 @@
       "summary": "a `colors` list does not hold one colour per entry of `states`"
     },
     {
+      "code": "MEDUI-E037",
+      "fixHint": "remove the annotation from the Row; annotate the components it holds instead (MEDUI-DEC-015)",
+      "severity": "error",
+      "summary": "an annotation on a component that cannot be annotated"
+    },
+    {
       "code": "MEDUI-E050",
       "fixHint": "widen the component or shorten the translation. The check is against the widest approved locale, not the authoring one",
       "severity": "error",

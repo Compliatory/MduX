@@ -55,6 +55,8 @@ struct Point {
     std::int64_t x{0};
     std::int64_t y{0};
     Position position{};
+    Position xPosition{};  ///< where the first coordinate is written, for a range diagnostic; 0:0 when document-loaded
+    Position yPosition{};  ///< where the second coordinate is written
 };
 
 /// What a field's value is. `Identifier` covers bare words such as `Vertical` or `Fill`; the

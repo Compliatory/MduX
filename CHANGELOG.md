@@ -28,6 +28,33 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### Values the contract refuses are refused, under the registered codes (#435)
+
+- **A written integer outside its range is `MEDUI-E033` at that value, before any layout
+  arithmetic** (MEDUI-DEC-015). Everything is at most 65535; `width`, `height`, the surface
+  dimensions, `columns` and `max_length` are at least 1; spacing, padding and coordinates may be 0;
+  `spacing: Fill` and `padding: Fill` are not pixel sizes. A `position` or `surface` is reported at the
+  offending coordinate, not at the field. These sources used to reach the solver, which reported
+  `MEDUI-E051` or `MEDUI-E052` for some of them and accepted the rest.
+- **`@safety_critical` on a `Row` is the new `MEDUI-E037`, at the annotation**, from the semantic
+  stage. `validateSafetyAnnotations()` called on its own still says `MEDUI-E070` for it, as before.
+- **An `Image` that does not resolve to the intrinsic size of the image it names is `MEDUI-E055`
+  from the solver, `Fill` included**, when the caller supplies the sizes (`LayoutInputs::imageSizes`).
+  An unnamed image and an empty list are not checked there. `mdux-meduic` keeps its own check
+  against the recipe's `[images]` table, so its behaviour is unchanged; `mdux-medui-check` has no
+  sizes and still cannot report E055.
+- **A `TextInput` `charset:` outside the declared character sets is `MEDUI-E035` at the value**
+  (MEDUI-DEC-018), through `SemanticInputs::charsets` and the same `resources` policy as `img()` and
+  `template:`. `mdux-meduic` supplies the recipe's `[dynamicText]` names, so a charset the recipe
+  does not define is now `MEDUI-E035` from the semantic stage instead of `MEDUI-E053` from the
+  budget stage; `mdux-medui-check` skips the check, as it does for the other resource names. No
+  committed screen or artifact changed.
+- The shared-conformance harness passes `charsets` and `imageSizes` to the compiler and no longer
+  lists `MEDUI-E037` or any of the value-domain, annotated-row, charset and image-size cases as
+  pending. `SEMANTICS-COLUMNS-ABOVE-LIMIT` and `SEMANTICS-CONTAINER-SPACING-FILL`, which #436 had
+  listed, now pass as a consequence and are removed too. The cases that need text measurements and
+  line metrics, and the covered-node and container-background cases, remain pending under #436.
+
 ### A contrast check for text, off unless asked for (#428)
 
 - **`mdux-verify-ui --min-contrast=<ratio>` fails a screen whose text cannot be read.** The ratio is
