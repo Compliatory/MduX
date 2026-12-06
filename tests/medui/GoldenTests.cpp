@@ -341,23 +341,19 @@ const mdux::spec::Register onlyAuthoredNodesArePinned{"A Row's synthetic backgro
                                                       }};
 
 const mdux::spec::Register blankRequirementIsNotTraceable{
-    "An empty requirement is no requirement, through the full analyze then validate order",
+    "An empty requirement is MEDUI-E033 at the value and counts as present, through the full analyze then validate order",
     "evidence-unit",
     [] {
         return speclab::Test("medui-goldens-blank-requirement")
             .Given("a @safety_critical Button whose requirement is the empty string", [] {})
-            .When("semantic analysis accepts it and the annotation rules run", [] {})
-            .Then("MEDUI-E070 rejects it anyway, because there is nothing to trace",
+            .When("semantic analysis and the annotation rules run", [] {})
+            .Then("semantic analysis reports MEDUI-E033 at the value, and the annotation rules add no MEDUI-E070 for the same fault (MEDUI-DEC-014)",
                   [] {
                       mdux::spec::Checks    checks;
                       const md::ast::Screen screen = parseOrFail(screenWith("    @safety_critical(cv_check: [Bounds])\n"
                                                                             "    Button { id: action; width: 100px; height: 40px; label: t(\"STR-ACTION\"); "
                                                                             "color: Theme.Colors.PrimaryAction; source: \"ACTION\"; requirement: \"\"; }\n"));
 
-                      // The gap this covers is that `requirement:` is a String field and the
-                      // semantic domain accepts every quoted string, `""` included - so the
-                      // analyze step below really does pass, and the safety rule is the only thing
-                      // standing between an empty requirement and a golden.
                       const std::array<std::string_view, 1> themeTokens{"Theme.Colors.PrimaryAction"};
                       mdux::text::TextPackage               package;
                       package.header.id   = "goldens-en-US";
@@ -370,14 +366,11 @@ const mdux::spec::Register blankRequirementIsNotTraceable{
                       const md::SemanticResult semantic = md::analyze(screen,
                                                                       "goldens.medui",
                                                                       md::SemanticInputs{.themeTokens = themeTokens, .textPackages = textPackages});
-                      checks.expect(semantic.ok(),
-                                    std::format("semantic analysis accepts the empty requirement, got {} diagnostics", semantic.diagnostics.size()));
-
-                      const md::SafetyResult safety   = md::validateSafetyAnnotations(screen, "goldens.medui");
-                      const cli::Diagnostic* reported = find(safety, md::Code::SafetyCriticalWithoutRequirement);
-                      checks.expect(!safety.ok(), "the safety rule rejects it");
-                      checks.expect(reported != nullptr && reported->message.find("empty") != std::string::npos,
-                                    "the diagnostic says the requirement is empty rather than absent");
+                      checks.expect(std::ranges::any_of(semantic.diagnostics, [](const cli::Diagnostic& d) { return d.code == "MEDUI-E033"; }),
+                                    "semantic analysis reports the empty requirement as MEDUI-E033");
+                      const md::SafetyResult safety = md::validateSafetyAnnotations(screen, "goldens.medui");
+                      checks.expect(find(safety, md::Code::SafetyCriticalWithoutRequirement) == nullptr,
+                                    "the field counts as present, so MEDUI-E070 is not also reported for it");
                       checks.raise();
                   })
             .Execute();

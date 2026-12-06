@@ -662,6 +662,12 @@
       "summary": "an img() or template identifier does not resolve to a baked resource"
     },
     {
+      "code": "MEDUI-E036",
+      "fixHint": "write one `Theme.Colors.<Token>` for each state, or omit `colors` (MEDUI-DEC-015)",
+      "severity": "error",
+      "summary": "a `colors` list does not hold one colour per entry of `states`"
+    },
+    {
       "code": "MEDUI-E050",
       "fixHint": "widen the component or shorten the translation. The check is against the widest approved locale, not the authoring one",
       "severity": "error",
@@ -690,6 +696,12 @@
       "fixHint": "give a positioned node fixed pixel dimensions. Distinct from MEDUI-E051: nothing overflowed, the node's geometry simply cannot be resolved out of flow",
       "severity": "error",
       "summary": "a positioned node has Fill for its width or height"
+    },
+    {
+      "code": "MEDUI-E055",
+      "fixHint": "an image renders at its intrinsic size; write that width and height, or name another image (MEDUI-DEC-015)",
+      "severity": "error",
+      "summary": "an Image's width and height differ from the intrinsic size of the image it names"
     },
     {
       "code": "MEDUI-E070",

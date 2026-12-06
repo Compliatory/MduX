@@ -169,6 +169,11 @@ constexpr std::array<ComponentRule, 14> componentRules{
            });
 }
 
+/// Whether a string holds nothing but U+0009 to U+000D and U+0020 (MEDUI-DEC-014).
+[[nodiscard]] bool isBlankString(std::string_view text) noexcept {
+    return std::ranges::all_of(text, [](char c) { return c == ' ' || (c >= '\t' && c <= '\r'); });
+}
+
 [[nodiscard]] bool matches(const ast::Value& value, FieldDomain domain) noexcept {
     switch (domain) {
         case Identifier:
@@ -410,6 +415,20 @@ private:
         }
     }
 
+    /// `colors` lists one colour per entry of `states` (MEDUI-DEC-015), reported at the `colors` value.
+    void analyzeStateColors(const ast::Node& node) {
+        const ast::Field* states = fieldFor(node, "states");
+        const ast::Field* colors = fieldFor(node, "colors");
+        if (states == nullptr || colors == nullptr || states->value == nullptr || colors->value == nullptr
+            || states->value->kind != ast::ValueKind::List || colors->value->kind != ast::ValueKind::List) {
+            return;  // a missing or wrong-kind list is its own diagnostic
+        }
+        if (states->value->list.size() != colors->value->list.size()) {
+            report(Code::StateColorCountMismatch, colors->value->position,
+                   std::format("'colors' holds {} colour(s) for {} state(s)", colors->value->list.size(), states->value->list.size()));
+        }
+    }
+
     void analyzeNode(const ast::Node& node) {
         const ComponentRule* component = ruleFor(node.component);
         if (component == nullptr) {
@@ -421,6 +440,7 @@ private:
                 }
             }
 
+            analyzeStateColors(node);
             for (const ast::Field& fieldValue : node.fields) {
                 const FieldRule* fieldRule = ruleFor(*component, fieldValue.name);
                 if (fieldRule == nullptr) {
@@ -436,6 +456,11 @@ private:
                     analyzeText(*fieldValue.value, fieldRule->domain);
                 } else if (fieldRule->domain == ColorToken || fieldRule->domain == ColorTokenList) {
                     analyzeColor(*fieldValue.value, fieldRule->domain);
+                } else if (fieldRule->domain == String && fieldValue.value->kind == ast::ValueKind::String && isBlankString(fieldValue.value->text)) {
+                    // MEDUI-DEC-014: an empty or blank quoted string is a value of the wrong kind,
+                    // reported once at the value. It counts as present, so nothing else is said of it.
+                    report(Code::FieldValueKind, fieldValue.value->position,
+                           std::format("field '{}' needs a string with at least one character other than U+0009 to U+000D and U+0020", fieldValue.name));
                 } else if (!matches(*fieldValue.value, fieldRule->domain)
                            || (fieldValue.name == "id" && fieldValue.value->text.contains('.'))) {
                     // `.` is not in the identifier alphabet (#426), so `id: a.b;` is a value of the

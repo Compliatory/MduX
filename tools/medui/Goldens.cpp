@@ -85,13 +85,6 @@ constexpr std::string_view cvCheckArgument = "cv_check";
     });
 }
 
-/// Whether `text` carries anything a requirement identifier could be. Blank is not traceable.
-[[nodiscard]] bool isBlank(std::string_view text) noexcept {
-    return std::ranges::all_of(text, [](unsigned char character) {
-        return std::isspace(character) != 0;
-    });
-}
-
 /// The text a golden pins, or empty when the node draws none - or draws one that varies.
 ///
 /// Only a single static key qualifies. A list-valued field such as `StatusIndicator`'s `states:` is
@@ -248,8 +241,9 @@ private:
      */
     void validateRequirement(const ast::Node& node, const ast::Annotation& annotation) {
         const ast::Field* requirement = fieldFor(node, "requirement");
-        if (requirement != nullptr && requirement->value != nullptr && requirement->value->kind == ast::ValueKind::String
-            && !isBlank(requirement->value->text)) {
+        // A blank string is MEDUI-E033 at the value, from semantic analysis (MEDUI-DEC-014), and the
+        // field counts as present: reporting E070 for it as well would say the same fault twice.
+        if (requirement != nullptr && requirement->value != nullptr && requirement->value->kind == ast::ValueKind::String) {
             return;
         }
 

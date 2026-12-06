@@ -95,6 +95,7 @@ enum class Code : std::uint8_t {
     FieldValueKind,
     NamedValueOutsideSet,
     UnknownResourceId,
+    StateColorCountMismatch,
 
     // 050-069: the bounds and budgets that make the runtime's job finite.
     TextBudgetExceeded,
@@ -102,6 +103,7 @@ enum class Code : std::uint8_t {
     SurfaceExceeded,
     CharsetEscape,
     PositionRequiresFixedSize,
+    ImageSizeMismatch,
 
     // 070-089: safety-critical annotation rules, per the skill and ADR-012 decision 1.
     SafetyCriticalWithoutRequirement,
