@@ -412,3 +412,65 @@ const mdux::spec::Register aStateKeepsItsNodesPlaceInTheStack{
                   })
             .Execute();
     }};
+
+const mdux::spec::Register aMarkNeverVanishesIntoItsOwnFace{
+    "A state's marks stand clear of the face they qualify, even when the face is the state's own colour",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-state-marks-contrast-with-the-face")
+            .Given("a button whose face is the primary-action colour and a critical button whose face is the fault colour", [] {})
+            .When("each is offered every non-default interaction state", [] {})
+            .Then("some opaque mark differs from the face in luminance by a clearly visible amount",
+                  [] {
+                      mdux::spec::Checks checks;
+                      static Frame       frame;
+                      const auto         vertices = [&](const ms::StateBinding& binding) {
+                          auto created = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, budget);
+                          Assertions::require(created.has_value(), "scratch");
+                          draw::DrawList list = std::move(*created);
+                          Assertions::require(ms::render(screen, list, {}, {}, {}, {}, {}, {}, {}, {}, binding).has_value(), "frame");
+                          return std::vector<draw::UiVertex>(list.vertices().begin(), list.vertices().end());
+                      };
+                      const auto luma = [](std::uint32_t packed) {
+                          const auto channel = [&](int shift) {
+                              return static_cast<float>((packed >> shift) & 0xFFU) / 255.0F;
+                          };
+                          return 0.2126F * channel(0) + 0.7152F * channel(8) + 0.0722F * channel(16);
+                      };
+                      const auto plain = vertices(ms::StateBinding{});
+                      for (const std::string_view id : {std::string_view{"btn"}, std::string_view{"crit"}}) {
+                          // The face is the node's first recorded rectangle, so its colour is the first vertex whose
+                          // position is the node's corner.
+                          const ms::CompiledNode* node = screen.find(id);
+                          float                   face = 0.0F;
+                          for (const draw::UiVertex& vertex : plain) {
+                              if (vertex.x == static_cast<float>(node->bounds.x) && vertex.y == static_cast<float>(node->bounds.y)) {
+                                  face = luma(vertex.color);
+                                  break;
+                              }
+                          }
+                          for (const ms::InteractionState state : everyInteractionState) {
+                              if (state == ms::InteractionState::Enabled) {
+                                  continue;
+                              }
+                              const std::array slots{interactionSlot(id, state)};
+                              const auto       binding = ms::StateBinding::create(screen, slots);
+                              Assertions::require(binding.has_value(), "binds");
+                              const auto marked = vertices(*binding);
+                              float      widest = 0.0F;
+                              for (std::size_t index = plain.size() > 0 ? 0 : 0; index < marked.size(); ++index) {
+                                  const draw::UiVertex& vertex = marked[index];
+                                  if ((vertex.color >> 24) == 0xFFU && vertex.x >= static_cast<float>(node->bounds.x)
+                                      && vertex.x <= static_cast<float>(node->bounds.x + node->bounds.width) && vertex.y >= static_cast<float>(node->bounds.y)
+                                      && vertex.y <= static_cast<float>(node->bounds.y + node->bounds.height)) {
+                                      widest = std::max(widest, std::abs(luma(vertex.color) - face));
+                                  }
+                              }
+                              checks.expect(widest >= 0.2F,
+                                            std::format("{} {}: strongest opaque mark differs from the face by {:.2f}", id, ms::name(state), widest));
+                          }
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};

@@ -961,7 +961,8 @@ stateColour(const ThemeBinding& theme, std::string_view token, std::uint8_t alph
 /// Records the mark a state is drawn with, over a node's own content. Every mark is inside `bounds`.
 class StateMarks {
 public:
-    StateMarks(mdux::draw::DrawList& list, const NodeRect& bounds, const ThemeBinding& theme) noexcept : list_{list}, rect_{toRect(bounds)}, theme_{theme} {}
+    StateMarks(mdux::draw::DrawList& list, const NodeRect& bounds, const NodePayload& payload, const ThemeBinding& theme) noexcept
+        : list_{list}, rect_{toRect(bounds)}, payload_{payload}, theme_{theme} {}
 
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> draw(InteractionState state) noexcept {
         switch (state) {
@@ -1021,6 +1022,8 @@ private:
     static constexpr std::string_view primary = "Theme.Colors.PrimaryAction";
     static constexpr std::string_view fault   = "Theme.Colors.Fault";
     static constexpr std::string_view alert   = "Theme.Colors.Alert";
+    static constexpr std::string_view title       = "Theme.Colors.Title";
+    static constexpr std::string_view background  = "Theme.Colors.TopbarBackground";
     static constexpr mdux::core::Px   heavy   = 4;
     static constexpr mdux::core::Px   light   = 2;
     static constexpr mdux::core::Px   minimumSide = 2 * heavy + 4;
@@ -1038,7 +1041,7 @@ private:
     }
 
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> scrim(std::string_view token, std::uint8_t alpha) noexcept {
-        const auto colour = stateColour(theme_, token, alpha);
+        const auto colour = stateColour(theme_, ink(token), alpha);
         if (!colour.has_value()) {
             return mdux::core::err(colour.error());
         }
@@ -1046,7 +1049,7 @@ private:
     }
 
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> outline(std::string_view token, mdux::core::Px thickness) noexcept {
-        const auto colour = stateColour(theme_, token, 0xFF);
+        const auto colour = stateColour(theme_, ink(token), 0xFF);
         if (!colour.has_value()) {
             return mdux::core::err(colour.error());
         }
@@ -1054,7 +1057,7 @@ private:
     }
 
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> bar(std::string_view token, mdux::core::Rect where) noexcept {
-        const auto colour = stateColour(theme_, token, 0xFF);
+        const auto colour = stateColour(theme_, ink(token), 0xFF);
         if (!colour.has_value()) {
             return mdux::core::err(colour.error());
         }
@@ -1074,7 +1077,7 @@ private:
 
     /// The rising diagonal, corner to corner.
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> strike(std::string_view token, std::uint8_t alpha) noexcept {
-        const auto colour = stateColour(theme_, token, alpha);
+        const auto colour = stateColour(theme_, ink(token), alpha);
         if (!colour.has_value()) {
             return mdux::core::err(colour.error());
         }
@@ -1088,7 +1091,7 @@ private:
 
     /// The falling diagonal, which with `strike()` makes a cross.
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> crossStrike(std::string_view token) noexcept {
-        const auto colour = stateColour(theme_, token, 0xFF);
+        const auto colour = stateColour(theme_, ink(token), 0xFF);
         if (!colour.has_value()) {
             return mdux::core::err(colour.error());
         }
@@ -1098,8 +1101,71 @@ private:
                                   *colour));
     }
 
+    /// The tokens the node's own face can be drawn in: one for most components, one per state for a
+    /// `StatusIndicator`, none for a node whose tint the host chooses (`Clock`) or that has none.
+    template <typename Visitor>
+    void forEachFaceToken(Visitor&& visit) const noexcept {
+        if (const auto* spec = std::get_if<ButtonSpec>(&payload_)) {
+            visit(spec->colorToken);
+        } else if (const auto* critical = std::get_if<CriticalButtonSpec>(&payload_)) {
+            visit(critical->colorToken);
+        } else if (const auto* input = std::get_if<TextInputSpec>(&payload_)) {
+            visit(input->colorToken);
+        } else if (const auto* number = std::get_if<NumericDisplaySpec>(&payload_)) {
+            visit(number->colorToken);
+        } else if (const auto* traceSpec = std::get_if<SignalTraceSpec>(&payload_)) {
+            visit(traceSpec->colorToken);
+        } else if (const auto* status = std::get_if<StatusIndicatorSpec>(&payload_)) {
+            for (const std::string_view token : status->colorTokens) {
+                visit(token);
+            }
+        }
+    }
+
+    [[nodiscard]] static float luma(const std::array<float, 4>& colour) noexcept {
+        return 0.2126F * colour[0] + 0.7152F * colour[1] + 0.0722F * colour[2];
+    }
+
+    /// The smallest luma difference between `candidate` and any colour the node's face can be.
+    [[nodiscard]] float contrastWithFace(std::string_view candidate) const noexcept {
+        const auto mark = theme_.resolve(candidate);
+        if (!mark.has_value()) {
+            return 0.0F;
+        }
+        float worst = 1.0F;
+        forEachFaceToken([&](std::string_view faceToken) noexcept {
+            if (const auto face = theme_.resolve(faceToken); face.has_value()) {
+                worst = std::min(worst, std::abs(luma(*mark) - luma(*face)));
+            }
+        });
+        return worst;
+    }
+
+    /// The token a mark is drawn in. A state names the colour that *means* it, but a mark in the very
+    /// colour of the face it qualifies is invisible - a `Focused` outline on a `PrimaryAction` button,
+    /// an `Invalid` outline on a `Fault` one - so when the preferred colour does not stand clear of
+    /// the face, the more contrasting of the title and background tokens is used instead. The shape
+    /// still carries the state; this keeps it readable.
+    [[nodiscard]] std::string_view ink(std::string_view preferred) const noexcept {
+        constexpr float enough = 0.25F;
+        if (contrastWithFace(preferred) >= enough) {
+            return preferred;
+        }
+        std::string_view best      = preferred;
+        float            bestScore = contrastWithFace(preferred);
+        for (const std::string_view candidate : {title, background}) {
+            const float score = contrastWithFace(candidate);
+            if (score > bestScore) {
+                best      = candidate;
+                bestScore = score;
+            }
+        }
+        return best;
+    }
+
     mdux::draw::DrawList& list_;
     mdux::core::Rect      rect_;
+    const NodePayload&    payload_;
     const ThemeBinding&   theme_;
 };
 
@@ -1238,7 +1304,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             return std::nullopt;
         }
         ++stats.steps;
-        StateMarks marks{list, drawnNode.bounds, theme};
+        StateMarks marks{list, drawnNode.bounds, drawnNode.payload, theme};
         if (!marks.fits()) {
             return ScreenError::StateNodeTooSmall;
         }

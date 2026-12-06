@@ -54,6 +54,12 @@ Three constraints from earlier decisions shape the answer:
    token was needed. A later node therefore still covers an earlier node's marks where the two overlap.
    A node whose state is `Enabled` and `Valid` is byte-identical to a frame with no binding (a test holds
    it), and every mark, diagonal strokes included, lies inside its node.
+   A mark in the very colour of the face it qualifies is invisible (a `Focused` outline on a
+   `PrimaryAction` button, an `Invalid` outline on a `Fault` one), so a mark whose preferred token does
+   not differ from every colour the face can take by a clear luminance margin is drawn in the more
+   contrasting of the `Title` and `TopbarBackground` tokens. The shape still carries the state; this
+   keeps it readable. The check is on the face's *token*, so it does not see a face partly covered by
+   content, and a luminance margin is not a contrast-ratio claim: workstream G owns that.
 5. **Every non-default state has a shape as well as a tint.** `Disabled` is dimmed *and* struck through;
    `Invalid` data is struck through with a cross; `Stale` is dimmed under an outline; `OutOfRange` has a
    heavy outline and a bar across the top; `Focused`, `Pressed`, `Selected` and `Invalid` control states
