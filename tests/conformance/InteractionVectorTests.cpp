@@ -86,7 +86,7 @@ inline constexpr std::array<KnownGap, 22> knownGaps{{
     {"edit-reject-oversize", "#437", noPaste},
     {"edit-reject-repeat-paste", "#437", noPaste},
     {"edit-reject-repeat-insert", "#437", "TextEvent has no repeat flag, so a repeated insert is applied rather than rejected"},
-    {"focus-press", "#437", "FieldEditor::focus(Enter) puts the caret at the end; a field's own caret is not kept across a focus change"},
+    {"focus-press", "#437", "a field remembers no caret while unfocused (FieldEditor::focus(Enter) puts it at the end), so the vector's remembered caret past an empty text cannot be given"},
     {"focus-initial", "#437", noKeyboardOrder},
     {"focus-traversal", "#437", noKeyboardOrder},
     {"queue-saturate", "#437", "EventQueue's dropped counter saturates at the width of its type; the vector's limit and starting count cannot be given"},
@@ -318,7 +318,25 @@ public:
                 }
             }
         } else if (const json::Value* caret = inputs.find("caret"); caret != nullptr) {
-            unfocusedCaret_ = static_cast<std::size_t>(intOf(*caret, path_));
+            for (auto& [id, field] : fields_) {
+                field.heldCaret = static_cast<std::size_t>(intOf(*caret, path_));
+            }
+        }
+        // The plural form: each field's own remembered caret, for a field that is not the focused one.
+        // MduX's editor holds a caret only while focused and only inside its text, so a remembered caret
+        // past the field's text is something it cannot be given, and is reported as such rather than dropped.
+        if (const json::Value* carets = inputs.find("carets"); carets != nullptr && carets->kind() == json::Value::Kind::Object) {
+            for (const json::Member& entry : carets->members()) {
+                const auto at = fields_.find(std::string{entry.key});
+                if (at == fields_.end()) {
+                    fail(std::format("{}: carets names '{}', which is not a field of the vector", path_.generic_string(), entry.key));
+                }
+                const auto held = static_cast<std::size_t>(intOf(entry.value, path_));
+                if (at->second.editor && held > at->second.editor->value().size()) {
+                    unsupported = unsupported.empty() ? "a remembered caret outside the text of an unfocused field" : unsupported;
+                }
+                at->second.heldCaret = held;
+            }
         }
         if (const json::Value* armed = inputs.find("armed"); armed != nullptr && armed->kind() == json::Value::Kind::String) {
             latch_.arm(retain(std::string{armed->asString().value_or("")}));
@@ -415,7 +433,7 @@ public:
         if (at == fields_.end() || !at->second.editor) {
             return {};
         }
-        caret = at->second.editor->caret().value_or(unfocusedCaret_);
+        caret = at->second.editor->caret().value_or(at->second.heldCaret);
         return utf8Of(at->second.editor->value());
     }
 
@@ -427,6 +445,7 @@ private:
     struct Field {
         std::vector<char32_t>         storage;
         std::optional<ms::FieldEditor> editor;
+        std::size_t                    heldCaret{0};  ///< what the vector says an unfocused field remembers
     };
 
     [[nodiscard]] std::string_view retain(std::string text) {
@@ -651,7 +670,6 @@ private:
     std::vector<std::string_view>          ineligible_;
     std::vector<mdux::font::CharsetRange>          charset_;
     std::map<std::string, Field>           fields_;
-    std::size_t                            unfocusedCaret_{0};
     ms::KeyboardOperator                   keyboard_;
     ms::PressLatch                         latch_;
     std::vector<ms::InputEvent>            queueStorage_;
