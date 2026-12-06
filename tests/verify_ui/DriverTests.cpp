@@ -297,3 +297,40 @@ const mdux::spec::Register distinctExitStatuses{"Check failure and impossible ex
                                                 }};
 
 }  // namespace
+
+const mdux::spec::Register minContrastIsAnOptInRatio{
+    "--min-contrast is retained as a ratio from 1 to 21, and refused otherwise",
+    "evidence-unit",
+    [] {
+        return speclab::Test("verify-ui-min-contrast-cli")
+            .Given("invocations with and without --min-contrast", [] {})
+            .When("the CLI boundary parses each", [] {})
+            .Then("it is off by default, retained when valid, and a usage error when malformed, out of range or repeated",
+                  [] {
+                      mdux::spec::Checks    checks;
+                      const auto            base = std::array{std::string_view{"--screen=generated/screen/demo"}, std::string_view{"--locales=all"}};
+                      checks.expect(vu::parseArguments(base).minContrast == 0.0, "off unless asked for");
+                      const std::array on{base[0], base[1], std::string_view{"--min-contrast=4.5"}};
+                      checks.expect(vu::parseArguments(on).minContrast == 4.5, "4.5 is retained");
+                      for (const std::string_view bad : {"--min-contrast=", "--min-contrast=abc", "--min-contrast=0.5", "--min-contrast=22", "--min-contrast=4.5x", "--min-contrast=-3"}) {
+                          const std::array arguments{base[0], base[1], bad};
+                          bool             refused = false;
+                          try {
+                              static_cast<void>(vu::parseArguments(arguments));
+                          } catch (const mdux::tools::cli::UsageError&) {
+                              refused = true;
+                          }
+                          checks.expect(refused, std::format("'{}' is a usage error", bad));
+                      }
+                      const std::array twice{base[0], base[1], std::string_view{"--min-contrast=4.5"}, std::string_view{"--min-contrast=3"}};
+                      bool             refused = false;
+                      try {
+                          static_cast<void>(vu::parseArguments(twice));
+                      } catch (const mdux::tools::cli::UsageError&) {
+                          refused = true;
+                      }
+                      checks.expect(refused, "a repeated --min-contrast is a usage error");
+                      checks.raise();
+                  })
+            .Execute();
+    }};

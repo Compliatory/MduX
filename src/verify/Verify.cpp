@@ -278,6 +278,26 @@ ColorRgba8 blend(ColorRgba8 ground, ColorRgba8 tint, std::uint8_t coverage) noex
     return ColorRgba8{.r = mix(ground.r, tint.r), .g = mix(ground.g, tint.g), .b = mix(ground.b, tint.b), .a = ground.a};
 }
 
+namespace {
+
+[[nodiscard]] double linearised(std::uint8_t channel) noexcept {
+    const double c = static_cast<double>(channel) / 255.0;
+    return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+}
+
+[[nodiscard]] double luminanceOf(ColorRgba8 color) noexcept {
+    return 0.2126 * linearised(color.r) + 0.7152 * linearised(color.g) + 0.0722 * linearised(color.b);
+}
+
+}  // namespace
+
+double contrastRatio(ColorRgba8 foreground, ColorRgba8 ground) noexcept {
+    const ColorRgba8 seen = blend(ground, foreground, 255);
+    const double     a    = luminanceOf(seen);
+    const double     b    = luminanceOf(ground);
+    return (std::max(a, b) + 0.05) / (std::min(a, b) + 0.05);
+}
+
 // The geometry and blend predicates the rendered checks share with MEDUI-PROFILE-RENDERED's
 // corpus. See Verify.cppm for what each one decides and why it is exported rather than kept local.
 

@@ -28,6 +28,21 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### A contrast check for text, off unless asked for (#428)
+
+- **`mdux-verify-ui --min-contrast=<ratio>` fails a screen whose text cannot be read.** The ratio is
+  the relative-luminance one of MEDUI-DEC-016 L01 (`mdux::verify::contrastRatio()`), taken between a
+  node's resolved text colour and the ground under it, once per node. A text below the minimum is a
+  `VUI013` error naming the node and its ratio, and the run exits non-zero. On the committed
+  endoscope monitor `--min-contrast=4.5` reports `freeze` at 1.46:1 and `emergency-halt` at 2.29:1 (ratios are truncated to hundredths),
+  the figures measured in the issue; without the option the run passes exactly as before. The option
+  adds no obligation to `verification.json` and so changes no committed artifact. It is opt-in
+  because the profile is an optional candidate whose 4.5 figure has had no domain review, and
+  because making it default would fail the committed screens: the committed palette does not meet
+  it. The pairs measured are text against its ground; the shared profile's per-state button
+  checks and a rendered-pixel measurement are not implemented, and no committed theme has been
+  changed.
+
 ### Invalid input is a diagnostic, not an internal error (#427)
 
 - **Three sources that used to stop `mdux-meduic` with `MEDUI-E000` now draw a positioned

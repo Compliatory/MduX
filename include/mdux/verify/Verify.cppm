@@ -972,6 +972,22 @@ static_assert(!std::is_aggregate_v<RawImageExpectation>, "a RawImageExpectation 
 [[nodiscard]] mdux::core::ColorRgba8 blend(mdux::core::ColorRgba8 ground, mdux::core::ColorRgba8 tint, std::uint8_t coverage) noexcept;
 
 /**
+ * @brief The relative-luminance contrast ratio between a text colour and the ground under it (#428).
+ *
+ * MEDUI-DEC-016 L01: each encoded channel is linearised (`c/12.92` up to 0.04045, otherwise
+ * `((c + 0.055)/1.055)^2.4`), luminance is `0.2126 R + 0.7152 G + 0.0722 B`, and the ratio is
+ * `(lighter + 0.05) / (darker + 0.05)`, from 1 (identical) to 21. The foreground is composited over
+ * the ground first, with `blend()` at full coverage, so a translucent tint is measured as drawn.
+ *
+ * A token-pair measurement, not a rendered one: it says what the declared colours give, which is
+ * the question the profile asks. It lives in the verifier because it is a statement about what a
+ * frame shows an operator, but it is a float computation over two colours and is never compared
+ * byte-for-byte; callers compare it to a threshold they declare, with a margin (the profile's own
+ * vectors stay 0.01 from the minimum).
+ */
+[[nodiscard]] double contrastRatio(mdux::core::ColorRgba8 foreground, mdux::core::ColorRgba8 ground) noexcept;
+
+/**
  * @brief One placed glyph: where it paints, and which texels of the sheet it paints from.
  *
  * Both halves, because a check that had only the rectangle could establish that *something* was

@@ -34,7 +34,8 @@ int main(int argc, char** argv) {
                                            verify::RunOptions{.artifactRoot        = root,
                                                                           .diffImageDirectory  = invocation.diffImageDirectory,
                                                                           .frameImageDirectory = invocation.frameImageDirectory,
-                                                                          .themeId             = invocation.themeId});
+                                                                          .themeId             = invocation.themeId,
+                                                                          .minContrast         = invocation.minContrast});
     const std::string rendered = cli::render(result.diagnostics, invocation.format, verify::toolName);
     if (!rendered.empty()) {
         std::print(std::cout, "{}", rendered);
