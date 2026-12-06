@@ -371,13 +371,9 @@ namespace {
             }
         }
     }
-    // Otherwise a background is earlier than every node it overlaps.
-    if (second.synthetic) {
-        return false;
-    }
-    if (first.synthetic) {
-        return true;  // the caller exempts the container's own descendants
-    }
+    // Otherwise the emitted order is the paint order: `resolveLayout()` places a background before
+    // every node it overlaps, including a positioned node written before its container, so no
+    // rule beyond the index is needed here (and none that could disagree with what the runtime paints).
     return later > earlier;
 }
 

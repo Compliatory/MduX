@@ -558,3 +558,35 @@ const mdux::spec::Register laterNodeCoveringAVerifiedNodeIsRefused{
                   })
             .Execute();
     }};
+
+const mdux::spec::Register backgroundIsEmittedBeforeAPositionedNodeWrittenBeforeIt{
+    "A container's background is emitted before a positioned node written before the container",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-container-background-order")
+            .Given("a positioned viewport written before a Column with a background that it overlaps", [] { })
+            .When("the screen is resolved", [] { })
+            .Then("the Column (background, then its descendants) is emitted before the positioned node, and the paint order is what the cover check judges",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const std::string  pinned = viewport("pinned", "20px", "position: 60px, 10px;");
+                      const std::string  column = "    Column { id: band; width: Fill; height: 40px; background: Theme.Colors.Title;\n" + label("a", "50px", "Fill") + "    }\n";
+                      const md::LayoutResult result = layout(pinned + column);
+                      checks.expect(result.ok() && result.nodes.size() == 3, "the screen resolves to three nodes");
+                      if (result.nodes.size() == 3) {
+                          checks.expect(result.nodes[0].id == "band-background" && result.nodes[1].id == "a" && result.nodes[2].id == "pinned",
+                                        std::format("emitted order is band-background, a, pinned; got {}, {}, {}", result.nodes[0].id, result.nodes[1].id, result.nodes[2].id));
+                          checks.expect(result.nodes[0].descendantsEnd == 2, "the background's descendants are the one node after it");
+                      }
+                      // The positioned node paints over the unannotated background, so it covers nothing verified.
+                      checks.expect(coverFindings(pinned + column).empty(), "a positioned node over an unannotated background is accepted");
+                      // Over an annotated background it is a cover: the contract orders the background first.
+                      const std::vector<cli::Diagnostic> annotated =
+                          coverFindings(pinned + "    @safety_critical(cv_check: Bounds)\n    Column { id: band; width: Fill; height: 40px; requirement: \"REQ-1\"; background: Theme.Colors.Title;\n"
+                                        + label("a", "50px", "Fill") + "    }\n");
+                      checks.expect(annotated.size() == 1 && annotated.front().code == md::id(md::Code::NodeCovered),
+                                    std::format("a positioned node over an annotated background is one MEDUI-E072, got {} finding(s)", annotated.size()));
+                      checks.raise();
+                  })
+            .Execute();
+    }};

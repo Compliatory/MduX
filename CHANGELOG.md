@@ -61,6 +61,12 @@ nothing here claims it.
   runs the solver and the cover check on a safety case that declares a surface, and has no pending
   case or code left: all 127 pinned cases pass and `MEDUI-E072` and `MEDUI-E073` are registered with
   the pinned summaries. The corpus checks these rules on its cases; nothing here claims more.
+- **A background is now emitted before a positioned node written before its container.** The
+  solver used to list nodes in document order, so `badge` written above a `Row` with a background came
+  out ahead of `band-background` and the runtime, which paints in node order, drew the background over
+  it while `checkCoveredNodes()` assumed the opposite. `resolveLayout()` now moves the container (its
+  background and everything in it) ahead of the first node it overlaps, other than under a later
+  `Overlay` child, and `checkCoveredNodes()` reads the emitted order alone, so the two cannot disagree.
 
 ### Values the contract refuses are refused, under the registered codes (#435)
 

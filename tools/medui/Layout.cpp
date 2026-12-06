@@ -229,6 +229,7 @@ public:
         if (!validateUniqueIds() || !validatePositionedOverlap() || !validateImageSizes()) {
             return std::move(result_);
         }
+        orderBackgroundsUnderWhatTheyOverlap();
         return std::move(result_);
     }
 
@@ -757,6 +758,61 @@ private:
         return true;
     }
 
+    /// Whether two nodes sit under different children of one `Overlay`, where the later child is
+    /// meant to paint over the earlier whatever the order they were written in.
+    [[nodiscard]] static bool underDifferentOverlayChildren(const ResolvedNode& a, const ResolvedNode& b) {
+        return std::ranges::any_of(a.overlays, [&b](const auto& under) {
+            return std::ranges::any_of(b.overlays, [&under](const auto& other) {
+                return other.first == under.first && other.second != under.second;
+            });
+        });
+    }
+
+    /// Makes the node order the paint order the contract states (`spec/component-model.md`, "Overlap
+    /// and paint order" rule 2): a container's background precedes every node it overlaps, even a
+    /// positioned node written before the container. Solving in document order puts that node first,
+    /// so the container - its background and everything inside it - moves to just before it, and
+    /// `descendantsEnd` follows. A node under a different child of the same `Overlay` is left alone;
+    /// there the later child is later (rule 1). Only the order of overlapping nodes changes, since
+    /// positioned overlap with anything but a background is refused.
+    void orderBackgroundsUnderWhatTheyOverlap() {
+        auto& nodes = result_.nodes;
+        for (std::size_t index = 0; index < nodes.size(); ++index) {
+            if (!nodes[index].synthetic) {
+                continue;
+            }
+            std::optional<std::size_t> target;
+            for (std::size_t earlier = 0; earlier < index; ++earlier) {
+                if (!nodes[earlier].synthetic && overlaps(nodes[earlier].bounds, nodes[index].bounds)
+                    && !underDifferentOverlayChildren(nodes[earlier], nodes[index])) {
+                    target = earlier;
+                    break;
+                }
+            }
+            if (!target) {
+                continue;
+            }
+            const std::size_t end   = nodes[index].descendantsEnd;
+            const std::size_t first = *target;
+            const std::size_t shift = index - first;
+            const std::size_t size  = end - index;
+            // Every container that ends at or before `index` and starts at or after `first` is
+            // displaced by the block; the block's own containers move down by `shift`.
+            std::ranges::rotate(nodes.begin() + static_cast<std::ptrdiff_t>(first), nodes.begin() + static_cast<std::ptrdiff_t>(index), nodes.begin() + static_cast<std::ptrdiff_t>(end));
+            for (std::size_t at = first; at < first + size; ++at) {
+                if (nodes[at].synthetic) {
+                    nodes[at].descendantsEnd -= shift;
+                }
+            }
+            for (std::size_t at = first + size; at < end; ++at) {
+                if (nodes[at].synthetic && nodes[at].descendantsEnd <= index) {
+                    nodes[at].descendantsEnd += size;
+                }
+            }
+            index = first;
+        }
+    }
+
     /// Rejects overlap involving a positioned node; synthetic backgrounds are underlays.
     bool validatePositionedOverlap() {
         for (std::size_t first = 0; first < result_.nodes.size(); ++first) {
@@ -767,13 +823,7 @@ private:
                     continue;
                 }
                 // Two nodes under different children of the same Overlay are meant to overlap.
-                const auto& branchesA = a.overlays;
-                const auto& branchesB = b.overlays;
-                if (std::ranges::any_of(branchesA, [&branchesB](const auto& under) {
-                        return std::ranges::any_of(branchesB, [&under](const auto& other) {
-                            return other.first == under.first && other.second != under.second;
-                        });
-                    })) {
+                if (underDifferentOverlayChildren(a, b)) {
                     continue;
                 }
                 const ResolvedNode& positioned = a.positioned ? a : b;
