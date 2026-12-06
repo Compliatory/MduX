@@ -18,8 +18,9 @@ now holds:
 - The evidence kernel — `mdux.evidence.digest`, `mdux.evidence.json`, `mdux.evidence.report` —
   and `cmake/MduXBake.cmake`, which defines `mdux_bake_artifact()`, the `mdux-bake-all` and
   `mdux-bake-update` targets, and the `evidence`-labelled comparison test (#12).
-- Six bakers: `mdux-shaderbake`, `mdux-textbake` (which bakes both font and text packages),
-  `mdux-imagebake`, `mdux-mlbake` and `mdux-meduic`, with `mdux-verify-bake` extending a screen's
+- Seven bakers: `mdux-shaderbake`, `mdux-textbake` (which bakes both font and text packages),
+  `mdux-imagebake`, `mdux-themebake` (#398: a recipe of eight-bit colours, one per governed token),
+  `mdux-mlbake` and `mdux-meduic`, with `mdux-verify-bake` extending a screen's
   report with rendered-truth outcomes.
 - Eight committed artifacts under `generated/` — two shader packages, one font, one text, one
   image, two ML models and one screen — each with a recipe under `recipes/`, and each re-derived

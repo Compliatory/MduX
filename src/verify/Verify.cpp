@@ -414,7 +414,13 @@ Result<GoldenExpectation, VerifyError> GoldenExpectation::create(const GoldenEnt
                                                                  const mdux::medui::ScreenPackage& screen,
                                                                  RenderScope                       scope,
                                                                  ColorRgba8                        ground,
-                                                                 std::size_t                       composites) noexcept {
+                                                                 std::size_t                       composites,
+                                                                 const mdux::medui::ThemeBinding&  theme) noexcept {
+    // The same refusal a text binding gets: a theme approved for another screen would resolve this
+    // screen's tokens to colours nobody reviewed it against.
+    if (!theme.approvedBy(screen)) {
+        return err(VerifyError::BindingNotApproved);
+    }
     const mdux::medui::CompiledNode* node = screen.find(entry.nodeId);
     if (node == nullptr) {
         // The verifier's first lookup, and the failure ADR-014's ownership table assigns to it. A
@@ -454,7 +460,7 @@ Result<GoldenExpectation, VerifyError> GoldenExpectation::create(const GoldenEnt
     bool       hasTint = false;
     ColorRgba8 tint{};
     if (!entry.colorToken.empty()) {
-        const auto resolved = mdux::medui::resolveColorToken(entry.colorToken);
+        const auto resolved = theme.resolve(entry.colorToken);
         if (!resolved.has_value()) {
             return err(VerifyError::UnresolvedColorToken);
         }
@@ -472,7 +478,11 @@ Result<TextExpectation, VerifyError> TextExpectation::create(const mdux::medui::
                                                              std::span<const std::byte>        atlas,
                                                              RenderScope                       scope,
                                                              ColorRgba8                        ground,
-                                                             std::size_t                       groundComposites) noexcept {
+                                                             std::size_t                       groundComposites,
+                                                             const mdux::medui::ThemeBinding&  theme) noexcept {
+    if (!theme.approvedBy(screen)) {
+        return err(VerifyError::BindingNotApproved);
+    }
     // Everything below is provenance, and it is all this function adds over `createSynthetic()`.
     // `TextBinding::create()` has already proved that the font, the text package, its canonical
     // bytes and its sidecar describe each other; what it cannot know is which screen and which node
@@ -516,7 +526,7 @@ Result<TextExpectation, VerifyError> TextExpectation::create(const mdux::medui::
     }
     const std::span<const std::byte> records = sidecar.subspan(static_cast<std::size_t>(run->byteOffset), static_cast<std::size_t>(run->byteLength));
 
-    return build(node, scope, records, *binding.font(), atlas, ground, groundComposites);
+    return build(node, scope, records, *binding.font(), atlas, ground, groundComposites, theme);
 }
 
 Result<TextExpectation, VerifyError> TextExpectation::createSynthetic(const mdux::medui::CompiledNode& node,
@@ -529,7 +539,7 @@ Result<TextExpectation, VerifyError> TextExpectation::createSynthetic(const mdux
     if (textKeyOf(node).empty()) {
         return err(VerifyError::NodeCarriesNoTextKey);
     }
-    return build(node, scope, records, font, atlas, ground, groundComposites);
+    return build(node, scope, records, font, atlas, ground, groundComposites, mdux::medui::ThemeBinding{});
 }
 
 Result<TextExpectation, VerifyError> TextExpectation::build(const mdux::medui::CompiledNode& node,
@@ -538,7 +548,8 @@ Result<TextExpectation, VerifyError> TextExpectation::build(const mdux::medui::C
                                                             const mdux::font::FontPackage&   font,
                                                             std::span<const std::byte>       atlas,
                                                             ColorRgba8                       ground,
-                                                            std::size_t                      groundComposites) noexcept {
+                                                            std::size_t                      groundComposites,
+                                                            const mdux::medui::ThemeBinding& theme) noexcept {
     if (scope.isLocaleFree()) {
         // The locale-free scope exists so a textless screen keeps its geometric obligations, not so
         // a text obligation can lose the only thing that distinguishes one of its two from another.
@@ -570,7 +581,7 @@ Result<TextExpectation, VerifyError> TextExpectation::build(const mdux::medui::C
         return err(VerifyError::AtlasSizeMismatch);
     }
 
-    const auto resolved = mdux::medui::resolveColorToken(colorTokenOf(node));
+    const auto resolved = theme.resolve(colorTokenOf(node));
     if (!resolved.has_value()) {
         return err(VerifyError::UnresolvedColorToken);
     }

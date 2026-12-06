@@ -29,6 +29,7 @@ import mdux.medui.reading;
 import mdux.medui.screen;
 import mdux.medui.trace;
 import mdux.text.schema;
+import mdux.theme.schema;
 
 #include "../framework/SpecLabBridge.hpp"
 
@@ -975,6 +976,89 @@ const mdux::spec::Register drawingAndPressingAButtonAllocatesNothing{
                       checks.expect(lastRects == 2, std::format("both faces are drawn, got {}", lastRects));
                       checks.expect(resolved == 200 * 60, std::format("every pixel of the two controls resolves to one, got {}", resolved));
                       checks.expect(after == before, std::format("no allocation across eight frames and every press, counter went {} to {}", before, after));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register switchingThemesAllocatesNothing{
+    "Selecting a theme and drawing in it allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-theme")
+            .Given("a screen approving three themes and the packages for them, built before the measurement", [] {})
+            .When("every theme is selected in turn and a frame is drawn in each, repeatedly", [] {})
+            .Then("the allocation counter does not move, and an index outside the set is refused without allocating either",
+                  [] {
+                      mdux::spec::Checks checks;
+
+                      // Parsing and baking allocate and are start-up work. What a device does while it
+                      // runs - choose a night mode, draw a frame - must not, including the refusal of an
+                      // index it does not have.
+                      std::array<mdux::theme::ThemePackage, 3> themes;
+                      const std::array<std::string_view, 3>    ids{"day", "night", "contrast"};
+                      std::array<ms::ThemeApproval, 3>         approvals{};
+                      for (std::size_t index = 0; index < themes.size(); ++index) {
+                          themes[index].header.id = std::string{ids[index]};
+                          for (const ms::ThemeColor& entry : ms::themeColors) {
+                              auto bytes = mdux::theme::toRgba8(entry.value);
+                              bytes[0]   = static_cast<std::uint8_t>(bytes[0] + index * 40);
+                              themes[index].colors.push_back(mdux::theme::ThemeColorEntry{.token = std::string{entry.token}, .rgba8 = bytes});
+                          }
+                          const auto digest = themes[index].canonicalSha256();
+                          if (!digest.has_value()) {
+                              checks.expect(false, "each theme package has a digest");
+                              checks.raise();
+                              return;
+                          }
+                          approvals[index] = ms::ThemeApproval{.id = ids[index], .packageSha256 = *digest};
+                      }
+                      const ms::ScreenPackage themed{.id                   = "noheap-themed",
+                                                     .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                                     .surfaceWidth         = 400,
+                                                     .surfaceHeight        = 300,
+                                                     .approvedTextPackages = defaultApprovals,
+                                                     .nodes                = nodes,
+                                                     .budget               = budget,
+                                                     .approvedThemes       = approvals};
+                      if (!themed.validate().has_value()) {
+                          checks.expect(false, "the themed screen validates");
+                          checks.raise();
+                          return;
+                      }
+
+                      static std::array<mdux::draw::UiVertex, 512>   vertices{};
+                      static std::array<mdux::draw::Index, 768>      indices{};
+                      static std::array<mdux::draw::DrawCommand, 16> commands{};
+                      auto                                           created = mdux::draw::DrawList::create(vertices, indices, commands, budget);
+                      if (!created.has_value()) {
+                          checks.expect(false, "the storage satisfies the budget");
+                          checks.raise();
+                          return;
+                      }
+                      mdux::draw::DrawList list = std::move(*created);
+
+                      const std::size_t before   = allocations();
+                      std::size_t       selected = 0;
+                      std::size_t       refused  = 0;
+                      for (int round = 0; round < 4; ++round) {
+                          for (std::uint32_t index = 0; index < 4; ++index) {
+                              const auto binding = ms::ThemeBinding::create(themed, themes, index);
+                              if (!binding.has_value()) {
+                                  refused += binding.error() == ms::ScreenError::UnknownTheme ? 1U : 0U;
+                                  continue;
+                              }
+                              list.reset();
+                              if (ms::render(themed, list, {}, {}, {}, {}, {}, {}, {}, *binding).has_value()) {
+                                  ++selected;
+                              }
+                          }
+                      }
+                      const std::size_t after = allocations();
+
+                      checks.expect(selected == 12, std::format("three themes drawn four times each, got {}", selected));
+                      checks.expect(refused == 4, std::format("the fourth index refused every round, got {}", refused));
+                      checks.expect(after == before, std::format("no allocation across selection and drawing, counter went {} to {}", before, after));
                       checks.raise();
                   })
             .Execute();

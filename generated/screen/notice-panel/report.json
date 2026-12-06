@@ -61,6 +61,7 @@
       "generated/text/endoscope-monitor-ru-ru/package.json",
       "generated/text/endoscope-monitor-vi-vn/package.json"
     ],
+    "themePackages": [],
     "verification": {
       "locales": [
         "en-US",

@@ -47,6 +47,18 @@
     {
       "path": "generated/image/brand-mark/pixels.rgba",
       "sha256": "f94113d65f2c6ee6e4c101b025ce60b69db3553152f1ca34048f85c25c8bdb9e"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "eb62461850a0645a87597b9a89af1368e76fe4f7e99600be55261ece6f16fdbf"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "d6b8c4d08d17fb1c77a23fdfc8e316b23b304db482e502d5dd5aa4824e09c7cc"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "13cc6cbf824b230481ec3a89999ab470aeb3840736fec571119a42cff49a7b8d"
     }
   ],
   "options": {
@@ -90,6 +102,11 @@
       "generated/text/endoscope-monitor-ru-ru/package.json",
       "generated/text/endoscope-monitor-vi-vn/package.json"
     ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
     "verification": {
       "locales": [
         "en-US",
@@ -106,16 +123,16 @@
     },
     {
       "path": "package.json",
-      "sha256": "f99ccfa3608f8add19b18898b445dda32e8cbdcf3f04e0442255e53c7f5866c1"
+      "sha256": "44bcf6cba05e95406ec04b8f8acbaf107e049e6735e92e4140d0aac7f56f239e"
     },
     {
       "path": "verification.json",
-      "sha256": "daaee8251d5605a7ed80bf72fc0c16a6a93e7c246f4871e40c97258ec1c3827a"
+      "sha256": "829e796bb41598c2bcf431ced7cecea8533672157f8368dfeae55a7d4e6ce7cb"
     }
   ],
   "recipe": {
     "path": "recipes/screen/endoscope-monitor.toml",
-    "sha256": "956e5979503cac6a5f390b4e447140d8f937186406bf5a8efb68f0c763cf18c6"
+    "sha256": "6b851100387c49f6dff72d1d9102ea8de71908c9d04d214f9a2e617d248683d5"
   },
   "schemaVersion": 1,
   "stages": [

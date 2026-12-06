@@ -764,6 +764,55 @@ constexpr std::array<Production, 21> productions{
     return json::Value::array(std::move(rows));
 }
 
+/// The token families a theme names (#398). `themeTokens` above stays the colour list the shared
+/// conformance corpus reads; this section adds the families that list never had, and says for each
+/// one whether it is selected at run time or fixed by the compiler, which is the fact that decides
+/// where a token may be used.
+[[nodiscard]] json::Value themeFamiliesSection() {
+    const auto lengths = [](std::string_view prefix, std::span<const mdux::medui::ThemeLength> entries) {
+        json::Value family = json::Value::emptyObject();
+        put(family, "prefix", text(prefix));
+        put(family, "resolution", text("compile-time"));
+        std::vector<json::Value> rows;
+        rows.reserve(entries.size());
+        for (const mdux::medui::ThemeLength& entry : entries) {
+            json::Value row = json::Value::emptyObject();
+            put(row, "token", text(entry.token));
+            put(row, "pixels", json::Value::unsignedInteger(static_cast<std::uint64_t>(entry.pixels)));
+            rows.push_back(std::move(row));
+        }
+        put(family, "tokens", json::Value::array(std::move(rows)));
+        return family;
+    };
+
+    json::Value colors = json::Value::emptyObject();
+    put(colors, "prefix", text(mdux::medui::colorTokenPrefix));
+    put(colors, "resolution", text("run-time, by theme index"));
+    put(colors, "tokens", themeSection());
+
+    json::Value typography = json::Value::emptyObject();
+    put(typography, "prefix", text(mdux::medui::typographyTokenPrefix));
+    put(typography, "resolution", text("compile-time"));
+    std::vector<json::Value> roles;
+    for (const mdux::medui::ThemeTypography& role : mdux::medui::themeTypography) {
+        json::Value row = json::Value::emptyObject();
+        put(row, "token", text(role.token));
+        put(row, "fontPackage", text(role.fontPackage));
+        put(row, "pixelSize", json::Value::unsignedInteger(static_cast<std::uint64_t>(role.pixelSize)));
+        put(row, "weight", text(mdux::medui::name(role.weight)));
+        roles.push_back(std::move(row));
+    }
+    put(typography, "tokens", json::Value::array(std::move(roles)));
+
+    json::Value families = json::Value::emptyObject();
+    put(families, "colors", std::move(colors));
+    put(families, "spacing", lengths(mdux::medui::spacingTokenPrefix, mdux::medui::themeSpacing));
+    put(families, "radius", lengths(mdux::medui::radiusTokenPrefix, mdux::medui::themeRadius));
+    put(families, "stroke", lengths(mdux::medui::strokeTokenPrefix, mdux::medui::themeStroke));
+    put(families, "typography", std::move(typography));
+    return families;
+}
+
 [[nodiscard]] json::Value diagnosticSection() {
     std::vector<json::Value> rows;
     for (const CodeInfo& entry : registry()) {
@@ -819,6 +868,7 @@ json::Value grammar() {
     put(document, "fieldDomains", domainSection());
     put(document, "namedValues", namedValueSection());
     put(document, "themeTokens", themeSection());
+    put(document, "themeFamilies", themeFamiliesSection());
     put(document, "diagnostics", diagnosticSection());
 
     std::vector<json::Value> retiredCodes;

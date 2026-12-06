@@ -1,0 +1,18 @@
+# The reference theme: the governed palette `mdux::medui::themeColors` states, as RGBA8 (#398).
+#
+# Each value is that table's float rounded to the nearest byte, and a test holds it to that, so
+# "light" cannot drift from the palette every unbound frame draws with. It is theme index 0 in the
+# reference screens, which is what makes selecting it a no-op for anything compiled before themes.
+
+[package]
+id = "light"
+
+[colors]
+TopbarBackground = "#D1D6DB"
+Title            = "#1A1F29"
+ScoreDigits      = "#21B86B"
+Nominal          = "#21B86B"
+Alert            = "#F2A626"
+Fault            = "#DB332E"
+Neutral          = "#9EA8B3"
+PrimaryAction    = "#2970DB"

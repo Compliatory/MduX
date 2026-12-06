@@ -28,6 +28,7 @@
 // | `fieldDomains` | `FieldDomain`, through a switch with no default |
 // | `namedValues` | `mdux.medui.schema`'s `toWire()` tables |
 // | `themeTokens` | `mdux::medui::themeColors` |
+// | `themeFamilies` | `mdux::medui::themeColors`, `themeSpacing`, `themeRadius`, `themeStroke`, `themeTypography` |
 // | `diagnostics` | `registry()` and `retired()` |
 //
 // Adding a component, a field, a domain, a closed-set member, a theme token or a diagnostic changes
@@ -75,7 +76,7 @@ export namespace mdux::tools::medui {
 ///
 /// Separate from the diagnostic registry's own stability rule: a consumer keyed to `MEDUI-E030`
 /// should not have to re-read this document when a section it does not use grows a member.
-inline constexpr std::uint64_t grammarSchemaVersion = 1;
+inline constexpr std::uint64_t grammarSchemaVersion = 2;
 
 /**
  * @brief The whole contract as a canonical JSON object.

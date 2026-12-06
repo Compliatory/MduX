@@ -237,6 +237,7 @@ import mdux.medui.trace;
 import mdux.medui.viewport;
 import mdux.text.draw;
 import mdux.text.schema;
+import mdux.theme.schema;
 
 export namespace mdux::medui {
 
@@ -357,6 +358,8 @@ enum class ScreenError : std::uint8_t {
     UnimplementedEvent,            ///< a pressed `CriticalButton` names no member of the closed `SystemEvent` set
     UntracedCriticalControl,       ///< a pressed `CriticalButton` declares no requirement to trace it to
     SlotRetargeted,                ///< a slot names another node or stream than the one its binding was created for
+    UnknownTheme,                  ///< a selected theme index is not a member of the screen's closed set
+    ThemeNotApproved,              ///< the theme packages are not the set this screen was compiled against
 };
 
 // The two token failures are kept apart because the schema keeps them apart, and for its reason: a
@@ -540,6 +543,76 @@ private:
 };
 
 static_assert(!std::is_aggregate_v<ImageBinding>, "an ImageBinding must only be obtainable through create()");
+
+/**
+ * @brief The theme a frame is drawn in: one member of the screen's closed set, selected by index.
+ *
+ * A screen carries colour *names*; this joins them to colours (ADR-030). `create()` is handed the
+ * whole closed set the screen approved, in order, and proves each member is the package the screen
+ * was compiled against - id and canonical digest - before it selects one by position. An index past
+ * the end of the set is `UnknownTheme`, never the first theme, and a package that is not the
+ * approved one is `ThemeNotApproved`.
+ *
+ * The binding keeps the selected theme's colours **by value** (eight RGBA8 entries) and no pointer
+ * into the caller's packages, so `render()` reads nothing the caller can change between frames and
+ * allocates nothing. Switching theme is a new `create()` over the same set: it re-hashes a few
+ * hundred bytes per theme, once, off the frame path.
+ *
+ * A default-constructed binding is *unbound* and resolves through the governed palette
+ * `themeColors`, exactly as every frame did before #398. That is the legacy path rather than a
+ * defaulting of a refused selection: a screen compiled with no themes has only that palette to
+ * offer, and a caller that selects nothing is not selecting a theme that does not exist.
+ */
+class ThemeBinding {
+public:
+    constexpr ThemeBinding() noexcept = default;
+
+    [[nodiscard]] static mdux::core::Result<ThemeBinding, ScreenError>
+    create(const ScreenPackage& screen, std::span<const mdux::theme::ThemePackage> themes, std::uint32_t selected) noexcept;
+
+    [[nodiscard]] constexpr bool bound() const noexcept {
+        return isBound_;
+    }
+
+    /// The selected theme's position in the screen's approved list. Zero when unbound.
+    [[nodiscard]] constexpr std::uint32_t selected() const noexcept {
+        return selected_;
+    }
+
+    /// Resolves a colour token for the selected theme, or through the governed palette when unbound.
+    [[nodiscard]] mdux::core::Result<std::array<float, 4>, ThemeError> resolve(std::string_view token) const noexcept;
+
+    /// Whether `screen` approved the exact theme this binding selected, at the position it did.
+    [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
+        if (!isBound_) {
+            return true;
+        }
+        // The whole approved set, not only the selected member: `create()` proved every one, so a
+        // binding made for another screen that merely shares the selected theme must not pass.
+        if (selected_ >= count_ || screen.approvedThemes.size() != count_) {
+            return false;
+        }
+        for (std::size_t index = 0; index < count_; ++index) {
+            const ThemeApproval& approval = screen.approvedThemes[index];
+            if (approval.packageSha256 != approved_[index] || approval.id.size() != idLengths_[index]
+                || !std::ranges::equal(approval.id, std::span{ids_[index]}.first(idLengths_[index]))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+private:
+    bool                                                        isBound_{false};
+    std::uint32_t                                               selected_{0};
+    std::size_t                                                 count_{0};
+    std::array<mdux::evidence::Digest, maxApprovedThemes>       approved_{};
+    std::array<std::array<char, 64>, maxApprovedThemes>         ids_{};  ///< `isThemeId()` bounds an id to 64 characters
+    std::array<std::uint8_t, maxApprovedThemes>                 idLengths_{};
+    std::array<std::array<std::uint8_t, 4>, themeColors.size()> colors_{};
+};
+
+static_assert(!std::is_aggregate_v<ThemeBinding>, "a ThemeBinding must only be obtainable through create()");
 
 /**
  * @brief The coverage a live component's field is painted at once its reading is on screen.
@@ -1224,6 +1297,8 @@ struct FrameStats {
  *                states", and every such node is then deferred as it was before #259
  * @param inputs  the live values this screen's `TextInput` nodes display; default means "no
  *                values", and every such node is then deferred as it was before #260
+ * @param theme   the selected member of the screen's closed theme set; default means "unbound",
+ *                and every colour token then resolves through the governed palette as before #398
  * @param viewports the live grids this screen's `VulkanViewport` stream sources resolve against;
  *                default means "no viewports", and every such node is then deferred exactly as it
  *                was before #323 - there is no reserved field to fall back on, unlike a trace
@@ -1259,7 +1334,8 @@ struct FrameStats {
                                                                  const ReadingBinding&   readings  = {},
                                                                  const StatusBinding&    status    = {},
                                                                  const TextInputBinding& inputs    = {},
-                                                                 const ViewportBinding&  viewports = {}) noexcept;
+                                                                 const ViewportBinding&  viewports = {},
+                                                                 const ThemeBinding&     theme     = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.

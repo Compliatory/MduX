@@ -23,6 +23,7 @@ import mdux.image.schema;
 import mdux.medui.reading;
 import mdux.medui.schema;
 import mdux.text.schema;
+import mdux.theme.schema;
 import mdux.tools.cli;
 import mdux.tools.medui.ast;
 import mdux.tools.medui.diagnostics;
@@ -162,6 +163,11 @@ evidence::json::Value Recipe::toOptions() const {
     for (const std::string& package : imagePackages) {
         images.push_back(Value::string(package));
     }
+    std::vector<Value> themes;
+    themes.reserve(themePackages.size());
+    for (const std::string& package : themePackages) {
+        themes.push_back(Value::string(package));
+    }
 
     // The table as resolved, so a report shows what a compile was actually checked against rather
     // than the name of a table whose contents nobody can see.
@@ -208,6 +214,7 @@ evidence::json::Value Recipe::toOptions() const {
     put(options, "surfaceHeight", Value::integer(surfaceHeight));
     put(options, "surfaceWidth", Value::integer(surfaceWidth));
     put(options, "textPackages", Value::array(std::move(packages)));
+    put(options, "themePackages", Value::array(std::move(themes)));
     return options;
 }
 
@@ -350,6 +357,22 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
                    error.line(),
                    error.what(),
                    "[images] needs a 'packages' array of committed image package.json files");
+            return std::nullopt;
+        }
+    }
+
+    // The closed set of themes, in the order a device selects them by index (#398). Optional: a
+    // screen with no [themes] table has the one appearance the governed palette states.
+    if (const toml::Table* themeTable = document.table("themes"); themeTable != nullptr) {
+        try {
+            recipe.themePackages = themeTable->require("packages").asStringArray();
+        } catch (const toml::TomlError& error) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   std::string{recipePath},
+                   error.line(),
+                   error.what(),
+                   "[themes] needs a 'packages' array of committed theme package.json files, in selector order");
             return std::nullopt;
         }
     }
@@ -609,6 +632,64 @@ struct LoadedImage {
         images.push_back(LoadedImage{.package = std::move(*package), .packageSha256 = packageRecord.sha256});
     }
     return images;
+}
+
+struct LoadedTheme {
+    mdux::theme::ThemePackage package;
+    evidence::Digest          packageSha256{};
+};
+
+/// Reads the theme packages the recipe lists, in order. Every one must be canonical and must define
+/// the whole governed vocabulary, which `ThemePackage::parse()` already enforces.
+[[nodiscard]] std::optional<std::vector<LoadedTheme>> loadThemes(const Recipe&                      recipe,
+                                                                 const std::filesystem::path&       root,
+                                                                 std::vector<evidence::FileRecord>& inputs,
+                                                                 std::vector<cli::Diagnostic>&      diagnostics,
+                                                                 const InputReader&                 reader) {
+    std::vector<LoadedTheme> themes;
+    themes.reserve(recipe.themePackages.size());
+    for (const std::string& relative : recipe.themePackages) {
+        const auto bytes = readInput(root, relative, diagnostics, reader);
+        if (!bytes.has_value()) {
+            return std::nullopt;
+        }
+        const evidence::FileRecord packageRecord = fileRecord(relative, *bytes);
+        inputs.push_back(packageRecord);
+        auto package = mdux::theme::ThemePackage::parse(textOf(*bytes));
+        if (!package.has_value()) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   relative,
+                   0,
+                   std::format("the theme package is not valid: {}", mdux::theme::describe(package.error())),
+                   "re-bake the theme with mdux-themebake; a theme defines every governed colour token");
+            return std::nullopt;
+        }
+        // The verifier and the build's per-theme tests locate an approved theme by its id, as
+        // generated/theme/<id>/package.json, so a package kept anywhere else would be approved here and
+        // then not found (or a different file found) there. The convention is enforced at its source.
+        if (relative != std::format("generated/theme/{}/package.json", package->header.id)) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   relative,
+                   0,
+                   std::format("a theme package must be kept at generated/theme/{}/package.json, the path derived from its id", package->header.id),
+                   "bake the theme with mdux_bake_artifact(KIND theme ...) and list that path");
+            return std::nullopt;
+        }
+        const auto canonical = package->write();
+        if (!canonical.has_value() || *canonical != textOf(*bytes)) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   relative,
+                   0,
+                   "the theme package is valid but its package.json is not canonical",
+                   "re-bake the theme package instead of editing package.json by hand");
+            return std::nullopt;
+        }
+        themes.push_back(LoadedTheme{.package = std::move(*package), .packageSha256 = packageRecord.sha256});
+    }
+    return themes;
 }
 
 /// Reads the font package the recipe names, or reports why it could not.
@@ -902,6 +983,37 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                                           .height        = image.package.height});
     }
 
+    const auto loadedThemes = loadThemes(recipe, root, inputs, diagnostics, reader);
+    if (!loadedThemes.has_value()) {
+        return std::nullopt;
+    }
+    if (loadedThemes->size() > ms::maxApprovedThemes) {
+        report(diagnostics,
+               Code::RecipeMissingMember,
+               std::string{recipePath},
+               0,
+               std::format("[themes] lists {} packages and a screen approves at most {}", loadedThemes->size(), ms::maxApprovedThemes),
+               "a selector with more members than a person can tell apart on a display is not a safety feature");
+        return std::nullopt;
+    }
+    std::vector<ms::ThemeApproval> themeApprovals;
+    themeApprovals.reserve(loadedThemes->size());
+    for (const LoadedTheme& theme : *loadedThemes) {
+        if (std::ranges::find_if(themeApprovals,
+                                 [&](const ms::ThemeApproval& approval) {
+                                     return approval.id == theme.package.header.id;
+                                 })
+            != themeApprovals.end()) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   std::string{recipePath},
+                   0,
+                   std::format("the theme package '{}' is listed twice", theme.package.header.id));
+            return std::nullopt;
+        }
+        themeApprovals.push_back(ms::ThemeApproval{.id = theme.package.header.id, .packageSha256 = theme.packageSha256});
+    }
+
     // 2. Semantic analysis. The theme tokens are the governed table the schema publishes, not a
     //    second list: `resolveColorToken()` on a device and this check on the host then agree by
     //    construction rather than by review.
@@ -1070,9 +1182,13 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     const std::vector<GoldenReference> goldens = collectGoldens(layout);
 
     // 7. The compiled screen and its bytes.
-    const ScreenDocument document = buildPackage(
-        layout,
-        {.id = recipe.id, .budget = recipe.budget, .approvedTextPackages = approvals, .approvedImagePackages = imageApprovals, .charsets = dynamicRules});
+    const ScreenDocument    document = buildPackage(layout,
+                                                    {.id                    = recipe.id,
+                                                     .budget                = recipe.budget,
+                                                     .approvedTextPackages  = approvals,
+                                                     .approvedImagePackages = imageApprovals,
+                                                     .approvedThemes        = themeApprovals,
+                                                     .charsets              = dynamicRules});
     const ms::ScreenPackage package = document.package();
 
     CompileOutputs outputs;

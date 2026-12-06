@@ -1,0 +1,29 @@
+{
+  "inputs": [],
+  "options": {
+    "colors": {
+      "Alert": "#F2A626FF",
+      "Fault": "#DB332EFF",
+      "Neutral": "#9EA8B3FF",
+      "Nominal": "#21B86BFF",
+      "PrimaryAction": "#2970DBFF",
+      "ScoreDigits": "#21B86BFF",
+      "Title": "#1A1F29FF",
+      "TopbarBackground": "#D1D6DBFF"
+    },
+    "id": "light"
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "eb62461850a0645a87597b9a89af1368e76fe4f7e99600be55261ece6f16fdbf"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/theme/light.toml",
+    "sha256": "597a73b92a9a074c2aea2bbde20d8c63b3d6769d642433aff8411516d98e99ea"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-themebake",
+  "toolVersion": "0.9.0"
+}

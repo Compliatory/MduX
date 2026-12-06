@@ -30,9 +30,11 @@ int main(int argc, char** argv) {
     // resolves it. Spelled here because this overload takes the whole option set, and a default that
     // silently disagreed with the one-argument form is the kind of drift #253 kept out of the driver.
     const std::filesystem::path root   = invocation.screenDirectory.parent_path().parent_path();
-    verify::RunResult           result = verify::run(
-        invocation.screenDirectory,
-        verify::RunOptions{.artifactRoot = root, .diffImageDirectory = invocation.diffImageDirectory, .frameImageDirectory = invocation.frameImageDirectory});
+    verify::RunResult           result   = verify::run(invocation.screenDirectory,
+                                           verify::RunOptions{.artifactRoot        = root,
+                                                                          .diffImageDirectory  = invocation.diffImageDirectory,
+                                                                          .frameImageDirectory = invocation.frameImageDirectory,
+                                                                          .themeId             = invocation.themeId});
     const std::string rendered = cli::render(result.diagnostics, invocation.format, verify::toolName);
     if (!rendered.empty()) {
         std::print(std::cout, "{}", rendered);
@@ -75,12 +77,14 @@ int main(int argc, char** argv) {
     }
 
     if (invocation.format == cli::Format::Text && result.state == verify::RunState::Passed) {
+        const std::string themeNote = result.themeId.empty() ? std::string{} : ", theme " + result.themeId;
         std::println(std::cout,
-                     "{}: OK ({} obligations, {} render scope{})",
+                     "{}: OK ({} obligations, {} render scope{}{})",
                      verify::toolName,
                      result.outcomes.size(),
                      result.renderCount,
-                     result.renderCount == 1 ? "" : "s");
+                     result.renderCount == 1 ? "" : "s",
+                     themeNote);
     }
     return verify::exitStatus(result.state);
 }

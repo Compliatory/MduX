@@ -238,6 +238,26 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
     return out;
 }
 
+[[nodiscard]] std::string renderThemeApprovals(const ms::ScreenPackage& package) {
+    if (package.approvedThemes.empty()) {
+        return "/// This screen was compiled with one appearance: the governed palette.\n"
+               "inline constexpr std::span<const mdux::medui::ThemeApproval> approvedThemes{};\n\n";
+    }
+    std::string out = "/// The closed, ordered theme set this screen was compiled against; a position is a theme index.\n"
+                      "inline constexpr mdux::medui::ThemeApproval approvedThemes[] = {\n";
+    for (const ms::ThemeApproval& approval : package.approvedThemes) {
+        out += std::format("    {{.id = {}, .packageSha256 = {{", quoted(approval.id));
+        for (std::size_t index = 0; index < approval.packageSha256.size(); ++index) {
+            if (index != 0)
+                out += ", ";
+            out += std::to_string(approval.packageSha256[index]);
+        }
+        out += "}},\n";
+    }
+    out += "};\n\n";
+    return out;
+}
+
 /**
  * @brief One node's payload as a spec initialiser.
  *
@@ -332,6 +352,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
                        package.budget.maxVertices,
                        package.budget.maxIndices,
                        package.budget.maxCommands);
+    out += "    .approvedThemes = approvedThemes,\n";
     out += "};\n\n";
 
     out += "// The screen is checked where it is defined, so a malformed one is a build failure in\n";
@@ -359,6 +380,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
 
     out += renderApprovals(package);
     out += renderImageApprovals(package);
+    out += renderThemeApprovals(package);
     out += renderStateArrays(package);
 
     // A screen with nothing to draw is valid - `ScreenPackage::validate()` permits it, with an empty

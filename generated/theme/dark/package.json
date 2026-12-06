@@ -1,0 +1,79 @@
+{
+  "colors": [
+    {
+      "rgba8": [
+        30,
+        35,
+        43,
+        255
+      ],
+      "token": "Theme.Colors.TopbarBackground"
+    },
+    {
+      "rgba8": [
+        230,
+        234,
+        240,
+        255
+      ],
+      "token": "Theme.Colors.Title"
+    },
+    {
+      "rgba8": [
+        61,
+        220,
+        132,
+        255
+      ],
+      "token": "Theme.Colors.ScoreDigits"
+    },
+    {
+      "rgba8": [
+        61,
+        220,
+        132,
+        255
+      ],
+      "token": "Theme.Colors.Nominal"
+    },
+    {
+      "rgba8": [
+        255,
+        183,
+        77,
+        255
+      ],
+      "token": "Theme.Colors.Alert"
+    },
+    {
+      "rgba8": [
+        255,
+        82,
+        82,
+        255
+      ],
+      "token": "Theme.Colors.Fault"
+    },
+    {
+      "rgba8": [
+        138,
+        147,
+        158,
+        255
+      ],
+      "token": "Theme.Colors.Neutral"
+    },
+    {
+      "rgba8": [
+        76,
+        141,
+        255,
+        255
+      ],
+      "token": "Theme.Colors.PrimaryAction"
+    }
+  ],
+  "id": "dark",
+  "kind": "theme",
+  "schemaVersion": 1
+}

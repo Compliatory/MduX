@@ -29,6 +29,20 @@
       "packageSha256": "3afb1a9d2fccf9a76fe572b9e61852f12a2e998565d7283b26892681fa798ba0"
     }
   ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "eb62461850a0645a87597b9a89af1368e76fe4f7e99600be55261ece6f16fdbf"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "d6b8c4d08d17fb1c77a23fdfc8e316b23b304db482e502d5dd5aa4824e09c7cc"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "13cc6cbf824b230481ec3a89999ab470aeb3840736fec571119a42cff49a7b8d"
+    }
+  ],
   "budget": {
     "maxCommands": 64,
     "maxIndices": 6144,

@@ -782,6 +782,34 @@ endif()
 
 mdux_discover_tests(text_tools_spec)
 
+# Governed theme schema and ThemeBinding (#398), and the host-only theme baker, in separate
+# executables for the reason the image pair is: the Core-only link is standing evidence that the
+# recipe parser never enters the device runtime.
+add_executable(theme_spec theme/ThemeSpecMain.cpp theme/SchemaTests.cpp)
+target_link_libraries(theme_spec PRIVATE MduX::Core speclab::speclab)
+target_include_directories(theme_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+set_target_properties(theme_spec PROPERTIES CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(theme_spec PROPERTIES CXX_MODULE_STD ON)
+endif()
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(theme_spec PRIVATE /experimental:module /std:c++latest)
+endif()
+mdux_discover_tests(theme_spec)
+
+add_executable(theme_tools_spec theme/ThemeToolsSpecMain.cpp theme/ThemeBakeTests.cpp)
+target_link_libraries(theme_tools_spec PRIVATE MduX::ThemeBakeLib speclab::speclab)
+target_include_directories(theme_tools_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(theme_tools_spec PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")
+set_target_properties(theme_tools_spec PROPERTIES CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(theme_tools_spec PROPERTIES CXX_MODULE_STD ON)
+endif()
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(theme_tools_spec PRIVATE /experimental:module /std:c++latest)
+endif()
+mdux_discover_tests(theme_tools_spec)
+
 # Governed image schema and host-only QOI baker stay in separate executables so the Core-only link
 # remains standing evidence that the decoder never enters the device runtime.
 add_executable(image_spec image/ImageSpecMain.cpp image/SchemaTests.cpp)
