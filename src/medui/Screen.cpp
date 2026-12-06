@@ -1299,10 +1299,31 @@ private:
         return true;
     }
 
-    [[nodiscard]] float contrastWithGround(std::string_view candidate) const noexcept {
-        const auto mark   = theme_.resolve(candidate);
-        const auto ground = theme_.resolve("Theme.Colors.Background");
-        return mark.has_value() && ground.has_value() ? std::abs(luma(*mark) - luma(*ground)) : 0.0F;
+    /// The smallest luma difference between `candidate` and any surface behind a live node: the clear
+    /// ground, and every earlier `Panel` that covers part of it.
+    [[nodiscard]] float contrastWithBacking(std::string_view candidate) const noexcept {
+        const auto mark = theme_.resolve(candidate);
+        if (!mark.has_value()) {
+            return 0.0F;
+        }
+        float      worst = 1.0F;
+        const auto judge = [&](std::string_view surfaceToken) noexcept {
+            if (const auto surface = theme_.resolve(surfaceToken); surface.has_value()) {
+                worst = std::min(worst, std::abs(luma(*mark) - luma(*surface)));
+            }
+        };
+        judge("Theme.Colors.Background");
+        for (const CompiledNode& earlier : screen_.nodes) {
+            if (&earlier == &node_) {
+                break;
+            }
+            const auto* backing = std::get_if<PanelSpec>(&earlier.payload);
+            if (backing != nullptr && earlier.bounds.x < node_.bounds.x + node_.bounds.width && node_.bounds.x < earlier.bounds.x + earlier.bounds.width
+                && earlier.bounds.y < node_.bounds.y + node_.bounds.height && node_.bounds.y < earlier.bounds.y + earlier.bounds.height) {
+                judge(backing->colorToken);
+            }
+        }
+        return worst;
     }
 
     /// The token a mark is drawn in. A state names the colour that *means* it, but a mark in the very
@@ -1318,9 +1339,9 @@ private:
     /// A live reading or trace on the clear ground first looks for a token that stands clear of both
     /// its own colour and that ground, `Neutral` included: its field is nearly transparent, so a mark
     /// that only clears the digits can vanish into the ground (`TopbarBackground` on the light one).
-    /// Where no token clears both, the ground decides, since almost all of the mark lies over it: the
-    /// state's own colour if it clears the ground, otherwise the token that clears it most, and a
-    /// refusal if none does.
+    /// Where no token clears both, what lies behind decides, since almost all of the mark lies over it
+    /// (the ground, and any panel covering part of the node): the state's own colour if it clears all
+    /// of them, otherwise the token that clears them most, and a refusal if none does.
     ///
     /// The darker `ScoreDigits` and `Fault` of #432
     /// sit close in luma, so an `Invalid` mark over a `ScoreDigits` readout drawn *on a light panel*
@@ -1328,22 +1349,22 @@ private:
     [[nodiscard]] std::optional<std::string_view> ink(std::string_view preferred) const noexcept {
         if (liveOnClearGround()) {
             for (const std::string_view candidate : {preferred, title, background, neutral}) {
-                if (contrastWithFace(candidate) >= enoughContrast && contrastWithGround(candidate) >= enoughContrast) {
+                if (contrastWithFace(candidate) >= enoughContrast && contrastWithBacking(candidate) >= enoughContrast) {
                     return candidate;
                 }
             }
-            std::string_view onGround = preferred;
-            if (contrastWithGround(preferred) < enoughContrast) {
+            std::string_view onBacking = preferred;
+            if (contrastWithBacking(preferred) < enoughContrast) {
                 for (const std::string_view candidate : {title, background, neutral}) {
-                    if (contrastWithGround(candidate) > contrastWithGround(onGround)) {
-                        onGround = candidate;
+                    if (contrastWithBacking(candidate) > contrastWithBacking(onBacking)) {
+                        onBacking = candidate;
                     }
                 }
             }
-            if (contrastWithGround(onGround) < enoughContrast) {
+            if (contrastWithBacking(onBacking) < enoughContrast) {
                 return std::nullopt;
             }
-            return onGround;
+            return onBacking;
         }
         if (contrastWithFace(preferred) >= enoughContrast) {
             return preferred;

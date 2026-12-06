@@ -159,7 +159,7 @@ fixed here rather than reproduced there.
   that and the panel. On the light clear ground, as the committed screen draws it, the mark is drawn in
   `Neutral`, which clears both by the luma rule; that rule is a heuristic, not a measured contrast. In
   the `dark` theme no token clears both the readout and the ground; the mark then takes a colour that
-  clears the ground (the state's own where it does), and is weak where it crosses the digits.
+  clears the ground and any panel covering part of the node (the state's own where it does), and is weak where it crosses the digits.
 - A `ScoreDigits` readout drawn over the light `TopbarBackground` panel, rather than on the clear
   ground, measures 3.52:1 against its own quarter-coverage field and does not meet 4.5:1. No committed
   screen draws one there (the readout is on `Background`), and the verifier cannot see it because its
