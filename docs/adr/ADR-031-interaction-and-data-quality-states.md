@@ -65,6 +65,13 @@ Three constraints from earlier decisions shape the answer:
    with no face of its own (`Clock`, `VulkanViewport`) the face is every earlier `Panel` containing it.
    **Not covered**: colours the *host* supplies at run time - a viewport's waterfall ramp, a trace's
    stroke - are not known here, so a uniform ramp in a mark's own colour can still hide that mark.
+   This is a heuristic over *tokens*, not a measurement of pixels, and it stops there on purpose. It
+   does not composite a translucent field with the panel under it, does not consider an earlier node
+   other than a `Panel` that happens to lie behind a faceless one, and does not see a `StatusIndicator`
+   whose face is deferred. Each of those can still leave a mark of the wrong colour for one combination
+   of tokens. The shapes (strike-throughs, bands, diagonals) are what carry a state when colour fails,
+   and a rendered-pixel contrast check against the real composited frame belongs to workstream G; it
+   is not claimed here.
 5. **Every non-default state has a shape as well as a tint.** `Disabled` is dimmed *and* struck through;
    `Invalid` data is struck through with a cross; `Stale` is dimmed under an outline; `OutOfRange` has a
    heavy outline and a bar across the top; `Focused`, `Pressed`, `Selected` and `Invalid` control states
