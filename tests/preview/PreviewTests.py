@@ -269,7 +269,10 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
                     color: Theme.Colors.Nominal;
                 }
             }"""
-            status, static_frame = call("frame", {**request, "source": static_source, "fixture": {}})
+            # The verifier clears to the theme's Theme.Colors.Background (#432), not to black; the
+            # preview clears to whatever the request names, so the comparison names that ground.
+            ground = {"r": 245, "g": 247, "b": 250, "a": 255}
+            status, static_frame = call("frame", {**request, "source": static_source, "fixture": {}, "clearColor": ground})
             assert status == 200, static_frame
             bundle = root / "generated/screen/endoscope-monitor"
             bundle.mkdir(exist_ok=True)
