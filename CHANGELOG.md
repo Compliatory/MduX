@@ -90,6 +90,10 @@ reviewer. Nothing here is a certification or compliance claim. [ADR-032](docs/ad
   the ink threshold, which `colorHash()` never applied: it skips only pixels equal to the ground, and
   the composite count is the tolerance passed to `couldBeBlend()`. `Outcome` records the ground, the
   threshold and the tolerance and `RunResult` the minimum contrast.
+- A `ColorHash` obligation whose expectation also accepts the paired ink of a labelled button (#432)
+  binds that ink colour as `ink` in the token; `Outcome` records `hasInk` and `ink`. Obligations that
+  accept the tint alone keep their token, so runs before and after the revised acceptance rule differ
+  exactly where the rule differs.
 - No margin is bound: MduX maps no check that takes one (R02 is unmapped). The envelope is derived
   and uncommitted; no committed artifact changed, and no behaviour of a check did.
 

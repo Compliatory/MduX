@@ -520,6 +520,11 @@ FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage& screen,
             owned.groundThreshold       = mv::groundThresholdOf(check, expectation->composites());
             owned.blendTolerance        = mv::blendToleranceOf(check, expectation->composites());
             owned.measuredAgainstGround = true;
+            // Only colorHash() consults the paired ink, so only its outcome records it.
+            owned.hasInk = check == mv::CvCheck::ColorHash && expectation->hasInk();
+            if (owned.hasInk) {
+                owned.ink = expectation->ink();
+            }
             result.outcomes.push_back(std::move(owned));
         }
     }

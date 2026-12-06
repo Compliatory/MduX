@@ -326,6 +326,19 @@ const mdux::spec::Register configurationTokenBindsMeasurementAndCheckParameters{
                       contrast.minContrast = 3.0;
                       checks.expect(tokensOf(contrast) != c, "a different minimum contrast changes them again");
 
+                      vu::RunResult inked = measuredRun();
+                      inked.outcomes[1].hasInk = true;
+                      inked.outcomes[1].ink    = mdux::core::ColorRgba8{.r = 255, .g = 255, .b = 255, .a = 255};
+                      const auto i             = tokensOf(inked);
+                      checks.expect(i.size() == 2 && i[1] != base[1] && i[0] == base[0], "accepting a paired ink changes only that obligation's token");
+                      vu::RunResult otherInk = inked;
+                      otherInk.outcomes[1].ink.r = 254;
+                      const auto oi              = tokensOf(otherInk);
+                      checks.expect(oi.size() == 2 && oi[1] != i[1] && oi[0] == base[0], "a different paired ink changes the token again");
+                      vu::RunResult staleInk = measuredRun();
+                      staleInk.outcomes[1].ink = inked.outcomes[1].ink;
+                      checks.expect(tokensOf(staleInk) == base, "an ink colour the check did not accept is not bound");
+
                       vu::RunResult unmeasured = measuredRun();
                       unmeasured.outcomes[0].measuredAgainstGround = false;
                       checks.expect(tokensOf(unmeasured)[0] != base[0], "an obligation with no recorded ground is not the same as one measured against black");
