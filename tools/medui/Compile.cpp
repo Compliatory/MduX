@@ -1098,10 +1098,11 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
             return std::nullopt;
         }
         if (node.bounds.width != static_cast<std::int64_t>(approval->width) || node.bounds.height != static_cast<std::int64_t>(approval->height)) {
-            report(diagnostics,
-                   Code::RecipeMissingMember,
-                   std::string{recipePath},
-                   0,
+            diagnostics.push_back(diagnose(
+                   Code::ImageSizeMismatch,
+                   recipe.source,
+                   sourceField->value->position.line,
+                   sourceField->value->position.column,
                    std::format("Image '{}' resolves to {}x{}, but package '{}' is intrinsically {}x{}",
                                node.id,
                                node.bounds.width,
@@ -1109,7 +1110,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                source,
                                approval->width,
                                approval->height),
-                   "export the QOI at the exact component size; S1 performs no runtime scaling");
+                   "export the QOI at the exact component size; S1 performs no runtime scaling"));
             return std::nullopt;
         }
     }

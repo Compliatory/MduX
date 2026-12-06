@@ -601,3 +601,29 @@ const mdux::spec::Register screenHeaderIsStrict{
                   })
             .Execute();
     }};
+
+const mdux::spec::Register invalidInputIsADiagnosticNotAnInternalError{
+    "A blank string and a state-colour count mismatch are diagnostics at the value, not internal errors",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-no-internal-error")
+            .Given("a blank requirement, a blank source, and a StatusIndicator whose colors and states differ in count", [] {})
+            .When("each is parsed and analysed", [] {})
+            .Then("MEDUI-E033 and MEDUI-E036 are reported with a position, by the analyzer",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         button = [](std::string_view extra) {
+                          return std::format("Screen S {{ layout: Vertical {{ spacing: 0px; padding: 0px; }} Button {{ id: b; width: 9px; height: 9px; label: t(\"K\"); color: Theme.Colors.C; {} }} }}", extra);
+                      };
+                      for (const std::string_view extra : {"source: \"\";", "source: \"  \\t\";", "requirement: \"\";"}) {
+                          checks.expect(std::ranges::contains(headerCodes(button(extra)), std::string{"MEDUI-E033"}), std::format("'{}' is MEDUI-E033", extra));
+                      }
+                      const auto status = [](std::string_view colors) {
+                          return std::format("Screen S {{ layout: Vertical {{ spacing: 0px; padding: 0px; }} StatusIndicator {{ id: s; width: 9px; height: 9px; requirement: \"R\"; source: \"S\"; states: [t(\"A\"), t(\"B\")]; colors: {}; }} }}", colors);
+                      };
+                      checks.expect(std::ranges::contains(headerCodes(status("[Theme.Colors.C]")), std::string{"MEDUI-E036"}), "one colour for two states is MEDUI-E036");
+                      checks.expect(!std::ranges::contains(headerCodes(status("[Theme.Colors.C, Theme.Colors.D]")), std::string{"MEDUI-E036"}), "a colour per state is accepted");
+                      checks.raise();
+                  })
+            .Execute();
+    }};

@@ -26,3 +26,7 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # local-extension: Column A2-DRAFT-A6
 # local-extension: Grid A2-DRAFT-A6
 # local-extension: Overlay A2-DRAFT-A6
+# Two diagnostics MEDUI-DEC-015 accepts on MedUI `main` (0.4.0 candidate) that the pinned release does
+# not register; labelled until a re-pin, with the decision record as the draft id (#427).
+# local-extension: MEDUI-E036 MEDUI-DEC-015
+# local-extension: MEDUI-E055 MEDUI-DEC-015

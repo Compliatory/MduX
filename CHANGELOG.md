@@ -28,6 +28,19 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### Invalid input is a diagnostic, not an internal error (#427)
+
+- **Three sources that used to stop `mdux-meduic` with `MEDUI-E000` now draw a positioned
+  diagnostic from both tools.** An empty or blank quoted string (`requirement: "";`, `source: "";`,
+  `template: ""`, `stream_source: ""`) is `MEDUI-E033` at the value and counts as present, so
+  `mdux-medui-check` and `mdux-meduic` report a blank `@safety_critical` requirement once, as E033;
+  `validateSafetyAnnotations()` called on its own still refuses it with `MEDUI-E070`. A `colors` list
+  that does not match `states` in count is the new `MEDUI-E036` at the `colors` value. An `Image`
+  whose size differs from the image it names is the new `MEDUI-E055` at the `img` value, replacing
+  the misuse of `MEDUI-E002` (recipe member missing). E036 and E055 come from MEDUI-DEC-015 on MedUI
+  `main`, not from the pinned 0.3.0; `mdux-medui-check` cannot report E055, which needs the baked
+  image sizes a recipe supplies.
+
 ### Identifiers follow the contract's alphabet (#426)
 
 - **`.` is refused in a node id and a leading digit is accepted.** The pinned language says

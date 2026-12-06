@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 26> table{{
+constexpr std::array<CodeInfo, 28> table{{
     {Code::RecipeUnreadable, "MEDUI-E000", Severity::Error,
      "the recipe file could not be opened",
      "check the path passed on the command line, and that the file is readable"},
@@ -99,6 +99,9 @@ constexpr std::array<CodeInfo, 26> table{{
      "the identifiers a screen may use are the ones the product baked; declare the image package "
      "or the numeric-template table entry, or correct the name"},
 
+    {Code::StateColorCountMismatch, "MEDUI-E036", Severity::Error,
+     "a `colors` list does not hold one colour per entry of `states`",
+     "write one `Theme.Colors.<Token>` for each state, or omit `colors` (MEDUI-DEC-015)"},
     {Code::TextBudgetExceeded, "MEDUI-E050", Severity::Error,
      "a component's bounds cannot contain the widest approved translation",
      "widen the component or shorten the translation. The check is against the widest approved "
@@ -118,6 +121,9 @@ constexpr std::array<CodeInfo, 26> table{{
      "give a positioned node fixed pixel dimensions. Distinct from MEDUI-E051: nothing overflowed, "
      "the node's geometry simply cannot be resolved out of flow"},
 
+    {Code::ImageSizeMismatch, "MEDUI-E055", Severity::Error,
+     "an Image's width and height differ from the intrinsic size of the image it names",
+     "an image renders at its intrinsic size; write that width and height, or name another image (MEDUI-DEC-015)"},
     {Code::SafetyCriticalWithoutRequirement, "MEDUI-E070", Severity::Error,
      "a @safety_critical node carries no requirement:",
      "add requirement:, or remove the annotation. A safety-critical node with no requirement "
