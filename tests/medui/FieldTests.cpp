@@ -690,6 +690,150 @@ const mdux::spec::Register aStateMarkOnANeutralInkInputIsJudgedAgainstItsDrawnFi
             .Execute();
     }};
 
+const mdux::spec::Register aDeferredInputsMarkIsJudgedAgainstWhatLiesUnderIt{
+    "A state mark on a deferred TextInput is chosen against the panel beneath it, not a field that is not drawn",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-field-deferred-state-mark-uses-panel")
+            .Given("a focused input with no value over a PrimaryAction panel", [] {})
+            .When("a frame is recorded", [] {})
+            .Then("the Focused mark is not PrimaryAction, which would vanish on the panel",
+                  [] {
+                      mdux::spec::Checks          checks;
+                      const auto                  theme = editedPalette([](mdux::theme::ThemeColorEntry& entry) {
+                          if (entry.token == "Theme.Colors.Neutral") {
+                              entry.rgba8 = {230, 230, 230, 255};
+                          } else if (entry.token == "Theme.Colors.PrimaryAction") {
+                              entry.rgba8 = {20, 20, 20, 255};
+                          } else if (entry.token == "Theme.Colors.Title") {
+                              entry.rgba8 = {250, 250, 250, 255};
+                          } else if (entry.token == "Theme.Colors.TopbarBackground") {
+                              entry.rgba8 = {120, 120, 120, 255};
+                          }
+                      });
+                      const std::array            themes{theme};
+                      const auto                  digest = theme.canonicalSha256();
+                      Assertions::require(digest.has_value(), "the edited theme is a valid package");
+                      const std::array approvals{
+                          ms::ThemeApproval{.id = "edited", .packageSha256 = *digest}
+                      };
+                      constexpr ms::PanelSpec     primaryPanel{.colorToken = "Theme.Colors.PrimaryAction"};
+                      const std::array<ms::CompiledNode, 2> nodes{
+                          ms::CompiledNode{.id = "ground", .bounds = {0, 0, 200, 100}, .payload = primaryPanel},
+                          ms::CompiledNode{ .id = "entry", .bounds = {20, 30, 100, 40}, .payload = patientId}
+                      };
+                      ms::ScreenPackage screen    = inputScreen;
+                      screen.nodes                = nodes;
+                      screen.approvedTextPackages = std::span{&theCarrier().approval, 1};
+                      screen.approvedThemes       = approvals;
+                      const auto themed           = ms::ThemeBinding::create(screen, themes, 0);
+                      Assertions::require(themed.has_value(), "the theme binds");
+
+                      const auto inputs = ms::TextInputBinding::create(screen, {});
+                      Assertions::require(inputs.has_value(), "an empty input binding is made");
+                      const std::array stateSlots{
+                          ms::StateSlot{.nodeId = "entry", .interaction = static_cast<std::uint8_t>(ms::InteractionState::Focused)}
+                      };
+                      const auto states = ms::StateBinding::create(screen, stateSlots);
+                      Assertions::require(states.has_value(), "the state binds");
+
+                      Scratch    scratch;
+                      auto       list  = scratch.list();
+                      const auto frame = ms::render(screen, list, textOnlyBinding(screen), {}, {}, {}, {}, *inputs, {}, *themed, *states);
+                      checks.expect(frame.has_value(), std::format("the frame is recorded, got '{}'", frame.has_value() ? "" : ms::describe(frame.error())));
+                      if (frame.has_value()) {
+                          checks.expect(frame->deferred == 1, "the input is deferred");
+                          const std::uint32_t colour = mdux::draw::packColor(mdux::core::ColorRgba8{.r = 20, .g = 20, .b = 20, .a = 255});
+                          const auto          count  = std::ranges::count_if(list.vertices(), [colour](const mdux::draw::UiVertex& vertex) { return vertex.color == colour; });
+                          checks.expect(count == 4, std::format("only the panel is PrimaryAction, got {} vertices", count));
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+constexpr ms::TextInputSpec alertInkInput{.source = "PATIENT_ID", .colorToken = "Theme.Colors.Alert", .maxLength = 4, .charset = {}, .requirement = {}};
+
+const mdux::spec::Register aFieldTheInkAlmostMatchesFallsBack{
+    "A TextInput whose ink is one channel value from its Neutral field is drawn on Title, not on a field it vanishes in",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-field-fill-by-contrast")
+            .Given("a theme where Neutral is one channel value from the ink and Title is far from it", [] {})
+            .When("a frame is recorded for an input in that ink", [] {})
+            .Then("the field is Title, and a theme with no field the ink reaches 4.5:1 on is refused",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         build = [&](void (*edit)(mdux::theme::ThemeColorEntry&), std::optional<ms::ScreenError>* refused, std::uint32_t* fieldColour) {
+                          const auto theme = editedPalette(edit);
+                          const std::array themes{theme};
+                          const auto       digest = theme.canonicalSha256();
+                          Assertions::require(digest.has_value(), "the edited theme is a valid package");
+                          const std::array approvals{
+                              ms::ThemeApproval{.id = "edited", .packageSha256 = *digest}
+                          };
+                          const std::array<ms::CompiledNode, 2> nodes{
+                              ms::CompiledNode{.id = "ground", .bounds = {0, 0, 200, 100}, .payload = ground},
+                              ms::CompiledNode{ .id = "entry", .bounds = {20, 30, 100, 40}, .payload = alertInkInput}
+                          };
+                          ms::ScreenPackage screen    = inputScreen;
+                          screen.nodes                = nodes;
+                          screen.approvedTextPackages = std::span{&theCarrier().approval, 1};
+                          screen.approvedThemes       = approvals;
+                          constexpr std::array<char32_t, 2> value{U'J', U'W'};
+                          const std::array                  slots{
+                              ms::TextInputSlot{.nodeId = "entry", .text = value, .caret = std::optional<std::size_t>{2}}
+                          };
+                          auto inputs = ms::TextInputBinding::create(screen, slots);
+                          Assertions::require(inputs.has_value(), "the input binding is made");
+                          const auto themed = ms::ThemeBinding::create(screen, themes, 0);
+                          Assertions::require(themed.has_value(), "the theme binds");
+                          Scratch    scratch;
+                          auto       list  = scratch.list();
+                          const auto frame = ms::render(screen, list, textOnlyBinding(screen), {}, {}, {}, {}, *inputs, {}, *themed);
+                          if (!frame.has_value()) {
+                              *refused = frame.error();
+                          } else if (list.vertices().size() > 8) {
+                              *fieldColour = list.vertices()[4].color;
+                          }
+                      };
+
+                      std::optional<ms::ScreenError> refused;
+                      std::uint32_t   field   = 0;
+                      build(
+                          [](mdux::theme::ThemeColorEntry& entry) {
+                              if (entry.token == "Theme.Colors.Alert") {
+                                  entry.rgba8 = {100, 100, 100, 255};
+                              } else if (entry.token == "Theme.Colors.Neutral") {
+                                  entry.rgba8 = {101, 100, 100, 255};
+                              } else if (entry.token == "Theme.Colors.Title") {
+                                  entry.rgba8 = {250, 250, 250, 255};
+                              }
+                          },
+                          &refused,
+                          &field);
+                      checks.expect(!refused.has_value(), "the frame is recorded");
+                      checks.expect(field == mdux::draw::packColor(mdux::core::ColorRgba8{.r = 250, .g = 250, .b = 250, .a = 255}), "the field is Title");
+
+                      refused.reset();
+                      build(
+                          [](mdux::theme::ThemeColorEntry& entry) {
+                              if (entry.token == "Theme.Colors.Alert") {
+                                  entry.rgba8 = {100, 100, 100, 255};
+                              } else if (entry.token == "Theme.Colors.Neutral") {
+                                  entry.rgba8 = {101, 100, 100, 255};
+                              } else if (entry.token == "Theme.Colors.Title") {
+                                  entry.rgba8 = {105, 105, 105, 255};
+                              }
+                          },
+                          &refused,
+                          &field);
+                      checks.expect(refused == std::optional{ms::ScreenError::FieldNotLegible}, "neither field is legible, so the frame is refused");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register anOversizedValueIsRefused{
     "A value with more characters than the field has cells is refused, not truncated",
     "evidence-unit",

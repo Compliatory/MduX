@@ -81,10 +81,14 @@ fixed here rather than reproduced there.
    `Background` rather than with a light `Title`. Luminance uses squared channels (gamma 2) so the choice is `constexpr` and does not
    depend on a libm `pow()`; the contrast actually shown is measured exactly by the verifier.
 6. **A text input is drawn on an opaque `Neutral` field**, so it differs from its ground; its
-   `color:` stays the ink (`Title` on `Neutral` is 6.84:1 on the default palette). An input whose own
-   colour is `Neutral` is drawn on a `Title` field instead, since the value would otherwise be the colour
-   of what it sits on; if `Title` is that colour too the frame is refused as `FieldNotLegible`, and a
-   state mark is judged against the fill so chosen. The field is one rectangle more than the value and caret alone need, which a
+   `color:` stays the ink (`Title` on `Neutral` is 6.84:1 on the default palette). The field stays
+   `Neutral` while the ink reaches 4.5:1 against it, and is `Title` otherwise when that is the better
+   of the two; if neither reaches 4.5:1 the frame is refused as `FieldNotLegible`. The test is a ratio,
+   not whether the colours differ, since ink one channel value from its field differs and is as
+   invisible. It uses the gamma-2 ratio of `inkOn()`, an approximation of what `mdux-verify-ui`
+   measures, and the 4.5:1 figure is provisional and unreviewed, as the status above says.
+   A state mark is judged against the fill so chosen, or, for an input that is deferred and draws no
+   field, against the panels beneath it. The field is one rectangle more than the value and caret alone need, which a
    recipe's declared draw budget has to allow for: the compiler does not compute that budget.
    A theme colour is opaque (`ThemePackage::validate()` and the baker refuse any other alpha), because
    faces, ink and the ground are drawn opaque and the verifier measures the token's own colour.

@@ -969,33 +969,56 @@ namespace {
 namespace {
 
 /// The fill a `TextInput` is drawn on (#432, ADR-032), and the one it falls back to when the node's own
-/// ink is that very colour: a `TextInput` may name `Neutral` as its `color:`, and a value drawn in the
-/// colour of the field under it would be invisible.
+/// ink cannot be read on `Neutral`: a `TextInput` may name `Neutral` (or a colour near it) as its
+/// `color:`, and a value drawn in the colour of the field under it would be invisible.
 inline constexpr std::string_view inputFillToken         = "Theme.Colors.Neutral";
 inline constexpr std::string_view inputFillFallbackToken = "Theme.Colors.Title";
 
-/// The token a `TextInput` whose ink is `inkToken` is filled with: `Neutral`, or `Title` when the ink
-/// resolves to `Neutral`'s own colour. The one rule both the drawing path and the state-mark legibility
-/// check evaluate, so a mark is chosen against the face that is drawn. A theme in which the fallback
-/// is the ink's colour too has no field a value can be told from; that is `FieldNotLegible`, not a
-/// frame with an invisible value.
+/// The contrast ratio an input's value must reach against its field: the 4.5:1 `mdux-verify-ui
+/// --min-contrast` is run at on the committed screens (ADR-032, a provisional figure not reviewed by
+/// anyone with domain competence), read here under `inkContrast()`'s gamma-2 luminance.
+inline constexpr float inputInkContrast = 4.5F;
+
+/// Whether a `TextInput` is drawn this frame. The one decision the drawing path and the state-mark
+/// legibility check share: with no value slot, or no text package to take a font from, the input is
+/// deferred and nothing - no field, no value - is drawn for it.
+[[nodiscard]] bool inputIsDrawn(const TextInputSlot* slot, const TextBinding& text) noexcept {
+    return slot != nullptr && text.bound();
+}
+
+/// The token a `TextInput` whose ink is `inkToken` is filled with: `Neutral` when the value reads on
+/// it, otherwise whichever of `Neutral` and `Title` the ink contrasts with more. A field the ink
+/// cannot reach `inputInkContrast` against either way has no fill a value can be told from; that is
+/// `FieldNotLegible`, not a frame with an invisible value. Decided on a ratio rather than on whether
+/// the two colours differ, because ink one channel value away from its field differs and is as
+/// invisible. The one rule both the drawing path and the state-mark legibility check evaluate, so a
+/// mark is chosen against the face that is drawn.
 [[nodiscard]] mdux::core::Result<std::string_view, ScreenError> inputFillTokenFor(const ThemeBinding& theme, std::string_view inkToken) noexcept {
     const auto ink = theme.resolve(inkToken);
     if (!ink.has_value()) {
         return mdux::core::err(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
     }
-    const auto sameColour = [](const mdux::core::ColorRgba8& a, const mdux::core::ColorRgba8& b) noexcept { return a.r == b.r && a.g == b.g && a.b == b.b; };
-    const auto inkColour  = quantise(*ink);
+    const auto       inkColour = quantise(*ink);
+    std::string_view best      = inputFillToken;
+    float            bestRatio = -1.0F;
     for (const std::string_view candidate : {inputFillToken, inputFillFallbackToken}) {
         const auto fill = theme.resolve(candidate);
         if (!fill.has_value()) {
             return mdux::core::err(fill.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
         }
-        if (!sameColour(quantise(*fill), inkColour)) {
+        const float ratio = mdux::medui::inkContrast(quantise(*fill), inkColour);
+        if (candidate == inputFillToken && ratio >= inputInkContrast) {
             return candidate;
         }
+        if (ratio > bestRatio) {
+            best      = candidate;
+            bestRatio = ratio;
+        }
     }
-    return mdux::core::err(ScreenError::FieldNotLegible);
+    if (bestRatio < inputInkContrast) {
+        return mdux::core::err(ScreenError::FieldNotLegible);
+    }
+    return best;
 }
 
 /// The colour of a theme token with its alpha replaced, as a draw colour.
@@ -1013,8 +1036,10 @@ stateColour(const ThemeBinding& theme, std::string_view token, std::uint8_t alph
 /// Records the mark a state is drawn with, over a node's own content. Every mark is inside `bounds`.
 class StateMarks {
 public:
-    StateMarks(mdux::draw::DrawList& list, const ScreenPackage& screen, const CompiledNode& node, const ThemeBinding& theme) noexcept
-        : list_{list}, rect_{toRect(node.bounds)}, screen_{screen}, node_{node}, payload_{node.payload}, theme_{theme} {}
+    /// `inputDrawn` is whether a `TextInput` node is drawn this frame (`inputIsDrawn()`); it is
+    /// meaningless for any other node.
+    StateMarks(mdux::draw::DrawList& list, const ScreenPackage& screen, const CompiledNode& node, const ThemeBinding& theme, bool inputDrawn) noexcept
+        : list_{list}, rect_{toRect(node.bounds)}, screen_{screen}, node_{node}, payload_{node.payload}, theme_{theme}, inputDrawn_{inputDrawn} {}
 
     /// How many primitives the marks recorded, for `FrameStats::rects`.
     [[nodiscard]] std::uint32_t recorded() const noexcept {
@@ -1175,8 +1200,12 @@ private:
         } else if (const auto* input = std::get_if<TextInputSpec>(&payload_)) {
             // The fill it is drawn on since #432, not its ink - selected by the very function the
             // drawing path uses, so a mark is judged against the field that is drawn. When no field
-            // can be drawn the frame is refused as `FieldNotLegible`; nothing is visited.
-            if (const auto fillToken = inputFillTokenFor(theme_, input->colorToken); fillToken.has_value()) {
+            // can be drawn the frame is refused as `FieldNotLegible`; nothing is visited. A deferred
+            // input draws no field at all, so it is seen against what lies beneath it, like a node
+            // with no face.
+            if (!inputDrawn_) {
+                faced = false;
+            } else if (const auto fillToken = inputFillTokenFor(theme_, input->colorToken); fillToken.has_value()) {
                 visit(*fillToken);
             }
         } else if (const auto* number = std::get_if<NumericDisplaySpec>(&payload_)) {
@@ -1279,6 +1308,7 @@ private:
     const CompiledNode&   node_;
     const NodePayload&    payload_;
     const ThemeBinding&   theme_;
+    bool                  inputDrawn_;
     std::uint32_t         recorded_{0};
 };
 
@@ -1417,7 +1447,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             return std::nullopt;
         }
         ++stats.steps;
-        StateMarks marks{list, screen, drawnNode, theme};
+        StateMarks marks{list, screen, drawnNode, theme, inputIsDrawn(inputs.find(drawnNode.id), text)};
         if (!marks.fits()) {
             return ScreenError::StateNodeTooSmall;
         }
@@ -1630,7 +1660,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         // the operator's entry was blank rather than absent, and those are different facts.
         if (const auto* input = std::get_if<TextInputSpec>(&node.payload); input != nullptr) {
             const TextInputSlot* slot = inputs.find(node.id);
-            if (slot == nullptr || !text.bound()) {
+            if (!inputIsDrawn(slot, text)) {
                 // No value for this node, or no locale bound to take a font from. Deferred rather
                 // than refused: a caller still starting up is in a normal state, and the font comes
                 // from the text binding for the reason `ReadingBinding` gives - the schema already

@@ -570,6 +570,28 @@ resolveLength(const std::array<ThemeLength, Count>& table, std::string_view pref
 }
 
 /**
+ * @brief The contrast ratio of two colours under the gamma-2 luminance `inkOn()` uses, always >= 1
+ *        (#432, ADR-032).
+ *
+ * The one arithmetic the pairing of a word with its face and the choice of a `TextInput`'s field are
+ * both decided with, `constexpr` and free of `pow()` for `inkOn()`'s reason. It is an approximation of
+ * the exact figure `mdux-verify-ui` measures; a decision taken on it is a runtime guard, not a
+ * measurement.
+ */
+[[nodiscard]] constexpr float inkContrast(mdux::core::ColorRgba8 a, mdux::core::ColorRgba8 b) noexcept {
+    const auto luminance = [](mdux::core::ColorRgba8 colour) constexpr noexcept {
+        const float r        = static_cast<float>(colour.r) / 255.0F;
+        const float g        = static_cast<float>(colour.g) / 255.0F;
+        const float bl       = static_cast<float>(colour.b) / 255.0F;
+        const float weighted = (0.2126F * (r * r)) + (0.7152F * (g * g));
+        return weighted + (0.0722F * (bl * bl)) + 0.05F;
+    };
+    const float x = luminance(a);
+    const float y = luminance(b);
+    return x > y ? x / y : y / x;
+}
+
+/**
  * @brief The ink a face of colour `face` carries its word in: the most contrasting of `title`,
  *        white and `background` (#432, ADR-032).
  *
@@ -592,26 +614,15 @@ resolveLength(const std::array<ThemeLength, Count>& table, std::string_view pref
  */
 [[nodiscard]] constexpr mdux::core::ColorRgba8
 inkOn(mdux::core::ColorRgba8 face, mdux::core::ColorRgba8 title, mdux::core::ColorRgba8 background) noexcept {
-    const auto luminance = [](mdux::core::ColorRgba8 colour) constexpr noexcept {
-        const float r        = static_cast<float>(colour.r) / 255.0F;
-        const float g        = static_cast<float>(colour.g) / 255.0F;
-        const float b        = static_cast<float>(colour.b) / 255.0F;
-        const float weighted = (0.2126F * (r * r)) + (0.7152F * (g * g));
-        return weighted + (0.0722F * (b * b)) + 0.05F;
-    };
-    const auto ratio = [](float x, float y) constexpr noexcept {
-        return x > y ? x / y : y / x;
-    };
     constexpr mdux::core::ColorRgba8 white{.r = 255, .g = 255, .b = 255, .a = 255};
-    const float                      lFace = luminance(face);
 
     mdux::core::ColorRgba8 best      = title;
-    float                  bestRatio = ratio(lFace, luminance(title));
-    if (const float candidate = ratio(lFace, luminance(white)); candidate > bestRatio) {
+    float                  bestRatio = inkContrast(face, title);
+    if (const float candidate = inkContrast(face, white); candidate > bestRatio) {
         best      = white;
         bestRatio = candidate;
     }
-    if (const float candidate = ratio(lFace, luminance(background)); candidate > bestRatio) {
+    if (const float candidate = inkContrast(face, background); candidate > bestRatio) {
         best = background;
     }
     return best;
