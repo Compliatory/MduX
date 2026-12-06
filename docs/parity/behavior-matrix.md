@@ -394,6 +394,11 @@ empty golden: GoldenBounds=pass ColorHash=no_baseline
 The node-free synthetic package isolates those golden predicates; it does not claim an empty real
 screen would pass every applicable check.
 
+The probe in the tree was updated for `0eeff61` (#421): it names package fields `4f114dd` does not
+have and expects diagnostic column 9, where `4f114dd` reported none. To reproduce the September
+result, first take the probe as it was then: `git show 2934b58^:docs/parity/trustsc-observation-probe.rs > /tmp/probe-4f114dd.rs`
+and compile that file in place of `docs/parity/trustsc-observation-probe.rs` below.
+
 To reproduce, extract the exact TrustSC SHA above into `/tmp/trustsc-parity-20260906` (a GitHub
 commit archive suffices) and run from MduX. The nested-Row `source.medui` fixture is byte-identical
 at every MedUI pin used here (Git blob `3ee73d7e4287b30bbb50d2554a95b414dc71a4b1`), so the pinned
