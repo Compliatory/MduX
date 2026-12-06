@@ -28,6 +28,18 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### The derived evidence's `configuration` token binds what the checks measure with (#439)
+
+- **`configurationToken` is per obligation and binds the ink-measurement ground, the allowance with
+  which a check tells a pixel from it, the approved theme and `--min-contrast`**, in addition to the
+  backend, readback format, producer version and surface it bound before. Two obligations or runs
+  that differ in any of these now carry different tokens, as `spec/profiles.md` requires.
+- `mdux::verify::groundAllowanceOf()` names that allowance (`Bounds` exact, `ColorHash` one step per
+  composite); `goldenBounds()` and `colorHash()` decide with it and the token reads it, so they cannot
+  drift. `Outcome` records the ground and allowance and `RunResult` the minimum contrast.
+- No margin is bound: MduX maps no check that takes one (R02 is unmapped). The envelope is derived
+  and uncommitted; no committed artifact changed, and no behaviour of a check did.
+
 ### Containers, covering rules and text budgets follow the merged contract (#436)
 
 - **A container refusal is `MEDUI-E051` at the container's component name** (MEDUI-DEC-011): a

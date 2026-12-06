@@ -110,6 +110,13 @@ struct Outcome {
     // Appended, not slotted beside `check`: this is an exported aggregate a caller may initialise
     // positionally, the same reason `Invocation`'s `frameImageDirectory` is last.
     mdux::verify::ObservationProfile profile{};  ///< which observation produced this outcome (ADR-016)
+    /// What a golden check measured ink against (#439): the ground under the node and the UNORM
+    /// slack (`mdux::verify::groundAllowanceOf()`) the check applied to it. Set only for golden
+    /// outcomes (`measuredAgainstGround`); a text outcome leaves it false. Appended for the same
+    /// positional-initialisation reason as `profile`. Not written to any committed artifact.
+    mdux::core::ColorRgba8 ground{};
+    std::size_t            groundAllowance{0};
+    bool                   measuredAgainstGround{false};
 
     [[nodiscard]] bool held() const noexcept {
         return finding == mdux::verify::Finding::Held;
@@ -187,6 +194,9 @@ struct RunResult {
     /// is byte-compared and a device name is host-dependent (ADR-007 decision 5) - but the derived
     /// MEDUI-PROFILE-RENDERED evidence envelope (#314, uncommitted) records it as its `backend`.
     std::string  backend;
+    /// The `RunOptions::minContrast` this run was asked to check, 0 for none (#439). A check parameter
+    /// of the derived evidence's `configuration` token.
+    double       minContrast{0.0};
     /// The rendered surface, for the derived envelope's producer-scoped `configuration` token.
     std::int32_t surfaceWidth{0};
     std::int32_t surfaceHeight{0};

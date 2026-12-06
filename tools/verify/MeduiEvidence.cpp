@@ -6,7 +6,8 @@
 // Role: Implementation of the MEDUI-PROFILE-RENDERED evidence-envelope deriver.
 // Zone: host-tool | Alloc: unrestricted | Throws: allowed
 // LLM: Read MeduiEvidence.cppm and tests/verify_ui/MeduiEvidenceTests.cpp first. Each row must carry the full 15-field
-//      E01 identity; the envelope is derived and uncommitted, so never write it under generated/.
+//      E01 identity; the envelope is derived and uncommitted, so never write it under generated/. The configuration token
+//      is per obligation and binds ground, allowance, theme and min-contrast: a new check parameter must be added to it.
 
 module;
 
@@ -136,10 +137,21 @@ struct CheckClass {
     return json::Value::array(std::move(entries));
 }
 
-/// The producer-scoped `configuration` token: SHA-256 of a canonical little JSON binding the
-/// settings that determine what `mdux-verify-ui` renders - the backend, the surface and the
-/// straight-RGBA8 readback format, plus the producer version so a contract change re-scopes it.
-[[nodiscard]] std::string configurationToken(const RunResult& result) {
+/// The producer-scoped `configuration` token for one obligation: SHA-256 of a canonical little JSON
+/// binding everything that determines what `mdux-verify-ui` rendered *and* how it decided (#439,
+/// `spec/profiles.md` of MEDUI-PROFILE-RENDERED).
+///
+/// Run-wide: the backend, the surface and the straight-RGBA8 readback format, the producer version
+/// (so a contract change re-scopes it), the approved theme id (empty for the governed palette) and the
+/// `--min-contrast` claim (`"0"` for none, else the figure as `std::format` spells it).
+///
+/// Per obligation, because they differ between nodes and checks: the ink-measurement **ground** the
+/// check compared against (the driver's resolved RGBA8) and the **allowance** - the UNORM slack with
+/// which the check tells a pixel from that ground, read from `mdux::verify::groundAllowanceOf()`, the
+/// function the check itself decides with. The R01/R03 checks MduX maps take no margin (R02, the one
+/// that does, is not mapped - `canonicalRenderedCheckFor()`), so none is bound; a mapped check that
+/// gains one must add it here. An outcome that recorded no ground (a hand-built result) binds none.
+[[nodiscard]] std::string configurationToken(const RunResult& result, const Outcome& outcome) {
     json::Value config = json::Value::emptyObject();
     static_cast<void>(config.set("backend", json::Value::string(result.backend)));
     static_cast<void>(config.set("format", json::Value::string("Rgba8Unorm")));
@@ -148,6 +160,17 @@ struct CheckClass {
     surface.push_back(json::Value::integer(result.surfaceWidth));
     surface.push_back(json::Value::integer(result.surfaceHeight));
     static_cast<void>(config.set("surface", json::Value::array(std::move(surface))));
+    static_cast<void>(config.set("theme", json::Value::string(result.themeId)));
+    static_cast<void>(config.set("minContrast", json::Value::string(result.minContrast > 0.0 ? std::format("{}", result.minContrast) : std::string{"0"})));
+    if (outcome.measuredAgainstGround) {
+        std::vector<json::Value> ground;
+        ground.push_back(json::Value::integer(outcome.ground.r));
+        ground.push_back(json::Value::integer(outcome.ground.g));
+        ground.push_back(json::Value::integer(outcome.ground.b));
+        ground.push_back(json::Value::integer(outcome.ground.a));
+        static_cast<void>(config.set("ground", json::Value::array(std::move(ground))));
+        static_cast<void>(config.set("allowance", json::Value::unsignedInteger(outcome.groundAllowance)));
+    }
 
     const auto text = json::write(config);
     if (!text.has_value()) {
@@ -213,7 +236,6 @@ deriveRenderedEvidence(const RunResult& result, std::string_view screenId, const
         return err(EvidenceError::ManifestUnreadable);
     }
 
-    const std::string configuration = configurationToken(result);
     const std::string artifactSha   = [&] {
         for (const BoundArtifact& input : result.inputs) {
             if (input.role == "screenPackage") {
@@ -244,6 +266,8 @@ deriveRenderedEvidence(const RunResult& result, std::string_view screenId, const
         if (!assets.has_value()) {
             return err(EvidenceError::SerializationFailed);
         }
+
+        const std::string configuration = configurationToken(result, outcome);
 
         json::Value identity = json::Value::emptyObject();
 

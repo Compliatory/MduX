@@ -566,6 +566,23 @@ enum class TextCheck : std::uint8_t {
     return {};
 }
 
+/// The UNORM slack, in steps, with which golden check `check` tells a pixel from the ground, given
+/// the `composites` the device performed to produce that ground. This is the *ink threshold* of the
+/// measurement: `Bounds` compares against the ground exactly (a pixel is painted when it is not the
+/// ground, whatever the composites), while `ColorHash` allows one step per composite, both when it
+/// skips the ground and in `couldBeBlend()`. `goldenBounds()` and `colorHash()` read it from here,
+/// and the derived evidence envelope binds it into the producer `configuration` token (#439), so
+/// the number the check decides with and the number the token names cannot drift apart.
+[[nodiscard]] constexpr std::size_t groundAllowanceOf(CvCheck check, std::size_t composites) noexcept {
+    switch (check) {
+        case CvCheck::Bounds:
+            return 0;
+        case CvCheck::ColorHash:
+            return composites;
+    }
+    return 0;
+}
+
 /// The observation profile the mandatory text check `check` reports under (ADR-015 D2 / ADR-016).
 [[nodiscard]] constexpr ObservationProfile profileOf(TextCheck check) noexcept {
     switch (check) {
