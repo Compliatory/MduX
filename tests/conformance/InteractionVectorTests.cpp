@@ -1040,6 +1040,15 @@ const mdux::spec::Register claimConsistency{
                           vectorProfiles.emplace_back(std::string{gap.vector}, std::string{keyboard ? keyboardProfile : interactionProfile});
                       }
 
+                      // Expected counts come from the profile each gap belongs to, so the test holds whatever the list
+                      // holds: an emptied KEYBOARD side (the gap fixed) and a fully empty list alike.
+                      const auto interactionGaps = static_cast<std::size_t>(std::ranges::count_if(vectorProfiles, [](const auto& entry) {
+                          return entry.second == interactionProfile;
+                      }));
+                      const auto keyboardGaps    = static_cast<std::size_t>(std::ranges::count_if(vectorProfiles, [](const auto& entry) {
+                          return entry.second == keyboardProfile;
+                      }));
+
                       const std::vector<std::string> claimed = manifest().profiles;
                       checks.expect(claimBlockedBy(claimed, vectorProfiles).empty(),
                                     "medui-conformance.toml claims no INTERACTION or KEYBOARD profile while a vector of either is a known gap");
@@ -1048,12 +1057,12 @@ const mdux::spec::Register claimConsistency{
                       checks.expect(!claimBlockedBy(keyboardAlone, vectorProfiles).empty(), "KEYBOARD alone is rejected, it is claimed only with INTERACTION");
 
                       const std::array<std::string, 2> both{std::string{interactionProfile}, std::string{keyboardProfile}};
-                      checks.expect(claimBlockedBy(both, vectorProfiles).size() == knownGaps.size(),
+                      checks.expect(claimBlockedBy(both, vectorProfiles).size() == interactionGaps + keyboardGaps,
                                     "claiming both is rejected once for every vector in knownGaps");
 
                       const std::array<std::string, 1> interactionOnly{std::string{interactionProfile}};
-                      checks.expect(claimBlockedBy(interactionOnly, vectorProfiles).size() == knownGaps.size() - 1,
-                                    "claiming INTERACTION alone is blocked by its own gaps (the one KEYBOARD gap does not count)");
+                      checks.expect(claimBlockedBy(interactionOnly, vectorProfiles).size() == interactionGaps,
+                                    "claiming INTERACTION alone is blocked by its own gaps (a KEYBOARD gap does not count)");
 
                       for (const KnownGap& gap : knownGaps) {
                           checks.expect(gap.issue.starts_with('#') && !gap.reason.empty(), std::format("known gap {} names an issue and a reason", gap.vector));
