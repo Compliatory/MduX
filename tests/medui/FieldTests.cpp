@@ -483,6 +483,15 @@ const mdux::spec::Register aNegativeBearingStaysInsideTheNode{
                       checks.expect(frame.has_value(), std::format("the frame is recorded, got '{}'", frame.has_value() ? "" : ms::describe(frame.error())));
                       if (frame.has_value()) {
                           checks.expect(frame->fields == 1, std::format("the field was drawn, got {}", frame->fields));
+                          // A field differs from its ground (#432): an opaque Neutral rectangle is
+                          // recorded under the value, written out rather than resolved so the
+                          // expectation does not call the function the runtime does.
+                          const std::uint32_t neutral = mdux::draw::packColor(mdux::core::ColorRgba8{.r = 158, .g = 168, .b = 179, .a = 255});
+                          checks.expect(std::ranges::any_of(frameList.vertices(),
+                                                            [neutral](const mdux::draw::UiVertex& vertex) {
+                                                                return vertex.color == neutral;
+                                                            }),
+                                        "an opaque Neutral field is drawn under the value");
                       }
                       checks.raise();
                   })

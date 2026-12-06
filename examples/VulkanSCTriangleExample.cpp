@@ -365,13 +365,22 @@ private:
         vector<VkSurfaceFormatKHR> formats(formatCount);
         vkGetPhysicalDeviceSurfaceFormatsKHR(physicalDevice, surface, &formatCount, formats.data());
 
+        // A UNORM format, deliberately not the _SRGB twin (ADR-032, #432). MduX writes a theme
+        // token's bytes into its target unchanged: the offscreen target the verifier reads back is
+        // R8G8B8A8_UNORM, and neither this example's shaders nor ui.frag apply a transfer function. The
+        // token values are already sRGB-encoded, so a UNORM image shown on an SRGB_NONLINEAR surface
+        // displays exactly the bytes that were verified. A _SRGB format would encode them a second
+        // time and brighten every colour the verifier measured.
         VkSurfaceFormatKHR surfaceFormat = formats[0];
         for (const auto& format : formats) {
-            if (format.format == VK_FORMAT_B8G8R8A8_SRGB &&
+            if (format.format == VK_FORMAT_B8G8R8A8_UNORM &&
                 format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
                 surfaceFormat = format;
                 break;
             }
+        }
+        if (surfaceFormat.format == VK_FORMAT_B8G8R8A8_SRGB) {
+            cout << "  ! no B8G8R8A8_UNORM surface format offered; colours will be sRGB-encoded a second time (ADR-032)\n";
         }
 
         // Choose present mode

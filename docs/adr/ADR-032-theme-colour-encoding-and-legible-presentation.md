@@ -1,0 +1,165 @@
+# ADR-032: Theme token values are sRGB-encoded, and a face carries its word in a paired ink
+
+## Status
+**Proposed** (maintainer acceptance; the palette and the 4.5:1 threshold are **not reviewed by anyone
+with domain competence**, which issue #432's second acceptance criterion requires and this change does
+not supply). Issue #432.
+
+## Context
+
+Three things were found by reading the source for issue #432, and one by measuring.
+
+- **The encoding was stated wrongly.** `mdux::medui::ThemeColor` documented its values as *linear*.
+  Nothing in the tree treats them so: `quantise()` scales a float to a byte with no transfer function,
+  the vertex colour is read by the shader as a plain `0..1` UNORM value, the offscreen target the
+  verifier reads back is `R8G8B8A8_UNORM`, and `mdux::verify::contrastRatio()` linearises every byte as
+  sRGB before computing a ratio. Every number that has ever been measured treated the values as
+  sRGB-encoded; only the comment disagreed.
+- **The windowed example then displayed something other than what was verified.**
+  `VulkanSCTriangleExample` preferred a `B8G8R8A8_SRGB` swapchain, and neither its shaders nor
+  `ui.frag` decode. A value written into an `_SRGB` attachment is treated as linear light and encoded
+  on write, so every colour would have been encoded a second time and shown lighter than the bytes
+  the verifier measured. (Read from the source; no display was observed. That example draws a triangle
+  from the baked `triangle` shader and no theme token, so it is the only place in the tree this
+  applied, and it is the pattern a host would copy.)
+- **The palette could not meet a legible threshold with the presentation it had.** A word drawn in
+  the face's own tint over the face dimmed to a quarter measured 1.46:1 (`freeze`) and 2.29:1
+  (`emergency-halt`); darker values alone moved the second to 2.58:1. `Fault` as text reached at most
+  3.55:1 against any token. The Compliatory/MedUI#46 comment of 2026-12 carries the full table.
+- **The verifier assumed one tint per node.** `ColorHash` accepts only blends of the node's tint over
+  its ground, and `LocalizedTextPresence` expects glyphs in the node's token. A word in a second colour
+  therefore failed both on a correct frame.
+
+MedUI DEC-013 fixes the *names* of ten colour tokens and leaves their values to each product; TrustSC
+and MduX agreed that MduX is the reference where the contract is silent, and that an MduX defect is
+fixed here rather than reproduced there.
+
+## Medical Device Considerations
+
+- **`IEC 62366-1:2015 §5.9 Perform user interface design, implementation and formative evaluation`.**
+  Legibility of a status word and of a control label is a use-related matter. Nothing here is a
+  usability finding: the palette is an engineering proposal and the 4.5:1 figure is TrustSC's
+  provisional threshold, not a contract rule. Review by someone with domain competence **remains
+  open**, and until it happens this ADR claims no more than "these pairs measure at these ratios".
+- **`ISO 14971:2019 §5.4 Identification of hazards and hazardous situations`.** A label or state that
+  cannot be read, and a state told apart only by colour, are hazards a manufacturer assesses in their
+  own context. This decision reduces the first and states the second as retained: colour is never the
+  only carrier of a state, and `Nominal` against `Alert` is weakly separated for protan vision
+  (measured numerically only, no observer testing).
+- **`IEC 62304:2006 §5.3 Software architectural design`.** The ink rule is governed, `constexpr`,
+  `noexcept` code in `mdux.medui.schema`, shared by the runtime and the verifier so they cannot
+  disagree about a theme.
+- This ADR establishes no certification, validation or compliance claim.
+
+## Decision
+
+1. **Theme token values are sRGB-encoded.** `themeColors` and every baked theme package hold
+   display-referred code values. `quantise()` scales them to bytes and nothing else happens: no shader
+   and no render pass applies a transfer function. Verification, the offscreen target and the
+   contrast ratio already agreed with this; the documentation now does.
+2. **A surface a frame is presented to must not encode again.** A host presents into a UNORM format
+   (or an `_SRGB` view that is not asked to encode on write). The windowed example now prefers
+   `B8G8R8A8_UNORM` on an `SRGB_NONLINEAR` surface and prints a note if only `_SRGB` is offered. This
+   is the smallest correct change: the alternative, making `ui.frag` decode, would move the offscreen
+   bytes away from the verified ones and need a linear-light pipeline end to end (the renderer's
+   image-atlas comment already says a linear pipeline "must change every input and output surface
+   together").
+3. **The palette.** `ScoreDigits` .07 .39 .23 and `Fault` .80 .16 .14 replace their values; `Background`
+   .96 .97 .98 and `Text` .10 .12 .16 are added; the other six tokens are unchanged. There are now ten
+   tokens, as DEC-013 names, and every theme package defines all ten. The shipped `dark` and
+   `high-contrast` themes gained `Background` and `Text` and were otherwise left as they were.
+4. **The clear colour is a token.** The verification driver clears to `Theme.Colors.Background` of the
+   selected theme (black if a theme somehow defines none). That is the ground of every node no `Row`
+   paints beneath.
+5. **A face is opaque and its word is ink on it.** A `Button`, a `CriticalButton` and a bound
+   `StatusIndicator` draw their token as an opaque rectangle and the word over it in the ink
+   `inkOn()` chooses: `Title`, white or `Background`, whichever contrasts most with the face. On the
+   default palette that is `Title` on `Nominal`, `Alert`, `Neutral` and `TopbarBackground` and white on
+   `Fault` and `PrimaryAction` (`Background` is a near-white there and never wins). The rule is over
+   the face, not a table of names, so a baked theme pairs from its own colours; the third candidate is
+   what makes the shipped `dark` and `high-contrast` themes pair a light face with their dark
+   `Background` rather than with a light `Title`. Luminance uses squared channels (gamma 2) so the choice is `constexpr` and does not
+   depend on a libm `pow()`; the contrast actually shown is measured exactly by the verifier.
+6. **A text input is drawn on an opaque `Neutral` field**, so it differs from its ground; its
+   `color:` stays the ink (`Title` on `Neutral` is 6.84:1 on the default palette).
+7. **The verifier states two colours where it assumed one.** `GoldenExpectation` for a button carries
+   the paired ink; `colorHash()` accepts the ground-to-face blends it always did and also face-to-ink
+   blends, refuses a third colour, and still reports `TintAbsent` when the face never appears.
+   `TextExpectation` takes the glyph colour from the same `ThemeBinding::inkOnFace()` the runtime
+   uses, over a ground that is the face itself. A face is one exact write, so no composite allowance is
+   granted for it any more (the driver passed two for a button before).
+8. **Not done.** Pressed and focused states are not given the issue's `x0.85` / `x0.80` face: ADR-031's
+   marks are unchanged and nothing measures a pressed or focused face's contrast. `Text` is the clock's
+   colour in the example loop, but nothing yet makes a text node with no `color:` default to it. No
+   state is reachable from a scenario or a rendered golden. A border rule for the weak face-against-
+   surround ratios is not added.
+
+## Alternatives Considered
+
+- **Keep "linear" and decode in `ui.frag`.** Rejected: it changes every committed colour a verifier
+  compares, and the issue's proposal only meets 4.5:1 read as sRGB (under a linear reading white on
+  `Fault` is 3.05:1).
+- **A table of ink by token name.** Rejected for the rule in decision 5: a theme with different
+  faces would inherit a pairing chosen for another palette. The rule reproduces the issue's pairings
+  on the default palette (a `constexpr` test holds the six).
+- **Tint the word darker or lighter than the face instead of Title/white.** Rejected: the issue
+  fixes the ink; two inks are easier to review than a ramp.
+- **Add black and white as fallback marks for ADR-031.** Tried and rejected: it made a theme in which
+  no token can be told apart from a face stop refusing, which is the behaviour ADR-031 wants.
+
+## Consequences
+
+### Positive
+- What the example displays is what verification measures; the documented encoding is the one every
+  consumer already assumed.
+- With `mdux-verify-ui --min-contrast=4.5` the committed screens pass. Measured on this commit
+  (text over the opaque face or ground it is drawn on, theme `light`): `freeze` 6.84:1 (`Title` on
+  `Neutral`), `emergency-halt` 5.37:1 (white on `Fault`), `screen-title` 11.28:1 (`Title` on
+  `TopbarBackground`), `notice` 15.38:1 (`Title` on `Background`); `container-layout` has no text. The
+  `dark` theme measures 13.07, 5.72 and 5.58:1 on the first three and `high-contrast` 15.13, 11.54 and
+  5.25:1, all at or above 4.5. Not checked by the verifier, computed from the palette (the
+  verification run leaves these nodes unbound): `ScoreDigits` on `Background` 6.81:1 and on its own
+  quarter-coverage field over `Background` 4.60:1, `Title` on `Neutral` 6.84:1 for the input, white on
+  `PrimaryAction` 4.74:1, `Title` on `Alert` 8.06:1, `Title` on `Nominal` 6.39:1.
+- `ColorHash` and `LocalizedTextPresence` stay meaningful: each still names the colours it expects
+  and fails on any other.
+
+### Negative
+- **Not reviewed.** The palette, the threshold and the pairing rule have had no review by anyone with
+  domain competence (issue #432 acceptance criterion 2 stays open) and no usability evaluation.
+- **TrustSC and MduX differ on four of ten tokens until TrustSC adopts these**, and `governed
+  value-for-value parity` is no longer true of this table.
+- The face edge is weak against its surround for the light states (`Nominal` 1.76:1, `Alert` 1.39:1,
+  `Neutral` 1.64:1 against the bar). The word is legible, the face boundary is not always.
+- An `Invalid` data-quality mark over a `ScoreDigits` readout drawn *on a light panel* is refused as
+  `StateNotLegible`: the darker `ScoreDigits` and `Fault` are close in luma and no token clears both
+  that and the panel. On the clear ground, as the committed screen draws it, the mark is legible.
+- A `ScoreDigits` readout drawn over the light `TopbarBackground` panel, rather than on the clear
+  ground, measures 3.52:1 against its own quarter-coverage field and does not meet 4.5:1. No committed
+  screen draws one there (the readout is on `Background`), and the verifier cannot see it because its
+  run leaves readings unbound. `Nominal` as a trace colour on `Background` is 2.41:1, which is a
+  non-text contrast this change does not address.
+- The `dark` and `high-contrast` themes got a `Background` and a `Text` and were not otherwise
+  reviewed; they were only measured, on the three screens' text, by the figures above.
+- The one unexercised path is a display: no window or physical panel was observed.
+
+### Risks
+- A host that presents into an `_SRGB` attachment re-introduces the double encoding. Mitigation:
+  decision 2 and the `quantise()` documentation say so; nothing can detect it from inside the library.
+
+## Implementation Notes
+
+`ThemeColor`/`themeColors`/`inkOn()` are in `include/mdux/medui/Schema.cppm`;
+`ThemeBinding::inkOnFace()` and the face composition (`recordCaptionedField()`, the `TextInput` field)
+are in `mdux.medui.screen` / `src/medui/Screen.cpp`; `GoldenExpectation::hasInk()`/`ink()` and
+`TextExpectation` are in `mdux.verify`; the clear colour is `clearColorFor()` in `tools/verify/Driver.cpp`.
+The committed themes, `endoscope-monitor` and its scenario were re-baked with `mdux-bake-update`.
+
+## References
+- [ADR-014](ADR-014-rendered-truth-verification.md), [ADR-016](ADR-016-locally-versioned-observation-profiles.md),
+  [ADR-030](ADR-030-theme-tokens-and-baked-themes.md), [ADR-031](ADR-031-interaction-and-data-quality-states.md)
+- Issue #432; Compliatory/MedUI#46 (measurements); MedUI DEC-013
+
+## Approval
+- **Decision Date**: 2026-12-06 (proposed)
+- **Approved By**: pending maintainer review

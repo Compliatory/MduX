@@ -43,7 +43,10 @@ constexpr ms::PanelSpec           panel{.colorToken = "Theme.Colors.TopbarBackgr
 constexpr ms::ButtonSpec          button{.labelKey = "STR-GO", .colorToken = "Theme.Colors.PrimaryAction", .source = "go"};
 constexpr ms::CriticalButtonSpec  critical{.labelKey = "STR-STOP", .colorToken = "Theme.Colors.Fault", .onPress = ms::SystemEvent::Unspecified};
 constexpr ms::TextInputSpec       field{.source = "patient", .colorToken = "Theme.Colors.Title", .maxLength = 8};
-constexpr ms::NumericDisplaySpec  number{.requirement = "REQ-1", .templateId = "T", .source = "spo2", .colorToken = "Theme.Colors.ScoreDigits"};
+// `Nominal` rather than `ScoreDigits`: the darker `ScoreDigits` of #432 sits close to `Fault` in luma, so an
+// `Invalid` mark over it on a light panel is refused as `StateNotLegible` (ADR-032) and this fixture
+// is about drawing every state.
+constexpr ms::NumericDisplaySpec  number{.requirement = "REQ-1", .templateId = "T", .source = "spo2", .colorToken = "Theme.Colors.Nominal"};
 constexpr ms::ClockSpec           clockSpec{.format = ms::ClockFormat::TimeSeconds};
 constexpr ms::StatusIndicatorSpec indicator{};
 constexpr ms::SignalTraceSpec     trace{.streamSource = "ecg", .colorToken = "Theme.Colors.Nominal"};

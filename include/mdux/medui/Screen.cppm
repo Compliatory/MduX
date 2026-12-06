@@ -131,6 +131,14 @@
 // over the finished face from theme tokens. The face itself is still never altered, so a node whose
 // state is `Enabled` and `Valid` is byte-identical to one drawn before.
 //
+// **Since #432 a button's face is opaque and its word is a second colour.** Everything above about the
+// face stands; what changed is the composition on it. The word used to be the face's own tint over the
+// face dimmed to `boundFieldCoverage`, which cannot reach 4.5:1 with these hues (1.3:1 to 3.2:1
+// measured), so the face is now drawn at full coverage and the word in the ink `inkOn()` pairs with it
+// (ADR-032). `ColorHash` therefore sees a face and a blend of face and ink, which `colorHash()` states
+// for a node with `hasInk()`; the two-coverage composition below still holds for a trace and a reading,
+// whose spec carries one colour and no face.
+//
 // One consequence of the field rule is worth stating rather than discovering, because it constrains
 // #257 and #258 rather than being free. `ColorHash` admits only pixels that are a blend of the
 // node's ground and its tint at one coverage, so a reading drawn *inside* a field in some third
@@ -590,6 +598,11 @@ public:
 
     /// Resolves a colour token for the selected theme, or through the governed palette when unbound.
     [[nodiscard]] mdux::core::Result<std::array<float, 4>, ThemeError> resolve(std::string_view token) const noexcept;
+
+    /// The ink a word is drawn in over an opaque face of colour `face`: `Title`, white or `Background`,
+    /// whichever contrasts most (`inkOn()`, #432). One answer for the runtime that draws the word and
+    /// the verifier that expects it, so the two cannot disagree about a theme's pairing.
+    [[nodiscard]] mdux::core::Result<mdux::core::ColorRgba8, ThemeError> inkOnFace(mdux::core::ColorRgba8 face) const noexcept;
 
     /// Whether `screen` approved the exact theme this binding selected, at the position it did.
     [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
@@ -1071,8 +1084,9 @@ struct StatusSlot {
  *
  * ## What a bound indicator draws
  *
- * The state's own tint, and the state's own word when a locale is bound: the field at
- * `boundFieldCoverage` with the word over it at full tint, or - with no text binding - the field
+ * The state's own tint, and the state's own word when a locale is bound: the field
+ * opaque with the word over it in the ink `inkOn()` pairs with that tint (#432; before it, the field
+ * at `boundFieldCoverage` under the word in the tint itself), or - with no text binding - the field
  * opaque, which is #255's rule applied to the one tint a bound node has. The word is placed and
  * re-measured exactly as a `Label`'s is, so what #195 proved about the widest state is a property of
  * the rectangle actually drawn. See the module comment for both arguments; neither is new here.

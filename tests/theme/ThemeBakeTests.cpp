@@ -37,6 +37,8 @@ Alert            = "#FFB74D"
 Fault            = "#FF5252"
 Neutral          = "#8A939E"
 PrimaryAction    = "#4C8DFF"
+Background       = "#14181E"
+Text             = "#E6EAF0"
 )";
 
 [[nodiscard]] std::string replaced(std::string text, std::string_view from, std::string_view to) {

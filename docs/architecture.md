@@ -221,6 +221,12 @@ by index through `ThemeBinding`, which refuses an index outside the set and a pa
 approved one ([ADR-030](adr/ADR-030-theme-tokens-and-baked-themes.md)). Only colour varies with the
 theme: spacing, radius, stroke and typography tokens are compile-time constants.
 
+Token values are **sRGB-encoded** and reach a UNORM target unchanged; a host must present into a surface that
+does not encode again ([ADR-032](adr/ADR-032-theme-colour-encoding-and-legible-presentation.md), #432). A button
+or a bound status state is an opaque face of its token with the word in a paired ink, and a text input sits on
+an opaque `Neutral` field. The palette and its 4.5:1 threshold are an engineering proposal, not clinically
+validated, and have had no review by someone with domain competence.
+
 An `Image` joins that screen to one approved `mdux.image.schema` package by id, canonical-package
 digest and intrinsic extent. The QOI decoder runs only in `mdux-imagebake`; neither compressed bytes
 nor decoder code enter `MduXCore` or `MduX`. At startup the runtime authenticates the committed RGBA8

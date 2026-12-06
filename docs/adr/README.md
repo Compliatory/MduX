@@ -38,6 +38,7 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-029](ADR-029-draw-primitives-by-tessellation.md) | Draw primitives by tessellation, with gradients and shadows left out | Accepted | 2026-11-30 |
 | [ADR-030](ADR-030-theme-tokens-and-baked-themes.md) | Theme token families and baked, selectable themes | **Proposed** (maintainer acceptance) | 2026-12-06 |
 | [ADR-031](ADR-031-interaction-and-data-quality-states.md) | Interaction states and data-quality states as closed sets drawn over a node | **Proposed** (maintainer acceptance) | 2026-12-06 |
+| [ADR-032](ADR-032-theme-colour-encoding-and-legible-presentation.md) | Theme token values are sRGB-encoded, and a face carries its word in a paired ink | **Proposed** (maintainer acceptance; palette and threshold unreviewed by domain competence) | 2026-12-06 |
 
 Every number from 001 to 029 appears exactly once. A superseded decision keeps its number and its
 file — the trail is only useful if the abandoned turns are still visible.

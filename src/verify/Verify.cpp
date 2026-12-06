@@ -489,6 +489,8 @@ Result<GoldenExpectation, VerifyError> GoldenExpectation::create(const GoldenEnt
 
     bool       hasTint = false;
     ColorRgba8 tint{};
+    bool       hasInk = false;
+    ColorRgba8 ink{};
     if (!entry.colorToken.empty()) {
         const auto resolved = theme.resolve(entry.colorToken);
         if (!resolved.has_value()) {
@@ -496,10 +498,20 @@ Result<GoldenExpectation, VerifyError> GoldenExpectation::create(const GoldenEnt
         }
         hasTint = true;
         tint    = mdux::medui::quantise(*resolved);
+        // A button is a face with a word of a second colour over it (#432), so what `ColorHash` may
+        // find in its rectangle is the face, the ground, and blends of the face and that ink.
+        if (mdux::medui::buttonFace(node->payload).has_value()) {
+            const auto paired = theme.inkOnFace(tint);
+            if (!paired.has_value()) {
+                return err(VerifyError::UnresolvedColorToken);
+            }
+            hasInk = true;
+            ink    = *paired;
+        }
     }
     // One composite at minimum: a node that painted nothing still had its ground written once, and an
     // allowance of zero would make every rounding a `ForeignColour`.
-    return GoldenExpectation{node, scope, entry.cvChecks, ground, hasTint, tint, composites == 0 ? 1 : composites};
+    return GoldenExpectation{node, scope, entry.cvChecks, ground, hasTint, tint, hasInk, ink, composites == 0 ? 1 : composites};
 }
 
 Result<TextExpectation, VerifyError> TextExpectation::create(const mdux::medui::ScreenPackage& screen,
@@ -655,8 +667,20 @@ Result<TextExpectation, VerifyError> TextExpectation::build(const mdux::medui::C
     // The same box again, but only over texels a blend can be told from the ground (#420). The
     // metrics' box is exact on extent; a frame is exact on pixels, and a texel whose blend lands
     // within one UNORM step of the ground is not a pixel the frame can be required to show.
-    const ColorRgba8 tint = mdux::medui::quantise(*resolved);
-    Box              visible;
+    //
+    // The colour the glyphs are drawn in. For a button it is the ink paired with its face, not the
+    // face's own token (#432): `colorTokenOf()` names the face, which is the ground of this text, and
+    // the runtime's word over it is `inkOnFace()` of that face. Asking the same function the runtime
+    // asks is what keeps the expectation and the frame from disagreeing about a theme.
+    ColorRgba8 tint = mdux::medui::quantise(*resolved);
+    if (mdux::medui::buttonFace(node.payload).has_value()) {
+        const auto paired = theme.inkOnFace(tint);
+        if (!paired.has_value()) {
+            return err(VerifyError::UnresolvedColorToken);
+        }
+        tint = *paired;
+    }
+    Box visible;
     for (std::size_t index = 0; index < count; ++index) {
         const auto placement = mdux::text::draw::decodeRecord(records.subspan(index * mdux::text::draw::recordSize, mdux::text::draw::recordSize));
         const mdux::font::GlyphRecord& glyph = font.glyphs[placement->packageIndex];
@@ -768,7 +792,14 @@ CheckOutcome colorHash(const FramebufferView& frame, const GoldenExpectation& ex
             if (!pixel.has_value() || isGround(*pixel, ground, groundThresholdOf(CvCheck::ColorHash, expectation.composites()))) {
                 continue;
             }
-            if (!couldBeBlend(*pixel, ground, tint, static_cast<std::int64_t>(blendToleranceOf(CvCheck::ColorHash, expectation.composites())))) {
+            const auto allowance = static_cast<std::int64_t>(blendToleranceOf(CvCheck::ColorHash, expectation.composites()));
+            // A pixel is the tint over the ground at some coverage, or - for a node that carries a
+            // word in a second ink (#432) - that ink over the tint at some coverage. Each is a
+            // claim about one colour pair, so a pixel of a third colour still fails; what the check
+            // no longer assumes is that a node is painted in one tint.
+            const bool ofTint = couldBeBlend(*pixel, ground, tint, allowance);
+            const bool ofInk  = !ofTint && expectation.hasInk() && couldBeBlend(*pixel, tint, expectation.ink(), allowance);
+            if (!ofTint && !ofInk) {
                 outcome.found           = atPixel(x, y);
                 outcome.foundValid      = true;
                 outcome.foundColor      = *pixel;

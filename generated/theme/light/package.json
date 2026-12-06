@@ -20,9 +20,9 @@
     },
     {
       "rgba8": [
-        33,
-        184,
-        107,
+        18,
+        99,
+        59,
         255
       ],
       "token": "Theme.Colors.ScoreDigits"
@@ -47,9 +47,9 @@
     },
     {
       "rgba8": [
-        219,
-        51,
-        46,
+        204,
+        41,
+        36,
         255
       ],
       "token": "Theme.Colors.Fault"
@@ -71,6 +71,24 @@
         255
       ],
       "token": "Theme.Colors.PrimaryAction"
+    },
+    {
+      "rgba8": [
+        245,
+        247,
+        250,
+        255
+      ],
+      "token": "Theme.Colors.Background"
+    },
+    {
+      "rgba8": [
+        26,
+        31,
+        41,
+        255
+      ],
+      "token": "Theme.Colors.Text"
     }
   ],
   "id": "light",

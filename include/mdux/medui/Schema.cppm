@@ -258,16 +258,22 @@ enum class SchemaError : std::uint8_t {
  * data, which is neither parsing nor unbounded work, and therefore not what the compile boundary
  * exists to keep off a device.
  *
- * **Linear RGBA, straight alpha, in 0..1**, and `float` rather than the `ColorRgba8` a vertex
- * carries. Both are parity decisions rather than local preferences: TrustSC's `THEME_COLORS` is
- * `&[(&str, [f32; 4])]` and its `resolve_color_token()` returns `Option<[f32; 4]>`, so this is the
- * same value in the same space. Converting to the `R8G8B8A8_UNORM` form `mdux.draw` records is the
- * adapter's step, and is deliberately not folded in here - a table that stored bytes would have
- * chosen a rounding rule that the two projects could then disagree about silently.
+ * **sRGB-encoded RGBA, straight alpha, in 0..1** (ADR-032, #432), and `float` rather than the
+ * `ColorRgba8` a vertex carries. "sRGB-encoded" is the encoding of the number, which is the same
+ * thing as saying the value is the display-referred code value: `quantise()` scales it to a byte,
+ * the offscreen target is `R8G8B8A8_UNORM` and writes that byte unchanged, and a display that takes
+ * those bytes as sRGB shows the colour the number names. This module said "linear" until #432; it
+ * was wrong for every consumer in the tree, and every contrast ratio the verifier computes
+ * (`mdux::verify::contrastRatio()`) already linearises these values as sRGB. Float rather than bytes
+ * is a parity decision: TrustSC's `THEME_COLORS` is `&[(&str, [f32; 4])]` and its
+ * `resolve_color_token()` returns `Option<[f32; 4]>`. Converting to the `R8G8B8A8_UNORM` form
+ * `mdux.draw` records is the adapter's step, and is deliberately not folded in here - a table that
+ * stored bytes would have chosen a rounding rule that the two projects could then disagree about
+ * silently.
  */
 struct ThemeColor {
     std::string_view     token;    ///< the full name, e.g. `Theme.Colors.ScoreDigits`
-    std::array<float, 4> value{};  ///< linear RGBA, straight alpha, each channel in 0..1
+    std::array<float, 4> value{};  ///< sRGB-encoded RGBA (ADR-032), straight alpha, each channel in 0..1
 
     [[nodiscard]] constexpr bool operator==(const ThemeColor&) const noexcept = default;
 };
@@ -291,11 +297,15 @@ enum class ThemeError : std::uint8_t {
  * @brief The governed token to RGBA table: the single approved source of truth for what a name
  *        renders as.
  *
- * Entry for entry, and value for value, TrustSC's `THEME_COLORS` (its ADR-014). That is the point
- * rather than an implementation detail: the parity programme's purpose is that one `.medui` screen
- * means the same thing in both projects, and a screen means a different thing if the same token
- * renders a different colour. A rendered-truth check (#16) comparing a tint against this table is
- * comparing against the same numbers TrustSC's verifier uses.
+ * Entry for entry TrustSC's `THEME_COLORS` (its ADR-014) as far as the eight names it shared went,
+ * and no longer value for value: #432 changed `ScoreDigits` and `Fault` and added `Background` and
+ * `Text` (the ten tokens MedUI DEC-013 names), because the original values drew text at 1.5:1 to
+ * 3.5:1 against the grounds the example screens put it on. TrustSC's maintainers agreed that MduX is
+ * the reference where the contract is silent on values, and TrustSC keeps its own colours until it
+ * adopts these; the two projects therefore differ on those four entries on purpose, and a screen
+ * means the same *token* in both while showing a different colour. The values are an engineering
+ * proposal, **not clinically validated**, and the 4.5:1 text threshold they were checked against is
+ * a provisional figure rather than a contract rule - see ADR-032.
  *
  * Consequently this table is **not** a product input. An earlier revision of this module left the
  * contents to the caller on the argument that a palette is a clinical decision; TrustSC settles it
@@ -303,15 +313,17 @@ enum class ThemeError : std::uint8_t {
  * that needs a different palette is a change to make in both projects at once, not one to make here
  * by supplying a different span.
  */
-inline constexpr std::array<ThemeColor, 8> themeColors{
+inline constexpr std::array<ThemeColor, 10> themeColors{
     ThemeColor{.token = "Theme.Colors.TopbarBackground", .value = {0.82F, 0.84F, 0.86F, 1.0F}},
     ThemeColor{           .token = "Theme.Colors.Title", .value = {0.10F, 0.12F, 0.16F, 1.0F}},
-    ThemeColor{     .token = "Theme.Colors.ScoreDigits", .value = {0.13F, 0.72F, 0.42F, 1.0F}},
+    ThemeColor{     .token = "Theme.Colors.ScoreDigits", .value = {0.07F, 0.39F, 0.23F, 1.0F}},
     ThemeColor{         .token = "Theme.Colors.Nominal", .value = {0.13F, 0.72F, 0.42F, 1.0F}},
     ThemeColor{           .token = "Theme.Colors.Alert", .value = {0.95F, 0.65F, 0.15F, 1.0F}},
-    ThemeColor{           .token = "Theme.Colors.Fault", .value = {0.86F, 0.20F, 0.18F, 1.0F}},
+    ThemeColor{           .token = "Theme.Colors.Fault", .value = {0.80F, 0.16F, 0.14F, 1.0F}},
     ThemeColor{         .token = "Theme.Colors.Neutral", .value = {0.62F, 0.66F, 0.70F, 1.0F}},
-    ThemeColor{   .token = "Theme.Colors.PrimaryAction", .value = {0.16F, 0.44F, 0.86F, 1.0F}}
+    ThemeColor{   .token = "Theme.Colors.PrimaryAction", .value = {0.16F, 0.44F, 0.86F, 1.0F}},
+    ThemeColor{      .token = "Theme.Colors.Background", .value = {0.96F, 0.97F, 0.98F, 1.0F}},
+    ThemeColor{            .token = "Theme.Colors.Text", .value = {0.10F, 0.12F, 0.16F, 1.0F}}
 };
 
 /**
@@ -355,7 +367,7 @@ inline constexpr std::array<ThemeColor, 8> themeColors{
  *
  * A bounded scan with a `Result` on miss - never an allocation, never a throw, as ADR-011 requires
  * and as `mdux-governed-lint` and `governed.noThrow.symbolScan` hold this module to. Linear, like
- * TrustSC's `resolve_color_token()`, over a table of eight entries.
+ * TrustSC's `resolve_color_token()`, over a table of ten entries.
  *
  * Two errors rather than one, which is where this parts from the sibling's `Option`: a name that is
  * not a name at all is an emitter defect, and a well-formed name the table does not define is a
@@ -514,12 +526,14 @@ resolveLength(const std::array<ThemeLength, Count>& table, std::string_view pref
 }
 
 /**
- * @brief A linear channel as the byte an `R8G8B8A8_UNORM` target carries.
+ * @brief A channel of the governed table as the byte an `R8G8B8A8_UNORM` target carries.
  *
- * Quantisation and nothing else: the governed table stores linear RGBA, a vertex colour is read by
- * the shader as a plain 0..1 UNORM value, so the byte is the linear value scaled. No transfer
- * function is applied here, because whether the *swapchain* is sRGB is the renderer's decision and
- * applying one in two places is how a colour ends up encoded twice.
+ * Quantisation and nothing else: the governed table stores sRGB-encoded RGBA (ADR-032), a vertex
+ * colour is read by the shader as a plain 0..1 UNORM value, so the byte is the encoded value scaled.
+ * No transfer function is applied here or in the shader, and none must be applied by the surface
+ * the frame is presented to: the table is already display-referred, so a presented image has to be a
+ * UNORM format (or an `_SRGB` view that is *not* asked to encode), and applying one anywhere else is
+ * how a colour ends up encoded twice - which is what the windowed example did until #432.
  *
  * The multiply and the add are separate statements so that neither the rounding nor the result
  * depends on whether the compiler fuses them. `mdux_enforce_fp_determinism(MduXCore)` already turns
@@ -550,9 +564,57 @@ resolveLength(const std::array<ThemeLength, Count>& table, std::string_view pref
     return static_cast<std::uint8_t>(rounded);
 }
 
-/// The governed table's linear RGBA as the quantised colour a frame actually shows.
-[[nodiscard]] constexpr mdux::core::ColorRgba8 quantise(const std::array<float, 4>& linear) noexcept {
-    return mdux::core::ColorRgba8{.r = quantise(linear[0]), .g = quantise(linear[1]), .b = quantise(linear[2]), .a = quantise(linear[3])};
+/// The governed table's sRGB-encoded RGBA as the quantised colour a frame actually shows.
+[[nodiscard]] constexpr mdux::core::ColorRgba8 quantise(const std::array<float, 4>& encoded) noexcept {
+    return mdux::core::ColorRgba8{.r = quantise(encoded[0]), .g = quantise(encoded[1]), .b = quantise(encoded[2]), .a = quantise(encoded[3])};
+}
+
+/**
+ * @brief The ink a face of colour `face` carries its word in: the most contrasting of `title`,
+ *        white and `background` (#432, ADR-032).
+ *
+ * The rule for a `Button`, a `CriticalButton` and a bound `StatusIndicator`, which are drawn as an
+ * **opaque** face of their token with a word over it. With the default palette it gives `Title` on
+ * `Nominal`, `Alert`, `Neutral` and `TopbarBackground` and white on `Fault` and `PrimaryAction`,
+ * which are the measured pairings of #432 (6.4, 8.1, 6.8, 11.3, 5.4 and 4.7:1); there `background`
+ * is a near-white that never beats white, so it is a candidate only where a theme makes it useful.
+ * It is a rule over the face rather than a table of token names so a baked theme gets a legible
+ * pairing from its own colours: the shipped `dark` and `high-contrast` themes have a light `Title`,
+ * and a light face in them is paired with their dark `Background` instead.
+ *
+ * White is not a theme token (the contract has ten and none is white), so it is the one colour this
+ * function introduces. Luminance here is `0.2126 R + 0.7152 G + 0.0722 B` over the *squared*
+ * channels - gamma 2 standing for the sRGB curve - because the exact curve needs `pow()`, which is
+ * neither `constexpr` nor reproducible bit for bit across the libms four toolchains bring, and this
+ * choice decides which bytes a byte-compared frame carries. The approximation only matters at a tie;
+ * the contrast the frame actually has is measured exactly by the verifier. A tie goes to `title`,
+ * then white.
+ */
+[[nodiscard]] constexpr mdux::core::ColorRgba8
+inkOn(mdux::core::ColorRgba8 face, mdux::core::ColorRgba8 title, mdux::core::ColorRgba8 background) noexcept {
+    const auto luminance = [](mdux::core::ColorRgba8 colour) constexpr noexcept {
+        const float r        = static_cast<float>(colour.r) / 255.0F;
+        const float g        = static_cast<float>(colour.g) / 255.0F;
+        const float b        = static_cast<float>(colour.b) / 255.0F;
+        const float weighted = (0.2126F * (r * r)) + (0.7152F * (g * g));
+        return weighted + (0.0722F * (b * b)) + 0.05F;
+    };
+    const auto ratio = [](float x, float y) constexpr noexcept {
+        return x > y ? x / y : y / x;
+    };
+    constexpr mdux::core::ColorRgba8 white{.r = 255, .g = 255, .b = 255, .a = 255};
+    const float                      lFace = luminance(face);
+
+    mdux::core::ColorRgba8 best      = title;
+    float                  bestRatio = ratio(lFace, luminance(title));
+    if (const float candidate = ratio(lFace, luminance(white)); candidate > bestRatio) {
+        best      = white;
+        bestRatio = candidate;
+    }
+    if (const float candidate = ratio(lFace, luminance(background)); candidate > bestRatio) {
+        best = background;
+    }
+    return best;
 }
 
 /**

@@ -509,9 +509,9 @@ const mdux::spec::Register aBoundStateIsDrawnInItsOwnTint{
 
                       // Written out rather than resolved through the function the runtime calls: an
                       // expectation that called it would agree with it whatever it returned.
-                      // `Nominal` is {0.13, 0.72, 0.42, 1.0} linear and `Fault` {0.86, 0.20, 0.18, 1.0}.
+                      // `Nominal` is {0.13, 0.72, 0.42, 1.0} sRGB-encoded and `Fault` {0.80, 0.16, 0.14, 1.0}.
                       const std::uint32_t nominal = draw::packColor(mdux::core::ColorRgba8{.r = 33, .g = 184, .b = 107, .a = 255});
-                      const std::uint32_t fault   = draw::packColor(mdux::core::ColorRgba8{.r = 219, .g = 51, .b = 46, .a = 255});
+                      const std::uint32_t fault   = draw::packColor(mdux::core::ColorRgba8{.r = 204, .g = 41, .b = 36, .a = 255});
 
                       checks.expect(tintOf(0) == nominal, "state 0 is drawn in Theme.Colors.Nominal");
                       checks.expect(tintOf(1) == fault, "state 1 is drawn in Theme.Colors.Fault");
@@ -521,13 +521,13 @@ const mdux::spec::Register aBoundStateIsDrawnInItsOwnTint{
     }};
 
 const mdux::spec::Register aBoundStateDrawsItsOwnWord{
-    "With a locale bound, the state on screen draws that state's word over a dimmed field",
+    "With a locale bound, the state on screen draws that state's word in ink over an opaque face",
     "evidence-unit",
     [] {
         return speclab::Test("medui-status-state-word")
             .Given("two states whose words are one block and three", [] {})
             .When("state 1 is bound and a frame is recorded with the locale", [] {})
-            .Then("three glyphs are drawn at the node's corner over the field at quarter coverage",
+            .Then("three glyphs are drawn at the node's corner in white over the opaque Fault face",
                   [] {
                       mdux::spec::Checks      checks;
                       const ms::ScreenPackage screen = approve(tintedScreen);
@@ -557,15 +557,15 @@ const mdux::spec::Register aBoundStateDrawsItsOwnWord{
                           return;
                       }
 
-                      // The field, at a quarter of `Fault`'s alpha because a word covers it.
-                      const std::uint32_t dimmed = draw::packColor(mdux::core::ColorRgba8{.r = 219, .g = 51, .b = 46, .a = 64});
-                      checks.expect(vertices[0].color == dimmed, "the field dims to boundFieldCoverage under the word");
+                      // The face, opaque: the word is ink on it rather than the face's own tint (#432).
+                      const std::uint32_t face = draw::packColor(mdux::core::ColorRgba8{.r = 204, .g = 41, .b = 36, .a = 255});
+                      checks.expect(vertices[0].color == face, "the face stays opaque under the word");
 
                       // The ink box in run coordinates is (0, -6), so placing its corner on the node's
                       // corner lands the first glyph at (20, 30) rather than at (20, 24).
                       checks.expect(vertices[4].x == 20.0F && vertices[4].y == 30.0F, "the word's ink starts at the node's corner");
-                      const std::uint32_t full = draw::packColor(mdux::core::ColorRgba8{.r = 219, .g = 51, .b = 46, .a = 255});
-                      checks.expect(vertices[4].color == full, "and the glyphs are drawn at full tint");
+                      const std::uint32_t white = draw::packColor(mdux::core::ColorRgba8{.r = 255, .g = 255, .b = 255, .a = 255});
+                      checks.expect(vertices[4].color == white, "and the glyphs are white, the ink that contrasts with Fault");
 
                       // Three glyphs 5px apart, the last starting at 20 + 10.
                       checks.expect(vertices[12].x == 30.0F, std::format("the third glyph is at 30, got {}", vertices[12].x));

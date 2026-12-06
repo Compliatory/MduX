@@ -1117,7 +1117,9 @@
         "Theme.Colors.Alert",
         "Theme.Colors.Fault",
         "Theme.Colors.Neutral",
-        "Theme.Colors.PrimaryAction"
+        "Theme.Colors.PrimaryAction",
+        "Theme.Colors.Background",
+        "Theme.Colors.Text"
       ]
     },
     "radius": {
@@ -1203,7 +1205,9 @@
     "Theme.Colors.Alert",
     "Theme.Colors.Fault",
     "Theme.Colors.Neutral",
-    "Theme.Colors.PrimaryAction"
+    "Theme.Colors.PrimaryAction",
+    "Theme.Colors.Background",
+    "Theme.Colors.Text"
   ],
   "tokens": [
     {

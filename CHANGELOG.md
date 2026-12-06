@@ -28,6 +28,36 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### Theme values are sRGB-encoded, and buttons and states are ink on an opaque face (#432)
+
+An engineering proposal, **not clinically validated**: the palette and the 4.5:1 threshold it was
+checked against (TrustSC's provisional figure, not a contract rule) have had no review by anyone with
+domain competence, so the issue's second acceptance criterion is **not met** and stays open for a human
+reviewer. Nothing here is a certification or compliance claim. [ADR-032](docs/adr/ADR-032-theme-colour-encoding-and-legible-presentation.md).
+
+- **The encoding is stated: token values are sRGB-encoded.** `ThemeColor` documented them as linear,
+  which no consumer honoured (`quantise()` adds no transfer function, the offscreen target is
+  `R8G8B8A8_UNORM`, the contrast ratio linearises them as sRGB). `VulkanSCTriangleExample` now prefers
+  `B8G8R8A8_UNORM` over `_SRGB`, so the window displays the bytes verification measures instead of
+  encoding them a second time.
+- **Palette.** `ScoreDigits` is .07 .39 .23 and `Fault` .80 .16 .14; `Background` (.96 .97 .98) and `Text`
+  (.10 .12 .16) are added, making the ten tokens MedUI DEC-013 names. Every theme package now defines
+  all ten (`light`, `dark`, `high-contrast` re-baked; `docs/recipes/theme.schema.json` and
+  `docs/medui/grammar.json` follow). TrustSC differs on four tokens until it adopts these.
+- **A `Button`, `CriticalButton` and bound `StatusIndicator` is an opaque face with its word in a paired
+  ink**: `Title`, white or `Background`, whichever contrasts most (`inkOn()`; `Title` on `Nominal`, `Alert`,
+  `Neutral`, `TopbarBackground`, white on `Fault`, `PrimaryAction` on the default palette). A `TextInput`
+  is drawn on an opaque `Neutral` field. The verification clear colour is the theme's `Background`.
+- **The verifier no longer assumes one tint per node.** `colorHash()` accepts face-to-ink blends for a
+  button (`GoldenExpectation::hasInk()`/`ink()`) and still refuses a third colour; `TextExpectation`
+  takes the glyph colour from `ThemeBinding::inkOnFace()` over a ground that is the face. The composite
+  allowance for a button is one, not two.
+- Measured with `mdux-verify-ui --min-contrast=4.5` over the committed screens, every theme: pass.
+  `light`: `freeze` 6.84:1, `emergency-halt` 5.37:1, `screen-title` 11.28:1, `notice` 15.38:1.
+- **Not done:** pressed and focused faces (ADR-031's marks are unchanged), a default `Text` colour for
+  text with no `color:`, a border rule for weak face edges, anything unbound in a verification run
+  (readouts, input, clock, status) being measured, and the review above.
+
 ### The derived evidence's `configuration` token binds what the checks measure with (#439)
 
 - **`configurationToken` is per obligation and binds the ink-measurement ground, the ground

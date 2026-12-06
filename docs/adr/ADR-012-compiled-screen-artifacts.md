@@ -77,7 +77,7 @@ The colour and text columns are **validated names, not baked values** — ADR-01
 The compiler proves every token exists and every key is present in every approved locale, and the
 device performs the substitution by a bounded lookup in a governed table. Carrying names rather than
 values is also what makes the package readable in a diff: a reviewer sees
-`Theme.Colors.ScoreDigits`, not `[33, 184, 107, 255]`.
+`Theme.Colors.ScoreDigits`, not `[18, 99, 59, 255]`.
 
 **Two fields are members rather than names**, since #219: a `Clock`'s `format` and a
 `CriticalButton`'s `on_press` are enumerations, because the shared contract closes those sets

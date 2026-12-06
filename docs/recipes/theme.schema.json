@@ -27,7 +27,9 @@
         "Alert",
         "Fault",
         "Neutral",
-        "PrimaryAction"
+        "PrimaryAction",
+        "Background",
+        "Text"
       ],
       "properties": {
         "TopbarBackground": {
@@ -69,6 +71,16 @@
           "type": "string",
           "description": "Straight-alpha RGBA8, `#RRGGBBAA`.",
           "pattern": "^#[0-9A-F]{8}$"
+        },
+        "Background": {
+          "type": "string",
+          "description": "Straight-alpha RGBA8, `#RRGGBBAA`. The colour the surface is cleared to, so the ground every node not painted over by a `Row` is seen against (ADR-032).",
+          "pattern": "^#[0-9A-F]{8}$"
+        },
+        "Text": {
+          "type": "string",
+          "description": "Straight-alpha RGBA8, `#RRGGBBAA`. The ink of text that declares no colour of its own, such as a clock (ADR-032).",
+          "pattern": "^#[0-9A-F]{8}$"
         }
       }
     }
@@ -84,7 +96,9 @@
         "Alert": "#FFB74DFF",
         "Fault": "#FF5252FF",
         "Neutral": "#8A939EFF",
-        "PrimaryAction": "#4C8DFFFF"
+        "PrimaryAction": "#4C8DFFFF",
+        "Background": "#14181EFF",
+        "Text": "#E6EAF0FF"
       }
     }
   ]

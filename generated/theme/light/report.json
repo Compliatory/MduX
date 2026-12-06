@@ -3,11 +3,13 @@
   "options": {
     "colors": {
       "Alert": "#F2A626FF",
-      "Fault": "#DB332EFF",
+      "Background": "#F5F7FAFF",
+      "Fault": "#CC2924FF",
       "Neutral": "#9EA8B3FF",
       "Nominal": "#21B86BFF",
       "PrimaryAction": "#2970DBFF",
-      "ScoreDigits": "#21B86BFF",
+      "ScoreDigits": "#12633BFF",
+      "Text": "#1A1F29FF",
       "Title": "#1A1F29FF",
       "TopbarBackground": "#D1D6DBFF"
     },
@@ -16,12 +18,12 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "eb62461850a0645a87597b9a89af1368e76fe4f7e99600be55261ece6f16fdbf"
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
     }
   ],
   "recipe": {
     "path": "recipes/theme/light.toml",
-    "sha256": "597a73b92a9a074c2aea2bbde20d8c63b3d6769d642433aff8411516d98e99ea"
+    "sha256": "ce789844fed75d2d7b8d83fecec4b9c97afea2a2854b99259a7b7d0c7a8d2732"
   },
   "schemaVersion": 1,
   "tool": "mdux-themebake",
