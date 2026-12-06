@@ -205,6 +205,23 @@ LexResult lex(std::string_view source, std::string file) {
             while (!cursor.atEnd() && isDigit(cursor.peek())) {
                 static_cast<void>(cursor.advance());
             }
+            // The contract's identifier alphabet has no leading-digit rule (`1a` is one), but `1920px`
+            // must stay a number and its unit. What follows the digits decides: nothing, or exactly
+            // `px` or another length unit someone might write (refused later, as one that is not `px`),
+            // is a number; any other run of identifier characters makes the whole word one.
+            std::size_t runEnd = cursor.offset();
+            while (runEnd < source.size() && isIdentifierChar(source[runEnd])) {
+                ++runEnd;
+            }
+            const std::string_view run = source.substr(cursor.offset(), runEnd - cursor.offset());
+            constexpr std::array<std::string_view, 14> units{"px", "em", "rem", "pt", "pc", "cm", "mm", "in", "vh", "vw", "vmin", "vmax", "ex", "ch"};
+            if (!run.empty() && !std::ranges::contains(units, run)) {
+                while (cursor.offset() < runEnd) {
+                    static_cast<void>(cursor.advance());
+                }
+                push(TokenKind::Identifier, std::string{source.substr(start, runEnd - start)}, line, column);
+                continue;
+            }
             push(TokenKind::Number, std::string{source.substr(start, cursor.offset() - start)},
                  line, column);
             continue;

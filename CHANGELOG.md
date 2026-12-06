@@ -28,6 +28,15 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### Identifiers follow the contract's alphabet (#426)
+
+- **`.` is refused in a node id and a leading digit is accepted.** The pinned language says
+  identifiers contain ASCII letters, digits, `_` or `-`. `id: a.b;` used to compile and is now
+  `MEDUI-E033` at the value (a dotted path remains valid where one is meant: `Theme.Colors.X`,
+  `Charset.X`). `id: 1a;` and `id: 12-3;` used to fail with `MEDUI-E010` and now lex as identifiers;
+  a digit run followed by a length unit (`1920px`, `10rem`) is still a number, so a unit other than
+  `px` keeps its own refusal.
+
 ### Screen header strictness (#425)
 
 - **A header that writes something twice, or leaves something out, is now refused with the pinned

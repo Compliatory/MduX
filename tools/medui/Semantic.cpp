@@ -436,7 +436,10 @@ private:
                     analyzeText(*fieldValue.value, fieldRule->domain);
                 } else if (fieldRule->domain == ColorToken || fieldRule->domain == ColorTokenList) {
                     analyzeColor(*fieldValue.value, fieldRule->domain);
-                } else if (!matches(*fieldValue.value, fieldRule->domain)) {
+                } else if (!matches(*fieldValue.value, fieldRule->domain)
+                           || (fieldValue.name == "id" && fieldValue.value->text.contains('.'))) {
+                    // `.` is not in the identifier alphabet (#426), so `id: a.b;` is a value of the
+                    // wrong kind. Other Identifier fields (`charset: Charset.DigitsToA`) are paths.
                     report(Code::FieldValueKind,
                            fieldValue.value->position,
                            std::format("field '{}' requires {}", fieldValue.name, describe(fieldRule->domain)));
