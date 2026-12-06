@@ -966,8 +966,11 @@ namespace {
 
 namespace {
 
-/// The fill a `TextInput` is drawn on (#432, ADR-032).
-inline constexpr std::string_view inputFillToken = "Theme.Colors.Neutral";
+/// The fill a `TextInput` is drawn on (#432, ADR-032), and the one it falls back to when the node's own
+/// ink is that very colour: a `TextInput` may name `Neutral` as its `color:`, and a value drawn in the
+/// colour of the field under it would be invisible.
+inline constexpr std::string_view inputFillToken         = "Theme.Colors.Neutral";
+inline constexpr std::string_view inputFillFallbackToken = "Theme.Colors.Title";
 
 /// The colour of a theme token with its alpha replaced, as a draw colour.
 [[nodiscard]] mdux::core::Result<mdux::core::ColorRgba8, ScreenError>
@@ -1619,7 +1622,18 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             // The node's own `color:` stays the ink, which is what the author chose to be read in;
             // on the default palette `Title` on `Neutral` is 6.8:1. Which fill an input has is this
             // module's rule rather than the artifact's, exactly as the button face's ink is.
-            const auto fill = theme.resolve(inputFillToken);
+            const auto sameColour = [](const mdux::core::ColorRgba8& a, const mdux::core::ColorRgba8& b) noexcept {
+                return a.r == b.r && a.g == b.g && a.b == b.b;
+            };
+            const mdux::core::ColorRgba8 ink  = quantise(*colour);
+            auto                         fill = theme.resolve(inputFillToken);
+            if (fill.has_value() && sameColour(quantise(*fill), ink)) {
+                // The author chose the field's own colour as the ink. `Title`, the dark ink the
+                // palettes pair with `Neutral`, stands clear of it on every shipped theme; a theme
+                // that makes `Title` the same colour has no field a value can be told from, and
+                // nothing here detects that (a verification run leaves an input unbound).
+                fill = theme.resolve(inputFillFallbackToken);
+            }
             if (!fill.has_value()) {
                 return refuse(fill.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
             }

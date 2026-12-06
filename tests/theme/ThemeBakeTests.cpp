@@ -110,6 +110,11 @@ const mdux::spec::Register themeBakeRefusals{
                       const auto shorthand = diagnose(replaced(std::string{fullRecipe}, "#8A939E", "#89E"));
                       checks.expect(!shorthand.first && reports(shorthand.second, "THB003"), "shorthand is THB003");
 
+                      const auto translucent = diagnose(replaced(std::string{fullRecipe}, "#8A939E", "#8A939E80"));
+                      checks.expect(!translucent.first && reports(translucent.second, "THB003"), "a translucent colour is THB003");
+                      const auto opaqueEight = diagnose(replaced(std::string{fullRecipe}, "#8A939E", "#8A939EFF"));
+                      checks.expect(opaqueEight.first, "an explicit opaque alpha is accepted");
+
                       const auto badId = diagnose(replaced(std::string{fullRecipe}, "id = \"night\"", "id = \"Night Mode\""));
                       checks.expect(!badId.first && reports(badId.second, "THB002"), "an id that is not a slug is THB002");
 

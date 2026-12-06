@@ -81,7 +81,12 @@ fixed here rather than reproduced there.
    `Background` rather than with a light `Title`. Luminance uses squared channels (gamma 2) so the choice is `constexpr` and does not
    depend on a libm `pow()`; the contrast actually shown is measured exactly by the verifier.
 6. **A text input is drawn on an opaque `Neutral` field**, so it differs from its ground; its
-   `color:` stays the ink (`Title` on `Neutral` is 6.84:1 on the default palette).
+   `color:` stays the ink (`Title` on `Neutral` is 6.84:1 on the default palette). An input whose own
+   colour is `Neutral` is drawn on a `Title` field instead, since the value would otherwise be the colour
+   of what it sits on. The field is one rectangle more than the value and caret alone need, which a
+   recipe's declared draw budget has to allow for: the compiler does not compute that budget.
+   A theme colour is opaque (`ThemePackage::validate()` and the baker refuse any other alpha), because
+   faces, ink and the ground are drawn opaque and the verifier measures the token's own colour.
 7. **The verifier states two colours where it assumed one.** `GoldenExpectation` for a button carries
    the paired ink; `colorHash()` accepts the ground-to-face blends it always did and also face-to-ink
    blends, refuses a third colour, and still reports `TintAbsent` when the face never appears.

@@ -48,6 +48,18 @@ reviewer. Nothing here is a certification or compliance claim. [ADR-032](docs/ad
   ink**: `Title`, white or `Background`, whichever contrasts most (`inkOn()`; `Title` on `Nominal`, `Alert`,
   `Neutral`, `TopbarBackground`, white on `Fault`, `PrimaryAction` on the default palette). A `TextInput`
   is drawn on an opaque `Neutral` field. The verification clear colour is the theme's `Background`.
+- **A theme colour is opaque.** `ThemePackage::validate()` refuses a token whose alpha is not 255
+  (`SchemaError::NonOpaqueColor`), `mdux-themebake` refuses such a recipe colour as `THB003`, and
+  `docs/recipes/theme.schema.json` now requires `#RRGGBBFF`. Faces, ink and the clear colour are drawn
+  opaque, so a translucent token would be blended with what is beneath it or leave an ink that cannot be
+  seen. No committed theme had a translucent colour.
+- **A `TextInput` whose `color:` is `Neutral` is drawn on a `Title` field**, not on a `Neutral` one that
+  would hide its value. Any other ink keeps the `Neutral` field.
+- **A bound `TextInput` now records one more rectangle than before** (its field: 4 vertices, 6 indices
+  and up to one command). The compiler does not compute a screen's draw budget - it is the recipe's
+  declared ceiling, which `DrawList` holds the frame to at run time - so a recipe whose ceiling was
+  sized tightly for an input's glyphs and caret needs that much more headroom per input; the committed
+  recipes had it.
 - **The verifier no longer assumes one tint per node.** `colorHash()` accepts face-to-ink blends for a
   button (`GoldenExpectation::hasInk()`/`ink()`) and still refuses a third colour; `TextExpectation`
   takes the glyph colour from `ThemeBinding::inkOnFace()` over a ground that is the face. The composite

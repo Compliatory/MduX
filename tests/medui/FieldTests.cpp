@@ -498,6 +498,59 @@ const mdux::spec::Register aNegativeBearingStaysInsideTheNode{
             .Execute();
     }};
 
+const mdux::spec::Register anInputInTheFieldColourIsStillSeen{
+    "A TextInput whose own colour is Neutral is drawn on a field that is not Neutral",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-field-ink-is-not-the-field")
+            .Given("an input that names Theme.Colors.Neutral as its colour", [] {})
+            .When("a frame is recorded through the screen runtime", [] {})
+            .Then("the field under the value is not the colour of the value",
+                  [] {
+                      mdux::spec::Checks checks;
+
+                      constexpr ms::TextInputSpec neutralInput{.source = "PATIENT_ID", .colorToken = "Theme.Colors.Neutral", .maxLength = 4, .charset = {}, .requirement = {}};
+                      const std::array<ms::CompiledNode, 2> nodes{
+                          ms::CompiledNode{.id = "ground", .bounds = {0, 0, 200, 100}, .payload = ground},
+                          ms::CompiledNode{ .id = "entry", .bounds = {20, 30, 100, 40}, .payload = neutralInput}
+                      };
+                      ms::ScreenPackage screen   = inputScreen;
+                      screen.nodes               = nodes;
+                      screen.approvedTextPackages = std::span{&theCarrier().approval, 1};
+
+                      constexpr std::array<char32_t, 2> value{U'J', U'W'};
+                      const std::array                  slots{
+                          ms::TextInputSlot{.nodeId = "entry", .text = value, .caret = std::optional<std::size_t>{2}}
+                      };
+                      auto binding = ms::TextInputBinding::create(screen, slots);
+                      checks.expect(binding.has_value(), "the binding is made");
+                      if (!binding.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      Scratch    scratch;
+                      auto       list  = scratch.list();
+                      const auto frame = ms::render(screen, list, textOnlyBinding(screen), {}, {}, {}, {}, *binding);
+                      checks.expect(frame.has_value(), std::format("the frame is recorded, got '{}'", frame.has_value() ? "" : ms::describe(frame.error())));
+                      if (frame.has_value() && list.vertices().size() > 8) {
+                          // Written out rather than resolved, as above: Neutral and Title of the default palette.
+                          const std::uint32_t neutral = mdux::draw::packColor(mdux::core::ColorRgba8{.r = 158, .g = 168, .b = 179, .a = 255});
+                          const std::uint32_t title   = mdux::draw::packColor(mdux::core::ColorRgba8{.r = 26, .g = 31, .b = 41, .a = 255});
+                          // Vertices 0-3 are the ground's rectangle and 4-7 the field's.
+                          checks.expect(list.vertices()[4].color == title, "the field falls back to Title");
+                          checks.expect(std::ranges::any_of(list.vertices().subspan(8),
+                                                            [neutral](const mdux::draw::UiVertex& vertex) {
+                                                                return vertex.color == neutral;
+                                                            }),
+                                        "the value is still drawn in Neutral");
+                      } else {
+                          checks.expect(false, "the frame recorded the ground, the field and the value");
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register anOversizedValueIsRefused{
     "A value with more characters than the field has cells is refused, not truncated",
     "evidence-unit",

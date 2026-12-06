@@ -34,53 +34,53 @@
       "properties": {
         "TopbarBackground": {
           "type": "string",
-          "description": "Straight-alpha RGBA8 as `#RRGGBBAA`, upper-case. The recipe may also write `#RRGGBB` (opaque), and the report records the resolved eight-digit form.",
-          "pattern": "^#[0-9A-F]{8}$"
+          "description": "Opaque RGBA8 as `#RRGGBBFF`, upper-case. The recipe may also write `#RRGGBB`, and the report records the resolved eight-digit form; a recipe that writes any other alpha is refused (ADR-032).",
+          "pattern": "^#[0-9A-F]{6}FF$"
         },
         "Title": {
           "type": "string",
-          "description": "Straight-alpha RGBA8, `#RRGGBBAA`.",
-          "pattern": "^#[0-9A-F]{8}$"
+          "description": "Opaque RGBA8, `#RRGGBBFF`.",
+          "pattern": "^#[0-9A-F]{6}FF$"
         },
         "ScoreDigits": {
           "type": "string",
-          "description": "Straight-alpha RGBA8, `#RRGGBBAA`.",
-          "pattern": "^#[0-9A-F]{8}$"
+          "description": "Opaque RGBA8, `#RRGGBBFF`.",
+          "pattern": "^#[0-9A-F]{6}FF$"
         },
         "Nominal": {
           "type": "string",
-          "description": "Straight-alpha RGBA8, `#RRGGBBAA`.",
-          "pattern": "^#[0-9A-F]{8}$"
+          "description": "Opaque RGBA8, `#RRGGBBFF`.",
+          "pattern": "^#[0-9A-F]{6}FF$"
         },
         "Alert": {
           "type": "string",
-          "description": "Straight-alpha RGBA8, `#RRGGBBAA`.",
-          "pattern": "^#[0-9A-F]{8}$"
+          "description": "Opaque RGBA8, `#RRGGBBFF`.",
+          "pattern": "^#[0-9A-F]{6}FF$"
         },
         "Fault": {
           "type": "string",
-          "description": "Straight-alpha RGBA8, `#RRGGBBAA`.",
-          "pattern": "^#[0-9A-F]{8}$"
+          "description": "Opaque RGBA8, `#RRGGBBFF`.",
+          "pattern": "^#[0-9A-F]{6}FF$"
         },
         "Neutral": {
           "type": "string",
-          "description": "Straight-alpha RGBA8, `#RRGGBBAA`.",
-          "pattern": "^#[0-9A-F]{8}$"
+          "description": "Opaque RGBA8, `#RRGGBBFF`.",
+          "pattern": "^#[0-9A-F]{6}FF$"
         },
         "PrimaryAction": {
           "type": "string",
-          "description": "Straight-alpha RGBA8, `#RRGGBBAA`.",
-          "pattern": "^#[0-9A-F]{8}$"
+          "description": "Opaque RGBA8, `#RRGGBBFF`.",
+          "pattern": "^#[0-9A-F]{6}FF$"
         },
         "Background": {
           "type": "string",
-          "description": "Straight-alpha RGBA8, `#RRGGBBAA`. The colour the surface is cleared to, so the ground every node not painted over by a `Row` is seen against (ADR-032).",
-          "pattern": "^#[0-9A-F]{8}$"
+          "description": "Opaque RGBA8, `#RRGGBBFF`. The colour the surface is cleared to, so the ground every node not painted over by a `Row` is seen against (ADR-032).",
+          "pattern": "^#[0-9A-F]{6}FF$"
         },
         "Text": {
           "type": "string",
-          "description": "Straight-alpha RGBA8, `#RRGGBBAA`. The ink of text that declares no colour of its own, such as a clock (ADR-032).",
-          "pattern": "^#[0-9A-F]{8}$"
+          "description": "Opaque RGBA8, `#RRGGBBFF`. The ink of text that declares no colour of its own, such as a clock (ADR-032).",
+          "pattern": "^#[0-9A-F]{6}FF$"
         }
       }
     }
