@@ -369,6 +369,25 @@ on a work branch, not yet integrated into `main`.
 | MEDUI-PROFILE-EVIDENCE | All 31 aggregate vectors and 29 evidence contract cases pass. | Unclaimed; native reports do not establish the shared aggregate contract. | MduX-only evidence. |
 | Derived RENDERED E01 envelope | Existing GPU CI evidence from #314; not re-run in this local comparison. | No shared envelope claim. | No paired envelope comparison. |
 
+#### Paired re-assessment, 6 December 2026 (#421)
+
+Assessed against MduX `ddd77e2` and TrustSC `0eeff61`; both manifests pin MedUI `0.3.0`
+(`401bdcb69fab413f2926e2965c54d231cff2df3f`). The table above is the September record and is not
+edited; this one replaces it for the heads named. Narrative and commands:
+[behavior matrix](parity/behavior-matrix.md#re-assessment-of-6-december-2026-421).
+
+| TrustSC epic | Row re-assessed | MduX | TrustSC | Paired conclusion |
+|---|---|---|---|---|
+| [#65](https://github.com/Compliatory/TrustSC/issues/65) (closed 3 Dec) | claimed phases, diagnostic precision, E070, closed values | four phases, full positions | four phases, full positions, E070 | Both consumers claim the same phases at the same precision. Each runs the pinned corpus through its own harness; no shared result. |
+| [#72](https://github.com/Compliatory/TrustSC/issues/72) (closed 4 Dec) | rendered checks and tolerances, shared observation profiles | RENDERED and EVIDENCE claimed | RENDERED and EVIDENCE claimed | Same claim. No shared envelope row exists yet: TrustSC's own comparison finds none of its screen checks maps to a shared rule. |
+| [#80](https://github.com/Compliatory/TrustSC/issues/80) (closed 4 Dec) | interaction boundary | `resolvePress()`, `EventQueue`, `FieldEditor`, keyboard buttons (#429) | bounded queue, traced action (ADR-027) | Neither claims `MEDUI-PROFILE-INTERACTION`; hit-testing semantics are compared per implementation only. |
+| [#87](https://github.com/Compliatory/TrustSC/issues/87) (closed 4 Dec) | artifact envelope, binding identity, report scope | committed `generated/` packages, `verification.json` | committed compiled-screen packages, `verification.json` | Native envelopes differ by design; normalised fields are compared, not bytes. |
+| [#102](https://github.com/Compliatory/TrustSC/issues/102) (closed 4 Dec) | layout rectangles for `ContainerLayout.medui` | `Column`, `Grid`, `Overlay` (#400) | same, as local extensions | Not compared: no common source has been compiled by both with the rectangles diffed. Item 2 of #424 supplies the vectors. |
+
+Commands run and their results are in the behavior matrix section named above: MduX 400 tests passed,
+TrustSC `shared_conformance` 18 passed, `trustsc-ui-verify` 111 library tests passed. Not run: TrustSC's
+full workspace build and any GPU verification.
+
 Local verification: MduX's GCC selection of `verify_spec`, `medui_tools_spec`, `medui_spec` and
 `conformance_spec` passed **313 tests** with the pinned checkout supplied. TrustSC's parser/checker
 selection passed **70 tests** (61 library, 6 CLI, 3 conformance-harness tests), including the five
