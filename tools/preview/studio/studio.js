@@ -9,7 +9,8 @@ import {
 
 const $ = (id) => document.getElementById(id);
 const tokenKey = "mdux-preview-token";
-const clearColor = { r: 0, g: 0, b: 0, a: 255 };
+// The default theme's `Theme.Colors.Background` (ADR-032): the ground the verifier and monitor clear to.
+const clearColor = { r: 245, g: 247, b: 250, a: 255 };
 const fixtureTables = {
     NumericDisplay: "readings", StatusIndicator: "statuses", TextInput: "fields",
     SignalTrace: "signals", VulkanViewport: "viewports", Clock: "clock",

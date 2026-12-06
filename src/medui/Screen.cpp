@@ -1318,7 +1318,9 @@ private:
     /// A live reading or trace on the clear ground first looks for a token that stands clear of both
     /// its own colour and that ground, `Neutral` included: its field is nearly transparent, so a mark
     /// that only clears the digits can vanish into the ground (`TopbarBackground` on the light one).
-    /// Where no token clears both, the rule above applies, so this refuses no frame it did not before.
+    /// Where no token clears both, the ground decides, since almost all of the mark lies over it: the
+    /// state's own colour if it clears the ground, otherwise the token that clears it most, and a
+    /// refusal if none does.
     ///
     /// The darker `ScoreDigits` and `Fault` of #432
     /// sit close in luma, so an `Invalid` mark over a `ScoreDigits` readout drawn *on a light panel*
@@ -1330,6 +1332,18 @@ private:
                     return candidate;
                 }
             }
+            std::string_view onGround = preferred;
+            if (contrastWithGround(preferred) < enoughContrast) {
+                for (const std::string_view candidate : {title, background, neutral}) {
+                    if (contrastWithGround(candidate) > contrastWithGround(onGround)) {
+                        onGround = candidate;
+                    }
+                }
+            }
+            if (contrastWithGround(onGround) < enoughContrast) {
+                return std::nullopt;
+            }
+            return onGround;
         }
         if (contrastWithFace(preferred) >= enoughContrast) {
             return preferred;
