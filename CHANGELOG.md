@@ -28,6 +28,18 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### Reference vectors for sibling ports (#424)
+
+- **Three data files, read by the suites that used to hold the numbers.** `tests/vectors/` now carries
+  `draw-tessellation.json` (82 cases: vertices as binary32 bit patterns, indices, declared cost and
+  refusals for rounded rectangles, borders, lines, arcs and rings, plus the module's sine and cosine),
+  `container-layout.json` (42 cases of rectangles and refusals) and `line-breaking.json` (26 font-free
+  cases), each with a JSON Schema validated by `mdux.tools.schema`. `draw_spec`, `medui_tools_spec`
+  and `text_tools_spec` read them; altering one value fails the suite. The `draw-tessellation-bits`
+  digest stays as a second witness. `mdux::tools::textbake::breakByAdvance()` publishes the baker's
+  break rule over plain advances so the line vectors test the rule and not a rasteriser. No governed
+  module gains a JSON parser, and no runtime behaviour or artifact changes.
+
 ### Upstream state of the layout, text and versioning drafts (#423)
 
 - **Recorded, not re-filed.** The three placeholder MedUI issues (#32 containers, #33 dictionary

@@ -263,6 +263,39 @@ struct BakeOutputs {
                                               const std::filesystem::path& root,
                                               std::vector<cli::Diagnostic>& diagnostics);
 
+/// One line of a text broken by `breakByAdvance()`: the half-open code-point range, its width in
+/// pixels and the baseline's offset below the first line's.
+struct BrokenLine {
+    std::size_t  start{0};
+    std::size_t  end{0};
+    std::int64_t width{0};
+    std::int64_t y{0};
+};
+
+/// Why `breakByAdvance()` stopped early.
+enum class BreakStop : std::uint8_t {
+    None,          ///< the text was broken into lines
+    LeadingSpace,  ///< the text begins with U+0020, which the baker refuses (TXT029)
+    WordTooWide    ///< a word is wider than the line, which is never split (TXT030)
+};
+
+struct BrokenText {
+    std::vector<BrokenLine> lines;
+    BreakStop               stop{BreakStop::None};
+    std::size_t             wordStart{0};  ///< the first code point of the word that did not fit
+};
+
+/**
+ * @brief The baker's break rule over plain per-scalar advances (#424).
+ *
+ * `advances[i]` is the pixel advance of `text[i]`. This is the rule `[wrap]` applies, with the font
+ * taken away: a line's width is the sum of its scalars' advances, so the result tests the rule and
+ * not the rasteriser. `tests/vectors/line-breaking.json` is its published form, for a second
+ * implementation to reproduce. `advances` must hold one entry per scalar.
+ */
+[[nodiscard]] BrokenText breakByAdvance(std::u32string_view text, std::span<const std::int32_t> advances,
+                                        std::int32_t maxWidth, std::int32_t lineAdvance);
+
 /// Writes `outputs` into `outputDir`, creating it if needed. Appends a diagnostic and returns
 /// false on any write failure.
 [[nodiscard]] bool write(const BakeOutputs& outputs, const std::filesystem::path& outputDir,

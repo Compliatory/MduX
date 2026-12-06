@@ -39,6 +39,11 @@ docs/tools/** -text
 # identical when Windows checks them out, including fixtures that deliberately contain no golden.
 tests/verify_ui/fixtures/** -text
 
+# The reference vectors are read as canonical JSON by three suites and by sibling ports, so their
+# bytes are the comparison surface; a checkout that added carriage returns would differ per platform
+# (#424).
+tests/vectors/** -text
+
 # Unified-diff context lines that represent blank source lines contain the mandatory context
 # prefix, which is trailing whitespace from the outer repository's perspective.
 *.patch -whitespace

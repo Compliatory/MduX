@@ -280,6 +280,7 @@ add_executable(draw_spec
 
 target_link_libraries(draw_spec PRIVATE MduX::Core speclab::speclab)
 target_include_directories(draw_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(draw_spec PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")
 
 set_target_properties(draw_spec
     PROPERTIES
@@ -1102,6 +1103,7 @@ add_executable(medui_tools_spec
     medui/SharedConformanceTests.cpp
     medui/SerializeTests.cpp
     medui/DocumentTests.cpp
+    vectors/VectorSchemaTests.cpp
 )
 
 target_link_libraries(medui_tools_spec PRIVATE MduX::MeduiLib speclab::speclab)

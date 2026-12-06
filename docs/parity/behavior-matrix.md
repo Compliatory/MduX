@@ -141,6 +141,16 @@ cross-implementation half stays open, and
 [#422](https://github.com/ambroise-leclerc/MduX/issues/422) decides what MduX's own side of that
 comparison will carry.
 
+### The comparison surface for a port
+
+[`tests/vectors/`](../../tests/vectors/README.md) holds three implementation-neutral files - tessellated
+draw vertices, container-layout rectangles and line-breaking lines - that MduX's own suites read and
+a sibling port can consume instead of copying numbers out of C++ test bodies. They pin MduX per
+consumer, not a shared result. The container-layout and line-breaking files are candidates to move
+into the MedUI corpus once [MedUI#32](https://github.com/Compliatory/MedUI/issues/32),
+[MedUI#35](https://github.com/Compliatory/MedUI/issues/35) and
+[MedUI#34](https://github.com/Compliatory/MedUI/issues/34) are in a pinned release.
+
 ### Intentional differences added
 
 - **Scenario format.** MduX scenarios are the `.scenario` DSL; TrustSC's are TOML. Both are

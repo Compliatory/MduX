@@ -1,0 +1,719 @@
+{
+  "cases": [
+    {
+      "advances": [
+        6,
+        6,
+        3,
+        6,
+        6
+      ],
+      "expectedLines": [
+        {
+          "end": 5,
+          "start": 0,
+          "width": 27,
+          "y": 0
+        }
+      ],
+      "id": "fits-one-line",
+      "lineAdvance": 12,
+      "maxWidth": 100,
+      "note": "a text that fits is one line",
+      "text": "AB CD"
+    },
+    {
+      "advances": [
+        6,
+        6,
+        6,
+        6,
+        3,
+        6,
+        6,
+        6,
+        6,
+        3,
+        6,
+        6,
+        6,
+        6
+      ],
+      "expectedLines": [
+        {
+          "end": 9,
+          "start": 0,
+          "width": 51,
+          "y": 0
+        },
+        {
+          "end": 14,
+          "start": 10,
+          "width": 24,
+          "y": 12
+        }
+      ],
+      "id": "greedy-two-lines",
+      "lineAdvance": 12,
+      "maxWidth": 55,
+      "note": "words are added to a line while it still fits",
+      "text": "AAAA BBBB CCCC"
+    },
+    {
+      "advances": [
+        6,
+        3,
+        6,
+        3,
+        6,
+        3,
+        6
+      ],
+      "expectedLines": [
+        {
+          "end": 1,
+          "start": 0,
+          "width": 6,
+          "y": 0
+        },
+        {
+          "end": 3,
+          "start": 2,
+          "width": 6,
+          "y": 12
+        },
+        {
+          "end": 5,
+          "start": 4,
+          "width": 6,
+          "y": 24
+        },
+        {
+          "end": 7,
+          "start": 6,
+          "width": 6,
+          "y": 36
+        }
+      ],
+      "id": "each-word-own-line",
+      "lineAdvance": 12,
+      "maxWidth": 6,
+      "note": "a line only as wide as a word forces one word per line",
+      "text": "A B C D"
+    },
+    {
+      "advances": [
+        6,
+        6,
+        3,
+        6,
+        6
+      ],
+      "expectedLines": [
+        {
+          "end": 5,
+          "start": 0,
+          "width": 27,
+          "y": 0
+        }
+      ],
+      "id": "exact-fit",
+      "lineAdvance": 12,
+      "maxWidth": 27,
+      "note": "a line exactly as wide as the limit fits (<=)",
+      "text": "AA BB"
+    },
+    {
+      "advances": [
+        6,
+        6,
+        3,
+        6,
+        6
+      ],
+      "expectedLines": [
+        {
+          "end": 2,
+          "start": 0,
+          "width": 12,
+          "y": 0
+        },
+        {
+          "end": 5,
+          "start": 3,
+          "width": 12,
+          "y": 12
+        }
+      ],
+      "id": "one-short-of-fit",
+      "lineAdvance": 12,
+      "maxWidth": 26,
+      "note": "one pixel less and the last word moves down",
+      "text": "AA BB"
+    },
+    {
+      "advances": [
+        6,
+        6,
+        3,
+        3,
+        3,
+        6,
+        6
+      ],
+      "expectedLines": [
+        {
+          "end": 2,
+          "start": 0,
+          "width": 12,
+          "y": 0
+        },
+        {
+          "end": 7,
+          "start": 5,
+          "width": 12,
+          "y": 12
+        }
+      ],
+      "id": "multiple-spaces-dropped",
+      "lineAdvance": 12,
+      "maxWidth": 14,
+      "note": "spaces at the end of a line are dropped and not measured",
+      "text": "AA   BB"
+    },
+    {
+      "advances": [
+        6,
+        6,
+        3,
+        3
+      ],
+      "expectedLines": [
+        {
+          "end": 2,
+          "start": 0,
+          "width": 12,
+          "y": 0
+        }
+      ],
+      "id": "trailing-spaces",
+      "lineAdvance": 12,
+      "maxWidth": 50,
+      "note": "trailing spaces on the last line are dropped",
+      "text": "AB  "
+    },
+    {
+      "advances": [
+        6,
+        6,
+        3,
+        6,
+        6,
+        3
+      ],
+      "expectedLines": [
+        {
+          "end": 5,
+          "start": 0,
+          "width": 27,
+          "y": 0
+        }
+      ],
+      "id": "trailing-space-not-measured",
+      "lineAdvance": 12,
+      "maxWidth": 27,
+      "note": "a trailing space does not count against the limit",
+      "text": "AB CD "
+    },
+    {
+      "advances": [
+        6,
+        6,
+        4,
+        6,
+        6
+      ],
+      "expectedLines": [
+        {
+          "end": 3,
+          "start": 0,
+          "width": 16,
+          "y": 0
+        },
+        {
+          "end": 5,
+          "start": 3,
+          "width": 12,
+          "y": 12
+        }
+      ],
+      "id": "hyphen-break",
+      "lineAdvance": 12,
+      "maxWidth": 20,
+      "note": "a break follows a hyphen that is followed by a letter",
+      "text": "ab-cd"
+    },
+    {
+      "advances": [
+        6,
+        6,
+        4,
+        6,
+        6
+      ],
+      "expectedLines": [
+        {
+          "end": 3,
+          "start": 0,
+          "width": 16,
+          "y": 0
+        },
+        {
+          "end": 5,
+          "start": 3,
+          "width": 12,
+          "y": 12
+        }
+      ],
+      "id": "hyphen-before-digit",
+      "lineAdvance": 12,
+      "maxWidth": 20,
+      "note": "and by a digit",
+      "text": "ab-12"
+    },
+    {
+      "advances": [
+        6,
+        6,
+        4,
+        6,
+        6
+      ],
+      "expectedLines": [
+        {
+          "end": 3,
+          "start": 0,
+          "width": 16,
+          "y": 0
+        },
+        {
+          "end": 5,
+          "start": 3,
+          "width": 12,
+          "y": 12
+        }
+      ],
+      "id": "digits-with-hyphen",
+      "lineAdvance": 12,
+      "maxWidth": 20,
+      "note": "a hyphen between digits",
+      "text": "12-34"
+    },
+    {
+      "advances": [
+        6,
+        6,
+        4,
+        5,
+        6
+      ],
+      "expectedLines": [
+        {
+          "end": 5,
+          "start": 0,
+          "width": 27,
+          "y": 0
+        }
+      ],
+      "id": "hyphen-before-punctuation",
+      "lineAdvance": 12,
+      "maxWidth": 100,
+      "note": "no break when the next scalar is not a letter or digit",
+      "text": "ab-(c"
+    },
+    {
+      "advances": [
+        6,
+        6,
+        3,
+        4,
+        6,
+        6
+      ],
+      "expectedLines": [
+        {
+          "end": 2,
+          "start": 0,
+          "width": 12,
+          "y": 0
+        },
+        {
+          "end": 6,
+          "start": 3,
+          "width": 16,
+          "y": 12
+        }
+      ],
+      "id": "hyphen-opens-a-word",
+      "lineAdvance": 12,
+      "maxWidth": 30,
+      "note": "a hyphen that starts a word is no break opportunity",
+      "text": "ab -cd"
+    },
+    {
+      "advances": [
+        6,
+        6,
+        4
+      ],
+      "expectedLines": [
+        {
+          "end": 3,
+          "start": 0,
+          "width": 16,
+          "y": 0
+        }
+      ],
+      "id": "hyphen-last",
+      "lineAdvance": 12,
+      "maxWidth": 100,
+      "note": "a hyphen at the end of the text is no break opportunity",
+      "text": "ab-"
+    },
+    {
+      "advances": [
+        6,
+        6,
+        4,
+        5,
+        6
+      ],
+      "expectedLines": [
+        {
+          "end": 5,
+          "start": 0,
+          "width": 27,
+          "y": 0
+        }
+      ],
+      "id": "hyphen-before-multiplication-sign",
+      "lineAdvance": 12,
+      "maxWidth": 100,
+      "note": "U+00D7 is not a letter: no break after a hyphen before it",
+      "text": "ab-×c"
+    },
+    {
+      "advances": [
+        6,
+        6,
+        4,
+        5,
+        6
+      ],
+      "expectedLines": [
+        {
+          "end": 5,
+          "start": 0,
+          "width": 27,
+          "y": 0
+        }
+      ],
+      "id": "hyphen-before-division-sign",
+      "lineAdvance": 12,
+      "maxWidth": 100,
+      "note": "U+00F7 likewise",
+      "text": "ab-÷c"
+    },
+    {
+      "advances": [
+        6,
+        6,
+        4,
+        5,
+        6
+      ],
+      "expectedLines": [
+        {
+          "end": 3,
+          "start": 0,
+          "width": 16,
+          "y": 0
+        },
+        {
+          "end": 5,
+          "start": 3,
+          "width": 11,
+          "y": 12
+        }
+      ],
+      "id": "hyphen-before-latin-letter",
+      "lineAdvance": 12,
+      "maxWidth": 20,
+      "note": "a non-ASCII letter at or above U+00C0 starts a word",
+      "text": "ab-éc"
+    },
+    {
+      "advances": [
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        3,
+        7,
+        7,
+        7
+      ],
+      "expectedLines": [
+        {
+          "end": 6,
+          "start": 0,
+          "width": 42,
+          "y": 0
+        },
+        {
+          "end": 10,
+          "start": 7,
+          "width": 21,
+          "y": 12
+        }
+      ],
+      "id": "cyrillic",
+      "lineAdvance": 12,
+      "maxWidth": 50,
+      "note": "scalars above U+0400 break at spaces like any others",
+      "text": "Привет мир"
+    },
+    {
+      "advances": [
+        6,
+        6,
+        5,
+        6,
+        6
+      ],
+      "expectedLines": [
+        {
+          "end": 5,
+          "start": 0,
+          "width": 29,
+          "y": 0
+        }
+      ],
+      "id": "no-break-space-is-not-a-space",
+      "lineAdvance": 12,
+      "maxWidth": 30,
+      "note": "U+00A0 is no break opportunity, so the text is one word",
+      "text": "ab cd"
+    },
+    {
+      "advances": [
+        6,
+        6,
+        5,
+        6,
+        6
+      ],
+      "id": "no-break-space-too-wide",
+      "lineAdvance": 12,
+      "maxWidth": 12,
+      "note": "and a word that includes it can be too wide",
+      "refused": "word-too-wide",
+      "text": "ab cd",
+      "wordStart": 0
+    },
+    {
+      "advances": [],
+      "expectedLines": [
+        {
+          "end": 0,
+          "start": 0,
+          "width": 0,
+          "y": 0
+        }
+      ],
+      "id": "empty-text",
+      "lineAdvance": 12,
+      "maxWidth": 50,
+      "note": "an empty text is one empty line",
+      "text": ""
+    },
+    {
+      "advances": [
+        6,
+        6,
+        6,
+        6,
+        3,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "id": "word-too-wide",
+      "lineAdvance": 12,
+      "maxWidth": 30,
+      "note": "a word wider than the line is refused, never split",
+      "refused": "word-too-wide",
+      "text": "AAAA BBBBBBBB",
+      "wordStart": 5
+    },
+    {
+      "advances": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "id": "first-word-too-wide",
+      "lineAdvance": 12,
+      "maxWidth": 40,
+      "note": "also when it is the first",
+      "refused": "word-too-wide",
+      "text": "AAAAAAAA",
+      "wordStart": 0
+    },
+    {
+      "advances": [
+        6,
+        6,
+        6,
+        3,
+        6,
+        6,
+        6,
+        3,
+        6,
+        6,
+        6,
+        3,
+        6,
+        6,
+        6
+      ],
+      "expectedLines": [
+        {
+          "end": 3,
+          "start": 0,
+          "width": 18,
+          "y": 0
+        },
+        {
+          "end": 7,
+          "start": 4,
+          "width": 18,
+          "y": 15
+        },
+        {
+          "end": 11,
+          "start": 8,
+          "width": 18,
+          "y": 30
+        },
+        {
+          "end": 15,
+          "start": 12,
+          "width": 18,
+          "y": 45
+        }
+      ],
+      "id": "four-lines-line-advance",
+      "lineAdvance": 15,
+      "maxWidth": 24,
+      "note": "baselines are lineAdvance apart",
+      "text": "AAA BBB CCC DDD"
+    },
+    {
+      "advances": [
+        6,
+        6,
+        6,
+        3,
+        6,
+        6,
+        6,
+        3,
+        6,
+        6,
+        6
+      ],
+      "expectedLines": [
+        {
+          "end": 3,
+          "start": 0,
+          "width": 18,
+          "y": 0
+        },
+        {
+          "end": 7,
+          "start": 4,
+          "width": 18,
+          "y": 1
+        },
+        {
+          "end": 11,
+          "start": 8,
+          "width": 18,
+          "y": 2
+        }
+      ],
+      "id": "line-advance-one",
+      "lineAdvance": 1,
+      "maxWidth": 20,
+      "note": "the smallest line advance",
+      "text": "AAA BBB CCC"
+    },
+    {
+      "advances": [
+        6,
+        6,
+        3,
+        6,
+        3,
+        6,
+        6,
+        3,
+        6,
+        3,
+        6,
+        6
+      ],
+      "expectedLines": [
+        {
+          "end": 4,
+          "start": 0,
+          "width": 21,
+          "y": 0
+        },
+        {
+          "end": 9,
+          "start": 5,
+          "width": 21,
+          "y": 12
+        },
+        {
+          "end": 12,
+          "start": 10,
+          "width": 12,
+          "y": 24
+        }
+      ],
+      "id": "greedy-not-balanced",
+      "lineAdvance": 12,
+      "maxWidth": 30,
+      "note": "a line is filled before the next opens, even when that leaves a short last line",
+      "text": "AA B CC D EE"
+    }
+  ],
+  "description": "Build-time line breaking of static text (ADR-028 F9, #402; MEDUI-DEC-012). Font-independent: advances are inputs, one per Unicode scalar, in pixels, so these vectors test the break rule and not a rasteriser. A line's width is the sum of its scalars' advances up to its last non-space scalar. start and end are scalar indices, half-open; y is the baseline offset from the first line. A break follows a run of U+0020 and follows U+002D when a letter or digit (ASCII alphanumeric, or a scalar at or above U+00C0 other than U+00D7 and U+00F7) follows; lines are filled greedily with trailing spaces dropped; a word wider than the line is refused, never split. Cases on which the rule and MEDUI-DEC-012 disagree (text that begins with a space, a hyphen after a scalar that is not a letter or digit) are deliberately absent.",
+  "schemaVersion": 1
+}

@@ -1,0 +1,1061 @@
+{
+  "cases": [
+    {
+      "id": "flow-fixed",
+      "nodes": [
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 40,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 30,
+          "id": "b",
+          "kind": "Label",
+          "w": 60,
+          "x": 0,
+          "y": 20
+        }
+      ],
+      "note": "two fixed labels stack from the top",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nLabel { id: a; width: 40px; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: 60px; height: 30px; text: t(\"STR-b\"); color: Theme.Colors.Title; }\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "flow-spacing-padding",
+      "nodes": [
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 80,
+          "x": 10,
+          "y": 10
+        },
+        {
+          "h": 20,
+          "id": "b",
+          "kind": "Label",
+          "w": 80,
+          "x": 10,
+          "y": 35
+        },
+        {
+          "h": 10,
+          "id": "c",
+          "kind": "Label",
+          "w": 30,
+          "x": 10,
+          "y": 60
+        }
+      ],
+      "note": "padding insets the content box and spacing separates flow children",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 5px; padding: 10px; }\n    surface: 100px, 100px;\nLabel { id: a; width: Fill; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: Fill; height: 20px; text: t(\"STR-b\"); color: Theme.Colors.Title; }\nLabel { id: c; width: 30px; height: 10px; text: t(\"STR-c\"); color: Theme.Colors.Title; }\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "flow-fill-remainder",
+      "nodes": [
+        {
+          "h": 33,
+          "id": "a",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 33,
+          "id": "b",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 33
+        },
+        {
+          "h": 33,
+          "id": "c",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 66
+        }
+      ],
+      "note": "three Fill heights share 100px as 33 each; the remainder of 1px is unused",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nLabel { id: a; width: Fill; height: Fill; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: Fill; height: Fill; text: t(\"STR-b\"); color: Theme.Colors.Title; }\nLabel { id: c; width: Fill; height: Fill; text: t(\"STR-c\"); color: Theme.Colors.Title; }\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "flow-fill-beside-fixed",
+      "nodes": [
+        {
+          "h": 10,
+          "id": "a",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 42,
+          "id": "b",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 13
+        },
+        {
+          "h": 42,
+          "id": "c",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 58
+        }
+      ],
+      "note": "a Fill takes what a fixed sibling leaves, after spacing",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 3px; padding: 0px; }\n    surface: 100px, 100px;\nLabel { id: a; width: Fill; height: 10px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: Fill; height: Fill; text: t(\"STR-b\"); color: Theme.Colors.Title; }\nLabel { id: c; width: Fill; height: Fill; text: t(\"STR-c\"); color: Theme.Colors.Title; }\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "row-background",
+      "nodes": [
+        {
+          "h": 30,
+          "id": "bar-background",
+          "kind": "Panel",
+          "w": 100,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 30,
+          "id": "a",
+          "kind": "Label",
+          "w": 20,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 30,
+          "id": "b",
+          "kind": "Label",
+          "w": 76,
+          "x": 24,
+          "y": 0
+        }
+      ],
+      "note": "a Row with a background emits a synthetic <id>-background node first, then its children",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nRow { id: bar; height: 30px; background: Theme.Colors.Title; spacing: 4px;\nLabel { id: a; width: 20px; height: 30px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: Fill; height: 30px; text: t(\"STR-b\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "row-fill-division",
+      "nodes": [
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 30,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 20,
+          "id": "b",
+          "kind": "Label",
+          "w": 30,
+          "x": 34,
+          "y": 0
+        },
+        {
+          "h": 20,
+          "id": "c",
+          "kind": "Label",
+          "w": 30,
+          "x": 68,
+          "y": 0
+        }
+      ],
+      "note": "Fill widths in a Row share the width left after spacing: (100-8)/3 = 30, remainder unused",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nRow { id: bar; height: 20px; spacing: 4px;\nLabel { id: a; width: Fill; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: Fill; height: 20px; text: t(\"STR-b\"); color: Theme.Colors.Title; }\nLabel { id: c; width: Fill; height: 20px; text: t(\"STR-c\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "column-align-start",
+      "nodes": [
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 40,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "note": "a 40px child in a 100px Column, align Start",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nColumn { id: col; width: Fill; height: Fill; align: Start;\nLabel { id: a; width: 40px; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "column-align-center",
+      "nodes": [
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 40,
+          "x": 30,
+          "y": 0
+        }
+      ],
+      "note": "a 40px child in a 100px Column, align Center",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nColumn { id: col; width: Fill; height: Fill; align: Center;\nLabel { id: a; width: 40px; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "column-align-end",
+      "nodes": [
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 40,
+          "x": 60,
+          "y": 0
+        }
+      ],
+      "note": "a 40px child in a 100px Column, align End",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nColumn { id: col; width: Fill; height: Fill; align: End;\nLabel { id: a; width: 40px; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "column-distribute-start",
+      "nodes": [
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 20,
+          "id": "b",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 20
+        }
+      ],
+      "note": "two 20px children in a 100px Column, distribute Start (60px free)",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nColumn { id: col; width: Fill; height: Fill; distribute: Start;\nLabel { id: a; width: Fill; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: Fill; height: 20px; text: t(\"STR-b\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "column-distribute-center",
+      "nodes": [
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 30
+        },
+        {
+          "h": 20,
+          "id": "b",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 50
+        }
+      ],
+      "note": "two 20px children in a 100px Column, distribute Center (60px free)",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nColumn { id: col; width: Fill; height: Fill; distribute: Center;\nLabel { id: a; width: Fill; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: Fill; height: 20px; text: t(\"STR-b\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "column-distribute-end",
+      "nodes": [
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 60
+        },
+        {
+          "h": 20,
+          "id": "b",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 80
+        }
+      ],
+      "note": "two 20px children in a 100px Column, distribute End (60px free)",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nColumn { id: col; width: Fill; height: Fill; distribute: End;\nLabel { id: a; width: Fill; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: Fill; height: 20px; text: t(\"STR-b\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "column-distribute-spacebetween",
+      "nodes": [
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 20,
+          "id": "b",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 80
+        }
+      ],
+      "note": "two 20px children in a 100px Column, distribute SpaceBetween (60px free)",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nColumn { id: col; width: Fill; height: Fill; distribute: SpaceBetween;\nLabel { id: a; width: Fill; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: Fill; height: 20px; text: t(\"STR-b\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "column-space-between-three",
+      "nodes": [
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 20,
+          "id": "b",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 40
+        },
+        {
+          "h": 20,
+          "id": "c",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 80
+        }
+      ],
+      "note": "SpaceBetween with three 20px children: the 40px free is divided by n-1 = 2",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nColumn { id: col; width: Fill; height: Fill; distribute: SpaceBetween;\nLabel { id: a; width: Fill; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: Fill; height: 20px; text: t(\"STR-b\"); color: Theme.Colors.Title; }\nLabel { id: c; width: Fill; height: 20px; text: t(\"STR-c\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "column-space-between-remainder",
+      "nodes": [
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 20,
+          "id": "b",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 40
+        },
+        {
+          "h": 20,
+          "id": "c",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 80
+        }
+      ],
+      "note": "SpaceBetween where the free space does not divide: three 20px children in a 101px Column leave 41px, divided by 2",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 101px;\nColumn { id: col; width: Fill; height: Fill; distribute: SpaceBetween;\nLabel { id: a; width: Fill; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: Fill; height: 20px; text: t(\"STR-b\"); color: Theme.Colors.Title; }\nLabel { id: c; width: Fill; height: 20px; text: t(\"STR-c\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        101
+      ]
+    },
+    {
+      "id": "column-space-between-single",
+      "nodes": [
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "note": "SpaceBetween with one child",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nColumn { id: col; width: Fill; height: Fill; distribute: SpaceBetween;\nLabel { id: a; width: Fill; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "column-spacing-and-fill",
+      "nodes": [
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 70,
+          "id": "b",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 30
+        }
+      ],
+      "note": "spacing between children and a Fill child taking the rest",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nColumn { id: col; width: Fill; height: Fill; spacing: 10px;\nLabel { id: a; width: Fill; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: Fill; height: Fill; text: t(\"STR-b\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "nested-columns",
+      "nodes": [
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 70,
+          "id": "c",
+          "kind": "Label",
+          "w": 60,
+          "x": 0,
+          "y": 30
+        }
+      ],
+      "note": "an inner Column fills what the outer leaves",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nColumn { id: outer; width: Fill; height: Fill; spacing: 10px;\nLabel { id: a; width: Fill; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\n    Column { id: inner; width: 60px; height: Fill;\nLabel { id: c; width: Fill; height: Fill; text: t(\"STR-c\"); color: Theme.Colors.Title; }\n    }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "grid-partial-last-row",
+      "nodes": [
+        {
+          "h": 45,
+          "id": "a",
+          "kind": "Label",
+          "w": 45,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 45,
+          "id": "b",
+          "kind": "Label",
+          "w": 45,
+          "x": 55,
+          "y": 0
+        },
+        {
+          "h": 45,
+          "id": "c",
+          "kind": "Label",
+          "w": 45,
+          "x": 0,
+          "y": 55
+        }
+      ],
+      "note": "two columns, three Fill children: the third starts a second row",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nGrid { id: tiles; width: Fill; height: Fill; columns: 2; spacing: 10px;\nLabel { id: a; width: Fill; height: Fill; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: Fill; height: Fill; text: t(\"STR-b\"); color: Theme.Colors.Title; }\nLabel { id: c; width: Fill; height: Fill; text: t(\"STR-c\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "grid-cell-remainder",
+      "nodes": [
+        {
+          "h": 48,
+          "id": "a",
+          "kind": "Label",
+          "w": 30,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 48,
+          "id": "b",
+          "kind": "Label",
+          "w": 30,
+          "x": 34,
+          "y": 0
+        },
+        {
+          "h": 48,
+          "id": "c",
+          "kind": "Label",
+          "w": 30,
+          "x": 68,
+          "y": 0
+        },
+        {
+          "h": 48,
+          "id": "d",
+          "kind": "Label",
+          "w": 30,
+          "x": 0,
+          "y": 52
+        }
+      ],
+      "note": "three columns with 4px spacing: (100-8)/3 = 30 wide cells, remainder unused",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nGrid { id: g; width: Fill; height: Fill; columns: 3; spacing: 4px;\nLabel { id: a; width: Fill; height: Fill; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: Fill; height: Fill; text: t(\"STR-b\"); color: Theme.Colors.Title; }\nLabel { id: c; width: Fill; height: Fill; text: t(\"STR-c\"); color: Theme.Colors.Title; }\nLabel { id: d; width: Fill; height: Fill; text: t(\"STR-d\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "grid-align-start",
+      "nodes": [
+        {
+          "h": 10,
+          "id": "a",
+          "kind": "Label",
+          "w": 20,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 10,
+          "id": "b",
+          "kind": "Label",
+          "w": 20,
+          "x": 50,
+          "y": 0
+        }
+      ],
+      "note": "a 20px child in a cell of a two-column Grid, align Start",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nGrid { id: g; width: Fill; height: 60px; columns: 2; align: Start;\nLabel { id: a; width: 20px; height: 10px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: 20px; height: 10px; text: t(\"STR-b\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "grid-align-center",
+      "nodes": [
+        {
+          "h": 10,
+          "id": "a",
+          "kind": "Label",
+          "w": 20,
+          "x": 15,
+          "y": 0
+        },
+        {
+          "h": 10,
+          "id": "b",
+          "kind": "Label",
+          "w": 20,
+          "x": 65,
+          "y": 0
+        }
+      ],
+      "note": "a 20px child in a cell of a two-column Grid, align Center",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nGrid { id: g; width: Fill; height: 60px; columns: 2; align: Center;\nLabel { id: a; width: 20px; height: 10px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: 20px; height: 10px; text: t(\"STR-b\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "grid-align-end",
+      "nodes": [
+        {
+          "h": 10,
+          "id": "a",
+          "kind": "Label",
+          "w": 20,
+          "x": 30,
+          "y": 0
+        },
+        {
+          "h": 10,
+          "id": "b",
+          "kind": "Label",
+          "w": 20,
+          "x": 80,
+          "y": 0
+        }
+      ],
+      "note": "a 20px child in a cell of a two-column Grid, align End",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nGrid { id: g; width: Fill; height: 60px; columns: 2; align: End;\nLabel { id: a; width: 20px; height: 10px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: 20px; height: 10px; text: t(\"STR-b\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "grid-single-column",
+      "nodes": [
+        {
+          "h": 49,
+          "id": "a",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 49,
+          "id": "b",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 51
+        }
+      ],
+      "note": "one column is a vertical stack of equal cells",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nGrid { id: g; width: Fill; height: Fill; columns: 1; spacing: 2px;\nLabel { id: a; width: Fill; height: Fill; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: Fill; height: Fill; text: t(\"STR-b\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "overlay-start-top",
+      "nodes": [
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 40,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "note": "a 40x20 child in a 100px Overlay, align Start, valign Top",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nOverlay { id: ov; width: Fill; height: Fill; align: Start; valign: Top;\nLabel { id: a; width: 40px; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "overlay-center-center",
+      "nodes": [
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 40,
+          "x": 30,
+          "y": 40
+        }
+      ],
+      "note": "a 40x20 child in a 100px Overlay, align Center, valign Center",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nOverlay { id: ov; width: Fill; height: Fill; align: Center; valign: Center;\nLabel { id: a; width: 40px; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "overlay-end-bottom",
+      "nodes": [
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 40,
+          "x": 60,
+          "y": 80
+        }
+      ],
+      "note": "a 40x20 child in a 100px Overlay, align End, valign Bottom",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nOverlay { id: ov; width: Fill; height: Fill; align: End; valign: Bottom;\nLabel { id: a; width: 40px; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "overlay-background",
+      "nodes": [
+        {
+          "h": 100,
+          "id": "dialog-background",
+          "kind": "Panel",
+          "w": 100,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 100,
+          "id": "back",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 20,
+          "id": "front",
+          "kind": "Label",
+          "w": 40,
+          "x": 60,
+          "y": 80
+        }
+      ],
+      "note": "an Overlay lets children overlap and emits its background first",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nOverlay { id: dialog; width: Fill; height: Fill; background: Theme.Colors.Title; align: End; valign: Bottom;\nLabel { id: back; width: Fill; height: Fill; text: t(\"STR-back\"); color: Theme.Colors.Title; }\nLabel { id: front; width: 40px; height: 20px; text: t(\"STR-front\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "container-background-column",
+      "nodes": [
+        {
+          "h": 50,
+          "id": "panel-background",
+          "kind": "Panel",
+          "w": 60,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 60,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "note": "a Column with a background emits <id>-background before its children",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nColumn { id: panel; width: 60px; height: 50px; background: Theme.Colors.Title;\nLabel { id: a; width: Fill; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "positioned-in-overlay",
+      "nodes": [
+        {
+          "h": 50,
+          "id": "a",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 20,
+          "id": "pinned",
+          "kind": "Label",
+          "w": 20,
+          "x": 5,
+          "y": 5
+        }
+      ],
+      "note": "a positioned child keeps absolute surface coordinates and may overlap inside an Overlay",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nOverlay { id: ov; width: Fill; height: Fill;\nLabel { id: a; width: Fill; height: 50px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: pinned; width: 20px; height: 20px; position: 5px, 5px; text: t(\"STR-pinned\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "positioned-top-level",
+      "nodes": [
+        {
+          "h": 20,
+          "id": "a",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 30,
+          "id": "pinned",
+          "kind": "Label",
+          "w": 30,
+          "x": 50,
+          "y": 60
+        },
+        {
+          "h": 20,
+          "id": "b",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 20
+        }
+      ],
+      "note": "a top-level positioned node leaves the flow",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nLabel { id: a; width: Fill; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: pinned; width: 30px; height: 30px; position: 50px, 60px; text: t(\"STR-pinned\"); color: Theme.Colors.Title; }\nLabel { id: b; width: Fill; height: 20px; text: t(\"STR-b\"); color: Theme.Colors.Title; }\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "nested-four-deep",
+      "nodes": [
+        {
+          "h": 10,
+          "id": "leaf",
+          "kind": "Label",
+          "w": 100,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "note": "four nested containers are the deepest allowed",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nColumn { id: c0; width: Fill; height: 90px;\n Column { id: c1; width: Fill; height: 80px;\n Column { id: c2; width: Fill; height: 70px;\n Column { id: c3; width: Fill; height: 60px;\nLabel { id: leaf; width: Fill; height: 10px; text: t(\"STR-leaf\"); color: Theme.Colors.Title; }\n}\n}\n}\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "nested-overlay-column-grid",
+      "nodes": [
+        {
+          "h": 100,
+          "id": "ov-background",
+          "kind": "Panel",
+          "w": 100,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "h": 30,
+          "id": "a",
+          "kind": "Label",
+          "w": 22,
+          "x": 15,
+          "y": 28
+        },
+        {
+          "h": 30,
+          "id": "b",
+          "kind": "Label",
+          "w": 22,
+          "x": 38,
+          "y": 28
+        },
+        {
+          "h": 30,
+          "id": "c",
+          "kind": "Label",
+          "w": 22,
+          "x": 61,
+          "y": 28
+        },
+        {
+          "h": 10,
+          "id": "d",
+          "kind": "Label",
+          "w": 70,
+          "x": 15,
+          "y": 61
+        }
+      ],
+      "note": "a Grid in a Column in an Overlay, centred",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nOverlay { id: ov; width: Fill; height: Fill; background: Theme.Colors.Title; align: Center; valign: Center;\n  Column { id: col; width: 70px; height: 60px; spacing: 3px; distribute: Center;\n    Grid { id: g; width: Fill; height: 30px; columns: 3; spacing: 1px;\nLabel { id: a; width: Fill; height: Fill; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: Fill; height: Fill; text: t(\"STR-b\"); color: Theme.Colors.Title; }\nLabel { id: c; width: Fill; height: Fill; text: t(\"STR-c\"); color: Theme.Colors.Title; }\n    }\n    Label { id: d; width: Fill; height: 10px; text: t(\"STR-d\"); color: Theme.Colors.Title; }\n  }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "diagnostics": [
+        "MEDUI-E010"
+      ],
+      "id": "refused-nested-five-deep",
+      "note": "a fifth enclosing container is refused",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nColumn { id: c0; width: Fill; height: 90px;\n Column { id: c1; width: Fill; height: 80px;\n Column { id: c2; width: Fill; height: 70px;\n Column { id: c3; width: Fill; height: 60px;\n Column { id: c4; width: Fill; height: 50px;\nLabel { id: leaf; width: Fill; height: 10px; text: t(\"STR-leaf\"); color: Theme.Colors.Title; }\n}\n}\n}\n}\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "diagnostics": [
+        "MEDUI-E015"
+      ],
+      "id": "refused-row-under-row",
+      "note": "a Row anywhere under a Row is refused",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nRow { id: outer; height: 40px;\n  Column { id: mid; width: 50px; height: 40px;\n    Row { id: inner; height: 20px; }\n  }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "diagnostics": [
+        "MEDUI-E051"
+      ],
+      "id": "refused-column-overflow",
+      "note": "children needing 120px of a 100px Column are refused, never clamped",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nColumn { id: col; width: Fill; height: Fill;\nLabel { id: a; width: Fill; height: 60px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: Fill; height: 60px; text: t(\"STR-b\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "diagnostics": [
+        "MEDUI-E051"
+      ],
+      "id": "refused-grid-too-many-columns",
+      "note": "more columns than the width can hold",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nGrid { id: g; width: Fill; height: Fill; columns: 200;\nLabel { id: a; width: Fill; height: Fill; text: t(\"STR-a\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "diagnostics": [
+        "MEDUI-E051"
+      ],
+      "id": "refused-overlay-child-too-wide",
+      "note": "a child wider than its Overlay",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nOverlay { id: ov; width: Fill; height: Fill;\nLabel { id: a; width: 120px; height: 10px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "diagnostics": [
+        "MEDUI-E051"
+      ],
+      "id": "refused-overlap-in-column",
+      "note": "a positioned node over a flow child outside an Overlay",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nColumn { id: col; width: Fill; height: Fill;\nLabel { id: a; width: Fill; height: 50px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: pinned; width: 20px; height: 20px; position: 5px, 5px; text: t(\"STR-pinned\"); color: Theme.Colors.Title; }\n}\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "diagnostics": [
+        "MEDUI-E054"
+      ],
+      "id": "refused-positioned-fill",
+      "note": "a positioned node must have fixed dimensions",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nLabel { id: pinned; width: Fill; height: 20px; position: 5px, 5px; text: t(\"STR-pinned\"); color: Theme.Colors.Title; }\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "diagnostics": [
+        "MEDUI-E052"
+      ],
+      "id": "refused-wider-than-surface",
+      "note": "a top-level flow node wider than the padded surface",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nLabel { id: a; width: 120px; height: 20px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    },
+    {
+      "diagnostics": [
+        "MEDUI-E051"
+      ],
+      "id": "refused-fill-without-room",
+      "note": "a Fill with no room left after fixed siblings",
+      "source": "Screen Vectors {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 100px, 100px;\nLabel { id: a; width: Fill; height: 100px; text: t(\"STR-a\"); color: Theme.Colors.Title; }\nLabel { id: b; width: Fill; height: Fill; text: t(\"STR-b\"); color: Theme.Colors.Title; }\n}\n",
+      "surface": [
+        100,
+        100
+      ]
+    }
+  ],
+  "description": "Container layout of the .medui compiler (ADR-011, A2-DRAFT-A6, MEDUI-DEC-011): a source, a surface and either the ordered flat nodes {id, kind, x, y, w, h} the layout solves to or the diagnostic codes that refuse it. Integer arithmetic throughout; fill division truncates and the remainder is unused. Parse and layout refusals are listed alike.",
+  "schemaVersion": 1
+}
