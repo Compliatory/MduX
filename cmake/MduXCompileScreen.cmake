@@ -139,7 +139,7 @@ function(mdux_compile_screen)
     # Comments are not data, whole-line or trailing: a `]` or a quoted path inside one must not end or
     # extend the list. Only [themes] is read from this copy, and no package path contains a `#`.
     string(REGEX REPLACE "#[^\n]*" "" recipe_uncommented "${recipe_text}")
-    if(recipe_uncommented MATCHES "\\[themes\\][^\\[]*packages[ \t]*=[ \t]*\\[([^]]*)\\]")
+    if(recipe_uncommented MATCHES "\\[[ \t]*themes[ \t]*\\][^\\[]*packages[ \t]*=[ \t]*\\[([^]]*)\\]")
         set(theme_list "${CMAKE_MATCH_1}")
         string(REGEX MATCHALL "\"[^\"]*\"" theme_entries "${theme_list}")
         string(REGEX MATCHALL "\"generated/theme/[^/\"]+/package\\.json\"" theme_paths "${theme_list}")
