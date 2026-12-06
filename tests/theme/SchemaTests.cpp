@@ -325,6 +325,14 @@ const mdux::spec::Register mismatchedThemeDigest{
                       const ms::ScreenPackage sibling = screenWith("sibling", siblingApprovals);
                       checks.expect(!bound->approvedBy(sibling), "a screen that approves another set around the same theme refuses the binding");
                       checks.expect(bound->approvedBy(screen), "the screen it was made for still accepts it");
+
+                      // The same digests under other ids are another manifest.
+                      const std::array renamedApprovals{
+                          ms::ThemeApproval{     .id = "light", .packageSha256 = digestOf(themes[0])},
+                          ms::ThemeApproval{.id = "other-name", .packageSha256 = digestOf(themes[1])}
+                      };
+                      const ms::ScreenPackage renamedScreen = screenWith("renamed", renamedApprovals);
+                      checks.expect(!bound->approvedBy(renamedScreen), "the same digests under other ids are refused");
                       checks.raise();
                   })
             .Execute();

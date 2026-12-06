@@ -276,7 +276,13 @@ ThemeBinding::create(const ScreenPackage& screen, std::span<const mdux::theme::T
     binding.selected_ = selected;
     binding.count_    = themes.size();
     for (std::size_t index = 0; index < themes.size(); ++index) {
-        binding.approved_[index] = screen.approvedThemes[index].packageSha256;
+        const std::string_view id = screen.approvedThemes[index].id;
+        if (id.size() > binding.ids_[index].size()) {
+            return mdux::core::err(ScreenError::ThemeNotApproved);
+        }
+        binding.approved_[index]  = screen.approvedThemes[index].packageSha256;
+        binding.idLengths_[index] = static_cast<std::uint8_t>(id.size());
+        std::ranges::copy(id, binding.ids_[index].begin());
     }
     for (std::size_t slot = 0; slot < binding.colors_.size(); ++slot) {
         // validate() (inside canonicalSha256) already guaranteed every governed token is present.

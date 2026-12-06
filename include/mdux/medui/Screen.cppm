@@ -593,7 +593,9 @@ public:
             return false;
         }
         for (std::size_t index = 0; index < count_; ++index) {
-            if (screen.approvedThemes[index].packageSha256 != approved_[index]) {
+            const ThemeApproval& approval = screen.approvedThemes[index];
+            if (approval.packageSha256 != approved_[index] || approval.id.size() != idLengths_[index]
+                || !std::ranges::equal(approval.id, std::span{ids_[index]}.first(idLengths_[index]))) {
                 return false;
             }
         }
@@ -605,6 +607,8 @@ private:
     std::uint32_t                                               selected_{0};
     std::size_t                                                 count_{0};
     std::array<mdux::evidence::Digest, maxApprovedThemes>       approved_{};
+    std::array<std::array<char, 64>, maxApprovedThemes>         ids_{};  ///< `isThemeId()` bounds an id to 64 characters
+    std::array<std::uint8_t, maxApprovedThemes>                 idLengths_{};
     std::array<std::array<std::uint8_t, 4>, themeColors.size()> colors_{};
 };
 
