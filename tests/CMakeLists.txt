@@ -1175,6 +1175,7 @@ add_executable(conformance_spec
     conformance/ConformanceSpecMain.cpp
     conformance/RenderedCheckTests.cpp
     conformance/EvidenceVectorTests.cpp
+    conformance/InteractionVectorTests.cpp
     conformance/ManifestContractTests.cpp
     conformance/EvidenceContractTests.cpp
 )

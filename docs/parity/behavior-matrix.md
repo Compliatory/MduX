@@ -275,6 +275,13 @@ manifest that claims a profile with no adapter. The interaction and presentation
 picked up by the input, streaming and authoring work (#315–#327), not here. This section stays a
 design-level comparison; #314 changed neither side's interaction code.
 
+**Update (#437).** `conformance_spec` now also runs every `MEDUI-PROFILE-INTERACTION` (68) and
+`MEDUI-PROFILE-KEYBOARD` (32) vector at MedUI `0872dfa`, and MduX still claims neither: 22 vectors fail
+(selection, paste, repeated insert, the dropped-counter limit, zero capacity, a field's caret across focus,
+snapshot identity, and two I06 vectors K01 contradicts). Each is listed in `knownGaps` of
+`tests/conformance/InteractionVectorTests.cpp` and must keep failing, and the suite rejects a claim while the
+list is not empty. Publishing evidence at the exact commit, which the issue asks before a claim, was not done.
+
 ## Rendered checks and tolerances
 
 | Check | MduX observation | TrustSC observation | Proposed treatment |

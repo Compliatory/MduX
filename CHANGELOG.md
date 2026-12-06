@@ -28,6 +28,32 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### The interaction and keyboard vectors run, and MduX does not claim either profile (#437)
+
+`MEDUI-PROFILE-INTERACTION` and `MEDUI-PROFILE-KEYBOARD` stay **unclaimed**. A committed adapter now runs every
+vector of both (68 and 32) against `EventQueue`, `PressLatch`, `KeyboardOperator`, `FieldEditor`, `resolvePress()`
+and `normalizeSurfacePoint()` in `conformance_spec`, and 22 of the 100 do not pass. The issue asked for the claim
+once all of them did; they do not, so the claim is withheld rather than the failures hidden. Nothing here is a
+certification or compliance claim.
+
+- **Passing**: I01, I02, K01 and K02 in full (22, 10, 10, 18 vectors), and most of I03, I04 and I06 and K03.
+  `conformance_spec` asserts every one of them.
+- **Not satisfied, listed in `knownGaps` and asserted to keep failing** (a gap that starts to pass fails the
+  suite until it is removed): selection replacement and collapse (no selection state in `FieldEditor`; 5 vectors
+  plus `edit-reject-selection` and `keyboard-commit-preserves`), paste (no paste event, no UTF-8 admission, no
+  atomic replacement; 6), a repeated insert (`TextEvent` has no repeat flag), a field's own caret across focus,
+  the dropped-counter limit and seed (`EventQueue` saturates at its type's width), a zero-capacity queue
+  (accepted, every push drops), and I05's snapshot identity and order (3). Two more, `focus-initial` and
+  `focus-traversal`, put two fully overlapping `TextInput`s in an I06 explicit order that K01 replaces: under K01
+  the covered one is not reachable, so the two profiles disagree at the pinned commit and this is for MedUI to
+  settle.
+- **One defect fixed.** Traversal withdrew the key arm but not the pointer latch in `updateMonitor()`, so a press,
+  `Tab` and a release still activated the button. I06 says traversal clears the arm; it now cancels the latch
+  (`monitor-loop-traversal-withdraws-pointer-arm`).
+- The claim would be made against MedUI `0872dfa7e493b474b02005b7d25ec810252dec33`. Publishing the evidence at the
+  exact commit is a separate step that remains for a human; none was published. Claiming either profile needs
+  `knownGaps` empty and both added to `profiles` and to `runnableProfiles`; the suite refuses a claim before then.
+
 ### Theme values are sRGB-encoded, and buttons and states are ink on an opaque face (#432)
 
 An engineering proposal, **not clinically validated**: the palette and the 4.5:1 threshold it was

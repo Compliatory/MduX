@@ -282,6 +282,16 @@ interaction profile it extends. The maintainer accepted these rules on 2026-12-0
   unmodified press.
 - Deletion at an edge is consumed by `FieldEditor::handleKey()` and changes nothing.
 
+- **Conformance (#437).** `conformance_spec` runs the pinned `MEDUI-PROFILE-INTERACTION` and
+  `MEDUI-PROFILE-KEYBOARD` vectors against these types, wired as `updateMonitor()` wires them. MduX
+  still claims neither profile, because 22 of the 100 vectors do not pass: `FieldEditor` has no
+  selection, no paste and no repeat flag on text; `EventQueue` cannot take the contract's
+  dropped-counter limit or starting count, and accepts a zero capacity; a field does not keep its
+  caret across a focus change; there is no snapshot identity (I05). Two I06 vectors that overlap
+  their nodes contradict K01, which replaces I06's order. These are open, not decided against; the
+  list is in `knownGaps` and may only shrink. The same work made traversal withdraw the pointer
+  latch as well as the key arm, which I06 requires.
+
 The operator lives beside `resolvePress()` because traversal needs the screen's occlusion rule;
 eligibility is passed by the host, as a compiled screen has no such state. How focus is shown, and
 whether a critical control needs confirmation, remain product decisions.

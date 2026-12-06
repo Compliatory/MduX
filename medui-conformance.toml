@@ -9,6 +9,13 @@ positions = "full"
 # has no array-of-tables, and `conformance_spec` synthesizes the schema's `{ id, version: 1 }` shape.
 # RENDERED (R01-R04) is gated against `mdux.verify`'s own arithmetic; EVIDENCE (E01-E03) is gated as
 # aggregate list logic over the 31 aggregate-evidence vectors and the 29 evidence contract cases.
+#
+# MEDUI-PROFILE-INTERACTION and MEDUI-PROFILE-KEYBOARD are deliberately not listed (#437). Their 100 vectors run
+# in `conformance_spec`, and 22 of them fail against MduX (selection, paste, repeated insert, the dropped-counter
+# limit, snapshot identity, a field's caret across focus, and two vectors that K01 contradicts), so the
+# claim would be false. The failing vectors are listed in tests/conformance/InteractionVectorTests.cpp `knownGaps`
+# and the suite rejects a claim of either profile while that list is not empty. KEYBOARD can only be claimed
+# together with INTERACTION.
 profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 
 # Local dictionary extensions (ADR-027 D3). One line per entry MduX accepts that the release pinned
