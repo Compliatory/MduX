@@ -127,6 +127,9 @@ function(mdux_compile_screen)
     # The screen source and the recipe's own id, taken from the recipe rather than from the call
     # site. See the two helpers above for what each check is for.
     file(READ "${recipe_path}" recipe_text)
+    # The recipe's [themes] list decides which rendered verifications are registered, so a change to it
+    # must reconfigure rather than leave the previous set of tests in place.
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${recipe_path}")
     _mdux_screen_check_recipe("${recipe_text}" "${ARG_RECIPE}" "${ARG_ID}" screen_source)
 
     # The themes the recipe approves, read from its `[themes] packages` list and compared with THEMES,
