@@ -107,6 +107,11 @@ Three constraints from earlier decisions shape the answer:
   issue's acceptance for goldens remains open and is named in the inventory.
 - `StatusIndicator` is still told apart by tint until a locale is bound; its own states are not this
   decision's, so its AC-07 stays partial.
+- A state is drawn on a node whether or not the node drew content. A `Clock` with no time, or a
+  `StatusIndicator` or `VulkanViewport` with nothing bound, is deferred and draws nothing, and a state
+  the host sets on it is still shown: the host said the datum is stale or invalid, and silently dropping
+  that to avoid a mark over an empty box would hide a state it explicitly supplied. The cost is a mark
+  where nothing else is drawn, which is the honest picture of a value that is flagged and absent.
 - A state is applied after a node is drawn, so a marked node costs more than its unmarked self and the
   screen's budget must carry it.
 
