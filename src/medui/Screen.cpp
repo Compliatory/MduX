@@ -1009,9 +1009,11 @@ public:
         return mdux::core::err(ScreenError::UnknownDataQuality);
     }
 
-    /// The thinnest node a mark can be drawn in: two pixels each way, so a one-pixel band fits twice.
+    /// The smallest node the marks can be drawn in without hiding it or being confused with one
+    /// another: the heavy band on each side and four pixels of content between, so the light and heavy
+    /// outlines are never clamped to the same width and the node is never wholly covered by its mark.
     [[nodiscard]] bool fits() const noexcept {
-        return rect_.width >= 2 && rect_.height >= 2;
+        return rect_.width >= minimumSide && rect_.height >= minimumSide;
     }
 
 private:
@@ -1021,9 +1023,11 @@ private:
     static constexpr std::string_view alert   = "Theme.Colors.Alert";
     static constexpr mdux::core::Px   heavy   = 4;
     static constexpr mdux::core::Px   light   = 2;
+    static constexpr mdux::core::Px   minimumSide = 2 * heavy + 4;
 
-    [[nodiscard]] mdux::core::Px band(mdux::core::Px wanted) const noexcept {
-        return std::min({wanted, rect_.width / 2, rect_.height / 2});
+    // `fits()` guarantees every band below is whole, so a band is exactly what was asked for.
+    [[nodiscard]] static constexpr mdux::core::Px band(mdux::core::Px wanted) noexcept {
+        return wanted;
     }
 
     [[nodiscard]] static mdux::core::ResultVoid<ScreenError> lift(mdux::core::ResultVoid<mdux::draw::DrawError> recorded) noexcept {
@@ -1074,8 +1078,10 @@ private:
         if (!colour.has_value()) {
             return mdux::core::err(colour.error());
         }
-        return lift(list_.addLine({static_cast<float>(rect_.x), static_cast<float>(rect_.bottom())},
-                                  {static_cast<float>(rect_.right()), static_cast<float>(rect_.y)},
+        // Inset by one pixel at each end, which is half the stroke: a two-pixel line centred on a
+        // corner would put its vertices outside the node, over a neighbour.
+        return lift(list_.addLine({static_cast<float>(rect_.x + 1), static_cast<float>(rect_.bottom() - 1)},
+                                  {static_cast<float>(rect_.right() - 1), static_cast<float>(rect_.y + 1)},
                                   2.0F,
                                   *colour));
     }
@@ -1086,8 +1092,8 @@ private:
         if (!colour.has_value()) {
             return mdux::core::err(colour.error());
         }
-        return lift(list_.addLine({static_cast<float>(rect_.x), static_cast<float>(rect_.y)},
-                                  {static_cast<float>(rect_.right()), static_cast<float>(rect_.bottom())},
+        return lift(list_.addLine({static_cast<float>(rect_.x + 1), static_cast<float>(rect_.y + 1)},
+                                  {static_cast<float>(rect_.right() - 1), static_cast<float>(rect_.bottom() - 1)},
                                   2.0F,
                                   *colour));
     }
@@ -1219,7 +1225,44 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
 
     FrameStats stats;
 
+    // The states (#399), drawn over a node *as that node's own last step*, so a mark keeps the node's
+    // place in the screen's stacking order: a lower node's `Stale` scrim lies beneath a higher node
+    // drawn later, never over it. The body below leaves a node by `continue` at a dozen places, so the
+    // marks are emitted when the loop reaches the next node (and once more after the last) rather than
+    // from each of those exits. Each mark is a fixed number of primitives, so the cost a screen's
+    // declared budget must carry is known from the node kinds and the states a host can offer, and
+    // `withinScreenBudget()` is the check that it did.
+    const auto drawStatesOver = [&](const CompiledNode& drawnNode) noexcept -> std::optional<ScreenError> {
+        const StateSlot* slot = states.find(drawnNode.id);
+        if (slot == nullptr || (slot->interaction == 0 && slot->quality == 0)) {
+            return std::nullopt;
+        }
+        ++stats.steps;
+        StateMarks marks{list, drawnNode.bounds, theme};
+        if (!marks.fits()) {
+            return ScreenError::StateNodeTooSmall;
+        }
+        if (const auto drawn = marks.draw(static_cast<InteractionState>(slot->interaction)); !drawn.has_value()) {
+            return drawn.error();
+        }
+        if (const auto drawn = marks.draw(static_cast<DataQuality>(slot->quality)); !drawn.has_value()) {
+            return drawn.error();
+        }
+        if (!withinScreenBudget()) {
+            return ScreenError::BudgetExhausted;
+        }
+        ++stats.decorated;
+        return std::nullopt;
+    };
+    const CompiledNode* previous = nullptr;
+
     for (const CompiledNode& node : screen.nodes) {
+        if (previous != nullptr) {
+            if (const auto failed = drawStatesOver(*previous); failed.has_value()) {
+                return refuse(*failed);
+            }
+        }
+        previous = &node;
         ++stats.nodes;
         ++stats.steps;
 
@@ -1622,35 +1665,10 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         ++stats.steps;
     }
 
-    // The states (#399), drawn over what each node drew. A second pass rather than a branch in the
-    // first because that loop leaves a node by `continue` at a dozen places, and a state is not the
-    // business of any one component: it is the same few marks over whichever kind of node holds it.
-    // Each mark is a fixed number of primitives, so the cost a screen's declared budget must carry
-    // is known from the node kinds and the states a host can offer, and `withinScreenBudget()` is
-    // the check that it did.
-    for (const StateSlot& slot : states.slots()) {
-        const CompiledNode* node = screen.find(slot.nodeId);
-        if (node == nullptr) {
-            return refuse(ScreenError::UnknownStateNode);  // unreachable after create(); refused rather than assumed
+    if (previous != nullptr) {
+        if (const auto failed = drawStatesOver(*previous); failed.has_value()) {
+            return refuse(*failed);
         }
-        ++stats.steps;
-        if (slot.interaction == 0 && slot.quality == 0) {
-            continue;
-        }
-        StateMarks marks{list, node->bounds, theme};
-        if (!marks.fits()) {
-            return refuse(ScreenError::StateNodeTooSmall);
-        }
-        if (const auto drawn = marks.draw(static_cast<InteractionState>(slot.interaction)); !drawn.has_value()) {
-            return refuse(drawn.error());
-        }
-        if (const auto drawn = marks.draw(static_cast<DataQuality>(slot.quality)); !drawn.has_value()) {
-            return refuse(drawn.error());
-        }
-        if (!withinScreenBudget()) {
-            return refuse(ScreenError::BudgetExhausted);
-        }
-        ++stats.decorated;
     }
 
     return stats;

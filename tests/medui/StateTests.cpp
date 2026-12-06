@@ -50,16 +50,19 @@ constexpr ms::SignalTraceSpec     trace{.streamSource = "ecg", .colorToken = "Th
 constexpr ms::VulkanViewportSpec  viewport{.streamSource = "wf"};
 
 constexpr std::array nodes{
-    ms::CompiledNode{  .id = "back", .bounds = {0, 0, 200, 100},     .payload = panel},
-    ms::CompiledNode{   .id = "btn",   .bounds = {4, 4, 40, 20},    .payload = button},
-    ms::CompiledNode{  .id = "crit",  .bounds = {48, 4, 40, 20},  .payload = critical},
-    ms::CompiledNode{ .id = "field",  .bounds = {92, 4, 60, 20},     .payload = field},
-    ms::CompiledNode{   .id = "num",  .bounds = {4, 30, 40, 20},    .payload = number},
-    ms::CompiledNode{ .id = "clock", .bounds = {48, 30, 40, 20}, .payload = clockSpec},
-    ms::CompiledNode{.id = "status", .bounds = {92, 30, 40, 20}, .payload = indicator},
-    ms::CompiledNode{ .id = "trace",  .bounds = {4, 56, 60, 30},     .payload = trace},
-    ms::CompiledNode{  .id = "view", .bounds = {70, 56, 60, 30},  .payload = viewport},
-    ms::CompiledNode{  .id = "tiny",   .bounds = {140, 4, 1, 1},    .payload = button},
+    ms::CompiledNode{  .id = "back",  .bounds = {0, 0, 200, 100},     .payload = panel},
+    ms::CompiledNode{   .id = "btn",    .bounds = {4, 4, 40, 20},    .payload = button},
+    ms::CompiledNode{  .id = "crit",   .bounds = {48, 4, 40, 20},  .payload = critical},
+    ms::CompiledNode{ .id = "field",   .bounds = {92, 4, 60, 20},     .payload = field},
+    ms::CompiledNode{   .id = "num",   .bounds = {4, 30, 40, 20},    .payload = number},
+    ms::CompiledNode{ .id = "clock",  .bounds = {48, 30, 40, 20}, .payload = clockSpec},
+    ms::CompiledNode{.id = "status",  .bounds = {92, 30, 40, 20}, .payload = indicator},
+    ms::CompiledNode{ .id = "trace",   .bounds = {4, 56, 60, 30},     .payload = trace},
+    ms::CompiledNode{  .id = "view",  .bounds = {70, 56, 60, 30},  .payload = viewport},
+    ms::CompiledNode{  .id = "tiny",    .bounds = {140, 4, 1, 1},    .payload = button},
+    ms::CompiledNode{.id = "narrow",  .bounds = {150, 4, 11, 20},    .payload = button},
+    ms::CompiledNode{   .id = "low", .bounds = {150, 60, 30, 20},    .payload = button},
+    ms::CompiledNode{  .id = "high", .bounds = {160, 64, 30, 20},    .payload = button},
 };
 
 constexpr ms::ScreenPackage screen{.id                    = "states",
@@ -322,6 +325,17 @@ const mdux::spec::Register aStateThatCannotBeDrawnRefusesTheFrame{
                       checks.expect(!rendered.has_value() && rendered.error() == ms::ScreenError::StateNodeTooSmall, "a one-pixel node cannot show a state");
                       checks.expect(list.vertices().empty(), "nothing is left recorded");
 
+                      // Eleven pixels leave no room for the heavy band on both sides and content between.
+                      const std::array narrowSlots{interactionSlot("narrow", ms::InteractionState::Focused)};
+                      const auto       narrow = ms::StateBinding::create(screen, narrowSlots);
+                      Assertions::require(narrow.has_value(), "binds");
+                      auto third = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, budget);
+                      Assertions::require(third.has_value(), "scratch");
+                      draw::DrawList thin       = std::move(*third);
+                      const auto     thinResult = ms::render(screen, thin, {}, {}, {}, {}, {}, {}, {}, {}, *narrow);
+                      checks.expect(!thinResult.has_value() && thinResult.error() == ms::ScreenError::StateNodeTooSmall,
+                                    "a node too narrow to keep its content visible under the marks is refused");
+
                       // The screen's own declared budget bounds the frame even in a roomier list.
                       ms::ScreenPackage snug = screen;
                       const auto        base = record(ms::StateBinding{});
@@ -339,6 +353,61 @@ const mdux::spec::Register aStateThatCannotBeDrawnRefusesTheFrame{
                       checks.expect(!refused.has_value() && refused.error() == ms::ScreenError::BudgetExhausted,
                                     "marks past the declared budget refuse the frame");
                       checks.expect(other.vertices().empty(), "and leave nothing recorded");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register aStateKeepsItsNodesPlaceInTheStack{
+    "A node's marks are drawn at its place in the stacking order, and stay inside the node",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-state-keeps-stacking-and-bounds")
+            .Given("two overlapping buttons, the lower one disabled", [] {})
+            .When("the frame is drawn", [] {})
+            .Then("the higher button's face is still the last thing recorded, and every mark lies inside its node",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         baseline = record(ms::StateBinding{});
+                      const auto         lowered  = drawn(interactionSlot("low", ms::InteractionState::Disabled));
+                      Assertions::require(baseline.has_value(), "baseline");
+                      constexpr std::size_t faceBytes = 4 * sizeof(draw::UiVertex);
+                      checks.expect(lowered.bytes.size() > baseline->bytes.size(), "the marks were drawn");
+                      checks.expect(std::ranges::equal(std::span{lowered.bytes}.last(faceBytes), std::span{baseline->bytes}.last(faceBytes)),
+                                    "the higher node's face comes after the lower node's marks, as the stacking order says");
+
+                      // The vertices a state adds are the ones between the node's own face and what follows; each
+                      // must lie inside the node it qualifies, strokes included.
+                      static Frame frame;
+                      const auto   vertices = [&](const ms::StateBinding& binding) {
+                          auto created = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, budget);
+                          Assertions::require(created.has_value(), "scratch");
+                          draw::DrawList list = std::move(*created);
+                          Assertions::require(ms::render(screen, list, {}, {}, {}, {}, {}, {}, {}, {}, binding).has_value(), "frame");
+                          return std::vector<draw::UiVertex>(list.vertices().begin(), list.vertices().end());
+                      };
+                      const auto plain = vertices(ms::StateBinding{});
+                      for (const auto& slot : {interactionSlot("btn", ms::InteractionState::Disabled), qualitySlot("num", ms::DataQuality::Invalid)}) {
+                          const std::array slots{slot};
+                          const auto       binding = ms::StateBinding::create(screen, slots);
+                          Assertions::require(binding.has_value(), "binds");
+                          const auto  marked = vertices(*binding);
+                          std::size_t first  = 0;
+                          while (first < plain.size() && plain[first] == marked[first]) {
+                              ++first;
+                          }
+                          const std::size_t       added = marked.size() - plain.size();
+                          const ms::CompiledNode* node  = screen.find(slot.nodeId);
+                          const float             left = static_cast<float>(node->bounds.x), top = static_cast<float>(node->bounds.y);
+                          const float             right = left + static_cast<float>(node->bounds.width), bottom = top + static_cast<float>(node->bounds.height);
+                          std::size_t             outside = 0;
+                          for (std::size_t index = first; index < first + added; ++index) {
+                              const draw::UiVertex& vertex = marked[index];
+                              outside += (vertex.x < left - 0.001F || vertex.x > right + 0.001F || vertex.y < top - 0.001F || vertex.y > bottom + 0.001F) ? 1U
+                                                                                                                                                          : 0U;
+                          }
+                          checks.expect(added > 0 && outside == 0, std::format("{}: {} added vertices, {} outside the node", slot.nodeId, added, outside));
+                      }
                       checks.raise();
                   })
             .Execute();

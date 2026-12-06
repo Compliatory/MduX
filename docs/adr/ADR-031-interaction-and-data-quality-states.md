@@ -48,17 +48,20 @@ Three constraints from earlier decisions shape the answer:
 3. **Raw bytes, refused when outside the set.** A value past either set is `UnknownInteractionState`
    or `UnknownDataQuality` at `create()` and again at `render()`; never clamped, wrapped or drawn as
    the nearest member. An enum in the slot would have made the case unrepresentable and so untestable.
-4. **Drawn over the node, from theme tokens.** After a frame's nodes are drawn, a second pass draws each
-   non-default state's marks over its node, resolved through the `ThemeBinding` (A4): `Neutral`,
-   `PrimaryAction`, `Fault` and `Alert`. No new token was needed. A node whose state is `Enabled` and
-   `Valid` is byte-identical to a frame with no binding (a test holds it).
+4. **Drawn over the node, from theme tokens, at the node's own place in the stacking order.** Each
+   non-default state's marks are recorded immediately after the node they qualify and before the next
+   node, resolved through the `ThemeBinding` (A4): `Neutral`, `PrimaryAction`, `Fault` and `Alert`. No new
+   token was needed. A later node therefore still covers an earlier node's marks where the two overlap.
+   A node whose state is `Enabled` and `Valid` is byte-identical to a frame with no binding (a test holds
+   it), and every mark, diagonal strokes included, lies inside its node.
 5. **Every non-default state has a shape as well as a tint.** `Disabled` is dimmed *and* struck through;
    `Invalid` data is struck through with a cross; `Stale` is dimmed under an outline; `OutOfRange` has a
    heavy outline and a bar across the top; `Focused`, `Pressed`, `Selected` and `Invalid` control states
    differ in outline weight and in a bar on a different edge. A test requires the marks of every pair of
    members of a set to differ.
-6. **A mark that cannot be drawn refuses the frame.** A node under two pixels each way is
-   `StateNodeTooSmall`; marks beyond the screen's declared budget are `BudgetExhausted`; both roll the
+6. **A mark that cannot be drawn refuses the frame.** A node under twelve pixels either way - the heavy
+   band on both sides and four pixels of content between, so the light and heavy outlines are never
+   clamped to the same width and the content is never wholly covered - is `StateNodeTooSmall`; marks beyond the screen's declared budget are `BudgetExhausted`; both roll the
    list back. A state silently not shown is the failure this decision exists to prevent. Because the
    budget is the recipe author's, adding states to a screen is a budget review, as adding a node is.
 7. **Hazards recorded prospectively** (not `Hazard` records; see the Risk Management File):
