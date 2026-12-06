@@ -341,19 +341,21 @@ const mdux::spec::Register onlyAuthoredNodesArePinned{"A Row's synthetic backgro
                                                       }};
 
 const mdux::spec::Register blankRequirementIsNotTraceable{
-    "An empty requirement is MEDUI-E033 at the value and counts as present, through the full analyze then validate order",
+    "An empty requirement is no requirement, through the full analyze then validate order",
     "evidence-unit",
     [] {
         return speclab::Test("medui-goldens-blank-requirement")
             .Given("a @safety_critical Button whose requirement is the empty string", [] {})
-            .When("semantic analysis and the annotation rules run", [] {})
-            .Then("semantic analysis reports MEDUI-E033 at the value, and the annotation rules add no MEDUI-E070 for the same fault (MEDUI-DEC-014)",
+            .When("semantic analysis and the annotation rules each run", [] {})
+            .Then("semantic analysis reports MEDUI-E033, and the standalone annotation gate still rejects it with MEDUI-E070",
                   [] {
                       mdux::spec::Checks    checks;
                       const md::ast::Screen screen = parseOrFail(screenWith("    @safety_critical(cv_check: [Bounds])\n"
                                                                             "    Button { id: action; width: 100px; height: 40px; label: t(\"STR-ACTION\"); "
                                                                             "color: Theme.Colors.PrimaryAction; source: \"ACTION\"; requirement: \"\"; }\n"));
 
+                      // `requirement:` is a String field; semantic analysis now refuses a blank one,
+                      // but this gate is also callable on its own and has to hold without it.
                       const std::array<std::string_view, 1> themeTokens{"Theme.Colors.PrimaryAction"};
                       mdux::text::TextPackage               package;
                       package.header.id   = "goldens-en-US";
@@ -366,11 +368,17 @@ const mdux::spec::Register blankRequirementIsNotTraceable{
                       const md::SemanticResult semantic = md::analyze(screen,
                                                                       "goldens.medui",
                                                                       md::SemanticInputs{.themeTokens = themeTokens, .textPackages = textPackages});
+                      // MEDUI-DEC-014: the blank string is MEDUI-E033 at the value. The pipelines stop there, so
+                      // E070 is not also reported; the standalone gate below still refuses it, so a caller that
+                      // skips semantic analysis cannot admit an untraceable node.
                       checks.expect(std::ranges::any_of(semantic.diagnostics, [](const cli::Diagnostic& d) { return d.code == "MEDUI-E033"; }),
                                     "semantic analysis reports the empty requirement as MEDUI-E033");
-                      const md::SafetyResult safety = md::validateSafetyAnnotations(screen, "goldens.medui");
-                      checks.expect(find(safety, md::Code::SafetyCriticalWithoutRequirement) == nullptr,
-                                    "the field counts as present, so MEDUI-E070 is not also reported for it");
+
+                      const md::SafetyResult safety   = md::validateSafetyAnnotations(screen, "goldens.medui");
+                      const cli::Diagnostic* reported = find(safety, md::Code::SafetyCriticalWithoutRequirement);
+                      checks.expect(!safety.ok(), "the safety rule rejects it");
+                      checks.expect(reported != nullptr && reported->message.find("empty") != std::string::npos,
+                                    "the diagnostic says the requirement is empty rather than absent");
                       checks.raise();
                   })
             .Execute();

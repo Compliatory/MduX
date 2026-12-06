@@ -32,8 +32,9 @@ nothing here claims it.
 
 - **Three sources that used to stop `mdux-meduic` with `MEDUI-E000` now draw a positioned
   diagnostic from both tools.** An empty or blank quoted string (`requirement: "";`, `source: "";`,
-  `template: ""`, `stream_source: ""`) is `MEDUI-E033` at the value and counts as present, so a
-  `@safety_critical` node with a blank requirement no longer also draws `MEDUI-E070`. A `colors` list
+  `template: ""`, `stream_source: ""`) is `MEDUI-E033` at the value and counts as present, so
+  `mdux-medui-check` and `mdux-meduic` report a blank `@safety_critical` requirement once, as E033;
+  `validateSafetyAnnotations()` called on its own still refuses it with `MEDUI-E070`. A `colors` list
   that does not match `states` in count is the new `MEDUI-E036` at the `colors` value. An `Image`
   whose size differs from the image it names is the new `MEDUI-E055` at the `img` value, replacing
   the misuse of `MEDUI-E002` (recipe member missing). E036 and E055 come from MEDUI-DEC-015 on MedUI
