@@ -28,6 +28,40 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### Containers, covering rules and text budgets follow the merged contract (#436)
+
+- **A container refusal is `MEDUI-E051` at the container's component name** (MEDUI-DEC-011): a
+  `Column` or `Row` whose children do not fit its main or cross axis, a `Grid` with no cell area or a
+  child larger than its cell, an `Overlay` smaller than a child, and the top-level flow, which is
+  reported at the screen's `layout` keyword. These used to be reported at the child's size, or at
+  the `columns` field.
+- **`MEDUI-E072`: no later node may cover a node that has a golden reference or a `CriticalButton`.**
+  The rule is geometric (a transparent cover is refused too), applies to annotated and positioned
+  nodes alike, and is reported once per covered node at the covering node's component name. Paint
+  order is the contract's: the later child of an `Overlay` is later, a background is earlier than
+  every node it overlaps, and an annotated container's own descendants are exempt over its
+  background. `checkCoveredNodes()` needs the resolved rectangles, so `mdux-meduic` and
+  `mdux-medui-check` run it straight after layout. No committed screen was refused by it.
+- **`MEDUI-E073` replaces `MEDUI-E071` for `ColorHash` on an annotated `Column`, `Grid` or
+  `Overlay`.** `ColorHash` on another component with no colour token (a `Clock`, an `Image`) stays
+  `MEDUI-E071`, which the contract does not reassign.
+- **An annotated container with no `background` is `MEDUI-E012` at the component name, from the
+  semantic stage**, as for any missing field; `validateSafetyAnnotations()` on its own no longer
+  reports it, at the annotation, a second time.
+- **An authored id equal to a container's synthesized `<id>-background` is `MEDUI-E014` from the
+  parser**, at the authored `id` value, whichever is written first; the solver keeps its own check
+  for a screen built without the parser.
+- **Text budgets can be checked from supplied measurements.** `TextBudgetInputs::lineMetrics` and
+  `observations` are the contract's `lineMetrics` and `textMeasurements`: a box must hold the widest
+  observed width and `(lines - 1) * advance + height`, each the worst over the observed locales, and
+  an overflow of either axis is one `MEDUI-E050` at the text value. This mode needs no font package
+  and measures keyed text only. `mdux-meduic` supplies neither, so its font-measured behaviour,
+  including per-locale reporting, is unchanged.
+- The shared-conformance harness passes `lineMetrics` and `textMeasurements` to the budget stage,
+  runs the solver and the cover check on a safety case that declares a surface, and has no pending
+  case or code left: all 127 pinned cases pass and `MEDUI-E072` and `MEDUI-E073` are registered with
+  the pinned summaries. The corpus checks these rules on its cases; nothing here claims more.
+
 ### Values the contract refuses are refused, under the registered codes (#435)
 
 - **A written integer outside its range is `MEDUI-E033` at that value, before any layout

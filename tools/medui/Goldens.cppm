@@ -183,6 +183,22 @@ struct SafetyResult {
 [[nodiscard]] SafetyResult validateSafetyAnnotations(const ast::Screen& screen, std::string file);
 
 /**
+ * @brief Refuses a screen in which a later node covers one that has a golden reference or is a `CriticalButton`.
+ *
+ * `MEDUI-E072`, at the covering node's component name (a synthesized background is reported at its
+ * container), once per covered node, for the first node found to cover it (MEDUI-DEC-011 item 5).
+ * The rule is geometric - the rectangles share a pixel - so a transparent cover is refused too. A
+ * node has a golden reference exactly when `collectGoldens()` would select it: annotated, or
+ * positioned. Paint order is the one `spec/component-model.md` defines: the later child of an
+ * `Overlay` is later, a background is earlier than every node it overlaps, and anything else follows
+ * document order. An annotated container's own descendants are exempt over its background.
+ *
+ * Needs the resolved layout, which is why it is not part of `validateSafetyAnnotations()`: that
+ * runs before layout so a screen with no `surface:` can still be checked.
+ */
+[[nodiscard]] SafetyResult checkCoveredNodes(const LayoutResult& layout, std::string file);
+
+/**
  * @brief Derives the golden set from a resolved screen.
  *
  * Entries follow resolved-node order, which is the order the compiled package lists its nodes in,

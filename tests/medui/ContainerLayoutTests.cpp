@@ -20,6 +20,7 @@ import mdux.tools.medui.diagnostics;
 import mdux.tools.medui.goldens;
 import mdux.tools.medui.layout;
 import mdux.tools.medui.parser;
+import mdux.tools.medui.semantic;
 
 #include "../framework/SpecLabBridge.hpp"
 #include "../vectors/VectorFile.hpp"
@@ -354,16 +355,26 @@ const mdux::spec::Register annotatedContainerBackgroundIsNameable{
                                          + label("a", "Fill", "Fill") + "    }\n"));
                           checks.expect(parsed.screen.has_value(), "the ColorHash-annotated Column parses");
                           if (parsed.screen) {
-                              checks.expect(reports(md::validateSafetyAnnotations(*parsed.screen, "containers.medui").diagnostics, md::Code::UnknownCvCheck),
-                                            "ColorHash on a container is refused");
+                              const md::SafetyResult result = md::validateSafetyAnnotations(*parsed.screen, "containers.medui");
+                              checks.expect(reports(result.diagnostics, md::Code::CvCheckNotApplicable) && !reports(result.diagnostics, md::Code::UnknownCvCheck),
+                                            "ColorHash on a container is MEDUI-E073, not MEDUI-E071");
                           }
                       }
                       {
                           md::ParseResult parsed = parseSource(annotated(""));
                           checks.expect(parsed.screen.has_value(), "the annotated Column without a background parses");
                           if (parsed.screen) {
-                              const md::SafetyResult result = md::validateSafetyAnnotations(*parsed.screen, "containers.medui");
-                              checks.expect(reports(result.diagnostics, md::Code::MissingRequiredField), "MEDUI-E012: it would select no node");
+                              // An ordinary missing field, from the semantic stage, at the component name
+                              // (MEDUI-DEC-011); the annotation rules no longer say it a second time.
+                              const std::array<std::string_view, 1> tokens{"Theme.Colors.Title"};
+                              const md::SemanticResult result = md::analyze(*parsed.screen,
+                                                                            "containers.medui",
+                                                                            {.themeTokens = tokens, .locales = md::LocalePolicy::Skipped, .resources = md::ResourcePolicy::Skipped});
+                              const auto missing = std::ranges::find(result.diagnostics, std::string{md::id(md::Code::MissingRequiredField)}, &cli::Diagnostic::code);
+                              checks.expect(missing != result.diagnostics.end() && missing->line == 4 + 1 && missing->column == 5,
+                                            "MEDUI-E012 at the component name: it would select no node");
+                              checks.expect(!reports(md::validateSafetyAnnotations(*parsed.screen, "containers.medui").diagnostics, md::Code::MissingRequiredField),
+                                            "the annotation rules do not repeat it");
                           }
                       }
                       checks.raise();
@@ -460,3 +471,90 @@ const mdux::spec::Register containerLayoutMatchesTheReferenceVectors{
             .Execute();
     }};
 
+
+// ---------------------------------------------------------------------------
+// Containers refuse at their own name, and nothing covers a verified node (#436)
+// ---------------------------------------------------------------------------
+
+namespace {
+
+/// The diagnostics of resolving `source` (a full screen) and then checking it for a cover.
+[[nodiscard]] std::vector<cli::Diagnostic> coverFindings(std::string_view body) {
+    md::ParseResult parsed = parseSource(screenWith(body));
+    if (!parsed.screen || !parsed.diagnostics.empty()) {
+        Assertions::fail("cover test source did not parse");
+    }
+    const md::LayoutResult resolved = md::resolveLayout(*parsed.screen, "containers.medui", {.surfaceWidth = 100, .surfaceHeight = 100});
+    if (!resolved.ok()) {
+        return resolved.diagnostics;
+    }
+    return md::checkCoveredNodes(resolved, "containers.medui").diagnostics;
+}
+
+[[nodiscard]] std::string viewport(std::string_view id, std::string_view size, std::string_view extra = "") {
+    return std::format("    VulkanViewport {{ id: {}; width: {}; height: {}; {} stream_source: \"{}\"; }}\n", id, size, size, extra, id);
+}
+
+}  // namespace
+
+const mdux::spec::Register containerRefusalsAreAtTheContainer{
+    "A container's refusals are reported at its component name, not at the child",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-container-refusal-position")
+            .Given("a Column too short for its children, a Grid cell a child exceeds, and an Overlay smaller than its child", [] { })
+            .When("each is resolved", [] { })
+            .Then("every MEDUI-E051 is at the container's component name",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         at = [&](std::string_view body, std::size_t line, std::string_view what) {
+                          const md::LayoutResult result = layout(body);
+                          checks.expect(!result.ok() && result.diagnostics.front().code == md::id(md::Code::LayoutOverflow)
+                                            && result.diagnostics.front().line == line && result.diagnostics.front().column == 5,
+                                        std::format("{}: MEDUI-E051 at {}:5, got {}", what, line, result.diagnostics.empty() ? std::string{"nothing"} : std::format("{}:{}", result.diagnostics.front().line, result.diagnostics.front().column)));
+                      };
+                      at("    Column { id: c; width: Fill; height: 50px;\n" + viewport("a", "30px") + viewport("b", "30px") + "    }\n", 4, "Column main axis");
+                      at("    Column { id: c; width: 20px; height: Fill;\n" + viewport("a", "30px") + "    }\n", 4, "Column cross axis");
+                      at("    Grid { id: g; width: 40px; height: 40px; columns: 2;\n" + viewport("a", "30px") + "    }\n", 4, "Grid cell");
+                      at("    Overlay { id: o; width: 20px; height: 20px;\n" + viewport("a", "30px") + "    }\n", 4, "Overlay box");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register laterNodeCoveringAVerifiedNodeIsRefused{
+    "A later node that covers a golden node or a CriticalButton is MEDUI-E072 at the cover",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-container-cover")
+            .Given("a positioned viewport and a CriticalButton, each under a later child of an Overlay", [] { })
+            .When("the resolved screen is checked", [] { })
+            .Then("the cover is reported at its component name, and an earlier, disjoint or descendant node is not",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const std::string  button = "      CriticalButton { id: halt; requirement: \"REQ-1\"; width: 30px; height: 30px; label: t(\"STR-HALT\"); color: Theme.Colors.Title; on_press: NoOp; }\n";
+                      const auto         single = [&](std::string_view body, std::size_t line, std::string_view what) {
+                          const std::vector<cli::Diagnostic> findings = coverFindings(body);
+                          checks.expect(findings.size() == 1 && findings.front().code == md::id(md::Code::NodeCovered) && findings.front().line == line
+                                            && findings.front().column == 5,
+                                        std::format("{}: one MEDUI-E072 at {}:5, got {} finding(s)", what, line, findings.size()));
+                      };
+                      single("    Overlay { id: o; width: Fill; height: Fill;\n" + viewport("watched", "30px", "position: 10px, 10px;") + viewport("cover", "50px") + "    }\n",
+                             6, "positioned node");
+                      single("    Overlay { id: o; width: Fill; height: Fill;\n" + button + viewport("cover", "50px") + "    }\n", 6, "critical button");
+                      // The verified node later in the Overlay is the cover's own to cover: nothing is above it.
+                      checks.expect(coverFindings("    Overlay { id: o; width: Fill; height: Fill;\n" + viewport("cover", "50px") + button + "    }\n").empty(),
+                                    "a verified node over an earlier node is accepted");
+                      // Touching edges share no pixel.
+                      checks.expect(coverFindings("    Overlay { id: o; width: Fill; height: Fill;\n" + viewport("watched", "30px", "position: 0px, 0px;")
+                                                  + viewport("cover", "20px", "position: 30px, 0px;") + "    }\n").empty(),
+                                    "adjacent nodes do not cover one another");
+                      // An annotated container's descendants are exempt over its background.
+                      checks.expect(coverFindings("    @safety_critical(cv_check: Bounds)\n"
+                                                  "    Column { id: bar; width: 60px; height: 30px; requirement: \"REQ-1\"; background: Theme.Colors.Title;\n"
+                                                  + label("a", "Fill", "Fill") + "    }\n").empty(),
+                                    "descendants of an annotated container do not cover its background");
+                      checks.raise();
+                  })
+            .Execute();
+    }};

@@ -10,7 +10,8 @@
 // Compliance: ADR-010 No on-device text shaping
 // Compliance: ADR-011 The deterministic `.medui` compile boundary
 // LLM: Read ADR-011's #203 amendment and mdux.medui.reading first. This stage must run after resolveLayout(); a Fill
-//      width has no extent before the solver, so an earlier check passes vacuously.
+//      width has no extent before the solver, so an earlier check passes vacuously. Setting lineMetrics switches to the
+//      contract's logical measurements (keyed text only, no font); a real compile must leave them unset.
 //
 // Host-only, and the last check before emission. It runs after `resolveLayout()` because a budget
 // is a statement about a *resolved* rectangle: `width: Fill` has no width until the solver has run,
@@ -114,13 +115,16 @@
 // than `MEDUI-E050`, because it is a structural refusal the device would make on every frame rather
 // than a box an author can widen.
 //
-// ## Why the shared conformance suite does not cover these two codes
+// ## What the shared conformance suite covers of these two codes
 //
-// `MEDUI-E050` and `MEDUI-E053` are in the pinned contract's code table, but a case cannot exercise
-// them yet: `schemas/case.schema.json` lets a case carry theme tokens and per-locale *keys*, and
-// neither font metrics nor a charset table. A case therefore has no way to state what a translation
-// measures or what a format can produce. The codes are the contract's, the checks are here, and the
-// tests below stand in until the case schema can express the inputs.
+// `MEDUI-E050` is covered for keyed text only. MedUI 0.4.0 lets a layout case carry `lineMetrics` and
+// `textMeasurements` (MEDUI-DEC-012 item 5), which `TextBudgetInputs::lineMetrics` and
+// `observations` take in place of a font package: the box must hold the widest observed width and
+// `(lines - 1) * advance + height`, each the worst over the observed locales, and an overflow of
+// either axis is one `MEDUI-E050` at the text value. Clocks, numeric templates, field lengths and
+// dynamic-text charsets have no font-independent case, and `MEDUI-E053` still has none: a case
+// cannot state what a format can produce. For those, and for the real font-measured path, the
+// tests in tests/medui/TextBudgetTests.cpp stand in.
 
 module;
 
@@ -190,11 +194,28 @@ struct NumericTemplateRule {
     std::string_view rendering;
 };
 
+/// The text font's line metrics in pixels, as observed by a caller that supplies them instead of a font
+/// package (MEDUI-DEC-012 item 5): the distance between the baselines of two lines, and the height of one line.
+struct LineMetrics {
+    std::int64_t advance{0};
+    std::int64_t height{0};
+};
+
+/// What one keyed text measured in one approved locale: the width of its widest line and its number of
+/// lines (at least 1). A logical input of the layout conformance cases (MEDUI-DEC-012 item 5).
+struct TextObservation {
+    std::string_view locale;
+    std::string_view key;
+    std::int64_t     width{0};
+    std::int64_t     lines{1};
+};
+
 /**
  * @brief Everything one screen is measured against.
  *
- * `font` is the committed font package the approved locales were baked into, and it is required:
- * there is no measurement without metrics, and a defaulted one would be a second metrics path.
+ * `font` is the committed font package the approved locales were baked into, and it is required
+ * unless `lineMetrics` supplies the measurements instead: there is no measurement without metrics,
+ * and a defaulted one would be a second metrics path.
  *
  * `locales` must be *exactly* the set the font package approves - one entry per tag in
  * `FontPackage::locales`, none missing, none repeated, none outside it - and that is checked rather
@@ -208,11 +229,21 @@ struct NumericTemplateRule {
 // tree, so a type whose optional members still have to be spelled at every call site is a trap - and
 // an omitted `dynamicText` is fail-closed anyway: a name with no rule behind it is `MEDUI-E053`
 // rather than a name silently accepted.
+//
+// `lineMetrics` and `observations` are the contract's logical inputs (MEDUI-DEC-012 item 5), and set
+// `lineMetrics` selects a different mode: keyed text is held to the *supplied* measurement - its width
+// against the box width, and `(lines - 1) * advance + height` against the box height, each the worst
+// case over the observed locales - instead of the ink of baked runs. That mode needs no font package
+// and no baked locale, and measures keyed text only: a clock, a numeric template, a field length and a
+// dynamic-text charset are font questions and are skipped, as the contract pins none of them. A
+// real compile leaves both empty and keeps the font-measured behaviour; no value is invented for it.
 struct TextBudgetInputs {
     const mdux::font::FontPackage*       font{nullptr};
     std::span<const LocaleText>          locales{};
     std::span<const DynamicTextRule>     dynamicText{};
     std::span<const NumericTemplateRule> numericTemplates{};
+    std::optional<LineMetrics>           lineMetrics{};
+    std::span<const TextObservation>     observations{};
 };
 
 /// The ink one baked run paints, in surface pixels.

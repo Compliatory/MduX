@@ -195,11 +195,12 @@ review of item 1 became a comparison of MduX with what was accepted. What differ
 records and checked against MduX's tree:
 
 - **MEDUI-DEC-011 (containers).** Adds `MEDUI-E072` (a later node covers a node with a golden
-  reference or a `CriticalButton`) and `MEDUI-E073` (`ColorHash` on an annotated container). Neither
-  code exists in MduX's compiler. It also fixes the depth limit at 4 as a contract constant, keeps
+  reference or a `CriticalButton`) and `MEDUI-E073` (`ColorHash` on an annotated container). Both
+  are implemented since #436, together with the refusals at the container's component name and the
+  `<id>-background` id collision. It also fixes the depth limit at 4 as a contract constant, keeps
   `MEDUI-E010` for depth and `MEDUI-E051` for overlap, refines paint order for an `Overlay` (later
   child painted and hit first), and says `Grid` has no `valign`. The draft's field names, closed sets,
-  arithmetic and refusals match the accepted text; the two new codes and the cover rule are the gap.
+  arithmetic and refusals match the accepted text; the two new codes and the cover rule were the gap #436 closed.
 - **MEDUI-DEC-012 (multi-line text).** States the break rule with edge cases the draft and the issue
   leave out: a break follows spaces only after another scalar, `-` breaks only between two word
   scalars, trailing spaces are dropped and not measured, a text of spaces is one empty line, U+00A0

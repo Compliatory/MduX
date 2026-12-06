@@ -71,7 +71,7 @@ Filing should ask whether it wants one.
 
 A `Column`, `Grid` or `Overlay` may carry `@safety_critical`. The node a golden names is its
 background, `<id>-background`, so an annotated container without a `background` is refused with
-`MEDUI-E012`: it would select no node. `Row` stays unannotatable, as at the pin.
+`MEDUI-E012` at the component name: it would select no node. `Row` stays unannotatable, as at the pin.
 
 ### Conformance cases
 

@@ -720,6 +720,18 @@
       "fixHint": "",
       "severity": "error",
       "summary": "a cv_check names a verification this compiler does not emit"
+    },
+    {
+      "code": "MEDUI-E072",
+      "fixHint": "move the covering node out of the verified node's rectangle, or put the two in different children of an Overlay with the verified one later. A press would resolve to the cover, and rendered evidence would measure the cover's pixels (MEDUI-DEC-011)",
+      "severity": "error",
+      "summary": "node with a golden reference, or a critical button, covered by a later node"
+    },
+    {
+      "code": "MEDUI-E073",
+      "fixHint": "a container's golden is its background and only `Bounds` applies: its children paint other colours inside the rectangle (MEDUI-DEC-011)",
+      "severity": "error",
+      "summary": "CV check not applicable to the annotated node"
     }
   ],
   "fieldDomains": [

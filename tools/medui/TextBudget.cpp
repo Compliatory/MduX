@@ -9,7 +9,8 @@
 // Compliance: ADR-010 No on-device text shaping
 // Compliance: ADR-011 The deterministic `.medui` compile boundary
 // LLM: Read tests/medui/TextBudgetTests.cpp and ADR-010 first. Measure against the widest approved translation, not the
-//      authoring locale, or a clipped word ships in a language nobody reviewed.
+//      authoring locale, or a clipped word ships in a language nobody reviewed. The logical-measurement mode
+//      (lineMetrics set) reports each axis once from the worst case; the font mode reports per locale. Keep them apart.
 
 module;
 
@@ -221,6 +222,14 @@ class Checker {
 public:
     /// Captures the diagnostic path and the packages a screen is measured against.
     Checker(std::string file, TextBudgetInputs inputs) : file_{std::move(file)}, inputs_{inputs} {
+        if (inputs_.lineMetrics.has_value()) {
+            // Logical measurements stand in for a font package (MEDUI-DEC-012 item 5), so no font or
+            // baked locale is wired; the line metrics themselves must describe a real line.
+            if (inputs_.lineMetrics->advance <= 0 || inputs_.lineMetrics->height <= 0) {
+                throw std::logic_error("text budget received line metrics that are not positive");
+            }
+            return;
+        }
         if (inputs_.font == nullptr) {
             throw std::logic_error("text budget requires the font package the approved locales were baked into");
         }
@@ -339,6 +348,64 @@ private:
         diagnostics_.push_back(diagnose(code, file_, position.line, position.column, std::move(message)));
     }
 
+    /// The vertical extent of `lines` lines under the supplied metrics, saturating rather than wrapping.
+    [[nodiscard]] std::int64_t heightOfLines(std::int64_t lines) const {
+        const LineMetrics& metrics = *inputs_.lineMetrics;
+        const std::int64_t extra   = std::max<std::int64_t>(lines, 1) - 1;
+        constexpr std::int64_t top = std::numeric_limits<std::int64_t>::max();
+        if (extra > (top - metrics.height) / metrics.advance) {
+            return top;
+        }
+        return extra * metrics.advance + metrics.height;
+    }
+
+    /// Holds one key to the supplied observations: the widest width and the most lines over every
+    /// observed locale, each axis reported once (MEDUI-DEC-012 item 1) at the text value.
+    void checkObservedKey(const ResolvedNode& node, const ast::Field& field, const ast::Value& value) {
+        if (value.kind != ast::ValueKind::TextKey) {
+            return;  // MEDUI-E017 or MEDUI-E033, already reported by analyze()
+        }
+        std::int64_t width{0};
+        std::int64_t lines{1};
+        std::string  widest;
+        bool         observed{false};
+        for (const TextObservation& entry : inputs_.observations) {
+            if (entry.key != value.text) {
+                continue;
+            }
+            if (!observed || entry.width > width) {
+                width  = entry.width;
+                widest = std::string{entry.locale};
+            }
+            lines    = std::max(lines, entry.lines);
+            observed = true;
+        }
+        if (!observed) {
+            throw std::logic_error(std::format("text budget was given no measurement of text key '{}'; the supplied measurements must cover every key", value.text));
+        }
+        const std::int64_t height = heightOfLines(lines);
+        if (width > node.bounds.width) {
+            report(Code::TextBudgetExceeded,
+                   value.position,
+                   std::format("text key '{}' needs {}px of width in locale '{}', and '{}' resolved to {}px", value.text, width, widest, node.id, node.bounds.width));
+        }
+        if (height > node.bounds.height) {
+            report(Code::TextBudgetExceeded,
+                   value.position,
+                   std::format("text key '{}' needs {}px of height for {} line(s), and '{}' resolved to {}px", value.text, height, lines, node.id, node.bounds.height));
+        }
+        measurements_.push_back(TextMeasurement{.nodeId = node.id, .field = field.name, .textKey = value.text, .locale = std::move(widest), .extent = {width, height}, .lines = lines});
+    }
+
+    /// Measures one key against the supplied observations when there are any, otherwise against the font.
+    void keyed(const ResolvedNode& node, const ast::Field& field, const ast::Value& value) {
+        if (inputs_.lineMetrics.has_value()) {
+            checkObservedKey(node, field, value);
+        } else {
+            checkTextKey(node, field, value);
+        }
+    }
+
     void checkNode(const ResolvedNode& node) {
         // An unknown component is MEDUI-E011 and belongs to semantic analysis; a synthetic Row
         // background resolves to its originating Row, which carries no text.
@@ -352,14 +419,17 @@ private:
             if (fieldRule == nullptr || field.value == nullptr) {
                 continue;
             }
+            const bool observed = inputs_.lineMetrics.has_value();
             if (fieldRule->domain == FieldDomain::TextKey) {
-                checkTextKey(node, field, *field.value);
+                keyed(node, field, *field.value);
             } else if (fieldRule->domain == FieldDomain::TextKeyList) {
                 for (const std::shared_ptr<ast::Value>& element : field.value->list) {
                     if (element != nullptr) {
-                        checkTextKey(node, field, *element);
+                        keyed(node, field, *element);
                     }
                 }
+            } else if (observed) {
+                continue;  // a font question, which logical measurements do not answer
             } else if (carriesFixedText(node.source.component, field.name)) {
                 checkClockFormat(node, field, *field.value);
             } else if (namesNumericTemplate(node.source.component, field.name)) {

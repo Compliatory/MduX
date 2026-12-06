@@ -414,7 +414,9 @@ private:
                 continue;
             }
             if (dimension.pixels <= 0 || dimension.pixels > available - spacingTotal - fixedTotal) {
-                report(Code::LayoutOverflow, dimension.position, std::format("{} exceeds its available space", context));
+                // MEDUI-DEC-011: every container refusal is at the component name of the container whose
+                // arithmetic fails (the screen's `layout` keyword for the top-level flow), not at the child.
+                report(Code::LayoutOverflow, position, std::format("{} exceeds its available space", context));
                 return std::nullopt;
             }
             fixedTotal += dimension.pixels;
@@ -468,10 +470,17 @@ private:
             return true;
         }
         const std::string id = idOf(node);
+        std::optional<std::size_t> background;
         if (fieldFor(node, "background") != nullptr) {
-            result_.nodes.push_back(
-                ResolvedNode{.id = id + "-background", .component = "Panel", .bounds = bounds, .source = node, .positioned = false, .synthetic = true});
-            groups_.push_back(overlays_);
+            background = result_.nodes.size();
+            result_.nodes.push_back(ResolvedNode{.id             = id + "-background",
+                                                 .component      = "Panel",
+                                                 .bounds         = bounds,
+                                                 .source         = node,
+                                                 .positioned     = false,
+                                                 .synthetic      = true,
+                                                 .overlays       = overlays_,
+                                                 .descendantsEnd = 0});
         }
         const auto spacing = spacingOf(node);
         if (!spacing) {
@@ -494,6 +503,9 @@ private:
         if (overlay) {
             overlays_.pop_back();
         }
+        if (ok && background) {
+            result_.nodes[*background].descendantsEnd = result_.nodes.size();
+        }
         return ok;
     }
 
@@ -515,7 +527,7 @@ private:
     extentOf(const ast::Node& child, const ast::Size& size, std::int64_t room, std::string_view what, const ast::Node& parent) {
         const std::int64_t resolved = size.fill ? room : size.pixels;
         if (resolved <= 0 || resolved > room) {
-            report(Code::LayoutOverflow, size.position, std::format("component '{}' is {} {} '{}'", idOf(child), what, parent.component, idOf(parent)));
+            report(Code::LayoutOverflow, parent.position, std::format("component '{}' is {} {} '{}'", idOf(child), what, parent.component, idOf(parent)));
             return std::nullopt;
         }
         return resolved;
@@ -549,7 +561,7 @@ private:
             const ast::Size&   height         = sizeOf(child, "height");
             const std::int64_t resolvedHeight = height.fill ? bounds.height : height.pixels;
             if (resolvedHeight <= 0 || resolvedHeight > bounds.height) {
-                report(Code::LayoutOverflow, height.position, std::format("component '{}' is taller than Row '{}'", idOf(child), rowId));
+                report(Code::LayoutOverflow, row.position, std::format("component '{}' is taller than Row '{}'", idOf(child), rowId));
                 return false;
             }
             const LayoutRect childBounds{.x = cursorX, .y = bounds.y, .width = (*resolvedWidths)[flowIndex], .height = resolvedHeight};
@@ -637,13 +649,13 @@ private:
             return spacing == 0 || gaps <= room / spacing;
         };
         if (!fits(columns - 1, bounds.width) || !fits(rows - 1, bounds.height)) {
-            report(Code::LayoutOverflow, field->namePosition, std::format("Grid '{}' spacing exceeds its available space", id));
+            report(Code::LayoutOverflow, grid.position, std::format("Grid '{}' spacing exceeds its available space", id));
             return false;
         }
         const std::int64_t cellWidth  = (bounds.width - spacing * (columns - 1)) / columns;
         const std::int64_t cellHeight = (bounds.height - spacing * (rows - 1)) / rows;
         if (cellWidth <= 0 || cellHeight <= 0) {
-            report(Code::LayoutOverflow, field->namePosition, std::format("Grid '{}' has no room for {} column(s) and {} row(s)", id, columns, rows));
+            report(Code::LayoutOverflow, grid.position, std::format("Grid '{}' has no room for {} column(s) and {} row(s)", id, columns, rows));
             return false;
         }
 
@@ -719,8 +731,14 @@ private:
     /// Appends an owned authored leaf to the flat result.
     void appendLeaf(const ast::Node& node, LayoutRect bounds, bool positioned) {
         result_.nodes.push_back(
-            ResolvedNode{.id = idOf(node), .component = node.component, .bounds = bounds, .source = node, .positioned = positioned, .synthetic = false});
-        groups_.push_back(overlays_);
+            ResolvedNode{.id             = idOf(node),
+                         .component      = node.component,
+                         .bounds         = bounds,
+                         .source         = node,
+                         .positioned     = positioned,
+                         .synthetic      = false,
+                         .overlays       = overlays_,
+                         .descendantsEnd = 0});
     }
 
     /// Rechecks identifiers after synthetic background nodes have been added.
@@ -749,8 +767,8 @@ private:
                     continue;
                 }
                 // Two nodes under different children of the same Overlay are meant to overlap.
-                const auto& branchesA = groups_[first];
-                const auto& branchesB = groups_[second];
+                const auto& branchesA = a.overlays;
+                const auto& branchesB = b.overlays;
                 if (std::ranges::any_of(branchesA, [&branchesB](const auto& under) {
                         return std::ranges::any_of(branchesB, [&under](const auto& other) {
                             return other.first == under.first && other.second != under.second;
@@ -780,10 +798,9 @@ private:
     LayoutResult result_{};
     std::int64_t spacing_{0};
     std::int64_t padding_{0};
-    /// The Overlays around the node being placed, and for each emitted node the ones it was under.
-    std::vector<std::pair<std::size_t, std::size_t>>              overlays_;
-    std::vector<std::vector<std::pair<std::size_t, std::size_t>>> groups_;
-    std::size_t                                                   overlayCount_{0};
+    /// The Overlays around the node being placed; each emitted node keeps a copy (`ResolvedNode::overlays`).
+    std::vector<std::pair<std::size_t, std::size_t>> overlays_;
+    std::size_t                                      overlayCount_{0};
 };
 
 }  // namespace
