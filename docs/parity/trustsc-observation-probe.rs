@@ -1,6 +1,8 @@
 //! Pinned sibling observation probe for MduX #312; see behavior-matrix.md for reproduction.
 //! Calls TrustSC's real parser and verifier; contains no replacement checking algorithm.
-//! Deliberately outside the build/CI; issue #314 will implement the executable shared corpus gate.
+//! Deliberately outside the build/CI; MduX's `conformance_spec` is the executable shared corpus gate.
+//! Re-recorded against TrustSC 0eeff61 (#421): the diagnostic now carries a column, and
+//! `CompiledScreenPackage` gained the three approved-package lists.
 
 use trustsc_ui::{
     CompiledScreenPackage, CvCheckKind, GoldenReferenceEntry, LayoutKind, LayoutSpec, Rect,
@@ -16,8 +18,8 @@ fn main() {
     let diagnostic = &diagnostics[0];
     assert_eq!(diagnostic.code, "MEDUI-E015");
     assert_eq!(diagnostic.line, Some(6));
-    assert_eq!(diagnostic.column, None);
-    println!("nested-row: MEDUI-E015 line=6 column=absent");
+    assert_eq!(diagnostic.column, Some(9));
+    println!("nested-row: MEDUI-E015 line=6 column=9");
 
     static GOLDENS: [GoldenReferenceEntry; 1] = [GoldenReferenceEntry {
         node_id: "probe",
@@ -41,6 +43,9 @@ fn main() {
         },
         nodes: &[],
         golden_references: &GOLDENS,
+        approved_text_packages: &[],
+        approved_font_packages: &[],
+        approved_image_packages: &[],
     };
     let background = [10, 10, 10, 255];
     let pixels = background.repeat(16 * 20);

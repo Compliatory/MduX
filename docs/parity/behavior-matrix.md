@@ -1,8 +1,9 @@
 # Pinned sibling behavior matrix
 
-**Latest: [#335 paired adoption results](#335-paired-adoption-results), 8 September 2026.**
-The `#314d` assessment below is preserved at its original immutable inputs; the adoption section
-records the newer pair and the limited observations they now share.
+**Latest: [re-assessment of 6 December 2026](#re-assessment-of-6-december-2026-421).**
+The `#314d` assessment and the [#335 adoption section](#335-paired-adoption-results) below are
+preserved at their original immutable inputs and are **superseded where the new section says so**;
+their tables still describe the SHAs they name and no others.
 
 Assessed **7 September 2026** for [#312](https://github.com/ambroise-leclerc/MduX/issues/312);
 **re-assessed 8 September 2026 for `#314d`** against MduX
@@ -20,6 +21,134 @@ moved to MedUI `v0.3.0-rc.1` in #314 Stage A. The
 [#314 per-capability conformance results](../roadmap.md#314-per-capability-conformance-results)
 table in the roadmap is the authoritative per-consumer statement; this matrix is the behavioral
 narrative behind it.
+
+## Re-assessment of 6 December 2026 (#421)
+
+Assessed for [#421](https://github.com/ambroise-leclerc/MduX/issues/421) against MduX
+[`ddd77e2`](https://github.com/ambroise-leclerc/MduX/commit/ddd77e2e9eaf7bf10afcade00b5a16f403b26ea9)
+(`develop`, after #399) and TrustSC
+[`0eeff61`](https://github.com/Compliatory/TrustSC/commit/0eeff61945b089d777af2826df2de678c2ea0e6a)
+(`main`). The issue text names TrustSC `66eff75`; that head had already moved on by the time of this
+assessment, so `0eeff61` is the one recorded and every statement below was read from it. Both
+manifests now pin MedUI `0.3.0`, commit `401bdcb69fab413f2926e2965c54d231cff2df3f` - no longer the
+`v0.3.0-rc.1` revision the sections below compare. Every statement here is per-consumer; a matching
+pin is not a shared result (item 5 of the issue).
+
+| Input | MduX | TrustSC |
+|---|---|---|
+| Implementation SHA | `ddd77e2e9eaf7bf10afcade00b5a16f403b26ea9` | `0eeff61945b089d777af2826df2de678c2ea0e6a` |
+| MedUI SHA | `401bdcb69fab413f2926e2965c54d231cff2df3f` (`0.3.0`) | `401bdcb69fab413f2926e2965c54d231cff2df3f` (`0.3.0`) |
+| Claimed phases | syntax, semantics, layout, safety | syntax, semantics, layout, safety |
+| Diagnostic positions | full | full |
+| Claimed observation profiles | `MEDUI-PROFILE-RENDERED`, `MEDUI-PROFILE-EVIDENCE` | `MEDUI-PROFILE-RENDERED`, `MEDUI-PROFILE-EVIDENCE` |
+| Local dictionary extensions | `Column`, `Grid`, `Overlay` (draft `A2-DRAFT-A6`) | `Column`, `Grid`, `Overlay` ([MedUI#32](https://github.com/Compliatory/MedUI/issues/32)), plus diagnostics `TRUSTSC-X001` to `X008` |
+
+### What changed on the TrustSC side since `b21c423`
+
+The rows of the [September tables](#compiler-and-artifact-observations) that say TrustSC claims
+syntax only, reports line-only positions, has no RENDERED or EVIDENCE adapter, or has no committed
+screen package no longer describe TrustSC. Read from its manifest, ADR list and history at `0eeff61`:
+
+- **Phases and positions.** Its manifest claims all four phases at `positions = "full"`; the nested-Row
+  fixture now gives `MEDUI-E015` at line 6, column 9, the position MduX reports. (Re-run below.)
+- **Shared diagnostic envelope** ([TrustSC#57](https://github.com/Compliatory/TrustSC/issues/57),
+  closed 3 December): Studio findings use the shared diagnostic schema.
+- **Observation profiles.** Both profiles are claimed, run by `shared_rendered_profile.rs` and
+  `shared_evidence_profile.rs`. Its own ADR-026 gives each local check a versioned identity
+  (`trustsc.local/ink-in-bounds` v2, `glyph-area-coverage` v3). TrustSC's own comparison records that
+  none of its checks on the equivalent screen maps to a shared rule, so it derives no shared
+  envelope - see item 4 below.
+- **Themes and tokens.** ADR-023 (themes and token families) is accepted there; MduX's counterpart is
+  [ADR-030](../adr/ADR-030-theme-tokens-and-baked-themes.md).
+- **Text.** A text contrast check (4.5:1 on rendered text, a provisional value of that project, with
+  the label colour paired to the button face), an allocation-free `FrameInputs` write path
+  ([#148](https://github.com/Compliatory/TrustSC/issues/148)) and a no-allocator text path (its ADR-024).
+- **Input, draw, layout, artifacts.** Bounded input and traced critical action (its ADR-027,
+  [TrustSC#80](https://github.com/Compliatory/TrustSC/issues/80) closed), a governed draw list with
+  deterministic tessellation (ADR-028), nested containers (ADR-029), committed compiled-screen
+  packages and a `verification.json` per screen (TrustSC#87 closed), and multi-line text with
+  build-time line breaking.
+
+### What changed on the MduX side since `a722784`
+
+- **Draw primitives** ([ADR-029](../adr/ADR-029-draw-primitives-by-tessellation.md)): rounded
+  rectangles, borders, lines, arcs and rings tessellated by deterministic arithmetic.
+- **Container layout** (#400): `Column`, `Grid` and `Overlay` as three labelled local extensions
+  (below), with logical edges and a depth limit.
+- **Multi-line text** (#402): build-time line breaking and a line-count budget in the text baker.
+- **Two more locales**, `vi-VN` and `ru-RU`, and the script-support decision
+  ([ADR-028](../adr/ADR-028-script-support-shaping-in-the-baker.md)).
+- **Themes and states** (#398, #399): baked themes, token families beyond colour, interaction and
+  data-quality states.
+- **A sixth regulatory corpus**: IEC 60601-1-8, `docs/iec60601-1-8/` (design input for epic #388).
+- **Keyboard operation of buttons** (#429).
+
+### Epic status on the TrustSC side
+
+All five epics the issue lists closed on 3-4 December 2026:
+[TrustSC#65](https://github.com/Compliatory/TrustSC/issues/65) (claimed phases),
+[#72](https://github.com/Compliatory/TrustSC/issues/72) (observation profiles),
+[#80](https://github.com/Compliatory/TrustSC/issues/80) (interaction),
+[#87](https://github.com/Compliatory/TrustSC/issues/87) (artifacts) and
+[#102](https://github.com/Compliatory/TrustSC/issues/102) (containers); so did the parent
+[#64](https://github.com/Compliatory/TrustSC/issues/64). The paired table in the roadmap carries the
+re-run for each row; this document is its narrative.
+
+### Executed in this re-assessment
+
+A paired selection, run on 6 December 2026 with `MEDUI_CONFORMANCE_DIR` pointing at a checkout of
+MedUI `401bdcb`:
+
+```sh
+# MduX, GCC Release build
+MEDUI_CONFORMANCE_DIR=/path/to/MedUI-401bdcb CI=1 \
+  ctest --test-dir build-gcc -R '^(verify_spec|medui_tools_spec|medui_spec|conformance_spec)::' --no-tests=error
+# TrustSC at 0eeff61, Rust/Cargo 1.96.0
+MEDUI_CONFORMANCE_DIR=/path/to/MedUI-401bdcb CI=1 \
+  cargo test --locked -p trustsc-ui-dsl-authoring --test shared_conformance
+cargo test --locked -p trustsc-ui-verify
+```
+
+Results: MduX **400 tests passed, 0 failed**; TrustSC `shared_conformance` **18 passed**, and
+`trustsc-ui-verify` **111 library tests plus its integration tests passed**. Not run: TrustSC's full
+workspace build and lavapipe verification, and anything on a GPU. The two selections are not the same
+corpus size on purpose - the harness counts differ by what each project asserts.
+
+The [observation probe](trustsc-observation-probe.rs) needed two edits to build against `0eeff61`
+(`CompiledScreenPackage` gained `approved_text_packages`, `approved_font_packages` and
+`approved_image_packages`) and its first assertion changed because TrustSC now reports a column. It
+was re-run against that head:
+
+```text
+nested-row: MEDUI-E015 line=6 column=9
+empty golden: GoldenBounds=pass ColorHash=no_baseline
+```
+
+### The cross-implementation comparison (item 4)
+
+Not executed by this change, and the precondition the issue names is only half met: both manifests
+claim RENDERED and EVIDENCE, but TrustSC's own record of its attempt
+([`docs/parity/evidence-comparison.md`](https://github.com/Compliatory/TrustSC/blob/0eeff61945b089d777af2826df2de678c2ea0e6a/docs/parity/evidence-comparison.md),
+2026-12-04) states that **only one of the two envelopes exists**: MduX derives a shared envelope for
+`endoscope-monitor` and none of TrustSC's checks on the equivalent screen maps to a shared rule, so it
+derives none. It also records a common reference screen
+([`docs/parity/reference-screen`](https://github.com/Compliatory/TrustSC/tree/0eeff61945b089d777af2826df2de678c2ea0e6a/docs/parity/reference-screen))
+that both projects compile and that "still yields no comparable row". Until TrustSC can derive a
+`MEDUI-PROFILE-RENDERED` envelope for that screen, the identity fields (`profile`, `check`,
+obligation) cannot be compared with MduX's, and what cannot agree by construction - `backend` (a
+Vulkan device name) and `producer` (a build commit) - is not a finding. PAR-REQ-002/003's
+cross-implementation half stays open, and
+[#422](https://github.com/ambroise-leclerc/MduX/issues/422) decides what MduX's own side of that
+comparison will carry.
+
+### Intentional differences added
+
+- **Scenario format.** MduX scenarios are the `.scenario` DSL; TrustSC's are TOML. Both are
+  implementation-local and neither is a shared contract.
+- **`Column`, `Grid`, `Overlay`.** Both implement them as local extensions; neither is defined by the
+  pinned release. They are not equivalent merely because the names match: whether the same source
+  produces the same rectangles is the question
+  [#424](https://github.com/ambroise-leclerc/MduX/issues/424)'s reference vectors exist to answer.
 
 ## Immutable comparison inputs
 
@@ -69,7 +198,7 @@ diagnostic declarations, respectively; none establishes pixel equivalence. See t
 
 All nodes have an ID, kind and resolved rectangle. This table lists the payload correspondence;
 `requirement` means a source traceability identifier, not a clinical requirement inferred here.
-Names are normalized concepts, not new wire keys. The dictionary has eleven authored kinds;
+Names are normalized concepts, not new wire keys. The dictionary has eleven pinned authored kinds plus three local extensions (`Column`, `Grid`, `Overlay`);
 Panel is an additional synthesized Row-background node, not authored component syntax.
 
 | Kind | Logical payload | Observed runtime/presentation difference |
@@ -84,6 +213,9 @@ Panel is an additional synthesized Row-background node, not authored component s
 | TextInput | source, maximum length, color, optional charset and requirement | MduX stores resolved scalar ranges with the charset name and draws caller-supplied value/caret on a fixed-pitch grid. TrustSC stores a glyph-set ID and u16 length, adds focused/unfocused field chrome and a character-indexed editing model. Compare accepted repertoire and length units, not native integer widths. |
 | SignalTrace | stream source, color | MduX expands a caller-owned sample ring within a declared vertex budget; TrustSC streams samples through FrameInputs. Sample order, range and snapshot identity need normalization. |
 | VulkanViewport | stream source | MduX draws a bound `VulkanViewport`'s waterfall (#322/#323/#324, ADR-022 Proposed: `mdux.medui.viewport`'s `recordWaterfall()` plus `mdux.medui.screen`'s `ViewportBinding`) — a caller-supplied, row-granularity grid and two-colour ramp, no schema extension; an unbound node stays deferred, unlike a `SignalTrace`'s reserved field. The committed `endoscope-monitor` screen's `endoscope-view` node is now bound to a deterministic synthetic grid in the monitor demonstrator (#324), reaching the window, `--headless-smoke` and the scenario replay/verifier alike, with a `RegionPainted` scenario obligation and a GPU pixel-prediction test as its evidence. TrustSC paints a bounded waterfall via its own native path. |
+| Column | children stacked vertically; spacing, padding, `align`, `distribute` | Local extension in both (MduX `A2-DRAFT-A6`, TrustSC [MedUI#32](https://github.com/Compliatory/MedUI/issues/32)); not in the pinned release. Same labelled-extension status, no shared rectangle comparison yet. |
+| Grid | fixed column count, row-major cells, partial last row | Local extension in both; the truncation and remainder arithmetic is what a port must reproduce. |
+| Overlay | children placed over one another in node order | Local extension in both; later nodes paint over and occlude earlier ones. |
 | Image | approved image reference | Both consume baked image data. Preserve approval/digest and resolved rectangle; a matching image ID alone does not establish matching pixels. |
 
 Sources: [MduX payloads][m-schema], [screen renderer/bindings][m-screen],
