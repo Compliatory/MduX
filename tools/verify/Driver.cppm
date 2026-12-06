@@ -174,6 +174,9 @@ struct BoundArtifact {
 struct RunResult {
     RunState                                  state{RunState::CouldNotRun};
     std::size_t                               renderCount{0};
+    /// The approved theme this run rendered in, or empty for the governed palette (#398). A pass
+    /// is a claim about that appearance alone, so a result must say which one it was.
+    std::string                               themeId;
     std::vector<Obligation>                   obligations;
     std::vector<Outcome>                      outcomes;
     std::vector<BoundArtifact>                inputs;

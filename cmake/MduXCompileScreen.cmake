@@ -129,6 +129,23 @@ function(mdux_compile_screen)
     file(READ "${recipe_path}" recipe_text)
     _mdux_screen_check_recipe("${recipe_text}" "${ARG_RECIPE}" "${ARG_ID}" screen_source)
 
+    # The themes the recipe approves, read from its `[themes] packages` list and compared with THEMES,
+    # so an approved appearance cannot be left without its rendered verification (and a name listed
+    # here that the recipe does not approve is refused at configure time rather than at test time).
+    set(recipe_themes "")
+    if(recipe_text MATCHES "\\[themes\\][^\\[]*packages[ \t]*=[ \t]*\\[([^]]*)\\]")
+        string(REGEX MATCHALL "generated/theme/([^/\"]+)/package\\.json" theme_paths "${CMAKE_MATCH_1}")
+        foreach(theme_path ${theme_paths})
+            string(REGEX REPLACE "generated/theme/([^/]+)/package\\.json" "\\1" theme_name "${theme_path}")
+            list(APPEND recipe_themes "${theme_name}")
+        endforeach()
+    endif()
+    if(NOT "${recipe_themes}" STREQUAL "${ARG_THEMES}")
+        message(FATAL_ERROR
+            "mdux_compile_screen: ${ARG_RECIPE} approves themes [${recipe_themes}] but THEMES lists "
+            "[${ARG_THEMES}]; every approved theme needs its own rendered verification, in the recipe's order")
+    endif()
+
     if(NOT EXISTS "${CMAKE_SOURCE_DIR}/${screen_source}")
         message(FATAL_ERROR
             "mdux_compile_screen: ${ARG_RECIPE} names the source '${screen_source}', which does not exist")

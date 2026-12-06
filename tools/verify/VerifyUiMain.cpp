@@ -77,12 +77,14 @@ int main(int argc, char** argv) {
     }
 
     if (invocation.format == cli::Format::Text && result.state == verify::RunState::Passed) {
+        const std::string themeNote = result.themeId.empty() ? std::string{} : ", theme " + result.themeId;
         std::println(std::cout,
-                     "{}: OK ({} obligations, {} render scope{})",
+                     "{}: OK ({} obligations, {} render scope{}{})",
                      verify::toolName,
                      result.outcomes.size(),
                      result.renderCount,
-                     result.renderCount == 1 ? "" : "s");
+                     result.renderCount == 1 ? "" : "s",
+                     themeNote);
     }
     return verify::exitStatus(result.state);
 }
