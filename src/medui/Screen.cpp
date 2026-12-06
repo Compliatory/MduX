@@ -534,6 +534,88 @@ mdux::core::Result<StatusBinding, ScreenError> StatusBinding::create(const Scree
                          })};
 }
 
+std::string_view name(InteractionState state) noexcept {
+    switch (state) {
+        case InteractionState::Enabled:
+            return "Enabled";
+        case InteractionState::Disabled:
+            return "Disabled";
+        case InteractionState::Focused:
+            return "Focused";
+        case InteractionState::Pressed:
+            return "Pressed";
+        case InteractionState::Selected:
+            return "Selected";
+        case InteractionState::Invalid:
+            return "Invalid";
+    }
+    return "Unknown";
+}
+
+std::string_view name(DataQuality quality) noexcept {
+    switch (quality) {
+        case DataQuality::Valid:
+            return "Valid";
+        case DataQuality::Stale:
+            return "Stale";
+        case DataQuality::Invalid:
+            return "Invalid";
+        case DataQuality::OutOfRange:
+            return "OutOfRange";
+    }
+    return "Unknown";
+}
+
+namespace {
+
+/// Whether a node of this kind has an interaction state to show: the controls an operator acts on.
+[[nodiscard]] bool hasInteraction(const NodePayload& payload) noexcept {
+    return std::holds_alternative<ButtonSpec>(payload) || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<TextInputSpec>(payload);
+}
+
+/// Whether a node of this kind shows a value whose quality can be qualified: the bound readings.
+[[nodiscard]] bool hasQuality(const NodePayload& payload) noexcept {
+    return std::holds_alternative<NumericDisplaySpec>(payload) || std::holds_alternative<ClockSpec>(payload)
+           || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<SignalTraceSpec>(payload)
+           || std::holds_alternative<VulkanViewportSpec>(payload);
+}
+
+}  // namespace
+
+mdux::core::Result<StateBinding, ScreenError> StateBinding::create(const ScreenPackage& screen, std::span<const StateSlot> slots) noexcept {
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        const StateSlot& slot = slots[index];
+
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (slots[earlier].nodeId == slot.nodeId) {
+                return mdux::core::err(ScreenError::DuplicateState);
+            }
+        }
+        const CompiledNode* node = screen.find(slot.nodeId);
+        if (node == nullptr) {
+            return mdux::core::err(ScreenError::UnknownStateNode);
+        }
+        // The closed sets, refused rather than clamped, wrapped or drawn as the nearest member: each
+        // of those shows a state the node is not in.
+        if (slot.interaction >= interactionStateCount) {
+            return mdux::core::err(ScreenError::UnknownInteractionState);
+        }
+        if (slot.quality >= dataQualityCount) {
+            return mdux::core::err(ScreenError::UnknownDataQuality);
+        }
+        const NodePayload payload = node->payload;
+        if ((slot.interaction != 0 && !hasInteraction(payload)) || (slot.quality != 0 && !hasQuality(payload))) {
+            return mdux::core::err(ScreenError::StateNotApplicable);
+        }
+        if (!hasInteraction(payload) && !hasQuality(payload)) {
+            return mdux::core::err(ScreenError::UnknownStateNode);
+        }
+    }
+    return StateBinding{screen.id, slots, slotTargets(slots, [](const StateSlot& slot) noexcept {
+                            return slot.nodeId;
+                        })};
+}
+
 mdux::core::Result<TextInputBinding, ScreenError> TextInputBinding::create(const ScreenPackage& screen, std::span<const TextInputSlot> slots) noexcept {
     for (std::size_t index = 0; index < slots.size(); ++index) {
         const TextInputSlot& slot = slots[index];
@@ -652,6 +734,18 @@ std::string_view describe(ScreenError error) noexcept {
             return "the binding was built for a different screen";
         case ScreenError::SlotRetargeted:
             return "a slot names another node or stream than the one its binding was created for";
+        case ScreenError::UnknownStateNode:
+            return "a state slot names no node on this screen that has a state to show";
+        case ScreenError::DuplicateState:
+            return "two state slots name the same node";
+        case ScreenError::UnknownInteractionState:
+            return "an interaction state is not a member of the closed set";
+        case ScreenError::UnknownDataQuality:
+            return "a data quality is not a member of the closed set";
+        case ScreenError::StateNotApplicable:
+            return "a state is offered to a node of a kind that cannot show it";
+        case ScreenError::StateNodeTooSmall:
+            return "a node is too small to hold the mark its state is drawn with";
         case ScreenError::UnknownTheme:
             return "the selected theme index is not a member of the screen's closed theme set";
         case ScreenError::ThemeNotApproved:
@@ -850,6 +944,161 @@ namespace {
 
 }  // namespace
 
+namespace {
+
+/// The colour of a theme token with its alpha replaced, as a draw colour.
+[[nodiscard]] mdux::core::Result<mdux::core::ColorRgba8, ScreenError>
+stateColour(const ThemeBinding& theme, std::string_view token, std::uint8_t alpha) noexcept {
+    const auto colour = theme.resolve(token);
+    if (!colour.has_value()) {
+        return mdux::core::err(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    mdux::core::ColorRgba8 quantised = quantise(*colour);
+    quantised.a                      = alpha;
+    return quantised;
+}
+
+/// Records the mark a state is drawn with, over a node's own content. Every mark is inside `bounds`.
+class StateMarks {
+public:
+    StateMarks(mdux::draw::DrawList& list, const NodeRect& bounds, const ThemeBinding& theme) noexcept : list_{list}, rect_{toRect(bounds)}, theme_{theme} {}
+
+    [[nodiscard]] mdux::core::ResultVoid<ScreenError> draw(InteractionState state) noexcept {
+        switch (state) {
+            case InteractionState::Enabled:
+                return {};
+            case InteractionState::Disabled:
+                return scrim(neutral, 0xB0).and_then([&] {
+                    return strike(neutral, 0xFF);
+                });
+            case InteractionState::Focused:
+                return outline(primary, heavy);
+            case InteractionState::Pressed:
+                return scrim(primary, 0x66).and_then([&] {
+                    return outline(primary, light);
+                });
+            case InteractionState::Selected:
+                return outline(primary, light).and_then([&] {
+                    return leadingBar(primary);
+                });
+            case InteractionState::Invalid:
+                return outline(fault, light).and_then([&] {
+                    return footBar(fault);
+                });
+        }
+        return mdux::core::err(ScreenError::UnknownInteractionState);
+    }
+
+    [[nodiscard]] mdux::core::ResultVoid<ScreenError> draw(DataQuality quality) noexcept {
+        switch (quality) {
+            case DataQuality::Valid:
+                return {};
+            case DataQuality::Stale:
+                return scrim(neutral, 0xA0).and_then([&] {
+                    return outline(neutral, light);
+                });
+            case DataQuality::Invalid:
+                return strike(fault, 0xFF).and_then([&] {
+                    return crossStrike(fault);
+                });
+            case DataQuality::OutOfRange:
+                return outline(alert, heavy).and_then([&] {
+                    return headBar(alert);
+                });
+        }
+        return mdux::core::err(ScreenError::UnknownDataQuality);
+    }
+
+    /// The thinnest node a mark can be drawn in: two pixels each way, so a one-pixel band fits twice.
+    [[nodiscard]] bool fits() const noexcept {
+        return rect_.width >= 2 && rect_.height >= 2;
+    }
+
+private:
+    static constexpr std::string_view neutral = "Theme.Colors.Neutral";
+    static constexpr std::string_view primary = "Theme.Colors.PrimaryAction";
+    static constexpr std::string_view fault   = "Theme.Colors.Fault";
+    static constexpr std::string_view alert   = "Theme.Colors.Alert";
+    static constexpr mdux::core::Px   heavy   = 4;
+    static constexpr mdux::core::Px   light   = 2;
+
+    [[nodiscard]] mdux::core::Px band(mdux::core::Px wanted) const noexcept {
+        return std::min({wanted, rect_.width / 2, rect_.height / 2});
+    }
+
+    [[nodiscard]] static mdux::core::ResultVoid<ScreenError> lift(mdux::core::ResultVoid<mdux::draw::DrawError> recorded) noexcept {
+        if (!recorded.has_value()) {
+            return mdux::core::err(ScreenError::BudgetExhausted);
+        }
+        return {};
+    }
+
+    [[nodiscard]] mdux::core::ResultVoid<ScreenError> scrim(std::string_view token, std::uint8_t alpha) noexcept {
+        const auto colour = stateColour(theme_, token, alpha);
+        if (!colour.has_value()) {
+            return mdux::core::err(colour.error());
+        }
+        return lift(list_.addSolidRect(rect_, *colour));
+    }
+
+    [[nodiscard]] mdux::core::ResultVoid<ScreenError> outline(std::string_view token, mdux::core::Px thickness) noexcept {
+        const auto colour = stateColour(theme_, token, 0xFF);
+        if (!colour.has_value()) {
+            return mdux::core::err(colour.error());
+        }
+        return lift(list_.addBorder(rect_, 0, band(thickness), *colour));
+    }
+
+    [[nodiscard]] mdux::core::ResultVoid<ScreenError> bar(std::string_view token, mdux::core::Rect where) noexcept {
+        const auto colour = stateColour(theme_, token, 0xFF);
+        if (!colour.has_value()) {
+            return mdux::core::err(colour.error());
+        }
+        return lift(list_.addSolidRect(where, *colour));
+    }
+
+    [[nodiscard]] mdux::core::ResultVoid<ScreenError> leadingBar(std::string_view token) noexcept {
+        return bar(token, {rect_.x, rect_.y, band(heavy), rect_.height});
+    }
+    [[nodiscard]] mdux::core::ResultVoid<ScreenError> footBar(std::string_view token) noexcept {
+        const auto thickness = band(heavy);
+        return bar(token, {rect_.x, rect_.bottom() - thickness, rect_.width, thickness});
+    }
+    [[nodiscard]] mdux::core::ResultVoid<ScreenError> headBar(std::string_view token) noexcept {
+        return bar(token, {rect_.x, rect_.y, rect_.width, band(heavy)});
+    }
+
+    /// The rising diagonal, corner to corner.
+    [[nodiscard]] mdux::core::ResultVoid<ScreenError> strike(std::string_view token, std::uint8_t alpha) noexcept {
+        const auto colour = stateColour(theme_, token, alpha);
+        if (!colour.has_value()) {
+            return mdux::core::err(colour.error());
+        }
+        return lift(list_.addLine({static_cast<float>(rect_.x), static_cast<float>(rect_.bottom())},
+                                  {static_cast<float>(rect_.right()), static_cast<float>(rect_.y)},
+                                  2.0F,
+                                  *colour));
+    }
+
+    /// The falling diagonal, which with `strike()` makes a cross.
+    [[nodiscard]] mdux::core::ResultVoid<ScreenError> crossStrike(std::string_view token) noexcept {
+        const auto colour = stateColour(theme_, token, 0xFF);
+        if (!colour.has_value()) {
+            return mdux::core::err(colour.error());
+        }
+        return lift(list_.addLine({static_cast<float>(rect_.x), static_cast<float>(rect_.y)},
+                                  {static_cast<float>(rect_.right()), static_cast<float>(rect_.bottom())},
+                                  2.0F,
+                                  *colour));
+    }
+
+    mdux::draw::DrawList& list_;
+    mdux::core::Rect      rect_;
+    const ThemeBinding&   theme_;
+};
+
+}  // namespace
+
 mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    screen,
                                                    mdux::draw::DrawList&   list,
                                                    const TextBinding&      text,
@@ -859,7 +1108,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const StatusBinding&    status,
                                                    const TextInputBinding& inputs,
                                                    const ViewportBinding&  viewports,
-                                                   const ThemeBinding&     theme) noexcept {
+                                                   const ThemeBinding&     theme,
+                                                   const StateBinding&     states) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -905,6 +1155,9 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!theme.approvedBy(screen)) {
         return refuse(ScreenError::ThemeNotApproved);
     }
+    if (!states.approvedBy(screen)) {
+        return refuse(ScreenError::ScreenNotApproved);
+    }
 
     // What `create()` proved, proved again. These five bindings keep a *view* of slots the caller
     // owns and writes between frames - that is how a new reading arrives - so everything `create()`
@@ -941,8 +1194,12 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!viewportsAgain.has_value()) {
         return refuse(viewportsAgain.error());
     }
-    if (!signalsAgain->sameTargetsAs(signals) || !readingsAgain->sameTargetsAs(readings) || !statusAgain->sameTargetsAs(status)
-        || !inputsAgain->sameTargetsAs(inputs) || !viewportsAgain->sameTargetsAs(viewports)) {
+    const auto statesAgain = StateBinding::create(screen, states.slots());
+    if (!statesAgain.has_value()) {
+        return refuse(statesAgain.error());
+    }
+    if (!statesAgain->sameTargetsAs(states) || !signalsAgain->sameTargetsAs(signals) || !readingsAgain->sameTargetsAs(readings)
+        || !statusAgain->sameTargetsAs(status) || !inputsAgain->sameTargetsAs(inputs) || !viewportsAgain->sameTargetsAs(viewports)) {
         return refuse(ScreenError::SlotRetargeted);
     }
 
@@ -1363,6 +1620,37 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         }
         ++stats.rects;
         ++stats.steps;
+    }
+
+    // The states (#399), drawn over what each node drew. A second pass rather than a branch in the
+    // first because that loop leaves a node by `continue` at a dozen places, and a state is not the
+    // business of any one component: it is the same few marks over whichever kind of node holds it.
+    // Each mark is a fixed number of primitives, so the cost a screen's declared budget must carry
+    // is known from the node kinds and the states a host can offer, and `withinScreenBudget()` is
+    // the check that it did.
+    for (const StateSlot& slot : states.slots()) {
+        const CompiledNode* node = screen.find(slot.nodeId);
+        if (node == nullptr) {
+            return refuse(ScreenError::UnknownStateNode);  // unreachable after create(); refused rather than assumed
+        }
+        ++stats.steps;
+        if (slot.interaction == 0 && slot.quality == 0) {
+            continue;
+        }
+        StateMarks marks{list, node->bounds, theme};
+        if (!marks.fits()) {
+            return refuse(ScreenError::StateNodeTooSmall);
+        }
+        if (const auto drawn = marks.draw(static_cast<InteractionState>(slot.interaction)); !drawn.has_value()) {
+            return refuse(drawn.error());
+        }
+        if (const auto drawn = marks.draw(static_cast<DataQuality>(slot.quality)); !drawn.has_value()) {
+            return refuse(drawn.error());
+        }
+        if (!withinScreenBudget()) {
+            return refuse(ScreenError::BudgetExhausted);
+        }
+        ++stats.decorated;
     }
 
     return stats;

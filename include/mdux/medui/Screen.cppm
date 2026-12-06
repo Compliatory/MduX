@@ -124,10 +124,12 @@
 // there; it is the failure that looks most like a working control, which is the same objection
 // `StatusBinding` raises against an indicator with no per-state tint.
 //
-// What that face is *not* is a border, a bevel, a pressed state or a disabled one. Those are
-// appearances no artifact names and no golden pins, and this module invents none of them. It fills
-// the rectangle the compiler resolved with the token the author gave it, which is the whole of what
-// the screen says about how a button looks.
+// What that face is *not* is a border, a bevel, a pressed state or a disabled one. It fills the
+// rectangle the compiler resolved with the token the author gave it, which is the whole of what the
+// screen says about how a button looks. A *state* is a different thing and arrived with #399
+// (ADR-031): the host selects it through a `StateBinding`, and the runtime draws a fixed set of marks
+// over the finished face from theme tokens. The face itself is still never altered, so a node whose
+// state is `Enabled` and `Valid` is byte-identical to one drawn before.
 //
 // One consequence of the field rule is worth stating rather than discovering, because it constrains
 // #257 and #258 rather than being free. `ColorHash` admits only pixels that are a blend of the
@@ -360,6 +362,12 @@ enum class ScreenError : std::uint8_t {
     SlotRetargeted,                ///< a slot names another node or stream than the one its binding was created for
     UnknownTheme,                  ///< a selected theme index is not a member of the screen's closed set
     ThemeNotApproved,              ///< the theme packages are not the set this screen was compiled against
+    UnknownStateNode,              ///< a state slot names no node on this screen that has a state to show
+    DuplicateState,                ///< two state slots name the same node
+    UnknownInteractionState,       ///< a slot's interaction state is not a member of the closed `InteractionState` set
+    UnknownDataQuality,            ///< a slot's data quality is not a member of the closed `DataQuality` set
+    StateNotApplicable,            ///< a state is offered to a node of a kind that cannot show it
+    StateNodeTooSmall,             ///< a node is too small to hold the mark its state is drawn with
 };
 
 // The two token failures are kept apart because the schema keeps them apart, and for its reason: a
@@ -1130,6 +1138,133 @@ private:
 static_assert(!std::is_aggregate_v<StatusBinding>, "a StatusBinding must only be obtainable through create()");
 
 /**
+ * @brief The closed set of appearances an actionable control can be in (#399).
+ *
+ * A **position in a closed set, not a flag word**: a control is in exactly one of these, and the
+ * ones that read as opposites (a disabled control that is also pressed) are not expressible. The
+ * numeric values are part of the contract - a host stores one - so a member is only ever appended.
+ *
+ * Every non-`Enabled` state is drawn with a **shape as well as a tint**, because a state told apart
+ * by colour alone is not a state a colour-blind operator can read. `Disabled` is the one a clinician
+ * must never mistake for `Enabled`, so it is both dimmed and struck through.
+ */
+enum class InteractionState : std::uint8_t {
+    Enabled,   ///< the control as its face is drawn; adds nothing
+    Disabled,  ///< dimmed and struck through: the control will not act
+    Focused,   ///< a heavy outline in the primary-action colour: the control a keyboard operates
+    Pressed,   ///< tinted and outlined: the control is held
+    Selected,  ///< a bar down its leading edge and an outline: the control is the chosen one
+    Invalid,   ///< an outline and a bar along its foot in the fault colour: the control holds a refused value
+};
+
+/// How many members `InteractionState` has. A slot's raw value must be below it.
+inline constexpr std::size_t interactionStateCount = 6;
+
+/**
+ * @brief The closed set of qualities a bound value can be presented in (#399).
+ *
+ * The host establishes it, and `render()` never infers it. In particular **staleness is not derived
+ * from time here**: the runtime has no clock for it and no policy for how old is too old, and a
+ * guess in a governed module would be a safety claim nobody reviewed. The host owns the acquisition
+ * time, the freshness limit its device is validated against and the decision that a value has
+ * passed it; this type is only how that decision reaches the display. A host that never sets
+ * `Stale` shows every value as live, which is why the hazard is registered against the host's rule.
+ */
+enum class DataQuality : std::uint8_t {
+    Valid,       ///< the value as its component draws it; adds nothing
+    Stale,       ///< dimmed under an outline: a last known value, not a current one
+    Invalid,     ///< struck through with a cross in the fault colour: not a reading at all
+    OutOfRange,  ///< a heavy outline and a bar across the top in the alert colour: outside what the device measures
+};
+
+/// How many members `DataQuality` has. A slot's raw value must be below it.
+inline constexpr std::size_t dataQualityCount = 4;
+
+/// The stable name of a state, for a diagnostic or a golden's label.
+[[nodiscard]] std::string_view name(InteractionState state) noexcept;
+[[nodiscard]] std::string_view name(DataQuality quality) noexcept;
+
+/**
+ * @brief The live state the caller offers one node: which node, and how it is to look.
+ *
+ * Raw integers rather than the enums, deliberately: the type system would otherwise make an
+ * out-of-set value unrepresentable at the call site and so untestable at the boundary that matters.
+ * A value read from a host's own state machine, a message or a corrupted word is exactly what
+ * `create()` and `render()` must refuse, and an `enum class` would have let it through as undefined
+ * behaviour at the switch.
+ *
+ * `interaction` applies to a `Button`, `CriticalButton` or `TextInput`; `quality` to a
+ * `NumericDisplay`, `Clock`, `StatusIndicator`, `SignalTrace` or `VulkanViewport`. A non-default
+ * value offered to a node of another kind is `StateNotApplicable`: a "disabled" label would otherwise
+ * be accepted and silently never shown.
+ */
+struct StateSlot {
+    std::string_view nodeId{};        ///< the node this state is for
+    std::uint8_t     interaction{0};  ///< an `InteractionState` position
+    std::uint8_t     quality{0};      ///< a `DataQuality` position
+};
+
+/**
+ * @brief The live interaction and data-quality states a screen's nodes are joined to.
+ *
+ * `StatusBinding`'s sibling and built the same way, for the same reasons: the caller and the screen
+ * agree about *nodes* and *positions*, the slot span is the caller's storage so `render()` allocates
+ * nothing, and `render()` proves the slots again, by this type's own `create()`, before it draws -
+ * a slot renamed to another valid node is `SlotRetargeted`.
+ *
+ * A screen need not have a slot for every node. A node with none is drawn as it always was, which
+ * is `Enabled` and `Valid`. Note what that means for the two hazards this type exists for: a stale
+ * value is shown as live, and a disabled control as enabled, whenever the host fails to say
+ * otherwise. The runtime cannot know; the host's rule and its tests are the control.
+ */
+class StateBinding {
+public:
+    constexpr StateBinding() noexcept = default;
+
+    /// Proves every slot names a distinct node that can show what it carries, with a state inside
+    /// the closed sets.
+    [[nodiscard]] static mdux::core::Result<StateBinding, ScreenError> create(const ScreenPackage& screen, std::span<const StateSlot> slots) noexcept;
+
+    [[nodiscard]] constexpr bool bound() const noexcept {
+        return !slots_.empty();
+    }
+
+    [[nodiscard]] constexpr std::span<const StateSlot> slots() const noexcept {
+        return slots_;
+    }
+
+    /// The slot for `nodeId`, or nullptr when this caller offers none. Linear, for `find()`'s reason.
+    [[nodiscard]] constexpr const StateSlot* find(std::string_view nodeId) const noexcept {
+        for (const StateSlot& slot : slots_) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+
+    /// Whether this binding was built for `screen`. `StatusBinding::approvedBy()`'s rule, verbatim.
+    [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
+        return !bound() || screen.id == screenId_;
+    }
+
+    /// Whether `other` joins the same nodes, slot for slot, as this binding does.
+    [[nodiscard]] constexpr bool sameTargetsAs(const StateBinding& other) const noexcept {
+        return targets_ == other.targets_;
+    }
+
+private:
+    constexpr StateBinding(std::string_view screenId, std::span<const StateSlot> slots, const mdux::evidence::Digest& targets) noexcept
+        : slots_{slots}, screenId_{screenId}, targets_{targets} {}
+
+    std::span<const StateSlot> slots_{};
+    std::string_view           screenId_{};
+    mdux::evidence::Digest     targets_{};
+};
+
+static_assert(!std::is_aggregate_v<StateBinding>, "a StateBinding must only be obtainable through create()");
+
+/**
  * @brief One live value the caller offers a `TextInput`: which node, what it shows, where the caret is.
  *
  * `nodeId` for `ReadingSlot`'s reason: an input shows one value in one box, and its id is the handle
@@ -1276,6 +1411,7 @@ struct FrameStats {
     std::uint32_t readings{0};    ///< `NumericDisplay` and `Clock` nodes whose value was drawn
     std::uint32_t states{0};      ///< `StatusIndicator` nodes whose bound state was drawn
     std::uint32_t fields{0};      ///< `TextInput` nodes whose bound value was drawn
+    std::uint32_t decorated{0};   ///< nodes a non-default interaction state or data quality was drawn on (#399)
 
     [[nodiscard]] constexpr bool operator==(const FrameStats&) const noexcept = default;
 };
@@ -1302,6 +1438,10 @@ struct FrameStats {
  * @param viewports the live grids this screen's `VulkanViewport` stream sources resolve against;
  *                default means "no viewports", and every such node is then deferred exactly as it
  *                was before #323 - there is no reserved field to fall back on, unlike a trace
+ * @param states  the interaction state of each actionable node and the data quality of each bound
+ *                one; default means "none offered", and every node is drawn `Enabled` and `Valid` as
+ *                it was before #399. A state is drawn **over** the node's own content, in the
+ *                theme's colours, within the screen's declared budget
  *
  * Allocation-free and `noexcept`: the list is the only storage written, and it was sized before the
  * first frame. On any error the list is restored to its state at entry.
@@ -1335,7 +1475,8 @@ struct FrameStats {
                                                                  const StatusBinding&    status    = {},
                                                                  const TextInputBinding& inputs    = {},
                                                                  const ViewportBinding&  viewports = {},
-                                                                 const ThemeBinding&     theme     = {}) noexcept;
+                                                                 const ThemeBinding&     theme     = {},
+                                                                 const StateBinding&     states    = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.

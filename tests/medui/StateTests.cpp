@@ -1,0 +1,345 @@
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-12-06
+//
+// MduX — tests/medui
+// Role: BDD scenarios for the interaction and data-quality states of the screen runtime (#399).
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (governed zone: this suite links MduX::Core only)
+// Compliance: ADR-005 Error handling and exceptions policy
+// Compliance: ADR-011 The deterministic `.medui` compile boundary
+// LLM: States (#399): every closed-set member is drawn on every node kind that admits it, a value outside either set
+//      is refused at create() and again at render(), and nothing is drawn when a frame is refused. A new
+//      state member needs a row in `everyInteractionState`/`everyQuality` and its own distinct mark here.
+//
+// What these scenarios hold is the part of the acceptance a unit can: each state is reachable from a
+// binding the caller supplies, each draws something no other state draws (so one cannot be mistaken
+// for another by the marks alone), and an index outside the closed sets is refused rather than
+// clamped. The rendered-golden pipeline (`mdux-verify-ui`) does not yet vary a state, and these
+// frame-level expectations are what stands in for a golden per state until it does.
+
+import std;
+import speclab;
+import mdux.core.result;
+import mdux.core.units;
+import mdux.evidence.digest;
+import mdux.evidence.report;
+import mdux.draw;
+import mdux.medui.schema;
+import mdux.medui.screen;
+
+#include "../framework/SpecLabBridge.hpp"
+
+namespace {
+
+using speclab::core::Assertions;
+
+namespace ms   = mdux::medui;
+namespace draw = mdux::draw;
+
+constexpr draw::DrawBudget budget{.maxVertices = 1024, .maxIndices = 1536, .maxCommands = 64};
+
+constexpr ms::PanelSpec           panel{.colorToken = "Theme.Colors.TopbarBackground"};
+constexpr ms::ButtonSpec          button{.labelKey = "STR-GO", .colorToken = "Theme.Colors.PrimaryAction", .source = "go"};
+constexpr ms::CriticalButtonSpec  critical{.labelKey = "STR-STOP", .colorToken = "Theme.Colors.Fault", .onPress = ms::SystemEvent::Unspecified};
+constexpr ms::TextInputSpec       field{.source = "patient", .colorToken = "Theme.Colors.Title", .maxLength = 8};
+constexpr ms::NumericDisplaySpec  number{.requirement = "REQ-1", .templateId = "T", .source = "spo2", .colorToken = "Theme.Colors.ScoreDigits"};
+constexpr ms::ClockSpec           clockSpec{.format = ms::ClockFormat::TimeSeconds};
+constexpr ms::StatusIndicatorSpec indicator{};
+constexpr ms::SignalTraceSpec     trace{.streamSource = "ecg", .colorToken = "Theme.Colors.Nominal"};
+constexpr ms::VulkanViewportSpec  viewport{.streamSource = "wf"};
+
+constexpr std::array nodes{
+    ms::CompiledNode{  .id = "back", .bounds = {0, 0, 200, 100},     .payload = panel},
+    ms::CompiledNode{   .id = "btn",   .bounds = {4, 4, 40, 20},    .payload = button},
+    ms::CompiledNode{  .id = "crit",  .bounds = {48, 4, 40, 20},  .payload = critical},
+    ms::CompiledNode{ .id = "field",  .bounds = {92, 4, 60, 20},     .payload = field},
+    ms::CompiledNode{   .id = "num",  .bounds = {4, 30, 40, 20},    .payload = number},
+    ms::CompiledNode{ .id = "clock", .bounds = {48, 30, 40, 20}, .payload = clockSpec},
+    ms::CompiledNode{.id = "status", .bounds = {92, 30, 40, 20}, .payload = indicator},
+    ms::CompiledNode{ .id = "trace",  .bounds = {4, 56, 60, 30},     .payload = trace},
+    ms::CompiledNode{  .id = "view", .bounds = {70, 56, 60, 30},  .payload = viewport},
+    ms::CompiledNode{  .id = "tiny",   .bounds = {140, 4, 1, 1},    .payload = button},
+};
+
+constexpr ms::ScreenPackage screen{.id                    = "states",
+                                   .schemaVersion         = mdux::evidence::kSchemaVersion,
+                                   .surfaceWidth          = 200,
+                                   .surfaceHeight         = 100,
+                                   .approvedTextPackages  = {},
+                                   .approvedImagePackages = {},
+                                   .nodes                 = nodes,
+                                   .budget                = budget};
+
+constexpr std::array everyInteractionState{ms::InteractionState::Enabled,
+                                           ms::InteractionState::Disabled,
+                                           ms::InteractionState::Focused,
+                                           ms::InteractionState::Pressed,
+                                           ms::InteractionState::Selected,
+                                           ms::InteractionState::Invalid};
+constexpr std::array everyQuality{ms::DataQuality::Valid, ms::DataQuality::Stale, ms::DataQuality::Invalid, ms::DataQuality::OutOfRange};
+
+constexpr std::array interactiveIds{std::string_view{"btn"}, std::string_view{"crit"}, std::string_view{"field"}};
+constexpr std::array boundIds{std::string_view{"num"},
+                              std::string_view{"clock"},
+                              std::string_view{"status"},
+                              std::string_view{"trace"},
+                              std::string_view{"view"}};
+
+struct Frame {
+    std::array<draw::UiVertex, 1024>  vertices{};
+    std::array<draw::Index, 1536>     indices{};
+    std::array<draw::DrawCommand, 64> commands{};
+};
+
+/// The bytes a frame recorded, so two frames can be said to differ without reading a colour.
+struct Recorded {
+    ms::FrameStats         stats;
+    std::vector<std::byte> bytes;
+    std::size_t            vertexCount{0};
+};
+
+[[nodiscard]] std::optional<Recorded> record(const ms::StateBinding& states) {
+    static Frame frame;
+    auto         created = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, budget);
+    Assertions::require(created.has_value(), "scratch");
+    draw::DrawList list     = std::move(*created);
+    const auto     rendered = ms::render(screen, list, {}, {}, {}, {}, {}, {}, {}, {}, states);
+    if (!rendered.has_value()) {
+        return std::nullopt;
+    }
+    Recorded out;
+    out.stats        = *rendered;
+    out.vertexCount  = list.vertices().size();
+    const auto bytes = std::as_bytes(list.vertices());
+    out.bytes.assign(bytes.begin(), bytes.end());
+    return out;
+}
+
+[[nodiscard]] std::optional<ms::ScreenError> refusalOf(std::span<const ms::StateSlot> slots) {
+    const auto made = ms::StateBinding::create(screen, slots);
+    return made.has_value() ? std::optional<ms::ScreenError>{} : std::optional{made.error()};
+}
+
+[[nodiscard]] ms::StateSlot interactionSlot(std::string_view id, ms::InteractionState state) {
+    return ms::StateSlot{.nodeId = id, .interaction = static_cast<std::uint8_t>(state)};
+}
+[[nodiscard]] ms::StateSlot qualitySlot(std::string_view id, ms::DataQuality quality) {
+    return ms::StateSlot{.nodeId = id, .quality = static_cast<std::uint8_t>(quality)};
+}
+
+/// One slot in a binding, drawn; fails the scenario if the frame is refused.
+[[nodiscard]] Recorded drawn(const ms::StateSlot& slot) {
+    const std::array slots{slot};
+    const auto       made = ms::StateBinding::create(screen, slots);
+    Assertions::require(made.has_value(), "the slot binds");
+    const auto frame = record(*made);
+    Assertions::require(frame.has_value(), "the frame draws");
+    return *frame;
+}
+
+}  // namespace
+
+const mdux::spec::Register everyInteractionStateIsDrawnAndDistinct{
+    "Every interaction state is drawn on every control, and no two look alike",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-state-interaction-every-member-distinct")
+            .Given("a screen of a Button, a CriticalButton and a TextInput", [] {})
+            .When("each is offered each member of the closed interaction set in turn", [] {})
+            .Then("Enabled adds nothing, every other member adds marks, and the six frames differ pairwise",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         baseline = record(ms::StateBinding{});
+                      Assertions::require(baseline.has_value(), "the unbound frame draws");
+
+                      for (const std::string_view id : interactiveIds) {
+                          std::vector<Recorded> frames;
+                          for (const ms::InteractionState state : everyInteractionState) {
+                              frames.push_back(drawn(interactionSlot(id, state)));
+                          }
+                          checks.expect(frames[0].bytes == baseline->bytes, std::format("{}: Enabled draws exactly what an unbound frame draws", id));
+                          checks.expect(frames[0].stats.decorated == 0, std::format("{}: Enabled decorates nothing", id));
+                          for (std::size_t first = 0; first < frames.size(); ++first) {
+                              if (first > 0) {
+                                  checks.expect(frames[first].stats.decorated == 1 && frames[first].vertexCount > baseline->vertexCount,
+                                                std::format("{}: {} adds marks", id, ms::name(everyInteractionState[first])));
+                              }
+                              for (std::size_t second = first + 1; second < frames.size(); ++second) {
+                                  checks.expect(frames[first].bytes != frames[second].bytes,
+                                                std::format("{}: {} and {} must not look alike",
+                                                            id,
+                                                            ms::name(everyInteractionState[first]),
+                                                            ms::name(everyInteractionState[second])));
+                              }
+                          }
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register everyQualityIsDrawnAndDistinct{
+    "Every data quality is drawn on every bound value, and none can pass for a live reading",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-state-quality-every-member-distinct")
+            .Given("a screen of a NumericDisplay, a Clock, a StatusIndicator, a SignalTrace and a VulkanViewport", [] {})
+            .When("each is offered each member of the closed data-quality set in turn", [] {})
+            .Then("Valid adds nothing, every other member adds marks, and the four frames differ pairwise",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         baseline = record(ms::StateBinding{});
+                      Assertions::require(baseline.has_value(), "the unbound frame draws");
+
+                      for (const std::string_view id : boundIds) {
+                          std::vector<Recorded> frames;
+                          for (const ms::DataQuality quality : everyQuality) {
+                              frames.push_back(drawn(qualitySlot(id, quality)));
+                          }
+                          checks.expect(frames[0].bytes == baseline->bytes, std::format("{}: Valid draws exactly what an unbound frame draws", id));
+                          for (std::size_t first = 1; first < frames.size(); ++first) {
+                              checks.expect(frames[first].stats.decorated == 1 && frames[first].vertexCount > baseline->vertexCount,
+                                            std::format("{}: {} adds marks, so it cannot be read as live", id, ms::name(everyQuality[first])));
+                          }
+                          for (std::size_t first = 0; first < frames.size(); ++first) {
+                              for (std::size_t second = first + 1; second < frames.size(); ++second) {
+                                  checks.expect(
+                                      frames[first].bytes != frames[second].bytes,
+                                      std::format("{}: {} and {} must not look alike", id, ms::name(everyQuality[first]), ms::name(everyQuality[second])));
+                              }
+                          }
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register aStateOutsideTheClosedSetIsRefused{
+    "A state outside a closed set is refused at create() and again at render(), never clamped or wrapped",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-state-outside-the-closed-set-is-refused")
+            .Given("slots whose raw values are one past each closed set, and far past it", [] {})
+            .When("they are offered to create(), and then written into a binding's storage after it was made", [] {})
+            .Then("each is UnknownInteractionState or UnknownDataQuality, and the frame records nothing",
+                  [] {
+                      mdux::spec::Checks checks;
+                      for (const std::uint8_t raw : {static_cast<std::uint8_t>(ms::interactionStateCount), std::uint8_t{7}, std::uint8_t{255}}) {
+                          const std::array slots{
+                              ms::StateSlot{.nodeId = "btn", .interaction = raw}
+                          };
+                          checks.expect(refusalOf(slots) == ms::ScreenError::UnknownInteractionState, std::format("interaction {} is refused", raw));
+                      }
+                      for (const std::uint8_t raw : {static_cast<std::uint8_t>(ms::dataQualityCount), std::uint8_t{9}, std::uint8_t{255}}) {
+                          const std::array slots{
+                              ms::StateSlot{.nodeId = "num", .quality = raw}
+                          };
+                          checks.expect(refusalOf(slots) == ms::ScreenError::UnknownDataQuality, std::format("quality {} is refused", raw));
+                      }
+                      checks.expect(!refusalOf(std::array{interactionSlot("btn", ms::InteractionState::Invalid)}).has_value(),
+                                    "the last member of each set is accepted");
+                      checks.expect(!refusalOf(std::array{qualitySlot("num", ms::DataQuality::OutOfRange)}).has_value(), "the last quality is accepted");
+
+                      // A slot the producer rewrites between frames is proved again before anything is drawn.
+                      std::array slots{interactionSlot("btn", ms::InteractionState::Pressed)};
+                      const auto made = ms::StateBinding::create(screen, slots);
+                      Assertions::require(made.has_value(), "a valid binding");
+                      slots[0].interaction = 200;
+                      static Frame frame;
+                      auto         created = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, budget);
+                      Assertions::require(created.has_value(), "scratch");
+                      draw::DrawList list     = std::move(*created);
+                      const auto     rendered = ms::render(screen, list, {}, {}, {}, {}, {}, {}, {}, {}, *made);
+                      checks.expect(!rendered.has_value() && rendered.error() == ms::ScreenError::UnknownInteractionState,
+                                    "render() refuses the rewritten state");
+                      checks.expect(list.vertices().empty(), "a refused frame leaves the list as it found it");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register aStateIsOfferedOnlyToNodesThatShowIt{
+    "A state is offered only to a node that can show it, once, and a slot cannot be retargeted",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-state-applicability-and-targets")
+            .Given("slots naming the wrong kind of node, no node, a repeated node, and a node renamed after binding", [] {})
+            .When("they are offered", [] {})
+            .Then("each is refused by its own error",
+                  [] {
+                      mdux::spec::Checks checks;
+                      checks.expect(refusalOf(std::array{qualitySlot("btn", ms::DataQuality::Stale)}) == ms::ScreenError::StateNotApplicable,
+                                    "a data quality on a control is not applicable");
+                      checks.expect(refusalOf(std::array{interactionSlot("num", ms::InteractionState::Disabled)}) == ms::ScreenError::StateNotApplicable,
+                                    "an interaction state on a reading is not applicable");
+                      checks.expect(refusalOf(std::array{interactionSlot("nowhere", ms::InteractionState::Disabled)}) == ms::ScreenError::UnknownStateNode,
+                                    "an unknown node is refused");
+                      checks.expect(refusalOf(std::array{interactionSlot("back", ms::InteractionState::Disabled)}) == ms::ScreenError::StateNotApplicable,
+                                    "a panel shows no state");
+                      checks.expect(refusalOf(std::array{ms::StateSlot{.nodeId = "back"}}) == ms::ScreenError::UnknownStateNode,
+                                    "a node of a kind that has no state is refused even with the default state");
+                      checks.expect(
+                          refusalOf(std::array{interactionSlot("btn", ms::InteractionState::Focused), interactionSlot("btn", ms::InteractionState::Pressed)})
+                              == ms::ScreenError::DuplicateState,
+                          "two slots for one node are refused");
+
+                      std::array slots{interactionSlot("btn", ms::InteractionState::Pressed)};
+                      const auto made = ms::StateBinding::create(screen, slots);
+                      Assertions::require(made.has_value(), "a valid binding");
+                      slots[0].nodeId = "crit";
+                      static Frame frame;
+                      auto         created = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, budget);
+                      Assertions::require(created.has_value(), "scratch");
+                      draw::DrawList list     = std::move(*created);
+                      const auto     rendered = ms::render(screen, list, {}, {}, {}, {}, {}, {}, {}, {}, *made);
+                      checks.expect(!rendered.has_value() && rendered.error() == ms::ScreenError::SlotRetargeted,
+                                    "a slot moved to another control is SlotRetargeted");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register aStateThatCannotBeDrawnRefusesTheFrame{
+    "A state that does not fit its node, or its budget, refuses the whole frame",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-state-refuses-rather-than-truncates")
+            .Given("a node one pixel square, and a list too small for the marks", [] {})
+            .When("a state is drawn on each", [] {})
+            .Then("the frame is StateNodeTooSmall or BudgetExhausted and nothing is left recorded",
+                  [] {
+                      mdux::spec::Checks checks;
+                      static Frame       frame;
+
+                      const std::array tinySlots{interactionSlot("tiny", ms::InteractionState::Disabled)};
+                      const auto       tiny = ms::StateBinding::create(screen, tinySlots);
+                      Assertions::require(tiny.has_value(), "binds");
+                      auto created = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, budget);
+                      Assertions::require(created.has_value(), "scratch");
+                      draw::DrawList list     = std::move(*created);
+                      const auto     rendered = ms::render(screen, list, {}, {}, {}, {}, {}, {}, {}, {}, *tiny);
+                      checks.expect(!rendered.has_value() && rendered.error() == ms::ScreenError::StateNodeTooSmall, "a one-pixel node cannot show a state");
+                      checks.expect(list.vertices().empty(), "nothing is left recorded");
+
+                      // The screen's own declared budget bounds the frame even in a roomier list.
+                      ms::ScreenPackage snug = screen;
+                      const auto        base = record(ms::StateBinding{});
+                      Assertions::require(base.has_value(), "baseline");
+                      snug.budget = draw::DrawBudget{.maxVertices = static_cast<std::uint32_t>(base->vertexCount),
+                                                     .maxIndices  = static_cast<std::uint32_t>(base->vertexCount / 4 * 6),
+                                                     .maxCommands = 64};
+                      const std::array slots{interactionSlot("btn", ms::InteractionState::Disabled)};
+                      const auto       binding = ms::StateBinding::create(snug, slots);
+                      Assertions::require(binding.has_value(), "binds");
+                      auto second = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, budget);
+                      Assertions::require(second.has_value(), "scratch");
+                      draw::DrawList other   = std::move(*second);
+                      const auto     refused = ms::render(snug, other, {}, {}, {}, {}, {}, {}, {}, {}, *binding);
+                      checks.expect(!refused.has_value() && refused.error() == ms::ScreenError::BudgetExhausted,
+                                    "marks past the declared budget refuse the frame");
+                      checks.expect(other.vertices().empty(), "and leave nothing recorded");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
