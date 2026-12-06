@@ -202,8 +202,24 @@ private:
         return parseNodeInto(screen.nodes, {}, Nesting{});
     }
 
+    /// Reports a name that is written twice in one scope (MEDUI-DEC-014): the repeat is the error,
+    /// at the repeated name, and the first occurrence stays the one that counts.
+    void reportRepeat(std::string_view what, const ast::Position& where) {
+        diagnostics_.push_back(diagnose(Code::UnexpectedToken, file_, where.line, where.column,
+                                        std::format("'{}' is written twice; a screen has one", what)));
+    }
+
+    [[nodiscard]] static bool declares(const std::vector<ast::Field>& fields, std::string_view name) {
+        return std::ranges::any_of(fields, [name](const ast::Field& f) { return f.name == name; });
+    }
+
     bool parseLayout(ast::Screen& screen) {
-        screen.layoutPosition = position();
+        const bool repeated = !screen.layoutKind.empty();
+        if (repeated) {
+            reportRepeat("layout", position());
+        } else {
+            screen.layoutPosition = position();
+        }
         static_cast<void>(advance());  // 'layout'
         if (expect(TokenKind::Colon, "':' after 'layout'") == nullptr) {
             return false;
@@ -217,7 +233,11 @@ private:
         if (kind == nullptr) {
             return false;
         }
-        screen.layoutKind = kind->text;
+        // A second `layout:` is reported above and parsed into a scratch screen, so the first stays.
+        ast::Screen  scratch;
+        ast::Screen& target = repeated ? scratch : screen;
+        target.layoutKind   = kind->text;
+        target.layoutKindPosition = ast::Position{.line = kind->line, .column = kind->column};
 
         if (at(TokenKind::LBrace)) {
             static_cast<void>(advance());
@@ -227,7 +247,11 @@ private:
                     recover();
                     continue;
                 }
-                screen.layout.push_back(std::move(*field));
+                if (declares(target.layout, field->name)) {
+                    reportRepeat(field->name, field->namePosition);
+                    continue;
+                }
+                target.layout.push_back(std::move(*field));
             }
             static_cast<void>(expect(TokenKind::RBrace, "'}' closing the layout block"));
         }
@@ -239,6 +263,10 @@ private:
 
     bool parseSurface(ast::Screen& screen) {
         const ast::Position where = position();
+        const bool          repeated = screen.surface.has_value();
+        if (repeated) {
+            reportRepeat("surface", where);
+        }
         static_cast<void>(advance());  // 'surface'
         if (expect(TokenKind::Colon, "':' after 'surface'") == nullptr) {
             return false;
@@ -251,7 +279,9 @@ private:
         if (!height) {
             return false;
         }
-        screen.surface = ast::Point{.x = *width, .y = *height, .position = where};
+        if (!repeated) {
+            screen.surface = ast::Point{.x = *width, .y = *height, .position = where};
+        }
         static_cast<void>(expect(TokenKind::Semicolon, "';' after the surface"));
         return true;
     }
@@ -394,6 +424,10 @@ private:
             std::optional<ast::Field> field = parseField();
             if (!field) {
                 recover();
+                continue;
+            }
+            if (declares(node.fields, field->name)) {
+                reportRepeat(field->name, field->namePosition);
                 continue;
             }
             node.fields.push_back(std::move(*field));
