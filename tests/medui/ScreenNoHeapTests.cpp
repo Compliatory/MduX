@@ -1063,3 +1063,59 @@ const mdux::spec::Register switchingThemesAllocatesNothing{
                   })
             .Execute();
     }};
+
+const mdux::spec::Register statesAllocateNothing{"Drawing a node in each data quality allocates nothing, and a refused state allocates nothing", "noheap", [] {
+                                                     return speclab::Test("medui-noheap-states")
+                                                         .Given("a screen with a Clock and a binding that changes its data quality every frame", [] {})
+                                                         .When("the frame is drawn repeatedly in every quality, and an out-of-set value is offered", [] {})
+                                                         .Then("the allocation counter does not move",
+                                                               [] {
+                                                                   mdux::spec::Checks                             checks;
+                                                                   const ms::ScreenPackage                        screen{.id = "noheap-states",
+                                                                                                                         .schemaVersion = mdux::evidence::kSchemaVersion,
+                                                                                                                         .surfaceWidth  = 400,
+                                                                                                                         .surfaceHeight = 300,
+                                                                                                                         .approvedTextPackages = defaultApprovals,
+                                                                                                                         .nodes  = nodes,
+                                                                                                                         .budget = budget};
+                                                                   static std::array<mdux::draw::UiVertex, 512>   vertices{};
+                                                                   static std::array<mdux::draw::Index, 768>      indices{};
+                                                                   static std::array<mdux::draw::DrawCommand, 16> commands{};
+                                                                   auto created = mdux::draw::DrawList::create(vertices, indices, commands, budget);
+                                                                   if (!created.has_value()) {
+                                                                       checks.expect(false, "the storage satisfies the budget");
+                                                                       checks.raise();
+                                                                       return;
+                                                                   }
+                                                                   mdux::draw::DrawList list = std::move(*created);
+
+                                                                   std::array<ms::StateSlot, 1> slots{ms::StateSlot{.nodeId = "clock"}};
+                                                                   const std::size_t            before  = allocations();
+                                                                   std::size_t                  drawn   = 0;
+                                                                   std::size_t                  refused = 0;
+                                                                   for (int round = 0; round < 4; ++round) {
+                                                                       for (std::uint8_t quality = 0; quality < 6; ++quality) {
+                                                                           slots[0].quality   = quality;
+                                                                           const auto binding = ms::StateBinding::create(screen, slots);
+                                                                           if (!binding.has_value()) {
+                                                                               refused += binding.error() == ms::ScreenError::UnknownDataQuality ? 1U : 0U;
+                                                                               continue;
+                                                                           }
+                                                                           list.reset();
+                                                                           if (ms::render(screen, list, {}, {}, {}, {}, {}, {}, {}, {}, *binding).has_value()) {
+                                                                               ++drawn;
+                                                                           }
+                                                                       }
+                                                                   }
+                                                                   const std::size_t after = allocations();
+
+                                                                   checks.expect(drawn == 16,
+                                                                                 std::format("four qualities drawn four times each, got {}", drawn));
+                                                                   checks.expect(refused == 8,
+                                                                                 std::format("two out-of-set values refused four times, got {}", refused));
+                                                                   checks.expect(after == before,
+                                                                                 std::format("no allocation, counter went {} to {}", before, after));
+                                                                   checks.raise();
+                                                               })
+                                                         .Execute();
+                                                 }};

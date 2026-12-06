@@ -728,9 +728,12 @@
           "note": "a press resolves; no compiled focus order, so no non-pointer operation"
         },
         "AC-07": {
-          "status": "unmet",
-          "closedBy": "A5",
-          "note": "no interaction or data-quality state has an appearance"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/StateTests.cpp",
+            "docs/adr/ADR-031-interaction-and-data-quality-states.md"
+          ]
         },
         "AC-08": {
           "status": "partial",
@@ -800,9 +803,12 @@
           "note": "a press resolves; no compiled focus order, so no non-pointer operation"
         },
         "AC-07": {
-          "status": "unmet",
-          "closedBy": "A5",
-          "note": "no interaction or data-quality state has an appearance"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/StateTests.cpp",
+            "docs/adr/ADR-031-interaction-and-data-quality-states.md"
+          ]
         },
         "AC-08": {
           "status": "met",
@@ -880,9 +886,12 @@
           "reason": "display only: it shows a bound value and takes neither focus nor input"
         },
         "AC-07": {
-          "status": "unmet",
-          "closedBy": "A5",
-          "note": "no interaction or data-quality state has an appearance"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/StateTests.cpp",
+            "docs/adr/ADR-031-interaction-and-data-quality-states.md"
+          ]
         },
         "AC-08": {
           "status": "partial",
@@ -965,9 +974,12 @@
           "reason": "display only: it shows a bound value and takes neither focus nor input"
         },
         "AC-07": {
-          "status": "unmet",
-          "closedBy": "A5",
-          "note": "no interaction or data-quality state has an appearance"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/StateTests.cpp",
+            "docs/adr/ADR-031-interaction-and-data-quality-states.md"
+          ]
         },
         "AC-08": {
           "status": "partial",
@@ -1044,9 +1056,9 @@
           "reason": "display only: it shows a bound value and takes neither focus nor input"
         },
         "AC-07": {
-          "status": "unmet",
-          "closedBy": "A5",
-          "note": "no data-quality state, and states are told apart by tint alone until a locale is bound"
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "a data quality can be drawn over it, but its own states are told apart by tint alone until a locale is bound, and no state is reachable from a scenario step or a rendered golden"
         },
         "AC-08": {
           "status": "partial",
@@ -1123,9 +1135,12 @@
           "note": "editing and caret exist; no compiled focus order to reach the field without a pointer"
         },
         "AC-07": {
-          "status": "unmet",
-          "closedBy": "A5",
-          "note": "no interaction or data-quality state has an appearance"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/StateTests.cpp",
+            "docs/adr/ADR-031-interaction-and-data-quality-states.md"
+          ]
         },
         "AC-08": {
           "status": "partial",
@@ -1202,9 +1217,12 @@
           "reason": "display only: it shows a bound value and takes neither focus nor input"
         },
         "AC-07": {
-          "status": "unmet",
-          "closedBy": "A5",
-          "note": "no data-quality state has an appearance; in particular a sample saturated at a rail is not marked as out of range"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/StateTests.cpp",
+            "docs/adr/ADR-031-interaction-and-data-quality-states.md"
+          ]
         },
         "AC-08": {
           "status": "partial",
@@ -1283,9 +1301,12 @@
           "reason": "display only: it shows a bound value and takes neither focus nor input"
         },
         "AC-07": {
-          "status": "unmet",
-          "closedBy": "A5",
-          "note": "no data-quality state has an appearance; in particular a cell saturated at a rail colour is not marked as out of range"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/StateTests.cpp",
+            "docs/adr/ADR-031-interaction-and-data-quality-states.md"
+          ]
         },
         "AC-08": {
           "status": "partial",

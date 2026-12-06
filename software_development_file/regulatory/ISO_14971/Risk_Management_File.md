@@ -56,6 +56,13 @@ at them rather than copying them:
   that differ between toolchains, a translucent primitive blended twice, and an aliased thin curve -
   the first four with controls implemented and tested by #397, the fifth open per component.
 
+- [ADR-031](../../../docs/adr/ADR-031-interaction-and-data-quality-states.md) decision 7 —
+  `HAZ-STATE-001` to `HAZ-STATE-005`: a stale value read as live, a disabled control (above all a
+  critical one) read as enabled, an invalid or out-of-range value read as a reading, a state drawn on
+  the wrong node, and marks hiding the value they qualify - the third and fourth with controls
+  implemented and tested by #399, the others resting on the host's rule or on contrast checks that do
+  not exist yet.
+
 They are **not** `Hazard` records in a `ComplianceProgram` and carry no severity, probability or
 acceptability; a manufacturer integrating MduX assesses them in its own device context.
 

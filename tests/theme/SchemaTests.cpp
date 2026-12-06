@@ -420,3 +420,53 @@ const mdux::spec::Register lengthTokens{
                   })
             .Execute();
     }};
+
+const mdux::spec::Register aThemeThatCannotShowAStateRefusesTheFrame{
+    "A theme in which no mark can be told from a control's face refuses the state rather than hide it",
+    "evidence-unit",
+    [] {
+        return speclab::Test("theme-state-not-legible")
+            .Given("a theme whose every colour is the same grey, and a focused button", [] {})
+            .When("the frame is recorded", [] {})
+            .Then("it is StateNotLegible, because a mark nobody can see reads as Enabled",
+                  [] {
+                      theme::ThemePackage grey = governedPalette("grey");
+                      for (theme::ThemeColorEntry& entry : grey.colors) {
+                          entry.rgba8 = {128, 128, 128, 255};
+                      }
+                      const std::array themes{grey};
+                      const std::array approvals{
+                          ms::ThemeApproval{.id = "grey", .packageSha256 = digestOf(grey)}
+                      };
+                      constexpr ms::ButtonSpec buttonSpec{.labelKey = "K", .colorToken = "Theme.Colors.Neutral", .source = "go"};
+                      constexpr std::array     faceNodes{
+                          ms::CompiledNode{.id = "go", .bounds = {0, 0, 40, 20}, .payload = buttonSpec}
+                      };
+                      const ms::ScreenPackage screen{.id                    = "grey-screen",
+                                                     .schemaVersion         = mdux::evidence::kSchemaVersion,
+                                                     .surfaceWidth          = 100,
+                                                     .surfaceHeight         = 40,
+                                                     .approvedTextPackages  = {},
+                                                     .approvedImagePackages = {},
+                                                     .nodes                 = faceNodes,
+                                                     .budget                = budget,
+                                                     .approvedThemes        = approvals};
+                      const auto              binding = ms::ThemeBinding::create(screen, themes, 0);
+                      Assertions::require(binding.has_value(), "the theme binds");
+                      const std::array slots{
+                          ms::StateSlot{.nodeId = "go", .interaction = static_cast<std::uint8_t>(ms::InteractionState::Focused)}
+                      };
+                      const auto states = ms::StateBinding::create(screen, slots);
+                      Assertions::require(states.has_value(), "the state binds");
+                      static Frame frame;
+                      auto         created = mdux::draw::DrawList::create(frame.vertices, frame.indices, frame.commands, screen.budget);
+                      Assertions::require(created.has_value(), "scratch");
+                      mdux::draw::DrawList list     = std::move(*created);
+                      const auto           rendered = ms::render(screen, list, {}, {}, {}, {}, {}, {}, {}, *binding, *states);
+                      mdux::spec::Checks   checks;
+                      checks.expect(!rendered.has_value() && rendered.error() == ms::ScreenError::StateNotLegible, "an invisible mark refuses the frame");
+                      checks.expect(list.vertices().empty(), "and leaves nothing recorded");
+                      checks.raise();
+                  })
+            .Execute();
+    }};

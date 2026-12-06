@@ -209,6 +209,13 @@ cannot bake vertices, because five of the eleven components in the dictionary â€
 they show does not exist until the frame does. What `package.json` carries instead is layout: where each node is,
 how much it may draw, and which validated token and key it draws with.
 
+A node can be drawn in a closed set of interaction states (`Enabled`, `Disabled`, `Focused`, `Pressed`,
+`Selected`, `Invalid`) and a bound value in a closed set of data qualities (`Valid`, `Stale`, `Invalid`,
+`OutOfRange`) through `StateBinding` (#399, [ADR-031](adr/ADR-031-interaction-and-data-quality-states.md)).
+The host supplies each state, staleness included - the runtime has no clock and never infers it - and an
+index outside either set is refused. The marks are drawn over the node from theme tokens, and none
+relies on colour alone.
+
 A screen may approve a closed, ordered set of baked themes (`approvedThemes`, #398); a device selects one
 by index through `ThemeBinding`, which refuses an index outside the set and a package that is not the
 approved one ([ADR-030](adr/ADR-030-theme-tokens-and-baked-themes.md)). Only colour varies with the

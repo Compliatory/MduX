@@ -878,6 +878,7 @@ add_executable(medui_spec
     medui/ReadingTests.cpp
     medui/ScreenRuntimeTests.cpp
     medui/StatusTests.cpp
+    medui/StateTests.cpp
     medui/TraceTests.cpp
     medui/ViewportContractTests.cpp
     medui/InputContractTests.cpp

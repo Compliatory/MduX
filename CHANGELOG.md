@@ -28,6 +28,20 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### Interaction and data-quality states (#399)
+
+- **Two closed sets.** `InteractionState` (enabled, disabled, focused, pressed, selected, invalid) for
+  `Button`, `CriticalButton` and `TextInput`; `DataQuality` (valid, stale, invalid, out of range) for
+  `NumericDisplay`, `Clock`, `StatusIndicator`, `SignalTrace` and `VulkanViewport`. A host supplies them
+  through `StateBinding`; `render()` gained a trailing `states` parameter. Staleness is the host's
+  decision and is never inferred from time. A value outside either set, a state offered to a node that
+  cannot show it, a repeated or retargeted slot, a node too small for the marks and marks past the
+  screen's budget each refuse the frame. Drawing in any state allocates nothing.
+- **Not claimed.** No state is yet reachable from a scenario step or captured by a rendered golden;
+  `mdux-verify-ui` does not vary a state. `StatusIndicator` stays partial under AC-07. See
+  [ADR-031](docs/adr/ADR-031-interaction-and-data-quality-states.md), which records `HAZ-STATE-001` to
+  `HAZ-STATE-005` prospectively.
+
 ### Theme tokens and baked themes (#398)
 
 - **Baked, selectable themes.** `mdux-themebake` turns a recipe of eight-bit colours into a committed
