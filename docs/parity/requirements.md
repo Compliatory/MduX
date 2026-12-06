@@ -99,9 +99,21 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 
 | Entry | Draft record | Upstream state | Introduced by |
 |---|---|---|---|
-| `Column` | [A2-DRAFT-A6](dictionary-extension/A2-DRAFT-A6-layout.md) | drafted, not filed | A6 (#400) |
-| `Grid` | [A2-DRAFT-A6](dictionary-extension/A2-DRAFT-A6-layout.md) | drafted, not filed | A6 (#400) |
-| `Overlay` | [A2-DRAFT-A6](dictionary-extension/A2-DRAFT-A6-layout.md) | drafted, not filed | A6 (#400) |
+| `Column` | [A2-DRAFT-A6](dictionary-extension/A2-DRAFT-A6-layout.md) | filed: [MedUI#32](https://github.com/Compliatory/MedUI/issues/32); accepted as MEDUI-DEC-011 on MedUI `main`, in no release the pin names | A6 (#400) |
+| `Grid` | [A2-DRAFT-A6](dictionary-extension/A2-DRAFT-A6-layout.md) | filed: [MedUI#32](https://github.com/Compliatory/MedUI/issues/32); accepted as MEDUI-DEC-011 on MedUI `main`, in no release the pin names | A6 (#400) |
+| `Overlay` | [A2-DRAFT-A6](dictionary-extension/A2-DRAFT-A6-layout.md) | filed: [MedUI#32](https://github.com/Compliatory/MedUI/issues/32); accepted as MEDUI-DEC-011 on MedUI `main`, in no release the pin names | A6 (#400) |
+
+"Accepted" is an upstream decision record, not a pinned definition: MEDUI-DEC-011 is delivered in
+MedUI's 0.4.0 candidate, and the `0.3.0` commit `medui-conformance.toml` pins
+(`401bdcb`) does not contain it. These three stay local extensions, and are described as such, until
+a re-pin removes their rows (MEDUI-DEC-010). Two sibling records follow the same path and are not
+dictionary entries: dictionary versioning and `local_extensions` (A2-DRAFT-V, filed as
+[MedUI#33](https://github.com/Compliatory/MedUI/issues/33), MEDUI-DEC-010) and multi-line static
+text (F9 #402, filed as [MedUI#35](https://github.com/Compliatory/MedUI/issues/35), MEDUI-DEC-012),
+with compiled observables for accepted screens
+([MedUI#34](https://github.com/Compliatory/MedUI/issues/34), MEDUI-DEC-009) as the case format both
+need. Differences between MduX and the accepted records are listed in
+[`dictionary-extension/README.md`](dictionary-extension/README.md#upstream-state-6-december-2026).
 
 ## Review disposition
 
