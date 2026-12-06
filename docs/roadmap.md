@@ -299,7 +299,9 @@ rendered/evidence sign-off, a reviewed re-bake against the final line, a genuine
 R02 obligation for `InkContainment` if one is wanted, the matching decision for the Stage C-emitter
 derived envelope, and the verifier-area domain review for PAR-REQ-002/003. **#313 was closed on
 merge (PR #341, 2026-09-09)**; those items stay tracked on ADR-016 rather than on the issue, and the
-verifier-area domain review is now shared with the ADR-021 (#321) review.
+verifier-area domain review is now shared with the ADR-021 (#321) review. *Update, 6 December 2026:*
+the Stage C-emitter decision above was taken under #422 - the derived envelope does not map
+`InkContainment` either (ADR-016 amendment), and both mappings come from `canonicalRenderedCheckFor()`.
 
 The #314 gate landed in four merged stages. **Stage A** ([#331](https://github.com/ambroise-leclerc/MduX/pull/331)):
 `medui-conformance.toml` re-pinned to MedUI `v0.3.0-rc.1` (`9a57f64`), the shared-conformance test

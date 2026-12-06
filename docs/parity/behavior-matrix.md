@@ -326,16 +326,16 @@ unchanged (`4f114dd`); the delivery is one-sided until [#335](https://github.com
 - **MduX's own derived envelope** (Stage C-emitter). `mdux-verify-ui --medui-evidence-out=<dir>`
   writes `<screen>.medui-evidence.json`, the `MEDUI-PROFILE-RENDERED` E01 envelope derived from a
   real verify run — obligations synthesized from the screen and its checks,
-  `Bounds`/`ColorHash`/`InkContainment` mapped to
-  `extent-equality`/`tint-composition`/`ink-containment`, `LocalizedTextPresence` excluded and
-  counted as implementation-local. (The committed-artifact migration deliberately does **not** map
-  `InkContainment` — `inkContainment()` is stronger than shared R02, ADR-016 §4 — and whether this
-  derived envelope should match is a recorded residual.) `backend` is the Vulkan `deviceName` and `producer.source` the
+  `Bounds`/`ColorHash` mapped to
+  `extent-equality`/`tint-composition`; `InkContainment` and `LocalizedTextPresence` excluded and
+  counted as implementation-local. (`InkContainment` is stronger than shared R02, ADR-016 §4; since
+  #422 the derived envelope and the committed artifact share one mapping table and agree, so no
+  residual remains here.) `backend` is the Vulkan `deviceName` and `producer.source` the
   build commit, so the envelope is **derived and uncommitted** (ADR-014 D4, ADR-007 D5). A GPU leg
   checks it is `evidence.schema.json`-valid and aggregates to `pass`. `deriveRenderedEvidence()`
   **fails closed**: one obligation per enumerated obligation (not per report row), refusing an
   incomplete one-to-one pairing (`OutcomeMismatch`), an unrecognised check name (`UnknownCheck` —
-  only `LocalizedTextPresence` may be excluded) and a run that never rendered (`NotRun`).
+  only an implementation-local check, `InkContainment` or `LocalizedTextPresence`, may be excluded) and a run that never rendered (`NotRun`).
 
 [ADR-017](../adr/ADR-017-sibling-conformance-gate-status.md) (Accepted 2026-09-08) records the
 ratified PAR-REQ-001/002/003 dispositions this delivery supports — PAR-REQ-001 Accepted,

@@ -28,6 +28,16 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### Verification: one mapping to the shared rendered checks (#422)
+
+- **The derived `MEDUI-PROFILE-RENDERED` envelope no longer reports `InkContainment` as shared R02.**
+  `deriveRenderedEvidence()` and the committed `verification.json` now read the one table
+  `canonicalRenderedCheckFor()`, so the two cannot disagree; the envelope carries R01 and R03 rows only,
+  and `InkContainment` is counted with `LocalizedTextPresence` as implementation-local. A stronger local
+  predicate is not reported under a weaker shared id. A genuinely separate R02 obligation stays deferred.
+  No committed artifact changes. Decision recorded as an amendment to
+  [ADR-016](docs/adr/ADR-016-locally-versioned-observation-profiles.md).
+
 ### Verification: faint glyph edges (#420)
 
 - **`InkContainment` no longer fails a correct frame whose glyph edge is too faint to see.** A texel at

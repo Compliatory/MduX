@@ -100,18 +100,18 @@ const mdux::spec::Register endoscopeMonitorEmitsAValidPassingEnvelope{
                       }
 
                       // Per approved locale (en-US, fr-FR, vi-VN and ru-RU since #318 and #401): 3 Bounds
-                      // + 2 ColorHash + 3 InkContainment map, and 3 LocalizedTextPresence outcomes are
-                      // implementation-local (mdux.local/ink-coverage) and excluded. The screen
-                      // gained a text-bearing Clock and Button, and each locale adds one scope - so
-                      // 32 mapped obligations and 12 excluded across the four scopes.
-                      checks.expect(derived->excludedOutcomes == 12,
-                                    std::format("12 implementation-local outcomes excluded, saw {}", derived->excludedOutcomes));
+                      // + 2 ColorHash map, while 3 InkContainment (mdux.local/ink-containment, stronger
+                      // than shared R02, #422) and 3 LocalizedTextPresence outcomes
+                      // (mdux.local/ink-coverage) are implementation-local and excluded. Each locale adds
+                      // one scope - so 20 mapped obligations and 24 excluded across the four scopes.
+                      checks.expect(derived->excludedOutcomes == 24,
+                                    std::format("24 implementation-local outcomes excluded, saw {}", derived->excludedOutcomes));
 
                       const json::Value& envelope     = derived->envelope;
                       const json::Value* obligations  = envelope.find("obligations");
                       const json::Value* rows         = envelope.find("rows");
-                      checks.expect(obligations != nullptr && rows != nullptr && obligations->elements().size() == 32 && rows->elements().size() == 32,
-                                    std::format("32 obligations and 32 rows, saw {} / {}",
+                      checks.expect(obligations != nullptr && rows != nullptr && obligations->elements().size() == 20 && rows->elements().size() == 20,
+                                    std::format("20 obligations and 20 rows, saw {} / {}",
                                                 obligations != nullptr ? obligations->elements().size() : 0,
                                                 rows != nullptr ? rows->elements().size() : 0));
 
@@ -193,6 +193,57 @@ const mdux::spec::Register derivationIsPureAndSchemaValid{
                           checks.expect(foreign->envelope.find("rows")->elements()[0].find("outcome")->asString().value_or("") == "fail",
                                         "a ForeignColour Bounds outcome becomes fail");
                       }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register envelopeAndArtifactShareOneMapping{
+    "the derived envelope maps exactly the checks canonicalRenderedCheckFor maps",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-evidence-one-mapping")
+            .Given("one outcome of every check MduX can run, each under its own local profile", [] {})
+            .When("deriveRenderedEvidence runs on them", [] {})
+            .Then("a check becomes a row exactly when canonicalRenderedCheckFor maps its profile, under that check id",
+                  [] {
+                      mdux::spec::Checks checks;
+
+                      vu::RunResult run = syntheticRun(mdux::verify::Finding::Held);
+                      run.obligations.clear();
+                      run.outcomes.clear();
+                      std::vector<std::string_view> names{"Bounds", "ColorHash", "InkContainment", "LocalizedTextPresence"};
+                      for (const std::string_view name : names) {
+                          const auto profile = mdux::verify::profileForCheckName(name);
+                          if (!profile.has_value()) {
+                              checks.expect(false, std::format("{} has a local profile", name));
+                              continue;
+                          }
+                          run.obligations.push_back({.kind = vu::ObligationKind::Golden, .nodeId = "n", .scope = "en-US", .check = std::string{name}});
+                          run.outcomes.push_back({.finding = mdux::verify::Finding::Held, .nodeId = "n", .scope = "en-US", .check = std::string{name}, .profile = *profile});
+                      }
+
+                      const auto derived = vu::deriveRenderedEvidence(run, "demo", manifestPath);
+                      if (!derived.has_value()) {
+                          checks.expect(false, std::format("derive failed: {}", vu::describe(derived.error())));
+                          checks.raise();
+                          return;
+                      }
+
+                      std::vector<std::string> expected;
+                      for (const std::string_view name : names) {
+                          if (const auto canonical = mdux::verify::canonicalRenderedCheckFor(*mdux::verify::profileForCheckName(name))) {
+                              expected.emplace_back(canonical->checkId);
+                          }
+                      }
+                      std::vector<std::string> seen;
+                      for (const json::Value& identity : derived->envelope.find("obligations")->elements()) {
+                          seen.emplace_back(identity.find("check")->find("id")->asString().value_or(""));
+                      }
+                      checks.expect(seen == expected, "the envelope carries the committed mapping's checks, in order");
+                      checks.expect(derived->excludedOutcomes == names.size() - expected.size(), "everything else is counted as implementation-local");
+                      checks.expect(std::ranges::find(seen, "ink-containment") == seen.end(),
+                                    "InkContainment is not reported under the shared ink-containment id (#422)");
                       checks.raise();
                   })
             .Execute();

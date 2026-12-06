@@ -8,6 +8,23 @@ domain review** for the PAR-REQ-002/003 semantics (ADR-017, `docs/parity/require
 residual migration items in the #313 amendment (final 0.3.0 pin, #335 joint sign-off) remain open.
 Proposed 2026-09-07.
 
+> **Amendment — 2026-12-06, [#422](https://github.com/ambroise-leclerc/MduX/issues/422).** The derived
+> `MEDUI-PROFILE-RENDERED` envelope no longer maps `InkContainment` to `ink-containment/1`. **Option 1
+> of the issue was chosen: do not map.** `mdux.local/ink-containment` is implementation-local in the
+> derived envelope exactly as it is in the committed `verification.json`, so the envelope carries only
+> R01 (`extent-equality`) and R03 (`tint-composition`) rows and counts `InkContainment` and
+> `LocalizedTextPresence` outcomes as excluded. There is now **one** mapping table,
+> `canonicalRenderedCheckFor()`; `deriveRenderedEvidence()` calls it rather than restating it, and
+> `tests/verify_ui/MeduiEvidenceTests.cpp` fails if a check becomes a row without that table mapping
+> its profile. No committed artifact changes. Why not the other two options: option 3 would report a
+> local failure as a failure of a shared rule that rule would not have produced, and needs a rule in
+> the contract that does not exist; option 2 is a new, separately evaluated obligation (a golden
+> rectangle, inflated by a declared margin, tested by `rectContainedBy`) and stays deferred - it is a
+> new obligation kind and a re-bake, not a repair of this inconsistency. The residual recorded in the
+> #313 amendment below ("whether that derived envelope should also stop mapping `InkContainment`") is
+> closed by this decision. TrustSC is told on [TrustSC#79](https://github.com/Compliatory/TrustSC/issues/79)
+> that a stronger local predicate is not reported under a weaker shared id.
+
 ## Shared contract
 
 No MedUI shared decision covers verification — [ADR-014](ADR-014-rendered-truth-verification.md)
@@ -299,8 +316,8 @@ pinned 0.3.0 line.
 The migration is therefore split by identity domain:
 
 - **Derived shared evidence already uses the canonical ids.** The Stage C-emitter envelope emits
-  `profile.id = "MEDUI-PROFILE-RENDERED"` and `check.id` in {`extent-equality`, `tint-composition`,
-  `ink-containment`}. It is uncommitted, so this carries no baseline risk and needs no further work.
+  `profile.id = "MEDUI-PROFILE-RENDERED"` and `check.id` in {`extent-equality`, `tint-composition`}
+  (`ink-containment` until #422, see the amendment above). It is uncommitted, so this carries no baseline risk and needs no further work.
 - **The committed `verification.json` still records `mdux.local/*` per outcome**, and moving it to
   the canonical check ids is a change to a byte-compared artifact. Per `spec/profiles.md` ("a
   consumer maps legacy obligations explicitly … runs old and candidate obligations together …
@@ -359,10 +376,10 @@ identities together, exactly the `spec/profiles.md` instruction ("map legacy obl
   reasoning for the original `observationProfile` field applies unchanged. `verification.json` is
   byte-compared by `evidence.screen.<id>`, not schema-validated; `docs/recipes/screen.schema.json`
   describes `report.json` and is unaffected. The bundle was regenerated through `mdux-bake-update`.
-- **The Stage C-emitter derived envelope is unchanged by this migration.** `MeduiEvidence.cpp` keeps
-  its own check-name → shared-id mapping (which still maps `InkContainment` to `ink-containment` in
-  the *derived, uncommitted* envelope, its #334 behaviour). Whether that derived envelope should also
-  stop mapping `InkContainment`, on the same reasoning as here, is folded into the residual list.
+- **The Stage C-emitter derived envelope was unchanged by this migration** - it kept its own
+  check-name → shared-id mapping, which still mapped `InkContainment` to `ink-containment`. **Closed
+  by #422 (amendment at the top of this record):** the envelope now derives from
+  `canonicalRenderedCheckFor()` and does not map `InkContainment`.
 
 **Gate deviation, recorded.** Decision 4 and the #314d amendment gate this migration on *a final
 0.3.0 minor release* (the pin is `v0.3.0-rc.1` / `9a57f64`), the #335 cross-implementation pass

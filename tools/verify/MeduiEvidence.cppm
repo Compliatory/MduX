@@ -17,10 +17,12 @@
 // that shape for `MEDUI-PROFILE-RENDERED`, so MduX can *publish* evidence in the form the shared
 // contract defines while the byte-compared `verification.json` keeps its own local shape.
 //
-// It is the **RENDERED subset** of a run: `Bounds`, `ColorHash` and `InkContainment` map to the
-// shared rendered-check ids `extent-equality`, `tint-composition` and `ink-containment`.
-// `LocalizedTextPresence` (`mdux.local/ink-coverage`) has no shared rendered-check id - it is an
-// implementation-local check (ADR-016) - so its outcomes are excluded and counted.
+// It is the **RENDERED subset** of a run: `Bounds` and `ColorHash` map to the shared rendered-check
+// ids `extent-equality` and `tint-composition`. `InkContainment` (`mdux.local/ink-containment`) is a
+// predicate stronger than shared R02 and `LocalizedTextPresence` (`mdux.local/ink-coverage`) has no
+// shared id, so both are implementation-local (ADR-016 §4, #422): their outcomes are excluded and
+// counted. The mapping is `mdux::verify::canonicalRenderedCheckFor()`, the same table the committed
+// `verification.json` uses for `candidateProfile`.
 //
 // The envelope is **derived and uncommitted**: written to the build tree via
 // `mdux-verify-ui --medui-evidence-out`, never committed, never byte-compared. `producer.source`
