@@ -484,9 +484,25 @@ const mdux::spec::Register aButtonIsAFaceWithAWordOfASecondInk{
                       constexpr ColorRgba8 face{.r = 204, .g = 41, .b = 36, .a = 255};
                       constexpr ColorRgba8 white{.r = 255, .g = 255, .b = 255, .a = 255};
 
-                      const auto expectation = mv::GoldenExpectation::create(haltGolden, haltScreen, mv::RenderScope::localeFree(), topbar);
+                      // A locale scope, because that is where the word is drawn: a locale-free render
+                      // paints the face alone, and the expectation allows the ink only where it is drawn.
+                      const auto expectation = mv::GoldenExpectation::create(haltGolden, haltScreen, mv::RenderScope::forLocale("en-US"), topbar);
                       Assertions::require(expectation.has_value(), "the fixture golden must resolve");
                       checks.expect(expectation->hasInk() && expectation->ink() == white, "the ink paired with Fault is white");
+
+                      // The same ink in a locale-free scope is a foreign colour: no caption is rendered
+                      // there, so a pixel of the word's colour is something nothing explains.
+                      const auto faceOnly = mv::GoldenExpectation::create(haltGolden, haltScreen, mv::RenderScope::localeFree(), topbar);
+                      Assertions::require(faceOnly.has_value(), "the fixture golden must resolve");
+                      checks.expect(!faceOnly->hasInk(), "a locale-free scope expects no word over the face");
+                      Canvas inked{16, 20, topbar};
+                      inked.fill({4, 4, 8, 6}, face);
+                      inked.set(5, 5, white);
+                      checks.expect(mv::colorHash(inked.view(), *faceOnly).finding == mv::Finding::ForeignColour,
+                                    "a caption-coloured pixel on a face rendered without a locale is refused");
+                      Canvas plain{16, 20, topbar};
+                      plain.fill({4, 4, 8, 6}, face);
+                      checks.expect(mv::colorHash(plain.view(), *faceOnly).held(), "the bare face holds in a locale-free scope");
 
                       Canvas canvas{16, 20, topbar};
                       canvas.fill({4, 4, 8, 6}, face);

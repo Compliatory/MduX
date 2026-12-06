@@ -499,8 +499,11 @@ Result<GoldenExpectation, VerifyError> GoldenExpectation::create(const GoldenEnt
         hasTint = true;
         tint    = mdux::medui::quantise(*resolved);
         // A button is a face with a word of a second colour over it (#432), so what `ColorHash` may
-        // find in its rectangle is the face, the ground, and blends of the face and that ink.
-        if (mdux::medui::buttonFace(node->payload).has_value()) {
+        // find in its rectangle is the face, the ground, and blends of the face and that ink - but
+        // only where the word is drawn. A locale-free render paints the opaque face alone, and a
+        // button with no label key has no word in any scope, so a pixel of the ink there is a
+        // painting nothing explains and must stay `ForeignColour`.
+        if (mdux::medui::buttonFace(node->payload).has_value() && !scope.isLocaleFree() && !entry.textKey.empty()) {
             const auto paired = theme.inkOnFace(tint);
             if (!paired.has_value()) {
                 return err(VerifyError::UnresolvedColorToken);
