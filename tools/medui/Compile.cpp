@@ -665,6 +665,18 @@ struct LoadedTheme {
                    "re-bake the theme with mdux-themebake; a theme defines every governed colour token");
             return std::nullopt;
         }
+        // The verifier and the build's per-theme tests locate an approved theme by its id, as
+        // generated/theme/<id>/package.json, so a package kept anywhere else would be approved here and
+        // then not found (or a different file found) there. The convention is enforced at its source.
+        if (relative != std::format("generated/theme/{}/package.json", package->header.id)) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   relative,
+                   0,
+                   std::format("a theme package must be kept at generated/theme/{}/package.json, the path derived from its id", package->header.id),
+                   "bake the theme with mdux_bake_artifact(KIND theme ...) and list that path");
+            return std::nullopt;
+        }
         const auto canonical = package->write();
         if (!canonical.has_value() || *canonical != textOf(*bytes)) {
             report(diagnostics,
