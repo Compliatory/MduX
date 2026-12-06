@@ -961,8 +961,13 @@ stateColour(const ThemeBinding& theme, std::string_view token, std::uint8_t alph
 /// Records the mark a state is drawn with, over a node's own content. Every mark is inside `bounds`.
 class StateMarks {
 public:
-    StateMarks(mdux::draw::DrawList& list, const NodeRect& bounds, const NodePayload& payload, const ThemeBinding& theme) noexcept
-        : list_{list}, rect_{toRect(bounds)}, payload_{payload}, theme_{theme} {}
+    StateMarks(mdux::draw::DrawList& list, const ScreenPackage& screen, const CompiledNode& node, const ThemeBinding& theme) noexcept
+        : list_{list}, rect_{toRect(node.bounds)}, screen_{screen}, node_{node}, payload_{node.payload}, theme_{theme} {}
+
+    /// How many primitives the marks recorded, for `FrameStats::rects`.
+    [[nodiscard]] std::uint32_t recorded() const noexcept {
+        return recorded_;
+    }
 
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> draw(InteractionState state) noexcept {
         switch (state) {
@@ -1033,10 +1038,11 @@ private:
         return wanted;
     }
 
-    [[nodiscard]] static mdux::core::ResultVoid<ScreenError> lift(mdux::core::ResultVoid<mdux::draw::DrawError> recorded) noexcept {
+    [[nodiscard]] mdux::core::ResultVoid<ScreenError> lift(mdux::core::ResultVoid<mdux::draw::DrawError> recorded) noexcept {
         if (!recorded.has_value()) {
             return mdux::core::err(ScreenError::BudgetExhausted);
         }
+        ++recorded_;
         return {};
     }
 
@@ -1101,10 +1107,23 @@ private:
                                   *colour));
     }
 
-    /// The tokens the node's own face can be drawn in: one for most components, one per state for a
-    /// `StatusIndicator`, none for a node whose tint the host chooses (`Clock`) or that has none.
+    /// The tokens the node can sit on or be drawn in: its own face - one for most components, one per
+    /// state for a `StatusIndicator`, none for a `Clock` whose tint the host chooses - and every
+    /// earlier `Panel` that contains it, because a node with no face of its own, or a translucent one,
+    /// is seen against whatever was drawn beneath it.
     template <typename Visitor>
     void forEachFaceToken(Visitor&& visit) const noexcept {
+        for (const CompiledNode& earlier : screen_.nodes) {
+            if (&earlier == &node_) {
+                break;
+            }
+            const auto* backing = std::get_if<PanelSpec>(&earlier.payload);
+            if (backing != nullptr && earlier.bounds.x <= node_.bounds.x && earlier.bounds.y <= node_.bounds.y
+                && earlier.bounds.x + earlier.bounds.width >= node_.bounds.x + node_.bounds.width
+                && earlier.bounds.y + earlier.bounds.height >= node_.bounds.y + node_.bounds.height) {
+                visit(backing->colorToken);
+            }
+        }
         if (const auto* spec = std::get_if<ButtonSpec>(&payload_)) {
             visit(spec->colorToken);
         } else if (const auto* critical = std::get_if<CriticalButtonSpec>(&payload_)) {
@@ -1165,8 +1184,11 @@ private:
 
     mdux::draw::DrawList& list_;
     mdux::core::Rect      rect_;
+    const ScreenPackage&  screen_;
+    const CompiledNode&   node_;
     const NodePayload&    payload_;
     const ThemeBinding&   theme_;
+    std::uint32_t         recorded_{0};
 };
 
 }  // namespace
@@ -1304,7 +1326,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             return std::nullopt;
         }
         ++stats.steps;
-        StateMarks marks{list, drawnNode.bounds, drawnNode.payload, theme};
+        StateMarks marks{list, screen, drawnNode, theme};
         if (!marks.fits()) {
             return ScreenError::StateNodeTooSmall;
         }
@@ -1317,6 +1339,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         if (!withinScreenBudget()) {
             return ScreenError::BudgetExhausted;
         }
+        stats.rects += marks.recorded();
         ++stats.decorated;
         return std::nullopt;
     };

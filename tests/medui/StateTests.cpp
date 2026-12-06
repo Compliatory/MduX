@@ -163,6 +163,12 @@ const mdux::spec::Register everyInteractionStateIsDrawnAndDistinct{
                           }
                           checks.expect(frames[0].bytes == baseline->bytes, std::format("{}: Enabled draws exactly what an unbound frame draws", id));
                           checks.expect(frames[0].stats.decorated == 0, std::format("{}: Enabled decorates nothing", id));
+                          for (std::size_t index = 1; index < frames.size(); ++index) {
+                              checks.expect(frames[index].stats.rects > baseline->stats.rects,
+                                            std::format("{}: the marks are counted in FrameStats::rects", id));
+                              checks.expect(frames[index].stats.rects - baseline->stats.rects == (index == 2 ? 1U : 2U),
+                                            std::format("{}: {} records one primitive per mark it is made of", id, ms::name(everyInteractionState[index])));
+                          }
                           for (std::size_t first = 0; first < frames.size(); ++first) {
                               if (first > 0) {
                                   checks.expect(frames[first].stats.decorated == 1 && frames[first].vertexCount > baseline->vertexCount,
@@ -470,6 +476,48 @@ const mdux::spec::Register aMarkNeverVanishesIntoItsOwnFace{
                                             std::format("{} {}: strongest opaque mark differs from the face by {:.2f}", id, ms::name(state), widest));
                           }
                       }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register aMarkOnAFacelessNodeContrastsWithThePanelBehindIt{
+    "A mark on a node with no face of its own contrasts with the panel it sits on",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-state-marks-contrast-with-the-backing-panel")
+            .Given("a clock over a panel in the fault colour", [] {})
+            .When("the clock's data is Invalid, which prefers a fault-coloured cross", [] {})
+            .Then("the cross is drawn in another token, so it does not vanish into the panel",
+                  [] {
+                      mdux::spec::Checks                        checks;
+                      constexpr ms::PanelSpec                   faultPanel{.colorToken = "Theme.Colors.Fault"};
+                      constexpr std::array<ms::CompiledNode, 2> faceless{
+                          ms::CompiledNode{ .id = "back",  .bounds = {0, 0, 100, 60}, .payload = faultPanel},
+                          ms::CompiledNode{.id = "clock", .bounds = {10, 10, 40, 20},  .payload = clockSpec}
+                      };
+                      const ms::ScreenPackage over{.id                    = "faceless",
+                                                   .schemaVersion         = mdux::evidence::kSchemaVersion,
+                                                   .surfaceWidth          = 100,
+                                                   .surfaceHeight         = 60,
+                                                   .approvedTextPackages  = {},
+                                                   .approvedImagePackages = {},
+                                                   .nodes                 = faceless,
+                                                   .budget                = budget};
+                      const std::array        slots{qualitySlot("clock", ms::DataQuality::Invalid)};
+                      const auto              binding = ms::StateBinding::create(over, slots);
+                      Assertions::require(binding.has_value(), "binds");
+                      static Frame frame;
+                      auto         created = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, budget);
+                      Assertions::require(created.has_value(), "scratch");
+                      draw::DrawList list = std::move(*created);
+                      Assertions::require(ms::render(over, list, {}, {}, {}, {}, {}, {}, {}, {}, *binding).has_value(), "frame");
+                      const std::uint32_t panelColour = list.vertices().front().color;
+                      std::size_t         invisible   = 0;
+                      for (const draw::UiVertex& vertex : list.vertices().subspan(4)) {
+                          invisible += vertex.color == panelColour ? 1U : 0U;
+                      }
+                      checks.expect(invisible == 0, std::format("{} mark vertices are the panel's own colour", invisible));
                       checks.raise();
                   })
             .Execute();
