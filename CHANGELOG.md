@@ -28,6 +28,15 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### Verification: faint glyph edges (#420)
+
+- **`InkContainment` no longer fails a correct frame whose glyph edge is too faint to see.** A texel at
+  about 3/255 coverage blends back to an exact ground, so the frame's ink was one pixel narrower than
+  the metrics' box. The verifier now owns the tolerance: `TextExpectation::visibleInk()` is the box over
+  texels that differ from the ground by more than one UNORM step, and the "prediction lies inside what
+  the frame painted" half reads it. Displaced and clipped runs still fail. No artifact changes. Recorded
+  as an amendment to [ADR-014](docs/adr/ADR-014-rendered-truth-verification.md).
+
 ### Interaction and data-quality states (#399)
 
 - **Two closed sets.** `InteractionState` (enabled, disabled, focused, pressed, selected, invalid) for

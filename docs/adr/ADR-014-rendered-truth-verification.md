@@ -23,6 +23,19 @@ Accepted (2026-08-31)
 > map — `inkContainment()` is stronger than shared R02, and there is no shared localized-text
 > predicate. Still an identity, not a measurement: decision 4 is unchanged and `schemaVersion` stays `1`.
 
+> **Amendment — 2026-12-06, [#420](https://github.com/ambroise-leclerc/MduX/issues/420).** The
+> compiler's text budget is exact on *extent* (the glyph metrics' ink box) and a frame is exact on
+> *pixels*, so a correct frame could fail `InkContainment` when a glyph's outermost texel is so faint
+> (about 3/255) that its blend over an exact ground rounds back to the ground. **The verifier owns the
+> tolerance, the baker does not trim.** `TextExpectation::visibleInk()` is the ink box over only those
+> texels whose blend over `ground()` differs from it by more than one UNORM step on some channel (the
+> slack this ADR already grants a device blend), computed from the same sheet the check reads. The
+> "frame's ink lies inside the prediction" half still uses the full `ink()` box; the "prediction lies
+> inside what the frame painted" half uses `visibleInk()`. A displaced or clipped run still fails,
+> because a visible texel moves with the run. What "ink contained" claims is therefore *the ink a
+> frame can be told from its ground, not the faintest texel the metrics list*; no committed artifact
+> changes, since the box is derived at verification time and never baked.
+
 ## Shared contract
 
 No MedUI shared decision covers verification, so MduX decides it locally and this ADR carries no

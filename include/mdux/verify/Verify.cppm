@@ -1152,6 +1152,14 @@ public:
     [[nodiscard]] mdux::medui::NodeRect ink() const noexcept {
         return ink_;
     }
+    /// The part of `ink()` a frame can be required to show: the box over texels whose blend over
+    /// `ground()` differs from it by more than one UNORM step (#420). Always inside `ink()`; equal
+    /// to it when no edge texel is faint. Only the "prediction lies inside what the frame painted"
+    /// half of `inkContainment()` reads it, so a faint outer texel cannot fail a correct frame while
+    /// a displaced or clipped run still does.
+    [[nodiscard]] mdux::medui::NodeRect visibleInk() const noexcept {
+        return visibleInk_;
+    }
     /// Where record `index` paints and paints from, or nothing when it is blank or out of range.
     [[nodiscard]] std::optional<PlacedGlyph> glyph(std::size_t index) const noexcept;
 
@@ -1185,6 +1193,7 @@ private:
                     mdux::core::ColorRgba8           tint,
                     mdux::core::ColorRgba8           ground,
                     mdux::medui::NodeRect            ink,
+                    mdux::medui::NodeRect            visibleInk,
                     mdux::core::Px                   originX,
                     mdux::core::Px                   originY,
                     std::size_t                      groundComposites) noexcept
@@ -1196,6 +1205,7 @@ private:
           tint_{tint},
           ground_{ground},
           ink_{ink},
+          visibleInk_{visibleInk},
           originX_{originX},
           originY_{originY},
           groundComposites_{groundComposites} {}
@@ -1208,6 +1218,7 @@ private:
     mdux::core::ColorRgba8           tint_{};
     mdux::core::ColorRgba8           ground_{};
     mdux::medui::NodeRect            ink_{};
+    mdux::medui::NodeRect            visibleInk_{};
     mdux::core::Px                   originX_{0};
     mdux::core::Px                   originY_{0};
     std::size_t                      groundComposites_{0};

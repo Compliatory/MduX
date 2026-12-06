@@ -665,6 +665,58 @@ const mdux::spec::Register aFaintEdgeOverACompositedGroundStillHolds{
             .Execute();
     }};
 
+const mdux::spec::Register aFaintEdgeOverAnExactGroundStillHolds{
+    "A glyph edge texel that blends back to an exact ground does not fail containment",
+    "evidence-unit",
+    [] {
+        return speclab::Test("verify-text-ink-extent-faint-edge-exact-ground")
+            .Given("a run over an exact ground whose outermost texel is at coverage 2", [] {})
+            .When("InkContainment runs on a frame whose blend rounded that texel back to the ground", [] {})
+            .Then("it holds, and the visible ink is one column narrower than the metrics' box",
+                  [] {
+                      mdux::spec::Checks checks;
+
+                      const ColorRgba8 fault  = tintOf(faultToken);
+                      const auto       dimmed = static_cast<std::uint8_t>((255.0F * mdux::medui::boundFieldCoverage) + 0.5F);
+                      const ColorRgba8 field  = mv::blend(tintOf("Theme.Colors.TopbarBackground"), fault, dimmed);
+
+                      const mdux::font::FontPackage font   = twoGlyphFont();
+                      const std::vector<std::byte>  atlas  = faintEdgeAtlas();
+                      const std::vector<std::byte>  records = abRun();
+
+                      auto made = mv::TextExpectation::createSynthetic(faintNode, approvedLocale, records, font, atlas, field, 0);
+                      if (!made.has_value()) {
+                          Assertions::fail(std::format("the expectation was refused: {}", mv::describe(made.error())));
+                      }
+                      const mv::TextExpectation run = *made;
+                      checks.expect(run.ink() == ms::NodeRect{10, 20, 14, 6}, "the metrics' box is unchanged");
+                      checks.expect(run.visibleInk() == ms::NodeRect{10, 20, 13, 6}, "the visible box leaves out the faint column");
+
+                      const ColorRgba8 faintest = mv::blend(field, fault, 2);
+                      checks.expect(std::abs(faintest.g - field.g) <= 1 && std::abs(faintest.b - field.b) <= 1 && std::abs(faintest.r - field.r) <= 1,
+                                    "a coverage of 2 is within one step of this ground on every channel");
+
+                      Canvas correct{64, 48, field};
+                      for (std::size_t index = 0; index < run.glyphCount(); ++index) {
+                          const std::optional<mv::PlacedGlyph> placed = run.glyph(index);
+                          if (!placed.has_value()) {
+                              continue;
+                          }
+                          for (Px dy = 0; dy < placed->rect.height; ++dy) {
+                              for (Px dx = 0; dx < placed->rect.width; ++dx) {
+                                  const Px x = placed->rect.x + dx;
+                                  const Px y = placed->rect.y + dy;
+                                  correct.set(x, y, mv::blend(correct.at(x, y), fault, run.coverage(*placed, dx, dy)));
+                              }
+                          }
+                      }
+                      const mv::CheckOutcome held = mv::inkContainment(correct.view(), run);
+                      checks.expect(held.finding == mv::Finding::Held, std::format("a correct frame holds: {}", mv::describe(held.finding)));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register anotherLocalesRunIsNotThisLocalesRun{
     "A frame carrying a different locale's run does not satisfy this locale's presence check",
     "evidence-unit",
