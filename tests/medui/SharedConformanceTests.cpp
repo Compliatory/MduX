@@ -422,7 +422,7 @@ struct LocalLabel {
             fail(std::format("{}: malformed local-extension label '{}'", path.generic_string(), line));
         }
         LocalLabel label{.entry = entry};
-        if (entry.starts_with("MDUX-X")) {
+        if (entry.starts_with("MDUX-X") || entry.starts_with("MEDUI-E")) {
             label.diagnostic = entry;
         } else {
             const std::size_t dot = entry.find('.');

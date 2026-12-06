@@ -246,7 +246,16 @@
       "title": "Lifecycle records"
     }
   ],
-  "localEntries": [],
+  "localEntries": [
+    {
+      "entry": "MEDUI-E036",
+      "proposal": "MEDUI-DEC-015"
+    },
+    {
+      "entry": "MEDUI-E055",
+      "proposal": "MEDUI-DEC-015"
+    }
+  ],
   "components": [
     {
       "name": "Row",

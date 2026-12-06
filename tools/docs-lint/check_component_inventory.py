@@ -75,11 +75,12 @@ SHORTFALLS = frozenset({"partial", "unmet"})
 CRITERION_STATUSES = frozenset({"met", "partial", "unmet", "not-applicable"})
 CONTRACTS = frozenset({"pinned", "local-extension"})
 # ADR-027 D3's entry forms: a component, a field of one, a member of a field's closed set, or an
-# implementation-local diagnostic code.
-ENTRY = r"(?:[A-Z][A-Za-z0-9]*(?:\.[a-z][a-z0-9_]*(?:=[A-Z][A-Za-z0-9]*)?)?|MDUX-X\d{3})"
+# diagnostic code: an implementation-local `MDUX-X###`, or a `MEDUI-E###` that a later contract
+# release defines and the pinned one does not yet (#427: E036 and E055, MEDUI-DEC-015).
+ENTRY = r"(?:[A-Z][A-Za-z0-9]*(?:\.[a-z][a-z0-9_]*(?:=[A-Z][A-Za-z0-9]*)?)?|(?:MDUX-X|MEDUI-E)\d{3})"
 ENTRY_FORM = re.compile(
     r"(?P<component>[A-Z][A-Za-z0-9]*)(?:\.(?P<field>[a-z][a-z0-9_]*)(?:=(?P<member>[A-Z][A-Za-z0-9]*))?)?"
-    r"|(?P<diagnostic>MDUX-X\d{3})"
+    r"|(?P<diagnostic>(?:MDUX-X|MEDUI-E)\d{3})"
 )
 # ADR-027 D3: `# local-extension: <Entry> <draft-id>`. Any comment that starts like one and does not
 # match is a finding, so a malformed label cannot silently label nothing.

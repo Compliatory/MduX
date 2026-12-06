@@ -102,6 +102,8 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `Column` | [A2-DRAFT-A6](dictionary-extension/A2-DRAFT-A6-layout.md) | filed: [MedUI#32](https://github.com/Compliatory/MedUI/issues/32); accepted as MEDUI-DEC-011 on MedUI `main`, in no release the pin names | A6 (#400) |
 | `Grid` | [A2-DRAFT-A6](dictionary-extension/A2-DRAFT-A6-layout.md) | filed: [MedUI#32](https://github.com/Compliatory/MedUI/issues/32); accepted as MEDUI-DEC-011 on MedUI `main`, in no release the pin names | A6 (#400) |
 | `Overlay` | [A2-DRAFT-A6](dictionary-extension/A2-DRAFT-A6-layout.md) | filed: [MedUI#32](https://github.com/Compliatory/MedUI/issues/32); accepted as MEDUI-DEC-011 on MedUI `main`, in no release the pin names | A6 (#400) |
+| `MEDUI-E036` | MEDUI-DEC-015 | accepted on MedUI `main` (per-state colour count), in no release the pin names; the decision record is the draft | #427 |
+| `MEDUI-E055` | MEDUI-DEC-015 | accepted on MedUI `main` (image size differs from its intrinsic size), in no release the pin names; the decision record is the draft | #427 |
 
 "Accepted" is an upstream decision record, not a pinned definition: MEDUI-DEC-011 is delivered in
 MedUI's 0.4.0 candidate, and the `0.3.0` commit `medui-conformance.toml` pins
