@@ -156,7 +156,10 @@ fixed here rather than reproduced there.
   `Neutral` 1.64:1 against the bar). The word is legible, the face boundary is not always.
 - An `Invalid` data-quality mark over a `ScoreDigits` readout drawn *on a light panel* is refused as
   `StateNotLegible`: the darker `ScoreDigits` and `Fault` are close in luma and no token clears both
-  that and the panel. On the clear ground, as the committed screen draws it, the mark is legible.
+  that and the panel. On the light clear ground, as the committed screen draws it, the mark is drawn in
+  `Neutral`, which clears both by the luma rule; that rule is a heuristic, not a measured contrast. In
+  the `dark` theme no token clears both the readout and the ground, and the mark can be faint against
+  the ground.
 - A `ScoreDigits` readout drawn over the light `TopbarBackground` panel, rather than on the clear
   ground, measures 3.52:1 against its own quarter-coverage field and does not meet 4.5:1. No committed
   screen draws one there (the readout is on `Background`), and the verifier cannot see it because its

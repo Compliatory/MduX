@@ -1280,6 +1280,31 @@ private:
         return worst;
     }
 
+    /// Whether the node is a live reading or trace that no earlier `Panel` covers whole, so the clear
+    /// ground shows through its field.
+    [[nodiscard]] bool liveOnClearGround() const noexcept {
+        if (!std::holds_alternative<NumericDisplaySpec>(payload_) && !std::holds_alternative<SignalTraceSpec>(payload_)) {
+            return false;
+        }
+        for (const CompiledNode& earlier : screen_.nodes) {
+            if (&earlier == &node_) {
+                break;
+            }
+            if (std::holds_alternative<PanelSpec>(earlier.payload) && earlier.bounds.x <= node_.bounds.x && earlier.bounds.y <= node_.bounds.y
+                && earlier.bounds.x + earlier.bounds.width >= node_.bounds.x + node_.bounds.width
+                && earlier.bounds.y + earlier.bounds.height >= node_.bounds.y + node_.bounds.height) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    [[nodiscard]] float contrastWithGround(std::string_view candidate) const noexcept {
+        const auto mark   = theme_.resolve(candidate);
+        const auto ground = theme_.resolve("Theme.Colors.Background");
+        return mark.has_value() && ground.has_value() ? std::abs(luma(*mark) - luma(*ground)) : 0.0F;
+    }
+
     /// The token a mark is drawn in. A state names the colour that *means* it, but a mark in the very
     /// colour of the face it qualifies is invisible - a `Focused` outline on a `PrimaryAction` button,
     /// an `Invalid` outline on a `Fault` one - so when the preferred colour does not stand clear of
@@ -1288,12 +1313,24 @@ private:
     ///
     /// Candidates are theme tokens only, deliberately: a theme in which nothing stands clear is a
     /// theme defect the refusal reports, and a built-in black or white would hide it (#432 tried
-    /// that and `theme-state-not-legible` caught it). The darker `ScoreDigits` and `Fault` of #432
+    /// that and `theme-state-not-legible` caught it).
+    ///
+    /// A live reading or trace on the clear ground first looks for a token that stands clear of both
+    /// its own colour and that ground, `Neutral` included: its field is nearly transparent, so a mark
+    /// that only clears the digits can vanish into the ground (`TopbarBackground` on the light one).
+    /// Where no token clears both, the rule above applies, so this refuses no frame it did not before.
+    ///
+    /// The darker `ScoreDigits` and `Fault` of #432
     /// sit close in luma, so an `Invalid` mark over a `ScoreDigits` readout drawn *on a light panel*
-    /// finds no token that clears both and is refused; ADR-032 records it. On the clear ground, as
-    /// the committed screens draw their readout, the panel is not a face and the background token
-    /// clears it.
+    /// finds no token that clears both and is refused; ADR-032 records it.
     [[nodiscard]] std::optional<std::string_view> ink(std::string_view preferred) const noexcept {
+        if (liveOnClearGround()) {
+            for (const std::string_view candidate : {preferred, title, background, neutral}) {
+                if (contrastWithFace(candidate) >= enoughContrast && contrastWithGround(candidate) >= enoughContrast) {
+                    return candidate;
+                }
+            }
+        }
         if (contrastWithFace(preferred) >= enoughContrast) {
             return preferred;
         }
