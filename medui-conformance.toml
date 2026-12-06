@@ -1,6 +1,6 @@
 repository = "https://github.com/Compliatory/MedUI"
-version = "0.3.0"
-commit = "401bdcb69fab413f2926e2965c54d231cff2df3f"
+version = "0.4.0"
+commit = "0872dfa7e493b474b02005b7d25ec810252dec33"
 capabilities = ["syntax", "semantics", "layout", "safety"]
 # Diagnostic position precision, per `spec/diagnostics.md`. The lexer carries exact 1-based UTF-8
 # byte columns, so every pinned position is matched in full.
@@ -13,20 +13,10 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 
 # Local dictionary extensions (ADR-027 D3). One line per entry MduX accepts that the release pinned
 # above does not define, in the form `# local-extension: <Entry> <draft-id>`, where <Entry> is a
-# component, `Component.field`, `Component.field=Member` or an `MDUX-X###` code. A comment, because the
-# pinned manifest refuses unknown keys; A2-DRAFT-V proposes a `local_extensions` key to replace it.
-# An entry listed here is implementation-local and is no part of any conformance claim. It must also
-# appear in docs/parity/requirements.md and in docs/medui/component-inventory.json (`contract` for a
-# component, `localEntries` otherwise); check_component_inventory.py keeps the three in agreement.
-# Upstream state, 6 December 2026 (#423): the three components are proposed as Compliatory/MedUI#32 and
-# accepted as MEDUI-DEC-011 on MedUI `main` (PR #43, 2026-12-05). That decision is in the 0.4.0
-# candidate and NOT in the commit pinned above, so they stay local extensions here until a re-pin.
-# The draft id is kept as the label because the three places that carry it must agree on one token;
-# the mapping to the upstream issue is recorded in docs/parity/requirements.md.
-# local-extension: Column A2-DRAFT-A6
-# local-extension: Grid A2-DRAFT-A6
-# local-extension: Overlay A2-DRAFT-A6
-# Two diagnostics MEDUI-DEC-015 accepts on MedUI `main` (0.4.0 candidate) that the pinned release does
-# not register; labelled until a re-pin, with the decision record as the draft id (#427).
-# local-extension: MEDUI-E036 MEDUI-DEC-015
-# local-extension: MEDUI-E055 MEDUI-DEC-015
+# component, `Component.field`, `Component.field=Member` or an `MDUX-X###` code. A comment, because
+# `mdux.tools.toml` has no array-of-tables to spell the contract's `local_extensions` key; the entries
+# would be no part of any conformance claim either way. An entry listed here must also appear in
+# docs/parity/requirements.md and in docs/medui/component-inventory.json (`contract` for a component,
+# `localEntries` otherwise); check_component_inventory.py keeps the three in agreement.
+# `Column`, `Grid`, `Overlay` (MEDUI-DEC-011) and `MEDUI-E036`, `MEDUI-E055` (MEDUI-DEC-015) were labelled
+# here until the pin moved to 0.4.0, which defines them (#434).

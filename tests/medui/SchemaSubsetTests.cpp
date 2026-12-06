@@ -109,6 +109,25 @@ const mdux::spec::Register refsAndAnyOf{
             .Execute();
     }};
 
+const mdux::spec::Register containsNeedsOneMatchingItem{
+    "contains accepts an array with at least one matching item",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-schema-subset-contains")
+            .Given("a schema requiring an array to contain the constant \"a\"", [] {})
+            .When("arrays with and without that item are validated", [] {})
+            .Then("only the arrays that hold it are accepted", [] {
+                mdux::spec::Checks checks;
+                const json::Value  shape = parse(R"({"type":"array","contains":{"const":"a"}})");
+
+                checks.expect(schema::validate(parse(R"(["b","a"])"), shape).empty(), "an array holding the item is valid");
+                checks.expect(!schema::validate(parse(R"(["b","c"])"), shape).empty(), "an array without it is refused");
+                checks.expect(!schema::validate(parse(R"([])"), shape).empty(), "an empty array holds nothing");
+                checks.raise();
+            })
+            .Execute();
+    }};
+
 const mdux::spec::Register failsClosedOnAnUnknownKeyword{
     "A schema keyword this subset does not implement fails closed",
     "evidence-unit",

@@ -77,11 +77,21 @@ const mdux::spec::Register evidenceProfileVectors{
                       std::size_t           evidenceVectors = 0;
 
                       for (const std::filesystem::path& path : paths) {
-                          const auto document = json::parse(readFile(path));
-                          if (!document) {
-                              checks.expect(false, std::format("{} is valid JSON", path.generic_string()));
+                          const CorpusDocument read = readCorpusDocument(path);
+                          if (read.realValued) {
+                              // Real-valued inputs belong to a profile this suite has no adapter for; a claimed
+                              // profile never gets that pass (MEDUI-DEC-005).
+                              checks.expect(std::ranges::find(pinned.profiles, read.owner) == pinned.profiles.end(),
+                                            std::format("{} carries real-valued inputs of claimed profile '{}', which this suite cannot read",
+                                                        path.filename().string(),
+                                                        read.owner));
                               continue;
                           }
+                          if (!read.value) {
+                              checks.expect(false, read.parseError);
+                              continue;
+                          }
+                          const json::Value* const document = &*read.value;
                           const json::Value& inputs = member(*document, "inputs", path);
                           if (requireString(inputs, "operation", path) != "aggregate-evidence") {
                               continue;

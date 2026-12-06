@@ -257,12 +257,15 @@ enum class Positions : std::uint8_t { Full, LineOnly, None };
 inline constexpr std::array<std::string_view, 4> runnableCapabilities{"syntax", "semantics", "layout", "safety"};
 
 /// The closed set of profile ids, matching `schemas/consumer-manifest.schema.json`'s enum.
-inline constexpr std::array<std::string_view, 6> knownProfileIds{"MEDUI-PROFILE-RENDERED",
+inline constexpr std::array<std::string_view, 9> knownProfileIds{"MEDUI-PROFILE-RENDERED",
                                                                  "MEDUI-PROFILE-EVIDENCE",
                                                                  "MEDUI-PROFILE-INTERACTION",
                                                                  "MEDUI-PROFILE-BINDING",
                                                                  "MEDUI-PROFILE-PRESENTATION",
-                                                                 "MEDUI-PROFILE-PIXELS"};
+                                                                 "MEDUI-PROFILE-PIXELS",
+                                                                 "MEDUI-PROFILE-THEMES",
+                                                                 "MEDUI-PROFILE-LEGIBILITY",
+                                                                 "MEDUI-PROFILE-KEYBOARD"};
 
 /// Profiles `conformance_spec` has adapters for. A claim outside this fails the "runnable" check
 /// the same way an unobservable capability does.
@@ -278,6 +281,58 @@ inline constexpr std::array<std::string_view, 2> runnableProfiles{"MEDUI-PROFILE
         }
     }
     return unmatched;
+}
+
+/// @brief One shared-corpus JSON document, read for a suite that may not be able to represent it.
+///
+/// `mdux.evidence.json` is canonical MduX JSON and refuses a fraction. The pinned corpus holds
+/// vectors for profiles whose inputs are real numbers (colour channels, contrast ratios), which MduX
+/// claims no adapter for. Refusing to read them would fail every suite that walks a directory;
+/// ignoring them would let a claimed profile pass without its vectors. So a real-valued document is
+/// reported with the name it declares, and the caller fails when that name is one it claims.
+struct CorpusDocument {
+    std::optional<json::Value> value;       ///< set when the document parsed
+    bool                       realValued{false};
+    std::string                owner;       ///< declared profile id or schema name, when realValued
+    std::string                parseError;  ///< set when it neither parsed nor is merely real-valued
+};
+
+/// @brief The string value of `"key"` in `text`, searching from `from`, or empty.
+[[nodiscard]] inline std::string quotedMemberAfter(std::string_view text, std::size_t from, std::string_view key) {
+    const std::string needle = std::format("\"{}\"", key);
+    std::size_t       at     = text.find(needle, from);
+    if (at == std::string_view::npos) {
+        return {};
+    }
+    at = text.find(':', at + needle.size());
+    if (at == std::string_view::npos) {
+        return {};
+    }
+    const std::size_t open = text.find('"', at);
+    if (open == std::string_view::npos) {
+        return {};
+    }
+    const std::size_t close = text.find('"', open + 1);
+    return close == std::string_view::npos ? std::string{} : std::string{text.substr(open + 1, close - open - 1)};
+}
+
+[[nodiscard]] inline CorpusDocument readCorpusDocument(const std::filesystem::path& path) {
+    const std::string text = readFile(path);
+    auto              parsed = json::parse(text);
+    CorpusDocument    result;
+    if (parsed) {
+        result.value = std::move(*parsed);
+        return result;
+    }
+    if (parsed.error().code != json::ErrorCode::FractionalNumberRejected) {
+        result.parseError = std::format("{} is valid JSON", path.generic_string());
+        return result;
+    }
+    result.realValued = true;
+    // A profile vector names `profile.id`; a contract document names `schema`.
+    const std::size_t profile = text.find("\"profile\"");
+    result.owner              = profile != std::string::npos ? quotedMemberAfter(text, profile, "id") : quotedMemberAfter(text, 0, "schema");
+    return result;
 }
 
 struct Manifest {
@@ -304,12 +359,17 @@ struct Manifest {
     static const json::Value schema = [] {
         auto parsed = json::parse(R"JSON({
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Compliatory/MedUI/schemas/0.3/consumer-manifest.schema.json",
+  "$id": "https://github.com/Compliatory/MedUI/schemas/0.4/consumer-manifest.schema.json",
   "title": "MedUI consumer manifest",
   "description": "The parsed structure of a consumer's medui-conformance.toml. The file on disk is TOML; this describes what a harness sees after parsing it.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["repository", "commit", "capabilities", "positions"],
+  "required": [
+    "repository",
+    "commit",
+    "capabilities",
+    "positions"
+  ],
   "properties": {
     "repository": {
       "const": "https://github.com/Compliatory/MedUI",
@@ -320,20 +380,39 @@ struct Manifest {
       "minLength": 1,
       "description": "Informational label for the pinned revision. Never consulted; `commit` identifies the contract."
     },
-    "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
     "capabilities": {
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
-      "items": { "enum": ["syntax", "semantics", "layout", "safety"] }
+      "items": {
+        "enum": [
+          "syntax",
+          "semantics",
+          "layout",
+          "safety"
+        ]
+      }
     },
-    "positions": { "enum": ["full", "line-only", "none"] },
+    "positions": {
+      "enum": [
+        "full",
+        "line-only",
+        "none"
+      ]
+    },
     "profiles": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "version"],
+        "required": [
+          "id",
+          "version"
+        ],
         "properties": {
           "id": {
             "enum": [
@@ -342,14 +421,76 @@ struct Manifest {
               "MEDUI-PROFILE-INTERACTION",
               "MEDUI-PROFILE-BINDING",
               "MEDUI-PROFILE-PRESENTATION",
-              "MEDUI-PROFILE-PIXELS"
+              "MEDUI-PROFILE-PIXELS",
+              "MEDUI-PROFILE-THEMES",
+              "MEDUI-PROFILE-LEGIBILITY",
+              "MEDUI-PROFILE-KEYBOARD"
             ]
           },
-          "version": { "const": 1 }
+          "version": {
+            "const": 1
+          }
         }
       },
       "minItems": 1,
-      "uniqueItems": true
+      "uniqueItems": true,
+      "description": "KEYBOARD is claimed only together with INTERACTION.",
+      "anyOf": [
+        {
+          "items": {
+            "properties": {
+              "id": {
+                "enum": [
+                  "MEDUI-PROFILE-RENDERED",
+                  "MEDUI-PROFILE-EVIDENCE",
+                  "MEDUI-PROFILE-INTERACTION",
+                  "MEDUI-PROFILE-BINDING",
+                  "MEDUI-PROFILE-PRESENTATION",
+                  "MEDUI-PROFILE-PIXELS",
+                  "MEDUI-PROFILE-THEMES",
+                  "MEDUI-PROFILE-LEGIBILITY"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "MEDUI-PROFILE-INTERACTION"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "local_extensions": {
+      "description": "Dictionary entries the consumer accepts beyond its pinned commit (MEDUI-DEC-010). They are no part of any capability or profile claim.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entry",
+          "proposal"
+        ],
+        "properties": {
+          "entry": {
+            "type": "string",
+            "pattern": "^(?!MEDUI-)(?!Zz|zz)[A-Za-z0-9_-]+(?:\\.(?!Zz|zz)[A-Za-z0-9_-]+(?:=(?!Zz|zz)[A-Za-z0-9_-]+)?)?$"
+          },
+          "proposal": {
+            "type": "string",
+            "pattern": "^(?:https://github\\.com/Compliatory/MedUI/(?:issues|pull)/[1-9][0-9]*|MEDUI-DEC-[0-9]{3})$"
+          }
+        }
+      }
     }
   }
 })JSON");
