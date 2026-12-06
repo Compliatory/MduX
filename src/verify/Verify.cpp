@@ -69,9 +69,12 @@ struct Box {
 };
 
 /// Whether a composited texel is a pixel the frame must differ from its ground at: more than one
-/// UNORM step on some colour channel, the slack ADR-014 already grants a device blend.
-[[nodiscard]] bool differsFromGround(ColorRgba8 ground, ColorRgba8 blended) noexcept {
-    const auto far = [](std::uint8_t a, std::uint8_t b) noexcept { return (a > b ? a - b : b - a) > 1; };
+/// UNORM step on some colour channel - the slack ADR-014 grants a device blend - plus one more for
+/// each composite that produced the ground, because that ground and the glyph blend over it may each
+/// round a step the other way (review of #420).
+[[nodiscard]] bool differsFromGround(ColorRgba8 ground, ColorRgba8 blended, std::size_t groundComposites) noexcept {
+    const auto slack = static_cast<int>(1 + groundComposites);
+    const auto far   = [slack](std::uint8_t a, std::uint8_t b) noexcept { return (a > b ? a - b : b - a) > slack; };
     return far(ground.r, blended.r) || far(ground.g, blended.g) || far(ground.b, blended.b);
 }
 
@@ -644,7 +647,7 @@ Result<TextExpectation, VerifyError> TextExpectation::build(const mdux::medui::C
             for (std::uint32_t dx = 0; dx < glyph.width; ++dx) {
                 const auto offset = (static_cast<std::uint64_t>(glyph.y) + dy) * sheetWidth + glyph.x + dx;
                 const auto cover  = std::to_integer<std::uint8_t>(atlas[static_cast<std::size_t>(offset)]);
-                if (!differsFromGround(ground, blend(ground, tint, cover))) {
+                if (!differsFromGround(ground, blend(ground, tint, cover), groundComposites)) {
                     continue;
                 }
                 visible.add(originX + placement->x + glyph.bitmapOriginX + static_cast<Px>(dx),
