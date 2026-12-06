@@ -291,6 +291,15 @@ verifier checks against. Rules:
   `ColorHash` is refused for it and only its bounds can be pinned — the golden reference says **where** critical content
   must appear and in what tint, not what the live number is.
 
+## Themes
+
+A colour is written `Theme.Colors.<Token>` and means a *name*; which colour it is depends on the
+theme a device selects. A screen approves a closed, ordered set of baked themes in its recipe
+(`[themes] packages = [...]`, selector order), and nothing in the `.medui` source changes. Spacing,
+radius, stroke and typography tokens (`docs/medui/grammar.json`, `themeFamilies`) are compile-time
+constants shared by every theme and cannot yet be written in a screen; read
+[ADR-030](../../../docs/adr/ADR-030-theme-tokens-and-baked-themes.md) before relying on one.
+
 ## The contract as a file, rather than as this document
 
 `mdux-meduic --grammar` writes the whole language as canonical JSON, and

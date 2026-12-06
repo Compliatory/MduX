@@ -1074,7 +1074,97 @@
     }
   ],
   "retiredDiagnostics": [],
-  "schemaVersion": 1,
+  "schemaVersion": 2,
+  "themeFamilies": {
+    "colors": {
+      "prefix": "Theme.Colors.",
+      "resolution": "run-time, by theme index",
+      "tokens": [
+        "Theme.Colors.TopbarBackground",
+        "Theme.Colors.Title",
+        "Theme.Colors.ScoreDigits",
+        "Theme.Colors.Nominal",
+        "Theme.Colors.Alert",
+        "Theme.Colors.Fault",
+        "Theme.Colors.Neutral",
+        "Theme.Colors.PrimaryAction"
+      ]
+    },
+    "radius": {
+      "prefix": "Theme.Radius.",
+      "resolution": "compile-time",
+      "tokens": [
+        {
+          "pixels": 0,
+          "token": "Theme.Radius.None"
+        },
+        {
+          "pixels": 2,
+          "token": "Theme.Radius.Small"
+        },
+        {
+          "pixels": 6,
+          "token": "Theme.Radius.Medium"
+        },
+        {
+          "pixels": 12,
+          "token": "Theme.Radius.Large"
+        }
+      ]
+    },
+    "spacing": {
+      "prefix": "Theme.Spacing.",
+      "resolution": "compile-time",
+      "tokens": [
+        {
+          "pixels": 0,
+          "token": "Theme.Spacing.None"
+        },
+        {
+          "pixels": 4,
+          "token": "Theme.Spacing.Small"
+        },
+        {
+          "pixels": 8,
+          "token": "Theme.Spacing.Medium"
+        },
+        {
+          "pixels": 16,
+          "token": "Theme.Spacing.Large"
+        }
+      ]
+    },
+    "stroke": {
+      "prefix": "Theme.Stroke.",
+      "resolution": "compile-time",
+      "tokens": [
+        {
+          "pixels": 1,
+          "token": "Theme.Stroke.Hairline"
+        },
+        {
+          "pixels": 2,
+          "token": "Theme.Stroke.Thin"
+        },
+        {
+          "pixels": 4,
+          "token": "Theme.Stroke.Thick"
+        }
+      ]
+    },
+    "typography": {
+      "prefix": "Theme.Typography.",
+      "resolution": "compile-time",
+      "tokens": [
+        {
+          "fontPackage": "dejavu-ui",
+          "pixelSize": 16,
+          "token": "Theme.Typography.Body",
+          "weight": "Regular"
+        }
+      ]
+    }
+  },
   "themeTokens": [
     "Theme.Colors.TopbarBackground",
     "Theme.Colors.Title",

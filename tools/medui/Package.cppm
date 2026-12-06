@@ -128,6 +128,10 @@ struct PackageInputs {
     std::span<const mdux::medui::TextPackageApproval>  approvedTextPackages;
     std::span<const mdux::medui::ImagePackageApproval> approvedImagePackages{};
 
+    /// The closed, ordered set of themes the screen may be drawn in (#398). Empty for a screen with
+    /// one appearance, which then writes no `approvedThemes` member at all.
+    std::span<const mdux::medui::ThemeApproval> approvedThemes{};
+
     /// The build's dynamic-text table, so a `TextInput`'s `charset:` can be *resolved* into the
     /// compiled node rather than carried into it as a name (#297).
     ///
@@ -167,7 +171,8 @@ public:
                    std::int32_t                                       surfaceHeight,
                    mdux::draw::DrawBudget                             budget,
                    std::span<const mdux::medui::TextPackageApproval>  approvedTextPackages,
-                   std::span<const mdux::medui::ImagePackageApproval> approvedImagePackages = {});
+                   std::span<const mdux::medui::ImagePackageApproval> approvedImagePackages = {},
+                   std::span<const mdux::medui::ThemeApproval>        approvedThemes        = {});
 
     /// Appends a node. Its views must already point into this document - `intern()` produces them.
     ///
@@ -195,6 +200,7 @@ private:
     std::deque<std::vector<mdux::font::CharsetRange>> charsets_;
     std::vector<mdux::medui::TextPackageApproval>     approvedTextPackages_;
     std::vector<mdux::medui::ImagePackageApproval>    storedImagePackages;
+    std::vector<mdux::medui::ThemeApproval>           storedThemes;
     std::vector<mdux::medui::CompiledNode>            nodes_;
     std::string_view                                  id_;
     std::int32_t                                      surfaceWidth_{0};

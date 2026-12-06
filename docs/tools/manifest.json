@@ -148,6 +148,9 @@
             "generated/text/endoscope-monitor-ru-ru/runs.bin",
             "generated/text/endoscope-monitor-vi-vn/package.json",
             "generated/text/endoscope-monitor-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
             "recipes/screen/endoscope-monitor/EndoscopeMonitor.medui"
           ],
           "toolchain": [
@@ -735,6 +738,32 @@
       "sourceDirectory": "tools/text"
     },
     {
+      "bakes": [],
+      "diagnosticCodes": [
+        "THB000",
+        "THB001",
+        "THB002",
+        "THB003",
+        "THB004",
+        "THB005",
+        "THB006",
+        "THB007",
+        "THB008",
+        "THB009"
+      ],
+      "entryPoint": "tools/theme/ThemeBakeMain.cpp",
+      "grammar": "shared-bake-verify",
+      "libraries": [
+        "MduX::ThemeBakeLib"
+      ],
+      "name": "mdux-themebake",
+      "options": [
+        "--format",
+        "--help"
+      ],
+      "sourceDirectory": "tools/theme"
+    },
+    {
       "bakes": [
         {
           "id": "container-layout",
@@ -783,6 +812,9 @@
             "generated/text/endoscope-monitor-ru-ru/runs.bin",
             "generated/text/endoscope-monitor-vi-vn/package.json",
             "generated/text/endoscope-monitor-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
             "recipes/screen/endoscope-monitor/EndoscopeMonitor.medui"
           ],
           "toolchain": [
@@ -830,6 +862,7 @@
         "VUI007",
         "VUI008",
         "VUI009",
+        "VUI012",
         "VUI101"
       ],
       "entryPoint": "tools/verify/VerifyBakeMain.cpp",
@@ -951,6 +984,7 @@
         "VUI007",
         "VUI008",
         "VUI009",
+        "VUI012",
         "VUI101"
       ],
       "entryPoint": "tools/verify/VerifyUiMain.cpp",
@@ -966,7 +1000,8 @@
         "--help",
         "--locales",
         "--medui-evidence-out",
-        "--screen"
+        "--screen",
+        "--theme"
       ],
       "sourceDirectory": "tools/verify"
     }

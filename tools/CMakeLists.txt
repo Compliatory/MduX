@@ -275,6 +275,54 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
 endif()
 
 # ---------------------------------------------------------------------------
+# mdux-themebake (issue #398) - the baked theme packages
+# ---------------------------------------------------------------------------
+#
+# Host-tools zone, like every baker. Only the validated mdux.theme.schema package crosses into the
+# governed runtime; the recipe parser stays here.
+add_library(MduXThemeBakeLib)
+add_library(MduX::ThemeBakeLib ALIAS MduXThemeBakeLib)
+
+target_sources(MduXThemeBakeLib
+    PUBLIC
+        FILE_SET CXX_MODULES
+        BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}
+        FILES
+            theme/ThemeBake.cppm
+    PRIVATE
+        theme/ThemeBake.cpp
+)
+
+target_compile_features(MduXThemeBakeLib PUBLIC cxx_std_23)
+target_link_libraries(MduXThemeBakeLib PUBLIC MduX::ToolsCommon)
+target_link_libraries(MduXThemeBakeLib PRIVATE MduX_warnings)
+set_target_properties(MduXThemeBakeLib PROPERTIES
+    CXX_STANDARD 23
+    CXX_STANDARD_REQUIRED ON
+    CXX_EXTENSIONS OFF
+)
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(MduXThemeBakeLib PROPERTIES CXX_MODULE_STD ON)
+endif()
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(MduXThemeBakeLib PRIVATE /experimental:module /std:c++latest)
+endif()
+
+add_executable(mdux-themebake theme/ThemeBakeMain.cpp)
+target_link_libraries(mdux-themebake PRIVATE MduX::ThemeBakeLib MduX_warnings)
+set_target_properties(mdux-themebake PROPERTIES
+    CXX_STANDARD 23
+    CXX_STANDARD_REQUIRED ON
+    CXX_EXTENSIONS OFF
+)
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(mdux-themebake PROPERTIES CXX_MODULE_STD ON)
+endif()
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(mdux-themebake PRIVATE /experimental:module /std:c++latest)
+endif()
+
+# ---------------------------------------------------------------------------
 # mdux-textbake (issue #157) - the text pipeline's baker
 # ---------------------------------------------------------------------------
 #

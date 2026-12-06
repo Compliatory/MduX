@@ -61,6 +61,7 @@ import mdux.draw;
 import mdux.evidence.json;
 import mdux.font.schema;
 import mdux.image.schema;
+import mdux.theme.schema;
 import mdux.tools.cli;
 
 export namespace mdux::tools::medui {
@@ -127,6 +128,7 @@ struct Recipe {
     std::string                  fontPackage;       ///< committed font package.json, or empty
     std::vector<std::string>     textPackages;      ///< committed text package.json, one per approved locale
     std::vector<std::string>     imagePackages;     ///< committed image package.json files
+    std::vector<std::string>     themePackages;     ///< committed theme package.json files, in selector order (#398)
     std::vector<DynamicText>     dynamicText;       ///< the product's governed dynamic-text table
     std::vector<NumericTemplate> numericTemplates;  ///< the product's numeric-template table (#258)
 

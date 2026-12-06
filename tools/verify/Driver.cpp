@@ -40,6 +40,7 @@ import mdux.render.offscreen;
 import mdux.render.vulkan;
 import mdux.shader.schema;
 import mdux.text.schema;
+import mdux.theme.schema;
 import mdux.tools.cli;
 import mdux.tools.medui.package;
 import mdux.tools.verify.artifacts;
@@ -228,7 +229,8 @@ void writeFrameImage(RunResult&                              result,
     result.frameImages.push_back(path);
 }
 
-[[nodiscard]] mdux::core::ColorRgba8 groundFor(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledNode& node) {
+[[nodiscard]] mdux::core::ColorRgba8
+groundFor(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledNode& node, const mdux::medui::ThemeBinding& theme = {}) {
     mdux::core::ColorRgba8 ground = clearColor;
     for (const mdux::medui::CompiledNode& candidate : screen.nodes) {
         if (&candidate == &node) {
@@ -243,7 +245,7 @@ void writeFrameImage(RunResult&                              result,
         const auto nodeRight  = static_cast<std::int64_t>(node.bounds.x) + node.bounds.width;
         const auto nodeBottom = static_cast<std::int64_t>(node.bounds.y) + node.bounds.height;
         if (candidate.bounds.x <= node.bounds.x && candidate.bounds.y <= node.bounds.y && right >= nodeRight && bottom >= nodeBottom) {
-            const auto color = mdux::medui::resolveColorToken(panel->colorToken);
+            const auto color = theme.resolve(panel->colorToken);
             if (color.has_value()) {
                 ground = mdux::medui::quantise(*color);
             }
@@ -313,14 +315,15 @@ struct TextGround {
  * this would then name the wrong colour. It is unreachable: `TextExpectation::create()` refuses a
  * run with no ink outright, so no check is ever raised for such a node.
  */
-[[nodiscard]] TextGround textGroundFor(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledNode& node) {
-    const mdux::core::ColorRgba8 under = groundFor(screen, node);
+[[nodiscard]] TextGround
+textGroundFor(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledNode& node, const mdux::medui::ThemeBinding& theme = {}) {
+    const mdux::core::ColorRgba8 under = groundFor(screen, node, theme);
 
     const std::optional<mdux::medui::ButtonFace> face = mdux::medui::buttonFace(node.payload);
     if (!face.has_value()) {
         return TextGround{.color = under, .composites = 0};
     }
-    const auto tint = mdux::medui::resolveColorToken(face->colorToken);
+    const auto tint = theme.resolve(face->colorToken);
     if (!tint.has_value()) {
         // A token the governed table does not define. The runtime refuses that frame outright, so
         // there is no field to be the ground of; leaving it under the node keeps this total and lets
@@ -494,12 +497,13 @@ readGoldens(const std::filesystem::path& path, std::string& digestOut, std::vect
 }
 
 
-FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage&          screen,
-                              std::span<const mv::GoldenEntry>           goldens,
-                              mv::RenderScope                            scope,
-                              const mdux::medui::TextBinding*            binding,
-                              std::span<const std::byte>                 atlas,
-                              const mv::FramebufferView&                 frame) {
+FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage& screen,
+                              std::span<const mv::GoldenEntry>  goldens,
+                              mv::RenderScope                   scope,
+                              const mdux::medui::TextBinding*   binding,
+                              std::span<const std::byte>        atlas,
+                              const mv::FramebufferView&        frame,
+                              const mdux::medui::ThemeBinding&  theme) {
     FrameEvaluation result;
     const bool      hasText = binding != nullptr;
 
@@ -511,7 +515,8 @@ FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage&          screen,
             result.failure = "validated golden node '" + std::string{golden.nodeId} + "' vanished before render";
             return result;
         }
-        const auto expectation = mv::GoldenExpectation::create(golden, screen, scope, groundFor(screen, *node), goldenCompositesFor(*node, hasText));
+        const auto expectation =
+            mv::GoldenExpectation::create(golden, screen, scope, groundFor(screen, *node, theme), goldenCompositesFor(*node, hasText), theme);
         if (!expectation.has_value()) {
             result.failure = "validated golden expectation for node '" + std::string{golden.nodeId}
                              + "' became unconstructible before render: " + std::string{mv::describe(expectation.error())};
@@ -527,8 +532,8 @@ FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage&          screen,
         for (const auto& node : screen.nodes) {
             if (mv::textKeyOf(node).empty())
                 continue;
-            const TextGround textGround  = textGroundFor(screen, node);
-            const auto       expectation = mv::TextExpectation::create(screen, node, *binding, atlas, scope, textGround.color, textGround.composites);
+            const TextGround textGround  = textGroundFor(screen, node, theme);
+            const auto       expectation = mv::TextExpectation::create(screen, node, *binding, atlas, scope, textGround.color, textGround.composites, theme);
             if (!expectation.has_value()) {
                 result.failure = "validated text expectation for node '" + std::string{node.id}
                                  + "' became unconstructible before render: " + std::string{mv::describe(expectation.error())};
@@ -668,6 +673,46 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         result.inputs.push_back({.role = "imagePackage", .id = imageAssets->image.header.id, .locale = {}, .sha256 = hexDigest(imageAssets->imageJson)});
     }
 
+    // The theme, when one was asked for (#398). Every theme the screen approved is loaded and proved
+    // against its manifest - id and canonical digest, in order - because `ThemeBinding::create()` takes
+    // the whole closed set; only then is the requested member selected by position. A theme id the
+    // screen did not approve has no position, and is refused rather than looked up on disk anyway.
+    mdux::medui::ThemeBinding theme;
+    if (!options.themeId.empty()) {
+        std::vector<mdux::theme::ThemePackage> packages;
+        packages.reserve(screen.approvedThemes.size());
+        std::optional<std::uint32_t> selected;
+        for (std::size_t index = 0; index < screen.approvedThemes.size(); ++index) {
+            const auto& approval = screen.approvedThemes[index];
+            const auto  path     = artifactRoot / "theme" / std::string{approval.id} / "package.json";
+            const auto  text     = readText(path);
+            if (!text) {
+                report(result.diagnostics, path, "VUI012", "cannot read an approved theme package");
+                return result;
+            }
+            auto package = mdux::theme::ThemePackage::parse(*text);
+            if (!package.has_value()) {
+                report(result.diagnostics, path, "VUI012", "an approved theme package is not valid: " + std::string{mdux::theme::describe(package.error())});
+                return result;
+            }
+            result.inputs.push_back({.role = "themePackage", .id = std::string{approval.id}, .locale = {}, .sha256 = hexDigest(*text)});
+            if (approval.id == options.themeId) {
+                selected = static_cast<std::uint32_t>(index);
+            }
+            packages.push_back(std::move(*package));
+        }
+        if (!selected.has_value()) {
+            report(result.diagnostics, packagePath, "VUI012", "the screen does not approve a theme named '" + options.themeId + "'");
+            return result;
+        }
+        auto made = mdux::medui::ThemeBinding::create(screen, packages, *selected);
+        if (!made.has_value()) {
+            report(result.diagnostics, packagePath, "VUI012", "cannot authenticate the theme set: " + std::string{mdux::medui::describe(made.error())});
+            return result;
+        }
+        theme = std::move(*made);
+    }
+
     // Validate every artifact-derived expectation before creating a device or rendering a frame.
     for (std::size_t scopeIndex = 0; scopeIndex < (hasText ? locales.size() : 1U); ++scopeIndex) {
         const mv::RenderScope scope = hasText ? mv::RenderScope::forLocale(locales[scopeIndex].locale) : mv::RenderScope::localeFree();
@@ -676,8 +721,9 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             const auto  expectation = mv::GoldenExpectation::create(golden,
                                                                    screen,
                                                                    scope,
-                                                                   node == nullptr ? clearColor : groundFor(screen, *node),
-                                                                   node == nullptr ? 1U : goldenCompositesFor(*node, hasText));
+                                                                   node == nullptr ? clearColor : groundFor(screen, *node, theme),
+                                                                   node == nullptr ? 1U : goldenCompositesFor(*node, hasText),
+                                                                   theme);
             if (!expectation.has_value()) {
                 report(result.diagnostics,
                        screenDirectory / "goldens.json",
@@ -701,8 +747,9 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             for (const auto& node : screen.nodes) {
                 if (mv::textKeyOf(node).empty())
                     continue;
-                const TextGround textGround = textGroundFor(screen, node);
-                const auto expectation      = mv::TextExpectation::create(screen, node, *binding, assets.atlas, scope, textGround.color, textGround.composites);
+                const TextGround textGround = textGroundFor(screen, node, theme);
+                const auto       expectation =
+                    mv::TextExpectation::create(screen, node, *binding, assets.atlas, scope, textGround.color, textGround.composites, theme);
                 if (!expectation.has_value()) {
                     report(result.diagnostics,
                            packagePath,
@@ -777,7 +824,13 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         const auto frame = mdux::medui::render(screen,
                                                *drawList,
                                                hasText ? *binding : mdux::medui::TextBinding{},
-                                               imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{});
+                                               imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
+                                               {},
+                                               {},
+                                               {},
+                                               {},
+                                               {},
+                                               theme);
         if (!frame.has_value()) {
             report(result.diagnostics,
                    packagePath,
@@ -846,7 +899,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                        scope,
                                        hasText ? &*binding : nullptr,
                                        hasText ? std::span<const std::byte>{locale->atlas} : std::span<const std::byte>{},
-                                       *framebuffer);
+                                       *framebuffer,
+                                       theme);
         if (evaluated.failure.has_value()) {
             report(result.diagnostics, packagePath, "VUI008", std::move(*evaluated.failure));
             return result;
@@ -905,7 +959,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
 }
 
 RunResult run(const std::filesystem::path& screenDirectory, const std::filesystem::path& artifactRoot) {
-    return run(screenDirectory, RunOptions{.artifactRoot = artifactRoot, .diffImageDirectory = {}, .frameImageDirectory = {}});
+    return run(screenDirectory, RunOptions{.artifactRoot = artifactRoot, .diffImageDirectory = {}, .frameImageDirectory = {}, .themeId = {}});
 }
 
 RunResult run(const std::filesystem::path& screenDirectory) {
@@ -926,7 +980,10 @@ std::string usage() {
                        "--medui-evidence-out names where to write <screen>.medui-evidence.json, the derived\n"
                        "MEDUI-PROFILE-RENDERED E01 envelope for this run. It is an attachment, never a\n"
                        "committed artifact, and never byte-compared.\n\n"
-                       "All three choose a location, never an expectation: the same checks run and the same\n"
+                       "--theme=<id> renders and checks the screen in one theme its manifest approves,\n"
+                       "resolving every token through that committed package. A screen with themes is\n"
+                       "verified by one run per theme; a pass names the theme it passed in.\n\n"
+                       "The three above choose a location, never an expectation: the same checks run and the same\n"
                        "status is returned whether or not any is given.\n",
                        toolName,
                        "",
@@ -940,6 +997,7 @@ Invocation parseArguments(std::span<const std::string_view> arguments) {
     bool       diffSeen    = false;
     bool       frameSeen   = false;
     bool       evidenceSeen = false;
+    bool       themeSeen    = false;
     for (std::string_view argument : arguments) {
         if (argument == "--help" || argument == "-h")
             throw cli::UsageError{usage()};
@@ -990,8 +1048,18 @@ Invocation parseArguments(std::span<const std::string_view> arguments) {
             evidenceSeen                  = true;
             continue;
         }
+        if (argument.starts_with("--theme=")) {
+            constexpr std::string_view flag = "--theme=";
+            if (themeSeen || argument.size() == flag.size())
+                throw cli::UsageError{"--theme must occur at most once with a non-empty theme id\n\n" + usage()};
+            result.themeId = std::string{argument.substr(flag.size())};
+            themeSeen      = true;
+            continue;
+        }
         throw cli::UsageError{"unrecognized argument '" + std::string{argument} + "'\n\n" + usage()};
     }
+    if (themeSeen && evidenceSeen)
+        throw cli::UsageError{"--theme cannot be combined with --medui-evidence-out: the derived envelope states the governed palette\n\n" + usage()};
     if (!screenSeen || !localesSeen)
         throw cli::UsageError{"both --screen=<bundle> and --locales=all are required\n\n" + usage()};
     return result;

@@ -14,6 +14,7 @@
     "fontPackage",
     "textPackages",
     "imagePackages",
+    "themePackages",
     "dynamicText",
     "numericTemplates",
     "verification"
@@ -87,6 +88,15 @@
         "minLength": 1
       },
       "description": "The baked images this screen may name with `img(\"id\")`."
+    },
+    "themePackages": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "description": "Repository-relative path to a committed theme package.",
+        "minLength": 1
+      },
+      "description": "The closed, ordered set of baked themes a device selects among by index (#398, ADR-030). The order is the selector, so it is part of the screen; the compiler records each theme's id and canonical digest in the screen package, and an empty list means one appearance, the governed palette."
     },
     "dynamicText": {
       "type": "array",
@@ -192,6 +202,7 @@
       "imagePackages": [
         "generated/image/brand-mark/package.json"
       ],
+      "themePackages": [],
       "dynamicText": [],
       "numericTemplates": [
         {

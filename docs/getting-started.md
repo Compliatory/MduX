@@ -262,6 +262,22 @@ pixels before allocating their decoded buffer, bounding that buffer at 64 MiB. `
 must resolve to a rectangle whose width and height equal the package's intrinsic extent; the
 compiler refuses a mismatch.
 
+## Themes
+
+A screen can be drawn in more than one appearance. Write each as a recipe of eight-bit colours, one
+per governed `Theme.Colors.*` token (`recipes/theme/dark.toml` is the shortest example), register it
+with `mdux_bake_artifact(KIND theme ...)`, and list the committed `package.json` files, in selector
+order, under the screen recipe's `[themes].packages`. At run time:
+
+```cpp
+auto theme = mdux::medui::ThemeBinding::create(screen, themePackages, /*index=*/1);  // refuses an index outside the set
+auto frame = mdux::medui::render(screen, list, {}, {}, {}, {}, {}, {}, {}, *theme);
+```
+
+`themePackages` is the whole approved set, parsed with `mdux::theme::ThemePackage::parse()`; it must be
+the packages the screen was compiled against, in the same order. Switching theme is a new `create()`.
+Verify each theme with `mdux-verify-ui --screen=... --locales=all --theme=<id>`.
+
 ## Examples
 
 Built when `MDUX_BUILD_EXAMPLES=ON`.
@@ -363,7 +379,7 @@ Link `MduX::Core` if you want the governed pieces without a Vulkan dependency. T
 convenience — `mdux_verify_trust_zones()` mechanically enforces that `MduXCore`'s link graph never
 reaches Vulkan.
 
-Host tools (`mdux-shaderbake`, `mdux-mlbake`, `mdux-textbake`, `mdux-imagebake`, `mdux-meduic`,
+Host tools (`mdux-shaderbake`, `mdux-mlbake`, `mdux-textbake`, `mdux-imagebake`, `mdux-themebake`, `mdux-meduic`,
 `mdux-medui-check`, the emitters and `mdux-verify-ui`) are **not** exported. They are build-time
 only.
 

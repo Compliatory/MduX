@@ -95,7 +95,11 @@ function(_mdux_screen_check_recipe recipe_text label expected_id out_source_var)
     set(${out_source_var} "${screen_source}" PARENT_SCOPE)
 endfunction()
 
-# mdux_compile_screen(ID <id> RECIPE <path> [SOURCES <path>...])
+# mdux_compile_screen(ID <id> RECIPE <path> [SOURCES <path>...] [THEMES <id>...])
+#
+# THEMES names the themes the recipe's [themes] table approves (#398), and registers one rendered
+# verification per theme beside the governed-palette run. A pass in one theme is a claim about that
+# theme alone, so a screen with three themes has four runs and not one that says "themes verified".
 #
 # SOURCES names further inputs the recipe references - the font and text packages a screen that
 # draws text needs. The `.medui` source itself is found in the recipe and does not have to be
@@ -103,7 +107,7 @@ endfunction()
 function(mdux_compile_screen)
     set(options "")
     set(single ID RECIPE)
-    set(multi SOURCES)
+    set(multi SOURCES THEMES)
     cmake_parse_arguments(ARG "${options}" "${single}" "${multi}" ${ARGN})
 
     if(ARG_UNPARSED_ARGUMENTS)
@@ -199,4 +203,19 @@ function(mdux_compile_screen)
     # `verify_ui_pixel_test` keeps its 77 because it is a different thing: a test binary that returns
     # 77 itself, over a fixture, on hosts that may legitimately have no GPU at all.
     set_tests_properties("verify.screen.${ARG_ID}" PROPERTIES LABELS "verify")
+
+    # One run per approved theme (#398). The driver refuses a theme id the screen's manifest does not
+    # carry (VUI012), so a name listed here that the recipe does not approve is a failing test rather
+    # than a quietly narrower one, and the committed theme package is authenticated against the
+    # manifest's digest before any colour is read from it.
+    foreach(theme ${ARG_THEMES})
+        add_test(NAME "verify.screen.${ARG_ID}.theme.${theme}"
+            COMMAND mdux-verify-ui
+                "--screen=${CMAKE_SOURCE_DIR}/generated/screen/${ARG_ID}"
+                "--locales=all"
+                "--theme=${theme}"
+                "--diff-image-dir=${CMAKE_BINARY_DIR}/verify-diff/${theme}"
+        )
+        set_tests_properties("verify.screen.${ARG_ID}.theme.${theme}" PROPERTIES LABELS "verify")
+    endforeach()
 endfunction()

@@ -25,6 +25,7 @@ import mdux.medui.schema;
 import mdux.medui.trace;
 import mdux.text.draw;
 import mdux.text.schema;
+import mdux.theme.schema;
 
 namespace mdux::medui {
 
@@ -247,6 +248,60 @@ mdux::core::Result<ImageBinding, ScreenError> ImageBinding::create(const ScreenP
         return mdux::core::err(ScreenError::ImageNotApproved);
     }
     return ImageBinding{packageSha256, image.width, image.height};
+}
+
+mdux::core::Result<ThemeBinding, ScreenError>
+ThemeBinding::create(const ScreenPackage& screen, std::span<const mdux::theme::ThemePackage> themes, std::uint32_t selected) noexcept {
+    // The whole closed set is proved, not only the member being selected: a screen that approved
+    // three themes and is handed two has not been given the set it was reviewed against, and the
+    // missing one would be a selection that works in review and fails in the field.
+    if (themes.size() != screen.approvedThemes.size() || themes.empty()) {
+        return mdux::core::err(ScreenError::ThemeNotApproved);
+    }
+    for (std::size_t index = 0; index < themes.size(); ++index) {
+        const ThemeApproval& approval = screen.approvedThemes[index];
+        const auto           digest   = themes[index].canonicalSha256();
+        if (!digest.has_value() || themes[index].header.id != approval.id || *digest != approval.packageSha256) {
+            return mdux::core::err(ScreenError::ThemeNotApproved);
+        }
+    }
+    // Refused, never defaulted (#398). Past the end is not "the nearest theme" or "the first": a
+    // device that selected a night mode it does not have must say so, not show a day screen.
+    if (selected >= themes.size()) {
+        return mdux::core::err(ScreenError::UnknownTheme);
+    }
+    ThemeBinding binding;
+    binding.isBound_  = true;
+    binding.selected_ = selected;
+    binding.sha256_   = screen.approvedThemes[selected].packageSha256;
+    for (std::size_t slot = 0; slot < binding.colors_.size(); ++slot) {
+        // validate() (inside canonicalSha256) already guaranteed every governed token is present.
+        const auto bytes = themes[selected].find(themeColors[slot].token);
+        if (!bytes.has_value()) {
+            return mdux::core::err(ScreenError::ThemeNotApproved);
+        }
+        binding.colors_[slot] = *bytes;
+    }
+    return binding;
+}
+
+mdux::core::Result<std::array<float, 4>, ThemeError> ThemeBinding::resolve(std::string_view token) const noexcept {
+    if (!isBound_) {
+        return resolveColorToken(token);
+    }
+    if (!isColorToken(token)) {
+        return mdux::core::err(ThemeError::MalformedToken);
+    }
+    for (std::size_t slot = 0; slot < colors_.size(); ++slot) {
+        if (themeColors[slot].token == token) {
+            const auto& bytes = colors_[slot];
+            return std::array<float, 4>{mdux::theme::channelToFloat(bytes[0]),
+                                        mdux::theme::channelToFloat(bytes[1]),
+                                        mdux::theme::channelToFloat(bytes[2]),
+                                        mdux::theme::channelToFloat(bytes[3])};
+        }
+    }
+    return mdux::core::err(ThemeError::UnknownToken);
 }
 
 namespace {
@@ -587,6 +642,10 @@ std::string_view describe(ScreenError error) noexcept {
             return "the binding was built for a different screen";
         case ScreenError::SlotRetargeted:
             return "a slot names another node or stream than the one its binding was created for";
+        case ScreenError::UnknownTheme:
+            return "the selected theme index is not a member of the screen's closed theme set";
+        case ScreenError::ThemeNotApproved:
+            return "the theme packages are not the ones this screen was compiled against";
         case ScreenError::UnknownReadingNode:
             return "a reading slot names no NumericDisplay on this screen";
         case ScreenError::DuplicateReading:
@@ -789,7 +848,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const ReadingBinding&   readings,
                                                    const StatusBinding&    status,
                                                    const TextInputBinding& inputs,
-                                                   const ViewportBinding&  viewports) noexcept {
+                                                   const ViewportBinding&  viewports,
+                                                   const ThemeBinding&     theme) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -829,6 +889,11 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     }
     if (!viewports.approvedBy(screen)) {
         return refuse(ScreenError::ScreenNotApproved);
+    }
+    // The theme binding retains the identity `create()` authenticated, as the text binding does, so
+    // a binding approved by screen A cannot colour screen B.
+    if (!theme.approvedBy(screen)) {
+        return refuse(ScreenError::ThemeNotApproved);
     }
 
     // What `create()` proved, proved again. These five bindings keep a *view* of slots the caller
@@ -926,7 +991,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 continue;
             }
 
-            const auto labelColour = resolveColorToken(label->colorToken);
+            const auto labelColour = theme.resolve(label->colorToken);
             if (!labelColour.has_value()) {
                 return refuse(labelColour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
             }
@@ -1001,7 +1066,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             // The tint the host chose, already proved to resolve by `ReadingBinding::create()`.
             // Resolved again rather than carried, because a binding stores a token and this is the
             // one place a colour is needed - and re-resolving is a bounded scan of eight entries.
-            const auto colour = resolveColorToken(readings.clockColorToken());
+            const auto colour = theme.resolve(readings.clockColorToken());
             if (!colour.has_value()) {
                 return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
             }
@@ -1028,7 +1093,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         if (const auto* numeric = std::get_if<NumericDisplaySpec>(&node.payload); numeric != nullptr) {
             const ReadingSlot* slot = readings.find(node.id);
             if (slot != nullptr && text.bound()) {
-                const auto colour = resolveColorToken(numeric->colorToken);
+                const auto colour = theme.resolve(numeric->colorToken);
                 if (!colour.has_value()) {
                     return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
                 }
@@ -1084,7 +1149,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 continue;
             }
 
-            const auto colour = resolveColorToken(input->colorToken);
+            const auto colour = theme.resolve(input->colorToken);
             if (!colour.has_value()) {
                 return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
             }
@@ -1139,7 +1204,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 return refuse(ScreenError::StatusHasNoTint);
             }
 
-            const auto colour = resolveColorToken(indicator->colorTokens[slot->state]);
+            const auto colour = theme.resolve(indicator->colorTokens[slot->state]);
             if (!colour.has_value()) {
                 return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
             }
@@ -1172,7 +1237,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         // question from what a frame shows: a screen is drawn many times between presses, and the
         // press path reads no binding and records nothing.
         if (const std::optional<ButtonFace> face = buttonFace(node.payload); face.has_value() && text.bound()) {
-            const auto colour = resolveColorToken(face->colorToken);
+            const auto colour = theme.resolve(face->colorToken);
             if (!colour.has_value()) {
                 return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
             }
@@ -1192,7 +1257,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         // and the scale, which no compiled screen can carry (see `SignalSlot`).
         if (const auto* trace = std::get_if<SignalTraceSpec>(&node.payload); trace != nullptr) {
             if (const SignalSlot* slot = signals.find(trace->streamSource); slot != nullptr) {
-                const auto colour = resolveColorToken(trace->colorToken);
+                const auto colour = theme.resolve(trace->colorToken);
                 if (!colour.has_value()) {
                     return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
                 }
@@ -1272,7 +1337,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         // `SignalTrace` reserves. They differ in what will later be drawn *inside* the rectangle and
         // not at all in what fills it, so a second copy of this arithmetic would only be a place for
         // the two to drift.
-        const auto colour = resolveColorToken(*field);
+        const auto colour = theme.resolve(*field);
         if (!colour.has_value()) {
             return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
         }

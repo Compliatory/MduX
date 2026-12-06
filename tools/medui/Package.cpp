@@ -326,6 +326,18 @@ template <typename Rect>
     return json::Value::array(std::move(entries));
 }
 
+[[nodiscard]] json::Value writeThemeApprovals(std::span<const ms::ThemeApproval> approvals) {
+    std::vector<json::Value> entries;
+    entries.reserve(approvals.size());
+    for (const ms::ThemeApproval& approval : approvals) {
+        json::Value entry = json::Value::emptyObject();
+        put(entry, "id", json::Value::string(std::string{approval.id}));
+        put(entry, "packageSha256", json::Value::string(hexOf(approval.packageSha256)));
+        entries.push_back(std::move(entry));
+    }
+    return json::Value::array(std::move(entries));
+}
+
 /// The `spec` object for one payload: the component's own fields, and nothing shared.
 [[nodiscard]] json::Value writeSpec(const ms::NodePayload& payload) {
     json::Value spec = json::Value::emptyObject();
@@ -424,7 +436,8 @@ void ScreenDocument::setHeader(std::string_view                          id,
                                std::int32_t                              surfaceHeight,
                                mdux::draw::DrawBudget                    budget,
                                std::span<const ms::TextPackageApproval>  approvedTextPackages,
-                               std::span<const ms::ImagePackageApproval> approvedImagePackages) {
+                               std::span<const ms::ImagePackageApproval> approvedImagePackages,
+                               std::span<const ms::ThemeApproval>        approvedThemes) {
     id_            = intern(id);
     surfaceWidth_  = surfaceWidth;
     surfaceHeight_ = surfaceHeight;
@@ -447,6 +460,12 @@ void ScreenDocument::setHeader(std::string_view                          id,
                                                              .height        = approval.height});
     }
     storedImagePackages = std::move(imageReplacements);
+    std::vector<ms::ThemeApproval> themeReplacements;
+    themeReplacements.reserve(approvedThemes.size());
+    for (const ms::ThemeApproval& approval : approvedThemes) {
+        themeReplacements.push_back(ms::ThemeApproval{.id = intern(approval.id), .packageSha256 = approval.packageSha256});
+    }
+    storedThemes = std::move(themeReplacements);
 }
 
 void ScreenDocument::addNode(ms::CompiledNode node) {
@@ -461,7 +480,8 @@ ms::ScreenPackage ScreenDocument::package() const noexcept {
                              .approvedTextPackages  = approvedTextPackages_,
                              .approvedImagePackages = storedImagePackages,
                              .nodes                 = nodes_,
-                             .budget                = budget_};
+                             .budget                = budget_,
+                             .approvedThemes        = storedThemes};
 }
 
 // ---------------------------------------------------------------------------
@@ -479,7 +499,8 @@ ScreenDocument buildPackage(const LayoutResult& layout, PackageInputs inputs) {
                        narrow(layout.surfaceHeight, "surface height"),
                        inputs.budget,
                        inputs.approvedTextPackages,
-                       inputs.approvedImagePackages);
+                       inputs.approvedImagePackages,
+                       inputs.approvedThemes);
 
     for (const ResolvedNode& resolved : layout.nodes) {
         document.addNode(ms::CompiledNode{
@@ -526,6 +547,11 @@ std::string writePackage(const ms::ScreenPackage& package) {
     json::Value root = json::Value::emptyObject();
     put(root, "approvedTextPackages", writeApprovals(package.approvedTextPackages));
     put(root, "approvedImagePackages", writeImageApprovals(package.approvedImagePackages));
+    // Written only when the screen has themes, so a screen compiled without any is byte-identical
+    // to what it was before #398 and its committed artifact does not move.
+    if (!package.approvedThemes.empty()) {
+        put(root, "approvedThemes", writeThemeApprovals(package.approvedThemes));
+    }
     put(root, "budget", std::move(budget));
     put(root, "id", json::Value::string(std::string{package.id}));
     put(root, "kind", json::Value::string(std::string{ms::packageKind}));
@@ -1009,12 +1035,21 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
         return result;
     }
 
-    static constexpr std::array<std::string_view, 9>
-        rootMembers{"approvedImagePackages", "approvedTextPackages", "budget", "id", "kind", "nodes", "schemaVersion", "surfaceHeight", "surfaceWidth"};
+    static constexpr std::array<std::string_view, 10> rootMembers{"approvedImagePackages",
+                                                                  "approvedTextPackages",
+                                                                  "approvedThemes",
+                                                                  "budget",
+                                                                  "id",
+                                                                  "kind",
+                                                                  "nodes",
+                                                                  "schemaVersion",
+                                                                  "surfaceHeight",
+                                                                  "surfaceWidth"};
     static constexpr std::array<std::string_view, 3> budgetMembers{"maxCommands", "maxIndices", "maxVertices"};
     static constexpr std::array<std::string_view, 4> nodeMembers{"bounds", "id", "kind", "spec"};
     static constexpr std::array<std::string_view, 3> approvalMembers{"locale", "packageId", "packageSha256"};
     static constexpr std::array<std::string_view, 4> imageApprovalMembers{"height", "packageId", "packageSha256", "width"};
+    static constexpr std::array<std::string_view, 2>  themeApprovalMembers{"id", "packageSha256"};
 
     const json::Value& root = *parsed;
     if (!expectObject(root, "the package", rootMembers, sink)) {
@@ -1111,13 +1146,43 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
             ms::ImagePackageApproval{.packageId = imageApprovalPackageIds.back(), .packageSha256 = *packageSha256, .width = *width, .height = *height});
     }
 
+    // Optional, like the image manifest before it: a package written before #398, or for a screen
+    // with one appearance, has no such member and reads as an empty set. Present but not an array is
+    // refused, so a hand edit cannot turn the closed theme set into something else quietly.
+    const json::Value* themeApprovalsValue = root.find("approvedThemes");
+    if (themeApprovalsValue != nullptr && themeApprovalsValue->kind() != json::Value::Kind::Array) {
+        sink.fail(memberWrong, "the package member 'approvedThemes' is not an array");
+        return result;
+    }
+    std::vector<ms::ThemeApproval>     themeApprovals;
+    std::vector<std::string>           themeApprovalIds;
+    const std::span<const json::Value> themeApprovalElements = themeApprovalsValue == nullptr ? std::span<const json::Value>{}
+                                                                                              : themeApprovalsValue->elements();
+    themeApprovals.reserve(themeApprovalElements.size());
+    themeApprovalIds.reserve(themeApprovalElements.size());
+    for (std::size_t index = 0; index < themeApprovalElements.size(); ++index) {
+        const json::Value& entry = themeApprovalElements[index];
+        const std::string  what  = std::format("approved theme {}", index);
+        if (!expectObject(entry, what, themeApprovalMembers, sink)) {
+            return result;
+        }
+        const auto themeId       = readName(entry, "id", what, sink);
+        const auto packageSha256 = readDigest(entry, "packageSha256", what, sink);
+        if (!themeId.has_value() || !packageSha256.has_value()) {
+            return result;
+        }
+        themeApprovalIds.push_back(*themeId);
+        themeApprovals.push_back(ms::ThemeApproval{.id = themeApprovalIds.back(), .packageSha256 = *packageSha256});
+    }
+
     ScreenDocument document;
     document.setHeader(*id,
                        *surfaceWidth,
                        *surfaceHeight,
                        mdux::draw::DrawBudget{.maxVertices = *maxVertices, .maxIndices = *maxIndices, .maxCommands = *maxCommands},
                        approvals,
-                       imageApprovals);
+                       imageApprovals,
+                       themeApprovals);
 
     const json::Value* nodes = root.find("nodes");
     if (nodes == nullptr || nodes->kind() != json::Value::Kind::Array) {

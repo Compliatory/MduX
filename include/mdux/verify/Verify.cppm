@@ -769,7 +769,8 @@ public:
                                                                                    const mdux::medui::ScreenPackage& screen,
                                                                                    RenderScope                       scope,
                                                                                    mdux::core::ColorRgba8            ground,
-                                                                                   std::size_t                       composites = 1) noexcept;
+                                                                                   std::size_t                       composites = 1,
+                                                                                   const mdux::medui::ThemeBinding&  theme      = {}) noexcept;
 
     /// The compiled node the golden names. Never null for an expectation that exists.
     [[nodiscard]] const mdux::medui::CompiledNode& node() const noexcept {
@@ -1071,7 +1072,8 @@ public:
                                                                                  std::span<const std::byte>        atlas,
                                                                                  RenderScope                       scope,
                                                                                  mdux::core::ColorRgba8            ground,
-                                                                                 std::size_t                       groundComposites = 0) noexcept;
+                                                                                 std::size_t                       groundComposites = 0,
+                                                                                 const mdux::medui::ThemeBinding&  theme            = {}) noexcept;
 
     /**
      * @brief Builds a view over caller-supplied parts, establishing no provenance whatever.
@@ -1172,7 +1174,8 @@ private:
                                                                                 const mdux::font::FontPackage&   font,
                                                                                 std::span<const std::byte>       atlas,
                                                                                 mdux::core::ColorRgba8           ground,
-                                                                                std::size_t                      groundComposites) noexcept;
+                                                                                std::size_t                      groundComposites,
+                                                                                const mdux::medui::ThemeBinding& theme) noexcept;
 
     TextExpectation(const mdux::medui::CompiledNode* node,
                     RenderScope                      scope,

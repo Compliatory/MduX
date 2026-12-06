@@ -153,6 +153,11 @@ enum class SchemaError : std::uint8_t {
     CharsetRangesOverlap,         ///< ranges out of order or overlapping, so the set is ambiguous
     CodePointOutOfRange,          ///< a range naming something past the last Unicode scalar value
     SurrogateCodePoint,           ///< a range admitting a lone surrogate, which is no character
+    EmptyApprovedThemeId,         ///< a theme approval does not name its package
+    MalformedApprovedThemeId,     ///< a theme id outside the slug grammar `isThemeId()` admits
+    EmptyApprovedThemeDigest,     ///< a theme approval carries no package identity
+    DuplicateApprovedTheme,       ///< two theme approvals claim the same id
+    TooManyApprovedThemes,        ///< more themes than the closed selector set `maxApprovedThemes` admits
 };
 
 [[nodiscard]] constexpr std::string_view describe(SchemaError error) noexcept {
@@ -231,6 +236,16 @@ enum class SchemaError : std::uint8_t {
             return "two approved image packages claim the same package id";
         case SchemaError::MissingImagePackageApproval:
             return "an Image names no approved image package";
+        case SchemaError::EmptyApprovedThemeId:
+            return "an approved theme does not name its package id";
+        case SchemaError::MalformedApprovedThemeId:
+            return "an approved theme id is not a lowercase slug";
+        case SchemaError::EmptyApprovedThemeDigest:
+            return "an approved theme does not carry its package digest";
+        case SchemaError::DuplicateApprovedTheme:
+            return "two approved themes claim the same id";
+        case SchemaError::TooManyApprovedThemes:
+            return "the screen approves more themes than the closed selector admits";
     }
     return "unknown schema error";
 }
@@ -357,6 +372,145 @@ inline constexpr std::array<ThemeColor, 8> themeColors{
         }
     }
     return mdux::core::err(ThemeError::UnknownToken);
+}
+
+// ## Token families beyond colour (#398)
+//
+// Spacing, radius, stroke width and typography are the other four families a theme names. They
+// differ from colour in one respect that decides where they live: a colour is *selected at run time*
+// (a night mode is a different colour for the same rectangle), while each of these is a **length or a
+// font**, and a length decides where a rectangle is. ADR-011 solves every rectangle at compile time,
+// so a length that varied with the selected theme would need a layout per theme or a layout at run
+// time - the second is forbidden and the first is a different screen. These four families are
+// therefore *governed constants*, resolved by the compiler into the artifact and by nothing at run
+// time, and every theme of a product shares them. A theme that differed would be a different screen
+// compiled against the same name, which is exactly what the screen digest check exists to refuse.
+//
+// They sit beside `themeColors` for its reason: one `.medui` screen must mean the same thing in
+// every consumer, and a spacing token that is 8 px in one tool and 6 px in another is a layout
+// disagreement nobody can see in a diff of names.
+
+/// The prefix of a spacing token, and the same for the other three families below.
+inline constexpr std::string_view spacingTokenPrefix    = "Theme.Spacing.";
+inline constexpr std::string_view radiusTokenPrefix     = "Theme.Radius.";
+inline constexpr std::string_view strokeTokenPrefix     = "Theme.Stroke.";
+inline constexpr std::string_view typographyTokenPrefix = "Theme.Typography.";
+
+/// One entry of a length family: a name, and the pixels it stands for.
+struct ThemeLength {
+    std::string_view token;   ///< the full name, e.g. `Theme.Spacing.Medium`
+    std::int32_t     pixels;  ///< a whole number of surface pixels, never negative
+
+    [[nodiscard]] constexpr bool operator==(const ThemeLength&) const noexcept = default;
+};
+
+/// The weights a font package may supply. Closed: a weight the baker cannot produce is not a role.
+enum class FontWeight : std::uint8_t {
+    Regular,
+    Bold,
+};
+
+[[nodiscard]] constexpr std::string_view name(FontWeight weight) noexcept {
+    switch (weight) {
+        case FontWeight::Regular:
+            return "Regular";
+        case FontWeight::Bold:
+            return "Bold";
+    }
+    return "unknown";
+}
+
+/**
+ * @brief One typography role: which baked font package, at what pixel size and weight.
+ *
+ * `fontPackage` is a font package *id*, resolved against the packages a screen approves. A role is
+ * satisfiable only when the product ships a package of that id at that size and weight, which is
+ * what the font baker's several-sizes work (F2, #388) delivers; until then the table lists the one
+ * role the committed `dejavu-ui` package can supply, rather than names the build could not honour.
+ */
+struct ThemeTypography {
+    std::string_view token;        ///< the full name, e.g. `Theme.Typography.Body`
+    std::string_view fontPackage;  ///< the font package id the role draws with
+    std::int32_t     pixelSize;    ///< the pixel size the package was baked at
+    FontWeight       weight;       ///< the weight the package supplies
+
+    [[nodiscard]] constexpr bool operator==(const ThemeTypography&) const noexcept = default;
+};
+
+/// Spacing between and around components, in surface pixels.
+inline constexpr std::array<ThemeLength, 4> themeSpacing{
+    ThemeLength{  .token = "Theme.Spacing.None",  .pixels = 0},
+    ThemeLength{ .token = "Theme.Spacing.Small",  .pixels = 4},
+    ThemeLength{.token = "Theme.Spacing.Medium",  .pixels = 8},
+    ThemeLength{ .token = "Theme.Spacing.Large", .pixels = 16}
+};
+
+/// Corner radius of a rounded rectangle (A3, #397), in surface pixels.
+inline constexpr std::array<ThemeLength, 4> themeRadius{
+    ThemeLength{  .token = "Theme.Radius.None",  .pixels = 0},
+    ThemeLength{ .token = "Theme.Radius.Small",  .pixels = 2},
+    ThemeLength{.token = "Theme.Radius.Medium",  .pixels = 6},
+    ThemeLength{ .token = "Theme.Radius.Large", .pixels = 12}
+};
+
+/// Stroke width of a border or line (A3, #397), in surface pixels.
+inline constexpr std::array<ThemeLength, 3> themeStroke{
+    ThemeLength{.token = "Theme.Stroke.Hairline", .pixels = 1},
+    ThemeLength{    .token = "Theme.Stroke.Thin", .pixels = 2},
+    ThemeLength{   .token = "Theme.Stroke.Thick", .pixels = 4}
+};
+
+/// Typography roles. One today; see `ThemeTypography` for why not more.
+inline constexpr std::array<ThemeTypography, 1> themeTypography{
+    ThemeTypography{.token = "Theme.Typography.Body", .fontPackage = "dejavu-ui", .pixelSize = 16, .weight = FontWeight::Regular}
+};
+
+enum class LengthTokenError : std::uint8_t {
+    NotThisFamily,  ///< the name does not start with the family's prefix
+    UnknownToken,   ///< well-formed, but the family's table does not define it
+};
+
+namespace detail {
+
+template <std::size_t Count>
+[[nodiscard]] constexpr mdux::core::Result<std::int32_t, LengthTokenError>
+resolveLength(const std::array<ThemeLength, Count>& table, std::string_view prefix, std::string_view token) noexcept {
+    if (!token.starts_with(prefix) || token.size() == prefix.size()) {
+        return mdux::core::err(LengthTokenError::NotThisFamily);
+    }
+    for (const ThemeLength& entry : table) {
+        if (entry.token == token) {
+            return entry.pixels;
+        }
+    }
+    return mdux::core::err(LengthTokenError::UnknownToken);
+}
+
+}  // namespace detail
+
+/// Resolves a `Theme.Spacing.<Token>` name to pixels. A bounded scan, as `resolveColorToken()` is.
+[[nodiscard]] constexpr mdux::core::Result<std::int32_t, LengthTokenError> resolveSpacingToken(std::string_view token) noexcept {
+    return detail::resolveLength(themeSpacing, spacingTokenPrefix, token);
+}
+
+/// Resolves a `Theme.Radius.<Token>` name to pixels.
+[[nodiscard]] constexpr mdux::core::Result<std::int32_t, LengthTokenError> resolveRadiusToken(std::string_view token) noexcept {
+    return detail::resolveLength(themeRadius, radiusTokenPrefix, token);
+}
+
+/// Resolves a `Theme.Stroke.<Token>` name to pixels.
+[[nodiscard]] constexpr mdux::core::Result<std::int32_t, LengthTokenError> resolveStrokeToken(std::string_view token) noexcept {
+    return detail::resolveLength(themeStroke, strokeTokenPrefix, token);
+}
+
+/// Resolves a `Theme.Typography.<Role>` name to its role, or nullptr when the table has none.
+[[nodiscard]] constexpr const ThemeTypography* findTypographyRole(std::string_view token) noexcept {
+    for (const ThemeTypography& entry : themeTypography) {
+        if (entry.token == token) {
+            return &entry;
+        }
+    }
+    return nullptr;
 }
 
 /**
@@ -886,6 +1040,48 @@ struct ImagePackageApproval {
 };
 
 /**
+ * @brief One baked theme package this screen was compiled and reviewed against (#398).
+ *
+ * The position of an approval in `ScreenPackage::approvedThemes` is the **theme index** a device
+ * selects with: the closed set a run-time selection ranges over is exactly this list, in the order
+ * the compiler fixed. An index past its end is refused, never defaulted, and a theme package whose
+ * canonical digest differs from the one recorded here is not this screen's theme.
+ *
+ * The same shape as `TextPackageApproval`, for the same reason: the screen records the identity of
+ * every package it was reviewed against, so substituting a different, individually valid package
+ * after review fails every consumer's check instead of passing quietly.
+ */
+struct ThemeApproval {
+    std::string_view id;               ///< the theme package header id, also its name in a selector
+    evidence::Digest packageSha256{};  ///< SHA-256 of its canonical `package.json`
+
+    [[nodiscard]] constexpr bool operator==(const ThemeApproval&) const noexcept = default;
+};
+
+/// The most themes one screen may approve. A selector with more members than a person can tell
+/// apart on a bedside display is not a safety feature, and the bound keeps the selection a small
+/// closed set a golden per theme can cover.
+inline constexpr std::size_t maxApprovedThemes = 8;
+
+/// Whether `id` is a theme id: a lowercase slug of letters, digits and `-`, starting with a letter
+/// or digit. The same grammar `mdux_bake_artifact()` enforces on an artifact id, because a theme id
+/// is also a directory name under `generated/theme/`.
+[[nodiscard]] constexpr bool isThemeId(std::string_view id) noexcept {
+    if (id.empty() || id.size() > 64) {
+        return false;
+    }
+    for (std::size_t index = 0; index < id.size(); ++index) {
+        const char c     = id[index];
+        const bool lower = c >= 'a' && c <= 'z';
+        const bool digit = c >= '0' && c <= '9';
+        if (!(lower || digit || (c == '-' && index != 0))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
  * @brief A whole compiled screen as generated code exposes it and the runtime consumes it.
  *
  * Non-owning and `constexpr`-constructible throughout, so a generated translation unit can place one
@@ -900,6 +1096,9 @@ struct ScreenPackage {
     std::span<const ImagePackageApproval> approvedImagePackages{};
     std::span<const CompiledNode>         nodes;
     mdux::draw::DrawBudget                budget{};
+    /// The closed, ordered set of themes a device may select among (#398). Empty means the screen
+    /// carries one appearance, the governed palette `themeColors` states.
+    std::span<const ThemeApproval> approvedThemes{};
 
     /// Checks every invariant a consumer is entitled to assume. See the module comment for the one
     /// invariant it deliberately leaves to the compiler: whether the budget is *large enough*.
@@ -1204,6 +1403,27 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
         for (std::size_t earlier = 0; earlier < index; ++earlier) {
             if (approvedImagePackages[earlier].packageId == approval.packageId) {
                 return err(SchemaError::DuplicateApprovedImage);
+            }
+        }
+    }
+
+    if (approvedThemes.size() > maxApprovedThemes) {
+        return err(SchemaError::TooManyApprovedThemes);
+    }
+    for (std::size_t index = 0; index < approvedThemes.size(); ++index) {
+        const ThemeApproval& approval = approvedThemes[index];
+        if (approval.id.empty()) {
+            return err(SchemaError::EmptyApprovedThemeId);
+        }
+        if (!isThemeId(approval.id)) {
+            return err(SchemaError::MalformedApprovedThemeId);
+        }
+        if (approval.packageSha256 == evidence::Digest{}) {
+            return err(SchemaError::EmptyApprovedThemeDigest);
+        }
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (approvedThemes[earlier].id == approval.id) {
+                return err(SchemaError::DuplicateApprovedTheme);
             }
         }
     }

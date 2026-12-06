@@ -94,3 +94,12 @@ packages    = [
 # intrinsic extent; the device receives only committed RGBA8 bytes.
 [images]
 packages = ["generated/image/brand-mark/package.json"]
+
+# The closed set a device selects among by index (#398, ADR-030). The order is the selector: 0 is the
+# reference palette, so a caller that selects nothing and a caller that selects 0 draw the same.
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]

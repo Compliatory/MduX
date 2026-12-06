@@ -147,7 +147,8 @@ struct FrameEvaluation {
                                             mdux::verify::RenderScope                  scope,
                                             const mdux::medui::TextBinding*            binding,
                                             std::span<const std::byte>                 atlas,
-                                            const mdux::verify::FramebufferView&       frame);
+                                            const mdux::verify::FramebufferView&       frame,
+                                            const mdux::medui::ThemeBinding&           theme = {});
 
 /**
  * @brief One committed artifact the run bound, named by role rather than by filesystem path.
@@ -239,6 +240,17 @@ struct RunOptions {
     /// moves bytes and never a claim - the same obligations run, in the same scopes, and the same
     /// status is returned whether or not it is set.
     std::filesystem::path frameImageDirectory;
+
+    /// The id of the approved theme to render and check in, or empty for the governed palette every
+    /// frame used before #398.
+    ///
+    /// Unlike the three members above this one changes *which colours are expected*, not where bytes
+    /// go, so it is the one place this struct admits a choice of expectation - and it admits it only
+    /// from the screen's own closed set: an id the screen did not approve is refused (VUI012), and
+    /// the colours come from the committed theme package the screen's manifest names by digest, never
+    /// from the caller. A run says in its summary which theme it checked, because a pass in `dark`
+    /// is a claim about `dark` alone; every approved theme is checked by its own run.
+    std::string themeId;
 };
 
 /// Reads `<screenDirectory>/{package,goldens}.json`, resolves every referenced artifact and runs.
@@ -264,6 +276,8 @@ struct Invocation {
     /// (#314). Empty means write none. Appended for the same positional-init reason as
     /// `frameImageDirectory`. Never committed and never byte-compared (ADR-014 D4, ADR-007 D5).
     std::filesystem::path    meduiEvidenceDirectory;
+    /// `--theme=<id>`: render and check in one approved theme. Empty means the governed palette.
+    std::string themeId;
 };
 
 [[nodiscard]] std::string usage();

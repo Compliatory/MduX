@@ -30,6 +30,7 @@
     "surfaceHeight": 400,
     "surfaceWidth": 528,
     "textPackages": [],
+    "themePackages": [],
     "verification": {
       "locales": [
         "(locale-free)"

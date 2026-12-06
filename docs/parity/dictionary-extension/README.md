@@ -98,7 +98,7 @@ position, not by number. A child needing `R0` needs no contract change and is no
 | A1 #390 | R0 | nothing: admission criteria are an MduX decision |
 | A2 #395 | R1 | A2-DRAFT-V: dictionary versioning, `local_extensions`, reserved unknown names |
 | A3 #397 | R0 | nothing: draw primitives are below the dictionary; a component exposes them through A4 tokens |
-| A4 #398 | R2 | theme token kinds (typography, spacing, radius, stroke width) and the closed theme set; drafted by A4 |
+| A4 #398 | R2 | theme token kinds (typography, spacing, radius, stroke width) and the closed theme set; [A2-DRAFT-A4](A2-DRAFT-A4-theme.md) |
 | A5 #399 | R2 | the interaction-state and data-quality vocabularies, as PRESENTATION variants and BINDING members; drafted by A5 |
 | A6 #400 | R3 | nested containers, a grid, an overlay layer, alignment and logical `start`/`end`; [A2-DRAFT-A6](A2-DRAFT-A6-layout.md), which keeps `MEDUI-E015` for a Row under a Row; retiring it is left to A2-DRAFT-V |
 | A7 | R7 | several screens per product, the closed navigation graph, modal layers, paging; drafted by A7 |

@@ -1,0 +1,19 @@
+# A dimmed night appearance (#398): light text on a dark ground, saturation lowered so a lit room
+# at night is not dazzled, and the alarm colours kept distinct from one another and from the ground.
+#
+# These are a reviewer's choices, not derived values. Contrast and colour-coding redundancy are the
+# compiler's G1/G2 checks, which are not part of this change; until they land, a theme is reviewed
+# by a person reading this file.
+
+[package]
+id = "dark"
+
+[colors]
+TopbarBackground = "#1E232B"
+Title            = "#E6EAF0"
+ScoreDigits      = "#3DDC84"
+Nominal          = "#3DDC84"
+Alert            = "#FFB74D"
+Fault            = "#FF5252"
+Neutral          = "#8A939E"
+PrimaryAction    = "#4C8DFF"

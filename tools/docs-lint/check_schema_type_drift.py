@@ -159,6 +159,7 @@ RECIPE_SCHEMAS = (
     ("font", "docs/recipes/font.schema.json", ()),
     ("text", "docs/recipes/text.schema.json", ()),
     ("image", "docs/recipes/image.schema.json", ()),
+    ("theme", "docs/recipes/theme.schema.json", ()),
     ("model", "docs/recipes/model.schema.json", ()),
     ("screen", "docs/recipes/screen.schema.json", ()),
     ("scenario", "docs/recipes/scenario.schema.json", ()),

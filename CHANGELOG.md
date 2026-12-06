@@ -23,6 +23,31 @@ because the history is unavailable.
 
 ---
 
+## Unreleased
+
+Epic #388 (complete component set and international text), child A4. **The epic is still open**;
+nothing here claims it.
+
+### Theme tokens and baked themes (#398)
+
+- **Baked, selectable themes.** `mdux-themebake` turns a recipe of eight-bit colours into a committed
+  `generated/theme/<id>/package.json`, byte-compared like every other artifact, with the recipe schema
+  published as `docs/recipes/theme.schema.json`. A theme defines every governed colour token or the
+  bake fails. `light` (the governed palette, byte for byte), `dark` and `high-contrast` are committed.
+- **A closed set per screen.** A recipe's `[themes] packages` becomes the screen's `approvedThemes`
+  (id and canonical digest, in order); the position is the theme index. `ThemeBinding::create()`
+  refuses an index outside the set (`UnknownTheme`) and any package, set or order that is not the
+  approved one (`ThemeNotApproved`); it never defaults. Selecting a theme and drawing in it allocate
+  nothing (a `noheap` scenario holds it).
+- **Token families beyond colour.** Spacing, radius, stroke width and typography are governed
+  compile-time constants with resolvers, published in `docs/medui/grammar.json` under `themeFamilies`
+  (`grammarSchemaVersion` is now 2). Nothing in `.medui` writes them yet; see
+  [ADR-030](docs/adr/ADR-030-theme-tokens-and-baked-themes.md) and
+  [A2-DRAFT-A4](docs/parity/dictionary-extension/A2-DRAFT-A4-theme.md).
+- **Per-theme rendered verification.** `mdux-verify-ui --theme=<id>`; the endoscope monitor is verified
+  in each of its three themes. Contrast and legibility checks (G1, G4) are not part of this change, so
+  the two non-reference themes are reviewed by eye.
+
 ## 0.9.0 — 5 December 2026
 
 Phase 2 of the parity programme (epics #307–#311, all sixteen children): a compiled screen becomes an

@@ -270,6 +270,7 @@ target_sources(MduXCore
             include/mdux/ml/Runtime.cppm
             include/mdux/draw/Draw.cppm
             include/mdux/image/Schema.cppm
+            include/mdux/theme/Schema.cppm
             include/mdux/font/Schema.cppm
             include/mdux/text/Draw.cppm
             include/mdux/text/Schema.cppm
@@ -291,6 +292,7 @@ target_sources(MduXCore
         src/ml/Runtime.cpp
         src/draw/Draw.cpp
         src/image/Schema.cpp
+        src/theme/Schema.cpp
         src/font/Schema.cpp
         src/text/Draw.cpp
         src/text/Schema.cpp
@@ -496,6 +498,21 @@ mdux_bake_artifact(
         pixels.rgba
 )
 
+# The baked themes (#398, A4): the colour every `Theme.Colors.<Token>` resolves to, one package per
+# appearance. They come before the screens because a screen approves each theme by id and canonical
+# digest, in the order its recipe lists them - that order is the run-time selector's closed set.
+foreach(theme IN ITEMS light dark high-contrast)
+    mdux_bake_artifact(
+        KIND theme
+        ID ${theme}
+        TOOL mdux-themebake
+        RECIPE recipes/theme/${theme}.toml
+        OUTPUTS
+            package.json
+            report.json
+    )
+endforeach()
+
 # The first committed text package (#235), and the artifact that lets a screen carry text at all.
 #
 # `SOURCES` names a file under generated/ deliberately. The input is the *committed* font package,
@@ -597,6 +614,7 @@ include(cmake/MduXCompileScreen.cmake)
 mdux_compile_screen(
     ID endoscope-monitor
     RECIPE recipes/screen/endoscope-monitor.toml
+    THEMES light dark high-contrast
     SOURCES
         generated/font/dejavu-ui/package.json
         generated/text/endoscope-monitor-en-us/package.json
@@ -615,6 +633,11 @@ mdux_compile_screen(
         generated/text/endoscope-monitor-vi-vn/runs.bin
         generated/image/brand-mark/package.json
         generated/image/brand-mark/pixels.rgba
+        # The themes the screen approves by digest, in selector order (#398): a change to any of
+        # them must re-bake the screen, or its approval manifest would name a theme that moved.
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
         # The atlas, for the same reason applied to the second stage (#254): `loadLocale()` reads
         # the file the font package names and checks its digest, so the glyphs the verification
         # renders come from these bytes. Without the edge, an atlas changed on its own leaves all

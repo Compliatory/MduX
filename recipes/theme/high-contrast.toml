@@ -1,0 +1,15 @@
+# A high-contrast appearance (#398): saturated colours with a large luminance gap between text and
+# ground, for a bright or distant display. Reviewed by eye, as `dark` is; see its note on G1.
+
+[package]
+id = "high-contrast"
+
+[colors]
+TopbarBackground = "#262626"
+Title            = "#FFFFFF"
+ScoreDigits      = "#00FF00"
+Nominal          = "#00FF00"
+Alert            = "#FFFF00"
+Fault            = "#FF0000"
+Neutral          = "#C0C0C0"
+PrimaryAction    = "#00BFFF"
