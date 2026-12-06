@@ -48,6 +48,15 @@ const mdux::spec::Register everyVectorFileIsValidAgainstItsSchema{
                           const auto violations = mdux::tools::schema::validate(file, schema);
                           checks.expect(violations.empty(), std::format("{}: valid ({})", name, violations.empty() ? "no violation" : violations.front()));
 
+                          // The schema subset has no `oneOf`, so "exactly one outcome" is held here: a case that
+                          // carried both a refusal and an expected result would let the reader ignore the second.
+                          for (const auto& entry : vec::member(file, "cases").elements()) {
+                              const auto has = [&entry](std::string_view key) { return entry.find(key) != nullptr; };
+                              const bool refusal = has("refused") || has("diagnostics");
+                              const bool result  = has("vertices") || has("indices") || has("cost") || has("nodes") || has("expectedLines");
+                              checks.expect(refusal != result, std::format("{}: case '{}' states exactly one outcome", name, vec::text(vec::member(entry, "id"))));
+                          }
+
                           // A schema that accepted anything would pass the line above for the wrong reason.
                           checks.expect(!vec::member(file, "cases").elements().empty(), std::format("{}: has cases", name));
                           mdux::evidence::json::Value mutated = mdux::evidence::json::Value::emptyObject();
