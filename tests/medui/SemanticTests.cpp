@@ -531,3 +531,65 @@ const mdux::spec::Register aPressActionMustBeOneTheContractCloses{
                   })
             .Execute();
     }};
+
+// ---------------------------------------------------------------------------
+// Screen header strictness (#425, MEDUI-DEC-014 and -015)
+// ---------------------------------------------------------------------------
+
+namespace {
+
+/// Every distinct code a source draws, in first-seen order, from the parser and then the analyzer.
+[[nodiscard]] std::vector<std::string> headerCodes(std::string_view source) {
+    std::vector<std::string> codes;
+    const auto               note = [&codes](const std::string& code) {
+        if (!std::ranges::contains(codes, code)) {
+            codes.push_back(code);
+        }
+    };
+    md::ParseResult parsed = md::parse(source, "header.medui");
+    for (const auto& d : parsed.diagnostics) {
+        note(d.code);
+    }
+    if (parsed.screen) {
+        md::SemanticResult analysed = md::analyze(*parsed.screen, "header.medui", md::SemanticInputs{.locales = md::LocalePolicy::Skipped, .resources = md::ResourcePolicy::Skipped});
+        for (const auto& d : analysed.diagnostics) {
+            note(d.code);
+        }
+    }
+    return codes;
+}
+
+}  // namespace
+
+const mdux::spec::Register screenHeaderIsStrict{
+    "The screen header refuses a repeated or missing entry and an unknown layout kind with the pinned codes",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-header-strictness")
+            .Given("headers that write something twice, omit an entry, add one, or name another kind", [] {})
+            .When("each is parsed and analysed", [] {})
+            .Then("a repeat is MEDUI-E010, a missing entry E012, an extra entry E013, an unknown kind E034, and a sound header draws none",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         screen = [](std::string_view header) { return std::format("Screen S {{ {} }}", header); };
+                      const auto         only   = [&](std::string_view header, std::string_view code) {
+                          const auto codes = headerCodes(screen(header));
+                          checks.expect(codes.size() == 1 && codes.front() == code, std::format("'{}' draws exactly {} (saw {} code(s))", header, code, codes.size()));
+                      };
+                      const auto sound = headerCodes(screen("layout: Vertical { spacing: 0px; padding: 0px; } surface: 100px, 100px;"));
+                      checks.expect(sound.empty(), "a sound header draws no code");
+                      const auto either = headerCodes(screen("surface: 100px, 100px; layout: Vertical { padding: 0px; spacing: 0px; }"));
+                      checks.expect(either.empty(), "layout and surface in either order, entries in either order");
+                      only("layout: Vertical { spacing: 0px; padding: 0px; } layout: Vertical { spacing: 0px; padding: 0px; }", "MEDUI-E010");
+                      only("layout: Vertical { spacing: 0px; spacing: 1px; padding: 0px; }", "MEDUI-E010");
+                      only("layout: Vertical { spacing: 0px; padding: 0px; } surface: 10px, 10px; surface: 20px, 20px;", "MEDUI-E010");
+                      only("layout: Vertical { padding: 0px; }", "MEDUI-E012");
+                      only("layout: Vertical { spacing: 0px; }", "MEDUI-E012");
+                      only("layout: Vertical { spacing: 0px; padding: 0px; margin: 0px; }", "MEDUI-E013");
+                      only("layout: Diagonal { spacing: 0px; padding: 0px; }", "MEDUI-E034");
+                      const auto repeatedField = headerCodes("Screen S { layout: Vertical { spacing: 0px; padding: 0px; } Label { id: a; id: b; width: 1px; height: 1px; text: t(\"K\"); color: Theme.Colors.C; } }");
+                      checks.expect(std::ranges::contains(repeatedField, std::string{"MEDUI-E010"}), "a field written twice in one component is MEDUI-E010");
+                      checks.raise();
+                  })
+            .Execute();
+    }};

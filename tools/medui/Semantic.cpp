@@ -275,7 +275,30 @@ class Analyzer {
 public:
     Analyzer(std::string file, SemanticInputs inputs) : file_{std::move(file)}, inputs_{inputs} {}
 
+    /// The screen header (MEDUI-DEC-014, -015): the layout kind is a closed named value, and the
+    /// `layout:` block has exactly `spacing` and `padding`.
+    void analyzeHeader(const ast::Screen& screen) {
+        if (screen.layoutKind.empty()) {
+            return;  // a document-loaded screen with no layout; there is no header to hold to a rule
+        }
+        if (screen.layoutKind != "Vertical" && screen.layoutKind != "Horizontal") {
+            report(Code::NamedValueOutsideSet, screen.layoutKindPosition,
+                   std::format("layout kind '{}' is not one of Vertical, Horizontal", screen.layoutKind));
+        }
+        for (const ast::Field& field : screen.layout) {
+            if (field.name != "spacing" && field.name != "padding") {
+                report(Code::UnknownField, field.namePosition, std::format("'{}' is not a layout entry; the entries are spacing and padding", field.name));
+            }
+        }
+        for (const std::string_view required : {"spacing", "padding"}) {
+            if (!std::ranges::any_of(screen.layout, [required](const ast::Field& f) { return f.name == required; })) {
+                report(Code::MissingRequiredField, screen.layoutPosition, std::format("the layout block needs '{}'", required));
+            }
+        }
+    }
+
     [[nodiscard]] SemanticResult run(const ast::Screen& screen) {
+        analyzeHeader(screen);
         for (const ast::Node& node : screen.nodes) {
             analyzeNode(node);
         }

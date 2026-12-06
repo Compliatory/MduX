@@ -122,6 +122,7 @@ struct Screen {
     std::vector<Field> layout;   ///< the `layout:` block's fields, e.g. spacing and padding
     std::string layoutKind;      ///< `Vertical`; empty when no `layout:` was declared
     Position layoutPosition{};
+    Position layoutKindPosition{};  ///< where the kind is written; not serialized, so a document-loaded screen leaves it at 0:0
     std::optional<Point> surface;
     std::vector<Node> nodes;
 };

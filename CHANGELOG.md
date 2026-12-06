@@ -28,6 +28,17 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### Screen header strictness (#425)
+
+- **A header that writes something twice, or leaves something out, is now refused with the pinned
+  codes** (MEDUI-DEC-014, -015). A second `layout:` or `surface:`, a repeated `layout:` entry and a
+  field repeated in one component are `MEDUI-E010` at the repeated name, and the first occurrence
+  stays the one that counts. A `layout:` block must hold `spacing` and `padding`: a missing one is
+  `MEDUI-E012` at the `layout` keyword, any other entry `MEDUI-E013` at its name. A kind other than
+  `Vertical` or `Horizontal` is `MEDUI-E034` at the kind; `Horizontal` still fails compilation as
+  `MEDUI-E016`. Previously a missing `spacing` or `padding` silently defaulted to 0px and repeats
+  were accepted with the later value winning. A screen that omitted either entry now needs it written.
+
 ### Reference vectors for sibling ports (#424)
 
 - **Three data files, read by the suites that used to hold the numbers.** `tests/vectors/` now carries
