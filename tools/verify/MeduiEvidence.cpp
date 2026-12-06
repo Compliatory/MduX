@@ -32,23 +32,32 @@ using mdux::core::err;
 enum class Classification : std::uint8_t { Mapped, ImplementationLocal, Unknown };
 
 struct CheckClass {
-    Classification   kind{Classification::Unknown};
-    std::string_view sharedId{};  ///< the shared rendered-check id when `kind == Mapped`
+    Classification                                      kind{Classification::Unknown};
+    std::optional<mdux::verify::CanonicalRenderedCheck> shared{};  ///< the shared rendered check when `kind == Mapped`
 };
 
-/// Every check name the run may carry falls in exactly one bucket: mapped to a shared rendered-check
-/// id, a known implementation-local check (`LocalizedTextPresence`, ADR-016), or unrecognised - in
-/// which case the deriver refuses rather than quietly dropping it.
+/// Every check name the run may carry falls in exactly one bucket: mapped to a shared rendered
+/// check, a known implementation-local check (`InkContainment` and `LocalizedTextPresence`,
+/// ADR-016 §4), or unrecognised - in which case the deriver refuses rather than quietly dropping it.
+///
+/// The mapping is **not restated here**. It is `mdux::verify::canonicalRenderedCheckFor()` applied to
+/// the check's own local profile, the same function that decides what `verification.json` records as a
+/// `candidateProfile`, so the committed artifact and this envelope cannot disagree about which local
+/// check is which shared one (#422).
 [[nodiscard]] CheckClass classify(std::string_view localCheck) {
+    std::optional<mdux::verify::ObservationProfile> profile;
     if (const auto cv = mdux::verify::parseCvCheck(localCheck)) {
-        return {.kind = Classification::Mapped, .sharedId = *cv == mdux::verify::CvCheck::Bounds ? "extent-equality" : "tint-composition"};
+        profile = mdux::verify::profileOf(*cv);
+    } else if (const auto text = mdux::verify::parseTextCheck(localCheck)) {
+        profile = mdux::verify::profileOf(*text);
     }
-    if (const auto text = mdux::verify::parseTextCheck(localCheck)) {
-        return *text == mdux::verify::TextCheck::InkContainment
-                   ? CheckClass{.kind = Classification::Mapped, .sharedId = "ink-containment"}
-                   : CheckClass{.kind = Classification::ImplementationLocal};
+    if (!profile.has_value()) {
+        return {.kind = Classification::Unknown};
     }
-    return {.kind = Classification::Unknown};
+    if (const auto shared = mdux::verify::canonicalRenderedCheckFor(*profile)) {
+        return {.kind = Classification::Mapped, .shared = *shared};
+    }
+    return {.kind = Classification::ImplementationLocal};
 }
 
 [[nodiscard]] std::string_view rowOutcome(mdux::verify::Finding finding) {
@@ -225,7 +234,7 @@ deriveRenderedEvidence(const RunResult& result, std::string_view screenId, const
             ++excluded;
             continue;
         }
-        const std::string_view checkId = checkClass.sharedId;
+        const mdux::verify::CanonicalRenderedCheck& shared = *checkClass.shared;
 
         const std::string_view scope      = result.obligations[index].scope;
         const bool             localeFree = scope == mdux::verify::localeFreeScopeName;
@@ -245,10 +254,10 @@ deriveRenderedEvidence(const RunResult& result, std::string_view screenId, const
             setMember(producer, "name", json::Value::string("mdux-verify-ui"))
             && setMember(producer, "version", json::Value::string(MDUX_TOOL_VERSION))
             && setMember(producer, "source", json::Value::string(MDUX_BUILD_DIAGNOSTIC_SHA))
-            && setMember(profile, "id", json::Value::string("MEDUI-PROFILE-RENDERED"))
-            && setMember(profile, "version", json::Value::unsignedInteger(1))
-            && setMember(check, "id", json::Value::string(std::string{checkId}))
-            && setMember(check, "version", json::Value::unsignedInteger(1))
+            && setMember(profile, "id", json::Value::string(std::string{shared.profileId}))
+            && setMember(profile, "version", json::Value::unsignedInteger(shared.profileVersion))
+            && setMember(check, "id", json::Value::string(std::string{shared.checkId}))
+            && setMember(check, "version", json::Value::unsignedInteger(shared.checkVersion))
             && setMember(identity, "contract", json::Value::string(contract))
             && setMember(identity, "producer", std::move(producer))
             && setMember(identity, "profile", std::move(profile))

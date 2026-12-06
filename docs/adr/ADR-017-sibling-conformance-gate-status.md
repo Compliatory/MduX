@@ -133,7 +133,8 @@ check:
   identity domains:
   - **Derived shared evidence already uses the canonical ids.** The `--medui-evidence-out` envelope
     (Stage C-emitter) emits `profile.id = "MEDUI-PROFILE-RENDERED"` and `check.id` in
-    {`extent-equality`, `tint-composition`, `ink-containment`}. That envelope is derived and
+    {`extent-equality`, `tint-composition`} (`ink-containment` too until #422, which made it
+    implementation-local in the envelope as in the artifact; ADR-016). That envelope is derived and
     uncommitted, so adopting canonical ids there carries no baseline risk and is done.
   - **Committed `verification.json` records the `mdux.local/` identity and, since #313, a candidate
     `candidateProfile` beside it for the checks that map.** Migrating to the canonical check ids is a
