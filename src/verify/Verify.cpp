@@ -68,6 +68,16 @@ struct Box {
     }
 };
 
+/// Whether a composited texel is a pixel the frame must differ from its ground at: more than one
+/// UNORM step on some colour channel - the slack ADR-014 grants a device blend - plus one more for
+/// each composite that produced the ground, because that ground and the glyph blend over it may each
+/// round a step the other way (review of #420).
+[[nodiscard]] bool differsFromGround(ColorRgba8 ground, ColorRgba8 blended, std::size_t groundComposites) noexcept {
+    const auto slack = static_cast<int>(1 + groundComposites);
+    const auto far   = [slack](std::uint8_t a, std::uint8_t b) noexcept { return (a > b ? a - b : b - a) > slack; };
+    return far(ground.r, blended.r) || far(ground.g, blended.g) || far(ground.b, blended.b);
+}
+
 [[nodiscard]] NodeRect asRect(const Box& box) noexcept {
     return NodeRect{.x = box.left, .y = box.top, .width = box.right - box.left, .height = box.bottom - box.top};
 }
@@ -622,7 +632,36 @@ Result<TextExpectation, VerifyError> TextExpectation::build(const mdux::medui::C
     const Px       originY = node.bounds.y - ink.top;
     const NodeRect placed{.x = node.bounds.x, .y = node.bounds.y, .width = ink.right - ink.left, .height = ink.bottom - ink.top};
 
-    return TextExpectation{&node, scope, records, &font, atlas, mdux::medui::quantise(*resolved), ground, placed, originX, originY, groundComposites};
+    // The same box again, but only over texels a blend can be told from the ground (#420). The
+    // metrics' box is exact on extent; a frame is exact on pixels, and a texel whose blend lands
+    // within one UNORM step of the ground is not a pixel the frame can be required to show.
+    const ColorRgba8 tint = mdux::medui::quantise(*resolved);
+    Box              visible;
+    for (std::size_t index = 0; index < count; ++index) {
+        const auto placement = mdux::text::draw::decodeRecord(records.subspan(index * mdux::text::draw::recordSize, mdux::text::draw::recordSize));
+        const mdux::font::GlyphRecord& glyph = font.glyphs[placement->packageIndex];
+        if (glyph.isBlank()) {
+            continue;
+        }
+        for (std::uint32_t dy = 0; dy < glyph.height; ++dy) {
+            for (std::uint32_t dx = 0; dx < glyph.width; ++dx) {
+                const auto offset = (static_cast<std::uint64_t>(glyph.y) + dy) * sheetWidth + glyph.x + dx;
+                const auto cover  = std::to_integer<std::uint8_t>(atlas[static_cast<std::size_t>(offset)]);
+                if (!differsFromGround(ground, blend(ground, tint, cover), groundComposites)) {
+                    continue;
+                }
+                visible.add(originX + placement->x + glyph.bitmapOriginX + static_cast<Px>(dx),
+                            originY + placement->y - glyph.bitmapOriginY + static_cast<Px>(dy),
+                            1,
+                            1);
+            }
+        }
+    }
+    // A run none of whose texels can be told from the ground keeps the full box: there is nothing
+    // narrower to claim, and `NothingPainted` is the finding such a frame earns.
+    const NodeRect seen = visible.inked ? asRect(visible) : placed;
+
+    return TextExpectation{&node, scope, records, &font, atlas, tint, ground, placed, seen, originX, originY, groundComposites};
 }
 
 std::optional<PlacedGlyph> TextExpectation::glyph(std::size_t index) const noexcept {
@@ -776,7 +815,7 @@ CheckOutcome inkContainment(const FramebufferView& frame, const TextExpectation&
 
     // With no composites in the ground the two boxes are the same box, so this is the equality it
     // has always been - which is what keeps every existing expectation checked exactly as before.
-    if (!rectContainedBy(outcome.found, expectation.ink()) || !possible.inked || !rectContainedBy(expectation.ink(), asRect(possible))) {
+    if (!rectContainedBy(outcome.found, expectation.ink()) || !possible.inked || !rectContainedBy(expectation.visibleInk(), asRect(possible))) {
         // The rendered half. A run that was clipped at the node's edge, displaced, or drawn from a
         // different package leaves ink whose extent is not the one the committed records predict.
         return failed(outcome, Finding::InkExtentDiffers);
