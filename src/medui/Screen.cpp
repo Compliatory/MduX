@@ -1111,9 +1111,10 @@ private:
     }
 
     /// The tokens the node is seen against: its own face when it has one - one token for most
-    /// components, one per state for a `StatusIndicator` - and otherwise every earlier `Panel` that
-    /// contains it, because a `Clock` or a `VulkanViewport` has no face and is seen against whatever
-    /// was drawn beneath it. A node with an opaque face of its own is not also seen against the panel.
+    /// components, one per state for a `StatusIndicator` - and, for a node with no opaque face of its
+    /// own (a `Clock`, a `VulkanViewport`, and the partly transparent field of a live reading or
+    /// trace), every earlier `Panel` it overlaps, because it is seen against whatever was drawn
+    /// beneath it.
     template <typename Visitor>
     void forEachFaceToken(Visitor&& visit) const noexcept {
         bool faced = true;
@@ -1124,9 +1125,12 @@ private:
         } else if (const auto* input = std::get_if<TextInputSpec>(&payload_)) {
             visit(input->colorToken);
         } else if (const auto* number = std::get_if<NumericDisplaySpec>(&payload_)) {
+            // A live reading's field is drawn at partial coverage, so the panel shows through it.
             visit(number->colorToken);
+            faced = false;
         } else if (const auto* traceSpec = std::get_if<SignalTraceSpec>(&payload_)) {
             visit(traceSpec->colorToken);
+            faced = false;
         } else if (const auto* status = std::get_if<StatusIndicatorSpec>(&payload_)) {
             for (const std::string_view token : status->colorTokens) {
                 visit(token);
@@ -1144,9 +1148,9 @@ private:
                 break;
             }
             const auto* backing = std::get_if<PanelSpec>(&earlier.payload);
-            if (backing != nullptr && earlier.bounds.x <= node_.bounds.x && earlier.bounds.y <= node_.bounds.y
-                && earlier.bounds.x + earlier.bounds.width >= node_.bounds.x + node_.bounds.width
-                && earlier.bounds.y + earlier.bounds.height >= node_.bounds.y + node_.bounds.height) {
+            // Any overlap counts, not only containment: the mark is seen over the part that overlaps.
+            if (backing != nullptr && earlier.bounds.x < node_.bounds.x + node_.bounds.width && node_.bounds.x < earlier.bounds.x + earlier.bounds.width
+                && earlier.bounds.y < node_.bounds.y + node_.bounds.height && node_.bounds.y < earlier.bounds.y + earlier.bounds.height) {
                 visit(backing->colorToken);
             }
         }
