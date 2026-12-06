@@ -18,6 +18,11 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # An entry listed here is implementation-local and is no part of any conformance claim. It must also
 # appear in docs/parity/requirements.md and in docs/medui/component-inventory.json (`contract` for a
 # component, `localEntries` otherwise); check_component_inventory.py keeps the three in agreement.
+# Upstream state, 6 December 2026 (#423): the three components are proposed as Compliatory/MedUI#32 and
+# accepted as MEDUI-DEC-011 on MedUI `main` (PR #43, 2026-12-05). That decision is in the 0.4.0
+# candidate and NOT in the commit pinned above, so they stay local extensions here until a re-pin.
+# The draft id is kept as the label because the three places that carry it must agree on one token;
+# the mapping to the upstream issue is recorded in docs/parity/requirements.md.
 # local-extension: Column A2-DRAFT-A6
 # local-extension: Grid A2-DRAFT-A6
 # local-extension: Overlay A2-DRAFT-A6

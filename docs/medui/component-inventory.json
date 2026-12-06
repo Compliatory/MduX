@@ -326,6 +326,7 @@
       "status": "provisional",
       "contract": "local-extension",
       "proposal": "A2-DRAFT-A6",
+      "upstream": "Compliatory/MedUI#32; accepted as MEDUI-DEC-011 on MedUI main, not in the pinned 0.3.0",
       "workstream": "A",
       "issue": 400,
       "criteria": {
@@ -401,6 +402,7 @@
       "status": "provisional",
       "contract": "local-extension",
       "proposal": "A2-DRAFT-A6",
+      "upstream": "Compliatory/MedUI#32; accepted as MEDUI-DEC-011 on MedUI main, not in the pinned 0.3.0",
       "workstream": "A",
       "issue": 400,
       "criteria": {
@@ -476,6 +478,7 @@
       "status": "provisional",
       "contract": "local-extension",
       "proposal": "A2-DRAFT-A6",
+      "upstream": "Compliatory/MedUI#32; accepted as MEDUI-DEC-011 on MedUI main, not in the pinned 0.3.0",
       "workstream": "A",
       "issue": 400,
       "criteria": {

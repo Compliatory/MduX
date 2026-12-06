@@ -1,6 +1,6 @@
 # A2-DRAFT-V: Dictionary versioning and extension labelling
 
-Status: **Draft, not filed.** Proposed to [Compliatory/MedUI](https://github.com/Compliatory/MedUI)
+Status: **Filed as MedUI#33, accepted as MEDUI-DEC-010 on MedUI `main` (5 December 2026; in the 0.4.0 candidate, not in the pinned release). This text is the draft as written, kept for the record; see the [upstream state](README.md#upstream-state-6-december-2026) for what differs.** Proposed to [Compliatory/MedUI](https://github.com/Compliatory/MedUI)
 from MduX [#395](https://github.com/ambroise-leclerc/MduX/issues/395), against the contract at
 [`9a57f64`](https://github.com/Compliatory/MedUI/tree/9a57f6462b6f8dbdf1f0b8b4519674f1c6235dbb)
 (`0.3.0-rc.1`). Target release: **R1** in the [sequencing table](README.md#sequencing-table). The

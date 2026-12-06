@@ -1,6 +1,6 @@
 # A2-DRAFT-A6: Layout — nested containers, grid, overlay, logical edges
 
-Status: **Draft, not filed.** One family record for child A6
+Status: **Filed as MedUI#32, accepted as MEDUI-DEC-011 on MedUI `main` (5 December 2026; in the 0.4.0 candidate, not in the pinned release). This text is the draft as written, kept for the record; see the [upstream state](README.md#upstream-state-6-december-2026) for what differs.** One family record for child A6
 ([#400](https://github.com/ambroise-leclerc/MduX/issues/400)) of MduX epic
 [#388](https://github.com/ambroise-leclerc/MduX/issues/388), under the conventions of the
 [dictionary-extension README](README.md#conventions-every-family-record-inherits). It is a proposal

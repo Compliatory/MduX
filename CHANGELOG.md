@@ -28,6 +28,17 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### Upstream state of the layout, text and versioning drafts (#423)
+
+- **Recorded, not re-filed.** The three placeholder MedUI issues (#32 containers, #33 dictionary
+  versioning, #35 multi-line text) were accepted upstream on 5 December 2026 as MEDUI-DEC-011, -010
+  and -012, and #34 as MEDUI-DEC-009, all in MedUI's 0.4.0 candidate. The pinned `0.3.0` contains
+  none of them, so `Column`, `Grid` and `Overlay` remain local extensions. The upstream issue is now
+  recorded beside the draft id in `medui-conformance.toml`, `docs/parity/requirements.md` and
+  `docs/medui/component-inventory.json`, and the drafts' sequencing table says which record is
+  accepted. The differences between MduX and the accepted records are listed in
+  `docs/parity/dictionary-extension/README.md`. Documentation only.
+
 ### Verification: one mapping to the shared rendered checks (#422)
 
 - **The derived `MEDUI-PROFILE-RENDERED` envelope no longer reports `InkContainment` as shared R02.**
