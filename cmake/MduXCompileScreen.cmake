@@ -133,7 +133,9 @@ function(mdux_compile_screen)
     # so an approved appearance cannot be left without its rendered verification (and a name listed
     # here that the recipe does not approve is refused at configure time rather than at test time).
     set(recipe_themes "")
-    if(recipe_text MATCHES "\\[themes\\][^\\[]*packages[ \t]*=[ \t]*\\[([^]]*)\\]")
+    # Comments are not data: a `]` or a quoted path inside one must not end or extend the list.
+    string(REGEX REPLACE "(^|\n)[ \t]*#[^\n]*" "\\1" recipe_uncommented "${recipe_text}")
+    if(recipe_uncommented MATCHES "\\[themes\\][^\\[]*packages[ \t]*=[ \t]*\\[([^]]*)\\]")
         set(theme_list "${CMAKE_MATCH_1}")
         string(REGEX MATCHALL "\"[^\"]*\"" theme_entries "${theme_list}")
         string(REGEX MATCHALL "\"generated/theme/[^/\"]+/package\\.json\"" theme_paths "${theme_list}")

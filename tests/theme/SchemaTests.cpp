@@ -307,6 +307,16 @@ const mdux::spec::Register mismatchedThemeDigest{
                       checks.expect(!rendered.has_value() && rendered.error() == ms::ScreenError::ThemeNotApproved,
                                     "a binding approved by one screen is refused by another");
                       checks.expect(list.vertices().empty(), "the refused frame left the list as it found it");
+
+                      // Sharing the selected theme at its index is not enough: the whole approved set is
+                      // part of what the binding proved.
+                      const std::array siblingApprovals{
+                          ms::ThemeApproval{            .id = "light", .packageSha256 = mdux::evidence::Digest{9}},
+                          ms::ThemeApproval{.id = themes[1].header.id,       .packageSha256 = digestOf(themes[1])}
+                      };
+                      const ms::ScreenPackage sibling = screenWith("sibling", siblingApprovals);
+                      checks.expect(!bound->approvedBy(sibling), "a screen that approves another set around the same theme refuses the binding");
+                      checks.expect(bound->approvedBy(screen), "the screen it was made for still accepts it");
                       checks.raise();
                   })
             .Execute();

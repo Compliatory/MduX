@@ -587,13 +587,24 @@ public:
         if (!isBound_) {
             return true;
         }
-        return selected_ < screen.approvedThemes.size() && screen.approvedThemes[selected_].packageSha256 == sha256_;
+        // The whole approved set, not only the selected member: `create()` proved every one, so a
+        // binding made for another screen that merely shares the selected theme must not pass.
+        if (selected_ >= count_ || screen.approvedThemes.size() != count_) {
+            return false;
+        }
+        for (std::size_t index = 0; index < count_; ++index) {
+            if (screen.approvedThemes[index].packageSha256 != approved_[index]) {
+                return false;
+            }
+        }
+        return true;
     }
 
 private:
     bool                                                        isBound_{false};
     std::uint32_t                                               selected_{0};
-    mdux::evidence::Digest                                      sha256_{};
+    std::size_t                                                 count_{0};
+    std::array<mdux::evidence::Digest, maxApprovedThemes>       approved_{};
     std::array<std::array<std::uint8_t, 4>, themeColors.size()> colors_{};
 };
 
