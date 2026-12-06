@@ -746,6 +746,8 @@ std::string_view describe(ScreenError error) noexcept {
             return "a state is offered to a node of a kind that cannot show it";
         case ScreenError::StateNodeTooSmall:
             return "a node is too small to hold the mark its state is drawn with";
+        case ScreenError::StateNotLegible:
+            return "no mark colour in the theme stands clear of the colours the node is drawn in";
         case ScreenError::UnknownTheme:
             return "the selected theme index is not a member of the screen's closed theme set";
         case ScreenError::ThemeNotApproved:
@@ -1030,6 +1032,7 @@ private:
     static constexpr std::string_view title       = "Theme.Colors.Title";
     static constexpr std::string_view background  = "Theme.Colors.TopbarBackground";
     static constexpr mdux::core::Px   heavy   = 4;
+    static constexpr float            enoughContrast = 0.25F;
     static constexpr mdux::core::Px   light   = 2;
     static constexpr mdux::core::Px   minimumSide = 2 * heavy + 4;
 
@@ -1047,7 +1050,7 @@ private:
     }
 
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> scrim(std::string_view token, std::uint8_t alpha) noexcept {
-        const auto colour = stateColour(theme_, ink(token), alpha);
+        const auto colour = markColour(token, alpha);
         if (!colour.has_value()) {
             return mdux::core::err(colour.error());
         }
@@ -1055,7 +1058,7 @@ private:
     }
 
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> outline(std::string_view token, mdux::core::Px thickness) noexcept {
-        const auto colour = stateColour(theme_, ink(token), 0xFF);
+        const auto colour = markColour(token, 0xFF);
         if (!colour.has_value()) {
             return mdux::core::err(colour.error());
         }
@@ -1063,7 +1066,7 @@ private:
     }
 
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> bar(std::string_view token, mdux::core::Rect where) noexcept {
-        const auto colour = stateColour(theme_, ink(token), 0xFF);
+        const auto colour = markColour(token, 0xFF);
         if (!colour.has_value()) {
             return mdux::core::err(colour.error());
         }
@@ -1083,7 +1086,7 @@ private:
 
     /// The rising diagonal, corner to corner.
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> strike(std::string_view token, std::uint8_t alpha) noexcept {
-        const auto colour = stateColour(theme_, ink(token), alpha);
+        const auto colour = markColour(token, alpha);
         if (!colour.has_value()) {
             return mdux::core::err(colour.error());
         }
@@ -1097,7 +1100,7 @@ private:
 
     /// The falling diagonal, which with `strike()` makes a cross.
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> crossStrike(std::string_view token) noexcept {
-        const auto colour = stateColour(theme_, ink(token), 0xFF);
+        const auto colour = markColour(token, 0xFF);
         if (!colour.has_value()) {
             return mdux::core::err(colour.error());
         }
@@ -1107,23 +1110,13 @@ private:
                                   *colour));
     }
 
-    /// The tokens the node can sit on or be drawn in: its own face - one for most components, one per
-    /// state for a `StatusIndicator`, none for a `Clock` whose tint the host chooses - and every
-    /// earlier `Panel` that contains it, because a node with no face of its own, or a translucent one,
-    /// is seen against whatever was drawn beneath it.
+    /// The tokens the node is seen against: its own face when it has one - one token for most
+    /// components, one per state for a `StatusIndicator` - and otherwise every earlier `Panel` that
+    /// contains it, because a `Clock` or a `VulkanViewport` has no face and is seen against whatever
+    /// was drawn beneath it. A node with an opaque face of its own is not also seen against the panel.
     template <typename Visitor>
     void forEachFaceToken(Visitor&& visit) const noexcept {
-        for (const CompiledNode& earlier : screen_.nodes) {
-            if (&earlier == &node_) {
-                break;
-            }
-            const auto* backing = std::get_if<PanelSpec>(&earlier.payload);
-            if (backing != nullptr && earlier.bounds.x <= node_.bounds.x && earlier.bounds.y <= node_.bounds.y
-                && earlier.bounds.x + earlier.bounds.width >= node_.bounds.x + node_.bounds.width
-                && earlier.bounds.y + earlier.bounds.height >= node_.bounds.y + node_.bounds.height) {
-                visit(backing->colorToken);
-            }
-        }
+        bool faced = true;
         if (const auto* spec = std::get_if<ButtonSpec>(&payload_)) {
             visit(spec->colorToken);
         } else if (const auto* critical = std::get_if<CriticalButtonSpec>(&payload_)) {
@@ -1137,6 +1130,24 @@ private:
         } else if (const auto* status = std::get_if<StatusIndicatorSpec>(&payload_)) {
             for (const std::string_view token : status->colorTokens) {
                 visit(token);
+            }
+            faced = !status->colorTokens.empty();
+        } else {
+            faced = false;
+        }
+        if (faced) {
+            return;
+        }
+        // No opaque face of its own: the node is seen against whatever was drawn beneath it.
+        for (const CompiledNode& earlier : screen_.nodes) {
+            if (&earlier == &node_) {
+                break;
+            }
+            const auto* backing = std::get_if<PanelSpec>(&earlier.payload);
+            if (backing != nullptr && earlier.bounds.x <= node_.bounds.x && earlier.bounds.y <= node_.bounds.y
+                && earlier.bounds.x + earlier.bounds.width >= node_.bounds.x + node_.bounds.width
+                && earlier.bounds.y + earlier.bounds.height >= node_.bounds.y + node_.bounds.height) {
+                visit(backing->colorToken);
             }
         }
     }
@@ -1165,9 +1176,8 @@ private:
     /// an `Invalid` outline on a `Fault` one - so when the preferred colour does not stand clear of
     /// the face, the more contrasting of the title and background tokens is used instead. The shape
     /// still carries the state; this keeps it readable.
-    [[nodiscard]] std::string_view ink(std::string_view preferred) const noexcept {
-        constexpr float enough = 0.25F;
-        if (contrastWithFace(preferred) >= enough) {
+    [[nodiscard]] std::optional<std::string_view> ink(std::string_view preferred) const noexcept {
+        if (contrastWithFace(preferred) >= enoughContrast) {
             return preferred;
         }
         std::string_view best      = preferred;
@@ -1179,7 +1189,21 @@ private:
                 bestScore = score;
             }
         }
+        // None stands clear: refused, because a state whose mark cannot be seen reads as the default,
+        // and a disabled control that looks enabled is the hazard this exists to prevent.
+        if (bestScore < enoughContrast) {
+            return std::nullopt;
+        }
         return best;
+    }
+
+    /// A draw colour for a mark preferring `token`, or why none can be seen.
+    [[nodiscard]] mdux::core::Result<mdux::core::ColorRgba8, ScreenError> markColour(std::string_view token, std::uint8_t alpha) const noexcept {
+        const auto chosen = ink(token);
+        if (!chosen.has_value()) {
+            return mdux::core::err(ScreenError::StateNotLegible);
+        }
+        return stateColour(theme_, *chosen, alpha);
     }
 
     mdux::draw::DrawList& list_;

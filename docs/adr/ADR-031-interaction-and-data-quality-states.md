@@ -60,6 +60,11 @@ Three constraints from earlier decisions shape the answer:
    contrasting of the `Title` and `TopbarBackground` tokens. The shape still carries the state; this
    keeps it readable. The check is on the face's *token*, so it does not see a face partly covered by
    content, and a luminance margin is not a contrast-ratio claim: workstream G owns that.
+   If no candidate stands clear of the face - a theme whose colours are all alike - the state is
+   `StateNotLegible` and the frame is refused, rather than drawing a mark nobody can see. For a node
+   with no face of its own (`Clock`, `VulkanViewport`) the face is every earlier `Panel` containing it.
+   **Not covered**: colours the *host* supplies at run time - a viewport's waterfall ramp, a trace's
+   stroke - are not known here, so a uniform ramp in a mark's own colour can still hide that mark.
 5. **Every non-default state has a shape as well as a tint.** `Disabled` is dimmed *and* struck through;
    `Invalid` data is struck through with a cross; `Stale` is dimmed under an outline; `OutOfRange` has a
    heavy outline and a bar across the top; `Focused`, `Pressed`, `Selected` and `Invalid` control states
