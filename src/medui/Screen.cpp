@@ -970,9 +970,12 @@ namespace {
 
 /// The fill a `TextInput` is drawn on (#432, ADR-032), and the one it falls back to when the node's own
 /// ink cannot be read on `Neutral`: a `TextInput` may name `Neutral` (or a colour near it) as its
-/// `color:`, and a value drawn in the colour of the field under it would be invisible.
+/// `color:`, and a value drawn in the colour of the field under it would be invisible. `Background` is the
+/// last candidate: the `dark` and `high-contrast` themes have a light `Neutral` and a light `Title`, so
+/// it is the only fill their light ink reads on.
 inline constexpr std::string_view inputFillToken         = "Theme.Colors.Neutral";
 inline constexpr std::string_view inputFillFallbackToken = "Theme.Colors.Title";
+inline constexpr std::string_view inputFillGroundToken   = "Theme.Colors.Background";
 
 /// The contrast ratio an input's value must reach against its field: the 4.5:1 `mdux-verify-ui
 /// --min-contrast` is run at on the committed screens (ADR-032, a provisional figure not reviewed by
@@ -987,8 +990,8 @@ inline constexpr float inputInkContrast = 4.5F;
 }
 
 /// The token a `TextInput` whose ink is `inkToken` is filled with: `Neutral` when the value reads on
-/// it, otherwise whichever of `Neutral` and `Title` the ink contrasts with more. A field the ink
-/// cannot reach `inputInkContrast` against either way has no fill a value can be told from; that is
+/// it, otherwise whichever of `Neutral`, `Title` and `Background` the ink contrasts with most. An ink
+/// that reaches `inputInkContrast` against none of them has no fill a value can be told from; that is
 /// `FieldNotLegible`, not a frame with an invisible value. Decided on a ratio rather than on whether
 /// the two colours differ, because ink one channel value away from its field differs and is as
 /// invisible. The one rule both the drawing path and the state-mark legibility check evaluate, so a
@@ -1001,7 +1004,7 @@ inline constexpr float inputInkContrast = 4.5F;
     const auto       inkColour = quantise(*ink);
     std::string_view best      = inputFillToken;
     float            bestRatio = -1.0F;
-    for (const std::string_view candidate : {inputFillToken, inputFillFallbackToken}) {
+    for (const std::string_view candidate : {inputFillToken, inputFillFallbackToken, inputFillGroundToken}) {
         const auto fill = theme.resolve(candidate);
         if (!fill.has_value()) {
             return mdux::core::err(fill.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);

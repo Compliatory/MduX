@@ -82,8 +82,10 @@ fixed here rather than reproduced there.
    depend on a libm `pow()`; the contrast actually shown is measured exactly by the verifier.
 6. **A text input is drawn on an opaque `Neutral` field**, so it differs from its ground; its
    `color:` stays the ink (`Title` on `Neutral` is 6.84:1 on the default palette). The field stays
-   `Neutral` while the ink reaches 4.5:1 against it, and is `Title` otherwise when that is the better
-   of the two; if neither reaches 4.5:1 the frame is refused as `FieldNotLegible`. The test is a ratio,
+   `Neutral` while the ink reaches 4.5:1 against it, and is otherwise the most contrasting of `Neutral`,
+   `Title` and `Background`; if none reaches 4.5:1 the frame is refused as `FieldNotLegible`.
+   `Background` is what the light ink of the `dark` and `high-contrast` themes reads on; a field so
+   filled does not differ from the screen ground, which the value's legibility takes precedence over. The test is a ratio,
    not whether the colours differ, since ink one channel value from its field differs and is as
    invisible. It uses the gamma-2 ratio of `inkOn()`, an approximation of what `mdux-verify-ui`
    measures, and the 4.5:1 figure is provisional and unreviewed, as the status above says.

@@ -569,17 +569,17 @@ const mdux::spec::Register anInputInTheFieldColourIsStillSeen{
     }};
 
 const mdux::spec::Register aThemeWithNoDistinctFieldRefusesTheFrame{
-    "A Neutral-ink TextInput in a theme whose Neutral and Title are one colour is refused, not drawn invisible",
+    "A Neutral-ink TextInput in a theme whose Neutral, Title and Background are one colour is refused, not drawn invisible",
     "evidence-unit",
     [] {
-        return speclab::Test("medui-field-ink-equals-both-fills")
-            .Given("a theme that gives Neutral and Title the same colour", [] {})
+        return speclab::Test("medui-field-ink-equals-every-fill")
+            .Given("a theme that gives Neutral, Title and Background the same colour", [] {})
             .When("a frame is recorded for an input that names Neutral as its colour", [] {})
             .Then("it is FieldNotLegible and nothing is recorded",
                   [] {
                       mdux::spec::Checks checks;
                       const auto         theme = editedPalette([](mdux::theme::ThemeColorEntry& entry) {
-                          if (entry.token == "Theme.Colors.Neutral" || entry.token == "Theme.Colors.Title") {
+                          if (entry.token == "Theme.Colors.Neutral" || entry.token == "Theme.Colors.Title" || entry.token == "Theme.Colors.Background") {
                               entry.rgba8 = {90, 90, 90, 255};
                           }
                       });
@@ -761,7 +761,7 @@ const mdux::spec::Register aFieldTheInkAlmostMatchesFallsBack{
         return speclab::Test("medui-field-fill-by-contrast")
             .Given("a theme where Neutral is one channel value from the ink and Title is far from it", [] {})
             .When("a frame is recorded for an input in that ink", [] {})
-            .Then("the field is Title, and a theme with no field the ink reaches 4.5:1 on is refused",
+            .Then("the field is Title or Background, and a theme with no field the ink reaches 4.5:1 on is refused",
                   [] {
                       mdux::spec::Checks checks;
                       const auto         build = [&](void (*edit)(mdux::theme::ThemeColorEntry&), std::optional<ms::ScreenError>* refused, std::uint32_t* fieldColour) {
@@ -824,11 +824,46 @@ const mdux::spec::Register aFieldTheInkAlmostMatchesFallsBack{
                                   entry.rgba8 = {101, 100, 100, 255};
                               } else if (entry.token == "Theme.Colors.Title") {
                                   entry.rgba8 = {105, 105, 105, 255};
+                              } else if (entry.token == "Theme.Colors.Background") {
+                                  entry.rgba8 = {95, 95, 95, 255};
                               }
                           },
                           &refused,
                           &field);
-                      checks.expect(refused == std::optional{ms::ScreenError::FieldNotLegible}, "neither field is legible, so the frame is refused");
+                      checks.expect(refused == std::optional{ms::ScreenError::FieldNotLegible}, "no field is legible, so the frame is refused");
+
+                      // The shipped dark and high-contrast pairings: light ink, light Neutral and Title.
+                      refused.reset();
+                      build(
+                          [](mdux::theme::ThemeColorEntry& entry) {
+                              if (entry.token == "Theme.Colors.Alert" || entry.token == "Theme.Colors.Title") {
+                                  entry.rgba8 = {230, 234, 240, 255};
+                              } else if (entry.token == "Theme.Colors.Neutral") {
+                                  entry.rgba8 = {138, 147, 158, 255};
+                              } else if (entry.token == "Theme.Colors.Background") {
+                                  entry.rgba8 = {20, 24, 30, 255};
+                              }
+                          },
+                          &refused,
+                          &field);
+                      checks.expect(!refused.has_value(), "light ink on a dark theme is recorded");
+                      checks.expect(field == mdux::draw::packColor(mdux::core::ColorRgba8{.r = 20, .g = 24, .b = 30, .a = 255}), "the field is Background");
+
+                      refused.reset();
+                      build(
+                          [](mdux::theme::ThemeColorEntry& entry) {
+                              if (entry.token == "Theme.Colors.Alert" || entry.token == "Theme.Colors.Title") {
+                                  entry.rgba8 = {255, 255, 255, 255};
+                              } else if (entry.token == "Theme.Colors.Neutral") {
+                                  entry.rgba8 = {192, 192, 192, 255};
+                              } else if (entry.token == "Theme.Colors.Background") {
+                                  entry.rgba8 = {0, 0, 0, 255};
+                              }
+                          },
+                          &refused,
+                          &field);
+                      checks.expect(!refused.has_value(), "light ink on a high-contrast theme is recorded");
+                      checks.expect(field == mdux::draw::packColor(mdux::core::ColorRgba8{.r = 0, .g = 0, .b = 0, .a = 255}), "the field is Background");
                       checks.raise();
                   })
             .Execute();

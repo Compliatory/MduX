@@ -53,11 +53,11 @@ reviewer. Nothing here is a certification or compliance claim. [ADR-032](docs/ad
   `docs/recipes/theme.schema.json` now requires `#RRGGBBFF`. Faces, ink and the clear colour are drawn
   opaque, so a translucent token would be blended with what is beneath it or leave an ink that cannot be
   seen. No committed theme had a translucent colour.
-- **A `TextInput` is drawn on a `Neutral` field, or on a `Title` one when the ink cannot be read on
-  `Neutral`.** The fill is chosen on contrast, not on whether the two colours differ: `Neutral` while
+- **A `TextInput` is drawn on a `Neutral` field, or on a `Title` or `Background` one when the ink
+  cannot be read on `Neutral`.** The fill is chosen on contrast, not on whether the two colours differ: `Neutral` while
   the ink reaches 4.5:1 against it (`mdux::medui::inkContrast()`, the gamma-2 ratio `inkOn()` already
-  used), otherwise the better of the two. A theme in which neither reaches 4.5:1 has no field a value
-  can be told from, and the frame is refused as the new `ScreenError::FieldNotLegible` rather than
+  used), otherwise the best of the three (`Background` is what light ink reads on in the `dark` and
+  `high-contrast` themes). A theme in which none reaches 4.5:1 has no field a value can be told from, and the frame is refused as the new `ScreenError::FieldNotLegible` rather than
   recorded invisible. One function selects the fill for both the drawing path and the state-mark
   legibility check, so a mark is chosen against the field that is drawn; an input that is deferred (no
   value slot, or no text package) draws no field, so its mark is judged against the panels beneath it.
