@@ -56,6 +56,30 @@ That is the ordering constraint the whole procedure turns on: bump, re-bake, rev
 diff, *then* tag. Re-baking before the bump produces reports that are stale the moment the version
 moves.
 
+## Repository settings the procedure depends on
+
+These live in GitHub, not in the tree, so nothing in a clone shows them. Cutting v0.9.0 found each
+one by hitting it. Check them before step 8 rather than during it.
+
+```console
+$ gh api repos/Compliatory/MduX --jq '{allow_merge_commit, allow_squash_merge}'
+$ gh api repos/Compliatory/MduX/actions/policies --jq '.policies[].name'
+```
+
+- **Merge commits are disabled** (`allow_merge_commit: false`), and step 8 needs one. Enable the
+  option for the duration of the merge and set it back at once; a release is the only thing that
+  requires it, so it is not left on. Changing it is a repository-administration act that the
+  person releasing has to authorise.
+- **`Branch Topology` needs an Actions policy.** It is required on `master` and runs on
+  `pull_request_target`, which GitHub blocks by default on public repositories. Without a policy
+  allowing the event for `.github/workflows/branch-topology.yml`, the run ends in
+  `startup_failure`, the required check never reports, and the release PR sits at `BLOCKED` with every
+  other check green. The policy has to list the workflow's other triggers (`push`, `schedule`,
+  `workflow_dispatch`) too, because a policy that targets a workflow restricts it to the events it
+  lists. After creating it, close and reopen the PR to run the check again.
+- **`develop` refuses merge commits and direct pushes**, which the step 9 back-merge is. See the
+  limitation recorded there.
+
 ## The procedure
 
 ### 1. Confirm `develop` is releasable
@@ -176,14 +200,24 @@ artifact the one this source produces".
 
 ```console
 $ gh pr create --base master --head release/vX.Y.Z --title "Release vX.Y.Z"
-# after review and a green run - --merge, never --squash, see step 9:
-$ gh pr merge <pr> --merge
-# then, without checking master out:
+# after review and a green run, with merge commits enabled for the occasion
+# (see "Repository settings"); --merge, never --squash, see step 9:
+$ gh pr merge <pr> --merge --match-head-commit <sha of the reviewed head>
+# stop here unless the merge happened and master carries the new version:
 $ git fetch origin
+$ [ "$(gh pr view <pr> --json state -q .state)" = MERGED ]
+$ git show origin/master:CMakeLists.txt | grep -q 'project(MduX VERSION X.Y.Z '
+# then, without checking master out:
 $ git tag -a vX.Y.Z -m "MduX vX.Y.Z" origin/master
 $ git push origin vX.Y.Z
 $ gh release create vX.Y.Z --verify-tag --title "vX.Y.Z — Wave N: <what it is>" --notes-file <notes>
 ```
+
+**Do not run these as one unchecked sequence.** v0.9.0's first attempt did: the merge was refused,
+the sequence went on, and the tag and a GitHub release were created on the *previous* release's
+commit. A release that names the wrong tree is worse than none, and the tag had to be deleted along
+with the release. Run the commands from a script under `bash` with `set -euo pipefail`, or one at a
+time, and let the two checks above gate the tag.
 
 **A green check is not evidence that the CI ran.** GitHub does not run `pull_request` workflows
 when it cannot construct a merge commit, so an unmergeable release PR can display a passing review
@@ -223,6 +257,16 @@ $ git switch develop && git pull --ff-only && git merge --no-ff origin/master &&
 $ git rev-list --left-right --count origin/master...origin/develop
 0	34
 ```
+
+**Known limitation: `develop` refuses this push.** The merge is a merge commit, and `develop`
+refuses merge commits and direct pushes. For v0.9.0 the push went through only because the person
+releasing is a repository administrator: GitHub printed `Bypassed rule violations for
+refs/heads/develop` and listed both rules. Treat that as what it is, a bypass of a rule the repository
+set deliberately, and do it knowingly rather than as a step that is supposed to work. Whether the
+rules should carve out the back-merge, or the back-merge should become a pull request from a branch
+(which still needs a merge commit to keep `master` out of the left column), is a decision for the
+maintainers and is not made here. Do not substitute a squash or a rebase: either leaves `master`
+carrying commits `develop` lacks, which is the drift this step exists to prevent.
 
 The left column must be `0`: `master` carries nothing `develop` lacks. Skipping this step is how that
 number grows. `--ff-only` is the same guard as step 1 — if local `develop` has drifted or carries an
