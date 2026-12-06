@@ -314,6 +314,11 @@ mdux::core::Result<std::array<float, 4>, ThemeError> ThemeBinding::resolve(std::
     return mdux::core::err(ThemeError::UnknownToken);
 }
 
+mdux::core::ColorRgba8 ThemeBinding::ground() const noexcept {
+    const auto background = resolve("Theme.Colors.Background");
+    return background.has_value() ? quantise(*background) : mdux::core::ColorRgba8{.r = 0, .g = 0, .b = 0, .a = 255};
+}
+
 mdux::core::Result<mdux::core::ColorRgba8, ThemeError> ThemeBinding::inkOnFace(mdux::core::ColorRgba8 face) const noexcept {
     const auto title = resolve("Theme.Colors.Title");
     if (!title.has_value()) {
@@ -979,8 +984,8 @@ inline constexpr std::string_view inputFillGroundToken   = "Theme.Colors.Backgro
 
 /// The contrast ratio an input's value must reach against its field: the 4.5:1 `mdux-verify-ui
 /// --min-contrast` is run at on the committed screens (ADR-032, a provisional figure not reviewed by
-/// anyone with domain competence), read here under `inkContrast()`'s gamma-2 luminance.
-inline constexpr float inputInkContrast = 4.5F;
+/// anyone with domain competence), computed by `inkContrast()`, which is the verifier's arithmetic.
+inline constexpr double inputInkContrast = 4.5;
 
 /// Whether a `TextInput` is drawn this frame. The one decision the drawing path and the state-mark
 /// legibility check share: with no value slot, or no text package to take a font from, the input is
@@ -1003,13 +1008,13 @@ inline constexpr float inputInkContrast = 4.5F;
     }
     const auto       inkColour = quantise(*ink);
     std::string_view best      = inputFillToken;
-    float            bestRatio = -1.0F;
+    double           bestRatio = -1.0;
     for (const std::string_view candidate : {inputFillToken, inputFillFallbackToken, inputFillGroundToken}) {
         const auto fill = theme.resolve(candidate);
         if (!fill.has_value()) {
             return mdux::core::err(fill.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
         }
-        const float ratio = mdux::medui::inkContrast(quantise(*fill), inkColour);
+        const double ratio = mdux::medui::inkContrast(quantise(*fill), inkColour);
         if (candidate == inputFillToken && ratio >= inputInkContrast) {
             return candidate;
         }

@@ -20,8 +20,10 @@ Three things were found by reading the source for issue #432, and one by measuri
   `ui.frag` decode. A value written into an `_SRGB` attachment is treated as linear light and encoded
   on write, so every colour would have been encoded a second time and shown lighter than the bytes
   the verifier measured. (Read from the source; no display was observed. That example draws a triangle
-  from the baked `triangle` shader and no theme token, so it is the only place in the tree this
-  applied, and it is the pattern a host would copy.)
+  from the baked `triangle` shader and no theme token, but it is the pattern a host would copy.) The
+  monitor's window adapter, `examples/support/GlfwPresentationAdapter.hpp`, did draw theme tokens and
+  required `B8G8R8A8_SRGB`, and the monitor cleared to a fixed near-black rather than the ground the
+  verifier measures against.
 - **The palette could not meet a legible threshold with the presentation it had.** A word drawn in
   the face's own tint over the face dimmed to a quarter measured 1.46:1 (`freeze`) and 2.29:1
   (`emergency-halt`); darker values alone moved the second to 2.58:1. `Fault` as text reached at most
@@ -58,8 +60,9 @@ fixed here rather than reproduced there.
    and no render pass applies a transfer function. Verification, the offscreen target and the
    contrast ratio already agreed with this; the documentation now does.
 2. **A surface a frame is presented to must not encode again.** A host presents into a UNORM format
-   (or an `_SRGB` view that is not asked to encode on write). The windowed example now prefers
-   `B8G8R8A8_UNORM` on an `SRGB_NONLINEAR` surface and prints a note if only `_SRGB` is offered. This
+   (or an `_SRGB` view that is not asked to encode on write). `VulkanSCTriangleExample` now prefers
+   `B8G8R8A8_UNORM` on an `SRGB_NONLINEAR` surface and prints a note if only `_SRGB` is offered; the
+   monitor's adapter requires that UNORM pairing and refuses to open a window without it. This
    is the smallest correct change: the alternative, making `ui.frag` decode, would move the offscreen
    bytes away from the verified ones and need a linear-light pipeline end to end (the renderer's
    image-atlas comment already says a linear pipeline "must change every input and output surface
@@ -68,9 +71,12 @@ fixed here rather than reproduced there.
    .96 .97 .98 and `Text` .10 .12 .16 are added; the other six tokens are unchanged. There are now ten
    tokens, as DEC-013 names, and every theme package defines all ten. The shipped `dark` and
    `high-contrast` themes gained `Background` and `Text` and were otherwise left as they were.
-4. **The clear colour is a token.** The verification driver clears to `Theme.Colors.Background` of the
-   selected theme (black if a theme somehow defines none). That is the ground of every node no `Row`
-   paints beneath.
+4. **The clear colour is a token.** `ThemeBinding::ground()` is `Theme.Colors.Background` of the
+   selected theme (black if a theme somehow defines none), the ground of every node no `Row` paints
+   beneath. The verification driver, the monitor window, its offscreen captures and
+   `mdux-verify-scenario` all clear to it. The monitor binds no theme and so presents the governed
+   palette's. The preview service clears to the colour its request carries, which is the client's
+   choice and not covered by this decision.
 5. **A face is opaque and its word is ink on it.** A `Button`, a `CriticalButton` and a bound
    `StatusIndicator` draw their token as an opaque rectangle and the word over it in the ink
    `inkOn()` chooses: `Title`, white or `Background`, whichever contrasts most with the face. On the
@@ -78,8 +84,11 @@ fixed here rather than reproduced there.
    `Fault` and `PrimaryAction` (`Background` is a near-white there and never wins). The rule is over
    the face, not a table of names, so a baked theme pairs from its own colours; the third candidate is
    what makes the shipped `dark` and `high-contrast` themes pair a light face with their dark
-   `Background` rather than with a light `Title`. Luminance uses squared channels (gamma 2) so the choice is `constexpr` and does not
-   depend on a libm `pow()`; the contrast actually shown is measured exactly by the verifier.
+   `Background` rather than with a light `Title`. The ratio is the sRGB relative-luminance ratio of
+   MEDUI-DEC-016 L01, read from a literal 256-entry table (`srgbLinear`) so the choice is `constexpr`
+   and does not depend on a libm `pow()`. `inkContrast()` is also what `mdux::verify::contrastRatio()`
+   computes with, so the runtime and the verifier cannot differ about whether a pair reaches a
+   threshold.
 6. **A text input is drawn on an opaque `Neutral` field**, so it differs from its ground; its
    `color:` stays the ink (`Title` on `Neutral` is 6.84:1 on the default palette). The field stays
    `Neutral` while the ink reaches 4.5:1 against it, and is otherwise the most contrasting of `Neutral`,
@@ -87,8 +96,7 @@ fixed here rather than reproduced there.
    `Background` is what the light ink of the `dark` and `high-contrast` themes reads on; a field so
    filled does not differ from the screen ground, which the value's legibility takes precedence over. The test is a ratio,
    not whether the colours differ, since ink one channel value from its field differs and is as
-   invisible. It uses the gamma-2 ratio of `inkOn()`, an approximation of what `mdux-verify-ui`
-   measures, and the 4.5:1 figure is provisional and unreviewed, as the status above says.
+   invisible. It uses `inkContrast()`, the arithmetic `mdux-verify-ui` measures with, and the 4.5:1 figure is provisional and unreviewed, as the status above says.
    A state mark is judged against the fill so chosen, or, for an input that is deferred and draws no
    field, against the panels beneath it. The field is one rectangle more than the value and caret alone need, which a
    recipe's declared draw budget has to allow for: the compiler does not compute that budget.
@@ -116,13 +124,16 @@ fixed here rather than reproduced there.
   on the default palette (a `constexpr` test holds the six).
 - **Tint the word darker or lighter than the face instead of Title/white.** Rejected: the issue
   fixes the ink; two inks are easier to review than a ramp.
+- **Approximate the sRGB curve with gamma 2.** Used first, and rejected: it put black on `#6B6B6B` at
+  4.52:1 where the ratio is 3.94:1, so the 4.5:1 field test could accept a pair below it. The three
+  shipped themes choose the same ink and field under either arithmetic.
 - **Add black and white as fallback marks for ADR-031.** Tried and rejected: it made a theme in which
   no token can be told apart from a face stop refusing, which is the behaviour ADR-031 wants.
 
 ## Consequences
 
 ### Positive
-- What the example displays is what verification measures; the documented encoding is the one every
+- What the examples present is encoded and grounded as verification measures it; the documented encoding is the one every
   consumer already assumed.
 - With `mdux-verify-ui --min-contrast=4.5` the committed screens pass. Measured on this commit
   (text over the opaque face or ground it is drawn on, theme `light`): `freeze` 6.84:1 (`Title` on
@@ -153,7 +164,9 @@ fixed here rather than reproduced there.
   non-text contrast this change does not address.
 - The `dark` and `high-contrast` themes got a `Background` and a `Text` and were not otherwise
   reviewed; they were only measured, on the three screens' text, by the figures above.
-- The one unexercised path is a display: no window or physical panel was observed.
+- The one unexercised path is a display: no physical panel was observed. The monitor's window was
+  only run headless of one (its smoke test under a virtual X server), which shows that the swapchain
+  is accepted and presents, not what a panel shows.
 
 ### Risks
 - A host that presents into an `_SRGB` attachment re-introduces the double encoding. Mitigation:
@@ -164,7 +177,8 @@ fixed here rather than reproduced there.
 `ThemeColor`/`themeColors`/`inkOn()` are in `include/mdux/medui/Schema.cppm`;
 `ThemeBinding::inkOnFace()` and the face composition (`recordCaptionedField()`, the `TextInput` field)
 are in `mdux.medui.screen` / `src/medui/Screen.cpp`; `GoldenExpectation::hasInk()`/`ink()` and
-`TextExpectation` are in `mdux.verify`; the clear colour is `clearColorFor()` in `tools/verify/Driver.cpp`.
+`TextExpectation` are in `mdux.verify`; the clear colour is `ThemeBinding::ground()`, which the monitor reads
+through `monitorGround()` in `examples/support/MonitorFrame.hpp`.
 The committed themes, `endoscope-monitor` and its scenario were re-baked with `mdux-bake-update`.
 
 ## References

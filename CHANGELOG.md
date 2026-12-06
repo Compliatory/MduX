@@ -55,8 +55,7 @@ reviewer. Nothing here is a certification or compliance claim. [ADR-032](docs/ad
   seen. No committed theme had a translucent colour.
 - **A `TextInput` is drawn on a `Neutral` field, or on a `Title` or `Background` one when the ink
   cannot be read on `Neutral`.** The fill is chosen on contrast, not on whether the two colours differ: `Neutral` while
-  the ink reaches 4.5:1 against it (`mdux::medui::inkContrast()`, the gamma-2 ratio `inkOn()` already
-  used), otherwise the best of the three (`Background` is what light ink reads on in the `dark` and
+  the ink reaches 4.5:1 against it (`mdux::medui::inkContrast()`), otherwise the best of the three (`Background` is what light ink reads on in the `dark` and
   `high-contrast` themes). A theme in which none reaches 4.5:1 has no field a value can be told from, and the frame is refused as the new `ScreenError::FieldNotLegible` rather than
   recorded invisible. One function selects the fill for both the drawing path and the state-mark
   legibility check, so a mark is chosen against the field that is drawn; an input that is deferred (no
@@ -66,6 +65,15 @@ reviewer. Nothing here is a certification or compliance claim. [ADR-032](docs/ad
   declared ceiling, which `DrawList` holds the frame to at run time - so a recipe whose ceiling was
   sized tightly for an input's glyphs and caret needs that much more headroom per input; the committed
   recipes had it.
+- **`inkContrast()` is the sRGB relative-luminance ratio, not an approximation of it.** It reads the
+  literal 256-entry `mdux::medui::srgbLinear` table, returns `double`, and is what `inkOn()`, the
+  field choice and `mdux::verify::contrastRatio()` all compute with. A gamma-2 luminance, used before,
+  put black on `#6B6B6B` at 4.52:1 where the ratio is 3.94:1. The shipped themes choose the same
+  pairs either way.
+- **The monitor presents what is verified.** It, its offscreen captures and `mdux-verify-scenario`
+  clear to the new `ThemeBinding::ground()` (the theme's `Background`, as `mdux-verify-ui` does)
+  instead of a fixed near-black, and its window adapter requires `B8G8R8A8_UNORM` instead of
+  `B8G8R8A8_SRGB`, which encoded every colour a second time.
 - **The verifier no longer assumes one tint per node.** `colorHash()` accepts face-to-ink blends for a
   button (`GoldenExpectation::hasInk()`/`ink()`) and still refuses a third colour; `TextExpectation`
   takes the glyph colour from `ThemeBinding::inkOnFace()` over a ground that is the face. The composite

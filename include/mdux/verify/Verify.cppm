@@ -1018,7 +1018,8 @@ static_assert(!std::is_aggregate_v<RawImageExpectation>, "a RawImageExpectation 
  *
  * MEDUI-DEC-016 L01: each encoded channel is linearised (`c/12.92` up to 0.04045, otherwise
  * `((c + 0.055)/1.055)^2.4`), luminance is `0.2126 R + 0.7152 G + 0.0722 B`, and the ratio is
- * `(lighter + 0.05) / (darker + 0.05)`, from 1 (identical) to 21. The foreground is composited over
+ * `(lighter + 0.05) / (darker + 0.05)`, from 1 (identical) to 21. The arithmetic is
+ * `mdux::medui::inkContrast()`, which the runtime chooses an ink with. The foreground is composited over
  * the ground first, with `blend()` at full coverage, so a translucent tint is measured as drawn.
  *
  * A token-pair measurement, not a rendered one: it says what the declared colours give, which is

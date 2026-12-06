@@ -173,6 +173,14 @@ static_assert(inkOf("Theme.Colors.Neutral") == titleInk, "Title on Neutral");
 static_assert(inkOf("Theme.Colors.TopbarBackground") == titleInk, "Title on TopbarBackground");
 static_assert(inkOf("Theme.Colors.Fault") == white, "white on Fault");
 static_assert(inkOf("Theme.Colors.PrimaryAction") == white, "white on PrimaryAction");
+
+// The face a gamma-2 luminance got wrong: it put black on #6B6B6B at 4.52:1, over the threshold,
+// where the sRGB curve gives 3.94:1 and white, at 5.33:1, is the legible ink.
+constexpr auto midGrey = decltype(titleInk){.r = 0x6B, .g = 0x6B, .b = 0x6B, .a = 255};
+constexpr auto black   = decltype(titleInk){.r = 0, .g = 0, .b = 0, .a = 255};
+static_assert(ms::inkContrast(midGrey, black) < 4.5, "black on #6B6B6B does not reach 4.5:1");
+static_assert(ms::inkContrast(midGrey, white) >= 4.5, "white on #6B6B6B does");
+static_assert(ms::inkOn(midGrey, black, black) == white, "so a theme with a black Title and Background still gets the legible ink");
 }  // namespace inkpairs
 
 // ---------------------------------------------------------------------------
@@ -225,6 +233,32 @@ const mdux::spec::Register referenceScreenValidates{"The reference screen valida
                                                                   })
                                                             .Execute();
                                                     }};
+
+const mdux::spec::Register srgbTableFollowsTheCurve{
+    "The sRGB table inkContrast() reads is the curve of MEDUI-DEC-016 L01",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-schema-srgb-linear-table")
+            .Given("the 256 literal entries of srgbLinear", [] {})
+            .When("each is compared with the curve evaluated here with pow()", [] {})
+            .Then("they agree, and the #6B6B6B ratios are the sRGB ones",
+                  [] {
+                      mdux::spec::Checks checks;
+                      for (std::size_t code = 0; code < ms::srgbLinear.size(); ++code) {
+                          const double c        = static_cast<double>(code) / 255.0;
+                          const double expected = c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+                          checks.expect(std::abs(ms::srgbLinear[code] - expected) <= 1e-12,
+                                        std::format("entry {} is {} and the curve gives {}", code, ms::srgbLinear[code], expected));
+                      }
+                      const auto ratio = [](std::uint8_t ink) {
+                          return ms::inkContrast({.r = 0x6B, .g = 0x6B, .b = 0x6B, .a = 255}, {.r = ink, .g = ink, .b = ink, .a = 255});
+                      };
+                      checks.expect(std::abs(ratio(0) - 3.94) < 0.005, std::format("black on #6B6B6B is 3.94:1, got {}", ratio(0)));
+                      checks.expect(std::abs(ratio(255) - 5.33) < 0.005, std::format("white on #6B6B6B is 5.33:1, got {}", ratio(255)));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
 
 const mdux::spec::Register closedMembersMustBeSpecifiedAndInRange{
     "Closed-set payload fields distinguish omission from an out-of-range value",

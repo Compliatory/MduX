@@ -97,10 +97,10 @@ namespace rnd  = mdux::render;
 // exact screen-binding and frame-recording path this example uses.
 using mx::asText;
 using mx::BoundScreen;
-using mx::kClear;
 using mx::Locale;
 using mx::localeTag;
 using mx::makeRenderer;
+using mx::monitorGround;
 
 // ---------------------------------------------------------------------------
 // Interactive / smoke-test mode
@@ -231,7 +231,7 @@ int runWindowed(bool smokeTest, Locale locale) {
         }
 
         mx::FrameContext         frame{};
-        const mx::PresentOutcome begun = window->beginFrame(kClear, timeoutNanos, frame);
+        const mx::PresentOutcome begun = window->beginFrame(monitorGround(), timeoutNanos, frame);
         if (begun == mx::PresentOutcome::DeviceLost) {
             std::cerr << "monitor: the Vulkan device was lost\n";
             return 1;
@@ -405,7 +405,8 @@ int runHeadlessSmoke(Locale locale) {
     } recording{.renderer = &*renderer, .list = &*list};
 
     const auto pixels = target->renderAndRead(
-        boot->graphicsQueue(), kClear,
+        boot->graphicsQueue(),
+        monitorGround(),
         [](VkCommandBuffer cb, void* ctx) {
             auto* rec = static_cast<Recording*>(ctx);
             (void)rec->renderer->record(cb, *rec->list);
@@ -425,7 +426,7 @@ int runHeadlessSmoke(Locale locale) {
         const core::Px x  = node->bounds.x + node->bounds.width / 2;
         const core::Px y  = node->bounds.y + node->bounds.height / 2;
         const auto     px = target->pixelAt(x, y);
-        const bool     hit = px.has_value() && *px != kClear;
+        const bool     hit = px.has_value() && *px != monitorGround();
         if (!hit) {
             std::cerr << std::format("monitor: node '{}' centre ({},{}) was not painted\n", nodeId, x, y);
         }
@@ -499,7 +500,8 @@ int runReplay(std::string_view scenarioId, Locale locale) {
             draw::DrawList*  list;
         } recording{.renderer = &*renderer, .list = &*list};
         const auto pixels = target->renderAndRead(
-            boot->graphicsQueue(), kClear,
+            boot->graphicsQueue(),
+            monitorGround(),
             [](VkCommandBuffer cb, void* c) {
                 auto* rec = static_cast<Recording*>(c);
                 (void)rec->renderer->record(cb, *rec->list);

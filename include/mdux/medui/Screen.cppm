@@ -600,6 +600,12 @@ public:
     /// Resolves a colour token for the selected theme, or through the governed palette when unbound.
     [[nodiscard]] mdux::core::Result<std::array<float, 4>, ThemeError> resolve(std::string_view token) const noexcept;
 
+    /// What a surface is cleared to before a frame of the selected theme is recorded onto it, and so the
+    /// ground of every node no `Row` paints beneath: `Theme.Colors.Background` (#432, ADR-032). Black
+    /// if the theme defines none, which `create()` does not allow. One answer for the host that
+    /// presents a frame and the verifier that measures it.
+    [[nodiscard]] mdux::core::ColorRgba8 ground() const noexcept;
+
     /// The ink a word is drawn in over an opaque face of colour `face`: `Title`, white or `Background`,
     /// whichever contrasts most (`inkOn()`, #432). One answer for the runtime that draws the word and
     /// the verifier that expects it, so the two cannot disagree about a theme's pairing.

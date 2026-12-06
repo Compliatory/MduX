@@ -54,10 +54,6 @@ namespace cli  = mdux::tools::cli;
 namespace json = mdux::evidence::json;
 namespace mv   = mdux::verify;
 
-/// Black: only what a theme that somehow names no `Background` clears to. Every governed table and
-/// every baked theme defines the token, so this is the fail-closed fallback and not a palette entry.
-constexpr mdux::core::ColorRgba8 fallbackClear{.r = 0, .g = 0, .b = 0, .a = 255};
-
 [[nodiscard]] std::filesystem::path normalizeScreenDirectory(std::filesystem::path path) {
     path = path.lexically_normal();
     while (!path.has_filename()) {
@@ -231,18 +227,9 @@ void writeFrameImage(RunResult&                              result,
     result.frameImages.push_back(path);
 }
 
-/// What the surface is cleared to, which is the ground of every node no `Row` paints beneath: the
-/// theme's `Theme.Colors.Background` (#432). It was a fixed black, which no theme could change and
-/// against which the dark readout colours measured 3:1; the clear colour is now a token, so the
-/// ground a check compares against moves with the palette that is under review.
-[[nodiscard]] mdux::core::ColorRgba8 clearColorFor(const mdux::medui::ThemeBinding& theme) {
-    const auto background = theme.resolve("Theme.Colors.Background");
-    return background.has_value() ? mdux::medui::quantise(*background) : fallbackClear;
-}
-
 [[nodiscard]] mdux::core::ColorRgba8
 groundFor(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledNode& node, const mdux::medui::ThemeBinding& theme = {}) {
-    mdux::core::ColorRgba8 ground = clearColorFor(theme);
+    mdux::core::ColorRgba8 ground = theme.ground();
     for (const mdux::medui::CompiledNode& candidate : screen.nodes) {
         if (&candidate == &node) {
             break;
@@ -732,7 +719,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             const auto  expectation = mv::GoldenExpectation::create(golden,
                                                                    screen,
                                                                    scope,
-                                                                   node == nullptr ? clearColorFor(theme) : groundFor(screen, *node, theme),
+                                                                   node == nullptr ? theme.ground() : groundFor(screen, *node, theme),
                                                                    node == nullptr ? 1U : goldenComposites(),
                                                                    theme);
             if (!expectation.has_value()) {
@@ -887,7 +874,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             return result;
         }
         Recording recording{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
-        auto      pixels = target->renderAndRead(device.queue(), clearColorFor(theme), recordFrame, &recording);
+        auto      pixels = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &recording);
         if (recording.error.has_value() || !pixels.has_value()) {
             const std::string reason = recording.error.has_value() ? std::string{mdux::render::describe(*recording.error)}
                                                                    : std::string{mdux::render::describe(pixels.error())};
