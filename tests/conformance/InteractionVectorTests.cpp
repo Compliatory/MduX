@@ -25,7 +25,8 @@
 //
 // `medui-conformance.toml` claims neither profile (#437). The vectors run anyway, and the result is split in two:
 // every vector not in `knownGaps` must pass, and every vector in it must still fail. A gap that starts to pass
-// fails the suite until it is removed, so the list can only shrink; and `medui-conformance.toml` may claim a
+// fails the suite until it is removed, so the list can only shrink; a gap is a returned mismatch, so a vector
+// that throws fails the suite instead of satisfying its gap; and `medui-conformance.toml` may claim a
 // profile only once no gap of that profile remains, which `claimBlockedBy()` checks. The publication of the
 // evidence at the exact commit is a separate step that remains for a human.
 
@@ -892,6 +893,30 @@ private:
     return blocked;
 }
 
+/// What running one vector said. A thrown exception is a defect in the vector or the adapter, never the
+/// behaviour a known gap records, so it is held apart from the returned `mismatches`.
+struct Verdict {
+    std::vector<std::string> mismatches;
+    std::string              thrown;
+
+    /// A known gap holds only while the vector ran to a returned mismatch.
+    [[nodiscard]] bool gapHolds() const noexcept {
+        return thrown.empty() && !mismatches.empty();
+    }
+};
+
+[[nodiscard]] Verdict evaluate(const json::Value& document, const std::filesystem::path& path) {
+    Verdict verdict;
+    try {
+        const Observed seen = run(document, path);
+        verdict.mismatches  = compare(member(document, "expected", path), seen, path);
+    } catch (const std::exception& failure) {
+        verdict.thrown = failure.what();
+        verdict.mismatches.emplace_back(std::format("threw: {}", verdict.thrown));
+    }
+    return verdict;
+}
+
 struct Totals {
     std::size_t                                         ran{0};
     std::size_t                                         passed{0};
@@ -932,13 +957,8 @@ struct Totals {
         const std::string stem = path.stem().string();
         totals.vectorProfiles.emplace_back(stem, std::string{profile});
 
-        std::vector<std::string> mismatches;
-        try {
-            const Observed seen = run(*read.value, path);
-            mismatches          = compare(member(*read.value, "expected", path), seen, path);
-        } catch (const std::exception& failure) {
-            mismatches.emplace_back(failure.what());
-        }
+        const Verdict                  verdict    = evaluate(*read.value, path);
+        const std::vector<std::string>& mismatches = verdict.mismatches;
 
         const KnownGap* gap = gapFor(stem);
         for (const json::Value& rule : requireArray(*read.value, "rules", path)) {
@@ -950,7 +970,8 @@ struct Totals {
         if (gap != nullptr) {
             ++totals.pending;
             std::cerr << std::format("  known gap {} ({}): {}\n", stem, gap->issue, mismatches.empty() ? std::string{"NOW PASSES"} : mismatches.front());
-            checks.expect(!mismatches.empty(), std::format("{} now passes; remove it from knownGaps ({})", stem, gap->issue));
+            checks.expect(verdict.thrown.empty(), std::format("{} threw instead of reaching the behaviour of its gap ({}): {}", stem, gap->issue, verdict.thrown));
+            checks.expect(verdict.gapHolds() || !verdict.thrown.empty(), std::format("{} now passes; remove it from knownGaps ({})", stem, gap->issue));
         } else {
             totals.passed += mismatches.empty() ? 1 : 0;
             checks.expect(mismatches.empty(), std::format("{}: {}", stem, mismatches.empty() ? std::string{} : mismatches.front()));
@@ -1067,6 +1088,35 @@ const mdux::spec::Register claimConsistency{
                       for (const KnownGap& gap : knownGaps) {
                           checks.expect(gap.issue.starts_with('#') && !gap.reason.empty(), std::format("known gap {} names an issue and a reason", gap.vector));
                       }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register aThrowingVectorIsNotAKnownGap{
+    "A vector that throws does not satisfy a known gap",
+    "evidence-unit",
+    [] {
+        return speclab::Test("interaction-vector-throw-is-not-a-gap")
+            .Given("a vector document the adapter cannot read, and one that returns an ordinary mismatch", [] {})
+            .When("each is evaluated", [] {})
+            .Then("the unreadable one is a thrown defect that holds no gap, the mismatching one holds its gap",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         broken = json::parse(R"({"expected":{}})");
+                      checks.expect(broken.has_value(), "the fixture is valid JSON");
+                      if (!broken.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      const Verdict thrown = evaluate(*broken, "broken.json");
+                      checks.expect(!thrown.thrown.empty(), "a document with no inputs throws");
+                      checks.expect(!thrown.mismatches.empty(), "and is still a mismatch for an ordinary vector");
+                      checks.expect(!thrown.gapHolds(), "but it does not satisfy a known gap");
+
+                      const Verdict returned{.mismatches = {"focused a but MduX gave none"}, .thrown = {}};
+                      checks.expect(returned.gapHolds(), "a returned mismatch does");
+                      checks.expect(!Verdict{}.gapHolds(), "and a vector that now passes does not");
                       checks.raise();
                   })
             .Execute();
