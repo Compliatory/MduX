@@ -151,7 +151,7 @@ const mdux::spec::Register documentsRefuseMalformedShapes{
                           {"an unsupported schema version", replaced("\"schemaVersion\": 1", "\"schemaVersion\": 2")},
                           {"an unknown member", replaced("\"schemaVersion\": 1", "\"schemaVersion\": 1, \"extra\": true")},
                           {"a field name that would inject a second field", replaced("\"name\": \"id\"", "\"name\": \"id: x; requirement\"")},
-                          {"a component name that is not an identifier", replaced("\"component\": \"", "\"component\": \"1")},
+                          {"a component name that is not an identifier", replaced("\"component\": \"", "\"component\": \"a.")},
                           {"an unknown value kind", replaced("\"kind\": \"Identifier\"", "\"kind\": \"Expression\"")},
                           {"a negative pixel count", negated()},
                       };

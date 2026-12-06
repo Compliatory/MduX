@@ -88,13 +88,11 @@ std::span<const Value> elements(const Value& value, const std::string& path) {
 }
 
 bool isIdentifier(std::string_view s) noexcept {
-    const auto start = [](char c) {
-        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
+    // ASCII letters, digits, `_` and `-`, in any position: the contract has no leading-digit rule (#426).
+    const auto allowed = [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
     };
-    const auto rest = [&](char c) {
-        return start(c) || (c >= '0' && c <= '9') || c == '-';
-    };
-    return !s.empty() && start(s.front()) && std::ranges::all_of(s.substr(1), rest);
+    return !s.empty() && std::ranges::all_of(s, allowed);
 }
 
 /// `Theme.Colors.Token`: identifiers joined by single dots, as the parser reads a colour token.
