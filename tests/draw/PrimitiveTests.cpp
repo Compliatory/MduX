@@ -26,8 +26,10 @@ import speclab;
 import mdux.core.result;
 import mdux.core.units;
 import mdux.draw;
+import mdux.evidence.json;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../vectors/VectorFile.hpp"
 
 namespace {
 
@@ -795,6 +797,130 @@ const mdux::spec::Register opacityScalesPrimitives{
                       list.setOpacity(10);
                       list.reset();
                       checks.expect(list.opacity() == 255, "reset restores full opacity");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+// ---------------------------------------------------------------------------
+// Reference vectors (#424)
+// ---------------------------------------------------------------------------
+
+namespace vec = mdux::test::vectors;
+
+/// Records the primitive a vector names, from the arguments it carries. The vector file is the
+/// only place those numbers live, so a sibling port reads the same inputs this suite does.
+[[nodiscard]] core::ResultVoid<DrawError> recordVector(DrawList& list, const mdux::evidence::json::Value& entry) {
+    const std::string                       primitive = vec::text(vec::member(entry, "primitive"));
+    const mdux::evidence::json::Value&      args      = vec::member(entry, "args");
+    const auto                              point     = [&args](std::string_view key) {
+        const auto elements = vec::member(args, key).elements();
+        return Point2F{.x = vec::f32(elements[0]), .y = vec::f32(elements[1])};
+    };
+    const auto number = [&args](std::string_view key) { return vec::f32(vec::member(args, key)); };
+    const auto whole  = [&args](std::string_view key) { return static_cast<core::Px>(vec::integer(vec::member(args, key))); };
+    const auto rect   = [&args] {
+        const auto e = vec::member(args, "rect").elements();
+        return core::Rect{.x      = static_cast<core::Px>(vec::integer(e[0])),
+                          .y      = static_cast<core::Px>(vec::integer(e[1])),
+                          .width  = static_cast<core::Px>(vec::integer(e[2])),
+                          .height = static_cast<core::Px>(vec::integer(e[3]))};
+    };
+    if (primitive == "roundedRect") {
+        return list.addRoundedRect(rect(), whole("radius"), white);
+    }
+    if (primitive == "border") {
+        return list.addBorder(rect(), whole("radius"), whole("thickness"), white);
+    }
+    if (primitive == "line") {
+        return list.addLine(point("from"), point("to"), number("width"), white);
+    }
+    if (primitive == "arc") {
+        return list.addArc(point("center"), number("outerRadius"), number("thickness"), number("startDegrees"), number("sweepDegrees"), white);
+    }
+    if (primitive == "ring") {
+        return list.addRing(point("center"), number("outerRadius"), number("thickness"), white);
+    }
+    vec::fail(std::format("a vector names the primitive '{}', which this suite cannot record", primitive));
+}
+
+[[nodiscard]] std::string_view errorName(DrawError error) noexcept {
+    switch (error) {
+        case DrawError::DegenerateRect:
+            return "DegenerateRect";
+        case DrawError::DegenerateShape:
+            return "DegenerateShape";
+        default:
+            return "other";
+    }
+}
+
+/// The worst-case cost the module declares for a primitive, which the vector file restates so a
+/// port need not read this module to learn it.
+[[nodiscard]] PrimitiveCost declaredCostOf(std::string_view primitive) {
+    if (primitive == "line") {
+        return quadCost;
+    }
+    if (primitive == "roundedRect") {
+        return roundedRectCost;
+    }
+    if (primitive == "border") {
+        return borderCost;
+    }
+    if (primitive == "arc" || primitive == "ring") {
+        return arcCost;
+    }
+    vec::fail(std::format("a vector names the primitive '{}'", primitive));
+}
+
+const mdux::spec::Register tessellationMatchesTheReferenceVectors{
+    "Every tessellation reference vector reproduces its vertices, indices and cost exactly", "determinism", [] {
+        return speclab::Test("draw-tessellation-vectors")
+            .Given("tests/vectors/draw-tessellation.json, which a sibling port reads too", [] {})
+            .When("each case's primitive is recorded from its arguments", [] {})
+            .Then("the vertex bit patterns, the indices and the declared cost are the ones the file pins, and a refused case is refused the same way",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         file  = vec::load("draw-tessellation.json");
+                      const auto         cases = vec::member(file, "cases").elements();
+                      checks.expect(cases.size() >= 30, std::format("the file carries a spread of cases, saw {}", cases.size()));
+                      for (const auto& entry : cases) {
+                          const std::string id = vec::text(vec::member(entry, "id"));
+                          Roomy             storage;
+                          DrawList          list = created(storage);
+                          const auto        result = recordVector(list, entry);
+                          if (const auto* refused = entry.find("refused")) {
+                              checks.expect(!result.has_value() && errorName(result.error()) == vec::text(*refused),
+                                            std::format("{}: refused as {}", id, vec::text(*refused)));
+                              checks.expect(list.vertices().empty() && list.indices().empty(), std::format("{}: a refusal records nothing", id));
+                              continue;
+                          }
+                          if (!result.has_value()) {
+                              checks.expect(false, std::format("{}: refused ({})", id, describe(result.error())));
+                              continue;
+                          }
+                          const auto vertices = vec::member(entry, "vertices").elements();
+                          const auto indices  = vec::member(entry, "indices").elements();
+                          bool       same     = vertices.size() == list.vertices().size();
+                          for (std::size_t i = 0; same && i < vertices.size(); ++i) {
+                              const auto xy = vertices[i].elements();
+                              same          = vec::hex(list.vertices()[i].x) == vec::text(xy[0]) && vec::hex(list.vertices()[i].y) == vec::text(xy[1]);
+                          }
+                          checks.expect(same, std::format("{}: the {} vertices are the pinned bit patterns", id, vertices.size()));
+                          bool sameIndices = indices.size() == list.indices().size();
+                          for (std::size_t i = 0; sameIndices && i < indices.size(); ++i) {
+                              sameIndices = static_cast<std::int64_t>(list.indices()[i]) == vec::integer(indices[i]);
+                          }
+                          checks.expect(sameIndices, std::format("{}: the {} indices are the pinned ones", id, indices.size()));
+                          const PrimitiveCost declared = declaredCostOf(vec::text(vec::member(entry, "primitive")));
+                          const auto&         cost     = vec::member(entry, "cost");
+                          checks.expect(vec::integer(vec::member(cost, "vertices")) == declared.vertices
+                                            && vec::integer(vec::member(cost, "indices")) == declared.indices
+                                            && vec::integer(vec::member(cost, "commands")) == declared.commands,
+                                        std::format("{}: the pinned cost is the one the module declares", id));
+                          checks.expect(list.vertices().size() <= declared.vertices && list.indices().size() <= declared.indices,
+                                        std::format("{}: the declared cost covers what was recorded", id));
+                      }
                       checks.raise();
                   })
             .Execute();

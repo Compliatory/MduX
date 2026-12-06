@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MduX line-breaking reference vectors",
+  "description": "tests/vectors/line-breaking.json (#424): a text with per-scalar advances, and the lines the break rule gives or its refusal.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "description",
+    "cases"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "note",
+          "text",
+          "advances",
+          "maxWidth",
+          "lineAdvance"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string"
+          },
+          "advances": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "maxWidth": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "lineAdvance": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "expectedLines": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "start",
+                "end",
+                "width",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "start": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "end": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "width": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "refused": {
+            "enum": [
+              "word-too-wide"
+            ]
+          },
+          "wordStart": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "expectedLines"
+            ]
+          },
+          {
+            "required": [
+              "refused",
+              "wordStart"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

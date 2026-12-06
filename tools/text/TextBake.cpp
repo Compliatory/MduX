@@ -1257,6 +1257,75 @@ constexpr std::array<RepertoireRange, 9> v1Repertoire{{
     return point >= 0x00C0 && point != 0x00D7 && point != 0x00F7;
 }
 
+/// What the line-breaking core found: the half-open code-point ranges of the lines, or why it stopped.
+struct BreakCore {
+    enum class Stop : std::uint8_t { None, LeadingSpace, WordTooWide };
+
+    std::vector<std::pair<std::size_t, std::size_t>> lines;
+    Stop                                             stop{Stop::None};
+    std::size_t                                      at{0};     ///< where the word that did not fit starts
+    std::size_t                                      atEnd{0};  ///< one past its last code point
+};
+
+/**
+ * @brief The break rule itself, over any measure of a code-point range (#402, #424).
+ *
+ * `width(begin, end)` is how wide `[begin, end)` is as a line. The rule reads nothing else from the
+ * font, which is what lets `breakByAdvance()` publish it over plain per-scalar advances, and a
+ * sibling implementation check itself against those vectors. `breakLines()` states the rule.
+ */
+template <typename Width>
+[[nodiscard]] BreakCore breakCore(const std::vector<char32_t>& points, std::int64_t maxWidth, const Width& width) {
+    struct Chunk {
+        std::size_t begin;
+        std::size_t visibleEnd;  // one past the last non-space code point
+        std::size_t end;         // one past the trailing spaces
+    };
+    BreakCore          result;
+    std::vector<Chunk> chunks;
+    std::size_t        i = 0;
+    if (!points.empty() && points[0] == U' ') {
+        result.stop = BreakCore::Stop::LeadingSpace;
+        return result;
+    }
+    while (i < points.size()) {
+        const std::size_t begin = i;
+        while (i < points.size() && points[i] != U' ') {
+            const bool hyphenBreak = points[i] == U'-' && i > begin && i + 1 < points.size() && startsWord(points[i + 1]);
+            ++i;
+            if (hyphenBreak) {
+                break;
+            }
+        }
+        const std::size_t visibleEnd = i;
+        while (i < points.size() && points[i] == U' ') {
+            ++i;
+        }
+        chunks.push_back(Chunk{begin, visibleEnd, i});
+    }
+    if (chunks.empty()) {
+        result.lines.emplace_back(std::size_t{0}, points.size());
+        return result;
+    }
+
+    std::size_t first = 0;
+    while (first < chunks.size()) {
+        if (width(chunks[first].begin, chunks[first].visibleEnd) > maxWidth) {
+            result.stop  = BreakCore::Stop::WordTooWide;
+            result.at    = chunks[first].begin;
+            result.atEnd = chunks[first].visibleEnd;
+            return result;
+        }
+        std::size_t last = first;
+        while (last + 1 < chunks.size() && width(chunks[first].begin, chunks[last + 1].visibleEnd) <= maxWidth) {
+            ++last;
+        }
+        result.lines.emplace_back(chunks[first].begin, chunks[last].visibleEnd);
+        first = last + 1;
+    }
+    return result;
+}
+
 /**
  * @brief Splits a string into lines no wider than `maxWidth` pixels (#402, F9).
  *
@@ -1305,14 +1374,8 @@ breakLines(const fontpkg::FontPackage& font, const std::vector<char32_t>& points
         return std::max(advance, inked ? inkRight - inkLeft : std::int64_t{0});
     };
 
-    struct Chunk {
-        std::size_t begin;
-        std::size_t visibleEnd;  // one past the last non-space code point
-        std::size_t end;         // one past the trailing spaces
-    };
-    std::vector<Chunk> chunks;
-    std::size_t i = 0;
-    if (!points.empty() && points[0] == U' ') {
+    const BreakCore core = breakCore(points, maxWidth, widthPx);
+    if (core.stop == BreakCore::Stop::LeadingSpace) {
         // Indentation is not something this breaker can honour: it would either be dropped, changing
         // the text, or kept on a line it did not choose. Refused so the author removes it.
         report(diagnostics, std::string{recipePath}, 0, recipeWrapMalformed,
@@ -1320,43 +1383,14 @@ breakLines(const fontpkg::FontPackage& font, const std::vector<char32_t>& points
                "A wrapped string may not start with spaces; remove them, or leave the key out of [wrap].");
         return std::nullopt;
     }
-    while (i < points.size()) {
-        const std::size_t begin = i;
-        while (i < points.size() && points[i] != U' ') {
-            const bool hyphenBreak = points[i] == U'-' && i > begin && i + 1 < points.size() && startsWord(points[i + 1]);
-            ++i;
-            if (hyphenBreak) {
-                break;
-            }
-        }
-        const std::size_t visibleEnd = i;
-        while (i < points.size() && points[i] == U' ') {
-            ++i;
-        }
-        chunks.push_back(Chunk{begin, visibleEnd, i});
+    if (core.stop == BreakCore::Stop::WordTooWide) {
+        report(diagnostics, std::string{recipePath}, 0, wordTooWide,
+               std::format("in the value for '{}', the word at code point {} needs {}px and the line is {}px",
+                           key, core.at, widthPx(core.at, core.atEnd), maxWidth),
+               "A word is never split or truncated. Widen the box, or use a shorter word in this locale.");
+        return std::nullopt;
     }
-    if (chunks.empty()) {
-        return std::vector<std::pair<std::size_t, std::size_t>>{{std::size_t{0}, points.size()}};
-    }
-
-    std::vector<std::pair<std::size_t, std::size_t>> lines;
-    std::size_t first = 0;
-    while (first < chunks.size()) {
-        if (widthPx(chunks[first].begin, chunks[first].visibleEnd) > maxWidth) {
-            report(diagnostics, std::string{recipePath}, 0, wordTooWide,
-                   std::format("in the value for '{}', the word at code point {} needs {}px and the line is {}px",
-                               key, chunks[first].begin, widthPx(chunks[first].begin, chunks[first].visibleEnd), maxWidth),
-                   "A word is never split or truncated. Widen the box, or use a shorter word in this locale.");
-            return std::nullopt;
-        }
-        std::size_t last = first;
-        while (last + 1 < chunks.size() && widthPx(chunks[first].begin, chunks[last + 1].visibleEnd) <= maxWidth) {
-            ++last;
-        }
-        lines.emplace_back(chunks[first].begin, chunks[last].visibleEnd);
-        first = last + 1;
-    }
-    return lines;
+    return core.lines;
 }
 
 [[nodiscard]] std::optional<std::vector<std::byte>> positionRun(const fontpkg::FontPackage& font, const TextString& entry,
@@ -1472,6 +1506,34 @@ breakLines(const fontpkg::FontPackage& font, const std::vector<char32_t>& points
 }
 
 }  // namespace
+
+BrokenText breakByAdvance(std::u32string_view text, std::span<const std::int32_t> advances, std::int32_t maxWidth,
+                          std::int32_t lineAdvance) {
+    BrokenText                result;
+    const std::vector<char32_t> points{text.begin(), text.end()};
+    std::vector<std::int64_t> prefix(points.size() + 1, 0);
+    for (std::size_t i = 0; i < points.size(); ++i) {
+        prefix[i + 1] = prefix[i] + (i < advances.size() ? advances[i] : 0);
+    }
+    const auto width = [&prefix](std::size_t begin, std::size_t end) { return prefix[end] - prefix[begin]; };
+
+    const BreakCore core = breakCore(points, maxWidth, width);
+    if (core.stop == BreakCore::Stop::LeadingSpace) {
+        result.stop = BreakStop::LeadingSpace;
+        return result;
+    }
+    if (core.stop == BreakCore::Stop::WordTooWide) {
+        result.stop      = BreakStop::WordTooWide;
+        result.wordStart = core.at;
+        return result;
+    }
+    std::int64_t y = 0;
+    for (const auto& [begin, end] : core.lines) {
+        result.lines.push_back(BrokenLine{.start = begin, .end = end, .width = width(begin, end), .y = y});
+        y += lineAdvance;
+    }
+    return result;
+}
 
 std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath,
                                 std::span<const std::byte> recipeBytes,

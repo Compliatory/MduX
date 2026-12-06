@@ -13,6 +13,7 @@
 
 import std;
 import speclab;
+import mdux.evidence.json;
 import mdux.tools.cli;
 import mdux.tools.medui.ast;
 import mdux.tools.medui.diagnostics;
@@ -21,6 +22,7 @@ import mdux.tools.medui.layout;
 import mdux.tools.medui.parser;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../vectors/VectorFile.hpp"
 
 namespace {
 
@@ -368,3 +370,93 @@ const mdux::spec::Register annotatedContainerBackgroundIsNameable{
                   })
             .Execute();
     }};
+
+// ---------------------------------------------------------------------------
+// Reference vectors (#424)
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace vec = mdux::test::vectors;
+
+/// What one vector case resolves to: the ordered nodes, or the diagnostic codes that refused it.
+/// Parse refusals and layout refusals read alike, because a port is judged on the outcome and not
+/// on which phase of its pipeline caught it.
+struct Resolved {
+    std::vector<std::string>        codes;
+    std::vector<md::ResolvedNode>   nodes;
+};
+
+[[nodiscard]] Resolved resolveVector(const mdux::evidence::json::Value& entry) {
+    const std::string source  = vec::text(vec::member(entry, "source"));
+    const auto        surface = vec::member(entry, "surface").elements();
+    Resolved          out;
+    // The codes are the distinct ones, in the order they first appear: how many times a parser
+    // recovers and reports the same refusal is its own business, and a port is not asked to match it.
+    const auto note = [&out](const std::string& code) {
+        if (!std::ranges::contains(out.codes, code)) {
+            out.codes.push_back(code);
+        }
+    };
+    md::ParseResult parsed = md::parse(source, "vectors.medui");
+    for (const auto& d : parsed.diagnostics) {
+        note(d.code);
+    }
+    if (!out.codes.empty() || !parsed.screen) {
+        return out;
+    }
+    md::LayoutResult result = md::resolveLayout(*parsed.screen, "vectors.medui",
+                                                {.surfaceWidth = vec::integer(surface[0]), .surfaceHeight = vec::integer(surface[1])});
+    for (const auto& d : result.diagnostics) {
+        note(d.code);
+    }
+    if (out.codes.empty()) {
+        out.nodes = std::move(result.nodes);
+    }
+    return out;
+}
+
+}  // namespace
+
+const mdux::spec::Register containerLayoutMatchesTheReferenceVectors{
+    "Every container-layout reference vector resolves to its pinned rectangles or diagnostics",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-container-layout-vectors")
+            .Given("tests/vectors/container-layout.json: a source, a surface and the expected ordered nodes or codes", [] { })
+            .When("each source is parsed and its layout resolved", [] { })
+            .Then("the nodes (id, kind, x, y, w, h, in paint order) or the diagnostic codes are exactly the pinned ones",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         file  = vec::load("container-layout.json");
+                      const auto         cases = vec::member(file, "cases").elements();
+                      checks.expect(cases.size() >= 40, std::format("the file carries a spread of cases, saw {}", cases.size()));
+                      for (const auto& entry : cases) {
+                          const std::string id       = vec::text(vec::member(entry, "id"));
+                          const Resolved    resolved = resolveVector(entry);
+                          if (const auto* expected = entry.find("diagnostics")) {
+                              std::vector<std::string> codes;
+                              for (const auto& code : expected->elements()) {
+                                  codes.push_back(vec::text(code));
+                              }
+                              checks.expect(resolved.codes == codes && resolved.nodes.empty(),
+                                            std::format("{}: refused with [{}], expected [{}]", id, std::ranges::fold_left(resolved.codes, std::string{}, [](std::string a, const std::string& b) { return a + b + " "; }),
+                                                        std::ranges::fold_left(codes, std::string{}, [](std::string a, const std::string& b) { return a + b + " "; })));
+                              continue;
+                          }
+                          const auto expectedNodes = vec::member(entry, "nodes").elements();
+                          bool       same          = resolved.codes.empty() && resolved.nodes.size() == expectedNodes.size();
+                          for (std::size_t i = 0; same && i < expectedNodes.size(); ++i) {
+                              const md::ResolvedNode& got  = resolved.nodes[i];
+                              const auto&             want = expectedNodes[i];
+                              same = got.id == vec::text(vec::member(want, "id")) && got.component == vec::text(vec::member(want, "kind"))
+                                     && got.bounds.x == vec::integer(vec::member(want, "x")) && got.bounds.y == vec::integer(vec::member(want, "y"))
+                                     && got.bounds.width == vec::integer(vec::member(want, "w")) && got.bounds.height == vec::integer(vec::member(want, "h"));
+                          }
+                          checks.expect(same, std::format("{}: the {} nodes are the pinned rectangles in the pinned order (codes: {})", id, expectedNodes.size(), resolved.codes.size()));
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+

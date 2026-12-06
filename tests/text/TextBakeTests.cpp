@@ -29,6 +29,7 @@ import mdux.tools.cli;
 import mdux.tools.textbake;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../vectors/VectorFile.hpp"
 
 namespace {
 
@@ -1429,3 +1430,80 @@ const mdux::spec::Register wrapRefusesWhatItCouldNotBreakSafely{
                   })
             .Execute();
     }};
+
+// ---------------------------------------------------------------------------
+// Reference vectors (#424)
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace vec = mdux::test::vectors;
+
+/// A UTF-8 string as scalar values. The vector files are validated UTF-8 by the reader, so a
+/// malformed sequence cannot reach here; it is a hard failure if one somehow does.
+[[nodiscard]] std::u32string scalarsOf(std::string_view utf8) {
+    std::u32string out;
+    for (std::size_t i = 0; i < utf8.size();) {
+        const auto lead = static_cast<unsigned char>(utf8[i]);
+        const std::size_t length = lead < 0x80 ? 1 : lead >= 0xF0 ? 4 : lead >= 0xE0 ? 3 : 2;
+        char32_t          point  = length == 1 ? lead : length == 2 ? lead & 0x1Fu : length == 3 ? lead & 0x0Fu : lead & 0x07u;
+        for (std::size_t k = 1; k < length; ++k) {
+            point = (point << 6) | (static_cast<unsigned char>(utf8[i + k]) & 0x3Fu);
+        }
+        out.push_back(point);
+        i += length;
+    }
+    return out;
+}
+
+}  // namespace
+
+const mdux::spec::Register lineBreakingMatchesTheReferenceVectors{
+    "Every line-breaking reference vector reproduces its lines, widths and baselines, or its refusal",
+    "evidence-unit",
+    [] {
+        return speclab::Test("text-bake-wrap-vectors")
+            .Given("tests/vectors/line-breaking.json: a text, an advance per scalar, a limit and a line advance", [] {})
+            .When("the baker's break rule is applied to each, with no font involved", [] {})
+            .Then("the lines {start, end, width, y} are exactly the pinned ones, and a word that does not fit is refused at the pinned scalar",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         file  = vec::load("line-breaking.json");
+                      const auto         cases = vec::member(file, "cases").elements();
+                      checks.expect(cases.size() >= 20, std::format("the file carries a spread of cases, saw {}", cases.size()));
+                      for (const auto& entry : cases) {
+                          const std::string    id      = vec::text(vec::member(entry, "id"));
+                          const std::u32string scalars = scalarsOf(vec::text(vec::member(entry, "text")));
+                          std::vector<std::int32_t> advances;
+                          for (const auto& a : vec::member(entry, "advances").elements()) {
+                              advances.push_back(static_cast<std::int32_t>(vec::integer(a)));
+                          }
+                          checks.expect(advances.size() == scalars.size(), std::format("{}: one advance per scalar", id));
+                          if (advances.size() != scalars.size()) {
+                              continue;
+                          }
+                          const bake::BrokenText got = bake::breakByAdvance(scalars, advances,
+                                                                            static_cast<std::int32_t>(vec::integer(vec::member(entry, "maxWidth"))),
+                                                                            static_cast<std::int32_t>(vec::integer(vec::member(entry, "lineAdvance"))));
+                          if (const auto* refused = entry.find("refused")) {
+                              const std::string_view name = got.stop == bake::BreakStop::WordTooWide ? "word-too-wide" : got.stop == bake::BreakStop::LeadingSpace ? "leading-space" : "none";
+                              checks.expect(name == vec::text(*refused), std::format("{}: refused as {}, got {}", id, vec::text(*refused), name));
+                              checks.expect(static_cast<std::int64_t>(got.wordStart) == vec::integer(vec::member(entry, "wordStart")),
+                                            std::format("{}: refused at scalar {}", id, got.wordStart));
+                              continue;
+                          }
+                          const auto expected = vec::member(entry, "expectedLines").elements();
+                          bool       same     = got.stop == bake::BreakStop::None && got.lines.size() == expected.size();
+                          for (std::size_t i = 0; same && i < expected.size(); ++i) {
+                              same = static_cast<std::int64_t>(got.lines[i].start) == vec::integer(vec::member(expected[i], "start"))
+                                     && static_cast<std::int64_t>(got.lines[i].end) == vec::integer(vec::member(expected[i], "end"))
+                                     && got.lines[i].width == vec::integer(vec::member(expected[i], "width"))
+                                     && got.lines[i].y == vec::integer(vec::member(expected[i], "y"));
+                          }
+                          checks.expect(same, std::format("{}: the {} lines are the pinned ones (got {})", id, expected.size(), got.lines.size()));
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
