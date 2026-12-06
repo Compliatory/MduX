@@ -7,7 +7,7 @@
 // Zone: host-tool | Alloc: unrestricted | Throws: allowed
 // LLM: Read MeduiEvidence.cppm and tests/verify_ui/MeduiEvidenceTests.cpp first. Each row must carry the full 15-field
 //      E01 identity; the envelope is derived and uncommitted, so never write it under generated/. The configuration token
-//      is per obligation and binds ground, allowance, theme and min-contrast: a new check parameter must be added to it.
+//      is per obligation and binds ground, ground threshold, blend tolerance, theme and min-contrast: a new check parameter must be added to it.
 
 module;
 
@@ -146,9 +146,11 @@ struct CheckClass {
 /// `--min-contrast` claim (`"0"` for none, else the figure as `std::format` spells it).
 ///
 /// Per obligation, because they differ between nodes and checks: the ink-measurement **ground** the
-/// check compared against (the driver's resolved RGBA8) and the **allowance** - the UNORM slack with
-/// which the check tells a pixel from that ground, read from `mdux::verify::groundAllowanceOf()`, the
-/// function the check itself decides with. The R01/R03 checks MduX maps take no margin (R02, the one
+/// check compared against (the driver's resolved RGBA8), the **ground threshold** - the UNORM slack with
+/// which the check tells ink from that ground, `mdux::verify::groundThresholdOf()` - and the **blend
+/// tolerance** with which it accepts ink as a blend of ground and tint, `blendToleranceOf()`; both are
+/// the functions the check itself decides with, and they are distinct numbers (the threshold is zero
+/// for both checks, the tolerance is the composite count for `ColorHash`). The R01/R03 checks MduX maps take no margin (R02, the one
 /// that does, is not mapped - `canonicalRenderedCheckFor()`), so none is bound; a mapped check that
 /// gains one must add it here. An outcome that recorded no ground (a hand-built result) binds none.
 [[nodiscard]] std::string configurationToken(const RunResult& result, const Outcome& outcome) {
@@ -169,7 +171,8 @@ struct CheckClass {
         ground.push_back(json::Value::integer(outcome.ground.b));
         ground.push_back(json::Value::integer(outcome.ground.a));
         static_cast<void>(config.set("ground", json::Value::array(std::move(ground))));
-        static_cast<void>(config.set("allowance", json::Value::unsignedInteger(outcome.groundAllowance)));
+        static_cast<void>(config.set("groundThreshold", json::Value::unsignedInteger(outcome.groundThreshold)));
+        static_cast<void>(config.set("blendTolerance", json::Value::unsignedInteger(outcome.blendTolerance)));
     }
 
     const auto text = json::write(config);

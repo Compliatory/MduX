@@ -728,7 +728,7 @@ CheckOutcome goldenBounds(const FramebufferView& frame, const GoldenExpectation&
         return failed(outcome, Finding::RegionOutsideFrame);
     }
 
-    const Box painted = paintedBox(frame, expectation.bounds(), expectation.ground(), groundAllowanceOf(CvCheck::Bounds, expectation.composites()));
+    const Box painted = paintedBox(frame, expectation.bounds(), expectation.ground(), groundThresholdOf(CvCheck::Bounds, expectation.composites()));
     if (!painted.inked) {
         // What a node that vanished, or was never drawn, looks like from the frame. It is also
         // exactly the state `tests/render/ScreenPixelTests.cpp` asserts as a tripwire today, since
@@ -765,10 +765,10 @@ CheckOutcome colorHash(const FramebufferView& frame, const GoldenExpectation& ex
     for (Px y = region.y; y < region.y + region.height; ++y) {
         for (Px x = region.x; x < region.x + region.width; ++x) {
             const std::optional<ColorRgba8> pixel = frame.pixelAt(x, y);
-            if (!pixel.has_value() || *pixel == ground) {
+            if (!pixel.has_value() || isGround(*pixel, ground, groundThresholdOf(CvCheck::ColorHash, expectation.composites()))) {
                 continue;
             }
-            if (!couldBeBlend(*pixel, ground, tint, static_cast<std::int64_t>(groundAllowanceOf(CvCheck::ColorHash, expectation.composites())))) {
+            if (!couldBeBlend(*pixel, ground, tint, static_cast<std::int64_t>(blendToleranceOf(CvCheck::ColorHash, expectation.composites())))) {
                 outcome.found           = atPixel(x, y);
                 outcome.foundValid      = true;
                 outcome.foundColor      = *pixel;

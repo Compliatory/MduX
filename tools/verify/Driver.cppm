@@ -111,11 +111,13 @@ struct Outcome {
     // positionally, the same reason `Invocation`'s `frameImageDirectory` is last.
     mdux::verify::ObservationProfile profile{};  ///< which observation produced this outcome (ADR-016)
     /// What a golden check measured ink against (#439): the ground under the node and the UNORM
-    /// slack (`mdux::verify::groundAllowanceOf()`) the check applied to it. Set only for golden
+    /// slack (`mdux::verify::groundThresholdOf()`) with which it told ink from it, and the slack
+    /// (`mdux::verify::blendToleranceOf()`) with which it accepted ink as a blend. Set only for golden
     /// outcomes (`measuredAgainstGround`); a text outcome leaves it false. Appended for the same
     /// positional-initialisation reason as `profile`. Not written to any committed artifact.
     mdux::core::ColorRgba8 ground{};
-    std::size_t            groundAllowance{0};
+    std::size_t            groundThreshold{0};
+    std::size_t            blendTolerance{0};
     bool                   measuredAgainstGround{false};
 
     [[nodiscard]] bool held() const noexcept {

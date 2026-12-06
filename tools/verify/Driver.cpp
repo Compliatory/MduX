@@ -526,7 +526,8 @@ FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage& screen,
             const auto checked = check == mv::CvCheck::Bounds ? mv::goldenBounds(frame, *expectation) : mv::colorHash(frame, *expectation);
             Outcome    owned   = own(checked);
             owned.ground                = expectation->ground();
-            owned.groundAllowance       = mv::groundAllowanceOf(check, expectation->composites());
+            owned.groundThreshold       = mv::groundThresholdOf(check, expectation->composites());
+            owned.blendTolerance        = mv::blendToleranceOf(check, expectation->composites());
             owned.measuredAgainstGround = true;
             result.outcomes.push_back(std::move(owned));
         }
