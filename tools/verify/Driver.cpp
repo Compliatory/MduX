@@ -588,6 +588,14 @@ PlanResult enumerate(const mdux::medui::ScreenPackage& screen, std::span<const m
     return result;
 }
 
+/// A ratio as `N.NN`, truncated rather than rounded so a text just under the minimum never prints
+/// as the minimum. Integer text on purpose: a float presentation type is not byte-stable across
+/// standard libraries (ADR-007), and this string reaches a diagnostic a CI log is compared on.
+std::string hundredths(double ratio) {
+    const auto scaled = static_cast<std::int64_t>(ratio * 100.0);
+    return std::format("{}.{:02}", scaled / 100, scaled % 100);
+}
+
 RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOptions& options) {
     const std::filesystem::path& artifactRoot = options.artifactRoot;
     RunResult                    result;
@@ -800,6 +808,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         return result;
     }
 
+    std::vector<std::string_view> illegible;  // nodes already reported by --min-contrast, so a locale does not repeat one
     for (std::size_t scopeIndex = 0; scopeIndex < (hasText ? locales.size() : 1U); ++scopeIndex) {
         const mv::RenderScope                    scope = hasText ? mv::RenderScope::forLocale(locales[scopeIndex].locale) : mv::RenderScope::localeFree();
         std::optional<mdux::medui::TextBinding>  binding;
@@ -909,6 +918,24 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         for (Outcome& outcome : evaluated.outcomes) {
             result.outcomes.push_back(std::move(outcome));
         }
+        if (options.minContrast > 0.0 && hasText) {
+            for (const auto& node : screen.nodes) {
+                if (mv::textKeyOf(node).empty() || std::ranges::contains(illegible, node.id)) {
+                    continue;
+                }
+                const TextGround textGround  = textGroundFor(screen, node, theme);
+                const auto       expectation = mv::TextExpectation::create(screen, node, *binding, locale->atlas, scope, textGround.color, textGround.composites, theme);
+                if (!expectation.has_value()) {
+                    continue;  // evaluateFrame() above would already have failed the run
+                }
+                const double ratio = mv::contrastRatio(expectation->tint(), expectation->ground());
+                if (ratio < options.minContrast) {
+                    illegible.push_back(node.id);
+                    report(result.diagnostics, packagePath, "VUI013",
+                           std::format("node '{}' draws text at {}:1 against the ground under it, below the declared minimum {}:1", node.id, hundredths(ratio), hundredths(options.minContrast)));
+                }
+            }
+        }
 
         // Written here rather than after the loop, because `pixels` is the target's own storage and
         // the next scope's render overwrites it. A run that failed in three locales needs the frame
@@ -946,7 +973,10 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                std::format("verification produced {} outcomes for {} enumerated obligations", result.outcomes.size(), result.obligations.size()));
         return result;
     }
-    const bool failed = std::ranges::any_of(result.outcomes, [](const Outcome& outcome) {
+    // A text below `--min-contrast` fails the run, though it adds no outcome: it is the caller's
+    // declared claim, reported as VUI013 above, and a verdict that said OK beside it would be the
+    // pass-while-unreadable this option exists to remove.
+    const bool failed = !illegible.empty() || std::ranges::any_of(result.outcomes, [](const Outcome& outcome) {
         return !outcome.held();
     });
     result.state      = failed ? RunState::ChecksFailed : RunState::Passed;
@@ -984,6 +1014,9 @@ std::string usage() {
                        "--theme=<id> renders and checks the screen in one theme its manifest approves,\n"
                        "resolving every token through that committed package. A screen with themes is\n"
                        "verified by one run per theme; a pass names the theme it passed in.\n\n"
+                       "--min-contrast=<ratio> also requires each text to reach that contrast ratio against\n"
+                       "the ground under it (MEDUI-DEC-016 L01; the profile's provisional figure is 4.5).\n"
+                       "A text below it is a VUI013 error. Off unless given: it adds a claim.\n\n"
                        "The three above choose a location, never an expectation: the same checks run and the same\n"
                        "status is returned whether or not any is given.\n",
                        toolName,
@@ -1047,6 +1080,16 @@ Invocation parseArguments(std::span<const std::string_view> arguments) {
                 throw cli::UsageError{"--medui-evidence-out must occur at most once with a non-empty directory\n\n" + usage()};
             result.meduiEvidenceDirectory = std::filesystem::path{argument.substr(flag.size())};
             evidenceSeen                  = true;
+            continue;
+        }
+        if (argument.starts_with("--min-contrast=")) {
+            constexpr std::string_view flag = "--min-contrast=";
+            const std::string_view     text = argument.substr(flag.size());
+            double                     value = 0.0;
+            const auto                 parsed = std::from_chars(text.data(), text.data() + text.size(), value);
+            if (result.minContrast != 0.0 || parsed.ec != std::errc{} || parsed.ptr != text.data() + text.size() || !(value >= 1.0) || value > 21.0)
+                throw cli::UsageError{"--min-contrast must occur at most once, as a ratio from 1 to 21, e.g. 4.5\n\n" + usage()};
+            result.minContrast = value;
             continue;
         }
         if (argument.starts_with("--theme=")) {

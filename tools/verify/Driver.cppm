@@ -254,6 +254,14 @@ struct RunOptions {
     /// from the caller. A run says in its summary which theme it checked, because a pass in `dark`
     /// is a claim about `dark` alone; every approved theme is checked by its own run.
     std::string themeId;
+
+    /// The least contrast ratio a text may have against the ground under it (MEDUI-DEC-016 L01,
+    /// #428), or 0 for no check. Unlike every member above it adds a *claim*, so it is off unless
+    /// asked for: the profile is an optional candidate, and its figure (4.5) is a provisional one that
+    /// has had no domain review. A text below it is a `VUI013` error naming the node and the ratio.
+    /// It is a token-pair measurement over the colours the checks already resolve, and adds no
+    /// obligation to the committed artifact.
+    double minContrast{0.0};
 };
 
 /// Reads `<screenDirectory>/{package,goldens}.json`, resolves every referenced artifact and runs.
@@ -281,6 +289,8 @@ struct Invocation {
     std::filesystem::path    meduiEvidenceDirectory;
     /// `--theme=<id>`: render and check in one approved theme. Empty means the governed palette.
     std::string themeId;
+    /// `--min-contrast=<ratio>`: see `RunOptions::minContrast`. Zero means no check.
+    double minContrast{0.0};
 };
 
 [[nodiscard]] std::string usage();

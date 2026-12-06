@@ -869,6 +869,7 @@
         "VUI008",
         "VUI009",
         "VUI012",
+        "VUI013",
         "VUI101"
       ],
       "entryPoint": "tools/verify/VerifyBakeMain.cpp",
@@ -991,6 +992,7 @@
         "VUI008",
         "VUI009",
         "VUI012",
+        "VUI013",
         "VUI101"
       ],
       "entryPoint": "tools/verify/VerifyUiMain.cpp",
@@ -1006,6 +1008,7 @@
         "--help",
         "--locales",
         "--medui-evidence-out",
+        "--min-contrast",
         "--screen",
         "--theme"
       ],

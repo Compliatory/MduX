@@ -939,3 +939,37 @@ const mdux::spec::Register eachTextCheckNamesItsOwnObservation{
                   })
             .Execute();
     }};
+
+// ---------------------------------------------------------------------------
+// Contrast ratio (#428, MEDUI-DEC-016 L01)
+// ---------------------------------------------------------------------------
+
+const mdux::spec::Register contrastRatioFollowsTheProfileArithmetic{
+    "contrastRatio() is the relative-luminance ratio of MEDUI-DEC-016 L01",
+    "evidence-unit",
+    [] {
+        return speclab::Test("verify-contrast-ratio")
+            .Given("colour pairs whose ratios are known: black and white, a colour with itself, mid grey, the committed button pair", [] {})
+            .When("their ratios are computed", [] {})
+            .Then("they match the profile's arithmetic and are symmetric in which one is lighter",
+                  [] {
+                      mdux::spec::Checks checks;
+                      using mdux::core::ColorRgba8;
+                      const ColorRgba8 black{0, 0, 0, 255};
+                      const ColorRgba8 white{255, 255, 255, 255};
+                      const auto       near = [](double a, double b) { return std::abs(a - b) < 0.01; };
+                      checks.expect(near(mdux::verify::contrastRatio(white, black), 21.0), "white on black is 21:1");
+                      checks.expect(near(mdux::verify::contrastRatio(black, white), 21.0), "and black on white is the same ratio");
+                      checks.expect(near(mdux::verify::contrastRatio(white, white), 1.0), "a colour on itself is 1:1");
+                      // #767676 on white is the classic 4.54:1; #777777 is 4.48:1, either side of the 4.5 minimum.
+                      checks.expect(near(mdux::verify::contrastRatio(ColorRgba8{0x76, 0x76, 0x76, 255}, white), 4.54), "#767676 on white is 4.54:1");
+                      checks.expect(near(mdux::verify::contrastRatio(ColorRgba8{0x77, 0x77, 0x77, 255}, white), 4.48), "#777777 on white is 4.48:1");
+                      // The committed endoscope-monitor freeze button, measured in #428.
+                      checks.expect(near(mdux::verify::contrastRatio(ColorRgba8{158, 168, 179, 255}, ColorRgba8{197, 202, 209, 255}), 1.46),
+                                    "the freeze label over its face is 1.46:1");
+                      // A translucent foreground is measured as composited over the ground.
+                      checks.expect(near(mdux::verify::contrastRatio(ColorRgba8{255, 255, 255, 0}, black), 1.0), "a fully transparent text is the ground: 1:1");
+                      checks.raise();
+                  })
+            .Execute();
+    }};

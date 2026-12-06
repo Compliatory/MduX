@@ -300,3 +300,37 @@ const mdux::spec::Register derivationRefusesUnusableRuns{
     }};
 
 }  // namespace
+
+const mdux::spec::Register minContrastReportsTheCommittedLowContrastButtons{
+    "--min-contrast names the committed endoscope-monitor buttons whose label cannot be read",
+    "verify",
+    [] {
+        return speclab::Test("verify-ui-min-contrast-endoscope")
+            .Given("the committed endoscope-monitor, which verifies, and a declared minimum of 4.5:1", [] {})
+            .When("the production driver runs with and without the minimum", [] {})
+            .Then("without it the run passes unchanged; with it the run fails and names freeze and emergency-halt with their ratios (#428)",
+                  [] {
+                      mdux::spec::Checks          checks;
+                      const std::filesystem::path repo{MDUX_REPO_ROOT};
+                      const auto                  screen = repo / "generated" / "screen" / "endoscope-monitor";
+                      const vu::RunResult         without = vu::run(screen, vu::RunOptions{.artifactRoot = repo / "generated"});
+                      if (without.state == vu::RunState::NoRenderDevice) {
+                          checks.expect(false, "a device rendered this screen at bake time but is unavailable now");
+                          checks.raise();
+                          return;
+                      }
+                      checks.expect(without.state == vu::RunState::Passed, "the committed screen verifies without the claim");
+                      const vu::RunResult with = vu::run(screen, vu::RunOptions{.artifactRoot = repo / "generated", .minContrast = 4.5});
+                      checks.expect(with.state == vu::RunState::ChecksFailed, "with the claim the run fails");
+                      std::size_t freeze = 0, halt = 0;
+                      for (const auto& d : with.diagnostics) {
+                          if (d.code == "VUI013" && d.message.find("'freeze'") != std::string::npos && d.message.find("1.46:1") != std::string::npos) ++freeze;
+                          if (d.code == "VUI013" && d.message.find("'emergency-halt'") != std::string::npos && d.message.find("2.29:1") != std::string::npos) ++halt;
+                      }
+                      checks.expect(freeze == 1 && halt == 1, std::format("each button is named once with its ratio (freeze {}, emergency-halt {})", freeze, halt));
+                      const vu::RunResult lenient = vu::run(screen, vu::RunOptions{.artifactRoot = repo / "generated", .minContrast = 1.2});
+                      checks.expect(lenient.state == vu::RunState::Passed, "a minimum every text meets does not fail the run");
+                      checks.raise();
+                  })
+            .Execute();
+    }};

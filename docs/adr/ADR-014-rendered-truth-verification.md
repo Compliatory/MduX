@@ -554,3 +554,17 @@ the frame.
   without changing any check's semantics, and the amendment at the top of this record confirms
   decision 4 is unchanged. Review again when #257 and #258 draw a reading inside a field, since
   decision 5's `ColorHash` consequence constrains how they may.
+
+## Amendment 2026-12-06 (#428): legibility is a claim the caller declares
+
+A frame can satisfy every obligation above and still be unreadable: the verifier proves a label is
+where and what it should be, not that it can be read. `mdux-verify-ui --min-contrast=<ratio>` adds
+the token-pair measurement of MEDUI-DEC-016 L01 (`contrastRatio()` in `mdux.verify`) over the text
+colour and ground the text checks already resolve. It is deliberately **not** an obligation: it adds
+none to `verification.json`, so no committed artifact changes, and a run without the option is the run
+of before. A text below the declared minimum is a `VUI013` error and fails the run. It is off by
+default because the profile is an optional candidate with a provisional figure (4.5) that has had no
+domain review, and because the committed endoscope monitor does not meet it (`freeze` 1.46:1,
+`emergency-halt` 2.29:1), so a default would fail screens this repository ships. This is not a
+claim of conformance to any accessibility or usability standard, and a passing ratio does not
+establish that a display is readable where it is used.
