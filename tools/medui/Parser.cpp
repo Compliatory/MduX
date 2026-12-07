@@ -601,6 +601,17 @@ private:
                 value->text = key->text;
                 return value;
             }
+            if (word == "icon" && peekIs(TokenKind::LParen)) {
+                static_cast<void>(advance());  // 'icon'
+                static_cast<void>(advance());  // '('
+                const Token* key = expect(TokenKind::String, "a symbol reference, as icon(\"ID\")");
+                if (key == nullptr || expect(TokenKind::RParen, "')' closing icon(") == nullptr) {
+                    return nullptr;
+                }
+                value->kind = ast::ValueKind::IconRef;
+                value->text = key->text;
+                return value;
+            }
             if (word == "Fill") {
                 static_cast<void>(advance());
                 value->kind = ast::ValueKind::Size;

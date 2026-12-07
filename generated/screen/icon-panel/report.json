@@ -1,0 +1,88 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/icon-panel/IconPanel.medui",
+      "sha256": "c50ae7d99236849a43a0590bc4080b41571ee1083943c130a9fcc387560e1629"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    },
+    {
+      "path": "generated/icon/ui-symbols/package.json",
+      "sha256": "4329c4c298842972ad89350a182440253928495af8d7fa9c226e8a25f50adeca"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 8,
+      "maxIndices": 1536,
+      "maxVertices": 1024
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [
+        "caution"
+      ],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [],
+    "fontPackage": "",
+    "iconPackages": [
+      "generated/icon/ui-symbols/package.json"
+    ],
+    "id": "icon-panel",
+    "imagePackages": [],
+    "numericTemplates": [],
+    "source": "recipes/screen/icon-panel/IconPanel.medui",
+    "surfaceHeight": 48,
+    "surfaceWidth": 168,
+    "textPackages": [],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "verification": {
+      "locales": [
+        "(locale-free)"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "4562cdae9d7de1663277348f9f8f47fc85eedb32774ab37557d618a605dcf996"
+    },
+    {
+      "path": "package.json",
+      "sha256": "08289c93931f3f9db3a862c7efb63a2baf610292ffbd4f8f091cf3836dceb194"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "042305f0da6e9debedd5fbb6c98b7440075946e7143eb74e402658b6a10bc165"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/icon-panel.toml",
+    "sha256": "5683866b9676cc3bd183142f80c2df20776cb08af3b0f7bf73466ce014ba033f"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

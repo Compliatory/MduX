@@ -148,7 +148,15 @@ constexpr std::array dividerFields{field("id", true, Identifier),
                                    field("orientation", false, OrientationName),
                                    field("requirement", false, String)};
 
-constexpr std::array<ComponentRule, 16> componentRules{
+constexpr std::array iconFields{field("id", true, Identifier),
+                                field("width", true, Size),
+                                field("height", true, Size),
+                                field("icon", true, IconRef),
+                                field("color", true, ColorToken),
+                                field("position", false, Point),
+                                field("requirement", false, String)};
+
+constexpr std::array<ComponentRule, 17> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -166,6 +174,7 @@ constexpr std::array<ComponentRule, 16> componentRules{
      {"TextInput", textInputFields},
      {"Paragraph", paragraphFields},
      {"Divider", dividerFields},
+     {"Icon", iconFields},
      }
 };
 
@@ -219,6 +228,8 @@ constexpr std::int64_t maxWritten = 65535;
             return listContains(value, ast::ValueKind::ColorToken);
         case ImageRef:
             return value.kind == ast::ValueKind::ImageRef;
+        case IconRef:
+            return value.kind == ast::ValueKind::IconRef;
         case Number:
             return value.kind == ast::ValueKind::Number && value.number > 0;
         case ClockFormatName:
@@ -299,6 +310,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "a non-empty list of Theme.Colors.<Token> values";
         case ImageRef:
             return "img(\"ID\")";
+        case IconRef:
+            return "icon(\"ID\")";
         case Number:
             return "a positive integer";
         case ClockFormatName:
@@ -456,6 +469,10 @@ private:
         };
         if (domain == ImageRef && field.value->kind == ast::ValueKind::ImageRef && unresolved(inputs_.imageIds, field.value->text)) {
             report(Code::UnknownResourceId, field.value->position, std::format("image identifier '{}' does not resolve to a baked image", field.value->text));
+            return;
+        }
+        if (domain == IconRef && field.value->kind == ast::ValueKind::IconRef && unresolved(inputs_.iconIds, field.value->text)) {
+            report(Code::UnknownResourceId, field.value->position, std::format("symbol identifier '{}' does not resolve to a baked symbol", field.value->text));
             return;
         }
         if (component == "TextInput" && field.name == "charset" && field.value->kind == ast::ValueKind::Identifier

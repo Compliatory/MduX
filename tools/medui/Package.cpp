@@ -23,6 +23,7 @@ import mdux.tools.cli;
 import mdux.tools.medui.ast;
 import mdux.tools.medui.goldens;
 import mdux.tools.medui.layout;
+import mdux.icon.schema;
 import mdux.tools.medui.textbudget;
 
 namespace mdux::tools::medui {
@@ -64,6 +65,7 @@ constexpr std::string_view schemaRefused = "SCP005";
         case ast::ValueKind::String:
         case ast::ValueKind::TextKey:
         case ast::ValueKind::ImageRef:
+        case ast::ValueKind::IconRef:
         case ast::ValueKind::ColorToken:
         case ast::ValueKind::Identifier:
             return field->value->text;
@@ -152,7 +154,10 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
  * `Button` are both a `textKey`, while `source` means a data stream on one component and an image
  * package on another. A table keyed by field name could not express that.
  */
-[[nodiscard]] ms::NodePayload payloadFor(const ResolvedNode& resolved, ScreenDocument& document, std::span<const DynamicTextRule> charsets) {
+[[nodiscard]] ms::NodePayload payloadFor(const ResolvedNode&                resolved,
+                                         ScreenDocument&                    document,
+                                         std::span<const DynamicTextRule>   charsets,
+                                         std::span<const mdux::icon::Symbol> symbols) {
     const ast::Node& source = resolved.source;
     const auto       name   = [&](std::string_view field) {
         return document.intern(textOf(source, field));
@@ -231,6 +236,21 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                .orientation = written.empty() ? ms::Orientation::Horizontal
                                                               : ms::orientationFromWire(written).value_or(ms::Orientation::Unspecified),
                                .requirement = name("requirement")};
+    }
+    if (resolved.component == "Icon") {
+        const std::string_view id    = name("icon");
+        const auto             found = std::ranges::find_if(symbols, [&](const mdux::icon::Symbol& symbol) {
+            return symbol.id == id && symbol.width == resolved.bounds.width && symbol.height == resolved.bounds.height;
+        });
+        // The compiler refuses an unknown id (MEDUI-E035) and an unbaked size (MDUX-X004) first.
+        if (found == symbols.end()) {
+            throw std::logic_error(std::format("'{}' names no symbol '{}' of its size: symbol resolution is a required gate", resolved.id, id));
+        }
+        return ms::IconSpec{.iconId      = id,
+                            .colorToken  = name("color"),
+                            .directional = found->directional,
+                            .rects       = document.internIconRects(found->rects),
+                            .requirement = name("requirement")};
     }
     // `Row` reaches here only if the solver stopped flattening: a Row contributes its children and
     // at most one synthetic background, never itself. Anything else is a component semantic
@@ -341,6 +361,33 @@ template <typename Rect>
     return json::Value::array(std::move(entries));
 }
 
+[[nodiscard]] json::Value writeIconApprovals(std::span<const ms::IconPackageApproval> approvals) {
+    std::vector<json::Value> entries;
+    entries.reserve(approvals.size());
+    for (const ms::IconPackageApproval& approval : approvals) {
+        json::Value entry = json::Value::emptyObject();
+        put(entry, "packageId", json::Value::string(std::string{approval.packageId}));
+        put(entry, "packageSha256", json::Value::string(hexOf(approval.packageSha256)));
+        entries.push_back(std::move(entry));
+    }
+    return json::Value::array(std::move(entries));
+}
+
+/// A symbol's rectangles, each as `[x, y, width, height]`, as the symbol package writes them.
+[[nodiscard]] json::Value writeIconRects(std::span<const ms::IconRect> rects) {
+    std::vector<json::Value> elements;
+    elements.reserve(rects.size());
+    for (const ms::IconRect& rect : rects) {
+        std::vector<json::Value> four;
+        four.reserve(4);
+        for (const std::uint16_t part : {rect.x, rect.y, rect.width, rect.height}) {
+            four.push_back(json::Value::unsignedInteger(part));
+        }
+        elements.push_back(json::Value::array(std::move(four)));
+    }
+    return json::Value::array(std::move(elements));
+}
+
 [[nodiscard]] json::Value writeThemeApprovals(std::span<const ms::ThemeApproval> approvals) {
     std::vector<json::Value> entries;
     entries.reserve(approvals.size());
@@ -415,6 +462,12 @@ template <typename Rect>
         putName(spec, "colorToken", divider->colorToken);
         putName(spec, "orientation", ms::toWire(divider->orientation));
         putName(spec, "requirement", divider->requirement);
+    } else if (const auto* icon = std::get_if<ms::IconSpec>(&payload)) {
+        putName(spec, "colorToken", icon->colorToken);
+        put(spec, "directional", json::Value::boolean(icon->directional));
+        putName(spec, "iconId", icon->iconId);
+        put(spec, "rects", writeIconRects(icon->rects));
+        putName(spec, "requirement", icon->requirement);
     } else {
         // Unreachable for a validated package: `validate()` refuses an unknown payload, and
         // `writePackage()` validates before rendering.
@@ -447,6 +500,11 @@ std::span<const mdux::font::CharsetRange> ScreenDocument::internRanges(std::span
     return stored;
 }
 
+std::span<const ms::IconRect> ScreenDocument::internIconRects(std::span<const ms::IconRect> rects) {
+    std::vector<ms::IconRect>& stored = storedIconRects.emplace_back(rects.begin(), rects.end());
+    return stored;
+}
+
 std::span<const std::string_view> ScreenDocument::internList(std::span<const std::string> items) {
     std::vector<std::string_view>& views = lists_.emplace_back();
     views.reserve(items.size());
@@ -462,7 +520,8 @@ void ScreenDocument::setHeader(std::string_view                          id,
                                mdux::draw::DrawBudget                    budget,
                                std::span<const ms::TextPackageApproval>  approvedTextPackages,
                                std::span<const ms::ImagePackageApproval> approvedImagePackages,
-                               std::span<const ms::ThemeApproval>        approvedThemes) {
+                               std::span<const ms::ThemeApproval>        approvedThemes,
+                               std::span<const ms::IconPackageApproval>  approvedIconPackages) {
     id_            = intern(id);
     surfaceWidth_  = surfaceWidth;
     surfaceHeight_ = surfaceHeight;
@@ -491,6 +550,12 @@ void ScreenDocument::setHeader(std::string_view                          id,
         themeReplacements.push_back(ms::ThemeApproval{.id = intern(approval.id), .packageSha256 = approval.packageSha256});
     }
     storedThemes = std::move(themeReplacements);
+    std::vector<ms::IconPackageApproval> iconReplacements;
+    iconReplacements.reserve(approvedIconPackages.size());
+    for (const ms::IconPackageApproval& approval : approvedIconPackages) {
+        iconReplacements.push_back(ms::IconPackageApproval{.packageId = intern(approval.packageId), .packageSha256 = approval.packageSha256});
+    }
+    storedIconPackages = std::move(iconReplacements);
 }
 
 void ScreenDocument::addNode(ms::CompiledNode node) {
@@ -506,7 +571,8 @@ ms::ScreenPackage ScreenDocument::package() const noexcept {
                              .approvedImagePackages = storedImagePackages,
                              .nodes                 = nodes_,
                              .budget                = budget_,
-                             .approvedThemes        = storedThemes};
+                             .approvedThemes        = storedThemes,
+                             .approvedIconPackages  = storedIconPackages};
 }
 
 // ---------------------------------------------------------------------------
@@ -525,7 +591,8 @@ ScreenDocument buildPackage(const LayoutResult& layout, PackageInputs inputs) {
                        inputs.budget,
                        inputs.approvedTextPackages,
                        inputs.approvedImagePackages,
-                       inputs.approvedThemes);
+                       inputs.approvedThemes,
+                       inputs.approvedIconPackages);
 
     for (const ResolvedNode& resolved : layout.nodes) {
         document.addNode(ms::CompiledNode{
@@ -534,7 +601,7 @@ ScreenDocument buildPackage(const LayoutResult& layout, PackageInputs inputs) {
                                     .y      = narrow(resolved.bounds.y, "node y"),
                                     .width  = narrow(resolved.bounds.width, "node width"),
                                     .height = narrow(resolved.bounds.height, "node height")},
-            .payload = payloadFor(resolved, document, inputs.charsets)
+            .payload = payloadFor(resolved, document, inputs.charsets, inputs.symbols)
         });
     }
 
@@ -576,6 +643,9 @@ std::string writePackage(const ms::ScreenPackage& package) {
     // to what it was before #398 and its committed artifact does not move.
     if (!package.approvedThemes.empty()) {
         put(root, "approvedThemes", writeThemeApprovals(package.approvedThemes));
+    }
+    if (!package.approvedIconPackages.empty()) {
+        put(root, "approvedIconPackages", writeIconApprovals(package.approvedIconPackages));
     }
     put(root, "budget", std::move(budget));
     put(root, "id", json::Value::string(std::string{package.id}));
@@ -840,6 +910,35 @@ readRanges(const json::Value& object, std::string_view key, std::string_view wha
     return ms::NodeRect{.x = *x, .y = *y, .width = *width, .height = *height};
 }
 
+/// A symbol's rectangles, each `[x, y, width, height]` within 16 bits. Whether they lie inside the
+/// node is `ScreenPackage::validate()`'s question.
+[[nodiscard]] std::optional<std::vector<ms::IconRect>> readIconRects(const json::Value& object, std::string_view what, const Sink& sink) {
+    const json::Value* member = object.find("rects");
+    if (member == nullptr || member->kind() != json::Value::Kind::Array) {
+        sink.fail(memberWrong, std::format("{} member 'rects' is missing or is not an array", what));
+        return std::nullopt;
+    }
+    std::vector<ms::IconRect> rects;
+    rects.reserve(member->elements().size());
+    for (const json::Value& element : member->elements()) {
+        std::array<std::uint16_t, 4> parts{};
+        bool                         ok = element.kind() == json::Value::Kind::Array && element.elements().size() == parts.size();
+        for (std::size_t index = 0; ok && index < parts.size(); ++index) {
+            const auto number = element.elements()[index].asUInt();
+            ok                = number.has_value() && *number <= std::numeric_limits<std::uint16_t>::max();
+            if (ok) {
+                parts[index] = static_cast<std::uint16_t>(*number);
+            }
+        }
+        if (!ok) {
+            sink.fail(memberWrong, std::format("{} member 'rects' holds an entry that is not [x, y, width, height]", what));
+            return std::nullopt;
+        }
+        rects.push_back(ms::IconRect{.x = parts[0], .y = parts[1], .width = parts[2], .height = parts[3]});
+    }
+    return rects;
+}
+
 /**
  * @brief Reads one node's `spec` into the payload its `kind` names.
  *
@@ -873,6 +972,8 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
 
     static constexpr std::array<std::string_view, 5> paragraphMembers{"colorToken", "maxLines", "overflow", "requirement", "textKey"};
     static constexpr std::array<std::string_view, 3> dividerMembers{"colorToken", "orientation", "requirement"};
+
+    static constexpr std::array<std::string_view, 5> iconMembers{"colorToken", "directional", "iconId", "rects", "requirement"};
 
     // Interns one spec name. The member set has already been checked by `expectObject()` on the
     // branch that calls this, so what remains is reading the names the kind admits.
@@ -1080,6 +1181,34 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         payload = ms::DividerSpec{.colorToken = *colorToken, .orientation = *orientation, .requirement = *requirement};
         return true;
     }
+    if (kind == "Icon") {
+        if (!expectObject(*spec, where, iconMembers, sink)) {
+            return false;
+        }
+        const auto         iconId      = name("iconId");
+        const auto         colorToken  = name("colorToken");
+        const auto         requirement = name("requirement");
+        const auto         rects       = readIconRects(*spec, where, sink);
+        const json::Value* flag        = spec->find("directional");
+        if (!iconId.has_value() || !colorToken.has_value() || !requirement.has_value() || !rects.has_value()) {
+            return false;
+        }
+        std::optional<bool> directional;
+        if (flag != nullptr) {
+            if (const auto read = flag->asBool(); read.has_value()) {
+                directional = *read;
+            }
+        }
+        if (!directional.has_value()) {
+            return sink.fail(memberWrong, std::format("{} member 'directional' is missing or is not a boolean", where));
+        }
+        payload = ms::IconSpec{.iconId      = *iconId,
+                               .colorToken  = *colorToken,
+                               .directional = *directional,
+                               .rects       = document.internIconRects(*rects),
+                               .requirement = *requirement};
+        return true;
+    }
     return sink.fail(kindUnknown,
                      std::format("{} names the component '{}', which is not in the dictionary", what, kind),
                      "a compiled node's kind is a member of the component dictionary");
@@ -1099,7 +1228,8 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
         return result;
     }
 
-    static constexpr std::array<std::string_view, 10> rootMembers{"approvedImagePackages",
+    static constexpr std::array<std::string_view, 11> rootMembers{"approvedIconPackages",
+                                                                  "approvedImagePackages",
                                                                   "approvedTextPackages",
                                                                   "approvedThemes",
                                                                   "budget",
@@ -1114,6 +1244,7 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
     static constexpr std::array<std::string_view, 3> approvalMembers{"locale", "packageId", "packageSha256"};
     static constexpr std::array<std::string_view, 4> imageApprovalMembers{"height", "packageId", "packageSha256", "width"};
     static constexpr std::array<std::string_view, 2>  themeApprovalMembers{"id", "packageSha256"};
+    static constexpr std::array<std::string_view, 2>  iconApprovalMembers{"packageId", "packageSha256"};
 
     const json::Value& root = *parsed;
     if (!expectObject(root, "the package", rootMembers, sink)) {
@@ -1239,6 +1370,31 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
         themeApprovals.push_back(ms::ThemeApproval{.id = themeApprovalIds.back(), .packageSha256 = *packageSha256});
     }
 
+    // Optional on the same terms as the theme set.
+    const json::Value* iconApprovalsValue = root.find("approvedIconPackages");
+    if (iconApprovalsValue != nullptr && iconApprovalsValue->kind() != json::Value::Kind::Array) {
+        sink.fail(memberWrong, "the package member 'approvedIconPackages' is not an array");
+        return result;
+    }
+    std::vector<ms::IconPackageApproval> iconApprovals;
+    std::deque<std::string>              iconApprovalIds;
+    const std::span<const json::Value>   iconApprovalElements = iconApprovalsValue == nullptr ? std::span<const json::Value>{}
+                                                                                              : iconApprovalsValue->elements();
+    for (std::size_t index = 0; index < iconApprovalElements.size(); ++index) {
+        const json::Value& entry = iconApprovalElements[index];
+        const std::string  what  = std::format("approved symbol package {}", index);
+        if (!expectObject(entry, what, iconApprovalMembers, sink)) {
+            return result;
+        }
+        const auto packageId     = readName(entry, "packageId", what, sink);
+        const auto packageSha256 = readDigest(entry, "packageSha256", what, sink);
+        if (!packageId.has_value() || !packageSha256.has_value()) {
+            return result;
+        }
+        iconApprovalIds.push_back(*packageId);
+        iconApprovals.push_back(ms::IconPackageApproval{.packageId = iconApprovalIds.back(), .packageSha256 = *packageSha256});
+    }
+
     ScreenDocument document;
     document.setHeader(*id,
                        *surfaceWidth,
@@ -1246,7 +1402,8 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
                        mdux::draw::DrawBudget{.maxVertices = *maxVertices, .maxIndices = *maxIndices, .maxCommands = *maxCommands},
                        approvals,
                        imageApprovals,
-                       themeApprovals);
+                       themeApprovals,
+                       iconApprovals);
 
     const json::Value* nodes = root.find("nodes");
     if (nodes == nullptr || nodes->kind() != json::Value::Kind::Array) {

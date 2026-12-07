@@ -379,7 +379,7 @@ Link `MduX::Core` if you want the governed pieces without a Vulkan dependency. T
 convenience — `mdux_verify_trust_zones()` mechanically enforces that `MduXCore`'s link graph never
 reaches Vulkan.
 
-Host tools (`mdux-shaderbake`, `mdux-mlbake`, `mdux-textbake`, `mdux-imagebake`, `mdux-themebake`, `mdux-meduic`,
+Host tools (`mdux-shaderbake`, `mdux-mlbake`, `mdux-textbake`, `mdux-imagebake`, `mdux-themebake`, `mdux-iconbake`, `mdux-meduic`,
 `mdux-medui-check`, the emitters and `mdux-verify-ui`) are **not** exported. They are build-time
 only.
 

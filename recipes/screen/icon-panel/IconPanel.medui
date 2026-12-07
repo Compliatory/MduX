@@ -1,0 +1,48 @@
+// Four symbols in a row (#448): one at its larger size, one pinned by a golden, and one directional.
+//
+// Each takes its tint from the theme; the geometry is the baked bitmap's, copied into the compiled
+// screen, so the device reads no symbol package. None of these is an alarm or standard symbol.
+Screen IconPanel {
+    layout: Vertical { spacing: 0px; padding: 0px; }
+    surface: 168px, 48px;
+
+    Row {
+        id: symbols;
+        height: 48px;
+        spacing: 16px;
+
+        @safety_critical(cv_check: [Bounds, ColorHash])
+        Icon {
+            id: caution;
+            width: 48px;
+            height: 48px;
+            icon: icon("warning");
+            color: Theme.Colors.Title;
+            requirement: "SRS-ICON-001";
+        }
+
+        Icon {
+            id: caution-small;
+            width: 24px;
+            height: 24px;
+            icon: icon("warning");
+            color: Theme.Colors.Title;
+        }
+
+        Icon {
+            id: done;
+            width: 24px;
+            height: 22px;
+            icon: icon("check");
+            color: Theme.Colors.Title;
+        }
+
+        Icon {
+            id: next;
+            width: 24px;
+            height: 24px;
+            icon: icon("arrow-forward");
+            color: Theme.Colors.Title;
+        }
+    }
+}

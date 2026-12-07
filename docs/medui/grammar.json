@@ -705,6 +705,48 @@
       ],
       "name": "Divider",
       "stateCarriers": []
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "IconRef",
+          "name": "icon",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        }
+      ],
+      "name": "Icon",
+      "stateCarriers": []
     }
   ],
   "diagnostics": [
@@ -914,6 +956,13 @@
       "fixHint": "only a Paragraph with overflow: Ellipsis, not @safety_critical, may show a run the text baker cut, and its max_lines must equal the [elide] line count of every locale that was cut. A local extension of this compiler (ADR-035), not part of the shared contract",
       "severity": "error",
       "summary": "truncated text where truncation is not authorised"
+    },
+    {
+      "code": "MDUX-X004",
+      "contract": "local-extension",
+      "fixHint": "give the node one of the symbol's baked sizes, or add a bitmap of that size to the symbol recipe; nothing is scaled. A local extension of this compiler (ADR-036), not part of the shared contract",
+      "severity": "error",
+      "summary": "an Icon's size is not one its symbol was baked at"
     }
   ],
   "fieldDomains": [
@@ -984,6 +1033,10 @@
     {
       "form": "a member of namedValues.orientation",
       "name": "OrientationName"
+    },
+    {
+      "form": "icon(\"ID\"), a symbol of an approved symbol package",
+      "name": "IconRef"
     }
   ],
   "language": "medui",

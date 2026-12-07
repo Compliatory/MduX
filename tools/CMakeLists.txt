@@ -323,6 +323,54 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
 endif()
 
 # ---------------------------------------------------------------------------
+# mdux-iconbake (issue #448) - the baked symbol packages
+# ---------------------------------------------------------------------------
+#
+# Host-tools zone, like every baker. Only the validated mdux.icon.schema package crosses into the
+# governed runtime; the recipe parser stays here.
+add_library(MduXIconBakeLib)
+add_library(MduX::IconBakeLib ALIAS MduXIconBakeLib)
+
+target_sources(MduXIconBakeLib
+    PUBLIC
+        FILE_SET CXX_MODULES
+        BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}
+        FILES
+            icon/IconBake.cppm
+    PRIVATE
+        icon/IconBake.cpp
+)
+
+target_compile_features(MduXIconBakeLib PUBLIC cxx_std_23)
+target_link_libraries(MduXIconBakeLib PUBLIC MduX::ToolsCommon)
+target_link_libraries(MduXIconBakeLib PRIVATE MduX_warnings)
+set_target_properties(MduXIconBakeLib PROPERTIES
+    CXX_STANDARD 23
+    CXX_STANDARD_REQUIRED ON
+    CXX_EXTENSIONS OFF
+)
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(MduXIconBakeLib PROPERTIES CXX_MODULE_STD ON)
+endif()
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(MduXIconBakeLib PRIVATE /experimental:module /std:c++latest)
+endif()
+
+add_executable(mdux-iconbake icon/IconBakeMain.cpp)
+target_link_libraries(mdux-iconbake PRIVATE MduX::IconBakeLib MduX_warnings)
+set_target_properties(mdux-iconbake PROPERTIES
+    CXX_STANDARD 23
+    CXX_STANDARD_REQUIRED ON
+    CXX_EXTENSIONS OFF
+)
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(mdux-iconbake PROPERTIES CXX_MODULE_STD ON)
+endif()
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(mdux-iconbake PRIVATE /experimental:module /std:c++latest)
+endif()
+
+# ---------------------------------------------------------------------------
 # mdux-textbake (issue #157) - the text pipeline's baker
 # ---------------------------------------------------------------------------
 #

@@ -102,6 +102,9 @@ states of different colours that draw the same text.
 decided by `mdux-textbake`, never on the device, and a run it shortened is marked in its text package and
 refused (`MDUX-X003`) everywhere but a non-critical `Paragraph` that authored the truncation; read
 [ADR-035](docs/adr/ADR-035-paragraph-divider-and-build-time-truncation.md) before touching either.
+`#448` has added `Icon`, a local extension drawn as solid rectangles from a baked symbol package; the
+geometry is copied into the compiled screen, so the device reads no icon package; read
+[ADR-036](docs/adr/ADR-036-icons-over-a-baked-symbol-package.md) before touching it.
 
 Treat any AGENTS.md section below that describes current architecture as authoritative for *today's
 code*; treat this subsection as the direction that code is moving in.
@@ -119,6 +122,7 @@ code*; treat this subsection as the direction that code is moving in.
 | `mdux.shader.schema` (governed) | `include/mdux/shader/Schema.cppm` | `src/shader/Schema.cpp` |
 | `mdux.image.schema` (governed) | `include/mdux/image/Schema.cppm` | `src/image/Schema.cpp` |
 | `mdux.theme.schema` (governed) | `include/mdux/theme/Schema.cppm` | `src/theme/Schema.cpp` |
+| `mdux.icon.schema` (governed) | `include/mdux/icon/Schema.cppm` | `src/icon/Schema.cpp` |
 | `mdux.ml.schema` (governed) | `include/mdux/ml/Schema.cppm` | header-only |
 | `mdux.ml.kernels` (governed) | `include/mdux/ml/Kernels.cppm` | `src/ml/Kernels.cpp` |
 | `mdux.ml.runtime` (governed) | `include/mdux/ml/Runtime.cppm` | `src/ml/Runtime.cpp` |
@@ -273,9 +277,9 @@ look-alike command line; they are not needed to build by hand, and each uses its
 - Libraries: `MduXCore` (alias `MduX::Core`, governed) and `MduX` (alias `MduX::MduX`, adapter;
   PUBLIC-links `MduXCore`)
 - Host-tool libraries and executables: `MduX::ToolsCommon`, `MduX::ShaderBakeLib`,
-  `MduX::MlBakeLib`, `MduX::TextBakeLib`, `MduX::ThemeBakeLib`, `MduX::MeduiLib`, `MduX::VerifyUiLib`;
+  `MduX::MlBakeLib`, `MduX::TextBakeLib`, `MduX::ThemeBakeLib`, `MduX::IconBakeLib`, `MduX::MeduiLib`, `MduX::VerifyUiLib`;
   `mdux-shaderbake`, `mdux-shaderemit`, `mdux-mlbake`, `mdux-mlemit`, `mdux-textbake`, `mdux-imagebake`, `mdux-themebake`,
-  `mdux-meduic`, `mdux-medui-check`, `mdux-screenemit`, `mdux-verify-ui`, and `mdux-verify-bake`.
+  `mdux-iconbake`,   `mdux-meduic`, `mdux-medui-check`, `mdux-screenemit`, `mdux-verify-ui`, and `mdux-verify-bake`.
   Not exported.
 - Examples: `MedicalUiExample`; `VulkanSCTriangleExample` (built on every supported compiler; the
   GCC 15 ICE guard was removed when the floor rose to GCC 16); `EcgClassifierExample` (epic #18 -
@@ -290,11 +294,11 @@ look-alike command line; they are not needed to build by hand, and each uses its
   `make_shared` for shared state across its bridge scenarios, including failure propagation.
   Separately, helpers that forward their caller's `std::source_location` retain explicit failure
   calls to preserve that location; these helpers do not use `make_shared`.
-- Tests: thirty-seven executables. Eight on the in-repository MduXTest framework, whose module is
+- Tests: thirty-eight executables. Eight on the in-repository MduXTest framework, whose module is
   compiled once into `mdux_test_framework` (`core_tests`, `evidence_tests`, `tools_tests`,
   `compliance_tests`, `render_tests`, `offscreen_tests`, `vulkansc_memory_tests`,
-  `vulkansc_object_tests`), and twenty-eight on SpecLab (`shader_spec`, `draw_spec`, `draw_noheap_spec`, `tools_spec`,
-  `bridge_spec`, `ml_spec`, `ml_tools_spec`, `image_spec`, `image_tools_spec`, `theme_spec`, `theme_tools_spec`, `ml_noheap_spec`,
+  `vulkansc_object_tests`), and twenty-nine on SpecLab (`shader_spec`, `draw_spec`, `draw_noheap_spec`, `tools_spec`,
+  `bridge_spec`, `ml_spec`, `ml_tools_spec`, `image_spec`, `image_tools_spec`, `theme_spec`, `theme_tools_spec`, `icon_tools_spec`, `ml_noheap_spec`,
   `font_spec`, `text_spec`, `text_tools_spec`, `medui_spec`, `medui_tools_spec`, `medui_noheap_spec`,
   `input_noheap_spec`, `verify_spec`, `verify_ui_spec`, `verify_scenario_spec`, `conformance_spec`,
   `glfw_translation_spec`, `monitor_loop_spec`, `scenario_spec`, `scenario_tools_spec`,

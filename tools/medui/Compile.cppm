@@ -131,6 +131,7 @@ struct Recipe {
     std::vector<std::string>     textPackages;      ///< committed text package.json, one per approved locale
     std::vector<std::string>     imagePackages;     ///< committed image package.json files
     std::vector<std::string>     themePackages;     ///< committed theme package.json files, in selector order (#398)
+    std::vector<std::string>     iconPackages;      ///< committed symbol package.json files (#448)
     std::vector<DynamicText>     dynamicText;       ///< the product's governed dynamic-text table
     std::vector<NumericTemplate> numericTemplates;  ///< the product's numeric-template table (#258)
     std::optional<ContrastMinimum> contrast;        ///< `[contrast]`; required by a screen that draws text (ADR-033)

@@ -214,6 +214,15 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
                 assert call("frame", request)[0] == 422
             finally:
                 shader_package.write_bytes(saved)
+        # A screen of Icons (#448): its geometry travels in the screen, so the preview needs no
+        # binding and no symbol asset beyond the package the compile reads.
+        icons = {"schemaVersion": 1, "recipe": "recipes/screen/icon-panel.toml"}
+        status, icon_screen = call("compile", icons)
+        assert status == 200 and icon_screen["requiredBindings"] == [], icon_screen
+        if mode == "pixel":
+            empty = {"readings": {}, "statuses": {}, "fields": {}, "signals": {}, "viewports": {}}
+            status, frame = call("frame", {**icons, "locale": None, "fixture": empty, "clearColor": {"r": 0, "g": 0, "b": 0, "a": 255}})
+            assert status == 200 and (frame["width"], frame["height"]) == (168, 48), frame
         if mode == "no-device":
             status, failure = call("frame", request)
             assert status == 503 and "PRV004" in json.dumps(failure), failure

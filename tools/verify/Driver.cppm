@@ -311,6 +311,20 @@ struct MeasuredContrast {
 [[nodiscard]] std::optional<MeasuredContrast> measureTextContrast(const mdux::verify::FramebufferView&  frame,
                                                                   const mdux::verify::TextExpectation& expectation);
 
+/**
+ * @brief Measures the contrast between an `Icon` and its ground in a rendered frame (ADR-036).
+ *
+ * The ink is the commonest pixel at the positions the compiled rectangles cover; the ground is the
+ * commonest pixel of the node outside them, or `beneath` when the symbol covers the whole node. A
+ * symbol that was not drawn therefore measures 1:1.
+ *
+ * @return nothing when the node does not lie inside the frame or holds no rectangle
+ */
+[[nodiscard]] std::optional<MeasuredContrast> measureIconContrast(const mdux::verify::FramebufferView& frame,
+                                                                  const mdux::medui::NodeRect&         node,
+                                                                  const mdux::medui::IconSpec&         icon,
+                                                                  mdux::core::ColorRgba8               beneath);
+
 /// The declared minimum, in hundredths, that applies to `nodeId` in this run; 0 when none is declared.
 [[nodiscard]] std::uint32_t contrastMinimumOf(const RunResult& result, std::string_view nodeId) noexcept;
 

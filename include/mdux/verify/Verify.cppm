@@ -740,6 +740,9 @@ struct GoldenEntry {
     if (const auto* paragraph = std::get_if<mdux::medui::ParagraphSpec>(&node.payload); paragraph != nullptr) {
         return paragraph->colorToken;
     }
+    if (const auto* icon = std::get_if<mdux::medui::IconSpec>(&node.payload); icon != nullptr) {
+        return icon->colorToken;
+    }
     if (const auto* divider = std::get_if<mdux::medui::DividerSpec>(&node.payload); divider != nullptr) {
         return divider->colorToken;
     }

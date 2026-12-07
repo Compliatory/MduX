@@ -101,6 +101,7 @@ export module mdux.tools.medui.package;
 import std;
 import mdux.draw;
 import mdux.font.schema;
+import mdux.icon.schema;
 import mdux.medui.schema;
 import mdux.tools.cli;
 import mdux.tools.medui.goldens;
@@ -141,6 +142,11 @@ struct PackageInputs {
     /// stages resolving one name through two tables is exactly the drift that would make a screen's
     /// compile-time check and its run-time check disagree.
     std::span<const DynamicTextRule> charsets{};
+
+    /// The approved symbol packages, by id and digest, and the symbols they hold (#448). An `Icon`
+    /// node's geometry is copied from the symbol of its id and size, so a device reads no package.
+    std::span<const mdux::medui::IconPackageApproval> approvedIconPackages{};
+    std::span<const mdux::icon::Symbol>               symbols{};
 };
 
 /**
@@ -172,7 +178,8 @@ public:
                    mdux::draw::DrawBudget                             budget,
                    std::span<const mdux::medui::TextPackageApproval>  approvedTextPackages,
                    std::span<const mdux::medui::ImagePackageApproval> approvedImagePackages = {},
-                   std::span<const mdux::medui::ThemeApproval>        approvedThemes        = {});
+                   std::span<const mdux::medui::ThemeApproval>        approvedThemes        = {},
+                   std::span<const mdux::medui::IconPackageApproval>  approvedIconPackages  = {});
 
     /// Appends a node. Its views must already point into this document - `intern()` produces them.
     ///
@@ -194,6 +201,9 @@ public:
     /// `charsetRanges`. Empty interns to an empty span: a node that narrows nothing owns no set.
     [[nodiscard]] std::span<const mdux::font::CharsetRange> internRanges(std::span<const mdux::font::CharsetRange> ranges);
 
+    /// Interns a symbol's rectangles and returns a stable span of them, for an `Icon`.
+    [[nodiscard]] std::span<const mdux::medui::IconRect> internIconRects(std::span<const mdux::medui::IconRect> rects);
+
 private:
     std::deque<std::string>                           text_;
     std::deque<std::vector<std::string_view>>         lists_;
@@ -201,6 +211,8 @@ private:
     std::vector<mdux::medui::TextPackageApproval>     approvedTextPackages_;
     std::vector<mdux::medui::ImagePackageApproval>    storedImagePackages;
     std::vector<mdux::medui::ThemeApproval>           storedThemes;
+    std::vector<mdux::medui::IconPackageApproval>     storedIconPackages;
+    std::deque<std::vector<mdux::medui::IconRect>>    storedIconRects;
     std::vector<mdux::medui::CompiledNode>            nodes_;
     std::string_view                                  id_;
     std::int32_t                                      surfaceWidth_{0};

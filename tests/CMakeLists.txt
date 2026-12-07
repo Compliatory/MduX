@@ -361,9 +361,9 @@ target_sources(offscreen_tests
         FILE_SET generated_screen_modules
             TYPE CXX_MODULES
             BASE_DIRS ${MDUX_GENERATED_SCREEN_DIR}
-            FILES ${MDUX_ENDOSCOPE_SCREEN_MODULE} ${MDUX_PARAGRAPH_SCREEN_MODULE}
+            FILES ${MDUX_ENDOSCOPE_SCREEN_MODULE} ${MDUX_PARAGRAPH_SCREEN_MODULE} ${MDUX_ICON_SCREEN_MODULE}
 )
-add_dependencies(offscreen_tests emit-shader-mdux-ui emit-screen-endoscope-monitor emit-screen-paragraph-panel)
+add_dependencies(offscreen_tests emit-shader-mdux-ui emit-screen-endoscope-monitor emit-screen-paragraph-panel emit-screen-icon-panel)
 
 # ScreenPixelTests reads the committed golden sidecar under generated/, a fixed location in the
 # source tree rather than anything the build produces. It reads only; the source-tree-cleanliness
@@ -811,6 +811,20 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
 endif()
 mdux_discover_tests(theme_tools_spec)
 
+# The symbol package schema and its host-only baker (#448).
+add_executable(icon_tools_spec icon/IconToolsSpecMain.cpp icon/IconBakeTests.cpp)
+target_link_libraries(icon_tools_spec PRIVATE MduX::IconBakeLib speclab::speclab)
+target_include_directories(icon_tools_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(icon_tools_spec PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")
+set_target_properties(icon_tools_spec PROPERTIES CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(icon_tools_spec PROPERTIES CXX_MODULE_STD ON)
+endif()
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(icon_tools_spec PRIVATE /experimental:module /std:c++latest)
+endif()
+mdux_discover_tests(icon_tools_spec)
+
 # Governed image schema and host-only QOI baker stay in separate executables so the Core-only link
 # remains standing evidence that the decoder never enters the device runtime.
 add_executable(image_spec image/ImageSpecMain.cpp image/SchemaTests.cpp)
@@ -1096,6 +1110,7 @@ add_executable(medui_tools_spec
     medui/TextBudgetTests.cpp
     medui/GoldenTests.cpp
     medui/ContrastTests.cpp
+    medui/IconTests.cpp
     medui/CarrierTests.cpp
     medui/PackageTests.cpp
     medui/EmitTests.cpp

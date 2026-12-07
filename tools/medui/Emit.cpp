@@ -174,6 +174,14 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             }
             out += "};\n\n";
         }
+        if (const auto* icon = std::get_if<ms::IconSpec>(&package.nodes[index].payload)) {
+            out += std::format("/// The rectangles of node '{}': symbol '{}', as baked.\n", escape(package.nodes[index].id), escape(icon->iconId));
+            out += std::format("inline constexpr mdux::medui::IconRect {}[] = {{\n", arrayName("iconRects", index));
+            for (const ms::IconRect& rect : icon->rects) {
+                out += std::format("    {{.x = {}, .y = {}, .width = {}, .height = {}}},\n", rect.x, rect.y, rect.width, rect.height);
+            }
+            out += "};\n\n";
+        }
         const auto* status = std::get_if<ms::StatusIndicatorSpec>(&package.nodes[index].payload);
         if (status == nullptr) {
             continue;
@@ -265,6 +273,26 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
  * ill-formed - so this function and `mdux.medui.schema` are coupled, and the `static_assert` in the
  * generated source is what reports a divergence at the point it happens.
  */
+[[nodiscard]] std::string renderIconApprovals(const ms::ScreenPackage& package) {
+    if (package.approvedIconPackages.empty()) {
+        return "/// This screen was compiled without symbol packages.\n"
+               "inline constexpr std::span<const mdux::medui::IconPackageApproval> approvedIconPackages{};\n\n";
+    }
+    std::string out = "/// The symbol packages this screen's icons were copied from.\n"
+                      "inline constexpr mdux::medui::IconPackageApproval approvedIconPackages[] = {\n";
+    for (const ms::IconPackageApproval& approval : package.approvedIconPackages) {
+        out += std::format("    {{.packageId = {}, .packageSha256 = {{", quoted(approval.packageId));
+        for (std::size_t index = 0; index < approval.packageSha256.size(); ++index) {
+            if (index != 0)
+                out += ", ";
+            out += std::to_string(approval.packageSha256[index]);
+        }
+        out += "}},\n";
+    }
+    out += "};\n\n";
+    return out;
+}
+
 [[nodiscard]] std::string renderPayload(const ms::CompiledNode& node, std::size_t index) {
     std::string out;
     bool        first = true;
@@ -339,6 +367,14 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         appendName(out, first, "colorToken", divider->colorToken);
         appendMember(out, first, "orientation", "Orientation", divider->orientation);
         appendName(out, first, "requirement", divider->requirement);
+    } else if (const auto* icon = std::get_if<ms::IconSpec>(&node.payload)) {
+        out = "mdux::medui::IconSpec{";
+        appendName(out, first, "iconId", icon->iconId);
+        appendName(out, first, "colorToken", icon->colorToken);
+        out  += std::format("{}.directional = {}", first ? "" : ", ", icon->directional ? "true" : "false");
+        first = false;
+        appendSpan(out, first, "rects", arrayName("iconRects", index));
+        appendName(out, first, "requirement", icon->requirement);
     } else {
         // Unreachable for a package that validated, which is the only kind that reaches here.
         throw std::logic_error("a node carries a payload this emitter does not know");
@@ -366,6 +402,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
                        package.budget.maxIndices,
                        package.budget.maxCommands);
     out += "    .approvedThemes = approvedThemes,\n";
+    out += "    .approvedIconPackages = approvedIconPackages,\n";
     out += "};\n\n";
 
     out += "// The screen is checked where it is defined, so a malformed one is a build failure in\n";
@@ -394,6 +431,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
     out += renderApprovals(package);
     out += renderImageApprovals(package);
     out += renderThemeApprovals(package);
+    out += renderIconApprovals(package);
     out += renderStateArrays(package);
 
     // A screen with nothing to draw is valid - `ScreenPackage::validate()` permits it, with an empty

@@ -1,0 +1,29 @@
+# A screen of `Icon` nodes over the baked interface symbols (#448, A2-DRAFT-C2, ADR-036).
+
+[package]
+id            = "icon-panel"
+source        = "recipes/screen/icon-panel/IconPanel.medui"
+surfaceWidth  = 168
+surfaceHeight = 48
+
+# Each symbol records one rectangle per run of its bitmap; four of them fit well inside this.
+[budget]
+maxVertices = 1024
+maxIndices  = 1536
+maxCommands = 8
+
+[icons]
+packages = ["generated/icon/ui-symbols/package.json"]
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]
+
+# A symbol is held to the same provisional minima as text (ADR-033, ADR-036); neither figure has been
+# clinically validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455

@@ -4,6 +4,51 @@
     {
       "bakes": [
         {
+          "id": "ui-symbols",
+          "kind": "icon",
+          "outputs": [
+            "package.json",
+            "report.json"
+          ],
+          "recipe": "recipes/icon/ui-symbols.toml",
+          "sources": [
+            "recipes/icon/ui-symbols/arrow-forward-24x24.txt",
+            "recipes/icon/ui-symbols/check-24x22.txt",
+            "recipes/icon/ui-symbols/warning-24.txt",
+            "recipes/icon/ui-symbols/warning-48.txt"
+          ],
+          "toolchain": [
+            "mdux-iconbake"
+          ]
+        }
+      ],
+      "diagnosticCodes": [
+        "ICB000",
+        "ICB001",
+        "ICB002",
+        "ICB003",
+        "ICB004",
+        "ICB005",
+        "ICB006",
+        "ICB007",
+        "ICB008",
+        "ICB009"
+      ],
+      "entryPoint": "tools/icon/IconBakeMain.cpp",
+      "grammar": "shared-bake-verify",
+      "libraries": [
+        "MduX::IconBakeLib"
+      ],
+      "name": "mdux-iconbake",
+      "options": [
+        "--format",
+        "--help"
+      ],
+      "sourceDirectory": "tools/icon"
+    },
+    {
+      "bakes": [
+        {
           "id": "brand-mark",
           "kind": "image",
           "outputs": [
@@ -53,6 +98,7 @@
         "MDUX-X001",
         "MDUX-X002",
         "MDUX-X003",
+        "MDUX-X004",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -167,6 +213,30 @@
           ]
         },
         {
+          "id": "icon-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/icon-panel.toml",
+          "sources": [
+            "generated/icon/ui-symbols/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/icon-panel/IconPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "notice-panel",
           "kind": "screen",
           "outputs": [
@@ -236,6 +306,7 @@
         "MDUX-X001",
         "MDUX-X002",
         "MDUX-X003",
+        "MDUX-X004",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -509,6 +580,7 @@
         "MDUX-X001",
         "MDUX-X002",
         "MDUX-X003",
+        "MDUX-X004",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -873,6 +945,30 @@
             "generated/theme/high-contrast/package.json",
             "generated/theme/light/package.json",
             "recipes/screen/endoscope-monitor/EndoscopeMonitor.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "icon-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/icon-panel.toml",
+          "sources": [
+            "generated/icon/ui-symbols/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/icon-panel/IconPanel.medui"
           ],
           "toolchain": [
             "mdux-meduic",

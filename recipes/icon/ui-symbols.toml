@@ -1,0 +1,24 @@
+# The interface symbols (#448, ADR-036). Each is original artwork drawn for this repository as a
+# bitmap of '#' (ink) and '.' (none), under the repository's own licence: no third-party asset, no
+# font glyph and no standard's symbol is copied. None is a normative or alarm symbol, and none is
+# clinically validated.
+#
+# The arrays are positional. A symbol baked at two sizes is listed twice under one id; an `Icon`
+# node's width and height select one, and nothing is scaled. `directional` is true for a symbol a
+# mirrored layout must flip (F5 reads it; nothing mirrors today).
+#
+# To change a symbol, edit its bitmap and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/icon/ui-symbols/ and to every screen that draws it.
+
+[package]
+id = "ui-symbols"
+
+[symbols]
+ids         = ["warning", "warning", "check", "arrow-forward"]
+sources     = ["recipes/icon/ui-symbols/warning-24.txt", "recipes/icon/ui-symbols/warning-48.txt", "recipes/icon/ui-symbols/check-24x22.txt", "recipes/icon/ui-symbols/arrow-forward-24x24.txt"]
+directional = [false, false, false, true]
+licences    = ["EUPL-1.2", "EUPL-1.2", "EUPL-1.2", "EUPL-1.2"]
+origins     = ["original", "original", "original", "original"]

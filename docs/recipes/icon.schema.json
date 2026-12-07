@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdux.dev/schemas/recipes/icon.schema.json",
+  "title": "Resolved symbol recipe options",
+  "description": "What `mdux-iconbake` was asked to do: the package id and, for each bitmap, the symbol it is a size of. Describes the **resolved** option set a baker records in `report.json`'s `options`: the recipe's positional arrays are recorded as one object per bitmap. Checked against every committed report by tools/docs-lint/check_schema_type_drift.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "symbols"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "The artifact id, which names the directory under `generated/icon/`. A lowercase slug.",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "symbols": {
+      "type": "array",
+      "description": "One entry per bitmap, in recipe order. Two entries with one id are two baked sizes of one symbol.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "source",
+          "directional",
+          "licence",
+          "origin"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "What `icon(\"ID\")` names. A lowercase slug.",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "source": {
+            "type": "string",
+            "description": "Repository-relative path to the bitmap: equal-length rows of `#` and `.`, whose ink reaches all four edges. The rows set the size; the report's `inputs` records its digest.",
+            "minLength": 1
+          },
+          "directional": {
+            "type": "boolean",
+            "description": "Whether a mirrored layout must flip the symbol. Recorded; nothing mirrors yet."
+          },
+          "licence": {
+            "type": "string",
+            "description": "The licence the artwork is distributed under, as an SPDX identifier.",
+            "minLength": 1
+          },
+          "origin": {
+            "type": "string",
+            "description": "Where the artwork comes from. `original` is artwork drawn for this repository; anything else is third-party and also belongs in the SOUP register.",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "ui-symbols",
+      "symbols": [
+        {
+          "id": "warning",
+          "source": "recipes/icon/ui-symbols/warning-24.txt",
+          "directional": false,
+          "licence": "EUPL-1.2",
+          "origin": "original"
+        }
+      ]
+    }
+  ]
+}

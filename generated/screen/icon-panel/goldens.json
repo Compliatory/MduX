@@ -1,0 +1,16 @@
+[
+  {
+    "bounds": {
+      "height": 48,
+      "width": 48,
+      "x": 0,
+      "y": 0
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "caution"
+  }
+]
