@@ -151,6 +151,14 @@ the `medui-authoring` skill, stated here because ADR-012 depends on the same pre
 itself. A node matching both rules emits exactly one merged entry with deduplicated `cvChecks`,
 never two. #196 implements this and ADR-012's `goldens.json` carries the result.
 
+**Amended (#436): nothing later may cover a verified node.** MEDUI-DEC-011 item 5 adds that no node
+later in paint order may overlap, even partially, a node that has a golden reference or a
+`CriticalButton`: the cover is `MEDUI-E072`, at the covering node's component name, and the rule is
+geometric, so a transparent cover is refused too. It needs resolved rectangles, so
+`checkCoveredNodes()` runs straight after layout rather than with the annotation rules. An annotated
+container's own descendants are exempt over its background, and `ColorHash` on a container is
+`MEDUI-E073`.
+
 **Amended: the emitted members are `nodeId`, `bounds`, `textKey`, `colorToken`, `cvChecks`.** An
 earlier revision of this ADR spelled them `node_id`, `text_key`, `color_token` and `cv_checks`, and
 that spelling was a transcription of TrustSC's *Rust identifiers* rather than a decision about a file

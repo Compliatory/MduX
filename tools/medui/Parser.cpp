@@ -675,6 +675,64 @@ private:
         for (const ast::Node& node : screen.nodes) {
             visit(visit, node);
         }
+        checkBackgroundIdCollisions(screen);
+    }
+
+    /// Node ids are unique once the synthesized `<container id>-background` nodes are counted
+    /// (`spec/component-model.md`, "Resource identifiers"): a container with a `background` owns that
+    /// id, so an authored id equal to it - before or after the container - is `MEDUI-E014` at the
+    /// authored `id` value. The generic duplicate check above cannot see it, because the synthesized
+    /// node is not in the source.
+    void checkBackgroundIdCollisions(const ast::Screen& screen) {
+        std::map<std::string, ast::Position> owned;  // synthesized id -> the container's `id` value
+        const auto collect = [&](auto&& self, const ast::Node& node) -> void {
+            const bool        container = node.component == "Row" || node.component == "Column" || node.component == "Grid" || node.component == "Overlay";
+            const ast::Field* id        = nullptr;
+            bool              background = false;
+            for (const ast::Field& field : node.fields) {
+                if (field.name == "id" && field.value != nullptr) {
+                    id = &field;
+                } else if (field.name == "background") {
+                    background = true;
+                }
+            }
+            if (container && background && id != nullptr && !id->value->text.empty()) {
+                owned.emplace(id->value->text + "-background", id->value->position);
+            }
+            for (const ast::Node& child : node.children) {
+                self(self, child);
+            }
+        };
+        for (const ast::Node& node : screen.nodes) {
+            collect(collect, node);
+        }
+        if (owned.empty()) {
+            return;
+        }
+        const auto check = [&](auto&& self, const ast::Node& node) -> void {
+            for (const ast::Field& field : node.fields) {
+                if (field.name != "id" || field.value == nullptr) {
+                    continue;
+                }
+                if (const auto found = owned.find(field.value->text); found != owned.end()) {
+                    const ast::Position where = field.value->position;
+                    diagnostics_.push_back(diagnose(Code::DuplicateNodeId,
+                                                    file_,
+                                                    where.line,
+                                                    where.column,
+                                                    std::format("node id '{}' is the background that the container at line {}, column {} synthesizes",
+                                                                field.value->text,
+                                                                found->second.line,
+                                                                found->second.column)));
+                }
+            }
+            for (const ast::Node& child : node.children) {
+                self(self, child);
+            }
+        };
+        for (const ast::Node& node : screen.nodes) {
+            check(check, node);
+        }
     }
 
     std::vector<Token> tokens_;

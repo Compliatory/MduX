@@ -1082,6 +1082,14 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         return std::nullopt;
     }
 
+    // A verified node must not be covered by a later one (MEDUI-E072); this needs the rectangles, so it
+    // cannot run with the annotation rules above.
+    const SafetyResult covered = checkCoveredNodes(layout, recipe.source);
+    if (!covered.ok()) {
+        diagnostics.insert(diagnostics.end(), covered.diagnostics.begin(), covered.diagnostics.end());
+        return std::nullopt;
+    }
+
     for (const ResolvedNode& node : layout.nodes) {
         if (node.component != "Image") {
             continue;

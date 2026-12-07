@@ -11,7 +11,8 @@
 // Compliance: ADR-011 The deterministic `.medui` compile boundary
 // Compliance: ADR-012 What a compiled screen emits, and which parts are committed
 // LLM: Read ADR-011 and the seven-stage list in this header first. The stage order is the contract; moving annotation
-//      validation after layout makes MEDUI-E070 unreachable on a screen with no surface.
+//      validation after layout makes MEDUI-E070 unreachable on a screen with no surface; the cover check (MEDUI-E072)
+//      needs the rectangles and so runs straight after layout.
 //
 // Every stage this epic built exists as a call. This is the file that says in what order they run,
 // and it is the only place that answer is written down - a driver that let each caller choose would

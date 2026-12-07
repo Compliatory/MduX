@@ -109,6 +109,8 @@ enum class Code : std::uint8_t {
     // 070-089: safety-critical annotation rules, per the skill and ADR-012 decision 1.
     SafetyCriticalWithoutRequirement,
     UnknownCvCheck,
+    NodeCovered,
+    CvCheckNotApplicable,
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

@@ -8,7 +8,8 @@
 // Compliance: ADR-004 Trust zones in C++ (host tools zone)
 // Compliance: ADR-011 The deterministic `.medui` compile boundary
 // LLM: Read Ast.cppm before giving the parser semantic knowledge. It enforces only grammar-level rules (depth, no
-//      nested Row, unique ids); dictionary checks belong to Semantic.cpp.
+//      nested Row, unique ids, including a container's synthesized <id>-background); dictionary checks belong to
+//      Semantic.cpp.
 //
 // Host-only, hand-written, one token of lookahead. What it enforces and what it deliberately does
 // not are both worth stating, because the boundary is the design.

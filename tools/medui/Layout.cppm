@@ -10,6 +10,8 @@
 // LLM: Read ADR-011 on the Vertical/Row solver first. Output is one absolute rectangle per node in source order;
 //      reordering entries shifts every downstream golden and package node index. An Image is held to
 //      LayoutInputs::imageSizes (MEDUI-E055); an empty list silently checks nothing, so a caller must supply them.
+//      A container refusal (MEDUI-E051) is reported at the container's component name, never at the child; a
+//      ResolvedNode keeps its Overlay branches, which checkCoveredNodes() reads to order overlapping nodes.
 //
 // This host-only stage turns the parser's unresolved Vertical/Row tree into a flat sequence of
 // absolute rectangles. It owns no device behavior: later compiler stages consume this result,
@@ -71,6 +73,14 @@ struct ResolvedNode {
     ast::Node   source;
     bool        positioned{false};
     bool        synthetic{false};
+    /// The `Overlay` children this node sits under, outermost first: each entry is an overlay's
+    /// sequence number and the index of the child of it that contains the node. Two nodes under
+    /// different children of one overlay may overlap, the later child painting over the earlier
+    /// (MEDUI-DEC-011); an empty list means no overlay encloses the node.
+    std::vector<std::pair<std::size_t, std::size_t>> overlays;
+    /// For a synthetic background only: the index one past the last node inside its container, so
+    /// the nodes after it and before this index are the container's descendants. Zero otherwise.
+    std::size_t descendantsEnd{0};
 };
 
 /// Flat nodes and any diagnostic that prevented a complete layout. `nodes` is empty whenever a

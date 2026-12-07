@@ -202,9 +202,10 @@ Screen NeuroSense500 {
   (`Start | Center | End | SpaceBetween`, a Column's free space) and `valign`
   (`Top | Center | Bottom`, an Overlay) use **logical** edges, never left/right. A `Grid` takes
   `columns: N` and fills equal cells row by row. Children of an `Overlay` overlap by design;
-  overlap anywhere else is `MEDUI-E051`. A container with `background:` emits a synthetic
-  `<id>-background` node, which `@safety_critical` on the container names for a golden (for `Bounds` only, children paint over the background; and a
-  container annotated without a `background:` is `MEDUI-E012`). `recipes/screen/container-layout/`
+  overlap anywhere else is `MEDUI-E051`, and a later `Overlay` child may not cover a node with a
+  golden reference or a `CriticalButton` (`MEDUI-E072`). A container with `background:` emits a synthetic
+  `<id>-background` node, which `@safety_critical` on the container names for a golden (for `Bounds` only, children paint over the background, so `ColorHash` is `MEDUI-E073`; and a
+  container annotated without a `background:` is `MEDUI-E012`, at the component name). `recipes/screen/container-layout/`
   is the committed example.
 - Text is **always** `t("STR-KEY")` against an approved text package. Hardcoded strings are a
   compile error by design — the compiler validates every key against **every** approved locale and

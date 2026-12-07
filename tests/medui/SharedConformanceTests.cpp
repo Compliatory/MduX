@@ -47,6 +47,7 @@ import mdux.tools.medui.grammar;
 import mdux.tools.medui.layout;
 import mdux.tools.medui.parser;
 import mdux.tools.medui.semantic;
+import mdux.tools.medui.textbudget;
 import mdux.tools.schema;
 import mdux.tools.toml;
 
@@ -518,29 +519,10 @@ struct PendingGap {
 };
 
 /// Diagnostic codes the pinned `spec/diagnostics.md` registers and the compiler does not.
-inline constexpr std::array<PendingGap, 2> pendingCodes{{
-    {"MEDUI-E072", "#436"},
-    {"MEDUI-E073", "#436"},
-}};
+inline constexpr std::array<PendingGap, 0> pendingCodes{};
 
 /// Pinned compiler cases the parser, analyzer, solver or safety pass does not satisfy yet.
-inline constexpr std::array<PendingGap, 15> pendingCases{{
-    {"LAYOUT-COLUMN-CHILD-TOO-WIDE", "#436"},
-    {"LAYOUT-COLUMN-OVERFLOW", "#436"},
-    {"LAYOUT-GRID-CELL-WITHOUT-AREA", "#436"},
-    {"LAYOUT-GRID-CHILD-LARGER-THAN-CELL", "#436"},
-    {"LAYOUT-OVERLAY-CHILD-LARGER-THAN-BOX", "#436"},
-    {"LAYOUT-TEXT-BUDGET-LINE-ADVANCE", "#436"},
-    {"LAYOUT-TEXT-BUDGET-LINES-EXCEEDED", "#436"},
-    {"LAYOUT-TEXT-BUDGET-WIDTH-EXCEEDED", "#436"},
-    {"SAFETY-CONTAINER-COLORHASH", "#436"},
-    {"SAFETY-COVERED-ANNOTATED-NODE", "#436"},
-    {"SAFETY-COVERED-CRITICAL-BUTTON", "#436"},
-    {"SAFETY-COVERED-POSITIONED-NODE", "#436"},
-    {"SEMANTICS-ANNOTATED-CONTAINER-WITHOUT-BACKGROUND", "#436"},
-    {"SYNTAX-BACKGROUND-ID-COLLISION", "#436"},
-    {"SYNTAX-COLUMN-BACKGROUND-ID-COLLISION", "#436"},
-}};
+inline constexpr std::array<PendingGap, 0> pendingCases{};
 
 /// @brief Compares every kind of dictionary entry the compiler accepts with the pinned contract.
 ///
@@ -845,12 +827,41 @@ void runCase(const Case& item, Positions positions, mdux::spec::Checks& checks) 
             inputs.imageSizes         = imageSizes;
             md::LayoutResult resolved = md::resolveLayout(*parsed.screen, file, inputs);
             diagnostics.insert(diagnostics.end(), std::make_move_iterator(resolved.diagnostics.begin()), std::make_move_iterator(resolved.diagnostics.end()));
+
+            // `inputs.lineMetrics` and `inputs.textMeasurements` are the contract's stand-in for a
+            // font (MEDUI-DEC-012 item 5): with them the budget stage measures keyed text from the
+            // case, and without them there is nothing to measure and nothing is checked.
+            if (resolved.ok() && item.lineMetrics.has_value()) {
+                std::vector<md::TextObservation> observations;
+                observations.reserve(item.textMeasurements.size());
+                for (const TextMeasurementInput& measurement : item.textMeasurements) {
+                    observations.push_back({.locale = measurement.locale, .key = measurement.key, .width = measurement.width, .lines = measurement.lines});
+                }
+                md::TextBudgetResult budget = md::checkTextBudgets(
+                    resolved,
+                    file,
+                    md::TextBudgetInputs{.lineMetrics  = md::LineMetrics{.advance = item.lineMetrics->advance, .height = item.lineMetrics->height},
+                                         .observations = observations});
+                diagnostics.insert(diagnostics.end(), std::make_move_iterator(budget.diagnostics.begin()), std::make_move_iterator(budget.diagnostics.end()));
+            }
         }
     }
 
     if (item.phase == "safety" && parsed.screen) {
         md::SafetyResult safety = md::validateSafetyAnnotations(*parsed.screen, file);
         diagnostics.insert(diagnostics.end(), std::make_move_iterator(safety.diagnostics.begin()), std::make_move_iterator(safety.diagnostics.end()));
+
+        // A cover is a statement about rectangles, so it needs the solver, which needs a surface; a
+        // case that declares none is decidable from source alone and has nothing to cover.
+        if (safety.ok() && parsed.screen->surface) {
+            const md::LayoutResult resolved = md::resolveLayout(
+                *parsed.screen, file, md::LayoutInputs{.surfaceWidth = parsed.screen->surface->x, .surfaceHeight = parsed.screen->surface->y});
+            diagnostics.insert(diagnostics.end(), resolved.diagnostics.begin(), resolved.diagnostics.end());
+            if (resolved.ok()) {
+                const md::SafetyResult covered = md::checkCoveredNodes(resolved, file);
+                diagnostics.insert(diagnostics.end(), covered.diagnostics.begin(), covered.diagnostics.end());
+            }
+        }
     }
 
     const bool accepted = parsed.screen.has_value() && diagnostics.empty();

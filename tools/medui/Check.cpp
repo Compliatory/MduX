@@ -106,6 +106,12 @@ CheckResult checkScreen(std::string_view source, std::string file) {
         }
         result.layoutChecked = true;
 
+        // MEDUI-E072: a verified node covered by a later one, which needs the resolved rectangles.
+        if (const SafetyResult covered = checkCoveredNodes(layout, file); !covered.ok()) {
+            result.diagnostics = covered.diagnostics;
+            return result;
+        }
+
         // Called for its own sake: it throws if the annotation gate was bypassed, and running it
         // here is what makes a golden that cannot be derived show up in a check rather than in a
         // compile three commits later.

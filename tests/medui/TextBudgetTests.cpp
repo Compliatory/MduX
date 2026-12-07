@@ -1057,3 +1057,60 @@ const mdux::spec::Register fixturePackagesAreRealArtifacts{
                   })
             .Execute();
     }};
+
+const mdux::spec::Register observedMeasurementsStandInForAFont{
+    "Supplied line metrics and measurements hold keyed text to its worst observed case, once per axis",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-textbudget-observed-measurements")
+            .Given("a 40px by 36px Label, line metrics advance 20 and height 16, and two locales measured 30px/1 line and 41px/3 lines", [] {})
+            .When("the budget is checked from the observations alone, with no font package", [] {})
+            .Then("the width needs 41px and the height 2 * 20 + 16 = 56px, so each axis is one MEDUI-E050 at the text value, and a roomier box passes",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const std::array   observations{md::TextObservation{.locale = "en-US", .key = "STR-TITLE", .width = 30, .lines = 1},
+                                                      md::TextObservation{.locale = "de-DE", .key = "STR-TITLE", .width = 41, .lines = 3}};
+                      const md::TextBudgetInputs inputs{.lineMetrics = md::LineMetrics{.advance = 20, .height = 16}, .observations = observations};
+
+                      const md::TextBudgetResult tight = md::checkTextBudgets(layoutOf(labelScreen(40, 36, "STR-TITLE")), "budget.medui", inputs);
+                      checks.expect(!tight.ok() && tight.diagnostics.size() == 2, std::format("one finding per overflowing axis, got {}", tight.diagnostics.size()));
+                      checks.expect(std::ranges::all_of(tight.diagnostics,
+                                                        [](const cli::Diagnostic& diagnostic) {
+                                                            return diagnostic.code == md::id(md::Code::TextBudgetExceeded);
+                                                        }),
+                                    "both are MEDUI-E050");
+                      checks.expect(tight.measurements.empty(), "no measurement survives a failed budget");
+
+                      const md::TextBudgetResult roomy = md::checkTextBudgets(layoutOf(labelScreen(41, 56, "STR-TITLE")), "budget.medui", inputs);
+                      checks.expect(roomy.ok(), "a box that holds the worst case is accepted");
+                      checks.expect(roomy.measurements.size() == 1 && roomy.measurements.front().extent == md::TextExtent{41, 56} && roomy.measurements.front().lines == 3,
+                                    "the worst case is recorded");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register observedKeyWithoutMeasurementIsAWiringError{
+    "A supplied-measurement budget with no measurement of a key is a wiring error, not a pass",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-textbudget-observed-missing-key")
+            .Given("line metrics and a measurement of another key only", [] {})
+            .When("a Label naming STR-TITLE is checked", [] {})
+            .Then("the stage throws rather than certifying text nobody measured",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const std::array   observations{md::TextObservation{.locale = "en-US", .key = "STR-OTHER", .width = 1, .lines = 1}};
+                      bool               threw = false;
+                      try {
+                          static_cast<void>(md::checkTextBudgets(layoutOf(labelScreen(40, 36, "STR-TITLE")),
+                                                                 "budget.medui",
+                                                                 {.lineMetrics = md::LineMetrics{.advance = 20, .height = 16}, .observations = observations}));
+                      } catch (const std::logic_error&) {
+                          threw = true;
+                      }
+                      checks.expect(threw, "an unmeasured key throws std::logic_error");
+                      checks.raise();
+                  })
+            .Execute();
+    }};

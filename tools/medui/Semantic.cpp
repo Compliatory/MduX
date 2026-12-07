@@ -9,7 +9,8 @@
 // Compliance: ADR-011 The deterministic `.medui` compile boundary
 // LLM: Read tests/medui/SemanticTests.cpp and docs/medui/component-inventory.json first. A dictionary edit changes
 //      grammar.json and the ADR-027 extension labels, which check_component_inventory.py cross-checks. The numeric
-//      ranges (65535, minimum 1) are MEDUI-DEC-015's; a range check must run only after the kind check passed.
+//      ranges (65535, minimum 1) are MEDUI-DEC-015's; a range check must run only after the kind check passed. An
+//      annotated Column/Grid/Overlay with no background is MEDUI-E012 here, not in the safety pass.
 
 module;
 
@@ -504,6 +505,15 @@ private:
             }
 
             analyzeStateColors(node);
+            // `spec/component-model.md`, "Safety on containers": an annotated container selects its
+            // `<id>-background` for a golden reference, so without a `background` it selects nothing.
+            // That is an ordinary missing field, reported at the component name (MEDUI-DEC-011).
+            if ((node.component == "Column" || node.component == "Grid" || node.component == "Overlay") && fieldFor(node, "background") == nullptr
+                && std::ranges::any_of(node.annotations, [](const ast::Annotation& annotation) { return annotation.name == "safety_critical"; })) {
+                report(Code::MissingRequiredField,
+                       node.position,
+                       std::format("{} is annotated @safety_critical and requires field 'background': a golden names the container's background", node.component));
+            }
             if (node.component == "Row") {
                 for (const ast::Annotation& annotation : node.annotations) {
                     if (annotation.name == "safety_critical") {

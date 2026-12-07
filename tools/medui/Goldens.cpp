@@ -3,13 +3,14 @@
 // Created: 2026-08-17
 //
 // MduX — mdux.tools.medui.goldens
-// Role: The `@safety_critical` annotation rules, and the golden set they select.
+// Role: The `@safety_critical` annotation rules, the golden set they select, and the rule that nothing covers it.
 // Zone: host-tool | Alloc: unrestricted | Throws: allowed
 // Compliance: ADR-004 Trust zones in C++ (host tools zone)
 // Compliance: ADR-011 The deterministic `.medui` compile boundary
 // Compliance: ADR-012 What a compiled screen emits, and which parts are committed
 // LLM: Read tests/medui/GoldenTests.cpp and ADR-011 first. One node yields at most one golden entry with merged checks,
-//      and an empty requirement must still raise MEDUI-E070.
+//      and an empty requirement must still raise MEDUI-E070. checkCoveredNodes() (MEDUI-E072) mirrors the predicate in
+//      collectGoldens(); change one and the other no longer agrees on which nodes are verified.
 
 module;
 
@@ -203,16 +204,9 @@ private:
     }
 
     void validateAnnotation(const ast::Node& node, const ast::Annotation& annotation) {
-        // A container has no rectangle of its own in the compiled screen, only its background does.
-        // An annotated Column, Grid or Overlay without one would select a node that does not exist,
-        // so it is refused rather than silently producing no golden (A2-DRAFT-A6).
-        if ((node.component == "Column" || node.component == "Grid" || node.component == "Overlay") && fieldFor(node, "background") == nullptr) {
-            report(Code::MissingRequiredField,
-                   annotation.position,
-                   std::format("{} is annotated @safety_critical but declares no background: a golden names the container's background, "
-                               "so without one it would select no node",
-                               node.component));
-        }
+        // An annotated container without a `background` is MEDUI-E012 at its component name, which the
+        // semantic stage reports (MEDUI-DEC-011): it is a missing field, and every compile runs that
+        // stage first.
         // Reported at the annotation rather than at the node: the annotation is the claim that
         // needs a requirement behind it, and the shared case pins that position.
         validateRequirement(node, annotation);
@@ -307,7 +301,11 @@ private:
         }
 
         if (offending != nullptr) {
-            report(Code::UnknownCvCheck,
+            // A container's golden is its background and its children paint other colours inside it,
+            // so the check does not apply to it: MEDUI-E073 (MEDUI-DEC-011). Another component with no
+            // colour token keeps MEDUI-E071, which is what it reported before the contract named E073.
+            const bool container = node.component == "Column" || node.component == "Grid" || node.component == "Overlay";
+            report(container ? Code::CvCheckNotApplicable : Code::UnknownCvCheck,
                    offending->position,
                    std::format("{} needs one declared colour token to compare against, and component '{}' declares "
                                "none that a golden could pin",
@@ -342,6 +340,72 @@ private:
 
 SafetyResult validateSafetyAnnotations(const ast::Screen& screen, std::string file) {
     return Validator{std::move(file)}.run(screen);
+}
+
+namespace {
+
+/// Whether two rectangles share a pixel; touching edges do not.
+[[nodiscard]] bool sharePixel(const LayoutRect& first, const LayoutRect& second) noexcept {
+    return first.x < second.x + second.width && second.x < first.x + first.width && first.y < second.y + second.height && second.y < first.y + first.height;
+}
+
+/// Whether `node` has a golden reference or is a `CriticalButton`: the nodes nothing may cover.
+[[nodiscard]] bool isVerified(const ResolvedNode& node) {
+    if (node.component == "CriticalButton") {
+        return true;
+    }
+    // The same predicate `collectGoldens()` applies: a container's background is selected only when
+    // the container carries the annotation, and any other node when annotated or positioned.
+    return std::ranges::any_of(node.source.annotations, isSafetyCritical) || node.positioned;
+}
+
+/// Whether `later` is painted over `earlier`, for two nodes of `layout` whose rectangles overlap.
+[[nodiscard]] bool paintsOver(const LayoutResult& layout, std::size_t earlier, std::size_t later) {
+    const ResolvedNode& first  = layout.nodes[earlier];
+    const ResolvedNode& second = layout.nodes[later];
+    // Different children of one Overlay: the later child is later, even when it is a background.
+    for (const auto& [overlay, child] : first.overlays) {
+        for (const auto& [otherOverlay, otherChild] : second.overlays) {
+            if (overlay == otherOverlay && child != otherChild) {
+                return otherChild > child;
+            }
+        }
+    }
+    // Otherwise the emitted order is the paint order: `resolveLayout()` places a background before
+    // every node it overlaps, including a positioned node written before its container, so no
+    // rule beyond the index is needed here (and none that could disagree with what the runtime paints).
+    return later > earlier;
+}
+
+}  // namespace
+
+SafetyResult checkCoveredNodes(const LayoutResult& layout, std::string file) {
+    SafetyResult result;
+    for (std::size_t covered = 0; covered < layout.nodes.size(); ++covered) {
+        const ResolvedNode& verified = layout.nodes[covered];
+        // A synthetic node is a container's background; it has a golden only when the container is annotated.
+        if (!isVerified(verified) || (verified.synthetic && !std::ranges::any_of(verified.source.annotations, isSafetyCritical))) {
+            continue;
+        }
+        for (std::size_t other = 0; other < layout.nodes.size(); ++other) {
+            const ResolvedNode& cover = layout.nodes[other];
+            const bool          descendant = verified.synthetic && other > covered && other < verified.descendantsEnd;
+            if (other == covered || descendant || !sharePixel(verified.bounds, cover.bounds) || !paintsOver(layout, covered, other)) {
+                continue;
+            }
+            result.diagnostics.push_back(diagnose(Code::NodeCovered,
+                                                  file,
+                                                  cover.source.position.line,
+                                                  cover.source.position.column,
+                                                  std::format("{} '{}' is painted over '{}', which has a golden reference or is a CriticalButton; a press would resolve to "
+                                                              "the cover and the rendered evidence would measure the cover's pixels",
+                                                              cover.source.component,
+                                                              cover.id,
+                                                              verified.id)));
+            break;
+        }
+    }
+    return result;
 }
 
 std::vector<GoldenReference> collectGoldens(const LayoutResult& layout) {

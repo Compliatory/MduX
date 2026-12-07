@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 29> table{{
+constexpr std::array<CodeInfo, 31> table{{
     {Code::RecipeUnreadable, "MEDUI-E000", Severity::Error,
      "the recipe file could not be opened",
      "check the path passed on the command line, and that the file is readable"},
@@ -133,6 +133,15 @@ constexpr std::array<CodeInfo, 29> table{{
      "cannot be traced, and tracing is what the annotation is for"},
     {Code::UnknownCvCheck, "MEDUI-E071", Severity::Error,
      "a cv_check names a verification this compiler does not emit", ""},
+    {Code::NodeCovered, "MEDUI-E072", Severity::Error,
+     "node with a golden reference, or a critical button, covered by a later node",
+     "move the covering node out of the verified node's rectangle, or put the two in different children "
+     "of an Overlay with the verified one later. A press would resolve to the cover, and rendered "
+     "evidence would measure the cover's pixels (MEDUI-DEC-011)"},
+    {Code::CvCheckNotApplicable, "MEDUI-E073", Severity::Error,
+     "CV check not applicable to the annotated node",
+     "a container's golden is its background and only `Bounds` applies: its children paint other "
+     "colours inside the rectangle (MEDUI-DEC-011)"},
 }};
 
 }  // namespace
