@@ -160,6 +160,26 @@ const mdux::spec::Register renderedContrastFailsAnUnreadableScreen{
                 checks.expect(undeclared.state == vu::RunState::CouldNotRun
                                   && std::ranges::any_of(undeclared.diagnostics, [](const cli::Diagnostic& d) { return d.code == "VUI014"; }),
                               "a text screen with no declared minimum is not verified against a default");
+
+                // A clock has no text key, and is text all the same.
+                const std::string clockSource =
+                    "Screen FaintLabel {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 400px, 100px;\n"
+                    "    Clock { id: wall-clock; width: 240px; height: 40px; format: TimeSeconds; }\n}\n";
+                const mdux::tools::InputReader clockReader = [&](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
+                    if (path.generic_string().ends_with("virtual/FaintLabel.medui")) {
+                        const auto bytes = std::as_bytes(std::span{clockSource});
+                        return std::vector<std::byte>{bytes.begin(), bytes.end()};
+                    }
+                    return md::readFile(path);
+                };
+                const auto clock = md::run(*recipe, "virtual/faint-label.toml", std::as_bytes(std::span{recipeText}), repoRoot(), diagnostics, nullptr, clockReader);
+                Assertions::require(clock.has_value(), "the clock screen compiles");
+                const std::filesystem::path clockBundle = root.path() / "clock-only" / "faint-label";
+                Assertions::require(md::write(*clock, clockBundle, diagnostics), "the clock bundle is written");
+                std::filesystem::remove(clockBundle / "report.json");
+                const vu::RunResult unclocked = vu::run(clockBundle, vu::RunOptions{.artifactRoot = repoRoot() / "generated"});
+                checks.expect(std::ranges::any_of(unclocked.diagnostics, [](const cli::Diagnostic& d) { return d.code == "VUI014"; }),
+                              "a screen whose only text is dynamic needs a declared minimum too");
                 checks.raise();
             })
             .Execute();

@@ -763,6 +763,26 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
     for (const auto& golden : *ownedGoldens)
         goldens.push_back(golden.view());
 
+    const bool                hasText = std::ranges::any_of(screen.nodes, [](const auto& node) {
+        return !mv::textKeyOf(node).empty();
+    });
+    if (!readDeclaredContrast(screenDirectory, *packageText, result)) {
+        return result;
+    }
+    // Wider than `hasText`, which asks whether locale assets are needed: a reading, a state word, a typed
+    // value and a clock are text too, and the compiler requires minima for them (ADR-033).
+    const bool drawsAnyText = hasText || std::ranges::any_of(screen.nodes, [](const auto& node) {
+        return std::holds_alternative<mdux::medui::ClockSpec>(node.payload) || std::holds_alternative<mdux::medui::NumericDisplaySpec>(node.payload)
+               || std::holds_alternative<mdux::medui::StatusIndicatorSpec>(node.payload) || std::holds_alternative<mdux::medui::TextInputSpec>(node.payload);
+    });
+    if (drawsAnyText && result.textCentiRatio == 0) {
+        report(result.diagnostics,
+               screenDirectory / "report.json",
+               "VUI014",
+               "this screen draws text and its report.json declares no contrast minimum",
+               "Re-bake with mdux-bake-update; the screen's recipe needs a [contrast] table.");
+        return result;
+    }
     PlanResult plan    = enumerate(screen, goldens);
     result.obligations = std::move(plan.obligations);
     if (!plan.ok()) {
@@ -780,20 +800,6 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         return result;
     result.inputs.push_back({.role = "shaderPackage", .id = std::string{shader->package.header.id}, .locale = {}, .sha256 = shader->sha256});
 
-    const bool                hasText = std::ranges::any_of(screen.nodes, [](const auto& node) {
-        return !mv::textKeyOf(node).empty();
-    });
-    if (!readDeclaredContrast(screenDirectory, *packageText, result)) {
-        return result;
-    }
-    if (hasText && result.textCentiRatio == 0) {
-        report(result.diagnostics,
-               screenDirectory / "report.json",
-               "VUI014",
-               "this screen draws text and its report.json declares no contrast minimum",
-               "Re-bake with mdux-bake-update; the screen's recipe needs a [contrast] table.");
-        return result;
-    }
     std::vector<LocaleAssets> locales;
     if (hasText) {
         locales.reserve(screen.approvedTextPackages.size());
