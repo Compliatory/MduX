@@ -314,6 +314,23 @@ mdux::core::Result<std::array<float, 4>, ThemeError> ThemeBinding::resolve(std::
     return mdux::core::err(ThemeError::UnknownToken);
 }
 
+mdux::core::ColorRgba8 ThemeBinding::ground() const noexcept {
+    const auto background = resolve("Theme.Colors.Background");
+    return background.has_value() ? quantise(*background) : mdux::core::ColorRgba8{.r = 0, .g = 0, .b = 0, .a = 255};
+}
+
+mdux::core::Result<mdux::core::ColorRgba8, ThemeError> ThemeBinding::inkOnFace(mdux::core::ColorRgba8 face) const noexcept {
+    const auto title = resolve("Theme.Colors.Title");
+    if (!title.has_value()) {
+        return mdux::core::err(title.error());
+    }
+    const auto background = resolve("Theme.Colors.Background");
+    if (!background.has_value()) {
+        return mdux::core::err(background.error());
+    }
+    return inkOn(face, quantise(*title), quantise(*background));
+}
+
 namespace {
 
 /**
@@ -746,6 +763,8 @@ std::string_view describe(ScreenError error) noexcept {
             return "a state is offered to a node of a kind that cannot show it";
         case ScreenError::StateNodeTooSmall:
             return "a node is too small to hold the mark its state is drawn with";
+        case ScreenError::FieldNotLegible:
+            return "a text input's ink is the colour of both of the fields it can be drawn on";
         case ScreenError::StateNotLegible:
             return "no mark colour in the theme stands clear of the colours the node is drawn in";
         case ScreenError::UnknownTheme:
@@ -860,18 +879,23 @@ namespace {
 }
 
 /**
- * @brief Records a captioned field: the node's whole rectangle in `colour`, with one run over it.
+ * @brief Records a captioned field: the node's whole rectangle as an opaque face of `colour`, with
+ *        one run over it in the ink `theme.inkOnFace()` pairs with that face.
  *
- * The composition #259 settled for a bound `StatusIndicator` and #261 reuses unchanged for a
- * `Button` and a `CriticalButton`. One spelling rather than two, because the two components differ
- * only in where the tint and the key come from - a state's position in a closed list, or the single
- * token and label key the node carries - and not at all in what is recorded. Two copies of this
- * would be two places for a `boundFieldCoverage` composition to drift out of agreement with the
- * golden checks `verify-golden-two-coverage-composition` proves it satisfies.
+ * The composition #259 settled for a bound `StatusIndicator` and #261 reuses for a `Button` and a
+ * `CriticalButton`. One spelling rather than two, because the two components differ only in where
+ * the tint and the key come from - a state's position in a closed list, or the single token and
+ * label key the node carries - and not at all in what is recorded.
  *
- * `text` may be unbound, which means "no locale joined yet": the field is then drawn opaque and no
- * word goes over it, which is #255's rule applied to the one tint the node has. `textKey` is read
- * only when `text` is bound.
+ * Until #432 the face was dimmed to `boundFieldCoverage` under a word drawn in the same tint, which
+ * is arithmetic that cannot reach 4.5:1 with these hues on a light ground (1.3:1 to 3.2:1 measured).
+ * The face is now opaque and the word is ink on it: `Title`, white or `Background`, whichever
+ * contrasts most (`inkOn()`, ADR-032). `ColorHash` then sees two colours in the node, the face and a blend of face
+ * and ink, which `colorHash()` states as such.
+ *
+ * `text` may be unbound, which means "no locale joined yet": the face is then drawn with no word,
+ * which is #255's rule applied to the one tint the node has. `textKey` is read only when `text` is
+ * bound.
  *
  * Everything is measured before anything is recorded, deliberately. A refusal from `runFor()` or
  * `measureInk()` then rolls back a frame that has nothing of this node in it, rather than one
@@ -886,6 +910,7 @@ namespace {
                                                                        const NodeRect&             bounds,
                                                                        std::string_view            textKey,
                                                                        const std::array<float, 4>& colour,
+                                                                       const ThemeBinding&         theme,
                                                                        FrameStats&                 stats) noexcept {
     std::span<const std::byte> records{};
     InkBox                     ink{};
@@ -914,26 +939,26 @@ namespace {
         }
     }
 
-    // #255's opaque field when nothing will cover it, and `boundFieldCoverage`'s two-coverage
-    // composition when a word will. The field dims exactly when there is something over it to be
-    // seen, which is the whole of the rule and is why it is one expression.
-    mdux::core::ColorRgba8 fieldColour = quantise(colour);
-    if (ink.inked) {
-        fieldColour.a = quantise(colour[3] * boundFieldCoverage);
-    }
+    // The face is opaque whether or not a word will cover it: the word is a different colour now, so
+    // nothing has to be dimmed for it to be seen.
+    const mdux::core::ColorRgba8 fieldColour = quantise(colour);
     if (const auto recorded = list.addSolidRect(toRect(bounds), fieldColour); !recorded.has_value()) {
         return mdux::core::err(ScreenError::BudgetExhausted);
     }
     ++stats.rects;
 
     if (ink.inked) {
+        const auto wordColour = theme.inkOnFace(fieldColour);
+        if (!wordColour.has_value()) {
+            return mdux::core::err(wordColour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+        }
         // The ink box's corner on the node's corner, `measureInk()`'s placement rule and the label
         // path's arithmetic - not a second copy of a decision, the same one.
         const auto originX = static_cast<mdux::core::Px>(bounds.x) - ink.left;
         const auto originY = static_cast<mdux::core::Px>(bounds.y) - ink.top;
 
         const std::size_t verticesBefore = list.vertices().size();
-        if (const auto recorded = mdux::text::draw::recordRun(list, *text.font(), records, originX, originY, quantise(colour)); !recorded.has_value()) {
+        if (const auto recorded = mdux::text::draw::recordRun(list, *text.font(), records, originX, originY, *wordColour); !recorded.has_value()) {
             // The label path's reasoning about this error: every other way `recordRun()` can fail
             // here was already refused above, and the list declining a write is the one a caller can
             // act on.
@@ -947,6 +972,62 @@ namespace {
 }  // namespace
 
 namespace {
+
+/// The fill a `TextInput` is drawn on (#432, ADR-032), and the one it falls back to when the node's own
+/// ink cannot be read on `Neutral`: a `TextInput` may name `Neutral` (or a colour near it) as its
+/// `color:`, and a value drawn in the colour of the field under it would be invisible. `Background` is the
+/// last candidate: the `dark` and `high-contrast` themes have a light `Neutral` and a light `Title`, so
+/// it is the only fill their light ink reads on.
+inline constexpr std::string_view inputFillToken         = "Theme.Colors.Neutral";
+inline constexpr std::string_view inputFillFallbackToken = "Theme.Colors.Title";
+inline constexpr std::string_view inputFillGroundToken   = "Theme.Colors.Background";
+
+/// The contrast ratio an input's value must reach against its field: the 4.5:1 `mdux-verify-ui
+/// --min-contrast` is run at on the committed screens (ADR-032, a provisional figure not reviewed by
+/// anyone with domain competence), computed by `inkContrast()`, which is the verifier's arithmetic.
+inline constexpr double inputInkContrast = 4.5;
+
+/// Whether a `TextInput` is drawn this frame. The one decision the drawing path and the state-mark
+/// legibility check share: with no value slot, or no text package to take a font from, the input is
+/// deferred and nothing - no field, no value - is drawn for it.
+[[nodiscard]] bool inputIsDrawn(const TextInputSlot* slot, const TextBinding& text) noexcept {
+    return slot != nullptr && text.bound();
+}
+
+/// The token a `TextInput` whose ink is `inkToken` is filled with: `Neutral` when the value reads on
+/// it, otherwise whichever of `Neutral`, `Title` and `Background` the ink contrasts with most. An ink
+/// that reaches `inputInkContrast` against none of them has no fill a value can be told from; that is
+/// `FieldNotLegible`, not a frame with an invisible value. Decided on a ratio rather than on whether
+/// the two colours differ, because ink one channel value away from its field differs and is as
+/// invisible. The one rule both the drawing path and the state-mark legibility check evaluate, so a
+/// mark is chosen against the face that is drawn.
+[[nodiscard]] mdux::core::Result<std::string_view, ScreenError> inputFillTokenFor(const ThemeBinding& theme, std::string_view inkToken) noexcept {
+    const auto ink = theme.resolve(inkToken);
+    if (!ink.has_value()) {
+        return mdux::core::err(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    const auto       inkColour = quantise(*ink);
+    std::string_view best      = inputFillToken;
+    double           bestRatio = -1.0;
+    for (const std::string_view candidate : {inputFillToken, inputFillFallbackToken, inputFillGroundToken}) {
+        const auto fill = theme.resolve(candidate);
+        if (!fill.has_value()) {
+            return mdux::core::err(fill.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+        }
+        const double ratio = mdux::medui::inkContrast(quantise(*fill), inkColour);
+        if (candidate == inputFillToken && ratio >= inputInkContrast) {
+            return candidate;
+        }
+        if (ratio > bestRatio) {
+            best      = candidate;
+            bestRatio = ratio;
+        }
+    }
+    if (bestRatio < inputInkContrast) {
+        return mdux::core::err(ScreenError::FieldNotLegible);
+    }
+    return best;
+}
 
 /// The colour of a theme token with its alpha replaced, as a draw colour.
 [[nodiscard]] mdux::core::Result<mdux::core::ColorRgba8, ScreenError>
@@ -963,8 +1044,10 @@ stateColour(const ThemeBinding& theme, std::string_view token, std::uint8_t alph
 /// Records the mark a state is drawn with, over a node's own content. Every mark is inside `bounds`.
 class StateMarks {
 public:
-    StateMarks(mdux::draw::DrawList& list, const ScreenPackage& screen, const CompiledNode& node, const ThemeBinding& theme) noexcept
-        : list_{list}, rect_{toRect(node.bounds)}, screen_{screen}, node_{node}, payload_{node.payload}, theme_{theme} {}
+    /// `inputDrawn` is whether a `TextInput` node is drawn this frame (`inputIsDrawn()`); it is
+    /// meaningless for any other node.
+    StateMarks(mdux::draw::DrawList& list, const ScreenPackage& screen, const CompiledNode& node, const ThemeBinding& theme, bool inputDrawn) noexcept
+        : list_{list}, rect_{toRect(node.bounds)}, screen_{screen}, node_{node}, payload_{node.payload}, theme_{theme}, inputDrawn_{inputDrawn} {}
 
     /// How many primitives the marks recorded, for `FrameStats::rects`.
     [[nodiscard]] std::uint32_t recorded() const noexcept {
@@ -1114,23 +1197,37 @@ private:
     /// components, one per state for a `StatusIndicator` - and, for a node with no opaque face of its
     /// own (a `Clock`, a `VulkanViewport`, and the partly transparent field of a live reading or
     /// trace), every earlier `Panel` it overlaps, because it is seen against whatever was drawn
-    /// beneath it.
+    /// beneath it. Where no such panel covers it whole and the node names no colour of its own here,
+    /// the clear ground (`Background`, #432) shows beneath it and is one of those faces. A live
+    /// reading or trace is not judged against the ground: its own token is what the mark is held to.
     template <typename Visitor>
     void forEachFaceToken(Visitor&& visit) const noexcept {
-        bool faced = true;
+        bool faced   = true;
+        bool ownInk  = false;
         if (const auto* spec = std::get_if<ButtonSpec>(&payload_)) {
             visit(spec->colorToken);
         } else if (const auto* critical = std::get_if<CriticalButtonSpec>(&payload_)) {
             visit(critical->colorToken);
         } else if (const auto* input = std::get_if<TextInputSpec>(&payload_)) {
-            visit(input->colorToken);
+            // The fill it is drawn on since #432, not its ink - selected by the very function the
+            // drawing path uses, so a mark is judged against the field that is drawn. When no field
+            // can be drawn the frame is refused as `FieldNotLegible`; nothing is visited. A deferred
+            // input draws no field at all, so it is seen against what lies beneath it, like a node
+            // with no face.
+            if (!inputDrawn_) {
+                faced = false;
+            } else if (const auto fillToken = inputFillTokenFor(theme_, input->colorToken); fillToken.has_value()) {
+                visit(*fillToken);
+            }
         } else if (const auto* number = std::get_if<NumericDisplaySpec>(&payload_)) {
             // A live reading's field is drawn at partial coverage, so the panel shows through it.
             visit(number->colorToken);
-            faced = false;
+            faced  = false;
+            ownInk = true;
         } else if (const auto* traceSpec = std::get_if<SignalTraceSpec>(&payload_)) {
             visit(traceSpec->colorToken);
-            faced = false;
+            faced  = false;
+            ownInk = true;
         } else if (const auto* status = std::get_if<StatusIndicatorSpec>(&payload_)) {
             for (const std::string_view token : status->colorTokens) {
                 visit(token);
@@ -1143,6 +1240,7 @@ private:
             return;
         }
         // No opaque face of its own: the node is seen against whatever was drawn beneath it.
+        bool covered = std::holds_alternative<PanelSpec>(payload_) || std::holds_alternative<ImageSpec>(payload_);
         for (const CompiledNode& earlier : screen_.nodes) {
             if (&earlier == &node_) {
                 break;
@@ -1152,7 +1250,14 @@ private:
             if (backing != nullptr && earlier.bounds.x < node_.bounds.x + node_.bounds.width && node_.bounds.x < earlier.bounds.x + earlier.bounds.width
                 && earlier.bounds.y < node_.bounds.y + node_.bounds.height && node_.bounds.y < earlier.bounds.y + earlier.bounds.height) {
                 visit(backing->colorToken);
+                covered = covered
+                          || (earlier.bounds.x <= node_.bounds.x && earlier.bounds.y <= node_.bounds.y
+                              && earlier.bounds.x + earlier.bounds.width >= node_.bounds.x + node_.bounds.width
+                              && earlier.bounds.y + earlier.bounds.height >= node_.bounds.y + node_.bounds.height);
             }
+        }
+        if (!covered && !ownInk) {
+            visit(std::string_view{"Theme.Colors.Background"});
         }
     }
 
@@ -1175,12 +1280,92 @@ private:
         return worst;
     }
 
+    /// Whether the node is a live reading or trace that no earlier `Panel` covers whole, so the clear
+    /// ground shows through its field.
+    [[nodiscard]] bool liveOnClearGround() const noexcept {
+        if (!std::holds_alternative<NumericDisplaySpec>(payload_) && !std::holds_alternative<SignalTraceSpec>(payload_)) {
+            return false;
+        }
+        for (const CompiledNode& earlier : screen_.nodes) {
+            if (&earlier == &node_) {
+                break;
+            }
+            if (std::holds_alternative<PanelSpec>(earlier.payload) && earlier.bounds.x <= node_.bounds.x && earlier.bounds.y <= node_.bounds.y
+                && earlier.bounds.x + earlier.bounds.width >= node_.bounds.x + node_.bounds.width
+                && earlier.bounds.y + earlier.bounds.height >= node_.bounds.y + node_.bounds.height) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// The smallest luma difference between `candidate` and any surface behind a live node: the clear
+    /// ground, and every earlier `Panel` that covers part of it.
+    [[nodiscard]] float contrastWithBacking(std::string_view candidate) const noexcept {
+        const auto mark = theme_.resolve(candidate);
+        if (!mark.has_value()) {
+            return 0.0F;
+        }
+        float      worst = 1.0F;
+        const auto judge = [&](std::string_view surfaceToken) noexcept {
+            if (const auto surface = theme_.resolve(surfaceToken); surface.has_value()) {
+                worst = std::min(worst, std::abs(luma(*mark) - luma(*surface)));
+            }
+        };
+        judge("Theme.Colors.Background");
+        for (const CompiledNode& earlier : screen_.nodes) {
+            if (&earlier == &node_) {
+                break;
+            }
+            const auto* backing = std::get_if<PanelSpec>(&earlier.payload);
+            if (backing != nullptr && earlier.bounds.x < node_.bounds.x + node_.bounds.width && node_.bounds.x < earlier.bounds.x + earlier.bounds.width
+                && earlier.bounds.y < node_.bounds.y + node_.bounds.height && node_.bounds.y < earlier.bounds.y + earlier.bounds.height) {
+                judge(backing->colorToken);
+            }
+        }
+        return worst;
+    }
+
     /// The token a mark is drawn in. A state names the colour that *means* it, but a mark in the very
     /// colour of the face it qualifies is invisible - a `Focused` outline on a `PrimaryAction` button,
     /// an `Invalid` outline on a `Fault` one - so when the preferred colour does not stand clear of
     /// the face, the more contrasting of the title and background tokens is used instead. The shape
     /// still carries the state; this keeps it readable.
+    ///
+    /// Candidates are theme tokens only, deliberately: a theme in which nothing stands clear is a
+    /// theme defect the refusal reports, and a built-in black or white would hide it (#432 tried
+    /// that and `theme-state-not-legible` caught it).
+    ///
+    /// A live reading or trace on the clear ground first looks for a token that stands clear of both
+    /// its own colour and that ground, `Neutral` included: its field is nearly transparent, so a mark
+    /// that only clears the digits can vanish into the ground (`TopbarBackground` on the light one).
+    /// Where no token clears both, what lies behind decides, since almost all of the mark lies over it
+    /// (the ground, and any panel covering part of the node): the state's own colour if it clears all
+    /// of them, otherwise the token that clears them most, and a refusal if none does.
+    ///
+    /// The darker `ScoreDigits` and `Fault` of #432
+    /// sit close in luma, so an `Invalid` mark over a `ScoreDigits` readout drawn *on a light panel*
+    /// finds no token that clears both and is refused; ADR-032 records it.
     [[nodiscard]] std::optional<std::string_view> ink(std::string_view preferred) const noexcept {
+        if (liveOnClearGround()) {
+            for (const std::string_view candidate : {preferred, title, background, neutral}) {
+                if (contrastWithFace(candidate) >= enoughContrast && contrastWithBacking(candidate) >= enoughContrast) {
+                    return candidate;
+                }
+            }
+            std::string_view onBacking = preferred;
+            if (contrastWithBacking(preferred) < enoughContrast) {
+                for (const std::string_view candidate : {title, background, neutral}) {
+                    if (contrastWithBacking(candidate) > contrastWithBacking(onBacking)) {
+                        onBacking = candidate;
+                    }
+                }
+            }
+            if (contrastWithBacking(onBacking) < enoughContrast) {
+                return std::nullopt;
+            }
+            return onBacking;
+        }
         if (contrastWithFace(preferred) >= enoughContrast) {
             return preferred;
         }
@@ -1216,6 +1401,7 @@ private:
     const CompiledNode&   node_;
     const NodePayload&    payload_;
     const ThemeBinding&   theme_;
+    bool                  inputDrawn_;
     std::uint32_t         recorded_{0};
 };
 
@@ -1354,7 +1540,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             return std::nullopt;
         }
         ++stats.steps;
-        StateMarks marks{list, screen, drawnNode, theme};
+        StateMarks marks{list, screen, drawnNode, theme, inputIsDrawn(inputs.find(drawnNode.id), text)};
         if (!marks.fits()) {
             return ScreenError::StateNodeTooSmall;
         }
@@ -1492,7 +1678,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
 
             // The tint the host chose, already proved to resolve by `ReadingBinding::create()`.
             // Resolved again rather than carried, because a binding stores a token and this is the
-            // one place a colour is needed - and re-resolving is a bounded scan of eight entries.
+            // one place a colour is needed - and re-resolving is a bounded scan of ten entries.
             const auto colour = theme.resolve(readings.clockColorToken());
             if (!colour.has_value()) {
                 return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
@@ -1567,7 +1753,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         // the operator's entry was blank rather than absent, and those are different facts.
         if (const auto* input = std::get_if<TextInputSpec>(&node.payload); input != nullptr) {
             const TextInputSlot* slot = inputs.find(node.id);
-            if (slot == nullptr || !text.bound()) {
+            if (!inputIsDrawn(slot, text)) {
                 // No value for this node, or no locale bound to take a font from. Deferred rather
                 // than refused: a caller still starting up is in a normal state, and the font comes
                 // from the text binding for the reason `ReadingBinding` gives - the schema already
@@ -1582,6 +1768,24 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             }
 
             const auto cells = input->maxLength <= 0 ? std::size_t{0} : static_cast<std::size_t>(input->maxLength);
+
+            // A field that differs from its ground (#432, ADR-032): an opaque `Neutral` rectangle
+            // under the value, so an input never reads as text floating on whatever is beneath it.
+            // The node's own `color:` stays the ink, which is what the author chose to be read in;
+            // on the default palette `Title` on `Neutral` is 6.8:1. Which fill an input has is this
+            // module's rule rather than the artifact's, exactly as the button face's ink is.
+            const auto fillToken = inputFillTokenFor(theme, input->colorToken);
+            if (!fillToken.has_value()) {
+                return refuse(fillToken.error());
+            }
+            const auto fill = theme.resolve(*fillToken);
+            if (!fill.has_value()) {
+                return refuse(fill.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+            }
+            if (const auto recorded = list.addSolidRect(toRect(node.bounds), quantise(*fill)); !recorded.has_value()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            ++stats.rects;
 
             const std::size_t verticesBefore = list.vertices().size();
             if (const auto recorded =
@@ -1639,7 +1843,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             // The state's tint with the state's word over it - the composition `recordCaptionedField()`
             // owns, shared with a button since #261. An unbound text binding means no word, and the
             // field is then the opaque rectangle #255 draws.
-            if (const auto captioned = recordCaptionedField(list, text, node.bounds, indicator->stateKeys[slot->state], *colour, stats);
+            if (const auto captioned = recordCaptionedField(list, text, node.bounds, indicator->stateKeys[slot->state], *colour, theme, stats);
                 !captioned.has_value()) {
                 return refuse(captioned.error());
             }
@@ -1668,7 +1872,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             if (!colour.has_value()) {
                 return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
             }
-            if (const auto captioned = recordCaptionedField(list, text, node.bounds, face->labelKey, *colour, stats); !captioned.has_value()) {
+            if (const auto captioned = recordCaptionedField(list, text, node.bounds, face->labelKey, *colour, theme, stats); !captioned.has_value()) {
                 return refuse(captioned.error());
             }
             if (!withinScreenBudget()) {

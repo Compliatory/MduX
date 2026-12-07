@@ -150,7 +150,10 @@ struct CheckClass {
 /// which the check tells ink from that ground, `mdux::verify::groundThresholdOf()` - and the **blend
 /// tolerance** with which it accepts ink as a blend of ground and tint, `blendToleranceOf()`; both are
 /// the functions the check itself decides with, and they are distinct numbers (the threshold is zero
-/// for both checks, the tolerance is the composite count for `ColorHash`). The R01/R03 checks MduX maps take no margin (R02, the one
+/// for both checks, the tolerance is the composite count for `ColorHash`). A `ColorHash` obligation
+/// whose expectation also accepts the paired **ink** of a labelled button (#432) binds that colour
+/// too, under `ink`; the key is absent where the tint alone is accepted, which is also what marks the
+/// acceptance rule. The R01/R03 checks MduX maps take no margin (R02, the one
 /// that does, is not mapped - `canonicalRenderedCheckFor()`), so none is bound; a mapped check that
 /// gains one must add it here. An outcome that recorded no ground (a hand-built result) binds none.
 [[nodiscard]] std::string configurationToken(const RunResult& result, const Outcome& outcome) {
@@ -173,6 +176,16 @@ struct CheckClass {
         static_cast<void>(config.set("ground", json::Value::array(std::move(ground))));
         static_cast<void>(config.set("groundThreshold", json::Value::unsignedInteger(outcome.groundThreshold)));
         static_cast<void>(config.set("blendTolerance", json::Value::unsignedInteger(outcome.blendTolerance)));
+        if (outcome.hasInk) {
+            // The check also accepted blends of this colour over the tint (#432); absent for every
+            // obligation that accepts the tint alone, whose token is therefore unchanged.
+            std::vector<json::Value> ink;
+            ink.push_back(json::Value::integer(outcome.ink.r));
+            ink.push_back(json::Value::integer(outcome.ink.g));
+            ink.push_back(json::Value::integer(outcome.ink.b));
+            ink.push_back(json::Value::integer(outcome.ink.a));
+            static_cast<void>(config.set("ink", json::Value::array(std::move(ink))));
+        }
     }
 
     const auto text = json::write(config);

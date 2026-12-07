@@ -469,36 +469,98 @@ const mdux::spec::Register aDimmedFieldUnderAFullTintStrokeIsAdmitted{
             .Execute();
     }};
 
+const mdux::spec::Register aButtonIsAFaceWithAWordOfASecondInk{
+    "ColorHash admits a button's face and its word's ink, and still refuses a third colour",
+    "evidence-unit",
+    [] {
+        return speclab::Test("verify-golden-face-and-ink")
+            .Given("a critical button, whose opaque Fault face carries a white word (#432)", [] {})
+            .When("ColorHash is run over a frame of the face with antialiased ink on it", [] {})
+            .Then("the face, the ink and blends of the two hold, and a third colour is ForeignColour",
+                  [] {
+                      mdux::spec::Checks checks;
+
+                      constexpr ColorRgba8 topbar{.r = 209, .g = 214, .b = 219, .a = 255};
+                      constexpr ColorRgba8 face{.r = 204, .g = 41, .b = 36, .a = 255};
+                      constexpr ColorRgba8 white{.r = 255, .g = 255, .b = 255, .a = 255};
+
+                      // A locale scope, because that is where the word is drawn: a locale-free render
+                      // paints the face alone, and the expectation allows the ink only where it is drawn.
+                      const auto expectation = mv::GoldenExpectation::create(haltGolden, haltScreen, mv::RenderScope::forLocale("en-US"), topbar);
+                      Assertions::require(expectation.has_value(), "the fixture golden must resolve");
+                      checks.expect(expectation->hasInk() && expectation->ink() == white, "the ink paired with Fault is white");
+
+                      // The same ink in a locale-free scope is a foreign colour: no caption is rendered
+                      // there, so a pixel of the word's colour is something nothing explains.
+                      const auto faceOnly = mv::GoldenExpectation::create(haltGolden, haltScreen, mv::RenderScope::localeFree(), topbar);
+                      Assertions::require(faceOnly.has_value(), "the fixture golden must resolve");
+                      checks.expect(!faceOnly->hasInk(), "a locale-free scope expects no word over the face");
+                      Canvas inked{16, 20, topbar};
+                      inked.fill({4, 4, 8, 6}, face);
+                      inked.set(5, 5, white);
+                      checks.expect(mv::colorHash(inked.view(), *faceOnly).finding == mv::Finding::ForeignColour,
+                                    "a caption-coloured pixel on a face rendered without a locale is refused");
+                      Canvas plain{16, 20, topbar};
+                      plain.fill({4, 4, 8, 6}, face);
+                      checks.expect(mv::colorHash(plain.view(), *faceOnly).held(), "the bare face holds in a locale-free scope");
+
+                      Canvas canvas{16, 20, topbar};
+                      canvas.fill({4, 4, 8, 6}, face);
+                      canvas.set(5, 5, white);
+                      canvas.set(6, 5, mv::blend(face, white, 128));
+                      checks.expect(mv::colorHash(canvas.view(), *expectation).held(), "a face with a word on it holds");
+
+                      // The assumption #432 removed was one tint per node. What replaces it is two
+                      // named colours, so a pixel of neither is still a defect: here the ground's own
+                      // grey-green in a place the face covers, which no blend of either pair makes.
+                      Canvas foreign{16, 20, topbar};
+                      foreign.fill({4, 4, 8, 6}, face);
+                      foreign.set(5, 5, ColorRgba8{.r = 40, .g = 200, .b = 60, .a = 255});
+                      checks.expect(mv::colorHash(foreign.view(), *expectation).finding == mv::Finding::ForeignColour, "a third colour is refused");
+
+                      // A face of the wrong token carries no face colour at all, ink or not.
+                      Canvas wrongFace{16, 20, topbar};
+                      wrongFace.fill({4, 4, 8, 6}, mv::blend(face, white, 128));
+                      checks.expect(mv::colorHash(wrongFace.view(), *expectation).finding == mv::Finding::TintAbsent,
+                                    "a node that never shows its face is TintAbsent");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register aTwoLayerCompositeIsAllowedTwoStepsOfRounding{
     "A pixel two composites deep is admitted at two steps and refused at one",
     "evidence-unit",
     [] {
         return speclab::Test("verify-golden-two-coverage-rounding")
-            .Given("the pixel three CI legs actually rendered for the committed screen's halt control", [] {})
+            .Given("a pixel one UNORM step off what a single composite explains, over the committed topbar", [] {})
             .When("ColorHash is run over it at one composite and at two", [] {})
             .Then("one step reports ForeignColour and two admits it, which is what a device's own precision costs",
                   [] {
-                      // The scenario above is right in exact arithmetic and passed while saying
-                      // nothing about a GPU: it paints `blend()`'s own output, so no rounding ever
-                      // disagrees with it. This one paints what lavapipe produced under #261 -
-                      // identical on the GCC, Clang and MSVC legs, so a measurement rather than a
-                      // driver's noise - and it is the case that argument did not cover.
+                      // The scenario above is right in exact arithmetic and says nothing about a
+                      // GPU's rounding: it paints `blend()`'s own output, so no rounding ever
+                      // disagrees with it. This one paints a pixel a second composite could
+                      // produce, which is the slack `composites` buys.
                       //
-                      // A bound button paints its field and then its word: two composites, each
-                      // quantised to eight bits. `Theme.Colors.Fault` over
-                      // `Theme.Colors.TopbarBackground` spans ten units of red against 163 of green,
-                      // so one step of rounding on red implies a tenth of coverage while green and
-                      // blue pin it to a hundredth - and the intervals miss.
+                      // Until #432 a bound button painted its field dimmed and then its word, two
+                      // composites each quantised to eight bits, and this was a pixel lavapipe
+                      // produced for it. The face is opaque now, so no committed screen needs a
+                      // second step and the driver passes one; the allowance stays because a node
+                      // that is composited twice still needs it, and the arithmetic is the same.
+                      // `Theme.Colors.Fault` over `Theme.Colors.TopbarBackground` spans five units
+                      // of red against 173 of green, so one step of rounding on red implies a
+                      // fifth of coverage while green and blue pin it to a hundredth - and the
+                      // intervals miss.
                       mdux::spec::Checks checks;
 
                       constexpr ColorRgba8 topbar{.r = 209, .g = 214, .b = 219, .a = 255};
-                      constexpr ColorRgba8 fault{.r = 219, .g = 51, .b = 46, .a = 255};
-                      constexpr ColorRgba8 rendered{.r = 215, .g = 134, .b = 135, .a = 255};
+                      constexpr ColorRgba8 fault{.r = 204, .g = 41, .b = 36, .a = 255};
+                      constexpr ColorRgba8 rendered{.r = 208, .g = 130, .b = 130, .a = 255};
 
-                      // Ideal red at the coverage green and blue agree on is 213.88, so the frame's
-                      // 215 is one step above what a single composite could explain. Stated as an
+                      // Ideal red at the coverage green and blue agree on is 206.57, so the frame's
+                      // 208 is one step above what a single composite could explain. Stated as an
                       // assertion rather than a comment, because the whole scenario turns on it.
-                      checks.expect(mv::blend(topbar, fault, 124).r == 214, "the ideal red at this coverage rounds to 214");
+                      checks.expect(mv::blend(topbar, fault, 124).r == 207, "the ideal red at this coverage rounds to 207");
 
                       const auto colourAt = [&](std::size_t composites) {
                           const auto expectation = mv::GoldenExpectation::create(haltGolden, haltScreen, mv::RenderScope::localeFree(), topbar, composites);
@@ -513,7 +575,7 @@ const mdux::spec::Register aTwoLayerCompositeIsAllowedTwoStepsOfRounding{
                       };
 
                       checks.expect(colourAt(1) == mv::Finding::ForeignColour,
-                                    "one step is what the check allowed before #261, and it refuses a frame three CI legs produced");
+                                    "one step is what the check allowed before #261, and it refuses a second-composite pixel");
                       checks.expect(colourAt(2) == mv::Finding::Held, "one step per composite admits it");
 
                       // And the half that keeps the slack from being a licence: a genuinely foreign
@@ -522,7 +584,7 @@ const mdux::spec::Register aTwoLayerCompositeIsAllowedTwoStepsOfRounding{
                       const auto foreign = mv::GoldenExpectation::create(haltGolden, haltScreen, mv::RenderScope::localeFree(), topbar, 2);
                       Assertions::require(foreign.has_value(), "the fixture golden must resolve");
                       Canvas wrong{16, 20, topbar};
-                      wrong.fill({4, 4, 8, 6}, ColorRgba8{.r = 215, .g = 20, .b = 135, .a = 255});
+                      wrong.fill({4, 4, 8, 6}, ColorRgba8{.r = 208, .g = 20, .b = 130, .a = 255});
                       wrong.set(5, 5, fault);
                       checks.expect(mv::colorHash(wrong.view(), *foreign).finding == mv::Finding::ForeignColour,
                                     "a colour no coverage of this tint produces is still refused at two steps");

@@ -54,8 +54,6 @@ namespace cli  = mdux::tools::cli;
 namespace json = mdux::evidence::json;
 namespace mv   = mdux::verify;
 
-constexpr mdux::core::ColorRgba8 clearColor{.r = 0, .g = 0, .b = 0, .a = 255};
-
 [[nodiscard]] std::filesystem::path normalizeScreenDirectory(std::filesystem::path path) {
     path = path.lexically_normal();
     while (!path.has_filename()) {
@@ -231,7 +229,7 @@ void writeFrameImage(RunResult&                              result,
 
 [[nodiscard]] mdux::core::ColorRgba8
 groundFor(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledNode& node, const mdux::medui::ThemeBinding& theme = {}) {
-    mdux::core::ColorRgba8 ground = clearColor;
+    mdux::core::ColorRgba8 ground = theme.ground();
     for (const mdux::medui::CompiledNode& candidate : screen.nodes) {
         if (&candidate == &node) {
             break;
@@ -255,33 +253,16 @@ groundFor(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledN
 }
 
 /**
- * @brief How many layers the runtime paints over the ground for this node, in this scope.
+ * @brief How many device composites produced what `colorHash()` compares for a golden node.
  *
- * `colorHash()` allows one UNORM step of device rounding per composite, so this is the number that
- * keeps a correct frame from reading as a `ForeignColour`. One everywhere except the node that made
- * the distinction necessary: a `Button` or a `CriticalButton` that paints its field and then its
- * word, which is two.
- *
- * ## All three conditions, because two of them were not enough
- *
- * Being a button is not sufficient, and neither is the scope having a locale. `hasText` is a
- * property of the *screen* - some node on it carries a key - so a button that names none would take
- * two composites from a neighbour's text, while painting only its face. That is slack granted where
- * none is needed, and one extra UNORM step on a face is exactly enough to admit a tint that is
- * wrong. `textKeyOf()` is the third condition, and it is the node's own.
- *
- * A validated screen cannot hold such a button - `validatePayload()` requires a non-empty `labelKey`
- * for both - but this driver deliberately never calls `validate()`, so the case is reachable from a
- * bundle assembled by hand, which is the kind of input ADR-014 decision 2 expects it to fail closed
- * on rather than trust.
- *
- * The fourth case does not need a condition: a node whose key names a run with **no ink** paints one
- * layer, not two, and never reaches a golden check at all, because `TextExpectation::create()`
- * refuses an inkless run and the run stops at VUI007 before any check is raised.
+ * One, for every node. It was two for a bound button until #432, because the face was dimmed and the
+ * word was a second composite of the same tint over it. The face is now opaque - `SRC_ALPHA` with an
+ * alpha of one writes the source byte exactly - so the face is one write and a glyph edge is one
+ * composite of the ink over it, which is the single step of slack `colorHash()` allows. Granting
+ * more would admit a face that is wrong by a step.
  */
-[[nodiscard]] std::size_t goldenCompositesFor(const mdux::medui::CompiledNode& node, bool hasText) {
-    const bool paintsAWordOverItsFace = hasText && mdux::medui::buttonFace(node.payload).has_value() && !mv::textKeyOf(node).empty();
-    return paintsAWordOverItsFace ? 2U : 1U;
+[[nodiscard]] constexpr std::size_t goldenComposites() noexcept {
+    return 1U;
 }
 
 /// What a node's *run* is composited onto, and how many device composites produced it.
@@ -305,15 +286,14 @@ struct TextGround {
  * tint reports a correct frame as `InkExtentDiffers`, since every pixel of the field then reads as
  * ink.
  *
- * The composite mirrors `recordCaptionedField()` rather than approximating it: the node's tint, its
- * alpha replaced by the coverage a captioned field is dimmed to, blended once over what is under the
- * node. `blend()` with a coverage of 255 applies that alpha unchanged, which is what the draw path
- * records and the device performs in one composite - hence `composites = 1`, which is what buys the
- * one-step allowance a blend unit's own precision needs.
+ * The face mirrors `recordCaptionedField()` rather than approximating it: the node's tint, opaque
+ * since #432, blended over what is under the node. With an alpha of one the blend writes the source
+ * byte exactly, so the ground the glyphs are composited onto is the face itself and needs no
+ * allowance - `composites = 0` keeps the exact comparison a clear colour or a panel deserves. (Until
+ * #432 the face was dimmed, a second device composite, and this returned one.)
  *
- * A node whose word turns out to have no ink draws an opaque field rather than a dimmed one, and
- * this would then name the wrong colour. It is unreachable: `TextExpectation::create()` refuses a
- * run with no ink outright, so no check is ever raised for such a node.
+ * The word the glyphs are drawn in is not this function's business: `TextExpectation` derives it
+ * from the same face through `ThemeBinding::inkOnFace()`, as the runtime does.
  */
 [[nodiscard]] TextGround
 textGroundFor(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledNode& node, const mdux::medui::ThemeBinding& theme = {}) {
@@ -330,9 +310,7 @@ textGroundFor(const mdux::medui::ScreenPackage& screen, const mdux::medui::Compi
         // the runtime's refusal be the one a reader is shown.
         return TextGround{.color = under, .composites = 0};
     }
-    mdux::core::ColorRgba8 field = mdux::medui::quantise(*tint);
-    field.a                      = mdux::medui::quantise((*tint)[3] * mdux::medui::boundFieldCoverage);
-    return TextGround{.color = mv::blend(under, field, 255), .composites = 1};
+    return TextGround{.color = mv::blend(under, mdux::medui::quantise(*tint), 255), .composites = 0};
 }
 
 [[nodiscard]] Outcome own(const mv::CheckOutcome& outcome) {
@@ -516,7 +494,7 @@ FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage& screen,
             return result;
         }
         const auto expectation =
-            mv::GoldenExpectation::create(golden, screen, scope, groundFor(screen, *node, theme), goldenCompositesFor(*node, hasText), theme);
+            mv::GoldenExpectation::create(golden, screen, scope, groundFor(screen, *node, theme), goldenComposites(), theme);
         if (!expectation.has_value()) {
             result.failure = "validated golden expectation for node '" + std::string{golden.nodeId}
                              + "' became unconstructible before render: " + std::string{mv::describe(expectation.error())};
@@ -529,6 +507,11 @@ FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage& screen,
             owned.groundThreshold       = mv::groundThresholdOf(check, expectation->composites());
             owned.blendTolerance        = mv::blendToleranceOf(check, expectation->composites());
             owned.measuredAgainstGround = true;
+            // Only colorHash() consults the paired ink, so only its outcome records it.
+            owned.hasInk = check == mv::CvCheck::ColorHash && expectation->hasInk();
+            if (owned.hasInk) {
+                owned.ink = expectation->ink();
+            }
             result.outcomes.push_back(std::move(owned));
         }
     }
@@ -736,8 +719,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             const auto  expectation = mv::GoldenExpectation::create(golden,
                                                                    screen,
                                                                    scope,
-                                                                   node == nullptr ? clearColor : groundFor(screen, *node, theme),
-                                                                   node == nullptr ? 1U : goldenCompositesFor(*node, hasText),
+                                                                   node == nullptr ? theme.ground() : groundFor(screen, *node, theme),
+                                                                   node == nullptr ? 1U : goldenComposites(),
                                                                    theme);
             if (!expectation.has_value()) {
                 report(result.diagnostics,
@@ -891,7 +874,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             return result;
         }
         Recording recording{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
-        auto      pixels = target->renderAndRead(device.queue(), clearColor, recordFrame, &recording);
+        auto      pixels = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &recording);
         if (recording.error.has_value() || !pixels.has_value()) {
             const std::string reason = recording.error.has_value() ? std::string{mdux::render::describe(*recording.error)}
                                                                    : std::string{mdux::render::describe(pixels.error())};

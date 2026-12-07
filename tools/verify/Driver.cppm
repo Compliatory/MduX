@@ -119,6 +119,12 @@ struct Outcome {
     std::size_t            groundThreshold{0};
     std::size_t            blendTolerance{0};
     bool                   measuredAgainstGround{false};
+    /// The second colour a `ColorHash` check accepted besides the tint (#432): the paired ink of a
+    /// labelled button in a locale scope (`GoldenExpectation::hasInk()` / `ink()`). `hasInk` is false
+    /// for every other obligation, whose acceptance rule is the tint alone. Appended for the same
+    /// positional-initialisation reason as `profile`. Not written to any committed artifact.
+    mdux::core::ColorRgba8 ink{};
+    bool                   hasInk{false};
 
     [[nodiscard]] bool held() const noexcept {
         return finding == mdux::verify::Finding::Held;

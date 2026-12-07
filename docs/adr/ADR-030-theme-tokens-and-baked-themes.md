@@ -5,7 +5,7 @@
 
 ## Context
 
-Before #398 the theme was eight colour names (`Theme.Colors.*`) and one palette, a `constexpr` table
+Before #398 the theme was eight colour names (ten since #432, which added `Background` and `Text`) (`Theme.Colors.*`) and one palette, a `constexpr` table
 inside `mdux.medui.schema` (`themeColors`). A device that must offer a night mode or a high-contrast
 mode could not be specified, and every component added by workstreams B-E would otherwise hard-code
 its own sizes. Epic #388 asks for typography, spacing, radius and stroke-width tokens, for themes as
@@ -68,7 +68,7 @@ Two constraints from earlier decisions bound the answer:
    takes the *whole* closed set, proves each member is the package the screen approved (id, canonical
    digest, order), and only then selects one. An index at or past the size is `UnknownTheme`; a package
    that is not the approved one, a partial set or a reordered set is `ThemeNotApproved`; neither is
-   defaulted. The binding keeps the selected theme's eight colours by value and no pointer into the
+   defaulted. The binding keeps the selected theme's colours (ten since #432) by value and no pointer into the
    caller's packages, and `render()` additionally refuses (`ThemeNotApproved`) a binding approved by a
    different screen. Switching theme is a new `create()`, and it - like drawing - allocates nothing:
    the digest is streamed rather than built from `write()`.

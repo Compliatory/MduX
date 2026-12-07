@@ -46,6 +46,8 @@ std::string_view describe(SchemaError error) noexcept {
             return "package JSON did not have the expected shape";
         case SchemaError::ReportRejected:
             return "package header failed validation";
+        case SchemaError::NonOpaqueColor:
+            return "theme assigns a colour token an alpha other than 255; faces, ink and the ground are drawn opaque";
     }
     return "unknown theme schema error";
 }
@@ -89,6 +91,15 @@ ResultVoid<SchemaError> ThemePackage::validate() const noexcept {
     for (std::size_t index = 0; index < colors.size(); ++index) {
         if (colors[index].token != mdux::medui::themeColors[index].token) {
             return err(SchemaError::MalformedPackage);
+        }
+    }
+    // Opaque, because the runtime's faces, ink and clear colour are (ADR-032): a translucent face
+    // would be blended with what is beneath it and a translucent ink could vanish, while the
+    // verifier measures the colour the token names. Checked last, so a structural defect is
+    // reported as that and not as a colour one.
+    for (const ThemeColorEntry& entry : colors) {
+        if (entry.rgba8[3] != 255) {
+            return err(SchemaError::NonOpaqueColor);
         }
     }
     return {};

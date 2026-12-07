@@ -126,30 +126,62 @@ static_assert(ms::requirementOf(inlineNodes[0]).empty(), "and a traceability wal
 namespace {
 
 /**
- * @brief The palette transcribed from TrustSC's `THEME_COLORS`, by hand and independently.
+ * @brief The palette of ADR-032 (#432), transcribed by hand and independently.
  *
  * A second copy of data the module already holds, which this suite would normally refuse - and the
- * exception is the point. The parity claim is that a token renders the same colour in both projects,
- * so a check reading `themeColors` for both its input and its expectation would stay green while an
- * entry drifted, which is the one failure this table exists to prevent. Compared against a
- * transcription, a drift has to survive two edits in two files to go unnoticed.
+ * exception is the point. A check reading `themeColors` for both its input and its expectation would
+ * stay green while an entry drifted, which is the one failure this table exists to prevent. Compared
+ * against a transcription, a drift has to survive two edits in two files to go unnoticed. Six of the
+ * eight names TrustSC shares carry its values; `ScoreDigits` and `Fault` do not, on purpose, and
+ * `Background` and `Text` are the two tokens MedUI DEC-013 adds. These values are an engineering
+ * proposal and not clinically validated.
  */
-constexpr std::array<ms::ThemeColor, 8> expectedPalette{
+constexpr std::array<ms::ThemeColor, 10> expectedPalette{
     ms::ThemeColor{.token = "Theme.Colors.TopbarBackground", .value = {0.82F, 0.84F, 0.86F, 1.0F}},
     ms::ThemeColor{           .token = "Theme.Colors.Title", .value = {0.10F, 0.12F, 0.16F, 1.0F}},
-    ms::ThemeColor{     .token = "Theme.Colors.ScoreDigits", .value = {0.13F, 0.72F, 0.42F, 1.0F}},
+    ms::ThemeColor{     .token = "Theme.Colors.ScoreDigits", .value = {0.07F, 0.39F, 0.23F, 1.0F}},
     ms::ThemeColor{         .token = "Theme.Colors.Nominal", .value = {0.13F, 0.72F, 0.42F, 1.0F}},
     ms::ThemeColor{           .token = "Theme.Colors.Alert", .value = {0.95F, 0.65F, 0.15F, 1.0F}},
-    ms::ThemeColor{           .token = "Theme.Colors.Fault", .value = {0.86F, 0.20F, 0.18F, 1.0F}},
+    ms::ThemeColor{           .token = "Theme.Colors.Fault", .value = {0.80F, 0.16F, 0.14F, 1.0F}},
     ms::ThemeColor{         .token = "Theme.Colors.Neutral", .value = {0.62F, 0.66F, 0.70F, 1.0F}},
-    ms::ThemeColor{   .token = "Theme.Colors.PrimaryAction", .value = {0.16F, 0.44F, 0.86F, 1.0F}}
+    ms::ThemeColor{   .token = "Theme.Colors.PrimaryAction", .value = {0.16F, 0.44F, 0.86F, 1.0F}},
+    ms::ThemeColor{      .token = "Theme.Colors.Background", .value = {0.96F, 0.97F, 0.98F, 1.0F}},
+    ms::ThemeColor{            .token = "Theme.Colors.Text", .value = {0.10F, 0.12F, 0.16F, 1.0F}}
 };
 
 // The governed table is the module's own, so there is no fixture to build here - only the promise
 // that a name resolves at compile time, which is what generated code and #16's verifier both rest on.
 static_assert(ms::resolveColorToken("Theme.Colors.ScoreDigits").has_value(), "a name the governed table defines resolves at compile time");
-static_assert(ms::resolveColorToken("Theme.Colors.ScoreDigits").value() == std::array<float, 4>{0.13F, 0.72F, 0.42F, 1.0F},
-              "and resolves to the colour TrustSC's THEME_COLORS carries for it");
+static_assert(ms::resolveColorToken("Theme.Colors.ScoreDigits").value() == std::array<float, 4>{0.07F, 0.39F, 0.23F, 1.0F},
+              "and resolves to the colour ADR-032 records for it");
+
+// The ink a face carries its word in (#432, ADR-032). Checked here at compile time over the default
+// palette because the rule is `constexpr`, and a change to it or to a token that flipped a pairing
+// would otherwise surface only as a verifier ratio.
+namespace inkpairs {
+constexpr ms::ThemeColor title      = ms::themeColors[1];
+constexpr ms::ThemeColor background = ms::themeColors[8];
+static_assert(title.token == "Theme.Colors.Title" && background.token == "Theme.Colors.Background", "the table positions this fixture reads");
+constexpr auto inkOf(std::string_view token) {
+    return ms::inkOn(ms::quantise(ms::resolveColorToken(token).value()), ms::quantise(title.value), ms::quantise(background.value));
+}
+constexpr auto titleInk = ms::quantise(title.value);
+constexpr auto white    = decltype(titleInk){.r = 255, .g = 255, .b = 255, .a = 255};
+static_assert(inkOf("Theme.Colors.Nominal") == titleInk, "Title on Nominal");
+static_assert(inkOf("Theme.Colors.Alert") == titleInk, "Title on Alert");
+static_assert(inkOf("Theme.Colors.Neutral") == titleInk, "Title on Neutral");
+static_assert(inkOf("Theme.Colors.TopbarBackground") == titleInk, "Title on TopbarBackground");
+static_assert(inkOf("Theme.Colors.Fault") == white, "white on Fault");
+static_assert(inkOf("Theme.Colors.PrimaryAction") == white, "white on PrimaryAction");
+
+// The face a gamma-2 luminance got wrong: it put black on #6B6B6B at 4.52:1, over the threshold,
+// where the sRGB curve gives 3.94:1 and white, at 5.33:1, is the legible ink.
+constexpr auto midGrey = decltype(titleInk){.r = 0x6B, .g = 0x6B, .b = 0x6B, .a = 255};
+constexpr auto black   = decltype(titleInk){.r = 0, .g = 0, .b = 0, .a = 255};
+static_assert(ms::inkContrast(midGrey, black) < 4.5, "black on #6B6B6B does not reach 4.5:1");
+static_assert(ms::inkContrast(midGrey, white) >= 4.5, "white on #6B6B6B does");
+static_assert(ms::inkOn(midGrey, black, black) == white, "so a theme with a black Title and Background still gets the legible ink");
+}  // namespace inkpairs
 
 // ---------------------------------------------------------------------------
 // A mutable equivalent, so each rejection can change exactly one field
@@ -201,6 +233,32 @@ const mdux::spec::Register referenceScreenValidates{"The reference screen valida
                                                                   })
                                                             .Execute();
                                                     }};
+
+const mdux::spec::Register srgbTableFollowsTheCurve{
+    "The sRGB table inkContrast() reads is the curve of MEDUI-DEC-016 L01",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-schema-srgb-linear-table")
+            .Given("the 256 literal entries of srgbLinear", [] {})
+            .When("each is compared with the curve evaluated here with pow()", [] {})
+            .Then("they agree, and the #6B6B6B ratios are the sRGB ones",
+                  [] {
+                      mdux::spec::Checks checks;
+                      for (std::size_t code = 0; code < ms::srgbLinear.size(); ++code) {
+                          const double c        = static_cast<double>(code) / 255.0;
+                          const double expected = c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+                          checks.expect(std::abs(ms::srgbLinear[code] - expected) <= 1e-12,
+                                        std::format("entry {} is {} and the curve gives {}", code, ms::srgbLinear[code], expected));
+                      }
+                      const auto ratio = [](std::uint8_t ink) {
+                          return ms::inkContrast({.r = 0x6B, .g = 0x6B, .b = 0x6B, .a = 255}, {.r = ink, .g = ink, .b = ink, .a = 255});
+                      };
+                      checks.expect(std::abs(ratio(0) - 3.94) < 0.005, std::format("black on #6B6B6B is 3.94:1, got {}", ratio(0)));
+                      checks.expect(std::abs(ratio(255) - 5.33) < 0.005, std::format("white on #6B6B6B is 5.33:1, got {}", ratio(255)));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
 
 const mdux::spec::Register closedMembersMustBeSpecifiedAndInRange{
     "Closed-set payload fields distinguish omission from an out-of-range value",
@@ -648,7 +706,7 @@ const mdux::spec::Register colourTokensResolveAgainstTheGovernedTable{
                       checks.expect(everyEntryResolves, "the resolver reaches every entry the table holds");
 
                       checks.expect(ms::themeColors.size() == expectedPalette.size(),
-                                    std::format("the table carries TrustSC's eight entries, got {}", ms::themeColors.size()));
+                                    std::format("the table carries the ten tokens MedUI DEC-013 names, got {}", ms::themeColors.size()));
                       checks.expect(std::ranges::equal(ms::themeColors, expectedPalette), "and carries them token for token, value for value");
 
                       bool everyExpectedTokenResolves = true;

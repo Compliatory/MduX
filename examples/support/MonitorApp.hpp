@@ -208,7 +208,7 @@ inline constexpr std::string_view kTraceStream       = "ECG_LEAD_II";
 inline constexpr std::string_view kViewportStream    = "ENDOSCOPE_PRIMARY";
 inline constexpr std::string_view kPressureRendering = "##.# mmHg";
 /// The clock's tint - `ReadingBinding::create()` validates it against the governed colour table.
-inline constexpr std::string_view kClockColorToken = "Theme.Colors.Title";
+inline constexpr std::string_view kClockColorToken = "Theme.Colors.Text";
 
 /// The caller-owned application state one `updateMonitor()` mutates (ADR-018 clause 6, step 2).
 struct DemoState {

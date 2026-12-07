@@ -28,6 +28,62 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### Theme values are sRGB-encoded, and buttons and states are ink on an opaque face (#432)
+
+An engineering proposal, **not clinically validated**: the palette and the 4.5:1 threshold it was
+checked against (TrustSC's provisional figure, not a contract rule) have had no review by anyone with
+domain competence, so the issue's second acceptance criterion is **not met** and stays open for a human
+reviewer. Nothing here is a certification or compliance claim. [ADR-032](docs/adr/ADR-032-theme-colour-encoding-and-legible-presentation.md).
+
+- **The encoding is stated: token values are sRGB-encoded.** `ThemeColor` documented them as linear,
+  which no consumer honoured (`quantise()` adds no transfer function, the offscreen target is
+  `R8G8B8A8_UNORM`, the contrast ratio linearises them as sRGB). `VulkanSCTriangleExample` now prefers
+  `B8G8R8A8_UNORM` over `_SRGB`, so the window displays the bytes verification measures instead of
+  encoding them a second time.
+- **Palette.** `ScoreDigits` is .07 .39 .23 and `Fault` .80 .16 .14; `Background` (.96 .97 .98) and `Text`
+  (.10 .12 .16) are added, making the ten tokens MedUI DEC-013 names. Every theme package now defines
+  all ten (`light`, `dark`, `high-contrast` re-baked; `docs/recipes/theme.schema.json` and
+  `docs/medui/grammar.json` follow). TrustSC differs on four tokens until it adopts these.
+- **A `Button`, `CriticalButton` and bound `StatusIndicator` is an opaque face with its word in a paired
+  ink**: `Title`, white or `Background`, whichever contrasts most (`inkOn()`; `Title` on `Nominal`, `Alert`,
+  `Neutral`, `TopbarBackground`, white on `Fault`, `PrimaryAction` on the default palette). A `TextInput`
+  is drawn on an opaque `Neutral` field. The verification clear colour is the theme's `Background`.
+- **A theme colour is opaque.** `ThemePackage::validate()` refuses a token whose alpha is not 255
+  (`SchemaError::NonOpaqueColor`), `mdux-themebake` refuses such a recipe colour as `THB003`, and
+  `docs/recipes/theme.schema.json` now requires `#RRGGBBFF`. Faces, ink and the clear colour are drawn
+  opaque, so a translucent token would be blended with what is beneath it or leave an ink that cannot be
+  seen. No committed theme had a translucent colour.
+- **A `TextInput` is drawn on a `Neutral` field, or on a `Title` or `Background` one when the ink
+  cannot be read on `Neutral`.** The fill is chosen on contrast, not on whether the two colours differ: `Neutral` while
+  the ink reaches 4.5:1 against it (`mdux::medui::inkContrast()`), otherwise the best of the three (`Background` is what light ink reads on in the `dark` and
+  `high-contrast` themes). A theme in which none reaches 4.5:1 has no field a value can be told from, and the frame is refused as the new `ScreenError::FieldNotLegible` rather than
+  recorded invisible. One function selects the fill for both the drawing path and the state-mark
+  legibility check, so a mark is chosen against the field that is drawn; an input that is deferred (no
+  value slot, or no text package) draws no field, so its mark is judged against the panels beneath it.
+- **A bound `TextInput` now records one more rectangle than before** (its field: 4 vertices, 6 indices
+  and up to one command). The compiler does not compute a screen's draw budget - it is the recipe's
+  declared ceiling, which `DrawList` holds the frame to at run time - so a recipe whose ceiling was
+  sized tightly for an input's glyphs and caret needs that much more headroom per input; the committed
+  recipes had it.
+- **`inkContrast()` is the sRGB relative-luminance ratio, not an approximation of it.** It reads the
+  literal 256-entry `mdux::medui::srgbLinear` table, returns `double`, and is what `inkOn()`, the
+  field choice and `mdux::verify::contrastRatio()` all compute with. A gamma-2 luminance, used before,
+  put black on `#6B6B6B` at 4.52:1 where the ratio is 3.94:1. The shipped themes choose the same
+  pairs either way.
+- **The monitor presents what is verified.** It, its offscreen captures and `mdux-verify-scenario`
+  clear to the new `ThemeBinding::ground()` (the theme's `Background`, as `mdux-verify-ui` does)
+  instead of a fixed near-black, and its window adapter requires `B8G8R8A8_UNORM` instead of
+  `B8G8R8A8_SRGB`, which encoded every colour a second time.
+- **The verifier no longer assumes one tint per node.** `colorHash()` accepts face-to-ink blends for a
+  button (`GoldenExpectation::hasInk()`/`ink()`) and still refuses a third colour; `TextExpectation`
+  takes the glyph colour from `ThemeBinding::inkOnFace()` over a ground that is the face. The composite
+  allowance for a button is one, not two.
+- Measured with `mdux-verify-ui --min-contrast=4.5` over the committed screens, every theme: pass.
+  `light`: `freeze` 6.84:1, `emergency-halt` 5.37:1, `screen-title` 11.28:1, `notice` 15.38:1.
+- **Not done:** pressed and focused faces (ADR-031's marks are unchanged), a default `Text` colour for
+  text with no `color:`, a border rule for weak face edges, anything unbound in a verification run
+  (readouts, input, clock, status) being measured, and the review above.
+
 ### The derived evidence's `configuration` token binds what the checks measure with (#439)
 
 - **`configurationToken` is per obligation and binds the ink-measurement ground, the ground
@@ -42,6 +98,10 @@ nothing here claims it.
   the ink threshold, which `colorHash()` never applied: it skips only pixels equal to the ground, and
   the composite count is the tolerance passed to `couldBeBlend()`. `Outcome` records the ground, the
   threshold and the tolerance and `RunResult` the minimum contrast.
+- A `ColorHash` obligation whose expectation also accepts the paired ink of a labelled button (#432)
+  binds that ink colour as `ink` in the token; `Outcome` records `hasInk` and `ink`. Obligations that
+  accept the tint alone keep their token, so runs before and after the revised acceptance rule differ
+  exactly where the rule differs.
 - No margin is bound: MduX maps no check that takes one (R02 is unmapped). The envelope is derived
   and uncommitted; no committed artifact changed, and no behaviour of a check did.
 

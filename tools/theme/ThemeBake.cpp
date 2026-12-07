@@ -266,6 +266,16 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
             ok = false;
             continue;
         }
+        if ((*parsed)[3] != 255) {
+            report(diagnostics,
+                   std::string{recipePath},
+                   value->line(),
+                   colourMalformed,
+                   std::format("'{}' is not opaque; its alpha is {}", name, (*parsed)[3]),
+                   "A theme colour is opaque: faces, ink and the ground are drawn opaque (ADR-032). Write \"#RRGGBB\" or \"#RRGGBBFF\".");
+            ok = false;
+            continue;
+        }
         recipe.colors.push_back(RecipeColor{.name = name, .rgba8 = *parsed});
     }
     if (!ok) {

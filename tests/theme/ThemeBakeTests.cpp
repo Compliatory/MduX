@@ -37,6 +37,8 @@ Alert            = "#FFB74D"
 Fault            = "#FF5252"
 Neutral          = "#8A939E"
 PrimaryAction    = "#4C8DFF"
+Background       = "#14181E"
+Text             = "#E6EAF0"
 )";
 
 [[nodiscard]] std::string replaced(std::string text, std::string_view from, std::string_view to) {
@@ -107,6 +109,11 @@ const mdux::spec::Register themeBakeRefusals{
 
                       const auto shorthand = diagnose(replaced(std::string{fullRecipe}, "#8A939E", "#89E"));
                       checks.expect(!shorthand.first && reports(shorthand.second, "THB003"), "shorthand is THB003");
+
+                      const auto translucent = diagnose(replaced(std::string{fullRecipe}, "#8A939E", "#8A939E80"));
+                      checks.expect(!translucent.first && reports(translucent.second, "THB003"), "a translucent colour is THB003");
+                      const auto opaqueEight = diagnose(replaced(std::string{fullRecipe}, "#8A939E", "#8A939EFF"));
+                      checks.expect(opaqueEight.first, "an explicit opaque alpha is accepted");
 
                       const auto badId = diagnose(replaced(std::string{fullRecipe}, "id = \"night\"", "id = \"Night Mode\""));
                       checks.expect(!badId.first && reports(badId.second, "THB002"), "an id that is not a slug is THB002");

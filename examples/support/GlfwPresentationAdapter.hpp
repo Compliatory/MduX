@@ -555,10 +555,10 @@ private:
     }
 
     [[nodiscard]] bool createRenderPass() {
-        // A single-colour-attachment pass for B8G8R8A8_SRGB — the format createSwapchain() requires
+        // A single-colour-attachment pass for B8G8R8A8_UNORM — the format createSwapchain() requires
         // the surface to offer. Built once and kept across resizes.
         VkAttachmentDescription color{};
-        color.format         = VK_FORMAT_B8G8R8A8_SRGB;
+        color.format         = VK_FORMAT_B8G8R8A8_UNORM;
         color.samples        = VK_SAMPLE_COUNT_1_BIT;
         color.loadOp         = VK_ATTACHMENT_LOAD_OP_CLEAR;
         color.storeOp        = VK_ATTACHMENT_STORE_OP_STORE;
@@ -616,16 +616,18 @@ private:
         }
         std::vector<VkSurfaceFormatKHR> formats(formatCount);
         vkGetPhysicalDeviceSurfaceFormatsKHR(boot_.physicalDevice(), boot_.surface(), &formatCount, formats.data());
-        // The render pass was built for B8G8R8A8_SRGB. Take that pairing or fail — presenting through
-        // an incompatible pass is undefined.
-        const bool hasSrgb = std::ranges::any_of(formats, [](const VkSurfaceFormatKHR& f) {
-            return f.format == VK_FORMAT_B8G8R8A8_SRGB && f.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
+        // UNORM, deliberately not the _SRGB twin (ADR-032 decision 2): theme token bytes are already
+        // sRGB-encoded and no shader decodes them, so an _SRGB image would encode them a second time
+        // and show other colours than the verified ones. The render pass was built for this format.
+        // Take the pairing or fail — presenting through an incompatible pass is undefined.
+        const bool hasUnorm = std::ranges::any_of(formats, [](const VkSurfaceFormatKHR& f) {
+            return f.format == VK_FORMAT_B8G8R8A8_UNORM && f.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
         });
-        if (!hasSrgb) {
-            std::cerr << "adapter: the surface does not offer B8G8R8A8_SRGB / SRGB_NONLINEAR\n";
+        if (!hasUnorm) {
+            std::cerr << "adapter: the surface does not offer B8G8R8A8_UNORM / SRGB_NONLINEAR\n";
             return false;
         }
-        const VkSurfaceFormatKHR chosen{VK_FORMAT_B8G8R8A8_SRGB, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR};
+        const VkSurfaceFormatKHR chosen{VK_FORMAT_B8G8R8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR};
 
         extent_ = caps.currentExtent;
         if (extent_.width == UINT32_MAX) {

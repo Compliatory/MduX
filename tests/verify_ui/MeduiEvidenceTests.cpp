@@ -326,6 +326,19 @@ const mdux::spec::Register configurationTokenBindsMeasurementAndCheckParameters{
                       contrast.minContrast = 3.0;
                       checks.expect(tokensOf(contrast) != c, "a different minimum contrast changes them again");
 
+                      vu::RunResult inked = measuredRun();
+                      inked.outcomes[1].hasInk = true;
+                      inked.outcomes[1].ink    = mdux::core::ColorRgba8{.r = 255, .g = 255, .b = 255, .a = 255};
+                      const auto i             = tokensOf(inked);
+                      checks.expect(i.size() == 2 && i[1] != base[1] && i[0] == base[0], "accepting a paired ink changes only that obligation's token");
+                      vu::RunResult otherInk = inked;
+                      otherInk.outcomes[1].ink.r = 254;
+                      const auto oi              = tokensOf(otherInk);
+                      checks.expect(oi.size() == 2 && oi[1] != i[1] && oi[0] == base[0], "a different paired ink changes the token again");
+                      vu::RunResult staleInk = measuredRun();
+                      staleInk.outcomes[1].ink = inked.outcomes[1].ink;
+                      checks.expect(tokensOf(staleInk) == base, "an ink colour the check did not accept is not bound");
+
                       vu::RunResult unmeasured = measuredRun();
                       unmeasured.outcomes[0].measuredAgainstGround = false;
                       checks.expect(tokensOf(unmeasured)[0] != base[0], "an obligation with no recorded ground is not the same as one measured against black");
@@ -408,13 +421,13 @@ const mdux::spec::Register derivationRefusesUnusableRuns{
 }  // namespace
 
 const mdux::spec::Register minContrastReportsTheCommittedLowContrastButtons{
-    "--min-contrast names the committed endoscope-monitor buttons whose label cannot be read",
+    "--min-contrast holds the committed endoscope-monitor at 4.5:1 and names the buttons below a higher minimum",
     "verify",
     [] {
         return speclab::Test("verify-ui-min-contrast-endoscope")
-            .Given("the committed endoscope-monitor, which verifies, and a declared minimum of 4.5:1", [] {})
+            .Given("the committed endoscope-monitor, which verifies, a declared minimum of 4.5:1 and a stricter 6.9:1", [] {})
             .When("the production driver runs with and without the minimum", [] {})
-            .Then("without it the run passes unchanged; with it the run fails and names freeze and emergency-halt with their ratios (#428)",
+            .Then("the run passes without the claim and at 4.5:1 (#432), and at 6.9:1 names freeze at 6.84:1 and emergency-halt at 5.37:1 (#428)",
                   [] {
                       mdux::spec::Checks          checks;
                       const std::filesystem::path repo{MDUX_REPO_ROOT};
@@ -426,12 +439,19 @@ const mdux::spec::Register minContrastReportsTheCommittedLowContrastButtons{
                           return;
                       }
                       checks.expect(without.state == vu::RunState::Passed, "the committed screen verifies without the claim");
-                      const vu::RunResult with = vu::run(screen, vu::RunOptions{.artifactRoot = repo / "generated", .minContrast = 4.5});
-                      checks.expect(with.state == vu::RunState::ChecksFailed, "with the claim the run fails");
+                      // The claim #432 exists to make true: every text the committed screen draws reaches
+                      // the provisional 4.5:1 against the ground under it. Not a clinical finding and not
+                      // a conformance claim - the palette and the figure are an unreviewed proposal.
+                      const vu::RunResult held = vu::run(screen, vu::RunOptions{.artifactRoot = repo / "generated", .minContrast = 4.5});
+                      checks.expect(held.state == vu::RunState::Passed, "every text of the committed screen reaches 4.5:1");
+                      // A stricter figure keeps the diagnostic itself covered, with the ratios the
+                      // opaque-face presentation measures: Title on Neutral, white on Fault.
+                      const vu::RunResult with = vu::run(screen, vu::RunOptions{.artifactRoot = repo / "generated", .minContrast = 6.9});
+                      checks.expect(with.state == vu::RunState::ChecksFailed, "above what the buttons reach the run fails");
                       std::size_t freeze = 0, halt = 0;
                       for (const auto& d : with.diagnostics) {
-                          if (d.code == "VUI013" && d.message.find("'freeze'") != std::string::npos && d.message.find("1.46:1") != std::string::npos) ++freeze;
-                          if (d.code == "VUI013" && d.message.find("'emergency-halt'") != std::string::npos && d.message.find("2.29:1") != std::string::npos) ++halt;
+                          if (d.code == "VUI013" && d.message.find("'freeze'") != std::string::npos && d.message.find("6.84:1") != std::string::npos) ++freeze;
+                          if (d.code == "VUI013" && d.message.find("'emergency-halt'") != std::string::npos && d.message.find("5.37:1") != std::string::npos) ++halt;
                       }
                       checks.expect(freeze == 1 && halt == 1, std::format("each button is named once with its ratio (freeze {}, emergency-halt {})", freeze, halt));
                       const vu::RunResult lenient = vu::run(screen, vu::RunOptions{.artifactRoot = repo / "generated", .minContrast = 1.2});

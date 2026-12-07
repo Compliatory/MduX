@@ -122,7 +122,7 @@
 // - a pixel the run or the node painted is an alpha blend of the tint over the ground at **one**
 //   coverage, so every channel has to agree on which coverage that was. Channel-wise membership of
 //   the interval between ground and tint is necessary and is *not* sufficient: with a black ground
-//   and `Theme.Colors.ScoreDigits`, the pixel `(33, 0, 107)` sits inside every channel's interval
+//   and `Theme.Colors.Nominal`, the pixel `(33, 0, 107)` sits inside every channel's interval
 //   while demanding full coverage of red and blue and none of green, which no blend can produce.
 //   `colorHash()` therefore intersects the coverage interval each channel implies, in integer
 //   cross-products, and reports `Finding::ForeignColour` when that intersection is empty.
@@ -826,6 +826,16 @@ public:
     [[nodiscard]] mdux::core::ColorRgba8 tint() const noexcept {
         return tint_;
     }
+    /// Whether the node carries a word in a second colour over its tint: true for a `Button` and a
+    /// `CriticalButton` with a tint (#432), where `tint()` is the face.
+    [[nodiscard]] bool hasInk() const noexcept {
+        return hasInk_;
+    }
+    /// The ink the word over the face is drawn in, `ThemeBinding::inkOnFace(tint())`. Meaningless
+    /// unless `hasInk()`; `colorHash()` accepts blends of this over the tint, and no third colour.
+    [[nodiscard]] mdux::core::ColorRgba8 ink() const noexcept {
+        return ink_;
+    }
     [[nodiscard]] std::span<const CvCheck> checks() const noexcept {
         return checks_;
     }
@@ -846,15 +856,19 @@ private:
                       mdux::core::ColorRgba8           ground,
                       bool                             hasTint,
                       mdux::core::ColorRgba8           tint,
+                      bool                             hasInk,
+                      mdux::core::ColorRgba8           ink,
                       std::size_t                      composites) noexcept
-        : node_{node}, scope_{scope}, checks_{checks}, ground_{ground}, tint_{tint}, hasTint_{hasTint}, composites_{composites} {}
+        : node_{node}, scope_{scope}, checks_{checks}, ground_{ground}, tint_{tint}, ink_{ink}, hasTint_{hasTint}, hasInk_{hasInk}, composites_{composites} {}
 
     const mdux::medui::CompiledNode* node_{nullptr};
     RenderScope                      scope_{RenderScope::localeFree()};
     std::span<const CvCheck>         checks_{};
     mdux::core::ColorRgba8           ground_{};
     mdux::core::ColorRgba8           tint_{};
+    mdux::core::ColorRgba8           ink_{};
     bool                             hasTint_{false};
+    bool                             hasInk_{false};
     std::size_t                      composites_{1};
 };
 
@@ -957,7 +971,7 @@ static_assert(!std::is_aggregate_v<RawImageExpectation>, "a RawImageExpectation 
  * Channel-wise membership of the interval between ground and tint is necessary and not sufficient:
  * alpha blending applies one coverage to every channel, so each channel constrains that coverage to
  * an interval and the pixel is possible exactly when those intervals intersect within [0, 1]. With a
- * black ground and `Theme.Colors.ScoreDigits` at `(33, 184, 107)`, the pixel `(33, 0, 107)` lies in
+ * black ground and `Theme.Colors.Nominal` at `(33, 184, 107)`, the pixel `(33, 0, 107)` lies in
  * every channel's range while demanding full coverage of red and blue and none of green - a
  * per-channel test accepts it and no blend can produce it. Integer cross-products, no division and
  * no float.
@@ -1004,7 +1018,8 @@ static_assert(!std::is_aggregate_v<RawImageExpectation>, "a RawImageExpectation 
  *
  * MEDUI-DEC-016 L01: each encoded channel is linearised (`c/12.92` up to 0.04045, otherwise
  * `((c + 0.055)/1.055)^2.4`), luminance is `0.2126 R + 0.7152 G + 0.0722 B`, and the ratio is
- * `(lighter + 0.05) / (darker + 0.05)`, from 1 (identical) to 21. The foreground is composited over
+ * `(lighter + 0.05) / (darker + 0.05)`, from 1 (identical) to 21. The arithmetic is
+ * `mdux::medui::inkContrast()`, which the runtime chooses an ink with. The foreground is composited over
  * the ground first, with `blend()` at full coverage, so a translucent tint is measured as drawn.
  *
  * A token-pair measurement, not a rendered one: it says what the declared colours give, which is
@@ -1396,6 +1411,13 @@ struct CheckOutcome {
  * Two claims, both exact. Every painted pixel lies channel-wise between the ground and the tint, so
  * nothing in the rectangle was painted by something else; and at least one is exactly the tint, so
  * the content really carries it rather than merely tending towards it.
+ *
+ * Since #432 a node is no longer assumed to be painted in one tint. A button is an opaque face with
+ * a word over it in a second colour, so for an expectation with `hasInk()` a pixel is also accepted
+ * when it lies between the tint and that ink (`couldBeBlend(pixel, tint, ink)`), and `TintAbsent`
+ * still requires one pixel exactly the face. The check stays about colour: a pixel of any third
+ * colour is `ForeignColour`, a face of the wrong token is `TintAbsent`, and the glyphs themselves
+ * are `LocalizedTextPresence`'s to judge in the ink the runtime pairs with the face.
  *
  * Refuses to run - `Finding::NoTintToCompare` - on an expectation that resolved no tint, rather than
  * reporting a pass it did not establish.

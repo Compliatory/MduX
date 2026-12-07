@@ -43,7 +43,10 @@ constexpr ms::PanelSpec           panel{.colorToken = "Theme.Colors.TopbarBackgr
 constexpr ms::ButtonSpec          button{.labelKey = "STR-GO", .colorToken = "Theme.Colors.PrimaryAction", .source = "go"};
 constexpr ms::CriticalButtonSpec  critical{.labelKey = "STR-STOP", .colorToken = "Theme.Colors.Fault", .onPress = ms::SystemEvent::Unspecified};
 constexpr ms::TextInputSpec       field{.source = "patient", .colorToken = "Theme.Colors.Title", .maxLength = 8};
-constexpr ms::NumericDisplaySpec  number{.requirement = "REQ-1", .templateId = "T", .source = "spo2", .colorToken = "Theme.Colors.ScoreDigits"};
+// `Nominal` rather than `ScoreDigits`: the darker `ScoreDigits` of #432 sits close to `Fault` in luma, so an
+// `Invalid` mark over it on a light panel is refused as `StateNotLegible` (ADR-032) and this fixture
+// is about drawing every state.
+constexpr ms::NumericDisplaySpec  number{.requirement = "REQ-1", .templateId = "T", .source = "spo2", .colorToken = "Theme.Colors.Nominal"};
 constexpr ms::ClockSpec           clockSpec{.format = ms::ClockFormat::TimeSeconds};
 constexpr ms::StatusIndicatorSpec indicator{};
 constexpr ms::SignalTraceSpec     trace{.streamSource = "ecg", .colorToken = "Theme.Colors.Nominal"};
@@ -142,6 +145,42 @@ struct Recorded {
 }
 
 }  // namespace
+
+const mdux::spec::Register aReadingsMarkOnTheClearGroundStandsClearOfIt{
+    "An Invalid mark on a ScoreDigits readout on the clear ground is not drawn in a colour lost on that ground",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-state-reading-mark-clears-ground")
+            .Given("a ScoreDigits readout with no panel beneath it, in the default palette", [] {})
+            .When("it is drawn as Invalid", [] {})
+            .Then("the mark is Neutral, not the TopbarBackground that vanishes into the light ground",
+                  [] {
+                      mdux::spec::Checks              checks;
+                      static constexpr ms::NumericDisplaySpec score{.requirement = "REQ-1", .templateId = "T", .source = "spo2", .colorToken = "Theme.Colors.ScoreDigits"};
+                      static constexpr std::array             alone{ms::CompiledNode{.id = "num", .bounds = {4, 30, 40, 20}, .payload = score}};
+                      ms::ScreenPackage                       bare = screen;
+                      bare.nodes                                   = alone;
+                      const std::array slots{qualitySlot("num", ms::DataQuality::Invalid)};
+                      const auto       states = ms::StateBinding::create(bare, slots);
+                      Assertions::require(states.has_value(), "the slot binds");
+
+                      static Frame frame;
+                      auto         created = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, budget);
+                      Assertions::require(created.has_value(), "scratch");
+                      draw::DrawList list     = std::move(*created);
+                      const auto     rendered = ms::render(bare, list, {}, {}, {}, {}, {}, {}, {}, {}, *states);
+                      Assertions::require(rendered.has_value(), "the frame draws");
+
+                      const auto has = [&list](std::uint8_t r, std::uint8_t g, std::uint8_t b) {
+                          const std::uint32_t colour = draw::packColor(mdux::core::ColorRgba8{.r = r, .g = g, .b = b, .a = 255});
+                          return std::ranges::any_of(list.vertices(), [colour](const draw::UiVertex& vertex) { return vertex.color == colour; });
+                      };
+                      checks.expect(has(0x9E, 0xA8, 0xB3), "the mark is Neutral");
+                      checks.expect(!has(0xD1, 0xD6, 0xDB), "and not TopbarBackground");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
 
 const mdux::spec::Register everyInteractionStateIsDrawnAndDistinct{
     "Every interaction state is drawn on every control, and no two look alike",

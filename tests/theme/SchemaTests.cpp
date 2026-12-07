@@ -157,6 +157,10 @@ const mdux::spec::Register themeRefusals{
                       std::swap(reordered.colors[0], reordered.colors[1]);
                       checks.expect(errorOf(reordered) == theme::SchemaError::MalformedPackage, "a reordered list is not canonical");
 
+                      theme::ThemePackage translucent = governedPalette("translucent");
+                      translucent.colors[3].rgba8[3]  = 128;
+                      checks.expect(errorOf(translucent) == theme::SchemaError::NonOpaqueColor, "a colour with an alpha other than 255 is refused");
+
                       checks.expect(errorOf(governedPalette("")) == theme::SchemaError::ReportRejected
                                         || errorOf(governedPalette("")) == theme::SchemaError::EmptyId,
                                     "an empty id is refused");

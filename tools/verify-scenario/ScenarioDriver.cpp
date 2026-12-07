@@ -196,11 +196,6 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
     }
 }
 
-/// The near-black ground every scene-driven node is composited over. The endoscope screen packs
-/// those nodes edge to edge with no panel beneath, so `groundFor()` would return exactly this - the
-/// offscreen clear colour, which is also what the window presents (`mx::kClear`).
-constexpr mdux::core::ColorRgba8 kSceneGround = mx::kClear;
-
 /**
  * @brief Whether `nodeId` names a node whose *content* this scenario drives with live data.
  *
@@ -445,7 +440,7 @@ void captureFrame(LegContext& leg, const mx::ScenarioCaptureContext& ctx) {
     }
 
     Recording recording{.renderer = &leg.render->renderer, .list = &*list, .error = std::nullopt};
-    auto      pixels = leg.target->renderAndRead(leg.queue, mx::kClear, recordFrame, &recording);
+    auto      pixels = leg.target->renderAndRead(leg.queue, mx::monitorGround(), recordFrame, &recording);
     if (recording.error.has_value() || !pixels.has_value()) {
         const std::string reason = recording.error.has_value() ? std::string{rnd::describe(*recording.error)} : std::string{rnd::describe(pixels.error())};
         leg.renderFailed.insert(marker);
@@ -489,13 +484,14 @@ void captureFrame(LegContext& leg, const mx::ScenarioCaptureContext& ctx) {
                                                .profile    = o.profile});
     }
 
-    // `RegionPainted` per scene-driven node: it drew something.
+    // `RegionPainted` per scene-driven node: it drew something. The endoscope screen packs those
+    // nodes edge to edge with no panel beneath, so what each is composited over is the clear colour.
     for (const std::string_view node : leg.sceneNodes) {
         const ms::CompiledNode* compiled = leg.screen->find(node);
         if (compiled == nullptr) {
             continue;
         }
-        leg.result->outcomes.push_back(rendered(marker, leg.scopeTag, mv::regionPainted(*frame, compiled->bounds, kSceneGround, node, leg.scope)));
+        leg.result->outcomes.push_back(rendered(marker, leg.scopeTag, mv::regionPainted(*frame, compiled->bounds, mx::monitorGround(), node, leg.scope)));
     }
 
     // Diagnostic attachments (ADR-021 decision 3): the PNG and the per-backend digest. Neither is

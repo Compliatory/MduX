@@ -43,9 +43,14 @@ enum class Locale { EnUs, FrFr };
     return locale == Locale::FrFr ? "fr-FR" : "en-US";
 }
 
-/// The near-black ground the screen is composited over. Shared so the offscreen clear colour a
-/// capture is verified against is the one the window presents.
-inline constexpr mdux::core::ColorRgba8 kClear{.r = 6, .g = 8, .b = 10, .a = 255};
+/// The ground the monitor's frame is composited over: the `Background` of the theme the frame is
+/// drawn with (ADR-032, #432), which is the ground `mdux-verify-ui` measures the screen against. The
+/// window clear, the offscreen captures and the scenario verifier all take it from here.
+/// `recordMonitorFrame()` binds no theme, so this is the unbound binding's; a change that gives the
+/// monitor a theme has to hand the same binding to both.
+[[nodiscard]] inline mdux::core::ColorRgba8 monitorGround() noexcept {
+    return mdux::medui::ThemeBinding{}.ground();
+}
 
 /// Per-frame draw storage, sized once from the screen's own budget as a device would.
 struct FrameStorage {

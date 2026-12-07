@@ -418,20 +418,19 @@ TEST_CASE("An authored screen draws its panel where the compiler put it", "pixel
     REQUIRE(pixels.has_value());
 
     // Each rectangle comes from the package and each colour is the quantisation the runtime applies
-    // - `Theme.Colors.TopbarBackground` is {0.82, 0.84, 0.86, 1.0} linear becoming {209, 214, 219,
-    // 255}, and `ScoreDigits` and `Nominal` are both {0.13, 0.72, 0.42, 1.0} becoming {33, 184, 107,
-    // 255}. Writing the results here rather than resolving the tokens makes this a check on the
-    // whole conversion rather than on the geometry alone; an expectation that called the function
+    // - `Theme.Colors.TopbarBackground` is {0.82, 0.84, 0.86, 1.0} sRGB-encoded becoming {209, 214,
+    // 219, 255}, `ScoreDigits` is {0.07, 0.39, 0.23, 1.0} becoming {18, 99, 59, 255} and `Nominal`
+    // {0.13, 0.72, 0.42, 1.0} becoming {33, 184, 107, 255} (#432). Writing the results here rather
+    // than resolving the tokens makes this a check on the whole conversion rather than on the geometry alone; an expectation that called the function
     // the runtime calls would agree with it whatever that function returned.
     //
-    // The two fields share a value today, so this scenario would pass with them swapped. What tells
-    // them apart is `verify.screen.endoscope-monitor`, where each is compared against the token its
-    // own node names.
+    // The two fields differ since #432, so this scenario no longer passes with them swapped; the
+    // comparison against the token each node names is still `verify.screen.endoscope-monitor`'s.
     ExpectedImage expected{surface, background};
     for (const auto& [id, tint] : std::initializer_list<std::pair<std::string_view, core::ColorRgba8>>{
              {    "topbar-background", core::ColorRgba8{.r = 209, .g = 214, .b = 219, .a = 255}},
-             {       "emergency-halt",   core::ColorRgba8{.r = 219, .g = 51, .b = 46, .a = 255}},
-             {"insufflation-pressure",  core::ColorRgba8{.r = 33, .g = 184, .b = 107, .a = 255}},
+             {       "emergency-halt",   core::ColorRgba8{.r = 204, .g = 41, .b = 36, .a = 255}},
+             {"insufflation-pressure",    core::ColorRgba8{.r = 18, .g = 99, .b = 59, .a = 255}},
              {          "ecg-lead-ii",  core::ColorRgba8{.r = 33, .g = 184, .b = 107, .a = 255}},
              // The freeze Button's face (#318), `Theme.Colors.Neutral` after the runtime's linear
              // -> 8-bit quantisation.
@@ -949,10 +948,10 @@ TEST_CASE("An authored screen's bound text field reaches the pixels", "pixel") {
     constexpr std::array<char32_t, 3>   typed{U'A', U'B', U'7'};
     const std::vector<core::ColorRgba8> withCaret = frameFor(typed, std::optional<std::size_t>{3});
 
-    // The topbar panel is what the field is drawn over, so "painted" means "differs from it".
-    constexpr core::ColorRgba8 topbar{.r = 209, .g = 214, .b = 219, .a = 255};
+    // The field is what the value is drawn over (an opaque `Neutral` face since #432), so "painted" means "differs from it".
+    constexpr core::ColorRgba8 fieldGround{.r = 158, .g = 168, .b = 179, .a = 255};
 
-    const InkBox painted = paintedWithin(withCaret, surface, input->bounds, topbar);
+    const InkBox painted = paintedWithin(withCaret, surface, input->bounds, fieldGround);
     REQUIRE(painted.found);
 
     // The grid's origin is the node's own left edge - not the first glyph's ink box, which is what a
@@ -972,7 +971,7 @@ TEST_CASE("An authored screen's bound text field reaches the pixels", "pixel") {
     std::size_t caretPixels = 0;
     for (std::int32_t y = 0; y < static_cast<std::int32_t>(extent->height); ++y) {
         const auto index = static_cast<std::size_t>(input->bounds.y + y) * static_cast<std::size_t>(surface.width) + static_cast<std::size_t>(caretColumn);
-        caretPixels     += static_cast<std::size_t>(withCaret[index] != topbar);
+        caretPixels     += static_cast<std::size_t>(withCaret[index] != fieldGround);
     }
     CHECK(caretPixels == static_cast<std::size_t>(extent->height));
 
@@ -982,7 +981,7 @@ TEST_CASE("An authored screen's bound text field reaches the pixels", "pixel") {
     std::size_t                         caretColumnPixels = 0;
     for (std::int32_t y = 0; y < static_cast<std::int32_t>(extent->height); ++y) {
         const auto index   = static_cast<std::size_t>(input->bounds.y + y) * static_cast<std::size_t>(surface.width) + static_cast<std::size_t>(caretColumn);
-        caretColumnPixels += static_cast<std::size_t>(noCaret[index] != topbar);
+        caretColumnPixels += static_cast<std::size_t>(noCaret[index] != fieldGround);
     }
     CHECK(caretColumnPixels == 0);
 
@@ -998,8 +997,8 @@ TEST_CASE("An authored screen's bound text field reaches the pixels", "pixel") {
                                 .y      = input->bounds.y,
                                 .width  = static_cast<std::int32_t>(caretColumn) - input->bounds.x,
                                 .height = input->bounds.height};
-    const InkBox          glyphsWithCaret = paintedWithin(withCaret, surface, cells, topbar);
-    const InkBox          glyphsAlone     = paintedWithin(noCaret, surface, cells, topbar);
+    const InkBox          glyphsWithCaret = paintedWithin(withCaret, surface, cells, fieldGround);
+    const InkBox          glyphsAlone     = paintedWithin(noCaret, surface, cells, fieldGround);
     REQUIRE(glyphsWithCaret.found);
     REQUIRE(glyphsAlone.found);
     CHECK(glyphsAlone.left == glyphsWithCaret.left);
@@ -1076,32 +1075,33 @@ TEST_CASE("An authored screen's critical control reaches the pixels as a face an
     }
     CHECK(facePixels == static_cast<std::size_t>(control->bounds.width) * static_cast<std::size_t>(control->bounds.height));
 
-    // The word is on the face, and the face is dimmer than the word. `Theme.Colors.Fault` at full
-    // tint is {219, 51, 46, 255}; the field carries the same tint at `boundFieldCoverage` over the
-    // topbar, which is lighter in red and darker in nothing. Asserting the *inequality* rather than
-    // the two exact values keeps this a claim about the composition rather than a second copy of the
-    // blend arithmetic `mdux.verify` already owns and tests.
-    constexpr core::ColorRgba8 fault{.r = 219, .g = 51, .b = 46, .a = 255};
+    // The word is on the face, and it is not the face's colour. Since #432 the face is `Fault`
+    // opaque, {204, 41, 36, 255}, and the word is white on it - the ink that contrasts with it
+    // (ADR-032). Before, the face was dimmed to a quarter under a word in its own tint, and the
+    // word was only the pixels at full coverage; now the face is full tint everywhere the word is
+    // not, and the word's pixels are the ones that are not the face.
+    constexpr core::ColorRgba8 fault{.r = 204, .g = 41, .b = 36, .a = 255};
+    constexpr core::ColorRgba8 white{.r = 255, .g = 255, .b = 255, .a = 255};
 
     // Sampled at the node's *far* corner. The near one is where the run's ink box is placed, so a
     // glyph can and does own it - reading the face there would measure the word and call it the
     // field.
     const auto faceIndex = static_cast<std::size_t>(control->bounds.y + control->bounds.height - 1) * static_cast<std::size_t>(surface.width)
                            + static_cast<std::size_t>(control->bounds.x + control->bounds.width - 1);
-    CHECK(pixels[faceIndex] != fault);
+    CHECK(pixels[faceIndex] == fault);
     CHECK(pixels[faceIndex] != topbar);
 
-    std::size_t fullTintPixels = 0;
+    std::size_t inkPixels = 0;
     for (std::int32_t y = 0; y < control->bounds.height; ++y) {
         for (std::int32_t x = 0; x < control->bounds.width; ++x) {
             const auto index = static_cast<std::size_t>(control->bounds.y + y) * static_cast<std::size_t>(surface.width)
                                + static_cast<std::size_t>(control->bounds.x + x);
-            fullTintPixels += static_cast<std::size_t>(pixels[index] == fault);
+            inkPixels += static_cast<std::size_t>(pixels[index] == white);
         }
     }
-    // The word's own pixels, and the reason `ColorHash` can hold over a two-coverage composition:
-    // the check needs at least one pixel that is exactly the tint, and only the glyphs supply it.
-    CHECK(fullTintPixels > 0);
+    // The word's own pixels at full coverage: the glyphs supply the ink, and a face with no word
+    // over it would have none.
+    CHECK(inkPixels > 0);
 
     // Where the word is: the ink box the committed run predicts, at the node's corner, which is the
     // placement rule a `Label` uses and this reuses unchanged.

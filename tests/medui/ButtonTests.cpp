@@ -321,9 +321,9 @@ const mdux::spec::Register aButtonPaintsItsWholeRectangle{
 
                       // Written out rather than resolved through the function the runtime calls: an
                       // expectation that called it would agree with it whatever it returned.
-                      // `Fault` is {0.86, 0.20, 0.18, 1.0} linear and `PrimaryAction`
+                      // `Fault` is {0.80, 0.16, 0.14, 1.0} sRGB-encoded and `PrimaryAction`
                       // {0.16, 0.44, 0.86, 1.0}.
-                      const std::uint32_t fault   = draw::packColor(mdux::core::ColorRgba8{.r = 219, .g = 51, .b = 46, .a = 255});
+                      const std::uint32_t fault   = draw::packColor(mdux::core::ColorRgba8{.r = 204, .g = 41, .b = 36, .a = 255});
                       const std::uint32_t primary = draw::packColor(mdux::core::ColorRgba8{.r = 41, .g = 112, .b = 219, .a = 255});
 
                       checks.expect(vertices[0].x == 20.0F && vertices[0].y == 30.0F, "the critical button starts at its node's corner");
@@ -336,13 +336,13 @@ const mdux::spec::Register aButtonPaintsItsWholeRectangle{
     }};
 
 const mdux::spec::Register aBoundButtonDrawsItsWordOverItsFace{
-    "With a locale bound, a button's label is drawn at full tint over its face at quarter coverage",
+    "With a locale bound, a button's label is drawn in its paired ink over an opaque face",
     "evidence-unit",
     [] {
         return speclab::Test("medui-button-word-on-its-face")
             .Given("a CriticalButton whose label is two blocks and a Button whose label is one", [] {})
             .When("a frame is recorded with the locale bound", [] {})
-            .Then("each face dims to boundFieldCoverage and its own word is drawn on it",
+            .Then("each face is opaque and its own word is drawn on it in the ink that contrasts with it",
                   [] {
                       const ms::ScreenPackage screen = approve(controlScreen);
 
@@ -369,13 +369,14 @@ const mdux::spec::Register aBoundButtonDrawsItsWordOverItsFace{
                           return;
                       }
 
-                      // The face, at a quarter of `Fault`'s alpha because a word covers it. A word in
-                      // the field's own tint over an opaque field of that tint is invisible, which is
-                      // why the dimming is not decoration - see `boundFieldCoverage`.
-                      const std::uint32_t dimmedFault = draw::packColor(mdux::core::ColorRgba8{.r = 219, .g = 51, .b = 46, .a = 64});
-                      const std::uint32_t fullFault   = draw::packColor(mdux::core::ColorRgba8{.r = 219, .g = 51, .b = 46, .a = 255});
-                      checks.expect(vertices[0].color == dimmedFault, "the critical button's face dims under its word");
-                      checks.expect(vertices[4].color == fullFault, "and its word is drawn at full tint");
+                      // The face is opaque and the word is white on it (#432, ADR-032): `Fault` is the
+                      // darker face, where white contrasts more than `Title`. Before #432 the face
+                      // dimmed to a quarter under a word in its own tint, which is arithmetic that
+                      // reads at 2.3:1 and no better.
+                      const std::uint32_t fullFault = draw::packColor(mdux::core::ColorRgba8{.r = 204, .g = 41, .b = 36, .a = 255});
+                      const std::uint32_t white     = draw::packColor(mdux::core::ColorRgba8{.r = 255, .g = 255, .b = 255, .a = 255});
+                      checks.expect(vertices[0].color == fullFault, "the critical button's face stays opaque under its word");
+                      checks.expect(vertices[4].color == white, "and its word is white, the ink that contrasts with Fault");
 
                       // The ink box in run coordinates is (0, -6), so placing its corner on the
                       // node's corner lands the first glyph at (20, 30) rather than at (20, 24) -

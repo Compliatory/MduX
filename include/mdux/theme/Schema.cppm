@@ -54,11 +54,13 @@ enum class SchemaError : std::uint8_t {
     MissingToken,
     MalformedPackage,
     ReportRejected,
+    NonOpaqueColor,  ///< a token's alpha is not 255: faces, ink and the ground are drawn opaque (ADR-032)
 };
 
 [[nodiscard]] std::string_view describe(SchemaError error) noexcept;
 
-/// One colour a theme assigns: a governed token name and straight-alpha RGBA8.
+/// One colour a theme assigns: a governed token name and straight-alpha RGBA8, whose alpha is 255 in a
+/// valid package (`ThemePackage::validate()`): the runtime draws faces, ink and the ground opaque.
 struct ThemeColorEntry {
     std::string                 token;
     std::array<std::uint8_t, 4> rgba8{};
@@ -77,7 +79,7 @@ struct ThemePackage {
     std::vector<ThemeColorEntry> colors;
 
     /// Checks the invariants a consumer is entitled to assume: kind, version, a slug id, and one
-    /// entry per governed token with no extras, in the governed order.
+    /// entry per governed token with no extras, in the governed order, each fully opaque.
     [[nodiscard]] mdux::core::ResultVoid<SchemaError> validate() const noexcept;
 
     [[nodiscard]] mdux::core::Result<evidence::json::Value, SchemaError> toJson() const noexcept;

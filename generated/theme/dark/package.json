@@ -71,6 +71,24 @@
         255
       ],
       "token": "Theme.Colors.PrimaryAction"
+    },
+    {
+      "rgba8": [
+        20,
+        24,
+        30,
+        255
+      ],
+      "token": "Theme.Colors.Background"
+    },
+    {
+      "rgba8": [
+        230,
+        234,
+        240,
+        255
+      ],
+      "token": "Theme.Colors.Text"
     }
   ],
   "id": "dark",
