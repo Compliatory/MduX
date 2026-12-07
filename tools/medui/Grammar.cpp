@@ -142,6 +142,10 @@ template <typename Enum, typename Name>
             return "DistributeName";
         case FieldDomain::VerticalAlignName:
             return "VerticalAlignName";
+        case FieldDomain::OverflowName:
+            return "OverflowName";
+        case FieldDomain::OrientationName:
+            return "OrientationName";
     }
     return {};
 }
@@ -183,6 +187,10 @@ template <typename Enum, typename Name>
             return "a member of namedValues.distribute";
         case FieldDomain::VerticalAlignName:
             return "a member of namedValues.valign";
+        case FieldDomain::OverflowName:
+            return "a member of namedValues.overflow";
+        case FieldDomain::OrientationName:
+            return "a member of namedValues.orientation";
     }
     return {};
 }
@@ -749,6 +757,11 @@ constexpr std::array<StateCarrier, 9> stateCarriers{{
             carriers.push_back(std::move(entry));
         }
         put(row, "stateCarriers", json::Value::array(std::move(carriers)));
+        // ADR-027: marked for the same reason a local diagnostic is. The containers are described by
+        // the `container` production, so only the content components are listed here.
+        if (component.name == "Paragraph" || component.name == "Divider") {
+            put(row, "contract", text("local-extension"));
+        }
         rows.push_back(std::move(row));
     }
     return json::Value::array(std::move(rows));
@@ -791,6 +804,9 @@ constexpr std::array<StateCarrier, 9> stateCarriers{{
     put(section, "align", literals({"Start", "Center", "End"}));
     put(section, "distribute", literals({"Start", "Center", "End", "SpaceBetween"}));
     put(section, "valign", literals({"Top", "Center", "Bottom"}));
+    // Local extensions (A2-DRAFT-C1). `orientation` is `Horizontal` when omitted.
+    put(section, "overflow", spellings(members<mdux::medui::TextOverflow>(wire)));
+    put(section, "orientation", spellings(members<mdux::medui::Orientation>(wire)));
     return section;
 }
 

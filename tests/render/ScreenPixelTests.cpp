@@ -81,6 +81,7 @@ import mdux.evidence.json;
 import mdux.draw;
 import mdux.medui.field;
 import mdux.medui.generated.screen_endoscope_monitor;
+import mdux.medui.generated.screen_paragraph_panel;
 import mdux.medui.schema;
 import mdux.medui.screen;
 import mdux.medui.viewport;
@@ -1304,4 +1305,73 @@ TEST_CASE("An authored screen's bound viewport waterfall reaches the pixels", "p
     }
     CHECK_MESSAGE(disturbedAboveViewport == 0,
                   std::format("{} pixels in the topbar row just above the viewport differ between the two grids", disturbedAboveViewport));
+}
+
+TEST_CASE("A paragraph screen draws its baked lines and its divider", "pixel") {
+    const medui::ScreenPackage package = mdux::medui::generated::screen_paragraph_panel::package();
+    const core::Extent2D       surface = surfaceOf(package);
+
+    const auto& gpu    = sharedDevice();
+    auto        target = OffscreenTarget::create(gpu.device(), gpu.physicalDevice(), surface, gpu.queueFamilyIndex());
+    REQUIRE(target.has_value());
+
+    VulkanRenderContext context;
+    context.device           = gpu.device();
+    context.physicalDevice   = gpu.physicalDevice();
+    context.renderPass       = target->renderPass();
+    context.queue            = gpu.queue();
+    context.queueFamilyIndex = gpu.queueFamilyIndex();
+    context.viewport         = surface;
+
+    const BoundText  bound    = loadCommittedText();
+    const BoundImage image    = loadCommittedImage();
+    auto             renderer = UiRenderer::createWithAtlases(context,
+                                                  mdux::shader::generated::mdux_ui::package(),
+                                                  package.budget,
+                                                  bound.atlas,
+                                                  bound.font.atlas.width,
+                                                  bound.font.atlas.height,
+                                                  image.pixels,
+                                                  image.image.width,
+                                                  image.image.height);
+    REQUIRE(renderer.has_value());
+
+    Frame frame;
+    auto  list = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, package.budget);
+    REQUIRE(list.has_value());
+    const auto recorded = medui::render(package, *list, bound.binding(package));
+    REQUIRE(recorded.has_value());
+    CHECK_MESSAGE(recorded->deferred == 0, std::format("every node is drawn, {} deferred", recorded->deferred));
+
+    RecordContext recording{.renderer = &*renderer, .list = &*list};
+    auto          pixels = target->renderAndRead(gpu.queue(), background, recordFrame, &recording);
+    REQUIRE(pixels.has_value());
+
+    // The divider is its rectangle, whole, in `Theme.Colors.Neutral`.
+    const medui::CompiledNode* rule = package.find("rule");
+    REQUIRE(rule != nullptr);
+    const core::ColorRgba8 neutral{.r = 158, .g = 168, .b = 179, .a = 255};
+    bool                   whole = true;
+    for (core::Px y = rule->bounds.y; y < rule->bounds.y + rule->bounds.height; ++y) {
+        for (core::Px x = rule->bounds.x; x < rule->bounds.x + rule->bounds.width; ++x) {
+            whole = whole && (*pixels)[static_cast<std::size_t>(y) * surface.width + static_cast<std::size_t>(x)] == neutral;
+        }
+    }
+    CHECK(whole);
+
+    // Each paragraph paints exactly the box its committed run measures, on two lines.
+    for (const auto& [id, key] : std::initializer_list<std::pair<std::string_view, std::string_view>>{
+             {"warning", "STR-EM-NOTICE"},
+             { "advice", "STR-EM-ADVICE"}
+    }) {
+        const medui::CompiledNode* node = package.find(id);
+        REQUIRE(node != nullptr);
+        const InkBox expected = inkOfRun(bound, key);
+        REQUIRE(expected.found);
+        const InkBox painted = paintedWithin(*pixels, surface, node->bounds, background);
+        REQUIRE(painted.found);
+        CHECK_MESSAGE(painted.right - painted.left == expected.right - expected.left, std::format("'{}' has its run's width", id));
+        CHECK_MESSAGE(painted.bottom - painted.top == expected.bottom - expected.top, std::format("'{}' has its run's height", id));
+        CHECK_MESSAGE(painted.bottom - painted.top > 20, std::format("'{}' is on more than one line", id));
+    }
 }

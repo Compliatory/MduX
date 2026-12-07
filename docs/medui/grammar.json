@@ -611,6 +611,100 @@
           "states": "InteractionState"
         }
       ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "TextKey",
+          "name": "text",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Number",
+          "name": "max_lines",
+          "required": true
+        },
+        {
+          "domain": "OverflowName",
+          "name": "overflow",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        }
+      ],
+      "name": "Paragraph",
+      "stateCarriers": []
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "OrientationName",
+          "name": "orientation",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        }
+      ],
+      "name": "Divider",
+      "stateCarriers": []
     }
   ],
   "diagnostics": [
@@ -813,6 +907,13 @@
       "fixHint": "give each state its own words in every approved locale: colour may repeat what the word says, never replace it. A local extension of this compiler (ADR-034), not part of the shared contract",
       "severity": "error",
       "summary": "two states of a closed set are told apart by colour alone"
+    },
+    {
+      "code": "MDUX-X003",
+      "contract": "local-extension",
+      "fixHint": "only a Paragraph with overflow: Ellipsis, not @safety_critical, may show a run the text baker cut, and its max_lines must equal the [elide] line count of every locale that was cut. A local extension of this compiler (ADR-035), not part of the shared contract",
+      "severity": "error",
+      "summary": "truncated text where truncation is not authorised"
     }
   ],
   "fieldDomains": [
@@ -875,6 +976,14 @@
     {
       "form": "a member of namedValues.valign",
       "name": "VerticalAlignName"
+    },
+    {
+      "form": "a member of namedValues.overflow",
+      "name": "OverflowName"
+    },
+    {
+      "form": "a member of namedValues.orientation",
+      "name": "OrientationName"
     }
   ],
   "language": "medui",
@@ -897,6 +1006,14 @@
     "on_press": [
       "NoOp",
       "TriggerHalt"
+    ],
+    "orientation": [
+      "Vertical",
+      "Horizontal"
+    ],
+    "overflow": [
+      "Refuse",
+      "Ellipsis"
     ],
     "valign": [
       "Top",

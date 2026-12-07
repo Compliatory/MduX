@@ -705,13 +705,16 @@ struct GoldenEntry {
 /// The single static text key a node's compiled spec carries, or empty when it carries none.
 ///
 /// The governed counterpart of the compiler's `textKeyOf()`, over a `CompiledNode` rather than an
-/// AST node, and selecting the same fields: a `Label`'s `textKey` and a `Button`'s or
+/// AST node, and selecting the same fields: a `Label`'s or `Paragraph`'s `textKey` and a `Button`'s or
 /// `CriticalButton`'s `labelKey`. A `StatusIndicator`'s `states:` is a list and is deliberately not
 /// read - the state on screen is the varying part - and a `TextInput`'s `source:` names live data
 /// rather than a key.
 [[nodiscard]] constexpr std::string_view textKeyOf(const mdux::medui::CompiledNode& node) noexcept {
     if (const auto* label = std::get_if<mdux::medui::LabelSpec>(&node.payload); label != nullptr) {
         return label->textKey;
+    }
+    if (const auto* paragraph = std::get_if<mdux::medui::ParagraphSpec>(&node.payload); paragraph != nullptr) {
+        return paragraph->textKey;
     }
     if (const auto* button = std::get_if<mdux::medui::ButtonSpec>(&node.payload); button != nullptr) {
         return button->labelKey;
@@ -733,6 +736,12 @@ struct GoldenEntry {
     }
     if (const auto* label = std::get_if<mdux::medui::LabelSpec>(&node.payload); label != nullptr) {
         return label->colorToken;
+    }
+    if (const auto* paragraph = std::get_if<mdux::medui::ParagraphSpec>(&node.payload); paragraph != nullptr) {
+        return paragraph->colorToken;
+    }
+    if (const auto* divider = std::get_if<mdux::medui::DividerSpec>(&node.payload); divider != nullptr) {
+        return divider->colorToken;
     }
     if (const auto* trace = std::get_if<mdux::medui::SignalTraceSpec>(&node.payload); trace != nullptr) {
         return trace->colorToken;

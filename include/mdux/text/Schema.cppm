@@ -130,6 +130,11 @@ struct TextRun {
     std::uint64_t byteOffset{0};
     std::uint64_t byteLength{0};
     evidence::Digest sha256{};
+    /// Non-zero when the baker cut this string short (#447): the number of lines it was elided to,
+    /// the last of which ends in `...`. A screen may show such a run only where truncation was
+    /// authored (a `Paragraph` with `overflow: Ellipsis` and the same `max_lines`), which the
+    /// `.medui` compiler enforces; zero means the run holds the whole string.
+    std::uint32_t elidedAtLines{0};
 
     /// One past the last byte of this run's range. Never overflows for a validated package,
     /// whose ranges are bounded by the sidecar length.

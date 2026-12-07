@@ -12,10 +12,15 @@
     "lineAdvance": 20,
     "locale": "ru-RU",
     "sidecar": "runs.bin",
-    "strings": 8,
+    "strings": 9,
     "wrap": [
       {
         "key": "STR-EM-NOTICE",
+        "maxWidth": 440
+      },
+      {
+        "elideAtLines": 2,
+        "key": "STR-EM-ADVICE",
         "maxWidth": 440
       }
     ]
@@ -23,16 +28,16 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "4cb5abff6109660db08096cf2d16ff885eb2e68bbbccbb01e93e5db82e94cd4c"
+      "sha256": "929ec15df19e019199b7ad89f378cfc953863d980cdd6be53f7fa441897f25b3"
     },
     {
       "path": "runs.bin",
-      "sha256": "de00d8a9ec3db934be6a18db40b51905a39a40f733c68bdee357f5ea8743291e"
+      "sha256": "c54282b3ee1d60493dcdf6afaef532f9518f395404be232af3799dcb7d3bc5ef"
     }
   ],
   "recipe": {
     "path": "recipes/text/endoscope-monitor-ru-ru.toml",
-    "sha256": "2a347557b5ad0ffbfc9f2829dda8133cc307ac27fe805e5c81719b7911256b83"
+    "sha256": "df88adc5f9a55cdf6b9c149fceb185311b421ba9c0eb830fdef55f8d1cfd4985"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

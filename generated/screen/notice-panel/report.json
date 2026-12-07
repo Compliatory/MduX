@@ -10,35 +10,35 @@
     },
     {
       "path": "generated/text/endoscope-monitor-en-us/package.json",
-      "sha256": "71fceb50334bd32b054c1b144b96c4551099f145163b1a14221f4da599db4fe0"
+      "sha256": "673d5ae79ccd42f8bdb65e420903a7547ac429b411c876dd61f6a29ce4eda3a9"
     },
     {
       "path": "generated/text/endoscope-monitor-en-us/runs.bin",
-      "sha256": "e6b732cbb41a8f303a990cd75fd9fddbd50b80cba34b7d6fea78297b06f21ffd"
+      "sha256": "3688589ff8ef73dac64340ab7601323373eda300a253c5fe8578f069ba39cc12"
     },
     {
       "path": "generated/text/endoscope-monitor-fr-fr/package.json",
-      "sha256": "55593be13f80d1d5ab4cb171cfbc3e691e4f3fa949fa2dae7005c542300ae9a3"
+      "sha256": "1a606d220c2ce2de86871d65e94898463ef09dc2897fabfef676140d38389ab5"
     },
     {
       "path": "generated/text/endoscope-monitor-fr-fr/runs.bin",
-      "sha256": "7715c833293cd35971ac62ab40b7c5c323b74a8650aa7ff059d3bf5a7da62e7c"
+      "sha256": "1d1971a2869dacb1c6094ee1d6eba81067097d364113db1d0ec2e252d767c4db"
     },
     {
       "path": "generated/text/endoscope-monitor-ru-ru/package.json",
-      "sha256": "4cb5abff6109660db08096cf2d16ff885eb2e68bbbccbb01e93e5db82e94cd4c"
+      "sha256": "929ec15df19e019199b7ad89f378cfc953863d980cdd6be53f7fa441897f25b3"
     },
     {
       "path": "generated/text/endoscope-monitor-ru-ru/runs.bin",
-      "sha256": "de00d8a9ec3db934be6a18db40b51905a39a40f733c68bdee357f5ea8743291e"
+      "sha256": "c54282b3ee1d60493dcdf6afaef532f9518f395404be232af3799dcb7d3bc5ef"
     },
     {
       "path": "generated/text/endoscope-monitor-vi-vn/package.json",
-      "sha256": "3afb1a9d2fccf9a76fe572b9e61852f12a2e998565d7283b26892681fa798ba0"
+      "sha256": "fb88b976042d8a4fef71093b32e16cd2b1454ba984c970cb8b2c5aa26090af26"
     },
     {
       "path": "generated/text/endoscope-monitor-vi-vn/runs.bin",
-      "sha256": "d1a925c2dcf81c49ab4be74da97930ffdd9cb934def7e5cf2d18b0b86870e308"
+      "sha256": "1b618521e2fe0f4157ff0a85dc4cf018e1639955c83711152ae94907b5fc9555"
     }
   ],
   "options": {
@@ -83,11 +83,11 @@
     },
     {
       "path": "package.json",
-      "sha256": "caaeaaee201eea5b0f8da31f3f2b7ffb7390cf5018b931d2305247a63f8e4f57"
+      "sha256": "867f27b15bee1ca5cb5c09f71da51b77c9c69730a2fe8b431b8d3eac4df0805e"
     },
     {
       "path": "verification.json",
-      "sha256": "e000a4a266bef4d02da3d6224c433ae1c8d784b8e73f6822d938dbb4f632f8e7"
+      "sha256": "81e852b66b30745d614981a6a278187b1704592d04455559e0e7c202b1935d37"
     }
   ],
   "recipe": {

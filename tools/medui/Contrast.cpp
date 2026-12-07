@@ -69,10 +69,8 @@ struct Grounds {
         if (!overlaps(node.bounds, target)) {
             continue;
         }
-        std::string_view token;
-        if (const auto* panel = std::get_if<ms::PanelSpec>(&node.payload)) {
-            token = panel->colorToken;
-        } else if (const auto face = ms::buttonFace(node.payload); face.has_value()) {
+        std::string_view token = ms::backingTokenOf(node);
+        if (const auto face = ms::buttonFace(node.payload); face.has_value()) {
             token = face->colorToken;
         }
         if (token.empty()) {
@@ -106,8 +104,8 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 7> components{
-        "Button", "Clock", "CriticalButton", "Label", "NumericDisplay", "StatusIndicator", "TextInput"};
+    constexpr std::array<std::string_view, 8> components{
+        "Button", "Clock", "CriticalButton", "Label", "NumericDisplay", "Paragraph", "StatusIndicator", "TextInput"};
     return std::ranges::find(components, component) != components.end();
 }
 
@@ -209,6 +207,8 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
 
             if (const auto* label = std::get_if<ms::LabelSpec>(&node.payload)) {
                 overGround(label->colorToken, false);
+            } else if (const auto* paragraph = std::get_if<ms::ParagraphSpec>(&node.payload)) {
+                overGround(paragraph->colorToken, false);
             } else if (const auto button = ms::buttonFace(node.payload); button.has_value()) {
                 face(button->colorToken);
             } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node.payload)) {

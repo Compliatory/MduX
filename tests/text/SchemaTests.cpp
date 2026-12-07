@@ -452,6 +452,13 @@ const mdux::spec::Register allocationFreeCanonicalDigest{
                       escaped.runs[0].id = "title\\primary\nline";
                       agrees(escaped, "escaped package");
 
+                      TextPackage elided          = validPackage();
+                      elided.runs[0].elidedAtLines = 2;
+                      agrees(elided, "package with an elided run");
+                      const auto written = elided.write();
+                      const auto reread  = written.has_value() ? TextPackage::parse(*written) : TextPackage::parse("");
+                      checks.expect(reread.has_value() && reread->runs[0].elidedAtLines == 2, "the elision mark survives write() and parse()");
+
                       TextPackage empty = validPackage();
                       empty.sidecarByteLength = 0;
                       empty.runs.clear();

@@ -217,6 +217,21 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                  .requirement   = name("requirement"),
                                  .charsetRanges = document.internRanges(resolveCharset(declared, charsets, resolved.id))};
     }
+    if (resolved.component == "Paragraph") {
+        return ms::ParagraphSpec{.textKey     = name("text"),
+                                 .colorToken  = name("color"),
+                                 .maxLines    = numberOf(source, "max_lines"),
+                                 .overflow    = ms::textOverflowFromWire(textOf(source, "overflow")).value_or(ms::TextOverflow::Unspecified),
+                                 .requirement = name("requirement")};
+    }
+    if (resolved.component == "Divider") {
+        // The default is resolved here, so a compiled screen always states the axis.
+        const std::string_view written = name("orientation");
+        return ms::DividerSpec{.colorToken  = name("color"),
+                               .orientation = written.empty() ? ms::Orientation::Horizontal
+                                                              : ms::orientationFromWire(written).value_or(ms::Orientation::Unspecified),
+                               .requirement = name("requirement")};
+    }
     // `Row` reaches here only if the solver stopped flattening: a Row contributes its children and
     // at most one synthetic background, never itself. Anything else is a component semantic
     // analysis would have refused.
@@ -390,6 +405,16 @@ template <typename Rect>
         put(spec, "maxLength", json::Value::integer(input->maxLength));
         putName(spec, "requirement", input->requirement);
         putName(spec, "source", input->source);
+    } else if (const auto* paragraph = std::get_if<ms::ParagraphSpec>(&payload)) {
+        putName(spec, "colorToken", paragraph->colorToken);
+        put(spec, "maxLines", json::Value::integer(paragraph->maxLines));
+        putName(spec, "overflow", ms::toWire(paragraph->overflow));
+        putName(spec, "requirement", paragraph->requirement);
+        putName(spec, "textKey", paragraph->textKey);
+    } else if (const auto* divider = std::get_if<ms::DividerSpec>(&payload)) {
+        putName(spec, "colorToken", divider->colorToken);
+        putName(spec, "orientation", ms::toWire(divider->orientation));
+        putName(spec, "requirement", divider->requirement);
     } else {
         // Unreachable for a validated package: `validate()` refuses an unknown payload, and
         // `writePackage()` validates before rendering.
@@ -846,6 +871,9 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
     static constexpr std::array<std::string_view, 4> statusMembers{"colorTokens", "requirement", "source", "stateKeys"};
     static constexpr std::array<std::string_view, 6> inputMembers{"charset", "charsetRanges", "colorToken", "maxLength", "requirement", "source"};
 
+    static constexpr std::array<std::string_view, 5> paragraphMembers{"colorToken", "maxLines", "overflow", "requirement", "textKey"};
+    static constexpr std::array<std::string_view, 3> dividerMembers{"colorToken", "orientation", "requirement"};
+
     // Interns one spec name. The member set has already been checked by `expectObject()` on the
     // branch that calls this, so what remains is reading the names the kind admits.
     const auto name = [&](std::string_view key) -> std::optional<std::string_view> {
@@ -1016,9 +1044,45 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                     .charsetRanges = document.internRanges(*ranges)};
         return true;
     }
+    if (kind == "Paragraph") {
+        if (!expectObject(*spec, where, paragraphMembers, sink)) {
+            return false;
+        }
+        const auto textKey     = name("textKey");
+        const auto colorToken  = name("colorToken");
+        const auto maxLines    = readInteger(*spec, "maxLines", where, sink);
+        const auto written     = name("overflow");
+        const auto requirement = name("requirement");
+        if (!textKey.has_value() || !colorToken.has_value() || !maxLines.has_value() || !written.has_value() || !requirement.has_value()) {
+            return false;
+        }
+        const auto overflow = ms::textOverflowFromWire(*written);
+        if (!overflow.has_value()) {
+            return sink.fail(memberWrong, std::format("{} member 'overflow' names unknown TextOverflow '{}'", where, *written));
+        }
+        payload = ms::ParagraphSpec{.textKey = *textKey, .colorToken = *colorToken, .maxLines = *maxLines, .overflow = *overflow, .requirement = *requirement};
+        return true;
+    }
+    if (kind == "Divider") {
+        if (!expectObject(*spec, where, dividerMembers, sink)) {
+            return false;
+        }
+        const auto colorToken  = name("colorToken");
+        const auto written     = name("orientation");
+        const auto requirement = name("requirement");
+        if (!colorToken.has_value() || !written.has_value() || !requirement.has_value()) {
+            return false;
+        }
+        const auto orientation = ms::orientationFromWire(*written);
+        if (!orientation.has_value()) {
+            return sink.fail(memberWrong, std::format("{} member 'orientation' names unknown Orientation '{}'", where, *written));
+        }
+        payload = ms::DividerSpec{.colorToken = *colorToken, .orientation = *orientation, .requirement = *requirement};
+        return true;
+    }
     return sink.fail(kindUnknown,
                      std::format("{} names the component '{}', which is not in the dictionary", what, kind),
-                     "a compiled node's kind is one of the eleven ADR-011 fixes");
+                     "a compiled node's kind is a member of the component dictionary");
 }
 
 }  // namespace

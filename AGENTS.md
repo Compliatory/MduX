@@ -98,6 +98,10 @@ theme by the compiler and on the rendered frame by the verifier; read
 [ADR-033](docs/adr/ADR-033-declared-text-contrast-minima.md) before changing a text colour, a ground or
 a recipe's `[contrast]` table. `MDUX-X002` ([ADR-034](docs/adr/ADR-034-colour-is-never-the-only-carrier-of-a-state.md)) likewise refuses two
 states of different colours that draw the same text.
+`#447` has since added `Paragraph` and `Divider`, both local extensions. Line breaks and truncation are
+decided by `mdux-textbake`, never on the device, and a run it shortened is marked in its text package and
+refused (`MDUX-X003`) everywhere but a non-critical `Paragraph` that authored the truncation; read
+[ADR-035](docs/adr/ADR-035-paragraph-divider-and-build-time-truncation.md) before touching either.
 
 Treat any AGENTS.md section below that describes current architecture as authoritative for *today's
 code*; treat this subsection as the direction that code is moving in.
@@ -490,7 +494,7 @@ A fifth document is partly judgement and says so: [`docs/medui/component-invento
 records every component epic `#388` names against the twelve admission criteria of
 [ADR-026](docs/adr/ADR-026-component-admission-criteria.md). A component in the dictionary is
 `admitted` when it meets all twelve and `provisional` when it meets the four floor criteria and
-still owes others; the eleven present today are all provisional.
+still owes others; every component in the dictionary today is provisional.
 `check_component_inventory.py` gates the mechanical half (the dictionary set equals the grammar's,
 every evidence path exists, the floor is never short, `not-applicable` is refused on the eight universal criteria and needs a
 stated reason on the other four, a status matches what the criteria record,

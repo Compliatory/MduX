@@ -1,0 +1,39 @@
+// Two paragraphs and the line between them (#447).
+//
+// The first is the message that must be read whole: `overflow: Refuse` and `@safety_critical`, so a
+// translation needing a fourth line or a 481st pixel fails the build rather than being cut. The
+// second is advice that may be shortened: `overflow: Ellipsis` lets the text baker keep two lines
+// and end the second in `...`. Neither is decided on the device.
+Screen ParagraphPanel {
+    layout: Vertical { spacing: 4px; padding: 0px; }
+    surface: 480px, 114px;
+
+    @safety_critical(cv_check: [ColorHash])
+    Paragraph {
+        id: warning;
+        width: 480px;
+        height: 60px;
+        text: t("STR-EM-NOTICE");
+        color: Theme.Colors.Title;
+        max_lines: 3;
+        overflow: Refuse;
+        requirement: "SRS-EM-NOTICE";
+    }
+
+    Divider {
+        id: rule;
+        width: 480px;
+        height: 2px;
+        color: Theme.Colors.Neutral;
+    }
+
+    Paragraph {
+        id: advice;
+        width: 480px;
+        height: 44px;
+        text: t("STR-EM-ADVICE");
+        color: Theme.Colors.Title;
+        max_lines: 2;
+        overflow: Ellipsis;
+    }
+}

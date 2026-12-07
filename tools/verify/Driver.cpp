@@ -235,8 +235,8 @@ groundFor(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledN
         if (&candidate == &node) {
             break;
         }
-        const auto* panel = std::get_if<mdux::medui::PanelSpec>(&candidate.payload);
-        if (panel == nullptr) {
+        const std::string_view backing = mdux::medui::backingTokenOf(candidate);
+        if (backing.empty()) {
             continue;
         }
         const auto right      = static_cast<std::int64_t>(candidate.bounds.x) + candidate.bounds.width;
@@ -244,7 +244,7 @@ groundFor(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledN
         const auto nodeRight  = static_cast<std::int64_t>(node.bounds.x) + node.bounds.width;
         const auto nodeBottom = static_cast<std::int64_t>(node.bounds.y) + node.bounds.height;
         if (candidate.bounds.x <= node.bounds.x && candidate.bounds.y <= node.bounds.y && right >= nodeRight && bottom >= nodeBottom) {
-            const auto color = theme.resolve(panel->colorToken);
+            const auto color = theme.resolve(backing);
             if (color.has_value()) {
                 ground = mdux::medui::quantise(*color);
             }

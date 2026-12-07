@@ -101,6 +101,9 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 |---|---|---|---|
 | `MDUX-X001` | [A2-DRAFT-G1](dictionary-extension/A2-DRAFT-G-accessibility.md) | not filed | G1 #445 |
 | `MDUX-X002` | [A2-DRAFT-G2](dictionary-extension/A2-DRAFT-G-accessibility.md) | not filed | G2 #446 |
+| `Paragraph` | [A2-DRAFT-C1](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C1 #447 |
+| `Divider` | [A2-DRAFT-C1](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C1 #447 |
+| `MDUX-X003` | [A2-DRAFT-C1](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C1 #447 |
 
 The re-pin of #434 moved `medui-conformance.toml` to MedUI `0872dfa` (0.4.0), which defines `Column`, `Grid` and `Overlay`
 (MEDUI-DEC-011) and `MEDUI-E036` and `MEDUI-E055` (MEDUI-DEC-015), so their rows are gone; the rows above are the

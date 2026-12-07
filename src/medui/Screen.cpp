@@ -1238,16 +1238,17 @@ private:
             return;
         }
         // No opaque face of its own: the node is seen against whatever was drawn beneath it.
-        bool covered = std::holds_alternative<PanelSpec>(payload_) || std::holds_alternative<ImageSpec>(payload_);
+        bool covered = std::holds_alternative<PanelSpec>(payload_) || std::holds_alternative<DividerSpec>(payload_)
+                       || std::holds_alternative<ImageSpec>(payload_);
         for (const CompiledNode& earlier : screen_.nodes) {
             if (&earlier == &node_) {
                 break;
             }
-            const auto* backing = std::get_if<PanelSpec>(&earlier.payload);
+            const std::string_view backing = backingTokenOf(earlier);
             // Any overlap counts, not only containment: the mark is seen over the part that overlaps.
-            if (backing != nullptr && earlier.bounds.x < node_.bounds.x + node_.bounds.width && node_.bounds.x < earlier.bounds.x + earlier.bounds.width
+            if (!backing.empty() && earlier.bounds.x < node_.bounds.x + node_.bounds.width && node_.bounds.x < earlier.bounds.x + earlier.bounds.width
                 && earlier.bounds.y < node_.bounds.y + node_.bounds.height && node_.bounds.y < earlier.bounds.y + earlier.bounds.height) {
-                visit(backing->colorToken);
+                visit(backing);
                 covered = covered
                           || (earlier.bounds.x <= node_.bounds.x && earlier.bounds.y <= node_.bounds.y
                               && earlier.bounds.x + earlier.bounds.width >= node_.bounds.x + node_.bounds.width
@@ -1288,7 +1289,7 @@ private:
             if (&earlier == &node_) {
                 break;
             }
-            if (std::holds_alternative<PanelSpec>(earlier.payload) && earlier.bounds.x <= node_.bounds.x && earlier.bounds.y <= node_.bounds.y
+            if (!backingTokenOf(earlier).empty() && earlier.bounds.x <= node_.bounds.x && earlier.bounds.y <= node_.bounds.y
                 && earlier.bounds.x + earlier.bounds.width >= node_.bounds.x + node_.bounds.width
                 && earlier.bounds.y + earlier.bounds.height >= node_.bounds.y + node_.bounds.height) {
                 return false;
@@ -1315,10 +1316,10 @@ private:
             if (&earlier == &node_) {
                 break;
             }
-            const auto* backing = std::get_if<PanelSpec>(&earlier.payload);
-            if (backing != nullptr && earlier.bounds.x < node_.bounds.x + node_.bounds.width && node_.bounds.x < earlier.bounds.x + earlier.bounds.width
+            const std::string_view backing = backingTokenOf(earlier);
+            if (!backing.empty() && earlier.bounds.x < node_.bounds.x + node_.bounds.width && node_.bounds.x < earlier.bounds.x + earlier.bounds.width
                 && earlier.bounds.y < node_.bounds.y + node_.bounds.height && node_.bounds.y < earlier.bounds.y + earlier.bounds.height) {
-                judge(backing->colorToken);
+                judge(backing);
             }
         }
         return worst;
@@ -1594,7 +1595,13 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             continue;
         }
 
-        if (const auto* label = std::get_if<LabelSpec>(&node.payload); label != nullptr) {
+        // A `Label` and a `Paragraph` are one drawing: a baked run placed at the node. The lines of a
+        // paragraph, and any elision, are already in the records (#447).
+        const auto* label     = std::get_if<LabelSpec>(&node.payload);
+        const auto* paragraph = std::get_if<ParagraphSpec>(&node.payload);
+        if (label != nullptr || paragraph != nullptr) {
+            const std::string_view textKey    = label != nullptr ? label->textKey : paragraph->textKey;
+            const std::string_view colorToken = label != nullptr ? label->colorToken : paragraph->colorToken;
             if (!text.bound()) {
                 // Nothing to join to. Deferred rather than refused: a caller that has not bound a
                 // locale yet is in a normal state, not a broken one.
@@ -1602,12 +1609,12 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 continue;
             }
 
-            const auto labelColour = theme.resolve(label->colorToken);
+            const auto labelColour = theme.resolve(colorToken);
             if (!labelColour.has_value()) {
                 return refuse(labelColour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
             }
 
-            const auto records = runFor(text, label->textKey);
+            const auto records = runFor(text, textKey);
             if (!records.has_value()) {
                 return refuse(records.error());
             }
@@ -1962,7 +1969,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         }
 
         // One path for every node whose whole rectangle is filled with one token - the `Row`
-        // background the solver synthesised, and since #255 the field a `NumericDisplay` or a
+        // background the solver synthesised, a `Divider` (#447), and since #255 the field a `NumericDisplay` or a
         // `SignalTrace` reserves. They differ in what will later be drawn *inside* the rectangle and
         // not at all in what fills it, so a second copy of this arithmetic would only be a place for
         // the two to drift.

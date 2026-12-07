@@ -674,6 +674,27 @@ mdux_compile_screen(
         generated/text/endoscope-monitor-vi-vn/runs.bin
 )
 
+# A `Paragraph` under each overflow policy and a `Divider` (#447), in every approved theme.
+mdux_compile_screen(
+    ID paragraph-panel
+    RECIPE recipes/screen/paragraph-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/text/endoscope-monitor-en-us/package.json
+        generated/text/endoscope-monitor-en-us/runs.bin
+        generated/text/endoscope-monitor-fr-fr/package.json
+        generated/text/endoscope-monitor-fr-fr/runs.bin
+        generated/text/endoscope-monitor-ru-ru/package.json
+        generated/text/endoscope-monitor-ru-ru/runs.bin
+        generated/text/endoscope-monitor-vi-vn/package.json
+        generated/text/endoscope-monitor-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-ui/atlas.bin
+)
+
 # ...and the generated C++ for it (issue #201). Build-tree only, never committed. This is the last
 # link in the chain the epic set out to build: a `.medui` file becomes a committed artifact, the
 # artifact becomes `constexpr` C++, and a pixel test links that C++ and renders it - so the first
@@ -683,6 +704,10 @@ mdux_emit_screen_package(
     ID endoscope-monitor
     OUT_MODULE MDUX_ENDOSCOPE_SCREEN_MODULE
     OUT_DIR MDUX_GENERATED_SCREEN_DIR
+)
+mdux_emit_screen_package(
+    ID paragraph-panel
+    OUT_MODULE MDUX_PARAGRAPH_SCREEN_MODULE
 )
 
 # Generated C++ for the mdux-ui shader package (issue #121). Build-tree only, never committed - see

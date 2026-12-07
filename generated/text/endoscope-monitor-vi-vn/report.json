@@ -12,10 +12,15 @@
     "lineAdvance": 20,
     "locale": "vi-VN",
     "sidecar": "runs.bin",
-    "strings": 8,
+    "strings": 9,
     "wrap": [
       {
         "key": "STR-EM-NOTICE",
+        "maxWidth": 440
+      },
+      {
+        "elideAtLines": 2,
+        "key": "STR-EM-ADVICE",
         "maxWidth": 440
       }
     ]
@@ -23,16 +28,16 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "3afb1a9d2fccf9a76fe572b9e61852f12a2e998565d7283b26892681fa798ba0"
+      "sha256": "fb88b976042d8a4fef71093b32e16cd2b1454ba984c970cb8b2c5aa26090af26"
     },
     {
       "path": "runs.bin",
-      "sha256": "d1a925c2dcf81c49ab4be74da97930ffdd9cb934def7e5cf2d18b0b86870e308"
+      "sha256": "1b618521e2fe0f4157ff0a85dc4cf018e1639955c83711152ae94907b5fc9555"
     }
   ],
   "recipe": {
     "path": "recipes/text/endoscope-monitor-vi-vn.toml",
-    "sha256": "773c244708b713aab7b8c322b479c5c7c2b4dafbbfa68532f5f3cef4bdbc6a70"
+    "sha256": "ea9bc78b6b03479415e2f5a526bfce55213bb8cb9a47f59cf64d3365d5caf7a0"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

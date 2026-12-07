@@ -1114,3 +1114,84 @@ const mdux::spec::Register observedKeyWithoutMeasurementIsAWiringError{
                   })
             .Execute();
     }};
+
+namespace {
+
+/// One locale whose key is one 'A' on each of `lines` baselines, marked as elided when asked.
+[[nodiscard]] Locale linesLocale(std::string locale, std::string key, std::size_t lines, std::uint32_t elidedAtLines = 0) {
+    std::vector<std::byte> records;
+    for (std::size_t line = 0; line < lines; ++line) {
+        appendRecord(records, letterIndex, 0, static_cast<std::int16_t>(baseline + static_cast<std::int64_t>(line) * 12));
+    }
+    const std::array<std::pair<std::string, std::vector<std::byte>>, 1> runs{std::pair{std::move(key), std::move(records)}};
+    Locale built                           = bakeLocale(std::move(locale), runs);
+    built.package.runs.front().elidedAtLines = elidedAtLines;
+    return built;
+}
+
+[[nodiscard]] std::string paragraphScreen(std::int64_t maxLines, std::string_view overflow, std::string_view annotation = {}) {
+    return screenWith(std::format("    {} Paragraph {{ id: body; width: 100px; height: 80px; text: t(\"STR-BODY\"); "
+                                  "color: Theme.Colors.Title; max_lines: {}; overflow: {}; requirement: \"SRS-1\"; }}\n",
+                                  annotation,
+                                  maxLines,
+                                  overflow));
+}
+
+[[nodiscard]] md::TextBudgetResult checkApproved(std::string_view source, const ApprovedText& approved) {
+    const font::FontPackage fontPackage = fixtureFont();
+    const auto              locales     = approved.views();
+    return md::checkTextBudgets(layoutOf(source), "budget.medui", {.font = &fontPackage, .locales = locales, .dynamicText = {}});
+}
+
+}  // namespace
+
+const mdux::spec::Register paragraphLinesAreBudgetedPerLocale{
+    "A Paragraph that needs more lines than max_lines in one locale only is refused (#447)",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-textbudget-paragraph-max-lines")
+            .Given("a two-line en-US run and a three-line de-DE run", [] {})
+            .When("a Paragraph allows two lines, then three, under overflow: Refuse", [] {})
+            .Then("two is MEDUI-E050 naming de-DE, and three is accepted",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const ApprovedText approved{.english = linesLocale("en-US", "STR-BODY", 2), .german = linesLocale("de-DE", "STR-BODY", 3)};
+
+                      const md::TextBudgetResult two = checkApproved(paragraphScreen(2, "Refuse"), approved);
+                      checks.expect(two.diagnostics.size() == 1, std::format("one locale is reported, got {}", two.diagnostics.size()));
+                      checks.expect(mentions(find(two, md::Code::TextBudgetExceeded), "de-DE"), "the diagnostic names the locale");
+                      checks.expect(mentions(find(two, md::Code::TextBudgetExceeded), "max_lines: 2"), "and the authored limit");
+
+                      checks.expect(checkApproved(paragraphScreen(3, "Refuse"), approved).ok(), "three lines are accepted");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register truncatedRunsNeedAuthorisation{
+    "A run the baker truncated is shown only by a Paragraph that authored the truncation (#447)",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-textbudget-elided-run")
+            .Given("a de-DE run elided to two lines", [] {})
+            .When("a Paragraph under each policy and a Label show it", [] {})
+            .Then("only overflow: Ellipsis with max_lines: 2 on a non-critical node is accepted",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const ApprovedText approved{.english = linesLocale("en-US", "STR-BODY", 1),
+                                                  .german  = linesLocale("de-DE", "STR-BODY", 2, 2)};
+
+                      checks.expect(checkApproved(paragraphScreen(2, "Ellipsis"), approved).ok(), "the authored truncation is accepted");
+
+                      const auto refused = [&](std::string_view source, std::string_view why) {
+                          const md::TextBudgetResult result = checkApproved(source, approved);
+                          checks.expect(find(result, md::Code::TextTruncationRefused) != nullptr, std::format("{} is MDUX-X003", why));
+                      };
+                      refused(paragraphScreen(2, "Refuse"), "a Paragraph under Refuse");
+                      refused(paragraphScreen(3, "Ellipsis"), "a max_lines the run was not elided to");
+                      refused(paragraphScreen(2, "Ellipsis", "@safety_critical(cv_check: [ColorHash])"), "a safety-critical Paragraph");
+                      refused(labelScreen(100, 80, "STR-BODY"), "a Label");
+                      checks.raise();
+                  })
+            .Execute();
+    }};

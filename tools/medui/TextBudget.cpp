@@ -389,6 +389,11 @@ private:
                    value.position,
                    std::format("text key '{}' needs {}px of width in locale '{}', and '{}' resolved to {}px", value.text, width, widest, node.id, node.bounds.width));
         }
+        if (const auto limit = maxLinesOf(node); limit.has_value() && lines > *limit) {
+            report(Code::TextBudgetExceeded,
+                   value.position,
+                   std::format("text key '{}' needs {} lines, and '{}' declares max_lines: {}", value.text, lines, node.id, *limit));
+        }
         if (height > node.bounds.height) {
             report(Code::TextBudgetExceeded,
                    value.position,
@@ -442,6 +447,77 @@ private:
         }
     }
 
+    /// The value of one authored field of a node, or null.
+    [[nodiscard]] static const ast::Value* fieldValue(const ResolvedNode& node, std::string_view name) {
+        for (const ast::Field& field : node.source.fields) {
+            if (field.name == name) {
+                return field.value.get();
+            }
+        }
+        return nullptr;
+    }
+
+    [[nodiscard]] static bool authorsEllipsis(const ResolvedNode& node) {
+        const ast::Value* overflow = node.source.component == "Paragraph" ? fieldValue(node, "overflow") : nullptr;
+        return overflow != nullptr && overflow->text == "Ellipsis";
+    }
+
+    [[nodiscard]] static bool isSafetyCritical(const ResolvedNode& node) {
+        return std::ranges::any_of(node.source.annotations, [](const ast::Annotation& annotation) { return annotation.name == "safety_critical"; });
+    }
+
+    /// The authored `max_lines` of a `Paragraph`; empty for any other component, and when the field
+    /// is missing or malformed, which analyze() has already reported.
+    [[nodiscard]] static std::optional<std::int64_t> maxLinesOf(const ResolvedNode& node) {
+        const ast::Value* value = node.source.component == "Paragraph" ? fieldValue(node, "max_lines") : nullptr;
+        if (value == nullptr || value->kind != ast::ValueKind::Number) {
+            return std::nullopt;
+        }
+        return static_cast<std::int64_t>(value->number);
+    }
+
+    /**
+     * @brief The line limit and the truncation rule for one key in one locale (#447).
+     *
+     * A run the baker cut short is shown only by a `Paragraph` that authored `overflow: Ellipsis`
+     * with the same `max_lines`, and never by a `@safety_critical` node. Everywhere else it is
+     * `MDUX-X003`: a shortened text that nobody asked for must not reach a screen.
+     */
+    void checkLines(const ResolvedNode& node, const ast::Value& value, const LocaleText& locale, std::int64_t lines) {
+        const mdux::text::TextRun*        run   = locale.package->find(value.text);
+        const std::optional<std::int64_t> limit = maxLinesOf(node);
+        if (run->elidedAtLines != 0) {
+            if (!authorsEllipsis(node) || isSafetyCritical(node)) {
+                report(Code::TextTruncationRefused,
+                       value.position,
+                       std::format("text key '{}' is truncated in locale '{}', and '{}' does not permit truncation: only a Paragraph with overflow: "
+                                   "Ellipsis that is not @safety_critical may show it",
+                                   value.text,
+                                   locale.package->locale,
+                                   node.id));
+            } else if (limit.has_value() && std::cmp_not_equal(run->elidedAtLines, *limit)) {
+                report(Code::TextTruncationRefused,
+                       value.position,
+                       std::format("text key '{}' was truncated to {} line(s) in locale '{}', and '{}' declares max_lines: {}",
+                                   value.text,
+                                   run->elidedAtLines,
+                                   locale.package->locale,
+                                   node.id,
+                                   *limit));
+            }
+        }
+        if (limit.has_value() && lines > *limit) {
+            report(Code::TextBudgetExceeded,
+                   value.position,
+                   std::format("text key '{}' in locale '{}' needs {} lines, and '{}' declares max_lines: {}",
+                               value.text,
+                               locale.package->locale,
+                               lines,
+                               node.id,
+                               *limit));
+        }
+    }
+
     /// Measures one key in every approved locale, reporting each locale that does not fit.
     void checkTextKey(const ResolvedNode& node, const ast::Field& field, const ast::Value& value) {
         if (value.kind != ast::ValueKind::TextKey) {
@@ -465,7 +541,9 @@ private:
 
         for (const LocaleText& locale : inputs_.locales) {
             const TextExtent extent = measure(locale, value.text);
-            worstLines              = std::max(worstLines, linesOf(locale, value.text));
+            const std::int64_t lines = linesOf(locale, value.text);
+            worstLines              = std::max(worstLines, lines);
+            checkLines(node, value, locale, lines);
 
             if (extent.width > node.bounds.width) {
                 report(Code::TextBudgetExceeded,

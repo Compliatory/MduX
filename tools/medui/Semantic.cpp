@@ -131,7 +131,24 @@ constexpr std::array textInputFields{field("id", true, Identifier),
                                      field("charset", false, Identifier),
                                      field("requirement", false, String)};
 
-constexpr std::array<ComponentRule, 14> componentRules{
+constexpr std::array paragraphFields{field("id", true, Identifier),
+                                     field("width", true, Size),
+                                     field("height", true, Size),
+                                     field("text", true, TextKey),
+                                     field("color", true, ColorToken),
+                                     field("max_lines", true, Number),
+                                     field("overflow", true, OverflowName),
+                                     field("position", false, Point),
+                                     field("requirement", false, String)};
+constexpr std::array dividerFields{field("id", true, Identifier),
+                                   field("width", true, Size),
+                                   field("height", true, Size),
+                                   field("color", true, ColorToken),
+                                   field("position", false, Point),
+                                   field("orientation", false, OrientationName),
+                                   field("requirement", false, String)};
+
+constexpr std::array<ComponentRule, 16> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -147,6 +164,8 @@ constexpr std::array<ComponentRule, 14> componentRules{
      {"Clock", clockFields},
      {"Image", imageFields},
      {"TextInput", textInputFields},
+     {"Paragraph", paragraphFields},
+     {"Divider", dividerFields},
      }
 };
 
@@ -172,7 +191,7 @@ constexpr std::array<ComponentRule, 14> componentRules{
 }
 
 /// The largest integer a source may write (MEDUI-DEC-015): pixel sizes, spacing, padding, coordinates,
-/// surface dimensions, `columns` and `max_length`.
+/// surface dimensions, `columns`, `max_length` and `max_lines`.
 constexpr std::int64_t maxWritten = 65535;
 
 /// Whether a string holds nothing but U+0009 to U+000D and U+0020 (MEDUI-DEC-014).
@@ -207,6 +226,8 @@ constexpr std::int64_t maxWritten = 65535;
         case AlignName:
         case DistributeName:
         case VerticalAlignName:
+        case OverflowName:
+        case OrientationName:
             // Kind only. Membership is a separate check, so that a non-member is reported as one
             // rather than as a value of the wrong kind.
             return value.kind == ast::ValueKind::Identifier;
@@ -227,6 +248,10 @@ constexpr std::int64_t maxWritten = 65535;
             return text == "Start" || text == "Center" || text == "End" || text == "SpaceBetween";
         case VerticalAlignName:
             return text == "Top" || text == "Center" || text == "Bottom";
+        case OverflowName:
+            return mdux::medui::textOverflowFromWire(text).has_value();
+        case OrientationName:
+            return mdux::medui::orientationFromWire(text).has_value();
         default:
             return true;
     }
@@ -245,6 +270,10 @@ constexpr std::int64_t maxWritten = 65535;
             return "Start, Center, End, SpaceBetween";
         case VerticalAlignName:
             return "Top, Center, Bottom";
+        case OverflowName:
+            return "Refuse, Ellipsis";
+        case OrientationName:
+            return "Vertical, Horizontal";
         default:
             return {};
     }
@@ -277,6 +306,8 @@ constexpr std::int64_t maxWritten = 65535;
         case AlignName:
         case DistributeName:
         case VerticalAlignName:
+        case OverflowName:
+        case OrientationName:
             return "a named value";
     }
     return "the field's declared value domain";
@@ -528,6 +559,15 @@ private:
             }
 
             analyzeStateColors(node);
+            // Local extension (ADR-035): a property of the source alone, so reported here where
+            // `mdux-medui-check` sees it, whether or not any locale would have needed the cut.
+            if (const ast::Field* overflow = fieldFor(node, "overflow");
+                node.component == "Paragraph" && overflow != nullptr && overflow->value != nullptr && overflow->value->text == "Ellipsis"
+                && std::ranges::any_of(node.annotations, [](const ast::Annotation& annotation) { return annotation.name == "safety_critical"; })) {
+                report(Code::TextTruncationRefused,
+                       overflow->value->position,
+                       "a @safety_critical Paragraph declares overflow: Ellipsis; a safety-critical text is never truncated");
+            }
             // `spec/component-model.md`, "Safety on containers": an annotated container selects its
             // `<id>-background` for a golden reference, so without a `background` it selects nothing.
             // That is an ordinary missing field, reported at the component name (MEDUI-DEC-011).

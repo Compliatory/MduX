@@ -51,12 +51,19 @@
       "byteOffset": 318,
       "id": "STR-EM-NOTICE",
       "sha256": "c061a55feaed8ae440fd9e50e267e6ec99c1c68619a24d48d783cbcd26d2706e"
+    },
+    {
+      "byteLength": 612,
+      "byteOffset": 780,
+      "elidedAtLines": 2,
+      "id": "STR-EM-ADVICE",
+      "sha256": "052ae193d05a07578d3c8e6aff202ce3c8698ba3e37977856347055034c55753"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
-    "byteLength": 780,
+    "byteLength": 1392,
     "path": "runs.bin",
-    "sha256": "d1a925c2dcf81c49ab4be74da97930ffdd9cb934def7e5cf2d18b0b86870e308"
+    "sha256": "1b618521e2fe0f4157ff0a85dc4cf018e1639955c83711152ae94907b5fc9555"
   }
 }

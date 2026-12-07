@@ -1,0 +1,125 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/paragraph-panel/ParagraphPanel.medui",
+      "sha256": "bda23445997b8c9ace07d2f07a546fa3fb0b808c2cdec98444434fa311ed97e7"
+    },
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "f853b595980dafa689694c0dfcfc2969cfd4ee6914e27b45a4c4eeec17be2d10"
+    },
+    {
+      "path": "generated/text/endoscope-monitor-en-us/package.json",
+      "sha256": "673d5ae79ccd42f8bdb65e420903a7547ac429b411c876dd61f6a29ce4eda3a9"
+    },
+    {
+      "path": "generated/text/endoscope-monitor-en-us/runs.bin",
+      "sha256": "3688589ff8ef73dac64340ab7601323373eda300a253c5fe8578f069ba39cc12"
+    },
+    {
+      "path": "generated/text/endoscope-monitor-fr-fr/package.json",
+      "sha256": "1a606d220c2ce2de86871d65e94898463ef09dc2897fabfef676140d38389ab5"
+    },
+    {
+      "path": "generated/text/endoscope-monitor-fr-fr/runs.bin",
+      "sha256": "1d1971a2869dacb1c6094ee1d6eba81067097d364113db1d0ec2e252d767c4db"
+    },
+    {
+      "path": "generated/text/endoscope-monitor-ru-ru/package.json",
+      "sha256": "929ec15df19e019199b7ad89f378cfc953863d980cdd6be53f7fa441897f25b3"
+    },
+    {
+      "path": "generated/text/endoscope-monitor-ru-ru/runs.bin",
+      "sha256": "c54282b3ee1d60493dcdf6afaef532f9518f395404be232af3799dcb7d3bc5ef"
+    },
+    {
+      "path": "generated/text/endoscope-monitor-vi-vn/package.json",
+      "sha256": "fb88b976042d8a4fef71093b32e16cd2b1454ba984c970cb8b2c5aa26090af26"
+    },
+    {
+      "path": "generated/text/endoscope-monitor-vi-vn/runs.bin",
+      "sha256": "1b618521e2fe0f4157ff0a85dc4cf018e1639955c83711152ae94907b5fc9555"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 16,
+      "maxIndices": 2304,
+      "maxVertices": 1536
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [
+        "warning"
+      ],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-ui/package.json",
+    "id": "paragraph-panel",
+    "imagePackages": [],
+    "numericTemplates": [],
+    "source": "recipes/screen/paragraph-panel/ParagraphPanel.medui",
+    "surfaceHeight": 114,
+    "surfaceWidth": 480,
+    "textPackages": [
+      "generated/text/endoscope-monitor-en-us/package.json",
+      "generated/text/endoscope-monitor-fr-fr/package.json",
+      "generated/text/endoscope-monitor-ru-ru/package.json",
+      "generated/text/endoscope-monitor-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "7e522cb27b15c9dca3e9ce84777345f2741de75c8a42769991da79ec9ad19ee3"
+    },
+    {
+      "path": "package.json",
+      "sha256": "41de19824d01124430bece53c345d57052803c609b4af61c679f67753badd4fd"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "c3ae76c311b4cf6d4817c7c306db6572940d1d136df929c71f7f4ec410186dec"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/paragraph-panel.toml",
+    "sha256": "c639d71e068e19345243681396b65b6bf2b64f4ad6cda3a21363df540de98f6a"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

@@ -29,3 +29,6 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # here until the pin moved to 0.4.0, which defines them (#434).
 # local-extension: MDUX-X001 A2-DRAFT-G1
 # local-extension: MDUX-X002 A2-DRAFT-G2
+# local-extension: MDUX-X003 A2-DRAFT-C1
+# local-extension: Paragraph A2-DRAFT-C1
+# local-extension: Divider A2-DRAFT-C1
