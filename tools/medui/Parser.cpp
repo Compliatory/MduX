@@ -271,16 +271,18 @@ private:
         if (expect(TokenKind::Colon, "':' after 'surface'") == nullptr) {
             return false;
         }
-        std::optional<std::int64_t> width = parsePixels();
+        const ast::Position         widthAt = position();
+        std::optional<std::int64_t> width   = parsePixels();
         if (!width || expect(TokenKind::Comma, "',' between the surface dimensions") == nullptr) {
             return false;
         }
-        std::optional<std::int64_t> height = parsePixels();
+        const ast::Position         heightAt = position();
+        std::optional<std::int64_t> height   = parsePixels();
         if (!height) {
             return false;
         }
         if (!repeated) {
-            screen.surface = ast::Point{.x = *width, .y = *height, .position = where};
+            screen.surface = ast::Point{.x = *width, .y = *height, .position = where, .xPosition = widthAt, .yPosition = heightAt};
         }
         static_cast<void>(expect(TokenKind::Semicolon, "';' after the surface"));
         return true;
@@ -555,12 +557,13 @@ private:
                 // `Xpx, Ypx` is a point; a lone `Xpx` is a size. The comma decides.
                 if (at(TokenKind::Comma)) {
                     static_cast<void>(advance());
-                    std::optional<std::int64_t> y = parsePixels();
+                    const ast::Position         yAt = position();
+                    std::optional<std::int64_t> y   = parsePixels();
                     if (!y) {
                         return nullptr;
                     }
                     value->kind = ast::ValueKind::Point;
-                    value->point = ast::Point{.x = *pixels, .y = *y, .position = value->position};
+                    value->point = ast::Point{.x = *pixels, .y = *y, .position = value->position, .xPosition = value->position, .yPosition = yAt};
                     return value;
                 }
                 value->kind = ast::ValueKind::Size;

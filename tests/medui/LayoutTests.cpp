@@ -430,3 +430,33 @@ const mdux::spec::Register nestedRowInvariantIsChecked{
                   })
             .Execute();
     }};
+
+const mdux::spec::Register imageResolvesToItsIntrinsicSize{
+    "An Image resolves to exactly the intrinsic size the build lists for it, Fill included, or MEDUI-E055 at the img value",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-layout-image-intrinsic-size")
+            .Given("a baked image of 64x32 and Image components that match it, differ from it, or use Fill", [] {})
+            .When("each screen is resolved on a 100x100 surface", [] {})
+            .Then("only a mismatch is MEDUI-E055; an unlisted image and an empty list are not checked",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const std::array   sizes{md::ImageIntrinsicSize{.id = "MARK", .width = 64, .height = 32}};
+                      const auto         resolve = [&](std::string_view width, std::string_view height, std::string_view id, std::span<const md::ImageIntrinsicSize> listed) {
+                          const std::string    source = sourceWithBody(std::format("    Image {{ id: mark; width: {}; height: {}; source: img(\"{}\"); }}\n", width, height, id));
+                          const md::ParseResult parsed = md::parse(source, "image.medui");
+                          return md::resolveLayout(*parsed.screen, "image.medui", {.surfaceWidth = 100, .surfaceHeight = 100, .imageSizes = listed});
+                      };
+                      checks.expect(resolve("64px", "32px", "MARK", sizes).ok(), "the intrinsic size resolves");
+                      const md::LayoutResult wrong = resolve("64px", "64px", "MARK", sizes);
+                      const cli::Diagnostic* hit   = find(wrong, md::Code::ImageSizeMismatch);
+                      checks.expect(hit != nullptr && hit->line == 4 && hit->column == 58, std::format("a differing height is MEDUI-E055 at the img value (saw {}:{})", hit ? hit->line : 0, hit ? hit->column : 0));
+                      checks.expect(wrong.nodes.empty(), "a refused screen yields no nodes");
+                      const md::LayoutResult fill = resolve("Fill", "32px", "MARK", sizes);
+                      checks.expect(find(fill, md::Code::ImageSizeMismatch) != nullptr, "Fill resolving to 100px is not the intrinsic 64px");
+                      checks.expect(find(resolve("64px", "64px", "OTHER", sizes), md::Code::ImageSizeMismatch) == nullptr, "an image the list does not name is not checked here");
+                      checks.expect(resolve("64px", "64px", "MARK", {}).ok(), "an empty list checks nothing");
+                      checks.raise();
+                  })
+            .Execute();
+    }};

@@ -1036,8 +1036,16 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         templateNames.push_back(rule.name);
     }
 
-    const SemanticResult semantic =
-        analyze(screen, recipe.source, {.themeTokens = themeTokens, .textPackages = textPackages, .numericTemplateNames = templateNames, .imageIds = imageIds});
+    // The character sets are the recipe's `[dynamicText]` names - the same table the budget stage and
+    // the package builder resolve a `charset:` through - so a name outside it is `MEDUI-E035` here.
+    std::vector<std::string_view> charsetNames;
+    charsetNames.reserve(recipe.dynamicText.size());
+    for (const DynamicText& rule : recipe.dynamicText) {
+        charsetNames.push_back(rule.name);
+    }
+
+    const SemanticResult semantic = analyze(
+        screen, recipe.source, {.themeTokens = themeTokens, .textPackages = textPackages, .numericTemplateNames = templateNames, .imageIds = imageIds, .charsets = charsetNames});
     if (!semantic.ok()) {
         diagnostics.insert(diagnostics.end(), semantic.diagnostics.begin(), semantic.diagnostics.end());
         return std::nullopt;

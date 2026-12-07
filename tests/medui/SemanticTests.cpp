@@ -627,3 +627,137 @@ const mdux::spec::Register invalidInputIsADiagnosticNotAnInternalError{
                   })
             .Execute();
     }};
+
+// ---------------------------------------------------------------------------
+// Value ranges, annotated Row and charset resolution (#435, MEDUI-DEC-015 and -018)
+// ---------------------------------------------------------------------------
+
+namespace {
+
+/// The (line, column) of every MEDUI-E033 a source draws, locales and resources not asked for.
+[[nodiscard]] std::vector<std::pair<std::size_t, std::size_t>> rangePositions(std::string_view source) {
+    std::vector<std::pair<std::size_t, std::size_t>> found;
+    const md::ParseResult                            parsed = md::parse(source, "range.medui");
+    if (parsed.screen) {
+        const md::SemanticResult analysed =
+            md::analyze(*parsed.screen, "range.medui", md::SemanticInputs{.locales = md::LocalePolicy::Skipped, .resources = md::ResourcePolicy::Skipped});
+        for (const auto& d : analysed.diagnostics) {
+            if (d.code == "MEDUI-E033") {
+                found.emplace_back(d.line, d.column);
+            }
+        }
+    }
+    return found;
+}
+
+}  // namespace
+
+const mdux::spec::Register writtenIntegersHaveARange{
+    "A written integer outside 1 to 65535 (0 to 65535 for spacing, padding and coordinates) is MEDUI-E033 at that value",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-numeric-ranges")
+            .Given("sizes, spacing, padding, coordinates, surface dimensions and max_length at and past their bounds", [] {})
+            .When("each is analysed before any layout arithmetic", [] {})
+            .Then("only the out-of-range one is reported, at the offending coordinate",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         screen = [](std::string_view header, std::string_view fields) {
+                          return std::format("Screen S {{\n    layout: Vertical {{ {} }}\n    VulkanViewport {{ id: v; stream_source: \"S\"; {} }}\n}}", header, fields);
+                      };
+                      const std::string_view ok = "spacing: 0px; padding: 0px;";
+                      const auto expectNone = [&](std::string source, std::string_view what) { checks.expect(rangePositions(source).empty(), std::format("{} is in range", what)); };
+                      // The expected position is where `needle` first occurs, plus `offset` columns: the value, not the field name.
+                      const auto expectAt = [&](std::string source, std::string_view needle, std::size_t offset, std::string_view what) {
+                          const std::size_t at = source.find(needle);
+                          checks.expect(at != std::string::npos, std::format("{}: the needle is in the source", what));
+                          if (at == std::string::npos) {
+                              return;
+                          }
+                          const std::size_t line      = static_cast<std::size_t>(std::ranges::count(source.begin(), source.begin() + static_cast<std::ptrdiff_t>(at), '\n')) + 1;
+                          const std::size_t lineStart = source.rfind('\n', at) == std::string::npos ? 0 : source.rfind('\n', at) + 1;
+                          const std::size_t column    = at - lineStart + 1 + offset;
+                          const auto        positions = rangePositions(source);
+                          checks.expect(positions.size() == 1 && positions.front() == std::pair{line, column},
+                                        std::format("{} is one MEDUI-E033 at {}:{} (saw {})", what, line, column, positions.size()));
+                      };
+                      expectNone(screen(ok, "width: 65535px; height: 1px;"), "65535px by 1px");
+                      expectNone(screen(ok, "width: 1px; height: 1px; position: 0px, 65535px;"), "a position at 0 and 65535");
+                      expectNone(screen("spacing: 65535px; padding: 65535px;", "width: 1px; height: 1px;"), "spacing and padding at 65535");
+                      expectAt(screen(ok, "width: 65536px; height: 1px;"), "width: 65536px", 7, "width 65536");
+                      expectAt(screen(ok, "width: 1px; height: 0px;"), "height: 0px", 8, "height 0");
+                      expectAt(screen(ok, "width: 0px; height: 1px;"), "width: 0px", 7, "width 0");
+                      expectAt(screen(ok, "width: 1px; height: 1px; position: 0px, 65536px;"), "65536px", 0, "a y coordinate of 65536");
+                      expectAt(screen(ok, "width: 1px; height: 1px; position: 65536px, 0px;"), "65536px", 0, "an x coordinate of 65536");
+                      expectAt(screen("spacing: 65536px; padding: 0px;", "width: 1px; height: 1px;"), "spacing: 65536px", 9, "layout spacing 65536");
+                      expectAt(screen("spacing: Fill; padding: 0px;", "width: 1px; height: 1px;"), "spacing: Fill", 9, "layout spacing Fill");
+                      expectAt(screen("spacing: 0px; padding: 65536px;", "width: 1px; height: 1px;"), "padding: 65536px", 9, "layout padding 65536");
+                      expectNone("Screen S { layout: Vertical { spacing: 0px; padding: 0px; } surface: 65535px, 1px; }", "a surface of 65535 by 1");
+                      expectAt("Screen S {\n layout: Vertical { spacing: 0px; padding: 0px; }\n surface: 0px, 600px;\n}", "surface: 0px", 9, "a zero surface width");
+                      expectAt("Screen S {\n layout: Vertical { spacing: 0px; padding: 0px; }\n surface: 800px, 65536px;\n}", "65536px", 0, "a surface height of 65536");
+                      const auto input = [](std::string_view length) {
+                          return std::format("Screen S {{\n layout: Vertical {{ spacing: 0px; padding: 0px; }}\n TextInput {{ id: n; width: 9px; height: 9px; source: \"N\"; max_length: {}; color: Theme.Colors.C; }}\n}}", length);
+                      };
+                      expectNone(input("65535"), "max_length 65535");
+                      checks.expect(rangePositions(input("65536")).size() == 1, "max_length 65536 is MEDUI-E033");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register annotatedRowIsRefused{
+    "@safety_critical on a Row is MEDUI-E037 at the annotation, and on any other component it is not",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-annotated-row")
+            .Given("a Row and a Column, each carrying @safety_critical", [] {})
+            .When("they are analysed", [] {})
+            .Then("the Row alone draws MEDUI-E037, at the '@'",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         analysed = [](std::string_view node) {
+                          const md::ParseResult parsed = md::parse(std::format("Screen S {{\n layout: Vertical {{ spacing: 0px; padding: 0px; }}\n{}\n}}", node), "row.medui");
+                          return parsed.screen ? md::analyze(*parsed.screen, "row.medui", md::SemanticInputs{.locales = md::LocalePolicy::Skipped, .resources = md::ResourcePolicy::Skipped})
+                                               : md::SemanticResult{};
+                      };
+                      const md::SemanticResult row = analysed(" @safety_critical Row { id: r; height: 9px; }");
+                      const cli::Diagnostic*   hit = find(row, md::Code::AnnotationNotAllowed);
+                      checks.expect(hit != nullptr && hit->line == 3 && hit->column == 2, "the Row draws MEDUI-E037 at 3:2");
+                      checks.expect(find(analysed(" Row { id: r; height: 9px; }"), md::Code::AnnotationNotAllowed) == nullptr, "an unannotated Row draws none");
+                      checks.expect(find(analysed(" @safety_critical Column { id: c; width: 9px; height: 9px; }"), md::Code::AnnotationNotAllowed) == nullptr,
+                                    "a Column may be annotated");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register charsetResolvesAgainstDeclaredSets{
+    "A TextInput charset resolves against the declared character sets, and an omitted one is not checked",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-charset-resolution")
+            .Given("a TextInput naming a charset, with the declared sets given, empty, or not asked for", [] {})
+            .When("the screen is analysed", [] {})
+            .Then("an undeclared name is MEDUI-E035 at the value; a declared one, no name, or a skipped check is not",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         source = [](std::string_view charset) {
+                          return std::format("Screen S {{\n layout: Vertical {{ spacing: 0px; padding: 0px; }}\n TextInput {{ id: n; width: 9px; height: 9px; source: \"N\"; max_length: 4; {} color: Theme.Colors.C; }}\n}}", charset);
+                      };
+                      const std::array<std::string_view, 1> themes{"Theme.Colors.C"};
+                      const std::array<std::string_view, 1> declared{"PATIENT-ID"};
+                      const auto run = [&](std::string_view charset, std::span<const std::string_view> sets, md::ResourcePolicy policy) {
+                          const md::ParseResult parsed = md::parse(source(charset), "charset.medui");
+                          return md::analyze(*parsed.screen, "charset.medui", md::SemanticInputs{.themeTokens = themes, .charsets = sets, .locales = md::LocalePolicy::Skipped, .resources = policy});
+                      };
+                      const md::SemanticResult unknown = run("charset: ZzCharset;", declared, md::ResourcePolicy::Required);
+                      const cli::Diagnostic*   hit     = find(unknown, md::Code::UnknownResourceId);
+                      checks.expect(hit != nullptr && hit->line == 3 && hit->column == 83, std::format("an undeclared charset is MEDUI-E035 at its value (saw {}:{})", hit ? hit->line : 0, hit ? hit->column : 0));
+                      checks.expect(run("charset: PATIENT-ID;", declared, md::ResourcePolicy::Required).ok(), "a declared charset resolves");
+                      checks.expect(run("", {}, md::ResourcePolicy::Required).ok(), "an omitted charset leaves the set to the implementation");
+                      checks.expect(find(run("charset: ZzCharset;", {}, md::ResourcePolicy::Required), md::Code::UnknownResourceId) != nullptr, "no declared sets means none resolves");
+                      checks.expect(run("charset: ZzCharset;", {}, md::ResourcePolicy::Skipped).ok(), "a caller with no recipe asks for the check to be skipped");
+                      checks.raise();
+                  })
+            .Execute();
+    }};

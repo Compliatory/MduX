@@ -96,7 +96,7 @@ enum class LocalePolicy : std::uint8_t {
     Skipped,   ///< the caller has no approved locale set and accepts that keys go unchecked
 };
 
-/// The same request/inference distinction for `img()` and `template:` resource identifiers: a
+/// The same request/inference distinction for `img()`, `template:` and `charset:` resource identifiers: a
 /// caller with no baked-resource lists (a standalone file check with no recipe) asks for the check
 /// to be skipped rather than seeing every reference reported as `MEDUI-E035`.
 enum class ResourcePolicy : std::uint8_t {
@@ -113,7 +113,7 @@ enum class ResourcePolicy : std::uint8_t {
  *
  * `numericTemplateNames` and `imageIds` are the resolvable resource identifiers a `NumericDisplay`
  * `template:` and an `Image` `source:` may name (`spec/component-model.md`, "Resource identifiers").
- * An identifier outside them is `MEDUI-E035`. Both empty means no resource resolves, which is the
+ * An identifier outside them is `MEDUI-E035`, as is a `charset:` name outside `charsets`. All three empty means no resource resolves, which is the
  * fail-closed reading for a screen that declares none.
  */
 struct SemanticInputs {
@@ -121,6 +121,9 @@ struct SemanticInputs {
     std::span<const mdux::text::TextPackage> textPackages{};
     std::span<const std::string_view>        numericTemplateNames{};
     std::span<const std::string_view>        imageIds{};
+    /// The character sets the product declares, by the name a `TextInput` `charset:` writes. A name
+    /// outside them is `MEDUI-E035`, under the same `resources` policy as `imageIds`.
+    std::span<const std::string_view>        charsets{};
     LocalePolicy                             locales{LocalePolicy::Required};
     ResourcePolicy                           resources{ResourcePolicy::Required};
 };
@@ -136,6 +139,11 @@ struct SemanticResult {
 
 /**
  * @brief Validates component fields and values, theme tokens, and locale-complete text keys.
+ *
+ * Value ranges are checked here, before any layout arithmetic (MEDUI-DEC-015): every written integer
+ * is at most 65535, `width`, `height`, surface dimensions, `columns` and `max_length` are at least 1,
+ * and a `Fill` spacing is not a pixel size. An out-of-range value is `MEDUI-E033` at that value.
+ * `@safety_critical` on a `Row` is `MEDUI-E037`.
  *
  * Diagnostics accumulate in source traversal order. The screen is never modified and resolved
  * values are not returned: successful semantic validation is a gate, not a substitution pass.

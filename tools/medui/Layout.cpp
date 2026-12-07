@@ -158,6 +158,10 @@ public:
         if (!preflightPositiveDimensions(screen.nodes)) {
             return std::move(result_);
         }
+        // Fixed dimensions are decidable without a surface, so a mismatch is found before one is needed.
+        if (!preflightImageSizes(screen.nodes)) {
+            return std::move(result_);
+        }
         if (!readSurface(screen) || !readLayout(screen)) {
             return std::move(result_);
         }
@@ -222,7 +226,7 @@ public:
             ++flowIndex;
         }
 
-        if (!validateUniqueIds() || !validatePositionedOverlap()) {
+        if (!validateUniqueIds() || !validatePositionedOverlap() || !validateImageSizes()) {
             return std::move(result_);
         }
         return std::move(result_);
@@ -285,6 +289,55 @@ private:
             // A Row has no width of its own; every other component has both.
             const bool sized = node.component == "Row" ? check("height") : check("width") && check("height");
             if (!sized || !preflightPositiveDimensions(node.children)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// The intrinsic size the build lists for the image `node` names, or `nullptr` when it lists none.
+    [[nodiscard]] const ImageIntrinsicSize* intrinsicOf(const ast::Node& node) const {
+        const ast::Field* source = fieldFor(node, "source");
+        if (node.component != "Image" || source == nullptr || source->value == nullptr || source->value->kind != ast::ValueKind::ImageRef) {
+            return nullptr;
+        }
+        const auto found = std::ranges::find(inputs_.imageSizes, std::string_view{source->value->text}, &ImageIntrinsicSize::id);
+        return found == inputs_.imageSizes.end() ? nullptr : &*found;
+    }
+
+    void reportImageSize(const ast::Node& node, const ImageIntrinsicSize& intrinsic, std::string_view resolved) {
+        report(Code::ImageSizeMismatch,
+               fieldFor(node, "source")->value->position,
+               std::format("Image '{}' resolves to {}, but image '{}' is intrinsically {}x{}", idOf(node), resolved, intrinsic.id, intrinsic.width, intrinsic.height));
+    }
+
+    /// MEDUI-E055 for an `Image` whose written pixel width or height differs from the image's own.
+    /// A `Fill` side is only known once the surface is resolved, and is checked by `validateImageSizes`.
+    bool preflightImageSizes(std::span<const ast::Node> nodes) {
+        for (const ast::Node& node : nodes) {
+            if (const ImageIntrinsicSize* intrinsic = intrinsicOf(node)) {
+                const ast::Size& width  = sizeOf(node, "width");
+                const ast::Size& height = sizeOf(node, "height");
+                if ((!width.fill && width.pixels != intrinsic->width) || (!height.fill && height.pixels != intrinsic->height)) {
+                    reportImageSize(node,
+                                    *intrinsic,
+                                    std::format("{}x{}", width.fill ? "Fill" : std::to_string(width.pixels), height.fill ? "Fill" : std::to_string(height.pixels)));
+                    return false;
+                }
+            }
+            if (!preflightImageSizes(node.children)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// MEDUI-E055 for an `Image` whose resolved rectangle, `Fill` included, differs from the image's own.
+    bool validateImageSizes() {
+        for (const ResolvedNode& resolved : result_.nodes) {
+            const ImageIntrinsicSize* intrinsic = resolved.synthetic ? nullptr : intrinsicOf(resolved.source);
+            if (intrinsic != nullptr && (resolved.bounds.width != intrinsic->width || resolved.bounds.height != intrinsic->height)) {
+                reportImageSize(resolved.source, *intrinsic, std::format("{}x{}", resolved.bounds.width, resolved.bounds.height));
                 return false;
             }
         }
