@@ -216,6 +216,10 @@ const mdux::spec::Register aSymbolIsMeasuredAsDrawn{
                       const auto drawn = measure();
                       checks.expect(drawn.has_value() && drawn->ratio > 20.9 && drawn->ink == black && drawn->ground == white,
                                     "a drawn one measures its two colours");
+                      // Fewer than half of its pixels painted over in the ground's colour.
+                      pixels[0]            = white;
+                      const auto obscured = measure();
+                      checks.expect(obscured.has_value() && obscured->ratio < 1.01, "one missing pixel of the symbol fails it");
                       checks.raise();
                   })
             .Execute();

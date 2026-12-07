@@ -314,9 +314,9 @@ struct MeasuredContrast {
 /**
  * @brief Measures the contrast between an `Icon` and its ground in a rendered frame (ADR-036).
  *
- * The ink is the commonest pixel at the positions the compiled rectangles cover; the ground is the
- * commonest pixel of the node outside them, or `beneath` when the symbol covers the whole node. A
- * symbol that was not drawn therefore measures 1:1.
+ * The figure is the least one over the positions the compiled rectangles cover, each against the
+ * commonest pixel of the node outside them (`beneath` when the symbol covers the whole node) and
+ * against each uncovered pixel beside it. A symbol not drawn, or drawn in part, therefore fails.
  *
  * @return nothing when the node does not lie inside the frame or holds no rectangle
  */

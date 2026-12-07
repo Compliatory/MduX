@@ -683,45 +683,66 @@ std::optional<MeasuredContrast> measureIconContrast(const mv::FramebufferView&  
     if (!frame.contains(node) || icon.rects.empty()) {
         return std::nullopt;
     }
-    using Counts   = std::map<std::uint32_t, std::pair<std::size_t, mdux::core::ColorRgba8>>;
-    const auto add = [](Counts& counts, mdux::core::ColorRgba8 c) {
-        const std::uint32_t key = (static_cast<std::uint32_t>(c.r) << 24U) | (static_cast<std::uint32_t>(c.g) << 16U)
-                                  | (static_cast<std::uint32_t>(c.b) << 8U) | c.a;
-        auto& entry  = counts[key];
-        entry.first += 1;
-        entry.second = c;
+    using Counts = std::map<std::uint32_t, std::pair<std::size_t, mdux::core::ColorRgba8>>;
+    const auto covered = [&](mdux::core::Px x, mdux::core::Px y) {
+        return std::ranges::any_of(icon.rects, [&](const mdux::medui::IconRect& rect) {
+            return x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
+        });
     };
-    Counts ink;
+    const auto pixel = [&](mdux::core::Px x, mdux::core::Px y) { return frame.pixelAt(node.x + x, node.y + y); };
+
     Counts ground;
     for (mdux::core::Px y = 0; y < node.height; ++y) {
         for (mdux::core::Px x = 0; x < node.width; ++x) {
-            const auto colour = frame.pixelAt(node.x + x, node.y + y);
-            if (!colour.has_value()) {
+            if (const auto colour = pixel(x, y); colour.has_value() && !covered(x, y)) {
+                const std::uint32_t key = (static_cast<std::uint32_t>(colour->r) << 24U) | (static_cast<std::uint32_t>(colour->g) << 16U)
+                                          | (static_cast<std::uint32_t>(colour->b) << 8U) | colour->a;
+                auto& entry  = ground[key];
+                entry.first += 1;
+                entry.second = *colour;
+            }
+        }
+    }
+    mdux::core::ColorRgba8 common = beneath;
+    std::size_t            most   = 0;
+    for (const auto& [unused, entry] : ground) {
+        if (entry.first > most) {
+            most   = entry.first;
+            common = entry.second;
+        }
+    }
+
+    // The least visible pixel decides. A symbol is solid rectangles with no anti-aliasing, so every
+    // covered pixel is meant to be the tint: one that does not stand out - painted over, or the same
+    // colour as the ground beside it - is a missing part of the symbol, however large the rest is.
+    std::optional<MeasuredContrast> measured;
+    const auto consider = [&](mdux::core::ColorRgba8 ink, mdux::core::ColorRgba8 under) {
+        const double ratio = mdux::medui::inkContrast(ink, under);
+        if (!measured.has_value() || ratio < measured->ratio) {
+            measured = MeasuredContrast{.ratio = ratio, .ink = ink, .ground = under};
+        }
+    };
+    constexpr std::array<std::pair<int, int>, 4> neighbours{{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}};
+    for (mdux::core::Px y = 0; y < node.height; ++y) {
+        for (mdux::core::Px x = 0; x < node.width; ++x) {
+            const auto ink = pixel(x, y);
+            if (!ink.has_value() || !covered(x, y)) {
                 continue;
             }
-            const bool covered = std::ranges::any_of(icon.rects, [&](const mdux::medui::IconRect& rect) {
-                return x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
-            });
-            add(covered ? ink : ground, *colour);
-        }
-    }
-    const auto commonest = [](const Counts& counts) -> std::optional<mdux::core::ColorRgba8> {
-        std::optional<mdux::core::ColorRgba8> best;
-        std::size_t                           most = 0;
-        for (const auto& [unused, entry] : counts) {
-            if (entry.first > most) {
-                most = entry.first;
-                best = entry.second;
+            consider(*ink, common);
+            for (const auto& [dx, dy] : neighbours) {
+                const mdux::core::Px nx = x + dx;
+                const mdux::core::Px ny = y + dy;
+                if (nx < 0 || ny < 0 || nx >= node.width || ny >= node.height || covered(nx, ny)) {
+                    continue;
+                }
+                if (const auto beside = pixel(nx, ny); beside.has_value()) {
+                    consider(*ink, *beside);
+                }
             }
         }
-        return best;
-    };
-    const auto drawn = commonest(ink);
-    if (!drawn.has_value()) {
-        return std::nullopt;
     }
-    const mdux::core::ColorRgba8 under = commonest(ground).value_or(beneath);
-    return MeasuredContrast{.ratio = mdux::medui::inkContrast(*drawn, under), .ink = *drawn, .ground = under};
+    return measured;
 }
 
 namespace {
