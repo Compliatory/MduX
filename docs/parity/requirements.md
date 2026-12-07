@@ -99,10 +99,11 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 
 | Entry | Draft record | Upstream state | Introduced by |
 |---|---|---|---|
+| `MDUX-X001` | [A2-DRAFT-G1](dictionary-extension/A2-DRAFT-G-accessibility.md) | not filed | G1 #445 |
 
 The re-pin of #434 moved `medui-conformance.toml` to MedUI `0872dfa` (0.4.0), which defines `Column`, `Grid` and `Overlay`
-(MEDUI-DEC-011) and `MEDUI-E036` and `MEDUI-E055` (MEDUI-DEC-015), so their rows are gone and no local extension remains
-(MEDUI-DEC-010). Two sibling records follow the same path and are not
+(MEDUI-DEC-011) and `MEDUI-E036` and `MEDUI-E055` (MEDUI-DEC-015), so their rows are gone; the rows above are the
+extensions made since (MEDUI-DEC-010). Two sibling records follow the same path and are not
 dictionary entries: dictionary versioning and `local_extensions` (A2-DRAFT-V, filed as
 [MedUI#33](https://github.com/Compliatory/MedUI/issues/33), MEDUI-DEC-010) and multi-line static
 text (F9 #402, filed as [MedUI#35](https://github.com/Compliatory/MedUI/issues/35), MEDUI-DEC-012),

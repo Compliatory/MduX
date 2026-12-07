@@ -89,6 +89,39 @@
       },
       "description": "The baked images this screen may name with `img(\"id\")`."
     },
+    "contrast": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "textCentiRatio",
+        "safetyCriticalCentiRatio",
+        "safetyCriticalNodes"
+      ],
+      "description": "The least contrast a text may have against its ground, which the compiler holds every approved theme to and `mdux-verify-ui` holds the rendered frame to (ADR-033). Ratios in hundredths (450 is 4.5:1). Absent only for a screen that draws no text; there is no default.",
+      "properties": {
+        "textCentiRatio": {
+          "type": "integer",
+          "description": "The minimum for every text.",
+          "minimum": 100,
+          "maximum": 2100
+        },
+        "safetyCriticalCentiRatio": {
+          "type": "integer",
+          "description": "The minimum for a node annotated `@safety_critical`; never below `textCentiRatio`.",
+          "minimum": 100,
+          "maximum": 2100
+        },
+        "safetyCriticalNodes": {
+          "type": "array",
+          "description": "The ids the stricter minimum applies to, resolved from the source: the compiled package does not carry annotations.",
+          "items": {
+            "type": "string",
+            "description": "A node id.",
+            "minLength": 1
+          }
+        }
+      }
+    },
     "themePackages": {
       "type": "array",
       "items": {

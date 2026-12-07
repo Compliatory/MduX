@@ -31,6 +31,52 @@ namespace mdux::medui {
 
 namespace {
 
+/// The fill a `TextInput` is drawn on (#432, ADR-032), and the one it falls back to when the node's own
+/// ink cannot be read on `Neutral`: a `TextInput` may name `Neutral` (or a colour near it) as its
+/// `color:`, and a value drawn in the colour of the field under it would be invisible. `Background` is the
+/// last candidate: the `dark` and `high-contrast` themes have a light `Neutral` and a light `Title`, so
+/// it is the only fill their light ink reads on.
+inline constexpr std::string_view inputFillToken         = "Theme.Colors.Neutral";
+inline constexpr std::string_view inputFillFallbackToken = "Theme.Colors.Title";
+inline constexpr std::string_view inputFillGroundToken   = "Theme.Colors.Background";
+
+/// The contrast ratio an input's value must reach against its field: the 4.5:1 `mdux-verify-ui
+/// --min-contrast` is run at on the committed screens (ADR-032, a provisional figure not reviewed by
+/// anyone with domain competence), computed by `inkContrast()`, which is the verifier's arithmetic.
+inline constexpr double inputInkContrast = 4.5;
+
+}  // namespace
+
+mdux::core::Result<std::string_view, ScreenError> inputFillTokenFor(const ThemeBinding& theme, std::string_view inkToken) noexcept {
+    const auto ink = theme.resolve(inkToken);
+    if (!ink.has_value()) {
+        return mdux::core::err(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    const auto       inkColour = quantise(*ink);
+    std::string_view best      = inputFillToken;
+    double           bestRatio = -1.0;
+    for (const std::string_view candidate : {inputFillToken, inputFillFallbackToken, inputFillGroundToken}) {
+        const auto fill = theme.resolve(candidate);
+        if (!fill.has_value()) {
+            return mdux::core::err(fill.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+        }
+        const double ratio = mdux::medui::inkContrast(quantise(*fill), inkColour);
+        if (candidate == inputFillToken && ratio >= inputInkContrast) {
+            return candidate;
+        }
+        if (ratio > bestRatio) {
+            best      = candidate;
+            bestRatio = ratio;
+        }
+    }
+    if (bestRatio < inputInkContrast) {
+        return mdux::core::err(ScreenError::FieldNotLegible);
+    }
+    return best;
+}
+
+namespace {
+
 [[nodiscard]] mdux::core::Rect toRect(const NodeRect& bounds) noexcept {
     return mdux::core::Rect{.x      = static_cast<mdux::core::Px>(bounds.x),
                             .y      = static_cast<mdux::core::Px>(bounds.y),
@@ -973,20 +1019,6 @@ namespace {
 
 namespace {
 
-/// The fill a `TextInput` is drawn on (#432, ADR-032), and the one it falls back to when the node's own
-/// ink cannot be read on `Neutral`: a `TextInput` may name `Neutral` (or a colour near it) as its
-/// `color:`, and a value drawn in the colour of the field under it would be invisible. `Background` is the
-/// last candidate: the `dark` and `high-contrast` themes have a light `Neutral` and a light `Title`, so
-/// it is the only fill their light ink reads on.
-inline constexpr std::string_view inputFillToken         = "Theme.Colors.Neutral";
-inline constexpr std::string_view inputFillFallbackToken = "Theme.Colors.Title";
-inline constexpr std::string_view inputFillGroundToken   = "Theme.Colors.Background";
-
-/// The contrast ratio an input's value must reach against its field: the 4.5:1 `mdux-verify-ui
-/// --min-contrast` is run at on the committed screens (ADR-032, a provisional figure not reviewed by
-/// anyone with domain competence), computed by `inkContrast()`, which is the verifier's arithmetic.
-inline constexpr double inputInkContrast = 4.5;
-
 /// Whether a `TextInput` is drawn this frame. The one decision the drawing path and the state-mark
 /// legibility check share: with no value slot, or no text package to take a font from, the input is
 /// deferred and nothing - no field, no value - is drawn for it.
@@ -994,40 +1026,6 @@ inline constexpr double inputInkContrast = 4.5;
     return slot != nullptr && text.bound();
 }
 
-/// The token a `TextInput` whose ink is `inkToken` is filled with: `Neutral` when the value reads on
-/// it, otherwise whichever of `Neutral`, `Title` and `Background` the ink contrasts with most. An ink
-/// that reaches `inputInkContrast` against none of them has no fill a value can be told from; that is
-/// `FieldNotLegible`, not a frame with an invisible value. Decided on a ratio rather than on whether
-/// the two colours differ, because ink one channel value away from its field differs and is as
-/// invisible. The one rule both the drawing path and the state-mark legibility check evaluate, so a
-/// mark is chosen against the face that is drawn.
-[[nodiscard]] mdux::core::Result<std::string_view, ScreenError> inputFillTokenFor(const ThemeBinding& theme, std::string_view inkToken) noexcept {
-    const auto ink = theme.resolve(inkToken);
-    if (!ink.has_value()) {
-        return mdux::core::err(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
-    }
-    const auto       inkColour = quantise(*ink);
-    std::string_view best      = inputFillToken;
-    double           bestRatio = -1.0;
-    for (const std::string_view candidate : {inputFillToken, inputFillFallbackToken, inputFillGroundToken}) {
-        const auto fill = theme.resolve(candidate);
-        if (!fill.has_value()) {
-            return mdux::core::err(fill.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
-        }
-        const double ratio = mdux::medui::inkContrast(quantise(*fill), inkColour);
-        if (candidate == inputFillToken && ratio >= inputInkContrast) {
-            return candidate;
-        }
-        if (ratio > bestRatio) {
-            best      = candidate;
-            bestRatio = ratio;
-        }
-    }
-    if (bestRatio < inputInkContrast) {
-        return mdux::core::err(ScreenError::FieldNotLegible);
-    }
-    return best;
-}
 
 /// The colour of a theme token with its alpha replaced, as a draw colour.
 [[nodiscard]] mdux::core::Result<mdux::core::ColorRgba8, ScreenError>

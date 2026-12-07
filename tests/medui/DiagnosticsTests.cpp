@@ -33,7 +33,7 @@ namespace cli = mdux::tools::cli;
 /// cast in a loop would assume contiguity this enum does not promise. The duplication is the point
 /// - adding an enumerator without adding it here fails `every code is registered`, which is the
 /// nudge that also gets it a table row.
-constexpr std::array<md::Code, 31> allCodes{
+constexpr std::array<md::Code, 32> allCodes{
     md::Code::RecipeUnreadable,
     md::Code::RecipeUnparsed,
     md::Code::RecipeMissingMember,
@@ -65,17 +65,20 @@ constexpr std::array<md::Code, 31> allCodes{
     md::Code::UnknownCvCheck,
     md::Code::NodeCovered,
     md::Code::CvCheckNotApplicable,
+    md::Code::ContrastBelowMinimum,
 };
 
 [[nodiscard]] bool wellFormedId(std::string_view id) {
-    // `MEDUI-E` followed by exactly three digits. The schema's `code` pattern is looser - it admits
+    // `MEDUI-E`, or `MDUX-X` for a local extension (ADR-027 D3), followed by exactly three digits. The schema's `code` pattern is looser - it admits
     // the bakers' `TXT001` too - so this checks the narrower shape this tool committed to, which
     // the schema alone would not catch.
-    if (id.size() != 10 || !id.starts_with("MEDUI-E")) {
+    const std::string_view prefix = id.starts_with("MEDUI-E") ? "MEDUI-E" : "MDUX-X";
+    if (!id.starts_with(prefix) || id.size() != prefix.size() + 3) {
         return false;
     }
-    return std::all_of(id.begin() + 7, id.end(),
-                       [](char c) { return c >= '0' && c <= '9'; });
+    return std::all_of(id.begin() + static_cast<std::ptrdiff_t>(prefix.size()), id.end(), [](char c) {
+        return c >= '0' && c <= '9';
+    });
 }
 
 }  // namespace
@@ -140,7 +143,7 @@ const mdux::spec::Register everyIdIsUnique{
     }};
 
 const mdux::spec::Register everyIdIsWellFormed{
-    "Every identifier is MEDUI-E followed by three digits",
+    "Every identifier is MEDUI-E, or MDUX-X for a local extension, followed by three digits",
     "evidence-unit",
     [] {
         return speclab::Test("medui-diagnostics-shape")
@@ -168,7 +171,9 @@ const mdux::spec::Register legacyAliasesPreserveNumbers{
                 mdux::spec::Checks checks;
                 for (const md::CodeInfo& row : md::registry()) {
                     const std::string alias = md::legacyId(row.code);
-                    checks.expect(alias == std::string{"MDX"} + std::string{row.id.substr(5)},
+                    const std::string expected =
+                        row.id.starts_with("MEDUI-E") ? std::string{"MDX"} + std::string{row.id.substr(5)} : std::string{row.id};
+                    checks.expect(alias == expected,
                                   std::format("{} maps without changing its suffix", row.id));
                 }
                 checks.raise();
@@ -208,7 +213,9 @@ const mdux::spec::Register idsAreOrderedAndUnretired{
                 mdux::spec::Checks checks;
                 std::string_view previous;
                 for (const md::CodeInfo& row : md::registry()) {
-                    if (!previous.empty()) {
+                    // The shared codes come first; the local namespace follows and ascends on its own.
+                    const bool namespaceChange = previous.starts_with("MEDUI-E") && row.id.starts_with("MDUX-X");
+                    if (!previous.empty() && !namespaceChange) {
                         checks.expect(previous < row.id,
                                       std::format("{} follows {}", row.id, previous));
                     }

@@ -568,3 +568,7 @@ domain review, and because the committed endoscope monitor does not meet it (`fr
 `emergency-halt` 2.29:1), so a default would fail screens this repository ships. This is not a
 claim of conformance to any accessibility or usability standard, and a passing ratio does not
 establish that a display is readable where it is used.
+
+[ADR-033](ADR-033-declared-text-contrast-minima.md) (#445) supersedes the "off by default" and
+"token-pair" parts of this amendment: each screen now declares its minima, every run measures them
+from the frame's pixels, and `--min-contrast` can only raise them.

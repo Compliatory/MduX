@@ -27,3 +27,4 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # `localEntries` otherwise); check_component_inventory.py keeps the three in agreement.
 # `Column`, `Grid`, `Overlay` (MEDUI-DEC-011) and `MEDUI-E036`, `MEDUI-E055` (MEDUI-DEC-015) were labelled
 # here until the pin moved to 0.4.0, which defines them (#434).
+# local-extension: MDUX-X001 A2-DRAFT-G1

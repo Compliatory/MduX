@@ -93,6 +93,10 @@ closed. That closes `#17`: every component in the dictionary now draws. `#399` h
 interaction-state and data-quality sets, selected by the host through `StateBinding` and drawn over a
 node; read [ADR-031](docs/adr/ADR-031-interaction-and-data-quality-states.md) before touching them -
 staleness is the host's decision and no state is yet reachable from a scenario or a rendered golden.
+`#445` has since made every screen that draws text declare its contrast minima, checked per approved
+theme by the compiler and on the rendered frame by the verifier; read
+[ADR-033](docs/adr/ADR-033-declared-text-contrast-minima.md) before changing a text colour, a ground or
+a recipe's `[contrast]` table.
 
 Treat any AGENTS.md section below that describes current architecture as authoritative for *today's
 code*; treat this subsection as the direction that code is moving in.

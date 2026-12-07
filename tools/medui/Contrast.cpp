@@ -1,0 +1,237 @@
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-12-07
+//
+// MduX — mdux.tools.medui.contrast
+// Role: Implementation of the compile-time text contrast check.
+// Zone: host-tool | Alloc: unrestricted | Throws: allowed
+// LLM: The pairs mirror `mdux.medui.screen`'s composition (opaque face and paired ink, input fill, a reading's field
+//      at `boundFieldCoverage`). Change the runtime composition and this walk must change with it.
+
+module;
+
+module mdux.tools.medui.contrast;
+
+import std;
+import mdux.core.units;
+import mdux.medui.schema;
+import mdux.medui.screen;
+import mdux.theme.schema;
+import mdux.tools.cli;
+import mdux.tools.medui.ast;
+import mdux.tools.medui.diagnostics;
+import mdux.tools.medui.layout;
+import mdux.verify;
+
+namespace mdux::tools::medui {
+
+namespace {
+
+namespace ms = mdux::medui;
+using mdux::core::ColorRgba8;
+
+constexpr std::string_view backgroundToken = "Theme.Colors.Background";
+
+/// A colour and the words a diagnostic names it with.
+struct Painted {
+    ColorRgba8  colour{};
+    std::string name;
+};
+
+struct Grounds {
+    std::vector<Painted> colours;
+    std::string          unknownBecause;  ///< the id of a node beneath whose pixels are not known
+};
+
+[[nodiscard]] ColorRgba8 resolved(const ms::ThemeBinding& theme, std::string_view token) {
+    const auto colour = theme.resolve(token);
+    if (!colour.has_value()) {
+        throw std::logic_error(std::format("the compiled screen names '{}', which the theme does not resolve", token));
+    }
+    return ms::quantise(*colour);
+}
+
+[[nodiscard]] bool overlaps(const ms::NodeRect& a, const ms::NodeRect& b) noexcept {
+    return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+[[nodiscard]] bool covers(const ms::NodeRect& outer, const ms::NodeRect& inner) noexcept {
+    return outer.x <= inner.x && outer.y <= inner.y && outer.x + outer.width >= inner.x + inner.width && outer.y + outer.height >= inner.y + inner.height;
+}
+
+/// Every colour that can show beneath `screen.nodes[index]`, from the clear ground up in paint order.
+[[nodiscard]] Grounds groundsBeneath(const ms::ScreenPackage& screen, std::size_t index, const ms::ThemeBinding& theme) {
+    Grounds grounds;
+    grounds.colours.push_back({.colour = theme.ground(), .name = std::string{backgroundToken}});
+    const ms::NodeRect target = screen.nodes[index].bounds;
+    for (std::size_t earlier = 0; earlier < index; ++earlier) {
+        const ms::CompiledNode& node = screen.nodes[earlier];
+        if (!overlaps(node.bounds, target)) {
+            continue;
+        }
+        std::string_view token;
+        if (const auto* panel = std::get_if<ms::PanelSpec>(&node.payload)) {
+            token = panel->colorToken;
+        } else if (const auto face = ms::buttonFace(node.payload); face.has_value()) {
+            token = face->colorToken;
+        }
+        if (token.empty()) {
+            grounds.unknownBecause = std::string{node.id};
+            continue;
+        }
+        if (covers(node.bounds, target)) {
+            grounds.colours.clear();
+            grounds.unknownBecause.clear();
+        }
+        grounds.colours.push_back({.colour = resolved(theme, token), .name = std::string{token}});
+    }
+    return grounds;
+}
+
+/// A ratio as `N.NN`, truncated so a pair just under the minimum never prints as the minimum.
+[[nodiscard]] std::string hundredths(std::uint64_t centi) {
+    return std::format("{}.{:02}", centi / 100, centi % 100);
+}
+
+/// The name of the ink a face is paired with: one of the two tokens `inkOn()` chooses among, or white.
+[[nodiscard]] std::string inkName(const ms::ThemeBinding& theme, ColorRgba8 ink) {
+    for (const std::string_view token : {std::string_view{"Theme.Colors.Title"}, backgroundToken}) {
+        if (resolved(theme, token) == ink) {
+            return std::string{token};
+        }
+    }
+    return "white";
+}
+
+}  // namespace
+
+bool drawsText(std::string_view component) noexcept {
+    constexpr std::array<std::string_view, 7> components{
+        "Button", "Clock", "CriticalButton", "Label", "NumericDisplay", "StatusIndicator", "TextInput"};
+    return std::ranges::find(components, component) != components.end();
+}
+
+std::vector<std::string> safetyCriticalNodes(const LayoutResult& layout) {
+    std::vector<std::string> ids;
+    for (const ResolvedNode& node : layout.nodes) {
+        if (std::ranges::any_of(node.source.annotations, [](const ast::Annotation& annotation) {
+                return annotation.name == "safety_critical";
+            })) {
+            ids.push_back(node.id);
+        }
+    }
+    return ids;
+}
+
+std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&                    screen,
+                                           const LayoutResult&                         layout,
+                                           ContrastMinimum                             minimum,
+                                           std::span<const mdux::theme::ThemePackage> packages,
+                                           std::string_view                            file) {
+    struct Appearance {
+        std::string      themeId;  ///< empty for the governed palette
+        ms::ThemeBinding binding;
+    };
+    std::vector<Appearance> themes;
+    themes.reserve(packages.size() + 1);
+    themes.push_back({.themeId = {}, .binding = {}});
+    for (std::uint32_t position = 0; position < packages.size(); ++position) {
+        auto binding = ms::ThemeBinding::create(screen, packages, position);
+        if (!binding.has_value()) {
+            throw std::logic_error(std::format("the theme '{}' cannot be bound to the compiled screen: {}",
+                                               std::string_view{packages[position].header.id},
+                                               ms::describe(binding.error())));
+        }
+        themes.push_back({.themeId = std::string{packages[position].header.id}, .binding = std::move(*binding)});
+    }
+
+    std::vector<cli::Diagnostic>   diagnostics;
+    const std::vector<std::string> critical = safetyCriticalNodes(layout);
+
+    for (std::size_t index = 0; index < screen.nodes.size(); ++index) {
+        const ms::CompiledNode& node = screen.nodes[index];
+        const bool              isCritical = std::ranges::find(critical, node.id) != critical.end();
+        const std::uint32_t     required   = isCritical ? minimum.safetyCriticalCentiRatio : minimum.textCentiRatio;
+        const auto              source     = std::ranges::find_if(layout.nodes, [&](const ResolvedNode& candidate) {
+            return candidate.id == node.id;
+        });
+        const std::size_t line   = source != layout.nodes.end() ? source->source.position.line : 0;
+        const std::size_t column = source != layout.nodes.end() ? source->source.position.column : 0;
+
+        for (const Appearance& theme : themes) {
+            const std::string where = theme.themeId.empty() ? std::string{"the governed palette"} : std::format("theme '{}'", theme.themeId);
+            const auto        refuse = [&](std::string message) {
+                diagnostics.push_back(diagnose(Code::ContrastBelowMinimum, std::string{file}, line, column, std::move(message)));
+            };
+            const auto pair = [&](const Painted& ink, const Painted& ground) {
+                const auto centi = static_cast<std::uint64_t>(ms::inkContrast(ink.colour, ground.colour) * 100.0);
+                if (centi < required) {
+                    refuse(std::format("node '{}' draws {} on {} at {}:1 in {}, below the declared minimum {}:1{}",
+                                       node.id,
+                                       ink.name,
+                                       ground.name,
+                                       hundredths(centi),
+                                       where,
+                                       hundredths(required),
+                                       isCritical ? " for @safety_critical nodes" : ""));
+                }
+            };
+            const auto face = [&](std::string_view token) {
+                const ColorRgba8 colour = resolved(theme.binding, token);
+                const auto       ink    = theme.binding.inkOnFace(colour);
+                if (!ink.has_value()) {
+                    throw std::logic_error("the theme cannot pair an ink with a face");
+                }
+                pair({.colour = *ink, .name = inkName(theme.binding, *ink)}, {.colour = colour, .name = std::string{token}});
+            };
+            const auto overGround = [&](std::string_view token, bool onOwnField) {
+                const Grounds grounds = groundsBeneath(screen, index, theme.binding);
+                if (!grounds.unknownBecause.empty()) {
+                    refuse(std::format("node '{}' draws {} over node '{}' in {}, whose pixels are not known at build time, so no contrast can be shown",
+                                       node.id,
+                                       token,
+                                       grounds.unknownBecause,
+                                       where));
+                    return;
+                }
+                const Painted ink{.colour = resolved(theme.binding, token), .name = std::string{token}};
+                for (const Painted& beneath : grounds.colours) {
+                    if (!onOwnField) {
+                        pair(ink, beneath);
+                        continue;
+                    }
+                    ColorRgba8 field = ink.colour;
+                    field.a          = ms::quantise((static_cast<float>(ink.colour.a) / 255.0F) * ms::boundFieldCoverage);
+                    pair(ink,
+                         {.colour = mdux::verify::blend(beneath.colour, field, 255), .name = std::format("its own field over {}", beneath.name)});
+                }
+            };
+
+            if (const auto* label = std::get_if<ms::LabelSpec>(&node.payload)) {
+                overGround(label->colorToken, false);
+            } else if (const auto button = ms::buttonFace(node.payload); button.has_value()) {
+                face(button->colorToken);
+            } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node.payload)) {
+                for (const std::string_view token : status->colorTokens) {
+                    face(token);
+                }
+            } else if (const auto* input = std::get_if<ms::TextInputSpec>(&node.payload)) {
+                const auto fill = ms::inputFillTokenFor(theme.binding, input->colorToken);
+                if (!fill.has_value()) {
+                    refuse(std::format("node '{}' draws {} in {}, where no field the runtime would fill it with can be read against it",
+                                       node.id,
+                                       input->colorToken,
+                                       where));
+                    continue;
+                }
+                pair({.colour = resolved(theme.binding, input->colorToken), .name = std::string{input->colorToken}},
+                     {.colour = resolved(theme.binding, *fill), .name = std::string{*fill}});
+            } else if (const auto* number = std::get_if<ms::NumericDisplaySpec>(&node.payload)) {
+                overGround(number->colorToken, true);
+            }
+        }
+    }
+    return diagnostics;
+}
+
+}  // namespace mdux::tools::medui

@@ -5,6 +5,7 @@
 // MduX — mdux.tools.medui.compile
 // Role: Implementation of the `.medui` compiler driver.
 // Zone: host-tool | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-033 Declared text contrast minima
 // LLM: Read tests/medui/CompileTests.cpp and ADR-012 first. A stage that reports must stop the compile; accumulating
 //      diagnostics across stages reports consequences of an already-rejected screen.
 
@@ -26,6 +27,7 @@ import mdux.text.schema;
 import mdux.theme.schema;
 import mdux.tools.cli;
 import mdux.tools.medui.ast;
+import mdux.tools.medui.contrast;
 import mdux.tools.medui.diagnostics;
 import mdux.tools.medui.goldens;
 import mdux.tools.medui.ir;
@@ -215,6 +217,12 @@ evidence::json::Value Recipe::toOptions() const {
     put(options, "surfaceWidth", Value::integer(surfaceWidth));
     put(options, "textPackages", Value::array(std::move(packages)));
     put(options, "themePackages", Value::array(std::move(themes)));
+    if (contrast.has_value()) {
+        Value minima = Value::emptyObject();
+        put(minima, "safetyCriticalCentiRatio", Value::unsignedInteger(contrast->safetyCriticalCentiRatio));
+        put(minima, "textCentiRatio", Value::unsignedInteger(contrast->textCentiRatio));
+        put(options, "contrast", std::move(minima));
+    }
     return options;
 }
 
@@ -357,6 +365,37 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
                    error.line(),
                    error.what(),
                    "[images] needs a 'packages' array of committed image package.json files");
+            return std::nullopt;
+        }
+    }
+
+    // The declared contrast minima (ADR-033). Optional as a table; run() requires it of a screen that
+    // draws text, and neither figure has a default.
+    if (const toml::Table* contrastTable = document.table("contrast"); contrastTable != nullptr) {
+        try {
+            const toml::Value& textValue     = contrastTable->require("textCentiRatio");
+            const std::int64_t textMinimum   = textValue.asInteger();
+            const std::int64_t strictMinimum = contrastTable->require("safetyCriticalCentiRatio").asInteger();
+            if (textMinimum < 100 || textMinimum > 2100 || strictMinimum < textMinimum || strictMinimum > 2100) {
+                report(diagnostics,
+                       Code::RecipeMissingMember,
+                       std::string{recipePath},
+                       textValue.line(),
+                       std::format("[contrast] declares {} and {}, which are not two ratios in hundredths with the safety-critical one no lower",
+                                   textMinimum,
+                                   strictMinimum),
+                       "each is from 100 (1:1) to 2100 (21:1), and safetyCriticalCentiRatio is at least textCentiRatio");
+                return std::nullopt;
+            }
+            recipe.contrast = ContrastMinimum{.textCentiRatio           = static_cast<std::uint32_t>(textMinimum),
+                                              .safetyCriticalCentiRatio = static_cast<std::uint32_t>(strictMinimum)};
+        } catch (const toml::TomlError& error) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   std::string{recipePath},
+                   error.line(),
+                   error.what(),
+                   "[contrast] needs 'textCentiRatio' and 'safetyCriticalCentiRatio', ratios in hundredths (450 is 4.5:1)");
             return std::nullopt;
         }
     }
@@ -1142,6 +1181,21 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         return std::nullopt;
     }
 
+    // A screen that draws text states how readable that text must be (ADR-033). No default: a figure
+    // nobody wrote down would not appear in report.json, and nobody would have chosen it.
+    const bool hasDrawnText = std::ranges::any_of(layout.nodes, [](const ResolvedNode& node) {
+        return drawsText(node.component);
+    });
+    if (hasDrawnText && !recipe.contrast.has_value()) {
+        report(diagnostics,
+               Code::RecipeMissingMember,
+               std::string{recipePath},
+               0,
+               "this screen draws text, and its recipe declares no [contrast] minimum",
+               "add a [contrast] table with 'textCentiRatio' and 'safetyCriticalCentiRatio' (450 is 4.5:1)");
+        return std::nullopt;
+    }
+
     // The build's charset table, as views. Hoisted out of the budget block below because the package
     // builder resolves the same names through the same table (#297): the compile-time check that a
     // charset cannot escape the font and the run-time bound the artifact carries are two readings of
@@ -1208,6 +1262,22 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                                      .charsets              = dynamicRules});
     const ms::ScreenPackage package = document.package();
 
+    // 8. Contrast, over the compiled package so that the colours resolve through the same
+    //    `ThemeBinding` a device selects with: the governed palette an unbound frame draws, then every
+    //    approved theme.
+    if (hasDrawnText) {
+        std::vector<mdux::theme::ThemePackage> themePackages;
+        themePackages.reserve(loadedThemes->size());
+        for (const LoadedTheme& theme : *loadedThemes) {
+            themePackages.push_back(theme.package);
+        }
+        std::vector<cli::Diagnostic> illegible = checkContrast(package, layout, *recipe.contrast, themePackages, recipe.source);
+        if (!illegible.empty()) {
+            diagnostics.insert(diagnostics.end(), illegible.begin(), illegible.end());
+            return std::nullopt;
+        }
+    }
+
     CompileOutputs outputs;
     outputs.packageJson = writePackage(package);
     outputs.goldensJson = writeGoldens(goldens);
@@ -1225,6 +1295,25 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     bakeReport.recipe      = fileRecord(std::string{recipePath}, recipeBytes);
     bakeReport.inputs      = std::move(inputs);
     bakeReport.options     = recipe.toOptions();
+    // Which nodes the stricter minimum applies to is a property of the source, which the compiled
+    // package does not carry; mdux-verify-ui reads it here to hold the rendered frame to it.
+    if (recipe.contrast.has_value()) {
+        std::vector<evidence::json::Value> ids;
+        for (const std::string& id : safetyCriticalNodes(layout)) {
+            ids.push_back(evidence::json::Value::string(id));
+        }
+        evidence::json::Value options = evidence::json::Value::emptyObject();
+        for (const evidence::json::Member& member : bakeReport.options.members()) {
+            evidence::json::Value value = member.value;
+            if (member.key == "contrast" && !value.set("safetyCriticalNodes", evidence::json::Value::array(ids)).has_value()) {
+                throw std::logic_error("canonical JSON refused the safety-critical node list");
+            }
+            if (!options.set(member.key, std::move(value)).has_value()) {
+                throw std::logic_error("canonical JSON refused a recipe option");
+            }
+        }
+        bakeReport.options = std::move(options);
+    }
     // report.json is deliberately absent from its own outputs: a file cannot carry its own digest,
     // for the same reason ADR-007 gives for there being no commit SHA in one.
     bakeReport.outputs = {fileRecord("goldens.json", asBytes(outputs.goldensJson)), fileRecord("package.json", asBytes(outputs.packageJson))};

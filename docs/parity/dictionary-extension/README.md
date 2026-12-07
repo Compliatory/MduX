@@ -25,6 +25,7 @@ claim.
 | [A2-DRAFT-B1 … B6](A2-DRAFT-B-controls.md) | Controls: choice, range, list selection, button families, text entry, date and time | R4, R6, R9 |
 | [A2-DRAFT-C1 … C6](A2-DRAFT-C-display.md) | Display and data: text, icons, scalar indicators, charts, tables, machine-readable marks | R3, R4, R5, R6 |
 | [A2-DRAFT-D1 … D5](A2-DRAFT-D-containers.md) | Containers and navigation: grouping, dialogs, menus, guided flows, notices | R7, R8 |
+| [A2-DRAFT-G1](A2-DRAFT-G-accessibility.md) | Accessibility: the declared text contrast minimum and its diagnostic (a local extension until filed) | R2 |
 | [A2-DRAFT-E1 … E14](A2-DRAFT-E-clinical.md) | Clinical components and the cross-cutting E3 and E14 rules | R2, R5, R6, R8-R11 |
 
 Each family record states, in this order: the grammar entries, the field domains it introduces, the
@@ -145,7 +146,8 @@ position, not by number. A child needing `R0` needs no contract change and is no
 | F10 | R9 | locale-aware numeric templates, the extended clock and date format sets, unit-bearing templates; drafted by F10 |
 | F11 | R12 | which scripts admit governed entry; drafted by F11 after its ADR |
 | F12, F13, F14 | R0 | nothing: runtime locale selection, translation workflow and locale verification are implementation work |
-| G1-G4 | R2 | contrast, colour-redundancy, touch-target and legibility diagnostics, reading R2's tokens; drafted by G |
+| G1 #445 | R2 | [A2-DRAFT-G1](A2-DRAFT-G-accessibility.md): the declared contrast minimum and its diagnostic, implemented ahead of the pin as `MDUX-X001` |
+| G2-G4 | R2 | contrast, colour-redundancy, touch-target and legibility diagnostics, reading R2's tokens; drafted by G |
 | H1, H3, H4 | R0 | nothing |
 | H2 | R0, then each | claiming the `BINDING`, `INTERACTION`, `PRESENTATION` and `PIXELS` vectors R0 already carries for the present eleven components (ADR-027 D5), then each later release's vectors for its family |
 | H5 #389 | R0 | nothing: the corpus is MduX documentation, delivered |

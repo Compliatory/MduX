@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-12-07
+//
+// MduX — tests/verify_ui
+// Role: BDD scenarios for the rendered text contrast check of mdux-verify-ui (issues #428, #445).
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-033 Declared text contrast minima
+// LLM: The #428 colours are the ones measured in that issue's frames, painted into a buffer; the end-to-end scenario
+//      compiles a legible-by-declaration but unreadable screen and renders it on a real device.
+
+import std;
+import speclab;
+import mdux.core.units;
+import mdux.font.schema;
+import mdux.medui.schema;
+import mdux.text.schema;
+import mdux.tools.cli;
+import mdux.tools.input;
+import mdux.tools.medui.compile;
+import mdux.tools.verify.driver;
+import mdux.verify;
+
+#include "../framework/SpecLabBridge.hpp"
+#include "../framework/TemporaryDirectory.hpp"
+
+namespace {
+
+namespace md  = mdux::tools::medui;
+namespace mv  = mdux::verify;
+namespace ms  = mdux::medui;
+namespace cli = mdux::tools::cli;
+namespace vu  = mdux::tools::verify;
+using mdux::core::ColorRgba8;
+using speclab::core::Assertions;
+
+[[nodiscard]] std::filesystem::path repoRoot() {
+    return std::filesystem::path{MDUX_REPO_ROOT};
+}
+
+[[nodiscard]] std::string contentsOf(const std::filesystem::path& path) {
+    std::ifstream in{path, std::ios::binary};
+    Assertions::require(static_cast<bool>(in), "{} could not be opened", path.generic_string());
+    return std::string{std::istreambuf_iterator<char>{in}, {}};
+}
+
+/// Measures the committed `STR-EM-FREEZE` run painted in `ink` over `ground`, as a frame would hold it.
+[[nodiscard]] std::optional<vu::MeasuredContrast> measured(ColorRgba8 ground, ColorRgba8 ink) {
+    const auto font = mdux::font::FontPackage::parse(contentsOf(repoRoot() / "generated/font/dejavu-ui/package.json"));
+    const auto text = mdux::text::TextPackage::parse(contentsOf(repoRoot() / "generated/text/endoscope-monitor-en-us/package.json"));
+    Assertions::require(font.has_value() && text.has_value(), "the committed packages parse");
+    const std::string atlas = contentsOf(repoRoot() / "generated/font/dejavu-ui/atlas.bin");
+    const std::string runs  = contentsOf(repoRoot() / "generated/text/endoscope-monitor-en-us/runs.bin");
+    const auto*       run   = text->find("STR-EM-FREEZE");
+    Assertions::require(run != nullptr, "the run is committed");
+
+    constexpr mdux::core::Px width  = 160;
+    constexpr mdux::core::Px height = 40;
+    const ms::CompiledNode   node{.id = "freeze", .bounds = {.x = 0, .y = 0, .width = width, .height = height}, .payload = ms::LabelSpec{.textKey = "STR-EM-FREEZE", .colorToken = "Theme.Colors.Title"}};
+    const auto               records     = std::as_bytes(std::span{runs}).subspan(static_cast<std::size_t>(run->byteOffset), static_cast<std::size_t>(run->byteLength));
+    const auto               expectation = mv::TextExpectation::createSynthetic(node, mv::RenderScope::forLocale("en-US"), records, *font, std::as_bytes(std::span{atlas}), ground);
+    Assertions::require(expectation.has_value(), "the expectation is constructible");
+
+    std::vector<ColorRgba8> pixels(static_cast<std::size_t>(width * height), ground);
+    for (std::size_t index = 0; index < expectation->glyphCount(); ++index) {
+        const auto placed = expectation->glyph(index);
+        if (!placed.has_value()) {
+            continue;
+        }
+        for (mdux::core::Px dy = 0; dy < placed->rect.height; ++dy) {
+            for (mdux::core::Px dx = 0; dx < placed->rect.width; ++dx) {
+                if (const std::uint8_t coverage = expectation->coverage(*placed, dx, dy); coverage != 0) {
+                    pixels[static_cast<std::size_t>((placed->rect.y + dy) * width + placed->rect.x + dx)] = mv::blend(ground, ink, coverage);
+                }
+            }
+        }
+    }
+    const auto frame = mv::FramebufferView::createPacked(pixels, width, height);
+    Assertions::require(frame.has_value(), "the buffer is a framebuffer");
+    return vu::measureTextContrast(*frame, *expectation);
+}
+
+[[nodiscard]] std::size_t centi(const std::optional<vu::MeasuredContrast>& value) {
+    return value.has_value() ? static_cast<std::size_t>(value->ratio * 100.0) : 0;
+}
+
+}  // namespace
+
+const mdux::spec::Register renderedContrastMeasuresTheIssueFrames{
+    "The rendered measurement reads the #428 frames as unreadable and a paired ink as readable",
+    "evidence-unit",
+    [] {
+        return speclab::Test("verify-ui-rendered-contrast-measurement")
+            .Given("a run painted in the colours #428 measured, and in the ink ADR-032 pairs with a face", [] {})
+            .When("the contrast is measured from the pixels", [] {})
+            .Then("the first two fall far below 4.5:1 and the last meets it", [] {
+                mdux::spec::Checks checks;
+                const auto         freeze = measured({.r = 197, .g = 202, .b = 209, .a = 255}, {.r = 158, .g = 168, .b = 179, .a = 255});
+                checks.expect(centi(freeze) == 146, std::format("the freeze label of #428 measures 1.46:1, got {}", centi(freeze)));
+                const auto title = measured({.r = 0, .g = 0, .b = 0, .a = 255}, {.r = 26, .g = 31, .b = 41, .a = 255});
+                checks.expect(centi(title) == 127, std::format("the Title label on the black surface measures 1.27:1, got {}", centi(title)));
+                const auto paired = measured({.r = 158, .g = 168, .b = 179, .a = 255}, {.r = 26, .g = 31, .b = 41, .a = 255});
+                checks.expect(centi(paired) >= 450, std::format("Title on Neutral is readable, got {}", centi(paired)));
+                checks.raise();
+            })
+            .Execute();
+    }};
+
+const mdux::spec::Register renderedContrastFailsAnUnreadableScreen{
+    "mdux-verify-ui fails a rendered text below its minimum, and refuses a text screen that declares none",
+    "verify",
+    [] {
+        return speclab::Test("verify-ui-rendered-contrast-run")
+            .Given("a screen with a Neutral label on the light ground, compiled with a 1:1 minimum", [] {})
+            .When("the production driver verifies it, then with 4.5:1, then without the declaration", [] {})
+            .Then("it passes its own declaration, fails 4.5:1 as VUI013 and is refused as VUI014", [] {
+                mdux::spec::Checks             checks;
+                mdux::test::TemporaryDirectory root{"mdux-verify-ui-contrast"};
+                const std::string source = "Screen FaintLabel {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    surface: 400px, 100px;\n"
+                                           "    Label { id: faint; width: 240px; height: 40px; text: t(\"STR-EM-TITLE\"); color: Theme.Colors.Neutral; }\n}\n";
+                const std::string recipeText =
+                    "[package]\nid = \"faint-label\"\nsource = \"virtual/FaintLabel.medui\"\nsurfaceWidth = 400\nsurfaceHeight = 100\n\n"
+                    "[budget]\nmaxVertices = 1024\nmaxIndices = 1536\nmaxCommands = 16\n\n"
+                    "[contrast]\ntextCentiRatio = 100\nsafetyCriticalCentiRatio = 100\n\n"
+                    "[text]\nfontPackage = \"generated/font/dejavu-ui/package.json\"\npackages = [\"generated/text/endoscope-monitor-en-us/package.json\", "
+                    "\"generated/text/endoscope-monitor-fr-fr/package.json\", \"generated/text/endoscope-monitor-ru-ru/package.json\", "
+                    "\"generated/text/endoscope-monitor-vi-vn/package.json\"]\n";
+                std::vector<cli::Diagnostic> diagnostics;
+                const auto                   recipe = md::parseRecipe(recipeText, "virtual/faint-label.toml", diagnostics);
+                Assertions::require(recipe.has_value(), "the recipe parses");
+                const mdux::tools::InputReader reader = [&](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
+                    if (path.generic_string().ends_with("virtual/FaintLabel.medui")) {
+                        const auto bytes = std::as_bytes(std::span{source});
+                        return std::vector<std::byte>{bytes.begin(), bytes.end()};
+                    }
+                    return md::readFile(path);
+                };
+                const auto outputs = md::run(*recipe, "virtual/faint-label.toml", std::as_bytes(std::span{recipeText}), repoRoot(), diagnostics, nullptr, reader);
+                Assertions::require(outputs.has_value(), "the screen compiles at 1:1");
+                const std::filesystem::path bundle = root.path() / "screen" / "faint-label";
+                Assertions::require(md::write(*outputs, bundle, diagnostics), "the bundle is written");
+
+                const vu::RunResult declared = vu::run(bundle, vu::RunOptions{.artifactRoot = repoRoot() / "generated"});
+                if (declared.state == vu::RunState::NoRenderDevice) {
+                    checks.expect(false, "a device rendered the committed screens at bake time but is unavailable now");
+                    checks.raise();
+                    return;
+                }
+                checks.expect(declared.state == vu::RunState::Passed, "every check but contrast holds, and 1:1 is met");
+                const vu::RunResult strict = vu::run(bundle, vu::RunOptions{.artifactRoot = repoRoot() / "generated", .minContrast = 4.5});
+                checks.expect(strict.state == vu::RunState::ChecksFailed, "the faint label fails 4.5:1");
+                checks.expect(std::ranges::any_of(strict.diagnostics,
+                                                  [](const cli::Diagnostic& d) {
+                                                      return d.code == "VUI013" && d.message.contains("'faint'") && d.message.contains("rendered frame");
+                                                  }),
+                              "VUI013 names the node and says the frame was measured");
+
+                std::filesystem::remove(bundle / "report.json");
+                const vu::RunResult undeclared = vu::run(bundle, vu::RunOptions{.artifactRoot = repoRoot() / "generated"});
+                checks.expect(undeclared.state == vu::RunState::CouldNotRun
+                                  && std::ranges::any_of(undeclared.diagnostics, [](const cli::Diagnostic& d) { return d.code == "VUI014"; }),
+                              "a text screen with no declared minimum is not verified against a default");
+                checks.raise();
+            })
+            .Execute();
+    }};

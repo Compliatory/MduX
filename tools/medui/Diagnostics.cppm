@@ -111,6 +111,9 @@ enum class Code : std::uint8_t {
     UnknownCvCheck,
     NodeCovered,
     CvCheckNotApplicable,
+
+    // `MDUX-X###`: implementation-local diagnostics of local extensions (ADR-027 D3).
+    ContrastBelowMinimum,
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.
