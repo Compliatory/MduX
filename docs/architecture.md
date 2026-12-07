@@ -233,6 +233,11 @@ governed palette and each approved theme (`MDUX-X001`, a local extension), `repo
 figures, and `mdux-verify-ui` measures the same minima from the rendered pixels (`VUI013`). A `Clock`'s
 host-chosen colour and non-text contrast are not checked.
 
+A closed set of states is never told apart by colour alone ([ADR-034](adr/ADR-034-colour-is-never-the-only-carrier-of-a-state.md)):
+two `StatusIndicator` states in different colours must draw different text in every approved locale
+(`MDUX-X002`, a local extension), and each dictionary entry in `grammar.json` states its non-colour
+carrier. The runtime does not refuse a state bound with no locale, which then shows as a tint.
+
 An `Image` joins that screen to one approved `mdux.image.schema` package by id, canonical-package
 digest and intrinsic extent. The QOI decoder runs only in `mdux-imagebake`; neither compressed bytes
 nor decoder code enter `MduXCore` or `MduX`. At startup the runtime authenticates the committed RGBA8
@@ -669,7 +674,7 @@ tracking issue; the issue is authoritative for what remains.
 
 | Planned | Issue | Note |
 |---|---|---|
-| `.medui` compiler | [#15](https://github.com/Compliatory/MduX/issues/15) | complete front to back: parsing, semantic validation, bounded layout, text budgets, golden references, the canonical package, both C++ emitters, `mdux-meduic`, `mdux-medui-check`, and a governed runtime that draws a compiled screen. One committed screen reaches pixels in `ScreenPixelTests`, carrying text (#242), fields (#255) and a baked QOI-derived Image (#256); it also carries a `StatusIndicator` (#259) whose bound state reaches pixels in the same suite — word and tint — and which `EcgClassifierExample` binds as a tint alone, since it opens no files to join a locale with, a `TextInput` (#260) whose bound value and caret reach pixels there too, a `CriticalButton` (#261) whose face and label do, traced to a requirement and pinned by a golden, and — since #318 — a deterministic `Clock` and an ordinary `Button` the assembled monitor loop drives in two approved locales |
+| `.medui` compiler | [#15](https://github.com/Compliatory/MduX/issues/15) | complete front to back: parsing, semantic validation, bounded layout, text budgets, golden references, the canonical package, both C++ emitters, `mdux-meduic`, `mdux-medui-check`, and a governed runtime that draws a compiled screen. One committed screen reaches pixels in `ScreenPixelTests`, carrying text (#242), fields (#255) and a baked QOI-derived Image (#256); it also carries a `StatusIndicator` (#259) whose bound state reaches pixels in the same suite — word and tint — and which `EcgClassifierExample` binds as a tint alone, since it opens no files to join a locale with - a declared limitation of that example, since colour is never meant to be the only carrier of a state (ADR-034) - a `TextInput` (#260) whose bound value and caret reach pixels there too, a `CriticalButton` (#261) whose face and label do, traced to a requirement and pinned by a golden, and — since #318 — a deterministic `Clock` and an ordinary `Button` the assembled monitor loop drives in two approved locales |
 | Rendered-truth verification | [#16](https://github.com/Compliatory/MduX/issues/16) | beyond the current pixel test |
 | Content components | [#17](https://github.com/Compliatory/MduX/issues/17) | complete. `Image` shipped with #256, `SignalTrace` with #257 — the `EcgClassifierExample` binds the same ring its classifier reads — `NumericDisplay` and `Clock` with #258, `StatusIndicator` with #259, which the same demonstrator binds its classifier's output class to, `TextInput` with #260 — display and caret on a fixed-pitch grid, no input-method editing — and `Button` and `CriticalButton` with #261, which draw a face and resolve a press to a closed action and the requirement it is traced to |
 

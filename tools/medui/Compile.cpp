@@ -27,6 +27,7 @@ import mdux.text.schema;
 import mdux.theme.schema;
 import mdux.tools.cli;
 import mdux.tools.medui.ast;
+import mdux.tools.medui.carrier;
 import mdux.tools.medui.contrast;
 import mdux.tools.medui.diagnostics;
 import mdux.tools.medui.goldens;
@@ -1274,6 +1275,20 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         std::vector<cli::Diagnostic> illegible = checkContrast(package, layout, *recipe.contrast, themePackages, recipe.source);
         if (!illegible.empty()) {
             diagnostics.insert(diagnostics.end(), illegible.begin(), illegible.end());
+            return std::nullopt;
+        }
+    }
+
+    // 9. No state set told apart by colour alone (ADR-034), in what each approved locale actually draws.
+    if (measurable) {
+        std::vector<LocaleText> carriers;
+        carriers.reserve(locales.size());
+        for (const LoadedLocale& locale : locales) {
+            carriers.push_back(LocaleText{.package = &locale.package, .sidecar = locale.sidecar});
+        }
+        std::vector<cli::Diagnostic> colourOnly = checkStateCarriers(package, layout, *font, carriers, recipe.source);
+        if (!colourOnly.empty()) {
+            diagnostics.insert(diagnostics.end(), colourOnly.begin(), colourOnly.end());
             return std::nullopt;
         }
     }

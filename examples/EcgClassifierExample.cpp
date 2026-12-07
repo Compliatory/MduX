@@ -62,6 +62,10 @@
 // compiled for four is caught at the join rather than shown as a fifth state that looks like the
 // first.
 //
+// **Declared limitation (ADR-034): in this program the state is carried by colour alone.** It must not
+// be copied into a device. The compiler refuses a screen whose states read alike (`MDUX-X002`), but it
+// cannot make a host bind the locale that draws the words.
+//
 // The words are *not* drawn here, and that is a property of this program rather than a limit of the
 // runtime: drawing them needs a bound text package, this demonstrator opens no files, and there is
 // no `constexpr` emitter for a text package the way there is for a screen and a model. So the state

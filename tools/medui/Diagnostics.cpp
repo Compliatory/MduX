@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 32> table{{
+constexpr std::array<CodeInfo, 33> table{{
     {Code::RecipeUnreadable, "MEDUI-E000", Severity::Error,
      "the recipe file could not be opened",
      "check the path passed on the command line, and that the file is readable"},
@@ -146,6 +146,10 @@ constexpr std::array<CodeInfo, 32> table{{
      "text does not reach the declared contrast minimum against its ground in an approved theme",
      "change the node's colour token, what lies beneath it or the theme's colours; the minimum is the "
      "recipe's [contrast] table. A local extension of this compiler (ADR-033), not part of the shared contract"},
+    {Code::ColorOnlyState, "MDUX-X002", Severity::Error,
+     "two states of a closed set are told apart by colour alone",
+     "give each state its own words in every approved locale: colour may repeat what the word says, never replace it. "
+     "A local extension of this compiler (ADR-034), not part of the shared contract"},
 }};
 
 }  // namespace

@@ -318,6 +318,12 @@ reports `MDUX-X001` (a local extension) with the node, both colours, the theme a
 `SignalTrace` needs an opaque panel under it. A `Clock`'s colour is the host's and is not checked. The
 committed figures are not clinically validated.
 
+**Colour is never the only carrier of a state** (ADR-034). Two `StatusIndicator` states whose `colors:`
+differ must read differently in every approved locale; the same key twice, or two keys whose
+translations draw alike, is `MDUX-X002` (a local extension). `mdux-medui-check` finds the first from the
+file; only a compile through a recipe finds the second. Each component's non-colour carrier is in
+`docs/medui/grammar.json` under `stateCarriers`.
+
 ## The contract as a file, rather than as this document
 
 `mdux-meduic --grammar` writes the whole language as canonical JSON, and

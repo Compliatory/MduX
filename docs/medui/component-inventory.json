@@ -250,6 +250,10 @@
     {
       "entry": "MDUX-X001",
       "proposal": "A2-DRAFT-G1"
+    },
+    {
+      "entry": "MDUX-X002",
+      "proposal": "A2-DRAFT-G2"
     }
   ],
   "components": [
@@ -259,6 +263,7 @@
       "contract": "pinned",
       "workstream": "baseline",
       "issue": 194,
+      "stateCarriers": [],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -332,6 +337,7 @@
       "contract": "pinned",
       "workstream": "A",
       "issue": 400,
+      "stateCarriers": [],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -406,6 +412,7 @@
       "contract": "pinned",
       "workstream": "A",
       "issue": 400,
+      "stateCarriers": [],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -480,6 +487,7 @@
       "contract": "pinned",
       "workstream": "A",
       "issue": 400,
+      "stateCarriers": [],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -554,6 +562,7 @@
       "contract": "pinned",
       "workstream": "baseline",
       "issue": 242,
+      "stateCarriers": [],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -624,6 +633,7 @@
       "contract": "pinned",
       "workstream": "baseline",
       "issue": 256,
+      "stateCarriers": [],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -695,6 +705,7 @@
       "contract": "pinned",
       "workstream": "baseline",
       "issue": 261,
+      "stateCarriers": ["shape"],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -770,6 +781,7 @@
       "contract": "pinned",
       "workstream": "baseline",
       "issue": 261,
+      "stateCarriers": ["shape"],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -847,6 +859,7 @@
       "contract": "pinned",
       "workstream": "baseline",
       "issue": 258,
+      "stateCarriers": ["shape"],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -934,6 +947,7 @@
       "contract": "pinned",
       "workstream": "baseline",
       "issue": 258,
+      "stateCarriers": ["shape"],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -1019,6 +1033,7 @@
       "contract": "pinned",
       "workstream": "baseline",
       "issue": 259,
+      "stateCarriers": ["keyed-text", "shape"],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -1060,7 +1075,7 @@
         "AC-07": {
           "status": "partial",
           "closedBy": "F5",
-          "note": "a data quality can be drawn over it, but its own states are told apart by tint alone until a locale is bound, and no state is reachable from a scenario step or a rendered golden"
+          "note": "a data quality can be drawn over it, but its own states are told apart by their words (MDUX-X002), but a frame drawn with no locale bound shows tint alone - the declared limitation of EcgClassifierExample (ADR-034) - and no state is reachable from a scenario step or a rendered golden"
         },
         "AC-08": {
           "status": "partial",
@@ -1095,6 +1110,7 @@
       "contract": "pinned",
       "workstream": "baseline",
       "issue": 260,
+      "stateCarriers": ["shape"],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -1177,6 +1193,7 @@
       "contract": "pinned",
       "workstream": "baseline",
       "issue": 257,
+      "stateCarriers": ["shape"],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -1262,6 +1279,7 @@
       "contract": "pinned",
       "workstream": "baseline",
       "issue": 323,
+      "stateCarriers": ["shape"],
       "criteria": {
         "AC-01": {
           "status": "met",

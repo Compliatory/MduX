@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-12-07
+//
+// MduX — mdux.tools.medui.carrier
+// Role: implementation of the colour-only state check over the baked runs.
+// Zone: host-tool | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-034 Colour is never the only carrier of a state
+// LLM: Read Carrier.cppm. A run or record that cannot be read throws: the budget stage validated both, so reaching
+//      one here is a compiler defect, and skipping it would report a clean screen that was never compared.
+
+module;
+
+module mdux.tools.medui.carrier;
+
+import std;
+import mdux.font.schema;
+import mdux.medui.schema;
+import mdux.text.draw;
+import mdux.text.schema;
+import mdux.tools.cli;
+import mdux.tools.medui.diagnostics;
+import mdux.tools.medui.layout;
+import mdux.tools.medui.textbudget;
+
+namespace mdux::tools::medui {
+
+namespace {
+
+namespace ms = mdux::medui;
+
+/// One inked glyph of a run, relative to the run's ink box: what reaches the screen, wherever it is placed.
+struct Mark {
+    std::int64_t  y{0};
+    std::int64_t  x{0};
+    std::uint32_t glyph{0};
+
+    auto operator<=>(const Mark&) const = default;
+};
+
+[[nodiscard]] std::vector<Mark> drawnAs(const mdux::font::FontPackage& font, const LocaleText& locale, std::string_view key) {
+    const mdux::text::TextRun* run = locale.package->find(key);
+    if (run == nullptr || run->byteEnd() > locale.sidecar.size()) {
+        throw std::logic_error(std::format("locale '{}' has no readable run for state key '{}'", locale.package->locale, key));
+    }
+    const auto records = locale.sidecar.subspan(static_cast<std::size_t>(run->byteOffset), static_cast<std::size_t>(run->byteLength));
+
+    std::vector<Mark> marks;
+    for (std::size_t offset = 0; offset + mdux::text::draw::recordSize <= records.size(); offset += mdux::text::draw::recordSize) {
+        const auto placement = mdux::text::draw::decodeRecord(records.subspan(offset, mdux::text::draw::recordSize));
+        if (!placement.has_value() || placement->packageIndex >= font.glyphs.size()) {
+            throw std::logic_error(std::format("locale '{}' holds a malformed run for state key '{}'", locale.package->locale, key));
+        }
+        const mdux::font::GlyphRecord& glyph = font.glyphs[placement->packageIndex];
+        if (glyph.isBlank()) {
+            continue;
+        }
+        marks.push_back({.y     = std::int64_t{placement->y} - glyph.bitmapOriginY,
+                         .x     = std::int64_t{placement->x} + glyph.bitmapOriginX,
+                         .glyph = static_cast<std::uint32_t>(placement->packageIndex)});
+    }
+    if (marks.empty()) {
+        return marks;
+    }
+    const std::int64_t top  = std::ranges::min(marks, {}, &Mark::y).y;
+    const std::int64_t left = std::ranges::min(marks, {}, &Mark::x).x;
+    for (Mark& mark : marks) {
+        mark.y -= top;
+        mark.x -= left;
+    }
+    std::ranges::sort(marks);
+    return marks;
+}
+
+}  // namespace
+
+std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        screen,
+                                                const LayoutResult&             layout,
+                                                const mdux::font::FontPackage&  font,
+                                                std::span<const LocaleText>     locales,
+                                                std::string_view                file) {
+    std::vector<cli::Diagnostic> diagnostics;
+    for (const ms::CompiledNode& node : screen.nodes) {
+        const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node.payload);
+        if (status == nullptr || status->colorTokens.size() != status->stateKeys.size()) {
+            continue;
+        }
+        const auto source = std::ranges::find_if(layout.nodes, [&](const ResolvedNode& candidate) {
+            return candidate.id == node.id;
+        });
+        const std::size_t line   = source != layout.nodes.end() ? source->source.position.line : 0;
+        const std::size_t column = source != layout.nodes.end() ? source->source.position.column : 0;
+
+        for (const LocaleText& locale : locales) {
+            std::vector<std::vector<Mark>> drawn;
+            drawn.reserve(status->stateKeys.size());
+            for (const std::string_view key : status->stateKeys) {
+                drawn.push_back(drawnAs(font, locale, key));
+            }
+            for (std::size_t later = 1; later < drawn.size(); ++later) {
+                for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                    // One key in two colours was reported by semantic analysis, which stops the compile.
+                    if (status->colorTokens[later] == status->colorTokens[earlier] || drawn[later] != drawn[earlier]) {
+                        continue;
+                    }
+                    diagnostics.push_back(diagnose(Code::ColorOnlyState,
+                                                   std::string{file},
+                                                   line,
+                                                   column,
+                                                   std::format("node '{}': states {} ('{}') and {} ('{}') draw the same text in locale '{}' "
+                                                               "and differ only in colour ({} and {})",
+                                                               node.id,
+                                                               earlier,
+                                                               status->stateKeys[earlier],
+                                                               later,
+                                                               status->stateKeys[later],
+                                                               std::string_view{locale.package->locale},
+                                                               status->colorTokens[earlier],
+                                                               status->colorTokens[later])));
+                    break;
+                }
+            }
+        }
+    }
+    return diagnostics;
+}
+
+}  // namespace mdux::tools::medui

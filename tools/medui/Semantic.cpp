@@ -490,6 +490,29 @@ private:
         if (states->value->list.size() != colors->value->list.size()) {
             report(Code::StateColorCountMismatch, colors->value->position,
                    std::format("'colors' holds {} colour(s) for {} state(s)", colors->value->list.size(), states->value->list.size()));
+            return;
+        }
+        analyzeStateCarriers(states->value->list, colors->value->list);
+    }
+
+    /// Two states naming one key in two colours say the same word and differ in tint alone (MDUX-X002,
+    /// ADR-034). Decidable from the file; two *keys* that read alike in a locale are the compiler's check.
+    void analyzeStateCarriers(const std::vector<std::shared_ptr<ast::Value>>& states, const std::vector<std::shared_ptr<ast::Value>>& colors) {
+        for (std::size_t later = 1; later < states.size(); ++later) {
+            for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                if (states[later]->kind != ast::ValueKind::TextKey || states[earlier]->kind != ast::ValueKind::TextKey
+                    || states[later]->text != states[earlier]->text || colors[later]->text == colors[earlier]->text) {
+                    continue;
+                }
+                report(Code::ColorOnlyState, states[later]->position,
+                       std::format("states {} and {} both read '{}' and differ only in colour ({} and {})",
+                                   earlier,
+                                   later,
+                                   states[later]->text,
+                                   colors[earlier]->text,
+                                   colors[later]->text));
+                break;
+            }
         }
     }
 

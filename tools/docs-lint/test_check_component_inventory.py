@@ -48,6 +48,7 @@ BASE = {
             "name": "Label",
             "status": "provisional",
             "contract": "pinned",
+            "stateCarriers": [],
             "criteria": {
                 "AC-01": {"status": "met", "evidence": ["medui-conformance.toml"]},
                 "AC-02": {"status": "met", "evidence": ["evidence.txt"]},
@@ -447,6 +448,19 @@ class CheckComponentInventoryTests(unittest.TestCase):
                 self.mutated(self.with_local_entry(entry)), f"{entry} is not accepted by the compiler",
                 manifest=manifest, register=register,
             )
+
+    def test_rejects_state_carriers_the_grammar_does_not_state(self) -> None:
+        """Refuse a recorded carrier, or a missing record, that differs from the compiler's entry."""
+
+        def claims_a_shape(document: dict) -> None:
+            document["components"][0]["stateCarriers"] = ["shape"]
+
+        self.assert_one_finding(self.mutated(claims_a_shape), "records stateCarriers ['shape']")
+
+        def records_nothing(document: dict) -> None:
+            del document["components"][0]["stateCarriers"]
+
+        self.assert_one_finding(self.mutated(records_nothing), "must record stateCarriers")
 
 
 if __name__ == "__main__":
