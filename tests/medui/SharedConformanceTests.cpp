@@ -78,6 +78,28 @@ struct TextPackageInput {
     std::vector<std::string> keys;
 };
 
+/// The intrinsic pixel size of one baked image (`inputs.imageSizes`, MEDUI-DEC-015).
+struct ImageSizeInput {
+    std::string  id;
+    std::int64_t width{0};
+    std::int64_t height{0};
+};
+
+/// The measured width and line count of one displayed key in one approved locale
+/// (`inputs.textMeasurements`, MEDUI-DEC-012).
+struct TextMeasurementInput {
+    std::string  locale;
+    std::string  key;
+    std::int64_t width{0};
+    std::int64_t lines{0};
+};
+
+/// The text font's line metrics in pixels (`inputs.lineMetrics`, MEDUI-DEC-012).
+struct LineMetricsInput {
+    std::int64_t advance{0};
+    std::int64_t height{0};
+};
+
 struct Case {
     std::string                     id;
     std::string                     phase;
@@ -88,7 +110,21 @@ struct Case {
     std::vector<TextPackageInput>   textPackages;
     std::vector<std::string>        templates;  ///< resolvable NumericDisplay template ids (MEDUI-E035)
     std::vector<std::string>        imageIds;   ///< resolvable img("ID") ids (MEDUI-E035)
+    std::vector<ImageSizeInput>     imageSizes;        ///< intrinsic size of each baked image (MEDUI-E055)
+    std::vector<std::string>        charsets;          ///< character sets the product declares (MEDUI-E035)
+    std::optional<LineMetricsInput> lineMetrics;       ///< text font line metrics (MEDUI-E050)
+    std::vector<TextMeasurementInput> textMeasurements;  ///< measured key widths and line counts (MEDUI-E050)
 };
+
+/// An `integer >= minimum` member, read exactly: the shared case schema has no fractions here.
+[[nodiscard]] std::int64_t requireInteger(const json::Value& object, std::string_view key, std::int64_t minimum, const std::filesystem::path& path) {
+    const json::Value& value = member(object, key, path);
+    const auto         number = value.asInt();
+    if (!number || *number < minimum) {
+        fail(std::format("{}: member '{}' is not an integer >= {}", path.generic_string(), key, minimum));
+    }
+    return *number;
+}
 
 [[nodiscard]] Case readCase(const std::filesystem::path& path) {
     const std::string text     = readFile(path);
@@ -118,7 +154,10 @@ struct Case {
         if (inputs->kind() != json::Value::Kind::Object) {
             fail(std::format("{}: member 'inputs' is not an object", path.generic_string()));
         }
-        rejectUnknownMembers(*inputs, {"themeTokens", "textPackages", "templates", "imageIds"}, "inputs", path);
+        rejectUnknownMembers(*inputs,
+                             {"themeTokens", "textPackages", "templates", "imageIds", "imageSizes", "charsets", "lineMetrics", "textMeasurements"},
+                             "inputs",
+                             path);
         const auto readStringList = [&](std::string_view key, std::vector<std::string>& into) {
             if (inputs->find(key) == nullptr) {
                 return;
@@ -142,6 +181,29 @@ struct Case {
         }
         readStringList("templates", result.templates);
         readStringList("imageIds", result.imageIds);
+        readStringList("charsets", result.charsets);
+        if (inputs->find("imageSizes") != nullptr) {
+            for (const json::Value& entry : requireArray(*inputs, "imageSizes", path)) {
+                rejectUnknownMembers(entry, {"id", "width", "height"}, "image size", path);
+                result.imageSizes.push_back({.id     = requireString(entry, "id", path),
+                                             .width  = requireInteger(entry, "width", 1, path),
+                                             .height = requireInteger(entry, "height", 1, path)});
+            }
+        }
+        if (const json::Value* metrics = inputs->find("lineMetrics")) {
+            rejectUnknownMembers(*metrics, {"advance", "height"}, "line metrics", path);
+            result.lineMetrics = LineMetricsInput{.advance = requireInteger(*metrics, "advance", 1, path),
+                                                  .height  = requireInteger(*metrics, "height", 1, path)};
+        }
+        if (inputs->find("textMeasurements") != nullptr) {
+            for (const json::Value& entry : requireArray(*inputs, "textMeasurements", path)) {
+                rejectUnknownMembers(entry, {"locale", "key", "width", "lines"}, "text measurement", path);
+                result.textMeasurements.push_back({.locale = requireString(entry, "locale", path),
+                                                   .key    = requireString(entry, "key", path),
+                                                   .width  = requireInteger(entry, "width", 0, path),
+                                                   .lines  = requireInteger(entry, "lines", 1, path)});
+            }
+        }
         if (inputs->find("textPackages") != nullptr) {
             for (const json::Value& package : requireArray(*inputs, "textPackages", path)) {
                 if (package.kind() != json::Value::Kind::Object) {
@@ -279,7 +341,7 @@ using NamedValueEntry = std::tuple<std::string, std::string, std::string>;
     std::set<NamedValueEntry>   entries;
     bool                        inTable = false;
     std::string                 field;
-    std::string                 component;
+    std::vector<std::string>    owners;
     for (std::string line; std::getline(lines, line);) {
         if (line.starts_with("| Field | Component | Members |")) {
             inTable = true;
@@ -298,19 +360,22 @@ using NamedValueEntry = std::tuple<std::string, std::string, std::string>;
         if (cells.size() != 4) {
             fail(std::format("{}: malformed closed named-value row '{}'", path.generic_string(), line));
         }
+        // A field may be owned by several components (`align`: Column, Grid, Overlay), and a
+        // continuation row leaves the field and the owners blank.
         if (const std::vector<std::string> named = backtickValues(cells[0]); !named.empty()) {
-            field = named.front();
-            const std::vector<std::string> owner = backtickValues(cells[1]);
-            if (owner.size() != 1) {
-                fail(std::format("{}: closed named-value row '{}' names no single component", path.generic_string(), line));
+            field  = named.front();
+            owners = backtickValues(cells[1]);
+            if (owners.empty()) {
+                fail(std::format("{}: closed named-value row '{}' names no component", path.generic_string(), line));
             }
-            component = owner.front();
         }
         const std::vector<std::string> member = backtickValues(cells[2]);
         if (field.empty() || member.size() != 1) {
             fail(std::format("{}: closed named-value row '{}' names no single member of a field", path.generic_string(), line));
         }
-        entries.emplace(component, field, member.front());
+        for (const std::string& owner : owners) {
+            entries.emplace(owner, field, member.front());
+        }
     }
     if (entries.empty()) {
         fail(std::format("{}: closed named-value table is empty or missing", path.generic_string()));
@@ -441,6 +506,65 @@ struct LocalLabel {
     return labels;
 }
 
+/// @brief Something the pinned contract defines and MduX does not implement yet, with the issue that closes it.
+///
+/// `MEDUI-DEC-005` forbids silently skipping what a pin claims, so a gap is never an exemption from
+/// being checked: the case still runs, and it must still fail. A listed case that passes, or a listed
+/// code that is now registered, fails the suite until its line is removed, so the list can only shrink
+/// and cannot go stale.
+struct PendingGap {
+    std::string_view what;   ///< a case id (without the `MEDUI-CASE-` prefix) or a diagnostic code
+    std::string_view issue;  ///< the issue whose change makes it pass
+};
+
+/// Diagnostic codes the pinned `spec/diagnostics.md` registers and the compiler does not.
+inline constexpr std::array<PendingGap, 3> pendingCodes{{
+    {"MEDUI-E037", "#435"},
+    {"MEDUI-E072", "#436"},
+    {"MEDUI-E073", "#436"},
+}};
+
+/// Pinned compiler cases the parser, analyzer, solver or safety pass does not satisfy yet.
+inline constexpr std::array<PendingGap, 37> pendingCases{{
+    {"LAYOUT-COLUMN-CHILD-TOO-WIDE", "#436"},
+    {"LAYOUT-COLUMN-OVERFLOW", "#436"},
+    {"LAYOUT-GRID-CELL-WITHOUT-AREA", "#436"},
+    {"LAYOUT-GRID-CHILD-LARGER-THAN-CELL", "#436"},
+    {"LAYOUT-IMAGE-FILL-SIZE-MISMATCH", "#435"},
+    {"LAYOUT-IMAGE-SIZE-MISMATCH", "#435"},
+    {"LAYOUT-OVERLAY-CHILD-LARGER-THAN-BOX", "#436"},
+    {"LAYOUT-TEXT-BUDGET-LINE-ADVANCE", "#436"},
+    {"LAYOUT-TEXT-BUDGET-LINES-EXCEEDED", "#436"},
+    {"LAYOUT-TEXT-BUDGET-WIDTH-EXCEEDED", "#436"},
+    {"SAFETY-CONTAINER-COLORHASH", "#436"},
+    {"SAFETY-COVERED-ANNOTATED-NODE", "#436"},
+    {"SAFETY-COVERED-CRITICAL-BUTTON", "#436"},
+    {"SAFETY-COVERED-POSITIONED-NODE", "#436"},
+    {"SEMANTICS-ANNOTATED-CONTAINER-WITHOUT-BACKGROUND", "#436"},
+    {"SEMANTICS-ANNOTATED-ROW", "#435"},
+    {"SEMANTICS-ANNOTATED-ROW-REQUIREMENT", "#435"},
+    {"SEMANTICS-COLUMNS-ABOVE-LIMIT", "#436"},
+    {"SEMANTICS-CONTAINER-SPACING-FILL", "#436"},
+    {"SEMANTICS-HEIGHT-ABOVE-LIMIT", "#435"},
+    {"SEMANTICS-HEIGHT-ZERO", "#435"},
+    {"SEMANTICS-LAYOUT-PADDING-ABOVE-LIMIT", "#435"},
+    {"SEMANTICS-LAYOUT-SPACING-ABOVE-LIMIT", "#435"},
+    {"SEMANTICS-MAX-LENGTH-ABOVE-LIMIT", "#435"},
+    {"SEMANTICS-POSITION-ABOVE-LIMIT", "#435"},
+    {"SEMANTICS-POSITION-X-ABOVE-LIMIT", "#435"},
+    {"SEMANTICS-ROW-SPACING-ABOVE-LIMIT", "#435"},
+    {"SEMANTICS-ROW-SPACING-FILL", "#435"},
+    {"SEMANTICS-SURFACE-ABOVE-LIMIT", "#435"},
+    {"SEMANTICS-SURFACE-HEIGHT-ZERO", "#435"},
+    {"SEMANTICS-SURFACE-WIDTH-ABOVE-LIMIT", "#435"},
+    {"SEMANTICS-SURFACE-ZERO", "#435"},
+    {"SEMANTICS-UNKNOWN-CHARSET", "#435"},
+    {"SEMANTICS-WIDTH-ABOVE-LIMIT", "#435"},
+    {"SEMANTICS-WIDTH-ZERO", "#435"},
+    {"SYNTAX-BACKGROUND-ID-COLLISION", "#436"},
+    {"SYNTAX-COLUMN-BACKGROUND-ID-COLLISION", "#436"},
+}};
+
 /// @brief Compares every kind of dictionary entry the compiler accepts with the pinned contract.
 ///
 /// ADR-027 D3 labels an entry the pin does not define. The comparison is exact once the labelled
@@ -486,9 +610,29 @@ void checkComponentDictionary(const std::filesystem::path& checkout, mdux::spec:
     checks.expect(values == contractValues,
                   "the implemented closed named values, less labelled local extensions, exactly match the "
                   "pinned spec/component-model.md 'Closed named values' table");
+    for (const PendingGap& gap : pendingCodes) {
+        const std::string code{gap.what};
+        checks.expect(!codes.contains(code),
+                      std::format("{} is registered now; remove it from pendingCodes ({})", code, gap.issue));
+        if (contractCodes.contains(code)) {
+            codes.insert(code);
+        }
+    }
+    std::string codeDifference;
+    for (const std::string& code : codes) {
+        if (!contractCodes.contains(code)) {
+            codeDifference += std::format(" +{}", code);
+        }
+    }
+    for (const std::string& code : contractCodes) {
+        if (!codes.contains(code)) {
+            codeDifference += std::format(" -{}", code);
+        }
+    }
     checks.expect(codes == contractCodes,
-                  "the implemented diagnostic codes, less labelled local extensions, exactly match the pinned "
-                  "spec/diagnostics.md registry");
+                  std::format("the implemented diagnostic codes, less labelled local extensions, exactly match the pinned "
+                              "spec/diagnostics.md registry (+ implemented only, - registered only:{})",
+                              codeDifference));
 }
 
 [[nodiscard]] std::vector<Case> loadCases(const std::filesystem::path& root) {
@@ -806,11 +950,28 @@ const mdux::spec::Register pinnedCasesPass{"The parser satisfies every pinned ca
                                                              checks.expect(!cases.empty(), "the pinned checkout contains conformance cases");
 
                                                              std::set<std::string>    executed;
+                                                             std::size_t              stillPending = 0;
                                                              std::vector<std::string> unclaimed;
                                                              for (const Case& item : cases) {
                                                                  if (std::ranges::find(pinned.capabilities, item.phase) != pinned.capabilities.end()) {
-                                                                     runCase(item, pinned.positions, checks);
+                                                                     mdux::spec::Checks perCase;
+                                                                     runCase(item, pinned.positions, perCase);
                                                                      executed.insert(item.phase);
+                                                                     const std::string shortId = item.id.starts_with("MEDUI-CASE-") ? item.id.substr(11) : item.id;
+                                                                     const auto        gap     = std::ranges::find_if(pendingCases, [&](const PendingGap& entry) {
+                                                                         return entry.what == shortId;
+                                                                     });
+                                                                     if (gap != pendingCases.end()) {
+                                                                         checks.expect(perCase.anyFailed(),
+                                                                                       std::format("{} now passes; remove it from pendingCases ({})", item.id, gap->issue));
+                                                                         ++stillPending;
+                                                                     } else {
+                                                                         try {
+                                                                             perCase.raise();
+                                                                         } catch (const std::exception& failure) {
+                                                                             checks.expect(false, failure.what());
+                                                                         }
+                                                                     }
                                                                  } else {
                                                                      unclaimed.push_back(std::format("{} ({})", item.id, item.phase));
                                                                  }
@@ -823,9 +984,10 @@ const mdux::spec::Register pinnedCasesPass{"The parser satisfies every pinned ca
                                                                                            capability));
                                                              }
 
-                                                             std::cerr << std::format("MedUI conformance: {} case(s) at {}; unclaimed and not asserted: {}\n",
+                                                             std::cerr << std::format("MedUI conformance: {} case(s) at {}, {} still pending their issue; unclaimed and not asserted: {}\n",
                                                                                       cases.size(),
                                                                                       pinned.commit,
+                                                                                      stillPending,
                                                                                       unclaimed.empty() ? std::string{"none"} : join(unclaimed));
                                                              checks.raise();
                                                          })

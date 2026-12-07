@@ -246,16 +246,7 @@
       "title": "Lifecycle records"
     }
   ],
-  "localEntries": [
-    {
-      "entry": "MEDUI-E036",
-      "proposal": "MEDUI-DEC-015"
-    },
-    {
-      "entry": "MEDUI-E055",
-      "proposal": "MEDUI-DEC-015"
-    }
-  ],
+  "localEntries": [],
   "components": [
     {
       "name": "Row",
@@ -333,9 +324,7 @@
     {
       "name": "Column",
       "status": "provisional",
-      "contract": "local-extension",
-      "proposal": "A2-DRAFT-A6",
-      "upstream": "Compliatory/MedUI#32; accepted as MEDUI-DEC-011 on MedUI main, not in the pinned 0.3.0",
+      "contract": "pinned",
       "workstream": "A",
       "issue": 400,
       "criteria": {
@@ -409,9 +398,7 @@
     {
       "name": "Grid",
       "status": "provisional",
-      "contract": "local-extension",
-      "proposal": "A2-DRAFT-A6",
-      "upstream": "Compliatory/MedUI#32; accepted as MEDUI-DEC-011 on MedUI main, not in the pinned 0.3.0",
+      "contract": "pinned",
       "workstream": "A",
       "issue": 400,
       "criteria": {
@@ -485,9 +472,7 @@
     {
       "name": "Overlay",
       "status": "provisional",
-      "contract": "local-extension",
-      "proposal": "A2-DRAFT-A6",
-      "upstream": "Compliatory/MedUI#32; accepted as MEDUI-DEC-011 on MedUI main, not in the pinned 0.3.0",
+      "contract": "pinned",
       "workstream": "A",
       "issue": 400,
       "criteria": {

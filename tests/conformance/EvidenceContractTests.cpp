@@ -64,11 +64,19 @@ const mdux::spec::Register evidenceContractCases{
 
                       std::size_t evidenceCases = 0;
                       for (const std::filesystem::path& path : paths) {
-                          const auto document = json::parse(readFile(path));
-                          if (!document) {
-                              checks.expect(false, std::format("{} is valid JSON", path.generic_string()));
+                          const CorpusDocument read = readCorpusDocument(path);
+                          if (read.realValued) {
+                              // A theme document carries real-valued colours; it is outside the schema this suite validates.
+                              checks.expect(read.owner != "evidence",
+                                            std::format("{} is a evidence document with real-valued members, which this suite cannot read",
+                                                        path.filename().string()));
                               continue;
                           }
+                          if (!read.value) {
+                              checks.expect(false, read.parseError);
+                              continue;
+                          }
+                          const json::Value* const document = &*read.value;
                           if (requireString(*document, "schema", path) != "evidence") {
                               continue;
                           }

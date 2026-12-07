@@ -28,11 +28,11 @@ namespace json = mdux::evidence::json;
 using Value = json::Value;
 using Kind  = json::Value::Kind;
 
-constexpr std::array<std::string_view, 21> supportedKeywords{
+constexpr std::array<std::string_view, 22> supportedKeywords{
     "$schema", "$id",     "$defs",         "$ref",           "title",   "description", "type",
     "properties", "additionalProperties",  "required",       "items",   "minItems",    "maxItems",
     "uniqueItems", "minLength", "pattern",  "minimum",        "maximum", "enum",        "const",
-    "anyOf"};
+    "anyOf",   "contains"};
 
 [[nodiscard]] bool isSupported(std::string_view keyword) {
     return std::ranges::find(supportedKeywords, keyword) != supportedKeywords.end();
@@ -207,6 +207,9 @@ void checkSchemaInto(const Value& schema, const Value& root, std::vector<std::st
     if (const Value* items = schema.find("items"); items != nullptr) {
         checkSchemaInto(*items, root, problems);
     }
+    if (const Value* contains = schema.find("contains"); contains != nullptr) {
+        checkSchemaInto(*contains, root, problems);
+    }
     if (const Value* anyOf = schema.find("anyOf"); anyOf != nullptr && anyOf->kind() == Kind::Array) {
         for (const Value& child : anyOf->elements()) {
             checkSchemaInto(child, root, problems);
@@ -339,6 +342,16 @@ void errorsInto(const Value&              value,
         if (const Value* itemSchema = schema.find("items")) {
             for (std::size_t i = 0; i < items.size(); ++i) {
                 errorsInto(items[i], *itemSchema, root, std::format("{}[{}]", path, i), result);
+            }
+        }
+        if (const Value* containsSchema = schema.find("contains")) {
+            const bool any = std::ranges::any_of(items, [&](const Value& item) {
+                std::vector<std::string> ignored;
+                errorsInto(item, *containsSchema, root, path, ignored);
+                return ignored.empty();
+            });
+            if (!any) {
+                result.push_back(std::format("{}: no item matches contains", path));
             }
         }
     }

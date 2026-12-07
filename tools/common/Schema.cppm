@@ -18,7 +18,7 @@
 // cases rather than three hand-coded readers drifting apart.
 //
 // Supported keywords: `$schema $id $defs $ref title description type properties additionalProperties
-// required items minItems maxItems uniqueItems minLength pattern minimum maximum enum const anyOf`.
+// required items minItems maxItems uniqueItems minLength pattern minimum maximum enum const anyOf contains`.
 // `$ref` is local only (`#/...`). `pattern` is `std::regex` in ECMAScript mode, matched anywhere -
 // the contract schemas anchor themselves with `^`/`$` where the whole string matters.
 

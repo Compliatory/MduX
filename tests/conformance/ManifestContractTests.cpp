@@ -39,6 +39,151 @@ using namespace mdux::conformance;
     return validateConsumerManifest(consumerManifestView(document.root(), "<fixture>"));
 }
 
+/// Every backticked identifier of one table cell (`[A-Za-z0-9_-]+` between backticks).
+[[nodiscard]] std::vector<std::string> backticked(std::string_view cell) {
+    std::vector<std::string> values;
+    for (std::size_t at = cell.find('`'); at != std::string_view::npos; at = cell.find('`', at + 1)) {
+        const std::size_t close = cell.find('`', at + 1);
+        if (close == std::string_view::npos) {
+            break;
+        }
+        values.emplace_back(cell.substr(at + 1, close - at - 1));
+        at = close;
+    }
+    return values;
+}
+
+[[nodiscard]] std::vector<std::string_view> cellsOf(std::string_view row) {
+    std::vector<std::string_view> cells;
+    row.remove_prefix(row.starts_with('|') ? 1 : 0);
+    while (!row.empty()) {
+        const std::size_t bar  = row.find('|');
+        std::string_view  cell = row.substr(0, bar);
+        cells.push_back(cell);
+        if (bar == std::string_view::npos) {
+            break;
+        }
+        row.remove_prefix(bar + 1);
+    }
+    return cells;
+}
+
+/// The dictionary entries `spec/component-model.md` defines, spelled as a `local_extensions` entry
+/// (MEDUI-DEC-010): a component, `Component.field`, `Component.field=Member`. The compiled background
+/// kind and the grammar's own names are reserved, so they count as defined.
+[[nodiscard]] std::set<std::string> definedEntries(const std::filesystem::path& checkout) {
+    std::set<std::string> entries{"Panel", "Screen", "Screen.layout", "Screen.surface", "Vertical", "Horizontal",
+                                  "Vertical.spacing", "Vertical.padding", "Horizontal.spacing", "Horizontal.padding"};
+    std::istringstream    lines{readFile(checkout / "spec" / "component-model.md")};
+    enum class Table { None, Construct, Closed } table = Table::None;
+    std::string              field;
+    std::vector<std::string> owners;
+    for (std::string line; std::getline(lines, line);) {
+        if (line.starts_with("| Construct |")) {
+            table = Table::Construct;
+            continue;
+        }
+        if (line.starts_with("| Field | Component | Members |")) {
+            table = Table::Closed;
+            continue;
+        }
+        if (!line.starts_with('|')) {
+            table = Table::None;
+            continue;
+        }
+        if (line.starts_with("|---") || table == Table::None) {
+            continue;
+        }
+        const std::vector<std::string_view> cells = cellsOf(line);
+        if (table == Table::Construct && cells.size() >= 3) {
+            const std::vector<std::string> component = backticked(cells[0]);
+            if (component.size() != 1) {
+                continue;
+            }
+            entries.insert(component.front());
+            for (std::size_t column = 1; column < 3; ++column) {
+                for (const std::string& name : backticked(cells[column])) {
+                    entries.insert(std::format("{}.{}", component.front(), name));
+                }
+            }
+        } else if (table == Table::Closed && cells.size() >= 3) {
+            if (const std::vector<std::string> named = backticked(cells[0]); !named.empty()) {
+                field = named.front();
+            }
+            if (std::vector<std::string> named = backticked(cells[1]); !named.empty()) {
+                owners = std::move(named);
+            }
+            const std::vector<std::string> member = backticked(cells[2]);
+            if (!member.empty()) {
+                for (const std::string& owner : owners) {
+                    entries.insert(std::format("{}.{}={}", owner, field, member.front()));
+                }
+            }
+        }
+    }
+    return entries;
+}
+
+/// The decisions of the pinned checkout, `MEDUI-DEC-NNN`, from the file names under `decisions/`.
+[[nodiscard]] std::set<std::string> decisionIds(const std::filesystem::path& checkout) {
+    std::set<std::string> ids;
+    for (const auto& entry : std::filesystem::directory_iterator{checkout / "decisions"}) {
+        const std::string name = entry.path().filename().string();
+        if (name.starts_with("MEDUI-DEC-") && name.size() >= 13) {
+            ids.insert(name.substr(0, 13));
+        }
+    }
+    return ids;
+}
+
+/// MEDUI-DEC-010's rules on declared local extensions that a schema cannot state: an entry must not
+/// shadow one the pin defines, extend a reserved or grammar name, or add a member to an open field;
+/// an entry is declared once; a decision proposal must be one of the pinned checkout's.
+[[nodiscard]] std::vector<std::string> extensionProblems(const json::Value&           document,
+                                                         const std::set<std::string>& defined,
+                                                         const std::set<std::string>& decisions) {
+    std::vector<std::string> problems;
+    const json::Value* const list = document.find("local_extensions");
+    if (list == nullptr) {
+        return problems;
+    }
+    // Real field names a pinned case refuses on one component (MEDUI-DEC-015).
+    const std::set<std::string> refused{"Button.on_press", "CriticalButton.source", "Row.requirement"};
+    std::set<std::string>       declared;
+    std::vector<std::string>    entries;
+    for (const json::Value& extension : list->elements()) {
+        entries.emplace_back(extension.find("entry")->asString().value_or(""));
+        declared.insert(entries.back());
+    }
+    if (declared.size() != entries.size()) {
+        problems.emplace_back("a local extension entry is declared twice");
+    }
+    for (const std::string& entry : entries) {
+        const std::string component = entry.substr(0, entry.find('.'));
+        const bool        dotted    = entry.contains('.');
+        if (refused.contains(entry)) {
+            problems.push_back(std::format("local extension '{}' is refused by a pinned case", entry));
+        } else if (defined.contains(entry)) {
+            problems.push_back(std::format("local extension '{}' is defined by the contract", entry));
+        } else if (dotted && (component == "Panel" || component == "Screen" || component == "Vertical" || component == "Horizontal")) {
+            problems.push_back(std::format("local extension '{}' extends a reserved or grammar name", entry));
+        } else if (const std::size_t equal = entry.find('='); equal != std::string::npos) {
+            const std::string field = entry.substr(0, equal);
+            const bool        closed = std::ranges::any_of(defined, [&](const std::string& name) { return name.starts_with(field + "="); });
+            if (!closed && !declared.contains(field) && !declared.contains(component)) {
+                problems.push_back(std::format("local extension '{}' adds a member to a field that is not a closed set", entry));
+            }
+        }
+    }
+    for (const json::Value& extension : list->elements()) {
+        const std::string proposal{extension.find("proposal")->asString().value_or("")};
+        if (proposal.starts_with("MEDUI-DEC-") && !decisions.contains(proposal)) {
+            problems.push_back(std::format("local extension proposal {} is not a decision of this commit", proposal));
+        }
+    }
+    return problems;
+}
+
 const mdux::spec::Register manifestContractCases{
     "MduX's consumer-manifest validator agrees with every pinned contract case",
     "conformance",
@@ -78,20 +223,38 @@ const mdux::spec::Register manifestContractCases{
                       }
                       std::ranges::sort(paths);
 
+                      const std::set<std::string> defined   = definedEntries(*root);
+                      const std::set<std::string> decisions = decisionIds(*root);
+
                       std::size_t manifestCases = 0;
                       for (const std::filesystem::path& path : paths) {
-                          const auto document = json::parse(readFile(path));
-                          if (!document) {
-                              checks.expect(false, std::format("{} is valid JSON", path.generic_string()));
+                          const CorpusDocument read = readCorpusDocument(path);
+                          if (read.realValued) {
+                              // A theme document carries real-valued colours; it is outside the schema this suite validates.
+                              checks.expect(read.owner != "consumer-manifest",
+                                            std::format("{} is a consumer-manifest document with real-valued members, which this suite cannot read",
+                                                        path.filename().string()));
                               continue;
                           }
+                          if (!read.value) {
+                              checks.expect(false, read.parseError);
+                              continue;
+                          }
+                          const json::Value* const document = &*read.value;
                           if (requireString(*document, "schema", path) != "consumer-manifest") {
                               continue;
                           }
                           ++manifestCases;
 
                           const bool                       expectedValid = requireBool(*document, "valid", path);
-                          const std::optional<std::string> error         = validateConsumerManifest(member(*document, "document", path));
+                          const json::Value&               candidate     = member(*document, "document", path);
+                          std::optional<std::string>       error         = validateConsumerManifest(candidate);
+                          if (!error) {
+                              // What the schema cannot state: MEDUI-DEC-010's rules over the declared extensions.
+                              if (const std::vector<std::string> problems = extensionProblems(candidate, defined, decisions); !problems.empty()) {
+                                  error = problems.front();
+                              }
+                          }
                           checks.expect(error.has_value() != expectedValid,
                                         std::format("{}: contract says valid={}, validator {}{}",
                                                     path.filename().string(),
@@ -100,8 +263,8 @@ const mdux::spec::Register manifestContractCases{
                                                     error.value_or(std::string{})));
                       }
 
-                      checks.expect(manifestCases == 10,
-                                    std::format("all 10 pinned consumer-manifest cases ran, saw {}", manifestCases));
+                      checks.expect(manifestCases == 35,
+                                    std::format("all 35 pinned consumer-manifest cases ran, saw {}", manifestCases));
                       checks.raise();
                   })
             .Execute();
