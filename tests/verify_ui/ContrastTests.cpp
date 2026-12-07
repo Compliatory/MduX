@@ -205,7 +205,7 @@ const mdux::spec::Register aSymbolIsMeasuredAsDrawn{
                       const auto              measure = [&] {
                           const auto frame = mv::FramebufferView::createPacked(pixels, 4, 4);
                           Assertions::require(frame.has_value(), "the buffer forms a frame");
-                          return vu::measureIconContrast(*frame, node, icon, white);
+                          return vu::measureIconContrast(*frame, node, icon, white, black);
                       };
                       const auto blank = measure();
                       checks.expect(blank.has_value() && blank->ratio < 1.01, "an undrawn symbol measures 1:1");
@@ -220,6 +220,10 @@ const mdux::spec::Register aSymbolIsMeasuredAsDrawn{
                       pixels[0]            = white;
                       const auto obscured = measure();
                       checks.expect(obscured.has_value() && obscured->ratio < 1.01, "one missing pixel of the symbol fails it");
+                      // Painted over in a colour that contrasts with the ground all the same.
+                      pixels[0]               = ColorRgba8{.r = 0, .g = 0, .b = 128, .a = 255};
+                      const auto overpainted = measure();
+                      checks.expect(overpainted.has_value() && overpainted->ratio > 4.5 && overpainted->repainted, "an overpaint is not the symbol");
                       checks.raise();
                   })
             .Execute();

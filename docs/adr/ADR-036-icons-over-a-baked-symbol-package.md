@@ -44,7 +44,8 @@ added without a decision of its own.
    evidence comparison of the screen holds to the committed package.
 5. **A symbol is held to the text contrast minima** (ADR-033). The recipe's `[contrast]` table is
    required; the compiler checks the tint over its ground in every approved theme (`MDUX-X001`), and
-   `mdux-verify-ui` measures the rendered symbol (`VUI013`). A lower minimum for non-text marks was
+   `mdux-verify-ui` measures the rendered symbol by its least visible pixel, and
+   refuses one whose covered pixels are not its tint (`VUI013`). A lower minimum for non-text marks was
    not introduced.
 6. **Bounded by named constants:** `maxIconExtent` (64 pixels a side), `maxIconRects` (256 a symbol),
    `maxApprovedIconPackages` (4).

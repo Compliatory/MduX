@@ -679,7 +679,8 @@ std::optional<MeasuredContrast> measureTextContrast(const mv::FramebufferView& f
 std::optional<MeasuredContrast> measureIconContrast(const mv::FramebufferView&   frame,
                                                     const mdux::medui::NodeRect& node,
                                                     const mdux::medui::IconSpec& icon,
-                                                    mdux::core::ColorRgba8       beneath) {
+                                                    mdux::core::ColorRgba8       beneath,
+                                                    mdux::core::ColorRgba8       tint) {
     if (!frame.contains(node) || icon.rects.empty()) {
         return std::nullopt;
     }
@@ -716,6 +717,9 @@ std::optional<MeasuredContrast> measureIconContrast(const mv::FramebufferView&  
     // covered pixel is meant to be the tint: one that does not stand out - painted over, or the same
     // colour as the ground beside it - is a missing part of the symbol, however large the rest is.
     std::optional<MeasuredContrast> measured;
+    bool                            repainted = false;
+    // One step of UNORM rounding, and no more: an opaque rectangle writes its colour.
+    const auto near = [](std::uint8_t a, std::uint8_t b) { return a > b ? a - b <= 1 : b - a <= 1; };
     const auto consider = [&](mdux::core::ColorRgba8 ink, mdux::core::ColorRgba8 under) {
         const double ratio = mdux::medui::inkContrast(ink, under);
         if (!measured.has_value() || ratio < measured->ratio) {
@@ -729,6 +733,7 @@ std::optional<MeasuredContrast> measureIconContrast(const mv::FramebufferView&  
             if (!ink.has_value() || !covered(x, y)) {
                 continue;
             }
+            repainted = repainted || !near(ink->r, tint.r) || !near(ink->g, tint.g) || !near(ink->b, tint.b);
             consider(*ink, common);
             for (const auto& [dx, dy] : neighbours) {
                 const mdux::core::Px nx = x + dx;
@@ -741,6 +746,9 @@ std::optional<MeasuredContrast> measureIconContrast(const mv::FramebufferView&  
                 }
             }
         }
+    }
+    if (measured.has_value()) {
+        measured->repainted = repainted;
     }
     return measured;
 }
@@ -1172,8 +1180,22 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 continue;
             }
             const double required = std::max(contrastMinimumOf(result, node.id) / 100.0, options.minContrast);
-            const auto   measured = measureIconContrast(*framebuffer, node.bounds, *icon, groundFor(screen, node, theme));
-            if (!measured.has_value() || measured->ratio < required) {
+            const auto colour = theme.resolve(icon->colorToken);
+            if (!colour.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "icon '" + std::string{node.id} + "' names a colour the theme does not resolve");
+                return result;
+            }
+            const auto measured =
+                measureIconContrast(*framebuffer, node.bounds, *icon, groundFor(screen, node, theme), mdux::medui::quantise(*colour));
+            if (measured.has_value() && measured->repainted) {
+                illegible.push_back(node.id);
+                report(result.diagnostics,
+                       packagePath,
+                       "VUI013",
+                       std::format("node '{}', scope '{}': part of the symbol is not in its own colour in the rendered frame, so it was painted over",
+                                   node.id,
+                                   scope.name()));
+            } else if (!measured.has_value() || measured->ratio < required) {
                 illegible.push_back(node.id);
                 report(result.diagnostics,
                        packagePath,
