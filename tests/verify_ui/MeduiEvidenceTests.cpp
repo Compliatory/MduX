@@ -21,6 +21,7 @@
 
 import std;
 import speclab;
+import mdux.core.units;
 import mdux.evidence.json;
 import mdux.tools.schema;
 import mdux.tools.toml;
@@ -244,6 +245,111 @@ const mdux::spec::Register envelopeAndArtifactShareOneMapping{
                       checks.expect(derived->excludedOutcomes == names.size() - expected.size(), "everything else is counted as implementation-local");
                       checks.expect(std::ranges::find(seen, "ink-containment") == seen.end(),
                                     "InkContainment is not reported under the shared ink-containment id (#422)");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+/// The `configuration` token of every derived obligation, in order.
+[[nodiscard]] std::vector<std::string> tokensOf(const vu::RunResult& run) {
+    std::vector<std::string> tokens;
+    const auto               derived = vu::deriveRenderedEvidence(run, "demo", manifestPath);
+    if (!derived.has_value()) {
+        return tokens;
+    }
+    for (const json::Value& identity : derived->envelope.find("obligations")->elements()) {
+        tokens.emplace_back(identity.find("configuration")->asString().value_or(""));
+    }
+    return tokens;
+}
+
+/// `syntheticRun()` with the measurement each golden check records: its ground, ink threshold and blend tolerance.
+[[nodiscard]] vu::RunResult measuredRun() {
+    vu::RunResult run = syntheticRun(mdux::verify::Finding::Held);
+    const mdux::core::ColorRgba8 ground{.r = 0, .g = 0, .b = 0, .a = 255};
+    const auto                   checks = std::array{mdux::verify::CvCheck::Bounds, mdux::verify::CvCheck::ColorHash};
+    for (std::size_t index = 0; index < run.outcomes.size(); ++index) {
+        run.outcomes[index].ground                = ground;
+        run.outcomes[index].groundThreshold       = mdux::verify::groundThresholdOf(checks[index], 2);
+        run.outcomes[index].blendTolerance        = mdux::verify::blendToleranceOf(checks[index], 2);
+        run.outcomes[index].measuredAgainstGround = true;
+    }
+    return run;
+}
+
+const mdux::spec::Register configurationTokenBindsMeasurementAndCheckParameters{
+    "the configuration token binds the ink ground, its threshold, the blend tolerance, the theme and the minimum contrast",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-evidence-configuration-token")
+            .Given("a measured run, and copies of it differing in exactly one setting each", [] {})
+            .When("the tokens of their obligations are derived", [] {})
+            .Then("one differing setting changes the tokens it governs, and equal settings give equal tokens",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         base = tokensOf(measuredRun());
+                      checks.expect(base.size() == 2 && base[0].size() == 64 && base[1].size() == 64, "two 64-hex tokens");
+                      if (base.size() != 2) {
+                          checks.raise();
+                          return;
+                      }
+                      checks.expect(tokensOf(measuredRun()) == base, "equal settings give equal tokens");
+
+                      // Same ground, different check: Bounds compares exactly, ColorHash allows composites.
+                      checks.expect(base[0] != base[1], "the Bounds and ColorHash obligations carry different tokens");
+
+                      vu::RunResult ground = measuredRun();
+                      ground.outcomes[0].ground.g = 1;
+                      const auto g = tokensOf(ground);
+                      checks.expect(g.size() == 2 && g[0] != base[0] && g[1] == base[1], "a different ground changes only that obligation's token");
+
+                      vu::RunResult threshold = measuredRun();
+                      threshold.outcomes[1].groundThreshold += 1;
+                      const auto t = tokensOf(threshold);
+                      checks.expect(t.size() == 2 && t[1] != base[1] && t[0] == base[0], "a different ground threshold changes only that obligation's token");
+
+                      vu::RunResult tolerance = measuredRun();
+                      tolerance.outcomes[1].blendTolerance += 1;
+                      const auto tol = tokensOf(tolerance);
+                      checks.expect(tol.size() == 2 && tol[1] != base[1] && tol[0] == base[0], "a different blend tolerance changes only that obligation's token");
+                      checks.expect(tol[1] != t[1], "the threshold and the tolerance are bound separately");
+
+                      vu::RunResult theme = measuredRun();
+                      theme.themeId       = "dark";
+                      const auto th       = tokensOf(theme);
+                      checks.expect(th.size() == 2 && th[0] != base[0] && th[1] != base[1], "a different approved theme changes every token");
+
+                      vu::RunResult contrast = measuredRun();
+                      contrast.minContrast   = 4.5;
+                      const auto c           = tokensOf(contrast);
+                      checks.expect(c.size() == 2 && c[0] != base[0] && c[1] != base[1], "a minimum contrast changes every token");
+                      contrast.minContrast = 3.0;
+                      checks.expect(tokensOf(contrast) != c, "a different minimum contrast changes them again");
+
+                      vu::RunResult unmeasured = measuredRun();
+                      unmeasured.outcomes[0].measuredAgainstGround = false;
+                      checks.expect(tokensOf(unmeasured)[0] != base[0], "an obligation with no recorded ground is not the same as one measured against black");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register thresholdAndToleranceAreTheCheckOwnRules{
+    "groundThresholdOf and blendToleranceOf are the slacks the golden checks decide with",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-evidence-threshold-and-tolerance")
+            .Given("composites of zero, one and two", [] {})
+            .When("each golden check is asked for its ink threshold and blend tolerance", [] {})
+            .Then("both tell ink from the ground exactly, and only ColorHash tolerates one blend step per composite",
+                  [] {
+                      mdux::spec::Checks checks;
+                      for (const std::size_t composites : {0U, 1U, 2U}) {
+                          checks.expect(mdux::verify::groundThresholdOf(mdux::verify::CvCheck::Bounds, composites) == 0, "Bounds tells ink from ground exactly");
+                          checks.expect(mdux::verify::groundThresholdOf(mdux::verify::CvCheck::ColorHash, composites) == 0, "ColorHash tells ink from ground exactly");
+                          checks.expect(mdux::verify::blendToleranceOf(mdux::verify::CvCheck::Bounds, composites) == 0, "Bounds makes no blend judgement");
+                          checks.expect(mdux::verify::blendToleranceOf(mdux::verify::CvCheck::ColorHash, composites) == composites, "ColorHash allows one step per composite");
+                      }
                       checks.raise();
                   })
             .Execute();

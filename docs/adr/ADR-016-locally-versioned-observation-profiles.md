@@ -299,9 +299,17 @@ never committed, never byte-compared; `verification.json` keeps its own byte-com
 `producer.source` is `MDUX_BUILD_DIAGNOSTIC_SHA`, a configure-time `git rev-parse HEAD`
 (`cmake/MduXBuildInfo.cmake`), which is only ever legal in output of exactly this kind — the file's
 comment records why a commit SHA cannot enter `BakeReport` and why it is fine here. The
-producer-scoped `configuration` token is a SHA-256 over `{backend, format, producerVersion,
-surface}` — `spec/profiles.md` leaves the payload to the named producer, requiring only that it
-bind the settings that determine what is rendered.
+producer-scoped `configuration` token is a SHA-256 over a canonical JSON of the settings that
+determine what is rendered and how it is decided. Since #439 that is, per obligation, `{backend,
+format, producerVersion, surface, theme, minContrast, ground, groundThreshold, blendTolerance}`: the
+ink-measurement ground the check compared against, the UNORM threshold with which it told ink from
+that ground (`mdux::verify::groundThresholdOf()`, zero for both golden checks), the UNORM tolerance
+with which it accepted ink as a blend of ground and tint (`blendToleranceOf()`, the composite count
+for `ColorHash`; both are what the checks themselves decide with), the approved theme
+and the `--min-contrast` claim. `spec/profiles.md` requires the token to bind the ground, the
+threshold and every check parameter, so that obligations differing in any of them carry different
+tokens. The R02 margin is not bound because MduX maps no check that takes one (`ink-containment/1`
+is deliberately unmapped above); a mapped check that gains a margin must add it to the token.
 
 ### Amendment — #314d: the migration prerequisite, corrected
 

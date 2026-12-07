@@ -566,6 +566,34 @@ enum class TextCheck : std::uint8_t {
     return {};
 }
 
+/// The UNORM slack, in steps, with which golden check `check` tells a pixel from the ground: its
+/// *ink threshold*. A pixel is ink when it is further than this from the ground, so zero is an exact
+/// comparison, and it is zero for both golden checks whatever the `composites` the device performed
+/// (`goldenBounds()` through `isGround()`, `colorHash()` likewise). It is a separate number from
+/// `blendToleranceOf()`, which is how far a pixel already known to be ink may stray from a blend of
+/// ground and tint; conflating the two once recorded the composite count as the threshold.
+/// `composites` is part of the signature so a check that grows a composite-dependent threshold
+/// changes this function and the configuration token that binds it (#439) together.
+[[nodiscard]] constexpr std::size_t groundThresholdOf([[maybe_unused]] CvCheck check, [[maybe_unused]] std::size_t composites) noexcept {
+    return 0;
+}
+
+/// The UNORM slack, in steps, with which golden check `check` accepts an ink pixel as a blend of the
+/// ground and the tint, given the `composites` the device performed: the `allowance` `couldBeBlend()`
+/// takes. `Bounds` makes no blend judgement, so it has none; `ColorHash` allows one step per
+/// composite. The derived evidence envelope binds it into the producer `configuration` token (#439),
+/// next to `groundThresholdOf()`, so the numbers the checks decide with and the numbers the token
+/// names cannot drift apart.
+[[nodiscard]] constexpr std::size_t blendToleranceOf(CvCheck check, std::size_t composites) noexcept {
+    switch (check) {
+        case CvCheck::Bounds:
+            return 0;
+        case CvCheck::ColorHash:
+            return composites;
+    }
+    return 0;
+}
+
 /// The observation profile the mandatory text check `check` reports under (ADR-015 D2 / ADR-016).
 [[nodiscard]] constexpr ObservationProfile profileOf(TextCheck check) noexcept {
     switch (check) {

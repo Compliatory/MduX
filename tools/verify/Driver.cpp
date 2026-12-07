@@ -524,7 +524,12 @@ FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage& screen,
         }
         for (mv::CvCheck check : golden.cvChecks) {
             const auto checked = check == mv::CvCheck::Bounds ? mv::goldenBounds(frame, *expectation) : mv::colorHash(frame, *expectation);
-            result.outcomes.push_back(own(checked));
+            Outcome    owned   = own(checked);
+            owned.ground                = expectation->ground();
+            owned.groundThreshold       = mv::groundThresholdOf(check, expectation->composites());
+            owned.blendTolerance        = mv::blendToleranceOf(check, expectation->composites());
+            owned.measuredAgainstGround = true;
+            result.outcomes.push_back(std::move(owned));
         }
     }
 
@@ -686,7 +691,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
     // the whole closed set; only then is the requested member selected by position. A theme id the
     // screen did not approve has no position, and is refused rather than looked up on disk anyway.
     mdux::medui::ThemeBinding theme;
-    result.themeId = options.themeId;
+    result.themeId     = options.themeId;
+    result.minContrast = options.minContrast;
     if (!options.themeId.empty()) {
         std::vector<mdux::theme::ThemePackage> packages;
         packages.reserve(screen.approvedThemes.size());

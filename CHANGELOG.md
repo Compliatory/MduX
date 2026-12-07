@@ -28,6 +28,23 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### The derived evidence's `configuration` token binds what the checks measure with (#439)
+
+- **`configurationToken` is per obligation and binds the ink-measurement ground, the ground
+  threshold with which a check tells ink from it, the blend tolerance with which it accepts ink as a
+  blend of ground and tint, the approved theme and `--min-contrast`**, in addition to the backend,
+  readback format, producer version and surface it bound before. Two obligations or runs that differ
+  in any of these now carry different tokens, as `spec/profiles.md` requires.
+- `mdux::verify::groundThresholdOf()` (zero for both golden checks: a pixel is ink unless it equals
+  the ground) and `mdux::verify::blendToleranceOf()` (`Bounds` none, `ColorHash` one step per
+  composite) name the two numbers; `goldenBounds()` and `colorHash()` decide with them and the token
+  reads them, so they cannot drift. The first revision of this change recorded the composite count as
+  the ink threshold, which `colorHash()` never applied: it skips only pixels equal to the ground, and
+  the composite count is the tolerance passed to `couldBeBlend()`. `Outcome` records the ground, the
+  threshold and the tolerance and `RunResult` the minimum contrast.
+- No margin is bound: MduX maps no check that takes one (R02 is unmapped). The envelope is derived
+  and uncommitted; no committed artifact changed, and no behaviour of a check did.
+
 ### Containers, covering rules and text budgets follow the merged contract (#436)
 
 - **A container refusal is `MEDUI-E051` at the container's component name** (MEDUI-DEC-011): a
