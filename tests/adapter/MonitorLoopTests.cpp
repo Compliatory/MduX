@@ -351,4 +351,44 @@ const mdux::spec::Register focusEventsKeepEditorAndKeyboardTogether{
             .Execute();
     }};
 
+const mdux::spec::Register traversalWithdrawsAPointerArm{
+    "Tab while a press is held withdraws the pointer arm, so the release activates nothing",
+    "evidence-unit",
+    [] {
+        return speclab::Test("monitor-loop-traversal-withdraws-pointer-arm")
+            .Given("a press on the freeze Button that has not been released", [] {})
+            .When("Tab is pressed and then the pointer is released over the Button", [] {})
+            .Then("the latch is disarmed and no freeze request is produced",
+                  [] {
+                      mdux::spec::Checks checks;
+                      QueueHolder        q;
+                      mx::DemoState      state;
+                      state.bindField(monitorScreen(), committedFont());
+                      ms::PressLatch   latch;
+                      mx::MonitorClock clock;
+                      std::uint64_t    sequence = 0;
+
+                      const ms::CompiledNode* freeze = monitorScreen().find(mx::kFreezeNode);
+                      checks.expect(freeze != nullptr, "the monitor has a freeze Button");
+                      if (freeze == nullptr) {
+                          checks.raise();
+                          return;
+                      }
+                      const mdux::core::Px x = freeze->bounds.x + freeze->bounds.width / 2;
+                      const mdux::core::Px y = freeze->bounds.y + freeze->bounds.height / 2;
+
+                      (void)q.queue.push(ms::PointerEvent{.kind = ms::PointerKind::Down, .x = x, .y = y});
+                      (void)mx::updateMonitor(q.queue, false, monitorScreen(), state, latch, clock, sequence);
+                      checks.expect(latch.isArmed(), "the press armed the freeze Button");
+
+                      (void)q.queue.push(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::FocusNext});
+                      (void)q.queue.push(ms::PointerEvent{.kind = ms::PointerKind::Up, .x = x, .y = y});
+                      const mx::MonitorUpdateOutcome out = mx::updateMonitor(q.queue, false, monitorScreen(), state, latch, clock, sequence);
+                      checks.expect(!latch.isArmed(), "the latch is disarmed");
+                      checks.expect(!out.buttonSource.has_value(), "the release did not activate the Button");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 }  // namespace

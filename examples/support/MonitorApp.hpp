@@ -362,6 +362,7 @@ struct MonitorUpdateOutcome {
                                 } else {
                                     state.keyboard.focusPrevious(screen);
                                 }
+                                latch.cancel();  // traversal withdraws the arm whichever input made it (I06, K02)
                                 state.followFocus();
                                 return;
                             }
