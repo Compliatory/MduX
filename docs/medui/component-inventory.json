@@ -258,6 +258,10 @@
     {
       "entry": "MDUX-X003",
       "proposal": "A2-DRAFT-C1"
+    },
+    {
+      "entry": "MDUX-X004",
+      "proposal": "A2-DRAFT-C2"
     }
   ],
   "components": [
@@ -1604,8 +1608,79 @@
     },
     {
       "name": "Icon",
-      "status": "proposed",
-      "workstream": "C2"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-C2",
+      "workstream": "C2",
+      "issue": 448,
+      "stateCarriers": [],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "bounded by maxIconExtent and maxIconRects; the recipe still declares the budget and no diagnostic compares a screen with it"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "not-applicable",
+          "reason": "a static symbol; no value is bound at run time"
+        },
+        "AC-06": {
+          "status": "not-applicable",
+          "reason": "takes neither focus nor input; nothing in it can be pressed or edited"
+        },
+        "AC-07": {
+          "status": "not-applicable",
+          "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown"
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/icon-panel/goldens.json",
+            "generated/screen/icon-panel/verification.json"
+          ]
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "the package records which symbols are directional and the compiled node carries it; nothing mirrors yet"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit, noheap and pixel tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "ProgressBar",

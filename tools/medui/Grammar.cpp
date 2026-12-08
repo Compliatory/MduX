@@ -146,6 +146,8 @@ template <typename Enum, typename Name>
             return "OverflowName";
         case FieldDomain::OrientationName:
             return "OrientationName";
+        case FieldDomain::IconRef:
+            return "IconRef";
     }
     return {};
 }
@@ -191,6 +193,8 @@ template <typename Enum, typename Name>
             return "a member of namedValues.overflow";
         case FieldDomain::OrientationName:
             return "a member of namedValues.orientation";
+        case FieldDomain::IconRef:
+            return "icon(\"ID\"), a symbol of an approved symbol package";
     }
     return {};
 }
@@ -759,7 +763,7 @@ constexpr std::array<StateCarrier, 9> stateCarriers{{
         put(row, "stateCarriers", json::Value::array(std::move(carriers)));
         // ADR-027: marked for the same reason a local diagnostic is. The containers are described by
         // the `container` production, so only the content components are listed here.
-        if (component.name == "Paragraph" || component.name == "Divider") {
+        if (component.name == "Paragraph" || component.name == "Divider" || component.name == "Icon") {
             put(row, "contract", text("local-extension"));
         }
         rows.push_back(std::move(row));

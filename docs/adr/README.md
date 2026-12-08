@@ -42,6 +42,7 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-033](ADR-033-declared-text-contrast-minima.md) | A screen declares its text contrast minima, checked at build and on the rendered frame | **Proposed** (maintainer acceptance; the figures are provisional and unreviewed by domain competence) | 2026-12-07 |
 | [ADR-034](ADR-034-colour-is-never-the-only-carrier-of-a-state.md) | Colour is never the only carrier of a state | **Proposed** (maintainer acceptance) | 2026-12-07 |
 | [ADR-035](ADR-035-paragraph-divider-and-build-time-truncation.md) | Paragraphs, dividers, and truncation decided at build time | **Proposed** (maintainer acceptance) | 2026-12-07 |
+| [ADR-036](ADR-036-icons-over-a-baked-symbol-package.md) | Icons over a baked symbol package | **Proposed** (maintainer acceptance) | 2026-12-07 |
 
 Every number from 001 to 029 appears exactly once. A superseded decision keeps its number and its
 file — the trail is only useful if the abandoned turns are still visible.
@@ -77,7 +78,7 @@ decision record that lists only benefits documents an advertisement rather than 
 ## Writing a new ADR
 
 1. Copy [`template.md`](template.md).
-2. Take the next free number from the index above — currently **ADR-035**.
+2. Take the next free number from the index above — currently **ADR-037**.
 3. Name the file `ADR-NNN-short-description.md`, lowercase and hyphenated.
 4. Add a row to the index in this file. An ADR that is not indexed does not exist.
 5. If it supersedes an earlier decision, set that ADR's status to `Superseded by ADR-NNN`, link

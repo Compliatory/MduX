@@ -271,6 +271,7 @@ target_sources(MduXCore
             include/mdux/draw/Draw.cppm
             include/mdux/image/Schema.cppm
             include/mdux/theme/Schema.cppm
+            include/mdux/icon/Schema.cppm
             include/mdux/font/Schema.cppm
             include/mdux/text/Draw.cppm
             include/mdux/text/Schema.cppm
@@ -293,6 +294,7 @@ target_sources(MduXCore
         src/draw/Draw.cpp
         src/image/Schema.cpp
         src/theme/Schema.cpp
+        src/icon/Schema.cpp
         src/font/Schema.cpp
         src/text/Draw.cpp
         src/text/Schema.cpp
@@ -513,6 +515,23 @@ foreach(theme IN ITEMS light dark high-contrast)
     )
 endforeach()
 
+# The interface symbols (#448): original bitmaps decomposed into solid rectangles. Before the screens,
+# which copy the geometry of the symbols they name and record the package by digest.
+mdux_bake_artifact(
+    KIND icon
+    ID ui-symbols
+    TOOL mdux-iconbake
+    RECIPE recipes/icon/ui-symbols.toml
+    SOURCES
+        recipes/icon/ui-symbols/warning-24.txt
+        recipes/icon/ui-symbols/warning-48.txt
+        recipes/icon/ui-symbols/check-24x22.txt
+        recipes/icon/ui-symbols/arrow-forward-24x24.txt
+    OUTPUTS
+        package.json
+        report.json
+)
+
 # The first committed text package (#235), and the artifact that lets a screen carry text at all.
 #
 # `SOURCES` names a file under generated/ deliberately. The input is the *committed* font package,
@@ -695,6 +714,18 @@ mdux_compile_screen(
         generated/font/dejavu-ui/atlas.bin
 )
 
+# `Icon` nodes over the baked symbols (#448), in every approved theme.
+mdux_compile_screen(
+    ID icon-panel
+    RECIPE recipes/screen/icon-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/icon/ui-symbols/package.json
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+
 # ...and the generated C++ for it (issue #201). Build-tree only, never committed. This is the last
 # link in the chain the epic set out to build: a `.medui` file becomes a committed artifact, the
 # artifact becomes `constexpr` C++, and a pixel test links that C++ and renders it - so the first
@@ -708,6 +739,10 @@ mdux_emit_screen_package(
 mdux_emit_screen_package(
     ID paragraph-panel
     OUT_MODULE MDUX_PARAGRAPH_SCREEN_MODULE
+)
+mdux_emit_screen_package(
+    ID icon-panel
+    OUT_MODULE MDUX_ICON_SCREEN_MODULE
 )
 
 # Generated C++ for the mdux-ui shader package (issue #121). Build-tree only, never committed - see

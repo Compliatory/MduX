@@ -54,6 +54,8 @@ void put(json::Value& object, std::string key, json::Value value) {
             return "TextKey";
         case ast::ValueKind::ImageRef:
             return "ImageRef";
+        case ast::ValueKind::IconRef:
+            return "IconRef";
         case ast::ValueKind::ColorToken:
             return "ColorToken";
         case ast::ValueKind::Identifier:
@@ -81,6 +83,8 @@ void put(json::Value& object, std::string key, json::Value value) {
             return std::format("t(\"{}\")", value.text);
         case ast::ValueKind::ImageRef:
             return std::format("img(\"{}\")", value.text);
+        case ast::ValueKind::IconRef:
+            return std::format("icon(\"{}\")", value.text);
         case ast::ValueKind::ColorToken:
         case ast::ValueKind::Identifier:
             return value.text;

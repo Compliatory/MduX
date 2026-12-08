@@ -1,0 +1,66 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/icon/ui-symbols/arrow-forward-24x24.txt",
+      "sha256": "10252f4f477d2b2a1ecda491a16fbf0f72475732482851d99c49f8de93647f76"
+    },
+    {
+      "path": "recipes/icon/ui-symbols/check-24x22.txt",
+      "sha256": "a4a23ac0c64cf819db329258e7452931d11882b85f7d6436c5ca8d820ab8fc81"
+    },
+    {
+      "path": "recipes/icon/ui-symbols/warning-24.txt",
+      "sha256": "d19e6d55dae9a89096c95aa4ec9f447fcdee154353455f5af98885fde24728b3"
+    },
+    {
+      "path": "recipes/icon/ui-symbols/warning-48.txt",
+      "sha256": "00ebe173fa3c414725ce063ed6eac06fccd998068b4d5c52617cdcfe320f458a"
+    }
+  ],
+  "options": {
+    "id": "ui-symbols",
+    "symbols": [
+      {
+        "directional": false,
+        "id": "warning",
+        "licence": "EUPL-1.2",
+        "origin": "original",
+        "source": "recipes/icon/ui-symbols/warning-24.txt"
+      },
+      {
+        "directional": false,
+        "id": "warning",
+        "licence": "EUPL-1.2",
+        "origin": "original",
+        "source": "recipes/icon/ui-symbols/warning-48.txt"
+      },
+      {
+        "directional": false,
+        "id": "check",
+        "licence": "EUPL-1.2",
+        "origin": "original",
+        "source": "recipes/icon/ui-symbols/check-24x22.txt"
+      },
+      {
+        "directional": true,
+        "id": "arrow-forward",
+        "licence": "EUPL-1.2",
+        "origin": "original",
+        "source": "recipes/icon/ui-symbols/arrow-forward-24x24.txt"
+      }
+    ]
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "4329c4c298842972ad89350a182440253928495af8d7fa9c226e8a25f50adeca"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/icon/ui-symbols.toml",
+    "sha256": "29770fda4eff5ec9e26e265732bc262902d2951e42572d5e2a9434ff0ac282ee"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-iconbake",
+  "toolVersion": "0.9.0"
+}

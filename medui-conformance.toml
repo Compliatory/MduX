@@ -32,3 +32,5 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # local-extension: MDUX-X003 A2-DRAFT-C1
 # local-extension: Paragraph A2-DRAFT-C1
 # local-extension: Divider A2-DRAFT-C1
+# local-extension: Icon A2-DRAFT-C2
+# local-extension: MDUX-X004 A2-DRAFT-C2

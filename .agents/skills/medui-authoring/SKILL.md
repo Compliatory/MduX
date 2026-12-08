@@ -233,6 +233,7 @@ Screen NeuroSense500 {
 | `TextInput` | `id`, `width`, `height`, `source`, `max_length`, `color` | `position`, `charset`, `requirement` |
 | `Paragraph` *(local extension)* | `id`, `width`, `height`, `text`, `color`, `max_lines`, `overflow` | `position`, `requirement` |
 | `Divider` *(local extension)* | `id`, `width`, `height`, `color` | `position`, `orientation`, `requirement` |
+| `Icon` *(local extension)* | `id`, `width`, `height`, `icon`, `color` | `position`, `requirement` |
 
 ### `Paragraph` and `Divider`
 
@@ -265,6 +266,33 @@ A shortened run is refused (`MDUX-X003`) in any other component, under `Refuse`,
 `@safety_critical` node, which may not declare `Ellipsis` at all. Read each locale's shortened text before
 shipping it: the cut falls after a whole word, which says nothing about whether the sentence still means
 the same (ADR-035). The committed example is `recipes/screen/paragraph-panel/`.
+
+### `Icon`
+
+```
+Icon {
+    id: caution;
+    width: 48px;
+    height: 48px;
+    icon: icon("warning");
+    color: Theme.Colors.Title;
+}
+```
+
+The screen recipe approves the symbol packages, and must declare `[contrast]`: a symbol is held to the
+text minima.
+
+```toml
+[icons]
+packages = ["generated/icon/ui-symbols/package.json"]
+```
+
+An unknown symbol is `MEDUI-E035`. `width` and `height` must be a size the symbol was baked at
+(`MDUX-X004`): nothing is scaled, and spacing around a symbol is the layout's. To add a symbol or a size,
+write a bitmap of `#` and `.` whose ink reaches all four edges, list it in `recipes/icon/<id>.toml` with
+its licence, origin and `directional` flag, add it to the `mdux_bake_artifact()` sources and run
+`mdux-bake-update`. An `Icon` has no state and binds nothing (ADR-036). The committed example is
+`recipes/screen/icon-panel/`.
 
 ## Closed named values: `format:` and `on_press:`
 

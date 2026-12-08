@@ -67,6 +67,7 @@ enum class ValueKind : std::uint8_t {
     String,      ///< `"REQ-NS-001"` - a literal, which most fields must not accept (#193)
     TextKey,     ///< `t("STR-KEY")`
     ImageRef,    ///< `img("IMAGE-ID")`
+    IconRef,     ///< `icon("SYMBOL-ID")` (#448)
     ColorToken,  ///< `Theme.Colors.ScoreDigits`, carried unresolved
     Identifier,  ///< `Vertical`, `sedation-index`
     Number,      ///< a bare integer, e.g. `max_length: 16`
@@ -88,7 +89,7 @@ struct Value {
 
     Size size{};                       ///< kind == Size
     Point point{};                     ///< kind == Point
-    std::string text;                  ///< String, TextKey, ImageRef, ColorToken, Identifier
+    std::string text;                  ///< String, TextKey, ImageRef, IconRef, ColorToken, Identifier
     std::int64_t number{0};            ///< Number
     std::vector<std::shared_ptr<Value>> list;  ///< List
 };

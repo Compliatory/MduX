@@ -104,8 +104,8 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 8> components{
-        "Button", "Clock", "CriticalButton", "Label", "NumericDisplay", "Paragraph", "StatusIndicator", "TextInput"};
+    constexpr std::array<std::string_view, 9> components{
+        "Button", "Clock", "CriticalButton", "Icon", "Label", "NumericDisplay", "Paragraph", "StatusIndicator", "TextInput"};
     return std::ranges::find(components, component) != components.end();
 }
 
@@ -209,6 +209,9 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
                 overGround(label->colorToken, false);
             } else if (const auto* paragraph = std::get_if<ms::ParagraphSpec>(&node.payload)) {
                 overGround(paragraph->colorToken, false);
+            } else if (const auto* icon = std::get_if<ms::IconSpec>(&node.payload)) {
+                // A symbol is read as a glyph is, so it is held to the same declared minima (ADR-036).
+                overGround(icon->colorToken, false);
             } else if (const auto button = ms::buttonFace(node.payload); button.has_value()) {
                 face(button->colorToken);
             } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node.payload)) {

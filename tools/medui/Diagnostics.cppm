@@ -116,6 +116,7 @@ enum class Code : std::uint8_t {
     ContrastBelowMinimum,
     ColorOnlyState,
     TextTruncationRefused,
+    IconSizeUnbaked,
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

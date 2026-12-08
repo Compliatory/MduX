@@ -770,14 +770,14 @@ const mdux::spec::Register everyComponentNamesItself{
     "evidence-unit",
     [] {
         return speclab::Test("medui-schema-payload-kinds")
-            .Given("one node of each of the thirteen kinds", [] {})
+            .Given("one node of each of the fourteen kinds", [] {})
             .When("each is asked for its component name and its requirement", [] {})
             .Then("the names are the dictionary's, and an untraced component yields nothing",
                   [] {
                       mdux::spec::Checks checks;
 
                       const std::array<std::string_view, 2>                              states{"STR-OK", "STR-ALARM"};
-                      const std::array<std::pair<ms::NodePayload, std::string_view>, 13> cases{
+                      const std::array<std::pair<ms::NodePayload, std::string_view>, 14> cases{
                           std::pair{          ms::NodePayload{ms::PanelSpec{}},           std::string_view{"Panel"}},
                           std::pair{          ms::NodePayload{ms::LabelSpec{}},           std::string_view{"Label"}},
                           std::pair{          ms::NodePayload{ms::ClockSpec{}},           std::string_view{"Clock"}},
@@ -790,7 +790,8 @@ const mdux::spec::Register everyComponentNamesItself{
                           std::pair{ms::NodePayload{ms::StatusIndicatorSpec{}}, std::string_view{"StatusIndicator"}},
                           std::pair{      ms::NodePayload{ms::TextInputSpec{}},       std::string_view{"TextInput"}},
                           std::pair{      ms::NodePayload{ms::ParagraphSpec{}},       std::string_view{"Paragraph"}},
-                          std::pair{        ms::NodePayload{ms::DividerSpec{}},         std::string_view{"Divider"}}
+                          std::pair{        ms::NodePayload{ms::DividerSpec{}},         std::string_view{"Divider"}},
+                          std::pair{           ms::NodePayload{ms::IconSpec{}},            std::string_view{"Icon"}}
                       };
 
                       bool everyKindNamed = true;
@@ -806,7 +807,7 @@ const mdux::spec::Register everyComponentNamesItself{
                       checks.expect(cases.size() == std::variant_size_v<ms::NodePayload>,
                                     "and the case list covers every alternative, so a new one cannot be added unnoticed");
 
-                      // Seven components can be traced; the rest carry no requirement field at all,
+                      // Eight components can be traced; the rest carry no requirement field at all,
                       // which is the distinction the flat node had to fake with an empty string.
                       const ms::CompiledNode traced{
                           .id      = "score",
@@ -982,7 +983,7 @@ const mdux::spec::Register unknownPayloadsAreRefused{
                       // static_asserted in the module, so an alternative added without teaching
                       // kindName() and validatePayload() about it stops the build at the change.
                       // What a test can still show is that no alternative is silently misnamed.
-                      checks.expect(std::variant_size_v<ms::NodePayload> == 13, "the alternative set is the thirteen components");
+                      checks.expect(std::variant_size_v<ms::NodePayload> == 14, "the alternative set is the fourteen components");
 
                       const ms::CompiledNode textInput{
                           .id      = "entry",
@@ -1032,6 +1033,36 @@ const mdux::spec::Register unknownPayloadsAreRefused{
                                                                         .orientation = ms::Orientation::Horizontal})
                                         .has_value(),
                                     "and accepted with one");
+
+                      // An Icon's geometry travels in the screen (#448), so the schema holds it.
+                      static constexpr std::array<ms::IconRect, 1> square{ms::IconRect{.x = 0, .y = 0, .width = 8, .height = 8}};
+                      const ms::IconSpec icon{.iconId = "warning", .colorToken = "Theme.Colors.Title", .rects = square};
+                      checks.expect(ms::validatePayload(icon).has_value(), "a complete icon is accepted");
+                      ms::IconSpec blank = icon;
+                      blank.rects        = {};
+                      checks.expect(refused(blank, ms::SchemaError::EmptyIcon), "an icon with no rectangle is refused");
+
+                      static constexpr std::array<ms::IconPackageApproval, 1> approved{ms::IconPackageApproval{.packageId = "ui-symbols", .packageSha256 = {1}}};
+                      const auto screenOf = [](const ms::CompiledNode& only, std::span<const ms::IconPackageApproval> approvals) {
+                          const std::array<ms::CompiledNode, 1> list{only};
+                          return ms::ScreenPackage{.id                   = "screen",
+                                                   .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                                   .surfaceWidth         = 100,
+                                                   .surfaceHeight        = 100,
+                                                   .nodes                = list,
+                                                   .budget               = {.maxVertices = 64, .maxIndices = 96, .maxCommands = 4},
+                                                   .approvedIconPackages = approvals}
+                              .validate();
+                      };
+                      const ms::CompiledNode fits{.id = "mark", .bounds = {0, 0, 8, 8}, .payload = icon};
+                      const ms::CompiledNode small{.id = "mark", .bounds = {0, 0, 4, 4}, .payload = icon};
+                      const auto unapproved = screenOf(fits, {});
+                      const auto outside    = screenOf(small, approved);
+                      checks.expect(screenOf(fits, approved).has_value(), "geometry inside the node, from an approved package");
+                      checks.expect(!unapproved.has_value() && unapproved.error() == ms::SchemaError::MissingIconPackageApproval,
+                                    "an icon no approved package accounts for is refused");
+                      checks.expect(!outside.has_value() && outside.error() == ms::SchemaError::IconGeometryOutsideNode,
+                                    "a rectangle past the node is refused");
                       checks.raise();
                   })
             .Execute();

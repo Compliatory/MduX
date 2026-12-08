@@ -20,6 +20,7 @@ import mdux.evidence.digest;
 import mdux.evidence.json;
 import mdux.evidence.report;
 import mdux.font.schema;
+import mdux.icon.schema;
 import mdux.image.schema;
 import mdux.medui.reading;
 import mdux.medui.schema;
@@ -218,6 +219,15 @@ evidence::json::Value Recipe::toOptions() const {
     put(options, "surfaceWidth", Value::integer(surfaceWidth));
     put(options, "textPackages", Value::array(std::move(packages)));
     put(options, "themePackages", Value::array(std::move(themes)));
+    // Recorded only where it says something, so a screen with no Icon keeps the report it had.
+    if (!iconPackages.empty()) {
+        std::vector<Value> icons;
+        icons.reserve(iconPackages.size());
+        for (const std::string& package : iconPackages) {
+            icons.push_back(Value::string(package));
+        }
+        put(options, "iconPackages", Value::array(std::move(icons)));
+    }
     if (contrast.has_value()) {
         Value minima = Value::emptyObject();
         put(minima, "safetyCriticalCentiRatio", Value::unsignedInteger(contrast->safetyCriticalCentiRatio));
@@ -366,6 +376,20 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
                    error.line(),
                    error.what(),
                    "[images] needs a 'packages' array of committed image package.json files");
+            return std::nullopt;
+        }
+    }
+
+    if (const toml::Table* iconTable = document.table("icons"); iconTable != nullptr) {
+        try {
+            recipe.iconPackages = iconTable->require("packages").asStringArray();
+        } catch (const toml::TomlError& error) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   std::string{recipePath},
+                   error.line(),
+                   error.what(),
+                   "[icons] needs a 'packages' array of committed symbol package.json files");
             return std::nullopt;
         }
     }
@@ -732,6 +756,52 @@ struct LoadedTheme {
     return themes;
 }
 
+struct LoadedIcons {
+    mdux::icon::IconPackage package;
+    evidence::Digest        packageSha256{};
+};
+
+/// Reads the symbol packages the recipe lists. Each must be valid and in canonical form: the bytes
+/// are what the screen records by digest.
+[[nodiscard]] std::optional<std::vector<LoadedIcons>> loadIcons(const Recipe&                      recipe,
+                                                                const std::filesystem::path&       root,
+                                                                std::vector<evidence::FileRecord>& inputs,
+                                                                std::vector<cli::Diagnostic>&      diagnostics,
+                                                                const InputReader&                 reader) {
+    std::vector<LoadedIcons> icons;
+    icons.reserve(recipe.iconPackages.size());
+    for (const std::string& relative : recipe.iconPackages) {
+        const auto bytes = readInput(root, relative, diagnostics, reader);
+        if (!bytes.has_value()) {
+            return std::nullopt;
+        }
+        const evidence::FileRecord packageRecord = fileRecord(relative, *bytes);
+        inputs.push_back(packageRecord);
+        auto package = mdux::icon::IconPackage::parse(textOf(*bytes));
+        if (!package.has_value()) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   relative,
+                   0,
+                   std::format("the symbol package is not valid: {}", mdux::icon::describe(package.error())),
+                   "re-bake the package with mdux-iconbake");
+            return std::nullopt;
+        }
+        const auto canonical = package->write();
+        if (!canonical.has_value() || *canonical != textOf(*bytes)) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   relative,
+                   0,
+                   "the symbol package is valid but its package.json is not canonical",
+                   "re-bake the symbol package instead of editing package.json by hand");
+            return std::nullopt;
+        }
+        icons.push_back(LoadedIcons{.package = std::move(*package), .packageSha256 = packageRecord.sha256});
+    }
+    return icons;
+}
+
 /// Reads the font package the recipe names, or reports why it could not.
 [[nodiscard]] std::optional<mdux::font::FontPackage> loadFont(const Recipe&                      recipe,
                                                               const std::filesystem::path&       root,
@@ -1054,6 +1124,46 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         themeApprovals.push_back(ms::ThemeApproval{.id = theme.package.header.id, .packageSha256 = theme.packageSha256});
     }
 
+    const auto loadedIcons = loadIcons(recipe, root, inputs, diagnostics, reader);
+    if (!loadedIcons.has_value()) {
+        return std::nullopt;
+    }
+    if (loadedIcons->size() > ms::maxApprovedIconPackages) {
+        report(diagnostics,
+               Code::RecipeMissingMember,
+               std::string{recipePath},
+               0,
+               std::format("[icons] lists {} packages and a screen approves at most {}", loadedIcons->size(), ms::maxApprovedIconPackages));
+        return std::nullopt;
+    }
+    // One id names one symbol across the approved set, or `icon("ID")` would depend on the order the
+    // recipe lists its packages in.
+    std::vector<ms::IconPackageApproval> iconApprovals;
+    std::vector<mdux::icon::Symbol>      symbols;
+    std::vector<std::string_view>        iconIds;
+    for (const LoadedIcons& loaded : *loadedIcons) {
+        const bool repeated = std::ranges::any_of(iconApprovals, [&](const ms::IconPackageApproval& approval) {
+            return approval.packageId == loaded.package.header.id;
+        });
+        const auto shared   = std::ranges::find_if(loaded.package.symbols, [&](const mdux::icon::Symbol& symbol) {
+            return std::ranges::find(iconIds, std::string_view{symbol.id}) != iconIds.end();
+        });
+        if (repeated || shared != loaded.package.symbols.end()) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   std::string{recipePath},
+                   0,
+                   repeated ? std::format("the symbol package '{}' is listed twice", loaded.package.header.id)
+                            : std::format("the symbol '{}' is defined by two approved packages", shared->id));
+            return std::nullopt;
+        }
+        for (const mdux::icon::Symbol& symbol : loaded.package.symbols) {
+            iconIds.emplace_back(symbol.id);
+            symbols.push_back(symbol);
+        }
+        iconApprovals.push_back(ms::IconPackageApproval{.packageId = loaded.package.header.id, .packageSha256 = loaded.packageSha256});
+    }
+
     // 2. Semantic analysis. The theme tokens are the governed table the schema publishes, not a
     //    second list: `resolveColorToken()` on a device and this check on the host then agree by
     //    construction rather than by review.
@@ -1085,7 +1195,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     }
 
     const SemanticResult semantic = analyze(
-        screen, recipe.source, {.themeTokens = themeTokens, .textPackages = textPackages, .numericTemplateNames = templateNames, .imageIds = imageIds, .charsets = charsetNames});
+        screen, recipe.source, {.themeTokens = themeTokens, .textPackages = textPackages, .numericTemplateNames = templateNames, .imageIds = imageIds, .iconIds = iconIds, .charsets = charsetNames});
     if (!semantic.ok()) {
         diagnostics.insert(diagnostics.end(), semantic.diagnostics.begin(), semantic.diagnostics.end());
         return std::nullopt;
@@ -1182,6 +1292,53 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         return std::nullopt;
     }
 
+    // An Icon is drawn from the bitmap of exactly its size: nothing is scaled (ADR-036).
+    for (const ResolvedNode& node : layout.nodes) {
+        if (node.component != "Icon") {
+            continue;
+        }
+        const auto field = std::ranges::find(node.source.fields, std::string_view{"icon"}, &ast::Field::name);
+        if (field == node.source.fields.end() || field->value == nullptr) {
+            report(diagnostics, Code::RecipeMissingMember, std::string{recipePath}, 0, std::format("Icon '{}' reached layout without a symbol", node.id));
+            return std::nullopt;
+        }
+        const std::string& id = field->value->text;
+        std::string        sizes;
+        bool               baked = false;
+        for (const mdux::icon::Symbol& symbol : symbols) {
+            if (symbol.id != id) {
+                continue;
+            }
+            sizes += std::format("{}{}x{}", sizes.empty() ? "" : ", ", symbol.width, symbol.height);
+            baked  = baked || (symbol.width == node.bounds.width && symbol.height == node.bounds.height);
+        }
+        if (!baked) {
+            diagnostics.push_back(diagnose(Code::IconSizeUnbaked,
+                                           recipe.source,
+                                           field->value->position.line,
+                                           field->value->position.column,
+                                           std::format("Icon '{}' resolves to {}x{}, and symbol '{}' is baked at {}",
+                                                       node.id,
+                                                       node.bounds.width,
+                                                       node.bounds.height,
+                                                       id,
+                                                       sizes),
+                                           "use a baked size, or add a bitmap of this size to the symbol recipe"));
+            return std::nullopt;
+        }
+    }
+    const bool hasIcon = std::ranges::any_of(layout.nodes, [](const ResolvedNode& node) {
+        return node.component == "Icon";
+    });
+    if (!hasIcon && !iconApprovals.empty()) {
+        report(diagnostics,
+               Code::RecipeMissingMember,
+               std::string{recipePath},
+               0,
+               "this screen carries no Icon, so its recipe must not declare an [icons] table");
+        return std::nullopt;
+    }
+
     // A screen that draws text states how readable that text must be (ADR-033). No default: a figure
     // nobody wrote down would not appear in report.json, and nobody would have chosen it.
     const bool hasDrawnText = std::ranges::any_of(layout.nodes, [](const ResolvedNode& node) {
@@ -1260,7 +1417,9 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                                      .approvedTextPackages  = approvals,
                                                      .approvedImagePackages = imageApprovals,
                                                      .approvedThemes        = themeApprovals,
-                                                     .charsets              = dynamicRules});
+                                                     .charsets              = dynamicRules,
+                                                     .approvedIconPackages  = iconApprovals,
+                                                     .symbols               = symbols});
     const ms::ScreenPackage package = document.package();
 
     // 8. Contrast, over the compiled package so that the colours resolve through the same

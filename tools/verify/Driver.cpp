@@ -676,6 +676,83 @@ std::optional<MeasuredContrast> measureTextContrast(const mv::FramebufferView& f
     return measured;
 }
 
+std::optional<MeasuredContrast> measureIconContrast(const mv::FramebufferView&   frame,
+                                                    const mdux::medui::NodeRect& node,
+                                                    const mdux::medui::IconSpec& icon,
+                                                    mdux::core::ColorRgba8       beneath,
+                                                    mdux::core::ColorRgba8       tint) {
+    if (!frame.contains(node) || icon.rects.empty()) {
+        return std::nullopt;
+    }
+    using Counts = std::map<std::uint32_t, std::pair<std::size_t, mdux::core::ColorRgba8>>;
+    const auto covered = [&](mdux::core::Px x, mdux::core::Px y) {
+        return std::ranges::any_of(icon.rects, [&](const mdux::medui::IconRect& rect) {
+            return x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
+        });
+    };
+    const auto pixel = [&](mdux::core::Px x, mdux::core::Px y) { return frame.pixelAt(node.x + x, node.y + y); };
+
+    Counts ground;
+    for (mdux::core::Px y = 0; y < node.height; ++y) {
+        for (mdux::core::Px x = 0; x < node.width; ++x) {
+            if (const auto colour = pixel(x, y); colour.has_value() && !covered(x, y)) {
+                const std::uint32_t key = (static_cast<std::uint32_t>(colour->r) << 24U) | (static_cast<std::uint32_t>(colour->g) << 16U)
+                                          | (static_cast<std::uint32_t>(colour->b) << 8U) | colour->a;
+                auto& entry  = ground[key];
+                entry.first += 1;
+                entry.second = *colour;
+            }
+        }
+    }
+    mdux::core::ColorRgba8 common = beneath;
+    std::size_t            most   = 0;
+    for (const auto& [unused, entry] : ground) {
+        if (entry.first > most) {
+            most   = entry.first;
+            common = entry.second;
+        }
+    }
+
+    // The least visible pixel decides. A symbol is solid rectangles with no anti-aliasing, so every
+    // covered pixel is meant to be the tint: one that does not stand out - painted over, or the same
+    // colour as the ground beside it - is a missing part of the symbol, however large the rest is.
+    std::optional<MeasuredContrast> measured;
+    bool                            repainted = false;
+    // One step of UNORM rounding, and no more: an opaque rectangle writes its colour.
+    const auto near = [](std::uint8_t a, std::uint8_t b) { return a > b ? a - b <= 1 : b - a <= 1; };
+    const auto consider = [&](mdux::core::ColorRgba8 ink, mdux::core::ColorRgba8 under) {
+        const double ratio = mdux::medui::inkContrast(ink, under);
+        if (!measured.has_value() || ratio < measured->ratio) {
+            measured = MeasuredContrast{.ratio = ratio, .ink = ink, .ground = under};
+        }
+    };
+    constexpr std::array<std::pair<int, int>, 4> neighbours{{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}};
+    for (mdux::core::Px y = 0; y < node.height; ++y) {
+        for (mdux::core::Px x = 0; x < node.width; ++x) {
+            const auto ink = pixel(x, y);
+            if (!ink.has_value() || !covered(x, y)) {
+                continue;
+            }
+            repainted = repainted || !near(ink->r, tint.r) || !near(ink->g, tint.g) || !near(ink->b, tint.b);
+            consider(*ink, common);
+            for (const auto& [dx, dy] : neighbours) {
+                const mdux::core::Px nx = x + dx;
+                const mdux::core::Px ny = y + dy;
+                if (nx < 0 || ny < 0 || nx >= node.width || ny >= node.height || covered(nx, ny)) {
+                    continue;
+                }
+                if (const auto beside = pixel(nx, ny); beside.has_value()) {
+                    consider(*ink, *beside);
+                }
+            }
+        }
+    }
+    if (measured.has_value()) {
+        measured->repainted = repainted;
+    }
+    return measured;
+}
+
 namespace {
 
 /// Reads the contrast minima the compiler recorded in the bundle's report.json. False after a
@@ -773,7 +850,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
     // value and a clock are text too, and the compiler requires minima for them (ADR-033).
     const bool drawsAnyText = hasText || std::ranges::any_of(screen.nodes, [](const auto& node) {
         return std::holds_alternative<mdux::medui::ClockSpec>(node.payload) || std::holds_alternative<mdux::medui::NumericDisplaySpec>(node.payload)
-               || std::holds_alternative<mdux::medui::StatusIndicatorSpec>(node.payload) || std::holds_alternative<mdux::medui::TextInputSpec>(node.payload);
+               || std::holds_alternative<mdux::medui::StatusIndicatorSpec>(node.payload) || std::holds_alternative<mdux::medui::TextInputSpec>(node.payload)
+               || std::holds_alternative<mdux::medui::IconSpec>(node.payload);
     });
     if (drawsAnyText && result.textCentiRatio == 0) {
         report(result.diagnostics,
@@ -1092,6 +1170,41 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                        measured.has_value() ? hundredths(measured->ratio) : std::string{"1.00"},
                                        hundredths(required)));
                 }
+            }
+        }
+
+        // The same cross-check for a symbol, which needs no locale and so runs in every scope.
+        for (const auto& node : screen.nodes) {
+            const auto* icon = std::get_if<mdux::medui::IconSpec>(&node.payload);
+            if (icon == nullptr || std::ranges::contains(illegible, node.id)) {
+                continue;
+            }
+            const double required = std::max(contrastMinimumOf(result, node.id) / 100.0, options.minContrast);
+            const auto colour = theme.resolve(icon->colorToken);
+            if (!colour.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "icon '" + std::string{node.id} + "' names a colour the theme does not resolve");
+                return result;
+            }
+            const auto measured =
+                measureIconContrast(*framebuffer, node.bounds, *icon, groundFor(screen, node, theme), mdux::medui::quantise(*colour));
+            if (measured.has_value() && measured->repainted) {
+                illegible.push_back(node.id);
+                report(result.diagnostics,
+                       packagePath,
+                       "VUI013",
+                       std::format("node '{}', scope '{}': part of the symbol is not in its own colour in the rendered frame, so it was painted over",
+                                   node.id,
+                                   scope.name()));
+            } else if (!measured.has_value() || measured->ratio < required) {
+                illegible.push_back(node.id);
+                report(result.diagnostics,
+                       packagePath,
+                       "VUI013",
+                       std::format("node '{}', scope '{}': the symbol measures {}:1 against the ground under it in the rendered frame, below the declared minimum {}:1",
+                                   node.id,
+                                   scope.name(),
+                                   measured.has_value() ? hundredths(measured->ratio) : std::string{"1.00"},
+                                   hundredths(required)));
             }
         }
 

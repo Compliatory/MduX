@@ -81,6 +81,7 @@ import mdux.evidence.json;
 import mdux.draw;
 import mdux.medui.field;
 import mdux.medui.generated.screen_endoscope_monitor;
+import mdux.medui.generated.screen_icon_panel;
 import mdux.medui.generated.screen_paragraph_panel;
 import mdux.medui.schema;
 import mdux.medui.screen;
@@ -1374,4 +1375,58 @@ TEST_CASE("A paragraph screen draws its baked lines and its divider", "pixel") {
         CHECK_MESSAGE(painted.bottom - painted.top == expected.bottom - expected.top, std::format("'{}' has its run's height", id));
         CHECK_MESSAGE(painted.bottom - painted.top > 20, std::format("'{}' is on more than one line", id));
     }
+}
+
+TEST_CASE("An icon screen paints exactly its symbols' rectangles, in the theme's tint", "pixel") {
+    const medui::ScreenPackage package = mdux::medui::generated::screen_icon_panel::package();
+    const core::Extent2D       surface = surfaceOf(package);
+
+    const auto& gpu    = sharedDevice();
+    auto        target = OffscreenTarget::create(gpu.device(), gpu.physicalDevice(), surface, gpu.queueFamilyIndex());
+    REQUIRE(target.has_value());
+
+    VulkanRenderContext context;
+    context.device           = gpu.device();
+    context.physicalDevice   = gpu.physicalDevice();
+    context.renderPass       = target->renderPass();
+    context.queue            = gpu.queue();
+    context.queueFamilyIndex = gpu.queueFamilyIndex();
+    context.viewport         = surface;
+
+    auto renderer = UiRenderer::create(context, mdux::shader::generated::mdux_ui::package(), package.budget);
+    REQUIRE(renderer.has_value());
+
+    Frame frame;
+    auto  list = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, package.budget);
+    REQUIRE(list.has_value());
+    const auto recorded = medui::render(package, *list);
+    REQUIRE(recorded.has_value());
+    CHECK_MESSAGE(recorded->deferred == 0, std::format("every node is drawn, {} deferred", recorded->deferred));
+
+    RecordContext recording{.renderer = &*renderer, .list = &*list};
+    auto          pixels = target->renderAndRead(gpu.queue(), background, recordFrame, &recording);
+    REQUIRE(pixels.has_value());
+
+    const medui::ThemeBinding theme;
+    const auto                title = theme.resolve("Theme.Colors.Title");
+    REQUIRE(title.has_value());
+    const core::ColorRgba8 tint = medui::quantise(*title);
+
+    std::vector<core::ColorRgba8> expected(static_cast<std::size_t>(surface.width) * surface.height, background);
+    for (const medui::CompiledNode& node : package.nodes) {
+        const auto* icon = std::get_if<medui::IconSpec>(&node.payload);
+        REQUIRE(icon != nullptr);
+        for (const medui::IconRect& rect : icon->rects) {
+            for (core::Px y = node.bounds.y + rect.y; y < node.bounds.y + rect.y + rect.height; ++y) {
+                for (core::Px x = node.bounds.x + rect.x; x < node.bounds.x + rect.x + rect.width; ++x) {
+                    expected[static_cast<std::size_t>(y) * surface.width + static_cast<std::size_t>(x)] = tint;
+                }
+            }
+        }
+    }
+    std::size_t wrong = 0;
+    for (std::size_t at = 0; at < expected.size(); ++at) {
+        wrong += static_cast<std::size_t>((*pixels)[at] != expected[at]);
+    }
+    CHECK_MESSAGE(wrong == 0, std::format("{} pixels differ from the compiled geometry", wrong));
 }

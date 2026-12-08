@@ -294,6 +294,7 @@ struct MeasuredContrast {
     double                 ratio{0.0};
     mdux::core::ColorRgba8 ink{};     ///< the pixel of the strongly covered texels farthest from the ground
     mdux::core::ColorRgba8 ground{};  ///< the commonest pixel of the node outside every placed glyph
+    bool                   repainted{false};  ///< symbols only: a covered pixel is not the symbol's tint
 };
 
 /**
@@ -310,6 +311,24 @@ struct MeasuredContrast {
  */
 [[nodiscard]] std::optional<MeasuredContrast> measureTextContrast(const mdux::verify::FramebufferView&  frame,
                                                                   const mdux::verify::TextExpectation& expectation);
+
+/**
+ * @brief Measures the contrast between an `Icon` and its ground in a rendered frame (ADR-036).
+ *
+ * The figure is the least one over the positions the compiled rectangles cover, each against the
+ * commonest pixel of the node outside them (`beneath` when the symbol covers the whole node) and
+ * against each uncovered pixel beside it. A symbol not drawn, or drawn in part, therefore fails.
+ *
+ * `repainted` is set when a covered pixel is not `tint`: something drew over that part of the symbol,
+ * which fails however well the overpaint contrasts.
+ *
+ * @return nothing when the node does not lie inside the frame or holds no rectangle
+ */
+[[nodiscard]] std::optional<MeasuredContrast> measureIconContrast(const mdux::verify::FramebufferView& frame,
+                                                                  const mdux::medui::NodeRect&         node,
+                                                                  const mdux::medui::IconSpec&         icon,
+                                                                  mdux::core::ColorRgba8               beneath,
+                                                                  mdux::core::ColorRgba8               tint);
 
 /// The declared minimum, in hundredths, that applies to `nodeId` in this run; 0 when none is declared.
 [[nodiscard]] std::uint32_t contrastMinimumOf(const RunResult& result, std::string_view nodeId) noexcept;

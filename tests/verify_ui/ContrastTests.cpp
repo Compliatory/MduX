@@ -184,3 +184,47 @@ const mdux::spec::Register renderedContrastFailsAnUnreadableScreen{
             })
             .Execute();
     }};
+
+const mdux::spec::Register aSymbolIsMeasuredAsDrawn{
+    "The rendered check measures a symbol's rectangles against what surrounds them (#448)",
+    "evidence-unit",
+    [] {
+        return speclab::Test("verify-ui-icon-contrast")
+            .Given("a 4x4 node whose symbol covers its left half", [] {})
+            .When("it is painted visibly, then not at all", [] {})
+            .Then("the first measures high and the second 1:1",
+                  [] {
+                      mdux::spec::Checks                        checks;
+                      static constexpr std::array<ms::IconRect, 1> half{ms::IconRect{.x = 0, .y = 0, .width = 2, .height = 4}};
+                      const ms::IconSpec                           icon{.iconId = "half", .colorToken = "Theme.Colors.Title", .rects = half};
+                      const ms::NodeRect                           node{.x = 0, .y = 0, .width = 4, .height = 4};
+                      const ColorRgba8                             white{.r = 255, .g = 255, .b = 255, .a = 255};
+                      const ColorRgba8                             black{.r = 0, .g = 0, .b = 0, .a = 255};
+
+                      std::vector<ColorRgba8> pixels(16, white);
+                      const auto              measure = [&] {
+                          const auto frame = mv::FramebufferView::createPacked(pixels, 4, 4);
+                          Assertions::require(frame.has_value(), "the buffer forms a frame");
+                          return vu::measureIconContrast(*frame, node, icon, white, black);
+                      };
+                      const auto blank = measure();
+                      checks.expect(blank.has_value() && blank->ratio < 1.01, "an undrawn symbol measures 1:1");
+                      for (std::size_t y = 0; y < 4; ++y) {
+                          pixels[y * 4]     = black;
+                          pixels[y * 4 + 1] = black;
+                      }
+                      const auto drawn = measure();
+                      checks.expect(drawn.has_value() && drawn->ratio > 20.9 && drawn->ink == black && drawn->ground == white,
+                                    "a drawn one measures its two colours");
+                      // Fewer than half of its pixels painted over in the ground's colour.
+                      pixels[0]            = white;
+                      const auto obscured = measure();
+                      checks.expect(obscured.has_value() && obscured->ratio < 1.01, "one missing pixel of the symbol fails it");
+                      // Painted over in a colour that contrasts with the ground all the same.
+                      pixels[0]               = ColorRgba8{.r = 0, .g = 0, .b = 128, .a = 255};
+                      const auto overpainted = measure();
+                      checks.expect(overpainted.has_value() && overpainted->ratio > 4.5 && overpainted->repainted, "an overpaint is not the symbol");
+                      checks.raise();
+                  })
+            .Execute();
+    }};

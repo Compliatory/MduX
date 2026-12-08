@@ -283,6 +283,9 @@ export namespace mdux::medui {
     if (const auto* divider = std::get_if<DividerSpec>(&payload); divider != nullptr) {
         return divider->colorToken;
     }
+    if (const auto* icon = std::get_if<IconSpec>(&payload); icon != nullptr) {
+        return icon->colorToken;
+    }
     if (const auto* numeric = std::get_if<NumericDisplaySpec>(&payload); numeric != nullptr) {
         return numeric->colorToken;
     }

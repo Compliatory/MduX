@@ -1226,6 +1226,10 @@ private:
             visit(traceSpec->colorToken);
             faced  = false;
             ownInk = true;
+        } else if (const auto* symbol = std::get_if<IconSpec>(&payload_)) {
+            // A symbol is partly its own colour and partly whatever is beneath it.
+            visit(symbol->colorToken);
+            faced = false;
         } else if (const auto* status = std::get_if<StatusIndicatorSpec>(&payload_)) {
             for (const std::string_view token : status->colorTokens) {
                 visit(token);
@@ -1958,6 +1962,31 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 ++stats.steps;
                 continue;
             }
+        }
+
+        // An `Icon`'s geometry is already in the node (#448): solid rectangles in one token, at most
+        // `maxIconRects` of them, and nothing read from outside the compiled screen.
+        if (const auto* icon = std::get_if<IconSpec>(&node.payload); icon != nullptr) {
+            const auto colour = theme.resolve(icon->colorToken);
+            if (!colour.has_value()) {
+                return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+            }
+            const mdux::core::ColorRgba8 tint = quantise(*colour);
+            for (const IconRect& rect : icon->rects) {
+                const NodeRect placed{.x      = node.bounds.x + rect.x,
+                                      .y      = node.bounds.y + rect.y,
+                                      .width  = rect.width,
+                                      .height = rect.height};
+                if (const auto recorded = list.addSolidRect(toRect(placed), tint); !recorded.has_value()) {
+                    return refuse(ScreenError::BudgetExhausted);
+                }
+                ++stats.rects;
+                ++stats.steps;
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            continue;
         }
 
         const std::optional<std::string_view> field = fieldColorToken(node.payload);

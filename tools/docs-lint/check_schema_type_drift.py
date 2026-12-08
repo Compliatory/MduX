@@ -158,10 +158,11 @@ RECIPE_SCHEMAS = (
     ("shader", "docs/recipes/shader.schema.json", ()),
     ("font", "docs/recipes/font.schema.json", ()),
     ("text", "docs/recipes/text.schema.json", ()),
+    ("icon", "docs/recipes/icon.schema.json", ()),
     ("image", "docs/recipes/image.schema.json", ()),
     ("theme", "docs/recipes/theme.schema.json", ()),
     ("model", "docs/recipes/model.schema.json", ()),
-    ("screen", "docs/recipes/screen.schema.json", ("contrast",)),
+    ("screen", "docs/recipes/screen.schema.json", ("contrast", "iconPackages")),
     ("scenario", "docs/recipes/scenario.schema.json", ()),
 )
 

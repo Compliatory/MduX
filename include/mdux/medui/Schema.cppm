@@ -158,6 +158,12 @@ enum class SchemaError : std::uint8_t {
     EmptyApprovedThemeDigest,     ///< a theme approval carries no package identity
     DuplicateApprovedTheme,       ///< two theme approvals claim the same id
     TooManyApprovedThemes,        ///< more themes than the closed selector set `maxApprovedThemes` admits
+    EmptyIcon,                    ///< an Icon carries no geometry, so it would draw nothing
+    IconTooLarge,                 ///< an Icon past `maxIconExtent` or `maxIconRects`
+    IconGeometryOutsideNode,      ///< an Icon rectangle is empty or reaches outside its node
+    MissingIconPackageApproval,   ///< an Icon on a screen that approves no symbol package
+    InvalidIconApproval,          ///< an unnamed, undigested or duplicated symbol-package approval
+    TooManyApprovedIconPackages,  ///< more than `maxApprovedIconPackages`
 };
 
 [[nodiscard]] constexpr std::string_view describe(SchemaError error) noexcept {
@@ -244,6 +250,18 @@ enum class SchemaError : std::uint8_t {
             return "an approved theme does not carry its package digest";
         case SchemaError::DuplicateApprovedTheme:
             return "two approved themes claim the same id";
+        case SchemaError::EmptyIcon:
+            return "an Icon carries no geometry";
+        case SchemaError::IconTooLarge:
+            return "an Icon exceeds the largest symbol extent or rectangle count";
+        case SchemaError::IconGeometryOutsideNode:
+            return "an Icon rectangle is empty or reaches outside its node";
+        case SchemaError::MissingIconPackageApproval:
+            return "an Icon is on a screen that approves no symbol package";
+        case SchemaError::InvalidIconApproval:
+            return "a symbol package approval is unnamed, carries no digest or is duplicated";
+        case SchemaError::TooManyApprovedIconPackages:
+            return "the screen approves more symbol packages than are admitted";
         case SchemaError::TooManyApprovedThemes:
             return "the screen approves more themes than the closed selector admits";
     }
@@ -1065,6 +1083,43 @@ struct DividerSpec {
     [[nodiscard]] constexpr bool operator==(const DividerSpec&) const noexcept = default;
 };
 
+/// The largest width or height of a baked symbol, in pixels (#448).
+inline constexpr std::int32_t maxIconExtent = 64;
+/// The most rectangles one symbol may decompose into, and so the most one `Icon` records: the
+/// component's worst-case cost is this many solid rectangles.
+inline constexpr std::size_t maxIconRects = 256;
+
+/// One solid rectangle of a symbol, relative to its node's origin, in pixels.
+struct IconRect {
+    std::uint16_t x{0};
+    std::uint16_t y{0};
+    std::uint16_t width{0};
+    std::uint16_t height{0};
+
+    [[nodiscard]] constexpr bool operator==(const IconRect&) const noexcept = default;
+};
+
+/**
+ * @brief A symbol from a baked symbol package, drawn in one token (#448, ADR-036).
+ *
+ * The geometry is resolved at build time and carried here, as a `TextInput`'s character set is: the
+ * device reads no symbol package, so there is none to substitute. The screen records the digest of
+ * each package the geometry came from. A symbol has no state of its own and no scaling: the node's
+ * rectangle is the baked size.
+ */
+struct IconSpec {
+    std::string_view          iconId{};  ///< the symbol's id, from `icon("ID")`
+    std::string_view          colorToken{};
+    bool                      directional{false};  ///< recorded by the package; a mirrored layout (F5) reads it
+    std::span<const IconRect> rects{};
+    std::string_view          requirement{};  ///< optional
+
+    [[nodiscard]] constexpr bool operator==(const IconSpec& other) const noexcept {
+        return iconId == other.iconId && colorToken == other.colorToken && directional == other.directional && requirement == other.requirement
+               && std::ranges::equal(rects, other.rects);
+    }
+};
+
 /**
  * @brief The payload of one compiled node: exactly one component's spec.
  *
@@ -1089,7 +1144,8 @@ using NodePayload = std::variant<PanelSpec,
                                  StatusIndicatorSpec,
                                  TextInputSpec,
                                  ParagraphSpec,
-                                 DividerSpec>;
+                                 DividerSpec,
+                                 IconSpec>;
 
 /**
  * @brief One compiled node: where it is, and everything the device needs to draw it.
@@ -1154,6 +1210,9 @@ struct CompiledNode {
     if (std::holds_alternative<DividerSpec>(node.payload)) {
         return "Divider";
     }
+    if (std::holds_alternative<IconSpec>(node.payload)) {
+        return "Icon";
+    }
     // An alternative this function does not know, or a valueless payload. Named as nothing rather
     // than as the last kind checked: labelling an unknown component `TextInput` is how a package
     // acquires a plausible wrong answer, and `validate()` refuses the same case outright.
@@ -1163,12 +1222,12 @@ struct CompiledNode {
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 13, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 14, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
  *
- * Seven components can carry one, and #196 refuses `@safety_critical` without it - so this is the
+ * Eight components can carry one, and #196 refuses `@safety_critical` without it - so this is the
  * function a traceability export walks rather than a field every node pretends to have.
  */
 [[nodiscard]] constexpr std::string_view requirementOf(const CompiledNode& node) noexcept {
@@ -1195,6 +1254,9 @@ static_assert(std::variant_size_v<NodePayload> == 13, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<DividerSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<IconSpec>(&payload)) {
         return spec->requirement;
     }
     return {};
@@ -1329,6 +1391,16 @@ inline constexpr std::size_t maxApprovedThemes = 8;
     return true;
 }
 
+/// A symbol package whose geometry this screen carries (#448): its id and the digest of its bytes.
+struct IconPackageApproval {
+    std::string_view packageId;
+    evidence::Digest packageSha256{};
+
+    [[nodiscard]] constexpr bool operator==(const IconPackageApproval&) const noexcept = default;
+};
+
+inline constexpr std::size_t maxApprovedIconPackages = 4;
+
 /**
  * @brief A whole compiled screen as generated code exposes it and the runtime consumes it.
  *
@@ -1347,6 +1419,9 @@ struct ScreenPackage {
     /// The closed, ordered set of themes a device may select among (#398). Empty means the screen
     /// carries one appearance, the governed palette `themeColors` states.
     std::span<const ThemeApproval> approvedThemes{};
+    /// The symbol packages the `Icon` nodes were compiled from (#448). Provenance only: the geometry
+    /// is in the nodes.
+    std::span<const IconPackageApproval> approvedIconPackages{};
 
     /// Checks every invariant a consumer is entitled to assume. See the module comment for the one
     /// invariant it deliberately leaves to the compiler: whether the budget is *large enough*.
@@ -1556,6 +1631,15 @@ template <typename Member>
         }
         return requireColor(spec->colorToken);
     }
+    if (const auto* spec = std::get_if<IconSpec>(&payload)) {
+        if (const auto named = require(spec->iconId); !named.has_value()) {
+            return named;
+        }
+        if (spec->rects.empty()) {
+            return mdux::core::err(SchemaError::EmptyIcon);
+        }
+        return requireColor(spec->colorToken);
+    }
     if (const auto* spec = std::get_if<DividerSpec>(&payload)) {
         if (const auto member = requireMember(spec->orientation); !member.has_value()) {
             return member;
@@ -1710,12 +1794,41 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
         }
     }
 
+    if (approvedIconPackages.size() > maxApprovedIconPackages) {
+        return err(SchemaError::TooManyApprovedIconPackages);
+    }
+    for (std::size_t index = 0; index < approvedIconPackages.size(); ++index) {
+        const IconPackageApproval& approval = approvedIconPackages[index];
+        if (approval.packageId.empty() || approval.packageSha256 == evidence::Digest{}) {
+            return err(SchemaError::InvalidIconApproval);
+        }
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (approvedIconPackages[earlier].packageId == approval.packageId) {
+                return err(SchemaError::InvalidIconApproval);
+            }
+        }
+    }
+
     for (std::size_t index = 0; index < nodes.size(); ++index) {
         const CompiledNode& node = nodes[index];
         // See validatePayload()'s rationale: GCC 16.1 under UBSan rejects std::get_if over a
         // subobject of an external inline variable during constant evaluation. Generated screens
         // have exactly that storage shape, so inspect an automatic copy throughout this iteration.
         const NodePayload payload = node.payload;
+
+        if (const auto* icon = std::get_if<IconSpec>(&payload)) {
+            if (approvedIconPackages.empty()) {
+                return err(SchemaError::MissingIconPackageApproval);
+            }
+            if (node.bounds.width > maxIconExtent || node.bounds.height > maxIconExtent || icon->rects.size() > maxIconRects) {
+                return err(SchemaError::IconTooLarge);
+            }
+            for (const IconRect& rect : icon->rects) {
+                if (rect.width == 0 || rect.height == 0 || rect.x + rect.width > node.bounds.width || rect.y + rect.height > node.bounds.height) {
+                    return err(SchemaError::IconGeometryOutsideNode);
+                }
+            }
+        }
 
         if (approvedTextPackages.empty() && needsTextPackageApproval(payload)) {
             return err(SchemaError::MissingTextPackageApproval);

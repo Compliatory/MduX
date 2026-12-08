@@ -79,6 +79,7 @@ export function valueText(value) {
         case "String": return JSON.stringify(value.text);
         case "TextKey": return `t(${JSON.stringify(value.text)})`;
         case "ImageRef": return `img(${JSON.stringify(value.text)})`;
+        case "IconRef": return `icon(${JSON.stringify(value.text)})`;
         case "Number": return String(value.number);
         case "List": return `[${value.items.map(valueText).join(", ")}]`;
         default: return value.text;
@@ -141,6 +142,11 @@ export function parseValue(domain, raw) {
             const id = unwrap(text, "img");
             if (!id) throw new Error("expected an image id");
             return { kind: "ImageRef", text: id };
+        }
+        case "IconRef": {
+            const id = unwrap(text, "icon");
+            if (!id) throw new Error("expected a symbol id");
+            return { kind: "IconRef", text: id };
         }
         case "ColorToken":
             if (!colourToken.test(text)) throw new Error("expected Theme.Colors.<Token>");

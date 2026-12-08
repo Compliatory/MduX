@@ -77,6 +77,7 @@ are ordinary `PRIVATE` sources.
 | `mdux.shader.schema` | `include/mdux/shader/Schema.cppm` | `src/shader/Schema.cpp` |
 | `mdux.image.schema` | `include/mdux/image/Schema.cppm` | `src/image/Schema.cpp` |
 | `mdux.theme.schema` | `include/mdux/theme/Schema.cppm` | `src/theme/Schema.cpp` |
+| `mdux.icon.schema` | `include/mdux/icon/Schema.cppm` | `src/icon/Schema.cpp` |
 | `mdux.text.schema` | `include/mdux/text/Schema.cppm` | `src/text/Schema.cpp` |
 | `mdux.font.schema` | `include/mdux/font/Schema.cppm` | `src/font/Schema.cpp` |
 | `mdux.text.draw` | `include/mdux/text/Draw.cppm` | `src/text/Draw.cpp` |
@@ -124,6 +125,7 @@ performs no checking and confers no compliance.
 | `MduXTextBakeLib` | `tools/text/` | `mdux-textbake`; also hosts `mdux.tools.truetype` (the host-only glyf parser with cmap/hmtx, #158 — since #318 it also flattens composite glyphs into flat contour lists, so accented Latin bakes as ordinary coverage per ADR-010 decision 5), `mdux.tools.atlaspacker` (the shelf packer, #160) and `mdux.text.raster` (the glyph rasteriser, #159) |
 | `MduXImageBakeLib` | `tools/image/` | `mdux-imagebake`; its dependency-free QOI decoder is host-only and writes a committed straight-alpha RGBA8 sidecar (#256) |
 | `MduXThemeBakeLib` | `tools/theme/` | `mdux-themebake` (#398, [ADR-030](adr/ADR-030-theme-tokens-and-baked-themes.md)): a recipe of eight-bit colours, one per governed token, becomes a committed theme package; it refuses a recipe that omits a token rather than completing it |
+| `MduXIconBakeLib` | `tools/icon/` | `mdux-iconbake` (#448, [ADR-036](adr/ADR-036-icons-over-a-baked-symbol-package.md)): symbol bitmaps become a committed package of solid rectangles, with each symbol's `directional` flag and licence |
 | `MduXMeduiLib` | `tools/medui/` | the `.medui` compiler (#15); the shared `MEDUI-E` diagnostic registry (#191), parser (#192), component/theme/locale semantic analyzer (#193), integer-only bounded layout solver (#194), the text-budget check that measures resolved boxes against the widest approved translation (#195), and the golden references that say where safety-critical content must appear (#196), the canonical package with its two C++ emitters (#197), the compiler driver behind `mdux-meduic` (#198), the machine-readable contract `--grammar` and `--explain` publish (#263), and the canonical `.medui` source serializer `mdux.tools.medui.serialize` (#325, [ADR-023](adr/ADR-023-medui-host-editing-api-and-round-trip-source-contract.md)) that completes the host editing API's round-trip direction, and the versioned AST JSON document `mdux.tools.medui.document` (#327, [ADR-025](adr/ADR-025-medui-studio-editing-and-reviewable-change-proposals.md)) with comment-loss and safety-metadata change detection |
 | `MduXPreviewLib` | `tools/preview/` | Optional `mdux-preview` authenticated loopback service: request-owned source compilation, explicit fixture bindings and production offscreen PNG previews ([ADR-024](adr/ADR-024-local-native-preview-service.md)); the embedded MedUI Studio editor, document routes and opt-in change proposals built with git plumbing in a service-owned repository, never merged ([ADR-025](adr/ADR-025-medui-studio-editing-and-reviewable-change-proposals.md)) |
 | `MduXScenarioLib` | `tools/scenario/` | the interaction-scenario compiler (#319, ADR-020): the closed line-oriented `.scenario` parser with `SCN0NN` diagnostics, `mdux-scenariobake` (a `.scenario` → committed `generated/scenario/<id>/` bundle, byte-verified like a screen), and `mdux-scenarioemit` (that bundle → `constexpr` `mdux.medui.scenario` C++). Reads the committed screen `package.json` to resolve `pointer <node>` directives. Also hosts `mdux.tools.scenario.trace` (#320): the host-side `renderTraceText()` that turns a `ReplayReport` + `CompiledScenario` into a deterministic step-by-step expected/observed trace |
@@ -200,6 +202,7 @@ Eight artifacts are committed today:
 | `generated/text/endoscope-monitor-fr-fr/` | `mdux-textbake` | `runs.bin` |
 | `generated/image/brand-mark/` | `mdux-imagebake` | `pixels.rgba` |
 | `generated/theme/{light,dark,high-contrast}/` | `mdux-themebake` | `package.json` only |
+| `generated/icon/ui-symbols/` | `mdux-iconbake` | `package.json` only |
 | `generated/screen/endoscope-monitor/` | `mdux-meduic`, then `mdux-verify-bake` | `package.json` + `goldens.json` + `verification.json` |
 | `generated/scenario/endoscope-monitor-basics/` | `mdux-scenariobake`, then `mdux-verify-scenario-bake` | `scenario.json` + `scenario-verification.json` |
 
@@ -243,6 +246,12 @@ a filled line (#447, [ADR-035](adr/ADR-035-paragraph-divider-and-build-time-trun
 extensions). Truncation happens only in `mdux-textbake` (`[elide]`), which marks the run; the compiler
 refuses a marked run anywhere truncation was not authored, and any truncation on a `@safety_critical`
 node (`MDUX-X003`). The committed `paragraph-panel` screen carries both policies and a divider.
+
+An `Icon` is a symbol of a baked package drawn as solid rectangles in a theme token (#448,
+[ADR-036](adr/ADR-036-icons-over-a-baked-symbol-package.md); a local extension). The compiler copies the
+geometry into the screen and records the package's digest, so a device reads no symbol package; the node's
+size must be a baked one (`MDUX-X004`), and a symbol is held to the text contrast minima. The committed
+`icon-panel` screen draws four.
 
 An `Image` joins that screen to one approved `mdux.image.schema` package by id, canonical-package
 digest and intrinsic extent. The QOI decoder runs only in `mdux-imagebake`; neither compressed bytes

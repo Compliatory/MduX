@@ -54,6 +54,8 @@ enum class FieldDomain : std::uint8_t {
     OverflowName,
     /// Local extension (A2-DRAFT-C1): the axis of a `Divider`; `Horizontal` when omitted.
     OrientationName,
+    /// Local extension (A2-DRAFT-C2): `icon("ID")`, a symbol of an approved symbol package.
+    IconRef,
 };
 
 /// One field admitted by a component and the value form that field accepts.
@@ -125,6 +127,8 @@ struct SemanticInputs {
     std::span<const mdux::text::TextPackage> textPackages{};
     std::span<const std::string_view>        numericTemplateNames{};
     std::span<const std::string_view>        imageIds{};
+    /// The symbol ids of the approved symbol packages, which an `Icon` `icon:` names.
+    std::span<const std::string_view>        iconIds{};
     /// The character sets the product declares, by the name a `TextInput` `charset:` writes. A name
     /// outside them is `MEDUI-E035`, under the same `resources` policy as `imageIds`.
     std::span<const std::string_view>        charsets{};
