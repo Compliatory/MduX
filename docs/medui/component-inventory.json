@@ -828,7 +828,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "unit tests of each refusal, a noheap case, a pixel test of its face and a pointer step in a replayed scenario exist; the pinned corpus carries INTERACTION, PRESENTATION and PIXELS vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles; its repeat extension runs as unit scenarios only"
+          "note": "unit tests of each refusal, a noheap case, a pixel test of its face and a pointer step in a replayed scenario exist; the pinned corpus carries INTERACTION, PRESENTATION and PIXELS vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles; generated/scenario/button-panel-repeat replays its repeat extension"
         },
         "AC-11": {
           "status": "partial",
@@ -2466,7 +2466,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "unit and noheap tests and rendered verification exist, and press and hold sequences run as unit scenarios over injected time; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
+          "note": "unit and noheap tests and rendered verification exist, and generated/scenario/button-panel-repeat replays press and hold sequences over injected time; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
           "status": "partial",
@@ -2550,7 +2550,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "unit and noheap tests and rendered verification exist, and press and hold sequences run as unit scenarios over injected time; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
+          "note": "unit and noheap tests and rendered verification exist, and generated/scenario/button-panel-repeat replays press and hold sequences over injected time; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
           "status": "partial",
