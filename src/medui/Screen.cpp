@@ -4040,7 +4040,8 @@ namespace {
                                std::size_t                  index,
                                std::size_t                  option,
                                KeyboardOperator::Ineligible ineligible,
-                               const SelectionBinding&      selections) noexcept {
+                               const SelectionBinding&      selections,
+                               const TableBinding&          tables) noexcept {
     const CompiledNode& node    = screen.nodes[index];
     const NodePayload   payload = node.payload;  // copied for the reason `actionOf()` records
     const bool          control = hasInteraction(payload);
@@ -4050,6 +4051,10 @@ namespace {
     // While a list is open the keyboard stays in it, or on a critical control, as the pointer does.
     const SelectionSlot* open = selections.open();
     if (open != nullptr && open->nodeId != node.id && !std::holds_alternative<CriticalButtonSpec>(payload)) {
+        return false;
+    }
+    // An unbound table is not drawn, so its pager is not a stop.
+    if (std::holds_alternative<TableSpec>(payload) && tables.find(node.id) == nullptr) {
         return false;
     }
     if (const auto* selection = std::get_if<SelectionSpec>(&payload); selection != nullptr) {
@@ -4069,10 +4074,11 @@ namespace {
                                          std::string_view             id,
                                          std::size_t                  option,
                                          KeyboardOperator::Ineligible ineligible,
-                                         const SelectionBinding&      selections) noexcept {
+                                         const SelectionBinding&      selections,
+                               const TableBinding&          tables) noexcept {
     for (std::size_t index = 0; index < screen.nodes.size(); ++index) {
         if (!id.empty() && screen.nodes[index].id == id) {
-            return isFocusable(screen, index, option, ineligible, selections) ? index : screen.nodes.size();
+            return isFocusable(screen, index, option, ineligible, selections, tables) ? index : screen.nodes.size();
         }
     }
     return screen.nodes.size();
@@ -4215,7 +4221,7 @@ selectionPress(const CompiledNode& node, const SelectionSpec& spec, std::int32_t
 }  // namespace
 
 mdux::core::Result<std::optional<PressAction>, ScreenError>
-resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y, const SelectionBinding& selections) noexcept {
+resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y, const SelectionBinding& selections, const TableBinding& tables) noexcept {
     if (const auto accepted = stillAccepted(screen, selections); !accepted.has_value()) {
         return mdux::core::err(accepted.error());
     }
@@ -4292,8 +4298,9 @@ resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y, const 
             return selectionPress(node, *selection, x, y, selections);
         }
         if (const auto* table = std::get_if<TableSpec>(&payload); table != nullptr) {
-            // Only a pager button is pressed: a touch on a row asks nothing.
-            for (std::size_t part = 0; tablePaged(*table) && part < 2; ++part) {
+            // Only a pager button is pressed: a touch on a row asks nothing, and so does one where an
+            // unbound table would have its pager, which nobody can see.
+            for (std::size_t part = 0; tablePaged(*table) && tables.find(node.id) != nullptr && part < 2; ++part) {
                 if (covers(tableButton(node.bounds, part == 1), x, y)) {
                     return actionOf(node, part, std::nullopt, selections);
                 }
@@ -4306,7 +4313,7 @@ resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y, const 
     return std::optional<PressAction>{};
 }
 
-void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, bool forward) noexcept {
+void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, bool forward) noexcept {
     // The stops in order: every node, and every option of an exclusive choice within it.
     std::size_t count = 0;
     std::size_t from  = 0;
@@ -4332,7 +4339,7 @@ void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligib
             stop -= stopsOf(screen.nodes[index]);
             ++index;
         }
-        if (isFocusable(screen, index, stop, ineligible, selections)) {
+        if (isFocusable(screen, index, stop, ineligible, selections, tables)) {
             focused_ = screen.nodes[index].id;
             option_  = static_cast<std::uint32_t>(stop);
             return;
@@ -4342,16 +4349,16 @@ void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligib
     option_  = 0;
 }
 
-void KeyboardOperator::focusNext(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections) noexcept {
-    traverse(screen, ineligible, selections, true);
+void KeyboardOperator::focusNext(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
+    traverse(screen, ineligible, selections, tables, true);
 }
 
-void KeyboardOperator::focusPrevious(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections) noexcept {
-    traverse(screen, ineligible, selections, false);
+void KeyboardOperator::focusPrevious(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
+    traverse(screen, ineligible, selections, tables, false);
 }
 
-void KeyboardOperator::focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible, const SelectionBinding& selections) noexcept {
-    if (!nodeId.empty() && nodeId == focused_ && focusableIndex(screen, focused_, option_, ineligible, selections) < screen.nodes.size()) {
+void KeyboardOperator::focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
+    if (!nodeId.empty() && nodeId == focused_ && focusableIndex(screen, focused_, option_, ineligible, selections, tables) < screen.nodes.size()) {
         return;  // already there: the option and the arm stand
     }
     std::string_view target{};
@@ -4359,7 +4366,7 @@ void KeyboardOperator::focus(const ScreenPackage& screen, std::string_view nodeI
     if (const CompiledNode* node = screen.find(nodeId); node != nullptr) {
         // The first option a pointer can reach.
         for (std::size_t candidate = 0; candidate < stopsOf(*node) && target.empty(); ++candidate) {
-            if (focusableIndex(screen, nodeId, candidate, ineligible, selections) < screen.nodes.size()) {
+            if (focusableIndex(screen, nodeId, candidate, ineligible, selections, tables) < screen.nodes.size()) {
                 target = node->id;
                 option = candidate;
             }
@@ -4393,8 +4400,8 @@ void KeyboardOperator::pointerPressed(const ScreenPackage&    screen,
     }
 }
 
-void KeyboardOperator::revalidate(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections) noexcept {
-    if (!focused_.empty() && focusableIndex(screen, focused_, option_, ineligible, selections) == screen.nodes.size()) {
+void KeyboardOperator::revalidate(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
+    if (!focused_.empty() && focusableIndex(screen, focused_, option_, ineligible, selections, tables) == screen.nodes.size()) {
         blur();
     }
 }
@@ -4402,12 +4409,12 @@ void KeyboardOperator::revalidate(const ScreenPackage& screen, Ineligible inelig
 std::optional<KeyboardCommit> KeyboardOperator::enterDown(const ScreenPackage&         screen,
                                                           const mdux::medui::KeyEvent& event,
                                                           Ineligible                   ineligible,
-                                                          const SelectionBinding&      selections) noexcept {
+                                                          const SelectionBinding&      selections, const TableBinding& tables) noexcept {
     if (event.key != KeyCode::Commit || event.kind != KeyKind::Down || event.repeat || event.modified) {
         return std::nullopt;
     }
-    revalidate(screen, ineligible, selections);
-    const std::size_t index = focusableIndex(screen, focused_, option_, ineligible, selections);
+    revalidate(screen, ineligible, selections, tables);
+    const std::size_t index = focusableIndex(screen, focused_, option_, ineligible, selections, tables);
     if (index == screen.nodes.size()) {
         return std::nullopt;
     }
@@ -4420,7 +4427,7 @@ std::optional<KeyboardCommit> KeyboardOperator::enterDown(const ScreenPackage&  
 }
 
 mdux::core::Result<std::optional<PressAction>, ScreenError>
-KeyboardOperator::enterUp(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible, const SelectionBinding& selections) noexcept {
+KeyboardOperator::enterUp(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
     if (event.key != KeyCode::Commit || event.kind != KeyKind::Up) {
         return std::optional<PressAction>{};
     }
@@ -4428,9 +4435,9 @@ KeyboardOperator::enterUp(const ScreenPackage& screen, const mdux::medui::KeyEve
         armed_ = {};
         return mdux::core::err(accepted.error());
     }
-    revalidate(screen, ineligible, selections);
+    revalidate(screen, ineligible, selections, tables);
     const std::string_view armed = std::exchange(armed_, {});
-    const std::size_t      index = focusableIndex(screen, focused_, option_, ineligible, selections);
+    const std::size_t      index = focusableIndex(screen, focused_, option_, ineligible, selections, tables);
     if (event.modified || armed.empty() || armed != focused_ || index == screen.nodes.size()) {
         return std::optional<PressAction>{};
     }

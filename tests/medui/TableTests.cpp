@@ -261,17 +261,31 @@ const mdux::spec::Register paging{
             checks.expect(!ms::tablePage(table, 0, 0, true).has_value() && !ms::tablePage(table, 4, 0, true).has_value(), "one page does not move");
             checks.expect(!ms::tablePage(table, 11, 0, true).has_value(), "an over-full table does not page");
 
-            // The pager is what a press lands on; a row is not.
-            const Fixture fixture;
+            // The pager is what a press lands on; a row is not, and an unbound table has neither.
+            const Fixture                      fixture;
+            const auto                         cells = rowsOf(10);
+            const std::array<ms::TableSlot, 1> held{slotOf(cells)};
+            const auto                         bound = ms::TableBinding::create(fixture.screen, held);
+            checks.expect(bound.has_value(), "the rows bind");
             for (const bool forward : {false, true}) {
                 const ms::NodeRect button = ms::tableButton(bounds, forward);
-                const auto         press  = ms::resolvePress(fixture.screen, button.x + button.width / 2, button.y + button.height / 2);
+                const auto         x      = button.x + button.width / 2;
+                const auto         y      = button.y + button.height / 2;
+                const auto         press  = ms::resolvePress(fixture.screen, x, y, {}, *bound);
                 checks.expect(press && press->has_value() && (*press)->command == (forward ? ms::SelectionCommand::NextPage : ms::SelectionCommand::PreviousPage),
                               std::format("the {} button asks for its page", forward ? "forward" : "back"));
+                const auto unseen = ms::resolvePress(fixture.screen, x, y);
+                checks.expect(unseen && !unseen->has_value(), "an unbound table's pager is not pressed");
             }
             const ms::NodeRect row  = ms::tableRow(table, bounds, 0);
-            const auto         miss = ms::resolvePress(fixture.screen, row.x + 8, row.y + 8);
+            const auto         miss = ms::resolvePress(fixture.screen, row.x + 8, row.y + 8, {}, *bound);
             checks.expect(miss && !miss->has_value(), "a row is not pressed");
+
+            ms::KeyboardOperator keyboard;
+            keyboard.focusNext(fixture.screen);
+            checks.expect(keyboard.focused().empty(), "nor is it a focus stop");
+            keyboard.focusNext(fixture.screen, {}, {}, *bound);
+            checks.expect(keyboard.focused() == "records", "bound, it is");
         });
     }};
 

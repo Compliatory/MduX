@@ -45,7 +45,8 @@ wrong row, and a stale cell taken for a current one.
    shown share of the rows; a button with nowhere to go loses its outline. A press resolves to
    `PreviousPage` or `NextPage`; the host applies it. A table with `max_rows` no larger than
    `rows_per_page` has no pager. Rows are not selectable. Animated page transitions wait for A9.
-6. **Unbound is not empty.** A table nobody bound draws nothing at all; a table bound with no rows
+6. **Unbound is not empty.** A table nobody bound draws nothing at all, and its pager is neither
+   pressed nor focused: `resolvePress()` and `KeyboardOperator` take the `TableBinding`; a table bound with no rows
    draws its headers and rules.
 7. **Data quality is per cell**, with the marks of ADR-031, inside the cell. The node itself takes no
    data quality (`StateNotApplicable`): one mark over a whole table would not say which value it is

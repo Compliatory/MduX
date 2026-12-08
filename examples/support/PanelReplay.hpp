@@ -181,7 +181,8 @@ public:
                 }
                 at_                           = ms::SurfacePoint{.x = pointer->x, .y = pointer->y};
                 const auto             views  = selectionBinding();
-                const auto             press  = ms::resolvePress(*screen_, pointer->x, pointer->y, views);
+                const auto             tables = tableBinding();
+                const auto             press  = ms::resolvePress(*screen_, pointer->x, pointer->y, views, tables);
                 const bool             hit    = press.has_value() && press->has_value();
                 const std::string_view node   = hit ? (*press)->nodeId : std::string_view{};
                 const std::uint32_t    option = hit ? (*press)->option : 0U;
@@ -208,15 +209,15 @@ public:
                 const bool down  = key->kind == ms::KeyKind::Down;
                 if (key->key == ms::KeyCode::Commit) {
                     if (down) {
-                        static_cast<void>(keyboard_.enterDown(*screen_, *key, {}, views));
-                    } else if (const auto action = keyboard_.enterUp(*screen_, *key, {}, views); action && action->has_value()) {
+                        static_cast<void>(keyboard_.enterDown(*screen_, *key, {}, views, tableBinding()));
+                    } else if (const auto action = keyboard_.enterUp(*screen_, *key, {}, views, tableBinding()); action && action->has_value()) {
                         activate(**action, outcome);
                     }
                 } else if (down && (key->key == ms::KeyCode::FocusNext || key->key == ms::KeyCode::FocusPrev)) {
                     if (key->key == ms::KeyCode::FocusNext) {
-                        keyboard_.focusNext(*screen_, {}, views);
+                        keyboard_.focusNext(*screen_, {}, views, tableBinding());
                     } else {
-                        keyboard_.focusPrevious(*screen_, {}, views);
+                        keyboard_.focusPrevious(*screen_, {}, views, tableBinding());
                     }
                     latch_.cancel();
                 } else if (down && key->key == ms::KeyCode::Cancel) {
@@ -228,7 +229,7 @@ public:
                 }
             } else if (const auto* focus = std::get_if<ms::FocusEvent>(&*event)) {
                 if (focus->kind == ms::FocusKind::Enter) {
-                    keyboard_.focus(*screen_, focus->nodeId, {}, selectionBinding());
+                    keyboard_.focus(*screen_, focus->nodeId, {}, selectionBinding(), tableBinding());
                 } else {
                     latch_.cancel();
                     held_.cancel();
@@ -238,7 +239,7 @@ public:
         }
         // The pointer may not have moved while a list opened over it, by a key or by the host.
         if (held_.holding()) {
-            const auto under = ms::resolvePress(*screen_, at_.x, at_.y, selectionBinding());
+            const auto under = ms::resolvePress(*screen_, at_.x, at_.y, selectionBinding(), tableBinding());
             held_.moved(under.has_value() ? *under : std::nullopt);
         }
         if (const auto due = held_.advance(nowMs); due.has_value()) {
@@ -311,13 +312,7 @@ public:
         if (!selections) {
             return mdux::core::err(selections.error());
         }
-        std::vector<ms::TableSlot> shown;
-        for (std::size_t index = 0; index < tables_.size(); ++index) {
-            if (tableRows_[index].bound) {
-                shown.push_back(tables_[index]);
-            }
-        }
-        const auto tables = ms::TableBinding::create(*screen_, shown);
+        const auto tables = ms::TableBinding::create(*screen_, boundTables());
         if (!tables) {
             return mdux::core::err(tables.error());
         }
@@ -383,6 +378,22 @@ private:
             }
         }
         return nullptr;
+    }
+
+    /// The slots of the tables that hold rows, in the host's own storage, which a binding views.
+    [[nodiscard]] std::span<const mdux::medui::TableSlot> boundTables() const {
+        shownTables_.clear();
+        for (std::size_t index = 0; index < tables_.size(); ++index) {
+            if (tableRows_[index].bound) {
+                shownTables_.push_back(tables_[index]);
+            }
+        }
+        return shownTables_;
+    }
+
+    [[nodiscard]] mdux::medui::TableBinding tableBinding() const {
+        const auto made = mdux::medui::TableBinding::create(*screen_, boundTables());
+        return made ? *made : mdux::medui::TableBinding{};
     }
 
     [[nodiscard]] mdux::medui::SelectionBinding selectionBinding() const noexcept {
@@ -469,6 +480,7 @@ private:
     std::vector<mdux::medui::SelectionSlot> selections_{};
     std::vector<mdux::medui::TableSlot>     tables_{};
     std::deque<TableRows>                   tableRows_{};
+    mutable std::vector<mdux::medui::TableSlot> shownTables_{};
     std::vector<mdux::medui::ChoiceSlot>    choices_{};
     std::vector<mdux::medui::RangeSlot>     ranges_{};
     std::vector<mdux::medui::NamedControl>  controls_{};

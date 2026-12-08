@@ -2225,7 +2225,11 @@ struct PressAction {
 /// on a row or a pager of its list chooses or pages and one elsewhere inside the list does nothing; a
 /// press outside the list resolves to its `Cancel` and to nothing beneath, except a `CriticalButton`, whose action is never swallowed by an open list.
 [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
-resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y, const SelectionBinding& selections = {}) noexcept;
+resolvePress(const ScreenPackage& screen,
+             std::int32_t         x,
+             std::int32_t         y,
+             const SelectionBinding& selections = {},
+             const TableBinding&     tables     = {}) noexcept;
 
 /**
  * @brief Hold-to-repeat of one held pointer press, driven by injected time (#487, ADR-044).
@@ -2340,7 +2344,8 @@ struct KeyboardCommit {
  * A selection control (#486) is one stop per part shown now: the rows and paging buttons of an
  * `OptionList`, the two buttons of a `WheelPicker`, a `Dropdown`'s face and, while it is open, its
  * list. While a list is open the stops are its own and the `CriticalButton`s, as for a pointer, and
- * `escape()` asks to cancel it. Every call that depends on the view takes the `SelectionBinding`.
+ * `escape()` asks to cancel it. Every call that depends on the view takes the `SelectionBinding`, and a
+ * paged table is a stop only where the `TableBinding` passed binds it: unbound, it is not drawn.
  *
  * The pointer latch stays `PressLatch`; the host reports pointer presses and releases here too,
  * because a press moves focus and a release withdraws a key arm. A key release never touches the
@@ -2365,12 +2370,12 @@ public:
     }
 
     /// Focuses the next focusable node, wrapping, and clears the arm.
-    void focusNext(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
+    void focusNext(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
     /// `focusNext()` backwards. An MduX addition: the keyboard rules name only the forward step.
-    void focusPrevious(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
+    void focusPrevious(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
 
     /// Focuses `nodeId` on the host's request; clears focus if it names no focusable node.
-    void focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
+    void focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
 
     /// A primary pointer press at a surface coordinate: focuses the eligible `TextInput` it hits,
     /// and clears focus otherwise.
@@ -2392,25 +2397,28 @@ public:
         option_  = 0;
     }
     /// Clears focus and the arm if the focused node was removed or is no longer eligible.
-    void revalidate(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
+    void revalidate(const ScreenPackage& screen,
+                    Ineligible              ineligible = {},
+                    const SelectionBinding& selections = {},
+                    const TableBinding&     tables     = {}) noexcept;
 
     /// `Enter` (`KeyCode::Commit`) going down. Arms a focused button, or returns the commit of a
     /// focused `TextInput`. A repeated or modified press does neither.
     [[nodiscard]] std::optional<KeyboardCommit>
-    enterDown(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
+    enterDown(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
 
     /// `Enter` going up. Yields the armed button's action if that button is still focused and
     /// eligible and no modifier is held; clears the arm either way. Refuses a `CriticalButton`
     /// exactly as `resolvePress()` does.
     [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
-    enterUp(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
+    enterUp(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
 
     /// Escape (`KeyCode::Cancel`) going down while a `Dropdown` is open: its `Cancel`. Nothing otherwise.
     [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
     escape(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, const SelectionBinding& selections) noexcept;
 
 private:
-    void traverse(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, bool forward) noexcept;
+    void traverse(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, bool forward) noexcept;
 
     std::string_view focused_{};
     std::string_view armed_{};
