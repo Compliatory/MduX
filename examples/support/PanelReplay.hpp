@@ -172,6 +172,44 @@ public:
         return true;
     }
 
+    /// The values the host holds, as they would be bound, for a host that proposes a change and takes it back.
+    struct Values {
+        std::vector<mdux::medui::ChoiceSlot>             choices{};
+        std::vector<mdux::medui::RangeSlot>              ranges{};
+        std::vector<mdux::medui::SelectionSlot>          selections{};
+        std::vector<mdux::medui::TableSlot>              tables{};  ///< `cells` is set from `cells` below on restore
+        std::vector<bool>                                tableBound{};
+        std::vector<std::vector<mdux::medui::TableCell>> cells{};
+        std::vector<mdux::medui::DateTimeSlot>           dates{};
+    };
+
+    [[nodiscard]] Values values() const {
+        Values held{.choices = choices_, .ranges = ranges_, .selections = selections_, .tables = tables_, .dates = dates_};
+        for (const TableRows& rows : tableRows_) {
+            held.tableBound.push_back(rows.bound);
+            held.cells.push_back(rows.cells);
+        }
+        return held;
+    }
+
+    /// Takes `held` as it is: **nothing is checked here**, so that `record()` is what refuses it. A row count
+    /// past the rows this host has storage for binds the rows there are, which the library then refuses.
+    void restore(const Values& held) {
+        choices_    = held.choices;
+        ranges_     = held.ranges;
+        selections_ = held.selections;
+        tables_     = held.tables;
+        dates_      = held.dates;
+        for (std::size_t index = 0; index < tableRows_.size(); ++index) {
+            tableRows_[index].bound = held.tableBound[index];
+            std::ranges::copy(held.cells[index], tableRows_[index].cells.begin());
+            const auto* const node    = screen_->find(tables_[index].nodeId);
+            const auto&       spec    = std::get<mdux::medui::TableSpec>(node->payload);
+            const std::size_t wanted  = std::size_t{tables_[index].rows} * mdux::medui::tableColumns(spec);
+            tables_[index].cells      = std::span{tableRows_[index].cells}.first(std::min(wanted, tableRows_[index].cells.size()));
+        }
+    }
+
     /// The node the keyboard focus is on, and which of its options.
     [[nodiscard]] std::string_view focused() const noexcept {
         return keyboard_.focused();

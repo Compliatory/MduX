@@ -404,6 +404,41 @@ int runCheck(const mx::GalleryAssets& assets) {
             }
         }
     }
+    // The parameter row, on every component of every page: whatever is asked, the page still records (a refused
+    // proposal was taken back), and a component that holds a value refuses a wrong one.
+    constexpr std::array<std::pair<std::string_view, int>, 9> requests{
+        {{"gallery.value.up", 12},
+         {"gallery.value.down", 24},
+         {"gallery.value.refused", 1},
+         {"gallery.value.unbind", 1},
+         {"gallery.value.down", 1},
+         {"gallery.value.up", 2},
+         {"gallery.state.next", 6},
+         {"gallery.quality.next", 4},
+         {"gallery.reset", 1}}
+    };
+    for (std::size_t page = 0; page < mx::galleryPageCount; ++page) {
+        expect(app->show(page, 0, 0, false), "the page is shown");
+        const std::vector<std::string_view> components(app->components().begin(), app->components().end());
+        for (const std::string_view component : components) {
+            expect(app->select(component), "the component can be selected");
+            if (app->holdsValue(component)) {
+                app->request("gallery.value.refused");
+                const mx::GalleryVerdict answer = app->verdict();
+                expect(answer != mx::GalleryVerdict::Accepted && answer != mx::GalleryVerdict::NothingToChange && answer != mx::GalleryVerdict::Ready,
+                       std::format("'{}' refuses a wrong value", component));
+            }
+            for (const auto& [request, times] : requests) {
+                for (int time = 0; time < times; ++time) {
+                    if (request != "gallery.reset") {
+                        static_cast<void>(app->select(component));
+                    }
+                    app->request(request);
+                    expect(app->bound() && frame.record(*app), std::format("'{}' records after {}", component, request));
+                }
+            }
+        }
+    }
     expect(app->show(0, 0, 0, false), "back to the first page");
 
     press(app->shellScreen(), "language");
@@ -437,6 +472,25 @@ int runCheck(const mx::GalleryAssets& assets) {
     static_cast<void>(queue.push(ms::TextEvent{.scalar = U'A'}));
     step();
     expect(app->verdict() == mx::GalleryVerdict::Character && app->log()[0].starts_with("refused code:"), "a refused character is shown as refused");
+
+    // A value past a range is refused with its reason, and the value held does not move.
+    expect(app->show(4, 0, 0, false), "the range page");
+    press(app->shellScreen(), "component-next");
+    expect(app->selected() == "level" && valueOf("level") == 40, "the slider is selected first");
+    press(app->shellScreen(), "value-up");
+    expect(app->verdict() == mx::GalleryVerdict::Accepted && valueOf("level") == 45, "a step is accepted");
+    press(app->shellScreen(), "value-refused");
+    expect(app->verdict() == mx::GalleryVerdict::OffGrid && valueOf("level") == 45, "a value off the grid is refused, not clamped");
+    for (int step = 0; step < 12; ++step) {
+        press(app->shellScreen(), "value-up");
+    }
+    expect(valueOf("level") == 100 && app->verdict() == mx::GalleryVerdict::AtEnd, "a step past the end is refused");
+    press(app->shellScreen(), "state-next");
+    expect(app->verdict() == mx::GalleryVerdict::Accepted, "the slider shows Disabled");
+    press(app->pageScreen(), "level");
+    expect(valueOf("level") == 100 && app->log()[0] == "ignored: level is disabled", "a disabled control is not operated");
+    press(app->shellScreen(), "reset");
+    expect(valueOf("level") == 40, "reset restores the page");
 
     expect(app->show(1, 0, 0, false), "the actions page");
     press(app->pageScreen(), "halt");
@@ -551,6 +605,14 @@ int runRender(const mx::GalleryAssets& assets, const std::filesystem::path& dire
         if (!app->show(page, 0, 0, true) || !render("en-US-light-rtl-preview")) {
             return 1;
         }
+    }
+    // What a refused value looks like: the slider keeps its value and the band says why.
+    if (!app->show(4, 0, 0, false) || !app->select("level")) {
+        return 1;
+    }
+    app->request("gallery.value.refused");
+    if (!render("en-US-light-refused")) {
+        return 1;
     }
     std::println("gallery: wrote {} images to {}", written, directory.string());
     return 0;
