@@ -4206,6 +4206,21 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
     return {};
 }
 
+/// The same for the tables: a pager is operated only from rows `render()` would draw.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> stillAccepted(const ScreenPackage& screen, const TableBinding& tables) noexcept {
+    if (!tables.approvedBy(screen)) {
+        return mdux::core::err(ScreenError::ScreenNotApproved);
+    }
+    const auto again = TableBinding::create(screen, tables.slots());
+    if (!again.has_value()) {
+        return mdux::core::err(again.error());
+    }
+    if (!again->sameTargetsAs(tables)) {
+        return mdux::core::err(ScreenError::SlotRetargeted);
+    }
+    return {};
+}
+
 /// The press on the part of a selection control under a coordinate, or nothing.
 [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
 selectionPress(const CompiledNode& node, const SelectionSpec& spec, std::int32_t x, std::int32_t y, const SelectionBinding& selections) noexcept {
@@ -4223,6 +4238,9 @@ selectionPress(const CompiledNode& node, const SelectionSpec& spec, std::int32_t
 mdux::core::Result<std::optional<PressAction>, ScreenError>
 resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y, const SelectionBinding& selections, const TableBinding& tables) noexcept {
     if (const auto accepted = stillAccepted(screen, selections); !accepted.has_value()) {
+        return mdux::core::err(accepted.error());
+    }
+    if (const auto accepted = stillAccepted(screen, tables); !accepted.has_value()) {
         return mdux::core::err(accepted.error());
     }
     // An open list lies over every node. A press outside it asks to cancel and reaches nothing
@@ -4432,6 +4450,10 @@ KeyboardOperator::enterUp(const ScreenPackage& screen, const mdux::medui::KeyEve
         return std::optional<PressAction>{};
     }
     if (const auto accepted = stillAccepted(screen, selections); !accepted.has_value()) {
+        armed_ = {};
+        return mdux::core::err(accepted.error());
+    }
+    if (const auto accepted = stillAccepted(screen, tables); !accepted.has_value()) {
         armed_ = {};
         return mdux::core::err(accepted.error());
     }

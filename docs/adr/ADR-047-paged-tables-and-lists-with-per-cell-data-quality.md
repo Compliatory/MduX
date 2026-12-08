@@ -33,6 +33,9 @@ wrong row, and a stale cell taken for a current one.
 3. **Limits**: 6 columns, 64 rows, 12 rows a page, 32 words per list (`MDUX-X013`);
    `rows_per_page` no larger than `max_rows` (`MDUX-X007`). The recipe's `[budget]` must hold a full
    page: `tableCost()`, with a mark on every cell, and the glyphs of the longest words.
+   That check covers the tables and charts only; the compiler has no cost for the rest of a screen. A
+   budget too small for the whole frame is refused at run time (`BudgetExhausted`), and
+   `mdux-verify-ui`, which renders every node of a committed screen with full tables, fails on it.
    A numeric column's rendering is compiled into the screen: the host supplies the value, not the
    shape it is written in.
 4. **The binding** is one `TableSlot` per node over caller-owned `TableCell`s, row-major, exactly

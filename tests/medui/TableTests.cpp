@@ -277,6 +277,14 @@ const mdux::spec::Register paging{
                 const auto unseen = ms::resolvePress(fixture.screen, x, y);
                 checks.expect(unseen && !unseen->has_value(), "an unbound table's pager is not pressed");
             }
+            // The slots are the caller's storage: rows that can no longer be drawn are not operated.
+            std::array<ms::TableSlot, 1> moved{slotOf(cells)};
+            const auto                   stale = ms::TableBinding::create(fixture.screen, moved);
+            checks.expect(stale.has_value(), "they bind before they change");
+            moved[0].first                = 1;
+            const ms::NodeRect forwards   = ms::tableButton(bounds, true);
+            const auto         refused    = ms::resolvePress(fixture.screen, forwards.x + 1, forwards.y + 1, {}, *stale);
+            checks.expect(!refused.has_value(), "a page that is not one is refused, not pressed");
             const ms::NodeRect row  = ms::tableRow(table, bounds, 0);
             const auto         miss = ms::resolvePress(fixture.screen, row.x + 8, row.y + 8, {}, *bound);
             checks.expect(miss && !miss->has_value(), "a row is not pressed");
