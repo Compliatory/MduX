@@ -16,7 +16,7 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-007](ADR-007-evidence-pipeline-doctrine.md) | Evidence pipeline doctrine | Accepted | 2026-07-27 |
 | [ADR-008](ADR-008-zero-soup-ml-inference.md) | Zero-SOUP ML inference | Accepted | 2026-08-03 |
 | [ADR-009](ADR-009-in-repository-test-framework.md) | In-repository test framework, and SpecLab for BDD | Accepted | 2026-08-03 |
-| [ADR-010](ADR-010-no-on-device-text-shaping.md) | No on-device text shaping | Accepted; decision 5 amendment proposed by ADR-028 | 2026-08-06 |
+| [ADR-010](ADR-010-no-on-device-text-shaping.md) | No on-device text shaping | Accepted; decision 5 amended by ADR-028 | 2026-08-06 |
 | [ADR-011](ADR-011-deterministic-medui-compile-boundary.md) | The deterministic `.medui` compile boundary | Accepted | 2026-08-11 |
 | [ADR-012](ADR-012-compiled-screen-artifacts.md) | What a compiled screen emits, and which parts are committed | Accepted | 2026-08-11 |
 | [ADR-013](ADR-013-verified-apple-silicon-macos-toolchain.md) | Verified Apple Silicon macOS toolchain | Accepted | 2026-08-23 |
@@ -34,7 +34,7 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-025](ADR-025-medui-studio-editing-and-reviewable-change-proposals.md) | MedUI Studio editing and reviewable change proposals | **Proposed** (maintainer acceptance, domain review) | 2026-09-14 |
 | [ADR-026](ADR-026-component-admission-criteria.md) | Component admission criteria | **Proposed** (maintainer acceptance) | 2026-11-26 |
 | [ADR-027](ADR-027-dictionary-extension-and-local-extensions.md) | Dictionary extension, dictionary versioning and local extensions | **Proposed** (maintainer acceptance) | 2026-11-29 |
-| [ADR-028](ADR-028-script-support-shaping-in-the-baker.md) | Script support: shaping moves into the baker, implemented in this repository | **Proposed** (maintainer acceptance) | 2026-11-29 |
+| [ADR-028](ADR-028-script-support-shaping-in-the-baker.md) | Script support: shaping moves into the baker, implemented in this repository | **Accepted** (2026-12-08) | 2026-11-29 |
 | [ADR-029](ADR-029-draw-primitives-by-tessellation.md) | Draw primitives by tessellation, with gradients and shadows left out | Accepted | 2026-11-30 |
 | [ADR-030](ADR-030-theme-tokens-and-baked-themes.md) | Theme token families and baked, selectable themes | **Proposed** (maintainer acceptance) | 2026-12-06 |
 | [ADR-031](ADR-031-interaction-and-data-quality-states.md) | Interaction states and data-quality states as closed sets drawn over a node | **Proposed** (maintainer acceptance) | 2026-12-06 |
