@@ -138,6 +138,9 @@ const mdux::spec::Register shapesAreRefused{"A key matrix that is not full, and 
                                                     ms::IconButtonSpec unplaced = next;
                                                     unplaced.placement          = ms::LabelPlacement::Unspecified;
                                                     checks.expect(refused(unplaced, ms::SchemaError::LabelPlacementUnspecified), "no label placement");
+            ms::IconButtonSpec blank = next;
+            blank.rects              = {};
+            checks.expect(refused(blank, ms::SchemaError::EmptyIcon), "a symbol with no geometry");
                                                 });
                                             }};
 

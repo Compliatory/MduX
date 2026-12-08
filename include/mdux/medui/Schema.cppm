@@ -2557,6 +2557,9 @@ template <typename Member>
         if (toWire(spec->placement).empty()) {
             return mdux::core::err(SchemaError::LabelPlacementUnspecified);
         }
+        if (spec->rects.empty()) {
+            return mdux::core::err(SchemaError::EmptyIcon);
+        }
         if (!repeatConsistent(spec->repeat)) {
             return mdux::core::err(SchemaError::RepeatInvalid);
         }
