@@ -326,6 +326,10 @@ struct TextBudgetResult {
  */
 [[nodiscard]] TextBudgetResult checkTextBudgets(const LayoutResult& layout, std::string file, TextBudgetInputs inputs);
 
+/// The width a `Scale`'s number takes in `font` (#490): its pattern's worst-case envelope, or nothing
+/// when the font cannot draw it or it exceeds the label box a scale reserves.
+[[nodiscard]] std::optional<std::int32_t> scaleLabelExtent(const mdux::font::FontPackage& font, std::string_view pattern) noexcept;
+
 /**
  * @brief Whether this screen has anything for the budget stage to measure.
  *

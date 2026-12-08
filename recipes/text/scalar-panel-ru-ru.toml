@@ -1,0 +1,16 @@
+# The words of the `scalar-panel` screen (#490) in ru-RU.
+#
+# The screen has its own text packages so that changing a word on it does not re-bake the monitor.
+# None of these words names a clinical function: the screen demonstrates the scalar indicators. No
+# native reader has reviewed them.
+
+[package]
+id      = "scalar-panel-ru-ru"
+atlas   = "dejavu-ui"
+locale  = "ru-RU"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-SP-TITLE"]
+values = ["Режим"]

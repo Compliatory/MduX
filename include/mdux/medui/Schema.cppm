@@ -182,6 +182,10 @@ enum class SchemaError : std::uint8_t {
     IconButtonTooSmall,           ///< an IconButton too small for its symbol and its label
     ButtonGroupShape,             ///< a ButtonGroup with no key, too many, or a count its columns do not divide
     ButtonGroupKeyTooSmall,       ///< a ButtonGroup key smaller than a control's least extent
+    ScalarInconsistent,           ///< an indicator's kind, range, angles or orientation do not agree
+    ScalarZonesInvalid,           ///< zones out of the range, overlapping, unordered, too many or on a kind without them
+    ScalarTooSmall,               ///< a node too small for the indicator or scale it holds
+    ScaleTicksInvalid,            ///< committed ticks are not the ones the scale's range and steps put there
 };
 
 [[nodiscard]] constexpr std::string_view describe(SchemaError error) noexcept {
@@ -318,6 +322,14 @@ enum class SchemaError : std::uint8_t {
             return "a ButtonGroup has no key, too many, or a count its columns do not divide";
         case SchemaError::ButtonGroupKeyTooSmall:
             return "a ButtonGroup key is smaller than a control's least extent";
+        case SchemaError::ScalarInconsistent:
+            return "a scalar indicator's kind, range, angles or orientation are inconsistent";
+        case SchemaError::ScalarZonesInvalid:
+            return "zones leave the range, overlap, are out of order or too many, or the kind takes none";
+        case SchemaError::ScalarTooSmall:
+            return "a node is too small for the indicator or scale it holds";
+        case SchemaError::ScaleTicksInvalid:
+            return "a scale's committed ticks are not the ones its range and steps put there";
     }
     return "unknown schema error";
 }
@@ -1960,6 +1972,525 @@ struct ButtonGroupSpec {
     return NodeRect{.x = cell.x + left, .y = cell.y + top, .width = cell.width - left - right, .height = cell.height - top - bottom};
 }
 
+// ## Scalar indicators (#490, ADR-045)
+//
+// A quantity against a declared range. Values are fixed-point integers, as a range control's are
+// (ADR-038), so a non-finite value cannot be written at all and no device compares floating-point
+// numbers. The geometry is governed for the choice controls' reason: the runtime draws it and the
+// verifier looks for it with the same functions.
+
+/// Which of the three indicators a `ScalarSpec` is. `Unspecified` leads for `ClockFormat`'s reason.
+enum class ScalarKind : std::uint8_t {
+    Unspecified,
+    ProgressBar,
+    Bar,
+    ArcGauge,
+};
+
+[[nodiscard]] constexpr std::string_view toWire(ScalarKind kind) noexcept {
+    switch (kind) {
+        case ScalarKind::ProgressBar:
+            return "ProgressBar";
+        case ScalarKind::Bar:
+            return "Bar";
+        case ScalarKind::ArcGauge:
+            return "ArcGauge";
+        case ScalarKind::Unspecified:
+            return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<ScalarKind> scalarKindFromWire(std::string_view wire) noexcept {
+    for (const ScalarKind kind : {ScalarKind::ProgressBar, ScalarKind::Bar, ScalarKind::ArcGauge}) {
+        if (toWire(kind) == wire) {
+            return kind;
+        }
+    }
+    return std::nullopt;
+}
+
+/// A `Scale`'s `shape:`.
+enum class ScaleShape : std::uint8_t {
+    Unspecified,
+    Linear,
+    Radial,
+};
+
+[[nodiscard]] constexpr std::string_view toWire(ScaleShape shape) noexcept {
+    switch (shape) {
+        case ScaleShape::Linear:
+            return "Linear";
+        case ScaleShape::Radial:
+            return "Radial";
+        case ScaleShape::Unspecified:
+            return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<ScaleShape> scaleShapeFromWire(std::string_view wire) noexcept {
+    if (wire == "Linear") {
+        return ScaleShape::Linear;
+    }
+    if (wire == "Radial") {
+        return ScaleShape::Radial;
+    }
+    return std::nullopt;
+}
+
+/// A `Scale`'s `labels:`. `Unspecified` is the aggregate default, so `None` is a stated choice.
+enum class ScaleLabels : std::uint8_t {
+    Unspecified,
+    None,
+    Major,
+};
+
+[[nodiscard]] constexpr std::string_view toWire(ScaleLabels labels) noexcept {
+    switch (labels) {
+        case ScaleLabels::None:
+            return "None";
+        case ScaleLabels::Major:
+            return "Major";
+        case ScaleLabels::Unspecified:
+            return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<ScaleLabels> scaleLabelsFromWire(std::string_view wire) noexcept {
+    if (wire == "None") {
+        return ScaleLabels::None;
+    }
+    if (wire == "Major") {
+        return ScaleLabels::Major;
+    }
+    return std::nullopt;
+}
+
+/// A band over the half-open interval `[low, high)` of the range it annotates.
+struct ScaleZone {
+    std::int64_t     low{0};
+    std::int64_t     high{0};
+    std::string_view colorToken{};
+
+    [[nodiscard]] constexpr bool operator==(const ScaleZone&) const noexcept = default;
+};
+
+/// One tick of a `Scale`, measured at build time: the line the device draws, in surface pixels, and,
+/// on a labelled major tick, the box and pattern its number is written with.
+struct ScaleTick {
+    std::int64_t     value{0};
+    std::int32_t     x0{0};
+    std::int32_t     y0{0};
+    std::int32_t     x1{0};
+    std::int32_t     y1{0};
+    bool             major{false};
+    NodeRect         label{};    ///< empty where the tick carries no number
+    std::string_view pattern{};  ///< `#` per digit, with the sign and point written in it
+
+    [[nodiscard]] constexpr bool operator==(const ScaleTick&) const noexcept = default;
+};
+
+/// A `ProgressBar`, `Bar` or `ArcGauge`: a bound quantity drawn against `[minimum, maximum]`.
+struct ScalarSpec {
+    ScalarKind                 kind{ScalarKind::Unspecified};
+    std::string_view           requirement{};
+    std::string_view           source{};
+    std::string_view           colorToken{};  ///< the frame, the fill and the value marker
+    Orientation                orientation{Orientation::Unspecified};  ///< `Unspecified` on an `ArcGauge`
+    std::int64_t               minimum{0};
+    std::int64_t               maximum{0};
+    std::uint8_t               fractionDigits{0};
+    std::int32_t               startAngle{0};  ///< degrees, 0 along +x, clockwise; `ArcGauge` only
+    std::int32_t               sweepAngle{0};  ///< degrees in (0, 360]; `ArcGauge` only
+    std::span<const ScaleZone> zones{};        ///< ascending and disjoint; never on a `ProgressBar`
+
+    // Written out: `std::span` has no `operator==` for a default to use.
+    [[nodiscard]] constexpr bool operator==(const ScalarSpec& other) const noexcept {
+        return kind == other.kind && requirement == other.requirement && source == other.source && colorToken == other.colorToken
+               && orientation == other.orientation && minimum == other.minimum && maximum == other.maximum && fractionDigits == other.fractionDigits
+               && startAngle == other.startAngle && sweepAngle == other.sweepAngle && std::ranges::equal(zones, other.zones);
+    }
+};
+
+/// A static graduation: ticks and, optionally, numbers on the major ones. It binds nothing.
+struct ScaleSpec {
+    std::string_view           requirement{};
+    std::string_view           colorToken{};
+    ScaleShape                 shape{ScaleShape::Unspecified};
+    ScaleLabels                labels{ScaleLabels::Unspecified};
+    Orientation                orientation{Orientation::Unspecified};  ///< `Linear` only
+    std::int64_t               minimum{0};
+    std::int64_t               maximum{0};
+    std::int64_t               majorStep{0};
+    std::int64_t               minorStep{0};
+    std::uint8_t               fractionDigits{0};
+    std::int32_t               startAngle{0};  ///< `Radial` only
+    std::int32_t               sweepAngle{0};  ///< `Radial` only
+    std::span<const ScaleZone> zones{};
+    std::span<const ScaleTick> ticks{};
+
+    [[nodiscard]] constexpr bool operator==(const ScaleSpec& other) const noexcept {
+        return requirement == other.requirement && colorToken == other.colorToken && shape == other.shape && labels == other.labels
+               && orientation == other.orientation && minimum == other.minimum && maximum == other.maximum && majorStep == other.majorStep
+               && minorStep == other.minorStep && fractionDigits == other.fractionDigits && startAngle == other.startAngle && sweepAngle == other.sweepAngle
+               && std::ranges::equal(zones, other.zones) && std::ranges::equal(ticks, other.ticks);
+    }
+};
+
+/// A face that says an activity is shown here. Static until fixed-step animation exists (#388 A9).
+struct ActivityIndicatorSpec {
+    std::string_view requirement{};
+    std::string_view colorToken{};
+
+    [[nodiscard]] constexpr bool operator==(const ActivityIndicatorSpec&) const noexcept = default;
+};
+
+inline constexpr std::size_t  maxScaleZones    = 8;
+inline constexpr std::size_t  maxScaleTicks    = 101;
+inline constexpr std::int32_t scalarFrame      = 2;   ///< from the node's edge to what is inside its 1px frame
+inline constexpr std::int32_t scalarBand       = 4;   ///< a linear zone band's thickness, and an arc's
+inline constexpr std::int32_t scalarMarker     = 2;   ///< the value marker's width
+inline constexpr std::int32_t scaleLabelHeight = 20;  ///< as a range readout's
+inline constexpr std::int32_t scaleLabelWidth  = 48;  ///< the widest number a `Scale` writes
+inline constexpr std::int32_t arcMinimumRadius = 24;
+inline constexpr std::int32_t radialLabelledMinimumRadius = 56;
+
+namespace detail {
+
+/// round(65536 * sin(d)) for whole degrees of the first quadrant.
+inline constexpr std::array<std::int32_t, 91> sineQuadrant{
+    0, 1144, 2287, 3430, 4572, 5712, 6850, 7987, 9121, 10252, 11380, 12505, 13626,
+    14742, 15855, 16962, 18064, 19161, 20252, 21336, 22415, 23486, 24550, 25607, 26656, 27697,
+    28729, 29753, 30767, 31772, 32768, 33754, 34729, 35693, 36647, 37590, 38521, 39441, 40348,
+    41243, 42126, 42995, 43852, 44695, 45525, 46341, 47143, 47930, 48703, 49461, 50203, 50931,
+    51643, 52339, 53020, 53684, 54332, 54963, 55578, 56175, 56756, 57319, 57865, 58393, 58903,
+    59396, 59870, 60326, 60764, 61183, 61584, 61966, 62328, 62672, 62997, 63303, 63589, 63856,
+    64104, 64332, 64540, 64729, 64898, 65048, 65177, 65287, 65376, 65446, 65496, 65526, 65536};
+
+/// 65536 * sin of an angle in thousandths of a degree, by linear interpolation of the table above.
+/// Integer throughout: a libm's last bit differs between toolchains, and a tick that moved with it
+/// would change committed bytes.
+[[nodiscard]] constexpr std::int64_t sineOf(std::int64_t millidegrees) noexcept {
+    std::int64_t angle = millidegrees % 360'000;
+    if (angle < 0) {
+        angle += 360'000;
+    }
+    const std::int64_t sign = angle >= 180'000 ? -1 : 1;
+    angle                   %= 180'000;
+    if (angle > 90'000) {
+        angle = 180'000 - angle;
+    }
+    const auto         whole = static_cast<std::size_t>(angle / 1000);
+    const std::int64_t rest  = angle % 1000;
+    const std::int64_t low   = sineQuadrant[whole];
+    const std::int64_t high  = sineQuadrant[whole < 90 ? whole + 1 : 90];
+    return sign * (low + ((high - low) * rest + 500) / 1000);
+}
+
+/// `numerator / denominator` rounded to the nearest integer, halves away from zero; denominator > 0.
+[[nodiscard]] constexpr std::int64_t roundDivide(std::int64_t numerator, std::int64_t denominator) noexcept {
+    return numerator >= 0 ? (numerator + denominator / 2) / denominator : -((-numerator + denominator / 2) / denominator);
+}
+
+}  // namespace detail
+
+/// The point `radius` pixels from `(cx, cy)` along an angle in thousandths of a degree, clockwise from +x.
+[[nodiscard]] constexpr std::pair<std::int32_t, std::int32_t> polarPoint(std::int32_t cx, std::int32_t cy, std::int32_t radius, std::int64_t millidegrees) noexcept {
+    return {cx + static_cast<std::int32_t>(detail::roundDivide(radius * detail::sineOf(millidegrees + 90'000), 65536)),
+            cy + static_cast<std::int32_t>(detail::roundDivide(radius * detail::sineOf(millidegrees), 65536))};
+}
+
+/// The circle an `ArcGauge` and a radial `Scale` are drawn on.
+struct ScalarCircle {
+    std::int32_t x{0};
+    std::int32_t y{0};
+    std::int32_t radius{0};
+};
+
+[[nodiscard]] constexpr ScalarCircle scalarCircle(NodeRect bounds) noexcept {
+    const std::int32_t side = bounds.width < bounds.height ? bounds.width : bounds.height;
+    return {.x = bounds.x + bounds.width / 2, .y = bounds.y + bounds.height / 2, .radius = side / 2 - scalarFrame};
+}
+
+/// Whether `value` is one the indicator can show. Outside the range is refused, never saturated: this is
+/// a quantity against a declared range, not a sample against a display range (ADR-026 AC-05).
+[[nodiscard]] constexpr bool inScalarRange(const ScalarSpec& spec, std::int64_t value) noexcept {
+    return value >= spec.minimum && value <= spec.maximum;
+}
+
+/// The angle of `value`, in thousandths of a degree, on a sweep over `[minimum, maximum]`.
+[[nodiscard]] constexpr std::int64_t sweepAngleAt(std::int64_t minimum, std::int64_t maximum, std::int32_t startAngle, std::int32_t sweepAngle,
+                                                  std::int64_t value) noexcept {
+    if (maximum <= minimum) {
+        return std::int64_t{startAngle} * 1000;
+    }
+    return std::int64_t{startAngle} * 1000 + detail::roundDivide((value - minimum) * std::int64_t{sweepAngle} * 1000, maximum - minimum);
+}
+
+/// Whether a zone of `millidegrees` at `radius` pixels is at least three pixels long, so that some of
+/// its tint shows between the strokes at its two limits.
+[[nodiscard]] constexpr bool arcZoneVisible(std::int64_t millidegrees, std::int32_t radius) noexcept {
+    return millidegrees * radius >= 171'888;  // 3 px * 180000 millidegrees / pi
+}
+
+/// Where a linear bar's quantity runs: inside the frame, less the strip a `Bar`'s zones are drawn in.
+[[nodiscard]] constexpr NodeRect scalarTrack(const ScalarSpec& spec, NodeRect bounds) noexcept {
+    NodeRect track{.x = bounds.x + scalarFrame, .y = bounds.y + scalarFrame, .width = bounds.width - 2 * scalarFrame, .height = bounds.height - 2 * scalarFrame};
+    if (!spec.zones.empty()) {
+        (spec.orientation == Orientation::Vertical ? track.width : track.height) -= scalarBand + 1;
+    }
+    return track;
+}
+
+/// How many pixels from the low end of a track the position of `value` is.
+[[nodiscard]] constexpr std::int32_t scalarOffset(std::int64_t minimum, std::int64_t maximum, std::int32_t length, std::int64_t value) noexcept {
+    return maximum <= minimum ? 0 : static_cast<std::int32_t>(detail::roundDivide((value - minimum) * std::int64_t{length}, maximum - minimum));
+}
+
+/// The span `[from, to)` of a linear track, measured from its low end: the left, or the bottom.
+[[nodiscard]] constexpr NodeRect scalarSpan(const ScalarSpec& spec, NodeRect track, std::int32_t from, std::int32_t to) noexcept {
+    if (spec.orientation == Orientation::Vertical) {
+        return {.x = track.x, .y = track.y + track.height - to, .width = track.width, .height = to - from};
+    }
+    return {.x = track.x + from, .y = track.y, .width = to - from, .height = track.height};
+}
+
+[[nodiscard]] constexpr std::int32_t scalarLength(const ScalarSpec& spec, NodeRect bounds) noexcept {
+    const NodeRect track = scalarTrack(spec, bounds);
+    return spec.orientation == Orientation::Vertical ? track.height : track.width;
+}
+
+/// A linear bar's fill at `value`: empty at the minimum.
+[[nodiscard]] constexpr NodeRect scalarFill(const ScalarSpec& spec, NodeRect bounds, std::int64_t value) noexcept {
+    return scalarSpan(spec, scalarTrack(spec, bounds), 0, scalarOffset(spec.minimum, spec.maximum, scalarLength(spec, bounds), value));
+}
+
+/// The marker at `value`, which is what tells a bound minimum - no fill - from no value at all.
+[[nodiscard]] constexpr NodeRect scalarMarkerRect(const ScalarSpec& spec, NodeRect bounds, std::int64_t value) noexcept {
+    const std::int32_t length = scalarLength(spec, bounds);
+    std::int32_t       from   = scalarOffset(spec.minimum, spec.maximum, length, value) - scalarMarker / 2;
+    from                      = from < 0 ? 0 : from;
+    from                      = from > length - scalarMarker ? length - scalarMarker : from;
+    return scalarSpan(spec, scalarTrack(spec, bounds), from, from + scalarMarker);
+}
+
+/// The band of zone `index` of a linear bar, beside its track.
+[[nodiscard]] constexpr NodeRect scalarZoneRect(const ScalarSpec& spec, NodeRect bounds, std::size_t index) noexcept {
+    const std::int32_t length = scalarLength(spec, bounds);
+    const std::int32_t from   = scalarOffset(spec.minimum, spec.maximum, length, spec.zones[index].low);
+    const std::int32_t to     = scalarOffset(spec.minimum, spec.maximum, length, spec.zones[index].high);
+    NodeRect           band   = scalarSpan(spec, scalarTrack(spec, bounds), from, to);
+    if (spec.orientation == Orientation::Vertical) {
+        band.x     = bounds.x + bounds.width - scalarFrame - scalarBand;
+        band.width = scalarBand;
+    } else {
+        band.y      = bounds.y + bounds.height - scalarFrame - scalarBand;
+        band.height = scalarBand;
+    }
+    return band;
+}
+
+/// Whether zones are what the schema admits: within the range, non-empty, ascending and disjoint.
+[[nodiscard]] constexpr bool scaleZonesOrdered(std::span<const ScaleZone> zones, std::int64_t minimum, std::int64_t maximum) noexcept {
+    std::int64_t from = minimum;
+    for (const ScaleZone& zone : zones) {
+        if (zone.low < from || zone.high <= zone.low || zone.high > maximum) {
+            return false;
+        }
+        from = zone.high;
+    }
+    return zones.size() <= maxScaleZones;
+}
+
+/// Whether the node can hold the indicator, with at least one pixel for every zone.
+[[nodiscard]] constexpr bool scalarFits(const ScalarSpec& spec, NodeRect bounds) noexcept {
+    if (spec.kind == ScalarKind::ArcGauge) {
+        const ScalarCircle circle = scalarCircle(bounds);
+        if (circle.radius < arcMinimumRadius) {
+            return false;
+        }
+        for (const ScaleZone& zone : spec.zones) {
+            const std::int64_t span = sweepAngleAt(spec.minimum, spec.maximum, 0, spec.sweepAngle, zone.high)
+                                      - sweepAngleAt(spec.minimum, spec.maximum, 0, spec.sweepAngle, zone.low);
+            if (!arcZoneVisible(span, circle.radius - scalarBand)) {
+                return false;
+            }
+        }
+        return true;
+    }
+    const NodeRect track  = scalarTrack(spec, bounds);
+    const bool     upward = spec.orientation == Orientation::Vertical;
+    if (track.width < (upward ? 4 : 16) || track.height < (upward ? 16 : 4)) {
+        return false;
+    }
+    for (std::size_t index = 0; index < spec.zones.size(); ++index) {
+        const NodeRect band = scalarZoneRect(spec, bounds, index);
+        if ((upward ? band.height : band.width) < 3) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// How many ticks a `Scale` has; zero when its steps do not make a grid or there are more than the limit.
+[[nodiscard]] constexpr std::size_t scaleTickCount(const ScaleSpec& spec) noexcept {
+    if (spec.minorStep <= 0 || spec.majorStep <= 0 || spec.maximum <= spec.minimum || (spec.maximum - spec.minimum) % spec.majorStep != 0
+        || spec.majorStep % spec.minorStep != 0) {
+        return 0;
+    }
+    const std::int64_t count = (spec.maximum - spec.minimum) / spec.minorStep + 1;
+    return count > static_cast<std::int64_t>(maxScaleTicks) ? 0 : static_cast<std::size_t>(count);
+}
+
+/// From a linear scale's end to its first and last tick: half a label, so the end numbers stay inside.
+[[nodiscard]] constexpr std::int32_t scaleInset(const ScaleSpec& spec) noexcept {
+    if (spec.labels != ScaleLabels::Major) {
+        return scalarFrame;
+    }
+    return scalarFrame + (spec.orientation == Orientation::Vertical ? scaleLabelHeight : scaleLabelWidth) / 2;
+}
+
+/// A linear scale's pixel position of `value`, along its axis.
+[[nodiscard]] constexpr std::int32_t scalePosition(const ScaleSpec& spec, NodeRect bounds, std::int64_t value) noexcept {
+    const bool         upward = spec.orientation == Orientation::Vertical;
+    const std::int32_t length = (upward ? bounds.height : bounds.width) - 1 - 2 * scaleInset(spec);
+    const std::int32_t offset = scalarOffset(spec.minimum, spec.maximum, length, value);
+    return upward ? bounds.y + bounds.height - 1 - scaleInset(spec) - offset : bounds.x + scaleInset(spec) + offset;
+}
+
+/**
+ * @brief Tick `index` of a scale without its number: where the line goes and, on a labelled major tick,
+ *        where the number is centred.
+ *
+ * The compiler writes this into the artifact and `validate()` compares each committed tick with it, so
+ * a committed tick cannot stand anywhere but where its value puts it. The label's width is the font's,
+ * which only the compiler holds: `labelCentre` is the point the box must be centred on.
+ */
+struct ScaleTickPlace {
+    std::int64_t value{0};
+    std::int32_t x0{0};
+    std::int32_t y0{0};
+    std::int32_t x1{0};
+    std::int32_t y1{0};
+    bool         major{false};
+    std::int32_t labelCentreX{0};
+    std::int32_t labelCentreY{0};
+};
+
+[[nodiscard]] constexpr ScaleTickPlace scaleTickPlace(const ScaleSpec& spec, NodeRect bounds, std::size_t index) noexcept {
+    ScaleTickPlace place{.value = spec.minimum + spec.minorStep * static_cast<std::int64_t>(index)};
+    place.major               = spec.majorStep > 0 && (place.value - spec.minimum) % spec.majorStep == 0;
+    const std::int32_t length = place.major ? 8 : 4;
+    if (spec.shape == ScaleShape::Radial) {
+        const ScalarCircle circle = scalarCircle(bounds);
+        const std::int64_t angle  = sweepAngleAt(spec.minimum, spec.maximum, spec.startAngle, spec.sweepAngle, place.value);
+        const std::int32_t outer  = circle.radius - scalarBand - 2;
+        std::tie(place.x0, place.y0)                     = polarPoint(circle.x, circle.y, outer, angle);
+        std::tie(place.x1, place.y1)                     = polarPoint(circle.x, circle.y, outer - length, angle);
+        std::tie(place.labelCentreX, place.labelCentreY) = polarPoint(circle.x, circle.y, outer - 8 - scaleLabelWidth / 2, angle);
+        return place;
+    }
+    const std::int32_t at = scalePosition(spec, bounds, place.value);
+    if (spec.orientation == Orientation::Vertical) {
+        place.x0           = bounds.x + scalarFrame + scalarBand + 1;
+        place.x1           = place.x0 + length;
+        place.y0           = at;
+        place.y1           = at;
+        place.labelCentreX = place.x0 + 10 + scaleLabelWidth / 2;
+        place.labelCentreY = at;
+        return place;
+    }
+    place.x0           = at;
+    place.x1           = at;
+    place.y0           = bounds.y + scalarFrame + scalarBand + 1;
+    place.y1           = place.y0 + length;
+    place.labelCentreX = at;
+    place.labelCentreY = place.y0 + 10 + scaleLabelHeight / 2;
+    return place;
+}
+
+/// How a scale writes `value` as a number: `#` per digit, the point where the fraction digits put it
+/// and the sign written in the pattern, since the value and so its sign are fixed at build time.
+struct ScaleNumber {
+    std::array<char, 24> pattern{};
+    std::size_t          size{0};
+
+    [[nodiscard]] constexpr std::string_view view() const noexcept {
+        return {pattern.data(), size};
+    }
+};
+
+[[nodiscard]] constexpr ScaleNumber scaleNumber(std::int64_t value, std::uint8_t fractionDigits) noexcept {
+    ScaleNumber  number;
+    std::int64_t magnitude = value < 0 ? -value : value;
+    std::size_t  digits    = 1;
+    for (std::int64_t rest = magnitude / 10; rest > 0; rest /= 10) {
+        ++digits;
+    }
+    digits = digits < static_cast<std::size_t>(fractionDigits) + 1 ? static_cast<std::size_t>(fractionDigits) + 1 : digits;
+    if (value < 0) {
+        number.pattern[number.size++] = '-';
+    }
+    for (std::size_t digit = 0; digit < digits && number.size + 1 < number.pattern.size(); ++digit) {
+        if (fractionDigits > 0 && digit == digits - fractionDigits) {
+            number.pattern[number.size++] = '.';
+        }
+        number.pattern[number.size++] = '#';
+    }
+    return number;
+}
+
+/// Whether committed tick `index` stands where `scaleTickPlace()` puts it and carries the number it
+/// should: a box centred on that point and the pattern of that value, or neither on a tick without one.
+[[nodiscard]] constexpr bool scaleTickAgrees(const ScaleSpec& spec, NodeRect bounds, std::size_t index) noexcept {
+    const ScaleTick      tick  = spec.ticks[index];
+    const ScaleTickPlace place = scaleTickPlace(spec, bounds, index);
+    if (tick.value != place.value || tick.major != place.major || tick.x0 != place.x0 || tick.y0 != place.y0 || tick.x1 != place.x1 || tick.y1 != place.y1) {
+        return false;
+    }
+    if (spec.labels != ScaleLabels::Major || !place.major) {
+        return tick.pattern.empty() && tick.label == NodeRect{};
+    }
+    const ScaleNumber number = scaleNumber(tick.value, spec.fractionDigits);
+    return tick.pattern == number.view() && tick.label.width > 0 && tick.label.width <= scaleLabelWidth && tick.label.height == scaleLabelHeight
+           && tick.label.x == place.labelCentreX - tick.label.width / 2 && tick.label.y == place.labelCentreY - scaleLabelHeight / 2 && tick.label.x >= bounds.x
+           && tick.label.y >= bounds.y && tick.label.x + tick.label.width <= bounds.x + bounds.width && tick.label.y + tick.label.height <= bounds.y + bounds.height;
+}
+
+/// Whether the node can hold the scale: its ticks a pixel apart or more, and room for the numbers.
+[[nodiscard]] constexpr bool scaleFits(const ScaleSpec& spec, NodeRect bounds) noexcept {
+    const std::size_t ticks = scaleTickCount(spec);
+    if (ticks < 2) {
+        return false;
+    }
+    const bool labelled = spec.labels == ScaleLabels::Major;
+    if (spec.shape == ScaleShape::Radial) {
+        const ScalarCircle circle = scalarCircle(bounds);
+        for (const ScaleZone& zone : spec.zones) {
+            const std::int64_t span = sweepAngleAt(spec.minimum, spec.maximum, 0, spec.sweepAngle, zone.high)
+                                      - sweepAngleAt(spec.minimum, spec.maximum, 0, spec.sweepAngle, zone.low);
+            if (!arcZoneVisible(span, circle.radius - scalarBand / 2)) {
+                return false;
+            }
+        }
+        return circle.radius >= (labelled ? radialLabelledMinimumRadius : arcMinimumRadius);
+    }
+    for (const ScaleZone& zone : spec.zones) {
+        const std::int32_t from = scalePosition(spec, bounds, zone.low);
+        const std::int32_t to   = scalePosition(spec, bounds, zone.high);
+        if ((to > from ? to - from : from - to) < 3) {
+            return false;
+        }
+    }
+    const bool         upward = spec.orientation == Orientation::Vertical;
+    const std::int32_t length = (upward ? bounds.height : bounds.width) - 1 - 2 * scaleInset(spec);
+    const std::int32_t across = upward ? bounds.width : bounds.height;
+    const std::int32_t needed = scalarFrame + scalarBand + 1 + (labelled ? 10 + (upward ? scaleLabelWidth : scaleLabelHeight) : 8) + scalarFrame;
+    return length >= static_cast<std::int32_t>(ticks - 1) * 2 && across >= needed;
+}
+
 using NodePayload = std::variant<PanelSpec,
                                  LabelSpec,
                                  ClockSpec,
@@ -1978,14 +2509,18 @@ using NodePayload = std::variant<PanelSpec,
                                  RangeSpec,
                                  SelectionSpec,
                                  IconButtonSpec,
-                                 ButtonGroupSpec>;
+                                 ButtonGroupSpec,
+                                 ScalarSpec,
+                                 ScaleSpec,
+                                 ActivityIndicatorSpec>;
 
 /// Whether an open `Dropdown`'s list may be drawn over a node of this payload. Never over a critical
 /// control, a live value or a live picture. A later alarm component (#388 E1) is refused here too.
 [[nodiscard]] constexpr bool popupMayCover(NodePayload payload) noexcept {
     return !std::holds_alternative<CriticalButtonSpec>(payload) && !std::holds_alternative<SignalTraceSpec>(payload)
            && !std::holds_alternative<VulkanViewportSpec>(payload) && !std::holds_alternative<NumericDisplaySpec>(payload)
-           && !std::holds_alternative<ClockSpec>(payload) && !std::holds_alternative<StatusIndicatorSpec>(payload);
+           && !std::holds_alternative<ClockSpec>(payload) && !std::holds_alternative<StatusIndicatorSpec>(payload)
+           && !std::holds_alternative<ScalarSpec>(payload) && !std::holds_alternative<ActivityIndicatorSpec>(payload);
 }
 
 /// Whether two rectangles share at least one pixel.
@@ -2109,6 +2644,12 @@ struct CompiledNode {
     if (std::holds_alternative<ButtonGroupSpec>(node.payload)) {
         return "ButtonGroup";
     }
+    if (std::holds_alternative<ScaleSpec>(node.payload)) {
+        return "Scale";
+    }
+    if (std::holds_alternative<ActivityIndicatorSpec>(node.payload)) {
+        return "ActivityIndicator";
+    }
     {
         const NodePayload payload = node.payload;  // by value, for `validatePayload()`'s reason
         if (const auto* choice = std::get_if<ChoiceSpec>(&payload)) {
@@ -2120,6 +2661,9 @@ struct CompiledNode {
         if (const auto* selection = std::get_if<SelectionSpec>(&payload)) {
             return toWire(selection->kind);
         }
+        if (const auto* scalar = std::get_if<ScalarSpec>(&payload)) {
+            return toWire(scalar->kind);
+        }
     }
     // An alternative this function does not know, or a valueless payload. Named as nothing rather
     // than as the last kind checked: labelling an unknown component `TextInput` is how a package
@@ -2130,7 +2674,7 @@ struct CompiledNode {
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 19, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 22, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -2180,6 +2724,15 @@ static_assert(std::variant_size_v<NodePayload> == 19, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<ButtonGroupSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<ScalarSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<ScaleSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<ActivityIndicatorSpec>(&payload)) {
         return spec->requirement;
     }
     return {};
@@ -2579,6 +3132,60 @@ template <typename Member>
         }
         return requireColor(spec->colorToken);
     }
+    if (const auto* spec = std::get_if<ScalarSpec>(&payload)) {
+        if (const auto member = requireMember(spec->kind); !member.has_value()) {
+            return member;
+        }
+        if (const auto named = require(spec->source); !named.has_value()) {
+            return named;
+        }
+        const bool arc = spec->kind == ScalarKind::ArcGauge;
+        if (spec->minimum < -maxRangeMagnitude || spec->maximum > maxRangeMagnitude || spec->minimum >= spec->maximum || spec->fractionDigits > 9
+            || (spec->orientation == Orientation::Unspecified) != arc
+            || (arc ? spec->startAngle < 0 || spec->startAngle >= 360 || spec->sweepAngle <= 0 || spec->sweepAngle > 360
+                    : spec->startAngle != 0 || spec->sweepAngle != 0)) {
+            return mdux::core::err(SchemaError::ScalarInconsistent);
+        }
+        if (!scaleZonesOrdered(spec->zones, spec->minimum, spec->maximum) || (spec->kind == ScalarKind::ProgressBar && !spec->zones.empty())) {
+            return mdux::core::err(SchemaError::ScalarZonesInvalid);
+        }
+        for (const ScaleZone& zone : spec->zones) {
+            if (const auto tint = requireColor(zone.colorToken); !tint.has_value()) {
+                return tint;
+            }
+        }
+        return requireColor(spec->colorToken);
+    }
+    if (const auto* spec = std::get_if<ScaleSpec>(&payload)) {
+        if (const auto member = requireMember(spec->shape); !member.has_value()) {
+            return member;
+        }
+        if (const auto member = requireMember(spec->labels); !member.has_value()) {
+            return member;
+        }
+        const bool radial = spec->shape == ScaleShape::Radial;
+        if (spec->minimum < -maxRangeMagnitude || spec->maximum > maxRangeMagnitude || spec->fractionDigits > 9
+            || (spec->orientation == Orientation::Unspecified) != radial
+            || (radial ? spec->startAngle < 0 || spec->startAngle >= 360 || spec->sweepAngle <= 0 || spec->sweepAngle > 360
+                       : spec->startAngle != 0 || spec->sweepAngle != 0)) {
+            return mdux::core::err(SchemaError::ScalarInconsistent);
+        }
+        if (const std::size_t ticks = scaleTickCount(*spec); ticks < 2 || spec->ticks.size() != ticks) {
+            return mdux::core::err(SchemaError::ScaleTicksInvalid);
+        }
+        if (!scaleZonesOrdered(spec->zones, spec->minimum, spec->maximum)) {
+            return mdux::core::err(SchemaError::ScalarZonesInvalid);
+        }
+        for (const ScaleZone& zone : spec->zones) {
+            if (const auto tint = requireColor(zone.colorToken); !tint.has_value()) {
+                return tint;
+            }
+        }
+        return requireColor(spec->colorToken);
+    }
+    if (const auto* spec = std::get_if<ActivityIndicatorSpec>(&payload)) {
+        return requireColor(spec->colorToken);
+    }
     if (const auto* spec = std::get_if<CriticalButtonSpec>(&payload)) {
         for (const std::string_view name : {spec->requirement, spec->labelKey}) {
             if (const auto named = require(name); !named.has_value()) {
@@ -2793,6 +3400,12 @@ template <typename Member>
     return requireColor(spec->colorToken);
 }
 
+/// Whether this payload is a `Scale` that writes numbers, which is text drawn with a font.
+[[nodiscard]] constexpr bool labelledScale(const NodePayload& payload) noexcept {
+    const auto* scale = std::get_if<ScaleSpec>(&payload);
+    return scale != nullptr && scale->labels == ScaleLabels::Major;
+}
+
 /// Whether this payload needs the font/locale inputs the text-budget stage approves.
 ///
 /// Kept beside `validatePayload()` so a component added to the closed payload set cannot acquire
@@ -2802,7 +3415,8 @@ template <typename Member>
            || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<NumericDisplaySpec>(payload)
            || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
            || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
-           || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload);
+           || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload)
+           || labelledScale(payload);
 }
 
 /// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or
@@ -3022,6 +3636,26 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
             }
             if (!selectionFits(*selection, node.bounds)) {
                 return err(SchemaError::SelectionTooSmall);
+            }
+        }
+
+        // Only a payload `validatePayload()` will accept is measured: the geometry functions assume it.
+        if (const auto* scalar = std::get_if<ScalarSpec>(&payload);
+            scalar != nullptr && scaleZonesOrdered(scalar->zones, scalar->minimum, scalar->maximum) && scalar->minimum < scalar->maximum
+            && !scalarFits(*scalar, node.bounds)) {
+            return err(SchemaError::ScalarTooSmall);
+        }
+        if (const auto* activity = std::get_if<ActivityIndicatorSpec>(&payload); activity != nullptr && scalarCircle(node.bounds).radius < 8) {
+            return err(SchemaError::ScalarTooSmall);
+        }
+        if (const auto* scale = std::get_if<ScaleSpec>(&payload); scale != nullptr && scaleTickCount(*scale) == scale->ticks.size() && !scale->ticks.empty()) {
+            if (!scaleFits(*scale, node.bounds)) {
+                return err(SchemaError::ScalarTooSmall);
+            }
+            for (std::size_t tick = 0; tick < scale->ticks.size(); ++tick) {
+                if (!scaleTickAgrees(*scale, node.bounds, tick)) {
+                    return err(SchemaError::ScaleTicksInvalid);
+                }
             }
         }
 

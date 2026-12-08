@@ -176,7 +176,8 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                          std::span<const mdux::icon::Symbol>          symbols,
                                          std::span<const mdux::tools::unitbake::Unit> units,
                                          std::span<const std::string_view>            fontRoles,
-                                         std::int32_t                                 surfaceHeight) {
+                                         std::int32_t                                 surfaceHeight,
+                                         const mdux::font::FontPackage*               labelFont) {
     const ast::Node& source = resolved.source;
     const auto       name   = [&](std::string_view field) {
         return document.intern(textOf(source, field));
@@ -388,6 +389,89 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                  .popup       = popup,
                                  .keys        = document.internList(keys)};
     }
+    if (resolved.component == "ActivityIndicator") {
+        return ms::ActivityIndicatorSpec{.requirement = name("requirement"), .colorToken = name("color")};
+    }
+    if (const auto kind = ms::scalarKindFromWire(resolved.component); kind.has_value() || resolved.component == "Scale") {
+        const auto quantity = [&](std::string_view field) {
+            const ast::Field* found = fieldFor(source, field);
+            const auto        read  = found != nullptr && found->value != nullptr ? ast::quantityOf(*found->value) : std::nullopt;
+            if (!read.has_value()) {
+                throw std::logic_error(std::format("field '{}' on {} does not hold a quantity: semantic analysis is a required gate", field, source.component));
+            }
+            return *read;
+        };
+        // Written in any order; compiled ascending, which is what the schema holds them to.
+        std::vector<ms::ScaleZone> zones;
+        if (const ast::Field* written = fieldFor(source, "zones"); written != nullptr && written->value != nullptr) {
+            for (const auto& zone : written->value->list) {
+                zones.push_back({.low        = ast::quantityOf(*zone->list[0]).value_or(ast::Quantity{}).value,
+                                 .high       = ast::quantityOf(*zone->list[1]).value_or(ast::Quantity{}).value,
+                                 .colorToken = document.intern(zone->list[2]->text)});
+            }
+            std::ranges::sort(zones, {}, &ms::ScaleZone::low);
+        }
+        const ast::Quantity    minimum     = quantity("min");
+        const ast::Quantity    maximum     = quantity("max");
+        const std::string_view orientation = textOf(source, "orientation");
+        // The default is resolved here, so a compiled indicator always states its axis.
+        const ms::Orientation axis = orientation.empty() ? ms::Orientation::Horizontal : ms::orientationFromWire(orientation).value_or(ms::Orientation::Unspecified);
+        const auto            degrees = [&](std::string_view field) {
+            return static_cast<std::int32_t>(numberOf(source, field));
+        };
+        if (kind.has_value()) {
+            const bool arc = *kind == ms::ScalarKind::ArcGauge;
+            return ms::ScalarSpec{.kind           = *kind,
+                                  .requirement    = name("requirement"),
+                                  .source         = name("source"),
+                                  .colorToken     = name("color"),
+                                  .orientation    = arc ? ms::Orientation::Unspecified : axis,
+                                  .minimum        = minimum.value,
+                                  .maximum        = maximum.value,
+                                  .fractionDigits = minimum.fractionDigits,
+                                  .startAngle     = arc ? degrees("start_angle") : 0,
+                                  .sweepAngle     = arc ? degrees("sweep_angle") : 0,
+                                  .zones          = document.internZones(zones)};
+        }
+        const bool    radial = textOf(source, "shape") == "Radial";
+        ms::ScaleSpec spec{.requirement    = name("requirement"),
+                           .colorToken     = name("color"),
+                           .shape          = radial ? ms::ScaleShape::Radial : ms::ScaleShape::Linear,
+                           .labels         = ms::scaleLabelsFromWire(textOf(source, "labels")).value_or(ms::ScaleLabels::Unspecified),
+                           .orientation    = radial ? ms::Orientation::Unspecified : axis,
+                           .minimum        = minimum.value,
+                           .maximum        = maximum.value,
+                           .majorStep      = quantity("major_step").value,
+                           .minorStep      = quantity("minor_step").value,
+                           .fractionDigits = minimum.fractionDigits,
+                           .startAngle     = radial ? degrees("start_angle") : 0,
+                           .sweepAngle     = radial ? degrees("sweep_angle") : 0,
+                           .zones          = document.internZones(zones)};
+        const ms::NodeRect bounds{.x      = static_cast<std::int32_t>(resolved.bounds.x),
+                                  .y      = static_cast<std::int32_t>(resolved.bounds.y),
+                                  .width  = static_cast<std::int32_t>(resolved.bounds.width),
+                                  .height = static_cast<std::int32_t>(resolved.bounds.height)};
+        std::vector<ms::ScaleTick> ticks;
+        for (std::size_t index = 0; index < ms::scaleTickCount(spec); ++index) {
+            const ms::ScaleTickPlace place = ms::scaleTickPlace(spec, bounds, index);
+            ms::ScaleTick            tick{.value = place.value, .x0 = place.x0, .y0 = place.y0, .x1 = place.x1, .y1 = place.y1, .major = place.major};
+            if (spec.labels == ms::ScaleLabels::Major && place.major) {
+                const ms::ScaleNumber number = ms::scaleNumber(place.value, spec.fractionDigits);
+                const auto            extent = labelFont == nullptr ? std::nullopt : scaleLabelExtent(*labelFont, number.view());
+                if (!extent.has_value()) {
+                    throw std::logic_error(std::format("Scale '{}' reached lowering with a number no font measures: text budgets are a required gate", resolved.id));
+                }
+                tick.label   = ms::NodeRect{.x      = place.labelCentreX - *extent / 2,
+                                            .y      = place.labelCentreY - ms::scaleLabelHeight / 2,
+                                            .width  = *extent,
+                                            .height = ms::scaleLabelHeight};
+                tick.pattern = document.intern(number.view());
+            }
+            ticks.push_back(tick);
+        }
+        spec.ticks = document.internTicks(ticks);
+        return spec;
+    }
     if (const auto kind = ms::rangeKindFromWire(resolved.component); kind.has_value()) {
         const auto quantity = [&](std::string_view field) {
             const ast::Field* found = fieldFor(source, field);
@@ -571,6 +655,41 @@ void putRepeat(json::Value& spec, ms::HoldRepeat repeat) {
     return json::Value::array(std::move(elements));
 }
 
+[[nodiscard]] json::Value writeZones(std::span<const ms::ScaleZone> zones) {
+    std::vector<json::Value> elements;
+    elements.reserve(zones.size());
+    for (const ms::ScaleZone& zone : zones) {
+        json::Value entry = json::Value::emptyObject();
+        put(entry, "colorToken", json::Value::string(std::string{zone.colorToken}));
+        put(entry, "high", json::Value::integer(zone.high));
+        put(entry, "low", json::Value::integer(zone.low));
+        elements.push_back(std::move(entry));
+    }
+    return json::Value::array(std::move(elements));
+}
+
+/// One tick: its line as `[x0, y0, x1, y1]`, and, where it carries a number, the box and pattern.
+[[nodiscard]] json::Value writeTicks(std::span<const ms::ScaleTick> ticks) {
+    std::vector<json::Value> elements;
+    elements.reserve(ticks.size());
+    for (const ms::ScaleTick& tick : ticks) {
+        json::Value entry = json::Value::emptyObject();
+        std::vector<json::Value> line;
+        for (const std::int32_t part : {tick.x0, tick.y0, tick.x1, tick.y1}) {
+            line.push_back(json::Value::integer(part));
+        }
+        if (!tick.pattern.empty()) {
+            put(entry, "label", writeRect(tick.label));
+            put(entry, "pattern", json::Value::string(std::string{tick.pattern}));
+        }
+        put(entry, "line", json::Value::array(std::move(line)));
+        put(entry, "major", json::Value::boolean(tick.major));
+        put(entry, "value", json::Value::integer(tick.value));
+        elements.push_back(std::move(entry));
+    }
+    return json::Value::array(std::move(elements));
+}
+
 [[nodiscard]] json::Value writeThemeApprovals(std::span<const ms::ThemeApproval> approvals) {
     std::vector<json::Value> entries;
     entries.reserve(approvals.size());
@@ -711,6 +830,36 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putName(spec, "requirement", selection->requirement);
         putName(spec, "source", selection->source);
         put(spec, "visibleRows", json::Value::unsignedInteger(selection->visibleRows));
+    } else if (const auto* scalar = std::get_if<ms::ScalarSpec>(&payload)) {
+        // The node's `kind` already says which of the three this is.
+        putName(spec, "colorToken", scalar->colorToken);
+        put(spec, "fractionDigits", json::Value::unsignedInteger(scalar->fractionDigits));
+        put(spec, "maximum", json::Value::integer(scalar->maximum));
+        put(spec, "minimum", json::Value::integer(scalar->minimum));
+        putName(spec, "orientation", ms::toWire(scalar->orientation));
+        putName(spec, "requirement", scalar->requirement);
+        putName(spec, "source", scalar->source);
+        put(spec, "startAngle", json::Value::integer(scalar->startAngle));
+        put(spec, "sweepAngle", json::Value::integer(scalar->sweepAngle));
+        put(spec, "zones", writeZones(scalar->zones));
+    } else if (const auto* scale = std::get_if<ms::ScaleSpec>(&payload)) {
+        putName(spec, "colorToken", scale->colorToken);
+        put(spec, "fractionDigits", json::Value::unsignedInteger(scale->fractionDigits));
+        putName(spec, "labels", ms::toWire(scale->labels));
+        put(spec, "majorStep", json::Value::integer(scale->majorStep));
+        put(spec, "maximum", json::Value::integer(scale->maximum));
+        put(spec, "minimum", json::Value::integer(scale->minimum));
+        put(spec, "minorStep", json::Value::integer(scale->minorStep));
+        putName(spec, "orientation", ms::toWire(scale->orientation));
+        putName(spec, "requirement", scale->requirement);
+        putName(spec, "shape", ms::toWire(scale->shape));
+        put(spec, "startAngle", json::Value::integer(scale->startAngle));
+        put(spec, "sweepAngle", json::Value::integer(scale->sweepAngle));
+        put(spec, "ticks", writeTicks(scale->ticks));
+        put(spec, "zones", writeZones(scale->zones));
+    } else if (const auto* activity = std::get_if<ms::ActivityIndicatorSpec>(&payload)) {
+        putName(spec, "colorToken", activity->colorToken);
+        putName(spec, "requirement", activity->requirement);
     } else {
         // Unreachable for a validated package: `validate()` refuses an unknown payload, and
         // `writePackage()` validates before rendering.
@@ -740,6 +889,16 @@ std::span<const mdux::font::CharsetRange> ScreenDocument::internRanges(std::span
         return {};
     }
     std::vector<mdux::font::CharsetRange>& stored = charsets_.emplace_back(ranges.begin(), ranges.end());
+    return stored;
+}
+
+std::span<const ms::ScaleZone> ScreenDocument::internZones(std::span<const ms::ScaleZone> zones) {
+    std::vector<ms::ScaleZone>& stored = storedZones.emplace_back(zones.begin(), zones.end());
+    return stored;
+}
+
+std::span<const ms::ScaleTick> ScreenDocument::internTicks(std::span<const ms::ScaleTick> ticks) {
+    std::vector<ms::ScaleTick>& stored = storedTicks.emplace_back(ticks.begin(), ticks.end());
     return stored;
 }
 
@@ -869,7 +1028,8 @@ ScreenDocument buildPackage(const LayoutResult& layout, PackageInputs inputs) {
                                   inputs.symbols,
                                   inputs.units,
                                   inputs.fontRoles,
-                                  narrow(layout.surfaceHeight, "surface height"))
+                                  narrow(layout.surfaceHeight, "surface height"),
+                                  inputs.labelFont)
         });
     }
 
@@ -1228,6 +1388,83 @@ readRanges(const json::Value& object, std::string_view key, std::string_view wha
         return std::nullopt;
     }
     return ms::NodeRect{.x = *x, .y = *y, .width = *width, .height = *height};
+}
+
+[[nodiscard]] std::optional<std::span<const ms::ScaleZone>>
+readZones(const json::Value& object, std::string_view what, ScreenDocument& document, const Sink& sink) {
+    const json::Value* member = object.find("zones");
+    if (member == nullptr || member->kind() != json::Value::Kind::Array) {
+        sink.fail(memberWrong, std::format("{} member 'zones' is missing or is not an array", what));
+        return std::nullopt;
+    }
+    static constexpr std::array<std::string_view, 3> allowed{"colorToken", "high", "low"};
+    std::vector<ms::ScaleZone>                       zones;
+    for (const json::Value& element : member->elements()) {
+        if (!expectObject(element, std::format("{} zone", what), allowed, sink)) {
+            return std::nullopt;
+        }
+        const auto colorToken = readName(element, "colorToken", what, sink);
+        const auto high       = readInteger(element, "high", what, sink);
+        const auto low        = readInteger(element, "low", what, sink);
+        if (!colorToken || !high || !low) {
+            return std::nullopt;
+        }
+        zones.push_back({.low = *low, .high = *high, .colorToken = document.intern(*colorToken)});
+    }
+    return document.internZones(zones);
+}
+
+[[nodiscard]] std::optional<std::span<const ms::ScaleTick>>
+readTicks(const json::Value& object, std::string_view what, ScreenDocument& document, const Sink& sink) {
+    const json::Value* member = object.find("ticks");
+    if (member == nullptr || member->kind() != json::Value::Kind::Array) {
+        sink.fail(memberWrong, std::format("{} member 'ticks' is missing or is not an array", what));
+        return std::nullopt;
+    }
+    static constexpr std::array<std::string_view, 5> allowed{"label", "line", "major", "pattern", "value"};
+    std::vector<ms::ScaleTick>                       ticks;
+    for (const json::Value& element : member->elements()) {
+        if (!expectObject(element, std::format("{} tick", what), allowed, sink)) {
+            return std::nullopt;
+        }
+        const json::Value* line  = element.find("line");
+        const json::Value* major = element.find("major");
+        const auto         value = readInteger(element, "value", what, sink);
+        if (line == nullptr || line->kind() != json::Value::Kind::Array || line->elements().size() != 4 || major == nullptr || !major->asBool().has_value() || !value) {
+            sink.fail(memberWrong, std::format("{} holds a tick that is not a value, a line of four numbers and a major flag", what));
+            return std::nullopt;
+        }
+        std::array<std::int32_t, 4> ends{};
+        for (std::size_t index = 0; index < ends.size(); ++index) {
+            const auto number = line->elements()[index].asInt();
+            if (!number.has_value() || *number < std::numeric_limits<std::int32_t>::min() || *number > std::numeric_limits<std::int32_t>::max()) {
+                sink.fail(memberWrong, std::format("{} holds a tick line that is not four 32-bit numbers", what));
+                return std::nullopt;
+            }
+            ends[index] = static_cast<std::int32_t>(*number);
+        }
+        ms::ScaleTick tick{.value = *value, .x0 = ends[0], .y0 = ends[1], .x1 = ends[2], .y1 = ends[3], .major = *major->asBool()};
+        if (element.find("pattern") != nullptr) {
+            const auto pattern = readName(element, "pattern", what, sink);
+            const json::Value* box = element.find("label");
+            static constexpr std::array<std::string_view, 4> corners{"height", "width", "x", "y"};
+            if (!pattern || box == nullptr || !expectObject(*box, std::format("{} tick label", what), corners, sink)) {
+                sink.fail(memberWrong, std::format("{} holds a numbered tick without its label box", what));
+                return std::nullopt;
+            }
+            const auto x      = readInt32(*box, "x", what, sink);
+            const auto y      = readInt32(*box, "y", what, sink);
+            const auto width  = readInt32(*box, "width", what, sink);
+            const auto height = readInt32(*box, "height", what, sink);
+            if (!x || !y || !width || !height) {
+                return std::nullopt;
+            }
+            tick.pattern = document.intern(*pattern);
+            tick.label   = ms::NodeRect{.x = *x, .y = *y, .width = *width, .height = *height};
+        }
+        ticks.push_back(tick);
+    }
+    return document.internTicks(ticks);
 }
 
 /// A symbol's rectangles, each `[x, y, width, height]` within 16 bits. Whether they lie inside the
@@ -1711,6 +1948,101 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
             .popup       = ms::NodeRect{.x = *x, .y = *y, .width = *width, .height = *height},
             .keys        = document.internList(*keys)
         };
+        return true;
+    }
+    if (kind == "ActivityIndicator") {
+        static constexpr std::array<std::string_view, 2> activityMembers{"colorToken", "requirement"};
+        if (!expectObject(*spec, where, activityMembers, sink)) {
+            return false;
+        }
+        const auto colorToken  = name("colorToken");
+        const auto requirement = name("requirement");
+        if (!colorToken.has_value() || !requirement.has_value()) {
+            return false;
+        }
+        payload = ms::ActivityIndicatorSpec{.requirement = *requirement, .colorToken = *colorToken};
+        return true;
+    }
+    if (const auto scalarKind = ms::scalarKindFromWire(kind); scalarKind.has_value() || kind == "Scale") {
+        static constexpr std::array<std::string_view, 10> scalarMembers{"colorToken",  "fractionDigits", "maximum",    "minimum",    "orientation",
+                                                                        "requirement", "source",         "startAngle", "sweepAngle", "zones"};
+        static constexpr std::array<std::string_view, 14> scaleMembers{"colorToken", "fractionDigits", "labels",     "majorStep",  "maximum",
+                                                                       "minimum",    "minorStep",      "orientation", "requirement", "shape",
+                                                                       "startAngle", "sweepAngle",     "ticks",      "zones"};
+        if (!expectObject(*spec,
+                          where,
+                          scalarKind.has_value() ? std::span<const std::string_view>{scalarMembers} : std::span<const std::string_view>{scaleMembers},
+                          sink)) {
+            return false;
+        }
+        const auto colorToken  = name("colorToken");
+        const auto requirement = name("requirement");
+        const auto written     = name("orientation");
+        const auto fraction    = readUInt32(*spec, "fractionDigits", where, sink);
+        const auto minimum     = readInteger(*spec, "minimum", where, sink);
+        const auto maximum     = readInteger(*spec, "maximum", where, sink);
+        const auto start       = readInt32(*spec, "startAngle", where, sink);
+        const auto sweep       = readInt32(*spec, "sweepAngle", where, sink);
+        const auto zones       = readZones(*spec, where, document, sink);
+        if (!colorToken || !requirement || !written || !fraction || !minimum || !maximum || !start || !sweep || !zones) {
+            return false;
+        }
+        if (*fraction > 9) {
+            return sink.fail(memberWrong, std::format("{} member 'fractionDigits' is above 9", where));
+        }
+        ms::Orientation orientation = ms::Orientation::Unspecified;
+        if (!written->empty()) {
+            const auto read = ms::orientationFromWire(*written);
+            if (!read.has_value()) {
+                return sink.fail(memberWrong, std::format("{} member 'orientation' names unknown Orientation '{}'", where, *written));
+            }
+            orientation = *read;
+        }
+        if (scalarKind.has_value()) {
+            const auto source = name("source");
+            if (!source.has_value()) {
+                return false;
+            }
+            payload = ms::ScalarSpec{.kind           = *scalarKind,
+                                     .requirement    = *requirement,
+                                     .source         = *source,
+                                     .colorToken     = *colorToken,
+                                     .orientation    = orientation,
+                                     .minimum        = *minimum,
+                                     .maximum        = *maximum,
+                                     .fractionDigits = static_cast<std::uint8_t>(*fraction),
+                                     .startAngle     = *start,
+                                     .sweepAngle     = *sweep,
+                                     .zones          = *zones};
+            return true;
+        }
+        const auto shapeName  = name("shape");
+        const auto labelsName = name("labels");
+        const auto major      = readInteger(*spec, "majorStep", where, sink);
+        const auto minor      = readInteger(*spec, "minorStep", where, sink);
+        const auto ticks      = readTicks(*spec, where, document, sink);
+        if (!shapeName || !labelsName || !major || !minor || !ticks) {
+            return false;
+        }
+        const auto shape  = ms::scaleShapeFromWire(*shapeName);
+        const auto labels = ms::scaleLabelsFromWire(*labelsName);
+        if (!shape.has_value() || !labels.has_value()) {
+            return sink.fail(memberWrong, std::format("{} names an unknown scale shape or labels value", where));
+        }
+        payload = ms::ScaleSpec{.requirement    = *requirement,
+                                .colorToken     = *colorToken,
+                                .shape          = *shape,
+                                .labels         = *labels,
+                                .orientation    = orientation,
+                                .minimum        = *minimum,
+                                .maximum        = *maximum,
+                                .majorStep      = *major,
+                                .minorStep      = *minor,
+                                .fractionDigits = static_cast<std::uint8_t>(*fraction),
+                                .startAngle     = *start,
+                                .sweepAngle     = *sweep,
+                                .zones          = *zones,
+                                .ticks          = *ticks};
         return true;
     }
     if (kind == "Icon") {

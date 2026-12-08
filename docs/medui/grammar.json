@@ -1666,6 +1666,349 @@
           "states": "InteractionState"
         }
       ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "min",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "max",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "OrientationName",
+          "name": "orientation",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        }
+      ],
+      "name": "ProgressBar",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a fill and a marker at the value, in the node's one colour (ADR-045); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "min",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "max",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "OrientationName",
+          "name": "orientation",
+          "required": false
+        },
+        {
+          "domain": "ZoneList",
+          "name": "zones",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        }
+      ],
+      "name": "Bar",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a fill and a marker at the value, in the node's one colour (ADR-045); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "min",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "max",
+          "required": true
+        },
+        {
+          "domain": "Degrees",
+          "name": "start_angle",
+          "required": true
+        },
+        {
+          "domain": "Degrees",
+          "name": "sweep_angle",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "ZoneList",
+          "name": "zones",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        }
+      ],
+      "name": "ArcGauge",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a fill and a marker at the value, in the node's one colour (ADR-045); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "min",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "max",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "major_step",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "minor_step",
+          "required": true
+        },
+        {
+          "domain": "ScaleShapeName",
+          "name": "shape",
+          "required": true
+        },
+        {
+          "domain": "ScaleLabelsName",
+          "name": "labels",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "OrientationName",
+          "name": "orientation",
+          "required": false
+        },
+        {
+          "domain": "Degrees",
+          "name": "start_angle",
+          "required": false
+        },
+        {
+          "domain": "Degrees",
+          "name": "sweep_angle",
+          "required": false
+        },
+        {
+          "domain": "ZoneList",
+          "name": "zones",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        }
+      ],
+      "name": "Scale",
+      "stateCarriers": []
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        }
+      ],
+      "name": "ActivityIndicator",
+      "stateCarriers": []
     }
   ],
   "diagnostics": [
@@ -1931,6 +2274,20 @@
       "fixHint": "remove repeat and its durations: a CriticalButton and a @safety_critical control act once per press. A local extension of this compiler (ADR-044), not part of the shared contract",
       "severity": "error",
       "summary": "hold-to-repeat on a critical control"
+    },
+    {
+      "code": "MDUX-X012",
+      "contract": "local-extension",
+      "fixHint": "give each zone its own half-open interval [low, high); adjacent zones may share a limit. A local extension of this compiler (ADR-045), not part of the shared contract",
+      "severity": "error",
+      "summary": "two zones overlap"
+    },
+    {
+      "code": "MDUX-X013",
+      "contract": "local-extension",
+      "fixHint": "use fewer zones, or a larger minor_step so the scale has fewer ticks. A local extension of this compiler (ADR-045), not part of the shared contract",
+      "severity": "error",
+      "summary": "a count above the limit the implementation declares"
     }
   ],
   "fieldDomains": [
@@ -2037,6 +2394,22 @@
     {
       "form": "N ms, N s, N min or N h, with N a positive integer",
       "name": "Duration"
+    },
+    {
+      "form": "a non-empty list of zone(LOW, HIGH, Theme.Colors.<Token>), disjoint half-open intervals",
+      "name": "ZoneList"
+    },
+    {
+      "form": "a whole number of degrees, clockwise from the positive x axis",
+      "name": "Degrees"
+    },
+    {
+      "form": "a member of namedValues.shape",
+      "name": "ScaleShapeName"
+    },
+    {
+      "form": "a member of namedValues.labels",
+      "name": "ScaleLabelsName"
     }
   ],
   "language": "medui",
@@ -2060,6 +2433,10 @@
       "Below",
       "End"
     ],
+    "labels": [
+      "None",
+      "Major"
+    ],
     "on_press": [
       "NoOp",
       "TriggerHalt"
@@ -2079,6 +2456,10 @@
     "selection": [
       "Single",
       "Multiple"
+    ],
+    "shape": [
+      "Linear",
+      "Radial"
     ],
     "valign": [
       "Top",

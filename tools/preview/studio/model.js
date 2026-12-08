@@ -84,6 +84,7 @@ export function valueText(value) {
         case "Number": return String(value.number);
         case "Duration": return `${value.number} ${value.text}`;
         case "List": return `[${value.items.map(valueText).join(", ")}]`;
+        case "Zone": return `zone(${value.items.map(valueText).join(", ")})`;
         default: return value.text;
     }
 }
@@ -101,6 +102,7 @@ export function editText(value) {
         case "Number": return String(value.number);
         case "Duration": return `${value.number} ${value.text}`;
         case "List": return value.items.map(editText).join(", ");
+        case "Zone": return valueText(value);
         default: return value.text;
     }
 }
@@ -176,6 +178,8 @@ export function parseValue(domain, raw) {
         case "SelectionName":
         case "LabelPlacementName":
         case "RepeatName":
+        case "ScaleShapeName":
+        case "ScaleLabelsName":
             if (!identifier.test(text)) throw new Error("expected an unquoted name");
             return { kind: "Identifier", text };
         case "Duration": {
@@ -183,6 +187,21 @@ export function parseValue(domain, raw) {
             if (!written) throw new Error("expected a duration, e.g. 500 ms");
             return { kind: "Duration", number: magnitude(written[1], "a duration"), text: written[2] };
         }
+        case "ZoneList": {
+            // zone(low, high, Theme.Colors.<Token>), ...
+            const zones = [...text.matchAll(/zone\(\s*([^,()]+?)\s*,\s*([^,()]+?)\s*,\s*([^,()]+?)\s*\)/g)];
+            if (zones.length === 0 || text.replace(/zone\([^()]*\)/g, "").replace(/[\s,]/g, "")) {
+                throw new Error("expected zone(low, high, Theme.Colors.<Token>), ...");
+            }
+            return {
+                kind: "List",
+                items: zones.map((z) => ({
+                    kind: "Zone",
+                    items: [parseValue("Quantity", z[1]), parseValue("Quantity", z[2]), parseValue("ColorToken", z[3])],
+                })),
+            };
+        }
+        case "Degrees":
         case "Number":
             if (!/^\d+$/.test(text)) throw new Error("expected a positive integer");
             return { kind: "Number", number: magnitude(text, "a positive integer") };

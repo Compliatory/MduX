@@ -124,6 +124,8 @@ enum class Code : std::uint8_t {
     ConditionalFieldMissing,
     PopupCovers,
     RepeatOnCriticalControl,
+    OverlappingZones,
+    DeclaredBoundExceedsLimit,
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

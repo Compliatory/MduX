@@ -157,6 +157,16 @@ void appendValue(std::string& out, const ast::Value& value) {
         case ast::ValueKind::List:
             appendList(out, value.list);
             return;
+        case ast::ValueKind::Zone:
+            out += "zone(";
+            for (std::size_t index = 0; index < value.list.size(); ++index) {
+                if (index > 0) {
+                    out += ", ";
+                }
+                appendValue(out, require(value.list[index], "a zone element"));
+            }
+            out += ')';
+            return;
     }
 }
 

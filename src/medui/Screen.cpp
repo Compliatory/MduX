@@ -660,6 +660,39 @@ mdux::core::Result<ChoiceBinding, ScreenError> ChoiceBinding::create(const Scree
                          })};
 }
 
+mdux::core::ResultVoid<ScreenError> checkScalarValue(const ScalarSpec& spec, std::int64_t value) noexcept {
+    if (!inScalarRange(spec, value)) {
+        return mdux::core::err(ScreenError::ScalarOutOfRange);
+    }
+    return {};
+}
+
+mdux::core::Result<ScalarBinding, ScreenError> ScalarBinding::create(const ScreenPackage& screen, std::span<const ScalarSlot> slots) noexcept {
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        const ScalarSlot& slot = slots[index];
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (slots[earlier].nodeId == slot.nodeId) {
+                return mdux::core::err(ScreenError::DuplicateScalar);
+            }
+        }
+        const CompiledNode* node = screen.find(slot.nodeId);
+        if (node == nullptr) {
+            return mdux::core::err(ScreenError::UnknownScalarNode);
+        }
+        const NodePayload payload = node->payload;
+        const auto*       scalar  = std::get_if<ScalarSpec>(&payload);
+        if (scalar == nullptr) {
+            return mdux::core::err(ScreenError::UnknownScalarNode);
+        }
+        if (const auto accepted = checkScalarValue(*scalar, slot.value); !accepted.has_value()) {
+            return mdux::core::err(accepted.error());
+        }
+    }
+    return ScalarBinding{screen.id, slots, slotTargets(slots, [](const ScalarSlot& slot) noexcept {
+                             return slot.nodeId;
+                         })};
+}
+
 mdux::core::ResultVoid<ScreenError> checkRangeValues(const RangeSpec& spec, std::int64_t value, std::optional<std::int64_t> upper) noexcept {
     if ((spec.kind == RangeKind::RangeSlider) != upper.has_value()) {
         return mdux::core::err(ScreenError::RangeUpperMismatch);
@@ -945,7 +978,7 @@ namespace {
 [[nodiscard]] bool hasQuality(const NodePayload& payload) noexcept {
     return std::holds_alternative<NumericDisplaySpec>(payload) || std::holds_alternative<ClockSpec>(payload)
            || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<SignalTraceSpec>(payload)
-           || std::holds_alternative<VulkanViewportSpec>(payload);
+           || std::holds_alternative<VulkanViewportSpec>(payload) || std::holds_alternative<ScalarSpec>(payload);
 }
 
 }  // namespace
@@ -1179,6 +1212,12 @@ std::string_view describe(ScreenError error) noexcept {
             return "a choice slot's value is not one this control can take";
         case ScreenError::UntracedControl:
             return "a pressed choice or range control declares no requirement to trace its action to";
+        case ScreenError::UnknownScalarNode:
+            return "a scalar slot names no scalar indicator on this screen";
+        case ScreenError::DuplicateScalar:
+            return "two scalar slots name the same node";
+        case ScreenError::ScalarOutOfRange:
+            return "a scalar value is outside the indicator's range";
         case ScreenError::UnknownRangeNode:
             return "a range slot names no range control on this screen";
         case ScreenError::UnknownSelectionNode:
@@ -1474,6 +1513,284 @@ namespace {
     stats.rects += static_cast<std::uint32_t>((list.vertices().size() - before) / 4);
     stats.steps += static_cast<std::uint32_t>(spec.pattern.size());
     return {};
+}
+
+/// A rectangle of a scalar component, in one colour; an empty one records nothing.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordSolid(mdux::draw::DrawList& list, const NodeRect& rect, mdux::core::ColorRgba8 colour, FrameStats& stats) noexcept {
+    if (rect.width <= 0 || rect.height <= 0) {
+        return {};
+    }
+    if (const auto recorded = list.addSolidRect(toRect(rect), colour); !recorded.has_value()) {
+        return mdux::core::err(ScreenError::BudgetExhausted);
+    }
+    ++stats.rects;
+    ++stats.steps;
+    return {};
+}
+
+/// The one-pixel frame every scalar component draws on its own edge, so that what it paints is exactly
+/// its rectangle whatever its value.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordScalarFrame(mdux::draw::DrawList& list, const NodeRect& bounds, mdux::core::ColorRgba8 colour, FrameStats& stats) noexcept {
+    const std::array<NodeRect, 4> edges{
+        NodeRect{                   .x = bounds.x,                     .y = bounds.y, .width = bounds.width,                 .height = 1},
+        NodeRect{                   .x = bounds.x, .y = bounds.y + bounds.height - 1, .width = bounds.width,                 .height = 1},
+        NodeRect{                   .x = bounds.x,                 .y = bounds.y + 1,            .width = 1, .height = bounds.height - 2},
+        NodeRect{.x = bounds.x + bounds.width - 1,                 .y = bounds.y + 1,            .width = 1, .height = bounds.height - 2}
+    };
+    for (const NodeRect& edge : edges) {
+        if (const auto drawn = recordSolid(list, edge, colour, stats); !drawn.has_value()) {
+            return drawn;
+        }
+    }
+    return {};
+}
+
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordArcBand(mdux::draw::DrawList&  list,
+                                                                const ScalarCircle&    circle,
+                                                                std::int32_t           radius,
+                                                                std::int32_t           thickness,
+                                                                std::int64_t           from,
+                                                                std::int64_t           to,
+                                                                mdux::core::ColorRgba8 colour,
+                                                                FrameStats&            stats) noexcept {
+    if (to <= from) {
+        return {};
+    }
+    if (const auto recorded = list.addArc({static_cast<float>(circle.x), static_cast<float>(circle.y)},
+                                          static_cast<float>(radius),
+                                          static_cast<float>(thickness),
+                                          static_cast<float>(from) / 1000.0F,
+                                          static_cast<float>(to - from) / 1000.0F,
+                                          colour);
+        !recorded.has_value()) {
+        return mdux::core::err(ScreenError::BudgetExhausted);
+    }
+    ++stats.rects;
+    ++stats.steps;
+    return {};
+}
+
+/// A stroke along a radius, from `inner` to `outer` pixels out.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordSpoke(mdux::draw::DrawList&  list,
+                                                              const ScalarCircle&    circle,
+                                                              std::int32_t           inner,
+                                                              std::int32_t           outer,
+                                                              std::int64_t           angle,
+                                                              float                  width,
+                                                              mdux::core::ColorRgba8 colour,
+                                                              FrameStats&            stats) noexcept {
+    const auto [fromX, fromY] = polarPoint(circle.x, circle.y, inner, angle);
+    const auto [toX, toY]     = polarPoint(circle.x, circle.y, outer, angle);
+    if (const auto recorded = list.addLine({static_cast<float>(fromX), static_cast<float>(fromY)}, {static_cast<float>(toX), static_cast<float>(toY)}, width, colour);
+        !recorded.has_value()) {
+        return mdux::core::err(ScreenError::BudgetExhausted);
+    }
+    ++stats.rects;
+    ++stats.steps;
+    return {};
+}
+
+/**
+ * @brief A `ProgressBar`, `Bar` or `ArcGauge` (#490): frame, zone bands with a boundary stroke at each
+ *        limit, and, with a value, the fill and the marker at it.
+ *
+ * The zones are told apart by where they are and by the strokes at their limits, never by tint alone,
+ * and the fill keeps the node's own colour whatever zone the value is in (ADR-045).
+ */
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordScalar(mdux::draw::DrawList&  list,
+                                                               const ScalarSpec&      spec,
+                                                               const NodeRect&        bounds,
+                                                               const ScalarSlot*      slot,
+                                                               const ThemeBinding&    theme,
+                                                               mdux::core::ColorRgba8 colour,
+                                                               FrameStats&            stats) noexcept {
+    if (const auto framed = recordScalarFrame(list, bounds, colour, stats); !framed.has_value()) {
+        return framed;
+    }
+    const bool         arc    = spec.kind == ScalarKind::ArcGauge;
+    const ScalarCircle circle = scalarCircle(bounds);
+    const auto         angle  = [&spec](std::int64_t value) noexcept {
+        return sweepAngleAt(spec.minimum, spec.maximum, spec.startAngle, spec.sweepAngle, value);
+    };
+    if (arc) {
+        if (const auto drawn = recordArcBand(list, circle, circle.radius, 1, angle(spec.minimum), angle(spec.maximum), colour, stats); !drawn.has_value()) {
+            return drawn;
+        }
+    }
+    for (std::size_t index = 0; index < spec.zones.size(); ++index) {
+        const ScaleZone& zone = spec.zones[index];
+        const auto       tint = theme.resolve(zone.colorToken);
+        if (!tint.has_value()) {
+            return mdux::core::err(tint.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+        }
+        if (arc) {
+            if (const auto drawn = recordArcBand(list, circle, circle.radius - 2, scalarBand, angle(zone.low), angle(zone.high), quantise(*tint), stats);
+                !drawn.has_value()) {
+                return drawn;
+            }
+            for (const std::int64_t limit : {zone.low, zone.high}) {
+                if (const auto drawn = recordSpoke(list, circle, circle.radius - 2 - scalarBand, circle.radius, angle(limit), 1.0F, colour, stats);
+                    !drawn.has_value()) {
+                    return drawn;
+                }
+            }
+            continue;
+        }
+        const NodeRect band = scalarZoneRect(spec, bounds, index);
+        if (const auto drawn = recordSolid(list, band, quantise(*tint), stats); !drawn.has_value()) {
+            return drawn;
+        }
+        const bool upward = spec.orientation == Orientation::Vertical;
+        // The strokes at the two limits, one pixel into the gap beside the track so that they show.
+        for (const bool high : {false, true}) {
+            NodeRect stroke = band;
+            if (upward) {
+                stroke.x      -= 1;
+                stroke.width  += 1;
+                stroke.y      = high ? band.y : band.y + band.height - 1;
+                stroke.height = 1;
+            } else {
+                stroke.y      -= 1;
+                stroke.height += 1;
+                stroke.x      = high ? band.x + band.width - 1 : band.x;
+                stroke.width  = 1;
+            }
+            if (const auto drawn = recordSolid(list, stroke, colour, stats); !drawn.has_value()) {
+                return drawn;
+            }
+        }
+    }
+    if (slot == nullptr) {
+        return {};
+    }
+    if (!arc) {
+        if (const auto drawn = recordSolid(list, scalarFill(spec, bounds, slot->value), colour, stats); !drawn.has_value()) {
+            return drawn;
+        }
+        return recordSolid(list, scalarMarkerRect(spec, bounds, slot->value), colour, stats);
+    }
+    const std::int32_t outer     = circle.radius - 3 - scalarBand;
+    const std::int32_t thickness = circle.radius / 4;
+    if (const auto drawn = recordArcBand(list, circle, outer, thickness, angle(spec.minimum), angle(slot->value), colour, stats); !drawn.has_value()) {
+        return drawn;
+    }
+    return recordSpoke(list, circle, outer - thickness, circle.radius, angle(slot->value), static_cast<float>(scalarMarker), colour, stats);
+}
+
+/**
+ * @brief A `Scale` (#490): the ticks and numbers the compiler placed, an axis through them and the zones.
+ *
+ * Without a font the numbers are not drawn, as no text is.
+ */
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordScale(mdux::draw::DrawList&          list,
+                                                              const ScaleSpec&               spec,
+                                                              const NodeRect&                bounds,
+                                                              const ThemeBinding&            theme,
+                                                              mdux::core::ColorRgba8         colour,
+                                                              const mdux::font::FontPackage* font,
+                                                              mdux::text::draw::SheetWindow  window,
+                                                              FrameStats&                    stats) noexcept {
+    if (const auto framed = recordScalarFrame(list, bounds, colour, stats); !framed.has_value()) {
+        return framed;
+    }
+    if (spec.ticks.empty()) {
+        return {};
+    }
+    const bool         radial = spec.shape == ScaleShape::Radial;
+    const bool         upward = spec.orientation == Orientation::Vertical;
+    const ScalarCircle circle = scalarCircle(bounds);
+    const auto         angle  = [&spec](std::int64_t value) noexcept {
+        return sweepAngleAt(spec.minimum, spec.maximum, spec.startAngle, spec.sweepAngle, value);
+    };
+    for (const ScaleZone& zone : spec.zones) {
+        const auto tint = theme.resolve(zone.colorToken);
+        if (!tint.has_value()) {
+            return mdux::core::err(tint.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+        }
+        if (radial) {
+            if (const auto drawn = recordArcBand(list, circle, circle.radius, scalarBand, angle(zone.low), angle(zone.high), quantise(*tint), stats);
+                !drawn.has_value()) {
+                return drawn;
+            }
+            for (const std::int64_t limit : {zone.low, zone.high}) {
+                if (const auto drawn = recordSpoke(list, circle, circle.radius - scalarBand - 2, circle.radius, angle(limit), 1.0F, colour, stats);
+                    !drawn.has_value()) {
+                    return drawn;
+                }
+            }
+            continue;
+        }
+        const std::int32_t low  = scalePosition(spec, bounds, zone.low);
+        const std::int32_t high = scalePosition(spec, bounds, zone.high);
+        const NodeRect     band = upward ? NodeRect{.x = bounds.x + scalarFrame, .y = high, .width = scalarBand, .height = low - high}
+                                         : NodeRect{.x = low, .y = bounds.y + scalarFrame, .width = high - low, .height = scalarBand};
+        if (const auto drawn = recordSolid(list, band, quantise(*tint), stats); !drawn.has_value()) {
+            return drawn;
+        }
+        for (const std::int32_t at : {low, high}) {
+            const NodeRect stroke = upward ? NodeRect{.x = band.x, .y = at, .width = scalarBand + 1, .height = 1}
+                                           : NodeRect{.x = at, .y = band.y, .width = 1, .height = scalarBand + 1};
+            if (const auto drawn = recordSolid(list, stroke, colour, stats); !drawn.has_value()) {
+                return drawn;
+            }
+        }
+    }
+    const ScaleTick& first = spec.ticks.front();
+    const ScaleTick& last  = spec.ticks.back();
+    if (radial) {
+        if (const auto drawn = recordArcBand(list, circle, circle.radius - scalarBand - 2, 1, angle(spec.minimum), angle(spec.maximum), colour, stats);
+            !drawn.has_value()) {
+            return drawn;
+        }
+    } else {
+        const NodeRect axis = upward ? NodeRect{.x = first.x0, .y = last.y0, .width = 1, .height = first.y0 - last.y0 + 1}
+                                     : NodeRect{.x = first.x0, .y = first.y0, .width = last.x0 - first.x0 + 1, .height = 1};
+        if (const auto drawn = recordSolid(list, axis, colour, stats); !drawn.has_value()) {
+            return drawn;
+        }
+    }
+    for (const ScaleTick& tick : spec.ticks) {
+        if (radial) {
+            if (const auto recorded = list.addLine({static_cast<float>(tick.x0), static_cast<float>(tick.y0)},
+                                                   {static_cast<float>(tick.x1), static_cast<float>(tick.y1)},
+                                                   tick.major ? 2.0F : 1.0F,
+                                                   colour);
+                !recorded.has_value()) {
+                return mdux::core::err(ScreenError::BudgetExhausted);
+            }
+            ++stats.rects;
+            ++stats.steps;
+        } else {
+            const NodeRect line = upward ? NodeRect{.x = tick.x0, .y = tick.y0, .width = tick.x1 - tick.x0, .height = 1}
+                                         : NodeRect{.x = tick.x0, .y = tick.y0, .width = 1, .height = tick.y1 - tick.y0};
+            if (const auto drawn = recordSolid(list, line, colour, stats); !drawn.has_value()) {
+                return drawn;
+            }
+        }
+        if (tick.pattern.empty() || font == nullptr) {
+            continue;
+        }
+        const std::size_t before = list.vertices().size();
+        if (const auto recorded = recordNumeric(list, *font, toRect(tick.label), tick.pattern, tick.value < 0 ? -tick.value : tick.value, colour, window);
+            !recorded.has_value()) {
+            return mdux::core::err(asScreenError(recorded.error()));
+        }
+        if (!readingFitsNode(list, before, tick.label)) {
+            return mdux::core::err(ScreenError::ReadingOverflowsNode);
+        }
+        stats.rects += static_cast<std::uint32_t>((list.vertices().size() - before) / 4);
+        stats.steps += static_cast<std::uint32_t>(tick.pattern.size());
+    }
+    return {};
+}
+
+/// An `ActivityIndicator`'s static face: three quarters of a ring (ADR-045; animation is #388 A9).
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordActivity(mdux::draw::DrawList& list, const NodeRect& bounds, mdux::core::ColorRgba8 colour, FrameStats& stats) noexcept {
+    if (const auto framed = recordScalarFrame(list, bounds, colour, stats); !framed.has_value()) {
+        return framed;
+    }
+    const ScalarCircle circle = scalarCircle(bounds);
+    return recordArcBand(list, circle, circle.radius - 2, circle.radius / 4, 0, 270'000, colour, stats);
 }
 
 /// A 16 px chevron pointing up, down, left or right, in two strokes.
@@ -1969,6 +2286,10 @@ private:
             visit(traceSpec->colorToken);
             faced  = !liveContent_;
             ownInk = liveContent_;
+        } else if (const auto* scalar = std::get_if<ScalarSpec>(&payload_)) {
+            // A frame and a fill over whatever is beneath.
+            visit(scalar->colorToken);
+            faced = false;
         } else if (const auto* symbol = std::get_if<IconSpec>(&payload_)) {
             // A symbol is partly its own colour and partly whatever is beneath it.
             visit(symbol->colorToken);
@@ -2030,10 +2351,12 @@ private:
         return worst;
     }
 
-    /// Whether the node is a live reading or trace that no earlier `Panel` covers whole, so the clear
-    /// ground shows through its field.
+    /// Whether the node is a live reading, trace or scalar indicator that no earlier `Panel` covers whole,
+    /// so the clear ground shows through it.
     [[nodiscard]] bool liveOnClearGround() const noexcept {
-        if (!liveContent_ || (!std::holds_alternative<NumericDisplaySpec>(payload_) && !std::holds_alternative<SignalTraceSpec>(payload_))) {
+        // A scalar indicator (#490) is a one-pixel frame and a fill: nearly all of a mark lies over what is beneath.
+        const bool live = liveContent_ && (std::holds_alternative<NumericDisplaySpec>(payload_) || std::holds_alternative<SignalTraceSpec>(payload_));
+        if (!live && !std::holds_alternative<ScalarSpec>(payload_)) {
             return false;
         }
         for (const CompiledNode& earlier : screen_.nodes) {
@@ -2172,7 +2495,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const StateBinding&     states,
                                                    const ChoiceBinding&    choices,
                                                    const RangeBinding&     ranges,
-                                                   const SelectionBinding& selections) noexcept {
+                                                   const SelectionBinding& selections,
+                                                   const ScalarBinding&    scalars) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -2221,7 +2545,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!states.approvedBy(screen)) {
         return refuse(ScreenError::ScreenNotApproved);
     }
-    if (!choices.approvedBy(screen) || !ranges.approvedBy(screen) || !selections.approvedBy(screen)) {
+    if (!choices.approvedBy(screen) || !ranges.approvedBy(screen) || !selections.approvedBy(screen) || !scalars.approvedBy(screen)) {
         return refuse(ScreenError::ScreenNotApproved);
     }
 
@@ -2276,7 +2600,11 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!selectionsAgain.has_value()) {
         return refuse(selectionsAgain.error());
     }
-    if (!selectionsAgain->sameTargetsAs(selections) || !rangesAgain->sameTargetsAs(ranges) || !choicesAgain->sameTargetsAs(choices)
+    const auto scalarsAgain = ScalarBinding::create(screen, scalars.slots());
+    if (!scalarsAgain.has_value()) {
+        return refuse(scalarsAgain.error());
+    }
+    if (!scalarsAgain->sameTargetsAs(scalars) || !selectionsAgain->sameTargetsAs(selections) || !rangesAgain->sameTargetsAs(ranges) || !choicesAgain->sameTargetsAs(choices)
         || !statesAgain->sameTargetsAs(states) || !signalsAgain->sameTargetsAs(signals) || !readingsAgain->sameTargetsAs(readings)
         || !statusAgain->sameTargetsAs(status) || !inputsAgain->sameTargetsAs(inputs) || !viewportsAgain->sameTargetsAs(viewports)) {
         return refuse(ScreenError::SlotRetargeted);
@@ -2753,6 +3081,63 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             }
             if (view.selected.has_value()) {
                 ++stats.selections;
+            }
+            ++stats.steps;
+            continue;
+        }
+
+        // A scalar indicator, a scale or an activity face (#490): drawn on whatever is beneath it, in the
+        // node's one colour plus its zones'.
+        if (const auto* scalar = std::get_if<ScalarSpec>(&node.payload); scalar != nullptr) {
+            const ScalarSlot* slot = scalars.find(node.id);
+            // Proved by `ScalarBinding::create()` just above, and checked again because it places pixels.
+            if (slot != nullptr) {
+                if (const auto accepted = checkScalarValue(*scalar, slot->value); !accepted.has_value()) {
+                    return refuse(accepted.error());
+                }
+            }
+            const auto colour = theme.resolve(scalar->colorToken);
+            if (!colour.has_value()) {
+                return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+            }
+            if (const auto drawn = recordScalar(list, *scalar, node.bounds, slot, theme, quantise(*colour), stats); !drawn.has_value()) {
+                return refuse(drawn.error());
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            if (slot != nullptr) {
+                ++stats.scalars;
+            }
+            ++stats.steps;
+            continue;
+        }
+        if (const auto* scale = std::get_if<ScaleSpec>(&node.payload); scale != nullptr) {
+            const auto colour = theme.resolve(scale->colorToken);
+            if (!colour.has_value()) {
+                return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+            }
+            if (const auto drawn = recordScale(list, *scale, node.bounds, theme, quantise(*colour), text.bound() ? text.font() : nullptr,
+                                               text.bound() ? text.windowAt(0) : mdux::text::draw::SheetWindow{}, stats);
+                !drawn.has_value()) {
+                return refuse(drawn.error());
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            ++stats.steps;
+            continue;
+        }
+        if (const auto* activity = std::get_if<ActivityIndicatorSpec>(&node.payload); activity != nullptr) {
+            const auto colour = theme.resolve(activity->colorToken);
+            if (!colour.has_value()) {
+                return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+            }
+            if (const auto drawn = recordActivity(list, node.bounds, quantise(*colour), stats); !drawn.has_value()) {
+                return refuse(drawn.error());
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
             }
             ++stats.steps;
             continue;

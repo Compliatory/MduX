@@ -203,7 +203,7 @@ V requirements(const ms::ScreenPackage& screen) {
             key = viewport->streamSource;
         else if (kind != "NumericDisplay" && kind != "Clock" && kind != "StatusIndicator" && kind != "TextInput"
                  && !std::holds_alternative<ms::ChoiceSpec>(n.payload) && !std::holds_alternative<ms::RangeSpec>(n.payload)
-                 && !std::holds_alternative<ms::SelectionSpec>(n.payload))
+                 && !std::holds_alternative<ms::SelectionSpec>(n.payload) && !std::holds_alternative<ms::ScalarSpec>(n.payload))
             continue;
         V item = V::emptyObject();
         put(item, "kind", V::string(std::string(kind)));
@@ -222,6 +222,7 @@ struct Fixtures {
     std::vector<ms::ChoiceSlot>    choices;
     std::vector<ms::RangeSlot>     ranges;
     std::vector<ms::SelectionSlot> selections;
+    std::vector<ms::ScalarSlot>    scalars;
     std::deque<std::vector<float>> samples;
     std::deque<ms::SampleRing>     rings;
     std::deque<ms::WaterfallGrid>  grids;
@@ -229,7 +230,7 @@ struct Fixtures {
     std::optional<ms::CivilTime>   now;
     std::string                    clockColor;
     Fixtures(const ms::ScreenPackage& screen, const md::Recipe& recipe, const V& fixture) {
-        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "fields", "signals", "viewports", "clock"});
+        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "fields", "signals", "viewports", "clock"});
         std::set<std::pair<std::string, std::string>> used;
         auto                                          lookup = [&](std::string_view category, std::string_view key) -> const V& {
             const auto& table = member(fixture, category);
@@ -274,6 +275,14 @@ struct Fixtures {
                 if (range->kind == ms::RangeKind::RangeSlider)
                     slot.upper = integer("upper");
                 ranges.push_back(slot);
+            } else if (std::holds_alternative<ms::ScalarSpec>(n.payload)) {
+                // A fixed-point integer in the indicator's own units.
+                const auto& v = lookup("scalars", n.id);
+                keys(v, {"value"});
+                auto value = member(v, "value").asInt();
+                if (!value)
+                    fail("invalid indicator value");
+                scalars.push_back({n.id, static_cast<std::int64_t>(*value)});
             } else if (std::holds_alternative<ms::SelectionSpec>(n.payload)) {
                 // `selected` is the chosen option indices, or null for no binding at all.
                 const auto& v = lookup("selections", n.id);
@@ -447,6 +456,7 @@ void render(V&                            out,
     auto                                 choices   = checked(ms::ChoiceBinding::create(screen, f.choices));
     auto                                 ranges    = checked(ms::RangeBinding::create(screen, f.ranges));
     auto                                 listed    = checked(ms::SelectionBinding::create(screen, f.selections));
+    auto                                 gauged    = checked(ms::ScalarBinding::create(screen, f.scalars));
     auto                                 clear     = color(member(request, "clearColor"));
     std::vector<mdux::draw::UiVertex>    vertices(screen.budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(screen.budget.maxIndices);
@@ -454,7 +464,7 @@ void render(V&                            out,
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, screen.budget);
     if (!list)
         fail("invalid draw storage");
-    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, {}, choices, ranges, listed);
+    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, {}, choices, ranges, listed, gauged);
     if (!frame)
         fail("runtime refused frame: " + std::string(ms::describe(frame.error())));
     auto shader = va::loadShader(inputs.root / "generated", ds, reader);

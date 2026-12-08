@@ -341,6 +341,16 @@ and `Stepper` may state `repeat: Repeat` with `repeat_delay:` (250 ms to 10 s) a
 `CriticalButton` or a `@safety_critical` node (`MDUX-X011`). The host drives it with `HeldRepeat`. The
 committed example is `recipes/screen/button-panel/`.
 
+## Scalar indicators (local extensions, ADR-045)
+
+`ProgressBar` and `Bar` take `source`, `min`, `max`, `color` and an optional `orientation`; `ArcGauge` adds
+`start_angle` (0 to 359) and `sweep_angle` (1 to 360). `Bar` and `ArcGauge` take `zones: [zone(LOW, HIGH,
+Theme.Colors.<Token>), ...]`: half-open, inside the range, disjoint (`MDUX-X012`), at most 8. `Scale` takes
+`min`, `max`, `major_step`, `minor_step`, `shape: Linear` or `Radial`, `labels: None` or `Major`, `color` and
+optional `zones`; at most 101 ticks (`MDUX-X013`). `ActivityIndicator` takes `color` and is static. Numbers
+share the fraction digits of `min`. The host binds values with `ScalarBinding`; outside the range is refused.
+A node with `zones` takes no `ColorHash`. The committed example is `recipes/screen/scalar-panel/`.
+
 ## Closed named values: `format:` and `on_press:`
 
 Two fields take a member of a fixed set rather than any identifier. The sets are the shared

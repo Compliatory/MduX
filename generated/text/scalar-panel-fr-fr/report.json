@@ -1,0 +1,33 @@
+{
+  "inputs": [
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "c552a7418bb19af228c30d1f945a4cc7809506f084d30dead7e6af96b1984b80"
+    }
+  ],
+  "options": {
+    "atlas": "dejavu-ui",
+    "font": "generated/font/dejavu-ui/package.json",
+    "id": "scalar-panel-fr-fr",
+    "locale": "fr-FR",
+    "sidecar": "runs.bin",
+    "strings": 1
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "d2627d648a37f9653e53f8a33b85e06354e29d5d71f40664d9f9461d77ac2c00"
+    },
+    {
+      "path": "runs.bin",
+      "sha256": "dad22f2d3420ba3748fa35c8a4c39bb572f6c3ccd78e5a6494210b88755308ac"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/text/scalar-panel-fr-fr.toml",
+    "sha256": "5cc82dd0f3383d95d11e5e72275e8911788a139ad2fed69952394fde2abee487"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

@@ -132,6 +132,9 @@ page: an open list takes every press but a `CriticalButton`'s, and the compiler 
 extensions: a symbol never identifies a control alone, and a held control repeats only where declared, over
 injected time, never on a safety control; read
 [ADR-044](docs/adr/ADR-044-button-families-and-hold-to-repeat.md) before touching them or `HeldRepeat`.
+`#490` has added `ProgressBar`, `Bar`, `ArcGauge`, `Scale` and `ActivityIndicator`, local extensions over
+fixed-point values: a value outside the range is refused, no value draws no fill, and a zone band annotates the
+range without recolouring anything; read [ADR-045](docs/adr/ADR-045-scalar-indicators-and-zone-bands.md) first.
 
 Treat any AGENTS.md section below that describes current architecture as authoritative for *today's
 code*; treat this subsection as the direction that code is moving in.

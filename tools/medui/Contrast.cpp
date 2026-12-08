@@ -211,6 +211,9 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
                 overGround(label->colorToken, false);
             } else if (const auto* paragraph = std::get_if<ms::ParagraphSpec>(&node.payload)) {
                 overGround(paragraph->colorToken, false);
+            } else if (const auto* scale = std::get_if<ms::ScaleSpec>(&node.payload); scale != nullptr && scale->labels == ms::ScaleLabels::Major) {
+                // Its numbers are drawn on whatever is beneath the scale.
+                overGround(scale->colorToken, false);
             } else if (const auto* icon = std::get_if<ms::IconSpec>(&node.payload)) {
                 // A symbol is read as a glyph is, so it is held to the same declared minima (ADR-036).
                 overGround(icon->colorToken, false);

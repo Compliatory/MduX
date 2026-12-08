@@ -393,6 +393,9 @@ enum class ScreenError : std::uint8_t {
     DuplicateChoice,               ///< two choice slots name the same node
     ChoiceOutOfRange,              ///< a choice slot's value is not a boolean, or not a position in the node's options
     UntracedControl,               ///< a pressed choice or range control declares no requirement to trace its action to
+    UnknownScalarNode,  ///< a scalar slot names no scalar indicator on this screen
+    DuplicateScalar,    ///< two scalar slots name the same node
+    ScalarOutOfRange,   ///< a scalar slot's value is outside the indicator's range
     UnknownRangeNode,              ///< a range slot names no range control on this screen
     DuplicateRange,                ///< two range slots name the same node
     RangeValueOutOfBounds,         ///< a range value below the minimum or above the maximum
@@ -1380,6 +1383,104 @@ private:
 static_assert(!std::is_aggregate_v<RangeBinding>, "a RangeBinding must only be obtainable through create()");
 
 /**
+ * @brief The live value one scalar indicator shows (#490), in the node's fixed-point units.
+ *
+ * An integer, as a range control's is (ADR-038), so a value that is not finite cannot be offered.
+ */
+struct ScalarSlot {
+    std::string_view nodeId{};
+    std::int64_t     value{0};
+};
+
+/// Whether `spec` can show `value`: inside `[minimum, maximum]`, never clamped to it. ADR-026 AC-05's
+/// saturation is for a continuous sample against a display range, which this is not.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> checkScalarValue(const ScalarSpec& spec, std::int64_t value) noexcept;
+
+/**
+ * @brief The live values a screen's scalar indicators show, once the join is proved.
+ *
+ * `RangeBinding`'s sibling for the quantities an operator only reads. An indicator with no slot draws
+ * its frame and zones and neither fill nor marker, which is not its minimum: a bound minimum has the
+ * marker.
+ */
+class ScalarBinding {
+public:
+    constexpr ScalarBinding() noexcept = default;
+
+    [[nodiscard]] static mdux::core::Result<ScalarBinding, ScreenError> create(const ScreenPackage& screen, std::span<const ScalarSlot> slots) noexcept;
+
+    [[nodiscard]] constexpr bool bound() const noexcept {
+        return !slots_.empty();
+    }
+    [[nodiscard]] constexpr std::span<const ScalarSlot> slots() const noexcept {
+        return slots_;
+    }
+    [[nodiscard]] constexpr const ScalarSlot* find(std::string_view nodeId) const noexcept {
+        for (const ScalarSlot& slot : slots_) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+    [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
+        return !bound() || screen.id == screenId_;
+    }
+    [[nodiscard]] constexpr bool sameTargetsAs(const ScalarBinding& other) const noexcept {
+        return targets_ == other.targets_;
+    }
+
+private:
+    constexpr ScalarBinding(std::string_view screenId, std::span<const ScalarSlot> slots, const mdux::evidence::Digest& targets) noexcept
+        : slots_{slots}, screenId_{screenId}, targets_{targets} {}
+
+    std::span<const ScalarSlot> slots_{};
+    std::string_view            screenId_{};
+    mdux::evidence::Digest      targets_{};
+};
+
+static_assert(!std::is_aggregate_v<ScalarBinding>, "a ScalarBinding must only be obtainable through create()");
+
+// The most a scalar component can add to a draw list, which is what a screen's declared budget has to
+// admit. A scale's numbers add one glyph quad per digit and point on top.
+
+/// A frame is four quads; each zone a band and two boundary strokes.
+[[nodiscard]] constexpr mdux::draw::PrimitiveCost scalarCost(const ScalarSpec& spec) noexcept {
+    mdux::draw::PrimitiveCost cost{};
+    const auto                add = [&cost](const mdux::draw::PrimitiveCost& one, std::size_t times) noexcept {
+        for (std::size_t index = 0; index < times; ++index) {
+            cost = cost + one;
+        }
+    };
+    if (spec.kind == ScalarKind::ArcGauge) {
+        add(mdux::draw::quadCost, 4 + 2 * spec.zones.size() + 1);  // frame, boundaries, needle
+        add(mdux::draw::arcCost, 2 + spec.zones.size());           // track, fill, zones
+        return cost;
+    }
+    add(mdux::draw::quadCost, 4 + 3 * spec.zones.size() + 2);  // frame, zones, fill, marker
+    return cost;
+}
+
+[[nodiscard]] constexpr mdux::draw::PrimitiveCost scaleCost(const ScaleSpec& spec) noexcept {
+    mdux::draw::PrimitiveCost cost{};
+    const auto                add = [&cost](const mdux::draw::PrimitiveCost& one, std::size_t times) noexcept {
+        for (std::size_t index = 0; index < times; ++index) {
+            cost = cost + one;
+        }
+    };
+    const bool radial = spec.shape == ScaleShape::Radial;
+    add(mdux::draw::quadCost, 4 + spec.ticks.size() + 2 * spec.zones.size() + (radial ? 0 : 1 + spec.zones.size()));
+    add(mdux::draw::arcCost, radial ? 1 + spec.zones.size() : 0);
+    for (const ScaleTick& tick : spec.ticks) {
+        add(mdux::draw::quadCost, tick.pattern.size());
+    }
+    return cost;
+}
+
+inline constexpr mdux::draw::PrimitiveCost activityCost = mdux::draw::quadCost + mdux::draw::quadCost + mdux::draw::quadCost + mdux::draw::quadCost
+                                                          + mdux::draw::arcCost;
+
+/**
  * @brief What one selection control shows (#486): the chosen options and where the list stands.
  *
  * `selected` is the chosen set, bit `i` standing for option `i`; absent means the host does not know
@@ -1774,6 +1875,7 @@ struct FrameStats {
     std::uint32_t selections{0};  ///< selection controls whose bound choice was drawn (#486)
     std::uint32_t choices{0};     ///< choice controls whose bound value was drawn (#449)
     std::uint32_t ranges{0};      ///< range controls whose bound value was drawn (#450)
+    std::uint32_t scalars{0};     ///< scalar indicators whose bound value was drawn (#490)
 
     [[nodiscard]] constexpr bool operator==(const FrameStats&) const noexcept = default;
 };
@@ -1841,7 +1943,8 @@ struct FrameStats {
                                                                  const StateBinding&     states     = {},
                                                                  const ChoiceBinding&    choices    = {},
                                                                  const RangeBinding&     ranges     = {},
-                                                                 const SelectionBinding& selections = {}) noexcept;
+                                                                 const SelectionBinding& selections = {},
+                                                                 const ScalarBinding&    scalars    = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.

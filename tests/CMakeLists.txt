@@ -891,6 +891,7 @@ add_executable(medui_spec
     medui/MeduiSpecMain.cpp
     medui/SchemaTests.cpp
     medui/ButtonFamilyTests.cpp
+    medui/ScalarTests.cpp
     medui/ButtonTests.cpp
     medui/ChoiceTests.cpp
     medui/RangeTests.cpp
@@ -1005,6 +1006,7 @@ add_executable(verify_ui_spec
     verify_ui/DiffTests.cpp
     verify_ui/MeduiEvidenceTests.cpp
     verify_ui/ContrastTests.cpp
+    verify_ui/IndicatorTests.cpp
 )
 target_link_libraries(verify_ui_spec PRIVATE MduX::VerifyUiLib speclab::speclab)
 target_include_directories(verify_ui_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -1123,6 +1125,7 @@ add_executable(medui_tools_spec
     medui/CarrierTests.cpp
     medui/RangeCompileTests.cpp
     medui/ButtonFamilyCompileTests.cpp
+    medui/ScalarCompileTests.cpp
     medui/SelectionCompileTests.cpp
     medui/TypographyCompileTests.cpp
     medui/PackageTests.cpp

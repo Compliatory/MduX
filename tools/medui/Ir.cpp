@@ -70,6 +70,8 @@ void put(json::Value& object, std::string key, json::Value value) {
             return "Duration";
         case ast::ValueKind::List:
             return "List";
+        case ast::ValueKind::Zone:
+            return "Zone";
     }
     // Named rather than defaulted, so a value kind added to the AST is a warning here rather than
     // an unlabelled entry in a document a consumer is entitled to trust.
@@ -111,6 +113,16 @@ void put(json::Value& object, std::string key, json::Value value) {
                 joined += value.list[index] == nullptr ? "" : spell(*value.list[index]);
             }
             return joined + "]";
+        }
+        case ast::ValueKind::Zone: {
+            std::string joined = "zone(";
+            for (std::size_t index = 0; index < value.list.size(); ++index) {
+                if (index > 0) {
+                    joined += ", ";
+                }
+                joined += value.list[index] == nullptr ? "" : spell(*value.list[index]);
+            }
+            return joined + ")";
         }
     }
     return {};

@@ -689,7 +689,8 @@ namespace {
 /// range control, whose value and unit are written with the font.
 [[nodiscard]] bool needsFont(const mdux::medui::ScreenPackage& screen, const TextTargets& words) {
     return !words.targets.empty() || std::ranges::any_of(screen.nodes, [](const mdux::medui::CompiledNode& node) {
-               return std::holds_alternative<mdux::medui::RangeSpec>(node.payload);
+               const auto* scale = std::get_if<mdux::medui::ScaleSpec>(&node.payload);
+               return std::holds_alternative<mdux::medui::RangeSpec>(node.payload) || (scale != nullptr && scale->labels == mdux::medui::ScaleLabels::Major);
            });
 }
 
@@ -933,6 +934,133 @@ std::vector<mdux::medui::RangeSlot> rangeSlots(const mdux::medui::ScreenPackage&
     return slots;
 }
 
+std::optional<mdux::medui::ScalarSlot> scalarSlot(const mdux::medui::CompiledNode& node, std::uint32_t position) {
+    const auto* scalar = std::get_if<mdux::medui::ScalarSpec>(&node.payload);
+    if (scalar == nullptr || position >= rangePositions) {
+        return std::nullopt;
+    }
+    const std::array<std::int64_t, rangePositions> points{scalar->minimum, scalar->minimum + (scalar->maximum - scalar->minimum) / 2, scalar->maximum};
+    return mdux::medui::ScalarSlot{.nodeId = node.id, .value = points[position]};
+}
+
+std::vector<mdux::medui::ScalarSlot> scalarSlots(const mdux::medui::ScreenPackage& screen, std::uint32_t position) {
+    std::vector<mdux::medui::ScalarSlot> slots;
+    for (const mdux::medui::CompiledNode& node : screen.nodes) {
+        if (const auto slot = scalarSlot(node, position); slot.has_value()) {
+            slots.push_back(*slot);
+        }
+    }
+    return slots;
+}
+
+std::optional<std::string> indicatorMismatch(const mv::FramebufferView&       frame,
+                                             const mdux::medui::CompiledNode& node,
+                                             std::optional<std::int64_t>      value,
+                                             const mdux::medui::ThemeBinding& theme) {
+    namespace mm = mdux::medui;
+    const auto* scalar = std::get_if<mm::ScalarSpec>(&node.payload);
+    const auto* scale  = std::get_if<mm::ScaleSpec>(&node.payload);
+    if (scalar == nullptr && scale == nullptr) {
+        return std::nullopt;
+    }
+    const auto tint = [&theme](std::string_view token) -> std::optional<mdux::core::ColorRgba8> {
+        const auto resolved = theme.resolve(token);
+        return resolved.has_value() ? std::optional{mm::quantise(*resolved)} : std::nullopt;
+    };
+    const auto colour = tint(scalar != nullptr ? scalar->colorToken : scale->colorToken);
+    if (!colour.has_value()) {
+        return "names a colour the theme does not resolve";
+    }
+    // Whether every pixel of `area` outside `except` is (or, with `wanted` false, is not) `expected`.
+    const auto holds = [&frame](mm::NodeRect area, mdux::core::ColorRgba8 expected, bool wanted, mm::NodeRect except = {}) {
+        for (std::int32_t y = area.y; y < area.y + area.height; ++y) {
+            for (std::int32_t x = area.x; x < area.x + area.width; ++x) {
+                if (x >= except.x && x < except.x + except.width && y >= except.y && y < except.y + except.height) {
+                    continue;
+                }
+                if ((frame.pixelAt(x, y) == std::optional{expected}) != wanted) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    };
+    const auto at = [&frame](const mm::ScalarCircle& circle, std::int32_t radius, std::int64_t angle) {
+        const auto [x, y] = mm::polarPoint(circle.x, circle.y, radius, angle);
+        return frame.pixelAt(x, y);
+    };
+    const mm::ScalarCircle circle = mm::scalarCircle(node.bounds);
+    const bool             arc    = scalar != nullptr ? scalar->kind == mm::ScalarKind::ArcGauge : scale->shape == mm::ScaleShape::Radial;
+    const auto             angle  = [&](std::int64_t quantity) {
+        return scalar != nullptr ? mm::sweepAngleAt(scalar->minimum, scalar->maximum, scalar->startAngle, scalar->sweepAngle, quantity)
+                                 : mm::sweepAngleAt(scale->minimum, scale->maximum, scale->startAngle, scale->sweepAngle, quantity);
+    };
+    const auto zones = scalar != nullptr ? scalar->zones : scale->zones;
+    for (std::size_t index = 0; index < zones.size(); ++index) {
+        const mm::ScaleZone& zone  = zones[index];
+        const auto           shade = tint(zone.colorToken);
+        bool                 shown = shade.has_value();
+        if (shown && arc) {
+            const std::int32_t radius = circle.radius - (scalar != nullptr ? mm::scalarBand : mm::scalarBand / 2);
+            shown                     = at(circle, radius, (angle(zone.low) + angle(zone.high)) / 2) == shade;
+        } else if (shown) {
+            const bool   upward = (scalar != nullptr ? scalar->orientation : scale->orientation) == mm::Orientation::Vertical;
+            mm::NodeRect band{};
+            if (scalar != nullptr) {
+                band = mm::scalarZoneRect(*scalar, node.bounds, index);
+            } else {
+                const std::int32_t low  = mm::scalePosition(*scale, node.bounds, zone.low);
+                const std::int32_t high = mm::scalePosition(*scale, node.bounds, zone.high);
+                band = upward ? mm::NodeRect{.x = node.bounds.x + mm::scalarFrame, .y = high, .width = mm::scalarBand, .height = low - high + 1}
+                              : mm::NodeRect{.x = low, .y = node.bounds.y + mm::scalarFrame, .width = high - low + 1, .height = mm::scalarBand};
+            }
+            // Between the strokes at the two limits.
+            if (upward) {
+                band.y      += 1;
+                band.height -= 2;
+            } else {
+                band.x     += 1;
+                band.width -= 2;
+            }
+            shown = holds(band, *shade, true);
+        }
+        if (!shown) {
+            return std::format("zone band {} is not in the frame in its colour", index);
+        }
+    }
+    if (scalar == nullptr || !value.has_value()) {
+        return std::nullopt;
+    }
+    if (!arc) {
+        const mm::NodeRect fill   = mm::scalarFill(*scalar, node.bounds, *value);
+        const mm::NodeRect marker = mm::scalarMarkerRect(*scalar, node.bounds, *value);
+        if (!holds(fill, *colour, true) || !holds(marker, *colour, true)) {
+            return std::format("the fill or marker at {} is not in the frame", *value);
+        }
+        // Beyond the value the track is empty, apart from the marker standing on it.
+        mm::NodeRect       beyond = mm::scalarTrack(*scalar, node.bounds);
+        const std::int32_t length = mm::scalarLength(*scalar, node.bounds);
+        beyond = mm::scalarSpan(*scalar, beyond, mm::scalarOffset(scalar->minimum, scalar->maximum, length, *value), length);
+        if (!holds(beyond, *colour, false, marker)) {
+            return std::format("the track is filled beyond {}", *value);
+        }
+        return std::nullopt;
+    }
+    const std::int32_t outer  = circle.radius - 3 - mm::scalarBand;
+    const std::int32_t middle = outer - circle.radius / 8;
+    if (at(circle, middle, angle(*value)) != colour) {
+        return std::format("the marker at {} is not in the frame", *value);
+    }
+    if (*value > scalar->minimum && at(circle, middle, (angle(scalar->minimum) + angle(*value)) / 2) != colour) {
+        return std::format("the fill up to {} is not in the frame", *value);
+    }
+    // A full turn ends where it started, so only a sample well clear of the marker says anything.
+    if (angle(scalar->maximum) - angle(*value) >= 20'000 && at(circle, middle, (angle(*value) + angle(scalar->maximum)) / 2) == colour) {
+        return std::format("the arc is filled beyond {}", *value);
+    }
+    return std::nullopt;
+}
+
 namespace {
 
 /// The values a state case shows beneath its mark: a choice control's value or a range control's position.
@@ -940,6 +1068,7 @@ struct Shown {
     std::vector<mdux::medui::ChoiceSlot>    choices;
     std::vector<mdux::medui::RangeSlot>     ranges;
     std::vector<mdux::medui::SelectionSlot> selections;
+    std::vector<mdux::medui::ScalarSlot>    scalars;
 };
 
 [[nodiscard]] Shown valuesOf(const mdux::medui::ScreenPackage& screen, std::string_view nodeId, std::optional<std::uint32_t> value) {
@@ -952,6 +1081,8 @@ struct Shown {
         values.choices.push_back({.nodeId = node->id, .value = *value});
     } else if (const auto slot = rangeSlot(*node, *value); slot.has_value()) {
         values.ranges.push_back(*slot);
+    } else if (const auto scalar = scalarSlot(*node, *value); scalar.has_value()) {
+        values.scalars.push_back(*scalar);
     } else if (const auto views = selectionStateViews(*node); *value < views.size()) {
         values.selections.push_back(views[*value]);
     }
@@ -1022,7 +1153,7 @@ std::vector<StateCase> stateCases(const mdux::medui::ScreenPackage& screen) {
         std::vector<std::optional<std::uint32_t>> faces{std::nullopt};
         std::vector<std::optional<std::uint32_t>> values{std::nullopt};
         const std::size_t                         options = mdux::medui::controlParts(node.payload);
-        if (std::holds_alternative<mdux::medui::RangeSpec>(node.payload)) {
+        if (std::holds_alternative<mdux::medui::RangeSpec>(node.payload) || std::holds_alternative<mdux::medui::ScalarSpec>(node.payload)) {
             for (std::uint32_t position = 0; position < rangePositions; ++position) {
                 values.emplace_back(position);
             }
@@ -1141,10 +1272,11 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             const auto  chosen = mdux::medui::ChoiceBinding::create(screen, values.choices).value_or(mdux::medui::ChoiceBinding{});
             const auto  ranged = mdux::medui::RangeBinding::create(screen, values.ranges).value_or(mdux::medui::RangeBinding{});
             const auto  listed = mdux::medui::SelectionBinding::create(screen, values.selections).value_or(mdux::medui::SelectionBinding{});
-            const auto font = values.ranges.empty() ? mdux::medui::TextBinding{} : words;
+            const auto  gauged = mdux::medui::ScalarBinding::create(screen, values.scalars).value_or(mdux::medui::ScalarBinding{});
+            const auto  font   = values.ranges.empty() ? mdux::medui::TextBinding{} : words;
             base->reset();
             const bool unmarkedDrawn =
-                mdux::medui::render(screen, *base, font, {}, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged, listed).has_value();
+                mdux::medui::render(screen, *base, font, {}, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged, listed, gauged).has_value();
             StateGolden golden{.theme = theme.id, .nodeId = item.nodeId, .state = item.label};
             const std::array<mdux::medui::StateSlot, 1> slot{
                 mdux::medui::StateSlot{.nodeId = item.nodeId, .interaction = item.interaction, .quality = item.quality, .option = item.option}
@@ -1152,7 +1284,7 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             const auto states = mdux::medui::StateBinding::create(screen, slot);
             marked->reset();
             const auto drawn = mdux::medui::
-                render(screen, *marked, font, {}, {}, {}, shown, {}, {}, theme.binding, states.value_or(mdux::medui::StateBinding{}), chosen, ranged, listed);
+                render(screen, *marked, font, {}, {}, {}, shown, {}, {}, theme.binding, states.value_or(mdux::medui::StateBinding{}), chosen, ranged, listed, gauged);
             if (!unmarkedDrawn || !drawn.has_value()) {
                 golden.refused = drawn.has_value() ? std::string{"the unmarked frame was refused"} : std::string{mdux::medui::describe(drawn.error())};
                 goldens.push_back(std::move(golden));
@@ -1520,7 +1652,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         return result;
     }
 
-    std::vector<std::string_view> illegible;  // nodes already reported as VUI013, so a locale does not repeat one
+    std::vector<std::string_view> illegible;  // nodes already reported as VUI013 or VUI015, so a locale does not repeat one
     std::vector<Outcome>          stateOutcomes;
     std::vector<std::string_view> scopeNames;
     for (std::size_t scopeIndex = 0; scopeIndex < (hasText ? locales.size() : 1U); ++scopeIndex) {
@@ -1559,11 +1691,15 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         const auto                                 set      = mdux::medui::RangeBinding::create(screen, setSlots);
         const std::vector<mdux::medui::SelectionSlot> listSlots = selectionSlots(screen);
         const auto                                    listed    = mdux::medui::SelectionBinding::create(screen, listSlots);
-        if (!off.has_value() || !on.has_value() || !set.has_value() || !listed.has_value()) {
-            report(result.diagnostics, packagePath, "VUI008", "the screen's choice, range and selection controls cannot be bound");
+        const std::vector<mdux::medui::ScalarSlot>    midSlots  = scalarSlots(screen);
+        const auto                                    gauged    = mdux::medui::ScalarBinding::create(screen, midSlots);
+        if (!off.has_value() || !on.has_value() || !set.has_value() || !listed.has_value() || !gauged.has_value()) {
+            report(result.diagnostics, packagePath, "VUI008", "the screen's choice, range, selection and indicator values cannot be bound");
             return result;
         }
-        const auto renderStatic = [&](const mdux::medui::ChoiceBinding& chosen, const mdux::medui::SelectionBinding* view = nullptr) {
+        const auto renderStatic = [&](const mdux::medui::ChoiceBinding&    chosen,
+                                      const mdux::medui::SelectionBinding* view  = nullptr,
+                                      const mdux::medui::ScalarBinding*    gauge = nullptr) {
             drawList->reset();
             return mdux::medui::render(screen,
                                        *drawList,
@@ -1578,7 +1714,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                        {},
                                        chosen,
                                        *set,
-                                       view != nullptr ? *view : *listed);
+                                       view != nullptr ? *view : *listed,
+                                       gauge != nullptr ? *gauge : *gauged);
         };
         const bool needsOn = std::ranges::any_of(words.targets, [](const TextTarget& word) {
             return word.value != 0;
@@ -1719,6 +1856,32 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 return result;
             }
         }
+        // Every scalar indicator at its minimum and at its maximum; the static frame has the middle (#490).
+        std::vector<std::pair<std::uint32_t, std::vector<mdux::core::ColorRgba8>>> extremes;
+        for (const std::uint32_t position : {0U, rangePositions - 1}) {
+            if (midSlots.empty()) {
+                break;
+            }
+            const std::vector<mdux::medui::ScalarSlot> slots = scalarSlots(screen, position);
+            const auto                                 bound = mdux::medui::ScalarBinding::create(screen, slots);
+            if (!bound.has_value() || !renderStatic(*off, nullptr, &*bound).has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused the indicators at a limit of their range");
+                return result;
+            }
+            Recording limit{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+            auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &limit);
+            if (limit.error.has_value() || !read.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "verification render/readback of the indicators failed");
+                return result;
+            }
+            extremes.emplace_back(position, std::vector<mdux::core::ColorRgba8>{read->begin(), read->end()});
+        }
+        if (!extremes.empty()) {
+            if (const auto again = renderStatic(*off); !again.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused the frame: " + std::string{mdux::medui::describe(again.error())});
+                return result;
+            }
+        }
         Recording  recording{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
         auto       pixels = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &recording);
         if (recording.error.has_value() || !pixels.has_value()) {
@@ -1854,6 +2017,27 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                    node.id,
                                    scope.name(),
                                    hundredths(required)));
+            }
+        }
+
+        // An indicator's fill, marker and zone bands must be where the compiled screen puts them, at the
+        // minimum, the middle and the maximum of its range (#490). A `Scale` has no value to vary.
+        for (const mdux::medui::CompiledNode& node : screen.nodes) {
+            if (std::ranges::contains(illegible, node.id)) {
+                continue;
+            }
+            const auto middle = scalarSlot(node, 1);
+            auto       wrong  = indicatorMismatch(*framebuffer, node, middle.has_value() ? std::optional{middle->value} : std::nullopt, theme);
+            for (const auto& [position, held] : extremes) {
+                const auto slot = scalarSlot(node, position);
+                const auto view = mv::FramebufferView::createPacked(held, screen.surfaceWidth, screen.surfaceHeight);
+                if (!wrong.has_value() && slot.has_value() && view.has_value()) {
+                    wrong = indicatorMismatch(*view, node, slot->value, theme);
+                }
+            }
+            if (wrong.has_value()) {
+                illegible.push_back(node.id);
+                report(result.diagnostics, packagePath, "VUI015", std::format("node '{}', scope '{}': {}", node.id, scope.name(), *wrong));
             }
         }
 
@@ -2194,9 +2378,9 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                std::format("verification produced {} outcomes for {} enumerated obligations", result.outcomes.size(), result.obligations.size()));
         return result;
     }
-    // A text below its minimum fails the run, though it adds no outcome: it is reported as VUI013
-    // above, and a verdict that said OK beside it would be the pass-while-unreadable this check
-    // exists to remove.
+    // A text below its minimum (VUI013) or a misdrawn indicator (VUI015) fails the run, though it adds
+    // no outcome: a verdict that said OK beside either would be the pass-while-wrong these checks exist
+    // to remove.
     const bool failed = !illegible.empty() || std::ranges::any_of(result.outcomes, [](const Outcome& outcome) {
         return !outcome.held();
     });
@@ -2238,6 +2422,8 @@ std::string usage() {
                        "Each text is measured in the rendered frame against the contrast minimum the screen's\n"
                        "report.json declares (ADR-033); below it is a VUI013 error. --min-contrast=<ratio> can\n"
                        "only raise that minimum for this run.\n\n"
+                       "A scalar indicator is rendered at the minimum, middle and maximum of its range; a fill,\n"
+                       "marker or zone band not where the screen puts it is a VUI015 error.\n\n"
                        "The three above choose a location, never an expectation: the same checks run and the same\n"
                        "status is returned whether or not any is given.\n",
                        toolName,

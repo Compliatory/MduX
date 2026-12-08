@@ -463,6 +463,10 @@ private:
             checkButtonGroup(node);
             return;
         }
+        if (node.source.component == "Scale") {
+            checkScale(node);
+            return;
+        }
 
         for (const ast::Field& field : node.source.fields) {
             const FieldRule* fieldRule = ruleFor(*component, field.name);
@@ -694,6 +698,89 @@ private:
             if (element != nullptr && list != nullptr) {
                 keyed(boxed, *list, *element);
             }
+        }
+    }
+
+    /// A numbered `Scale` (#490): every number drawable by the font within the box reserved for it
+    /// (`MEDUI-E053`, `MEDUI-E050`), and no two of them, or one and the node's edge, colliding. Its
+    /// geometry without numbers is the compiler's indicator check.
+    void checkScale(const ResolvedNode& node) {
+        const ast::Value* labels = fieldValue(node, "labels");
+        const ast::Value* low    = fieldValue(node, "min");
+        const ast::Value* high   = fieldValue(node, "max");
+        const ast::Value* major  = fieldValue(node, "major_step");
+        const ast::Value* minor  = fieldValue(node, "minor_step");
+        const ast::Value* shape  = fieldValue(node, "shape");
+        if (labels == nullptr || labels->text != "Major" || low == nullptr || high == nullptr || major == nullptr || minor == nullptr || shape == nullptr) {
+            return;
+        }
+        const auto minimum   = ast::quantityOf(*low);
+        const auto maximum   = ast::quantityOf(*high);
+        const auto majorStep = ast::quantityOf(*major);
+        const auto minorStep = ast::quantityOf(*minor);
+        if (!minimum || !maximum || !majorStep || !minorStep) {
+            return;
+        }
+        const ast::Value*      written = fieldValue(node, "orientation");
+        const ast::Value*      start   = fieldValue(node, "start_angle");
+        const ast::Value*      sweep   = fieldValue(node, "sweep_angle");
+        const bool             radial  = shape->text == "Radial";
+        mdux::medui::ScaleSpec spec{
+            .shape          = radial ? mdux::medui::ScaleShape::Radial : mdux::medui::ScaleShape::Linear,
+            .labels         = mdux::medui::ScaleLabels::Major,
+            .orientation    = radial ? mdux::medui::Orientation::Unspecified
+                                     : (written != nullptr && written->text == "Vertical" ? mdux::medui::Orientation::Vertical
+                                                                                          : mdux::medui::Orientation::Horizontal),
+            .minimum        = minimum->value,
+            .maximum        = maximum->value,
+            .majorStep      = majorStep->value,
+            .minorStep      = minorStep->value,
+            .fractionDigits = minimum->fractionDigits,
+            .startAngle     = radial && start != nullptr ? static_cast<std::int32_t>(start->number) : 0,
+            .sweepAngle     = radial && sweep != nullptr ? static_cast<std::int32_t>(sweep->number) : 0};
+        const mdux::medui::NodeRect bounds{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                           .y      = static_cast<std::int32_t>(node.bounds.y),
+                                           .width  = static_cast<std::int32_t>(node.bounds.width),
+                                           .height = static_cast<std::int32_t>(node.bounds.height)};
+        if (!mdux::medui::scaleFits(spec, bounds)) {
+            return;  // MEDUI-E051, reported by the compiler's indicator check
+        }
+        std::vector<std::pair<std::int64_t, mdux::medui::NodeRect>> placed;
+        for (std::size_t index = 0; index < mdux::medui::scaleTickCount(spec); ++index) {
+            const mdux::medui::ScaleTickPlace place = mdux::medui::scaleTickPlace(spec, bounds, index);
+            if (!place.major) {
+                continue;
+            }
+            const mdux::medui::ScaleNumber number  = mdux::medui::scaleNumber(place.value, spec.fractionDigits);
+            std::string                    shown{number.view()};
+            ResolvedNode                   boxed = node;
+            boxed.bounds.width                   = mdux::medui::scaleLabelWidth;
+            boxed.bounds.height                  = mdux::medui::scaleLabelHeight;
+            const std::size_t before             = diagnostics_.size();
+            measureAgainstNode(boxed, *high, shown, mdux::medui::PatternKind::Numeric, std::format("scale number '{}'", shown));
+            const auto extent = scaleLabelExtent(*font_, number.view());
+            if (before != diagnostics_.size() || !extent.has_value()) {
+                return;
+            }
+            const mdux::medui::NodeRect box{.x      = place.labelCentreX - *extent / 2,
+                                            .y      = place.labelCentreY - mdux::medui::scaleLabelHeight / 2,
+                                            .width  = *extent,
+                                            .height = mdux::medui::scaleLabelHeight};
+            const bool inside = box.x >= bounds.x && box.y >= bounds.y && box.x + box.width <= bounds.x + bounds.width
+                                && box.y + box.height <= bounds.y + bounds.height;
+            const bool crowded = std::ranges::any_of(placed, [&box](const auto& other) {
+                return mdux::medui::sharesPixel(box, other.second);
+            });
+            if (!inside || crowded) {
+                report(Code::TextBudgetExceeded,
+                       major->position,
+                       std::format("the numbers of '{}' {} at {}; use a larger node or a larger major_step",
+                                   node.id,
+                                   inside ? "collide" : "leave the node",
+                                   place.value));
+                return;
+            }
+            placed.emplace_back(place.value, box);
         }
     }
 
@@ -1237,11 +1324,23 @@ TextBudgetResult checkTextBudgets(const LayoutResult& layout, std::string file, 
 }
 
 
+std::optional<std::int32_t> scaleLabelExtent(const mdux::font::FontPackage& font, std::string_view pattern) noexcept {
+    const auto measured = mdux::medui::measurePattern(font, pattern, mdux::medui::PatternKind::Numeric);
+    if (!measured.has_value() || measured->width <= 0 || measured->width > mdux::medui::scaleLabelWidth || measured->height > mdux::medui::scaleLabelHeight) {
+        return std::nullopt;
+    }
+    return static_cast<std::int32_t>(measured->width);
+}
+
 bool needsTextBudget(const ast::Screen& screen) {
     // Walks the authored tree rather than a resolved layout: the question is asked before layout
     // runs, because its answer decides whether the recipe is complete enough to compile at all.
     const auto carriesMeasurableText = [](const ast::Node& node) {
         for (const ast::Field& field : node.fields) {
+            // A numbered `Scale` writes its numbers with the font (#490).
+            if (node.component == "Scale" && field.name == "labels" && field.value != nullptr && field.value->text == "Major") {
+                return true;
+            }
             if (field.value == nullptr) {
                 continue;
             }

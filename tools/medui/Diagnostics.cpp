@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 42> table{
+constexpr std::array<CodeInfo, 44> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -256,6 +256,18 @@ constexpr std::array<CodeInfo, 42> table{
          "hold-to-repeat on a critical control",
          "remove repeat and its durations: a CriticalButton and a @safety_critical control act once per press. A local "
          "extension of this compiler (ADR-044), not part of the shared contract"},
+     {Code::OverlappingZones,
+         "MDUX-X012",
+         Severity::Error,
+         "two zones overlap",
+         "give each zone its own half-open interval [low, high); adjacent zones may share a limit. A local extension of this "
+         "compiler (ADR-045), not part of the shared contract"},
+     {Code::DeclaredBoundExceedsLimit,
+         "MDUX-X013",
+         Severity::Error,
+         "a count above the limit the implementation declares",
+         "use fewer zones, or a larger minor_step so the scale has fewer ticks. A local extension of this compiler (ADR-045), "
+         "not part of the shared contract"},
      }
 };
 

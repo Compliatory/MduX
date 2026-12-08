@@ -164,6 +164,14 @@ template <typename Enum, typename Name>
             return "RepeatName";
         case FieldDomain::Duration:
             return "Duration";
+        case FieldDomain::ZoneList:
+            return "ZoneList";
+        case FieldDomain::Degrees:
+            return "Degrees";
+        case FieldDomain::ScaleShapeName:
+            return "ScaleShapeName";
+        case FieldDomain::ScaleLabelsName:
+            return "ScaleLabelsName";
     }
     return {};
 }
@@ -227,6 +235,14 @@ template <typename Enum, typename Name>
             return "a member of namedValues.repeat";
         case FieldDomain::Duration:
             return "N ms, N s, N min or N h, with N a positive integer";
+        case FieldDomain::ZoneList:
+            return "a non-empty list of zone(LOW, HIGH, Theme.Colors.<Token>), disjoint half-open intervals";
+        case FieldDomain::Degrees:
+            return "a whole number of degrees, clockwise from the positive x axis";
+        case FieldDomain::ScaleShapeName:
+            return "a member of namedValues.shape";
+        case FieldDomain::ScaleLabelsName:
+            return "a member of namedValues.labels";
     }
     return {};
 }
@@ -792,8 +808,16 @@ constexpr std::string_view valueMark = "the governed runtime draws on and off, s
 
 constexpr std::string_view rangeMark = "the governed runtime writes the value with its unit, and a slider also places a thumb (ADR-038); not a source check";
 
-constexpr std::array<StateCarrier, 34> stateCarriers{
+constexpr std::string_view scalarMarkText = "the governed runtime draws a fill and a marker at the value, in the node's one colour (ADR-045); not a source check";
+
+constexpr std::array<StateCarrier, 40> stateCarriers{
     {
+     {"ProgressBar", ownValue, "shape", scalarMarkText},
+     {"ProgressBar", dataQuality, "shape", markCheck},
+     {"Bar", ownValue, "shape", scalarMarkText},
+     {"Bar", dataQuality, "shape", markCheck},
+     {"ArcGauge", ownValue, "shape", scalarMarkText},
+     {"ArcGauge", dataQuality, "shape", markCheck},
      {"IconButton", interaction, "shape", markCheck},
      {"ButtonGroup", interaction, "shape", markCheck},
      {"Dropdown", ownValue, "keyed-text", "MDUX-X006: no two options draw the same text in any approved locale (ADR-043)"},
@@ -862,7 +886,8 @@ constexpr std::array<StateCarrier, 34> stateCarriers{
         // the `container` production, so only the content components are listed here.
         if (component.name == "Paragraph" || component.name == "Divider" || component.name == "Icon" || mdux::medui::choiceKindFromWire(component.name)
             || mdux::medui::selectionKindFromWire(component.name) || mdux::medui::rangeKindFromWire(component.name) || component.name == "IconButton"
-            || component.name == "ButtonGroup") {
+            || component.name == "ButtonGroup" || mdux::medui::scalarKindFromWire(component.name) || component.name == "Scale"
+            || component.name == "ActivityIndicator") {
             put(row, "contract", text("local-extension"));
         }
         rows.push_back(std::move(row));
@@ -917,6 +942,9 @@ constexpr std::array<StateCarrier, 34> stateCarriers{
     // Local extensions (A2-DRAFT-B4). `repeat` is `None` when omitted.
     put(section, "label_placement", spellings(members<mdux::medui::LabelPlacement>(wire)));
     put(section, "repeat", literals({"None", "Repeat"}));
+    // Local extensions (A2-DRAFT-C3), both required on a Scale.
+    put(section, "shape", spellings(members<mdux::medui::ScaleShape>(wire)));
+    put(section, "labels", spellings(members<mdux::medui::ScaleLabels>(wire)));
     return section;
 }
 

@@ -314,6 +314,14 @@
     {
       "entry": "MDUX-X008",
       "proposal": "A2-DRAFT-F2"
+    },
+    {
+      "entry": "MDUX-X012",
+      "proposal": "A2-DRAFT-C3"
+    },
+    {
+      "entry": "MDUX-X013",
+      "proposal": "A2-DRAFT-C3"
     }
   ],
   "components": [
@@ -2820,28 +2828,416 @@
     },
     {
       "name": "ProgressBar",
-      "status": "proposed",
-      "workstream": "C3"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-C3",
+      "workstream": "C3",
+      "issue": 490,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "a cost function bounds what it records; no diagnostic compares a screen with the recipe's budget"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/ScalarTests.cpp"
+          ],
+          "note": "a value outside [min, max] is refused at creation and re-checked on every frame; never saturated"
+        },
+        "AC-06": {
+          "status": "not-applicable",
+          "reason": "display only: it takes neither focus nor input"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "tests/medui/ScalarTests.cpp",
+            "docs/adr/ADR-045-scalar-indicators-and-zone-bands.md",
+            "generated/screen/scalar-panel/states.json",
+            "generated/screen/scalar-panel/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/scalar-panel/goldens.json",
+            "generated/screen/scalar-panel/verification.json"
+          ]
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "draws no text; no declared direction behaviour"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "Bar",
-      "status": "proposed",
-      "workstream": "C3"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-C3",
+      "workstream": "C3",
+      "issue": 490,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "a cost function bounds what it records; no diagnostic compares a screen with the recipe's budget"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/ScalarTests.cpp"
+          ],
+          "note": "a value outside [min, max] is refused at creation and re-checked on every frame; never saturated"
+        },
+        "AC-06": {
+          "status": "not-applicable",
+          "reason": "display only: it takes neither focus nor input"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "tests/medui/ScalarTests.cpp",
+            "docs/adr/ADR-045-scalar-indicators-and-zone-bands.md",
+            "generated/screen/scalar-panel/states.json",
+            "generated/screen/scalar-panel/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/scalar-panel/goldens.json",
+            "generated/screen/scalar-panel/verification.json"
+          ],
+          "note": "the golden pins bounds; fill, marker and zone bands are compared by VUI015"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "draws no text; no declared direction behaviour"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "ArcGauge",
-      "status": "proposed",
-      "workstream": "C3"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-C3",
+      "workstream": "C3",
+      "issue": 490,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "a cost function bounds what it records; no diagnostic compares a screen with the recipe's budget"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/ScalarTests.cpp"
+          ],
+          "note": "a value outside [min, max] is refused at creation and re-checked on every frame; never saturated"
+        },
+        "AC-06": {
+          "status": "not-applicable",
+          "reason": "display only: it takes neither focus nor input"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "tests/medui/ScalarTests.cpp",
+            "docs/adr/ADR-045-scalar-indicators-and-zone-bands.md",
+            "generated/screen/scalar-panel/states.json",
+            "generated/screen/scalar-panel/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/scalar-panel/goldens.json",
+            "generated/screen/scalar-panel/verification.json"
+          ],
+          "note": "the golden pins bounds; fill, marker and zone bands are compared by VUI015"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "draws no text; no declared direction behaviour"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "Scale",
-      "status": "proposed",
-      "workstream": "C3"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-C3",
+      "workstream": "C3",
+      "issue": 490,
+      "stateCarriers": [],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "a cost function bounds what it records; no diagnostic compares a screen with the recipe's budget"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "not-applicable",
+          "reason": "its positions are build-time and no value is bound at run time"
+        },
+        "AC-06": {
+          "status": "not-applicable",
+          "reason": "display only: it takes neither focus nor input"
+        },
+        "AC-07": {
+          "status": "not-applicable",
+          "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown"
+        },
+        "AC-08": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "its zone bands are compared by VUI015 and its numbers are not pinned by a committed golden"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "its numbers are digits placed at build time; no declared direction behaviour"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "ActivityIndicator",
-      "status": "proposed",
-      "workstream": "C3"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-C3",
+      "workstream": "C3",
+      "issue": 490,
+      "stateCarriers": [],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "a cost function bounds what it records; no diagnostic compares a screen with the recipe's budget"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "not-applicable",
+          "reason": "a static face; no value is bound at run time"
+        },
+        "AC-06": {
+          "status": "not-applicable",
+          "reason": "display only: it takes neither focus nor input"
+        },
+        "AC-07": {
+          "status": "not-applicable",
+          "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown"
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/scalar-panel/goldens.json",
+            "generated/screen/scalar-panel/verification.json"
+          ]
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "draws no text; no declared direction behaviour"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "LineChart",

@@ -503,6 +503,10 @@ mdux_bake_artifact(
         recipes/text/typography-panel-fr-fr.toml
         recipes/text/typography-panel-ru-ru.toml
         recipes/text/typography-panel-vi-vn.toml
+        recipes/text/scalar-panel-en-us.toml
+        recipes/text/scalar-panel-fr-fr.toml
+        recipes/text/scalar-panel-ru-ru.toml
+        recipes/text/scalar-panel-vi-vn.toml
     OUTPUTS
         package.json
         report.json
@@ -987,6 +991,44 @@ mdux_compile_screen(
         generated/text/button-panel-vi-vn/runs.bin
         generated/icon/ui-symbols/package.json
         generated/unit/ui-units/package.json
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-ui/atlas.bin
+)
+
+# The scalar indicators (#490), with their own words.
+foreach(locale en-us fr-fr ru-ru vi-vn)
+    mdux_bake_artifact(
+        KIND text
+        ID scalar-panel-${locale}
+        TOOL mdux-textbake
+        RECIPE recipes/text/scalar-panel-${locale}.toml
+        SOURCES
+            generated/font/dejavu-ui/package.json
+            generated/font/dejavu-ui/report.json
+            recipes/font/dejavu-ui/DejaVuSans.ttf
+        OUTPUTS
+            package.json
+            report.json
+            runs.bin
+    )
+endforeach()
+
+mdux_compile_screen(
+    ID scalar-panel
+    RECIPE recipes/screen/scalar-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/text/scalar-panel-en-us/package.json
+        generated/text/scalar-panel-en-us/runs.bin
+        generated/text/scalar-panel-fr-fr/package.json
+        generated/text/scalar-panel-fr-fr/runs.bin
+        generated/text/scalar-panel-ru-ru/package.json
+        generated/text/scalar-panel-ru-ru/runs.bin
+        generated/text/scalar-panel-vi-vn/package.json
+        generated/text/scalar-panel-vi-vn/runs.bin
         generated/theme/light/package.json
         generated/theme/dark/package.json
         generated/theme/high-contrast/package.json
