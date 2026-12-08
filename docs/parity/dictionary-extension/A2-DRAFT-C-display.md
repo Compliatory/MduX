@@ -128,9 +128,9 @@ record says so rather than drawing an unbounded animation.
 
 | Component | Required fields | Optional fields |
 |---|---|---|
-| `LineChart` | `source`, `series`, `max_points`, `x_min`, `x_max`, `y_min`, `y_max`, `colors` | `grid`, `requirement` |
-| `BarChart` | `source`, `categories`, `series`, `y_min`, `y_max`, `colors` | `grid`, `requirement` |
-| `ScatterChart` | `source`, `max_points`, `x_min`, `x_max`, `y_min`, `y_max`, `color` | `grid`, `requirement` |
+| `LineChart` | `source`, `series`, `max_points`, `x_min`, `x_max`, `y_min`, `y_max`, `colors`, `axis_color` | `grid`, `requirement` |
+| `BarChart` | `source`, `categories`, `series`, `y_min`, `y_max`, `colors`, `axis_color` | `grid`, `requirement` |
+| `ScatterChart` | `source`, `max_points`, `x_min`, `x_max`, `y_min`, `y_max`, `color`, `axis_color` | `grid`, `requirement` |
 
 ### Domains and named values
 
@@ -143,6 +143,11 @@ record says so rather than drawing an unbounded animation.
 | `grid` | closed set `grid`: `None`, `Major`, `MajorMinor` |
 
 Axes, tick positions and axis labels are measured at build time; the device receives points only.
+`axis_color` was added at implementation (#491): axes, gridlines and numbers need a declared colour that
+is not one of the series'. Limits: 4 series, 256 points, 12 categories, axis bounds within 2^23
+without their decimal point. Series are told apart by marker
+or bar pattern as well as colour, and a `BarChart`'s range holds zero
+([ADR-046](../../adr/ADR-046-charts-with-build-measured-axes.md)).
 
 ### Diagnostics
 

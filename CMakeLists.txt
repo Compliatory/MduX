@@ -479,6 +479,10 @@ mdux_bake_artifact(
         recipes/font/dejavu-ui/DejaVuSans.ttf
         recipes/font/noto-sans/NotoSans-Regular.ttf
         # The strings the atlas is subset to (#453): the recipe's [subset] table lists them, and the bake reads each.
+        recipes/text/chart-panel-en-us.toml
+        recipes/text/chart-panel-fr-fr.toml
+        recipes/text/chart-panel-ru-ru.toml
+        recipes/text/chart-panel-vi-vn.toml
         recipes/text/choice-panel-en-us.toml
         recipes/text/choice-panel-fr-fr.toml
         recipes/text/choice-panel-ru-ru.toml
@@ -991,6 +995,44 @@ mdux_compile_screen(
         generated/text/button-panel-vi-vn/runs.bin
         generated/icon/ui-symbols/package.json
         generated/unit/ui-units/package.json
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-ui/atlas.bin
+)
+
+# The charts (#491), with their own words.
+foreach(locale en-us fr-fr ru-ru vi-vn)
+    mdux_bake_artifact(
+        KIND text
+        ID chart-panel-${locale}
+        TOOL mdux-textbake
+        RECIPE recipes/text/chart-panel-${locale}.toml
+        SOURCES
+            generated/font/dejavu-ui/package.json
+            generated/font/dejavu-ui/report.json
+            recipes/font/dejavu-ui/DejaVuSans.ttf
+        OUTPUTS
+            package.json
+            report.json
+            runs.bin
+    )
+endforeach()
+
+mdux_compile_screen(
+    ID chart-panel
+    RECIPE recipes/screen/chart-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/text/chart-panel-en-us/package.json
+        generated/text/chart-panel-en-us/runs.bin
+        generated/text/chart-panel-fr-fr/package.json
+        generated/text/chart-panel-fr-fr/runs.bin
+        generated/text/chart-panel-ru-ru/package.json
+        generated/text/chart-panel-ru-ru/runs.bin
+        generated/text/chart-panel-vi-vn/package.json
+        generated/text/chart-panel-vi-vn/runs.bin
         generated/theme/light/package.json
         generated/theme/dark/package.json
         generated/theme/high-contrast/package.json

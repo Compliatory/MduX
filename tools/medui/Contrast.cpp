@@ -104,7 +104,8 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 22> components{
+    constexpr std::array<std::string_view, 25> components{
+        "BarChart",   "LineChart",   "ScatterChart",
         "Button",     "ButtonGroup", "Checkbox",  "Clock",        "CriticalButton", "Dropdown",       "Icon",             "IconButton",
         "Label",      "NumericDisplay",           "OptionList",   "Paragraph",      "RadioGroup",     "RangeSlider",      "SegmentedControl",
         "Slider",     "StatusIndicator",          "Stepper",      "Switch",         "TextInput",      "ToggleButton",     "WheelPicker"};
@@ -214,6 +215,16 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
             } else if (const auto* scale = std::get_if<ms::ScaleSpec>(&node.payload); scale != nullptr && scale->labels == ms::ScaleLabels::Major) {
                 // Its numbers are drawn on whatever is beneath the scale.
                 overGround(scale->colorToken, false);
+            } else if (const auto* chart = std::get_if<ms::ChartSpec>(&node.payload)) {
+                // The axis numbers, and each series' marks - read as symbols are - over what is beneath;
+                // a category word is in the ink paired with the axis colour its face is filled with.
+                overGround(chart->axisColorToken, false);
+                for (const std::string_view token : chart->colorTokens) {
+                    overGround(token, false);
+                }
+                if (!chart->categoryKeys.empty()) {
+                    face(chart->axisColorToken);
+                }
             } else if (const auto* icon = std::get_if<ms::IconSpec>(&node.payload)) {
                 // A symbol is read as a glyph is, so it is held to the same declared minima (ADR-036).
                 overGround(icon->colorToken, false);

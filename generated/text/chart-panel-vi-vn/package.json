@@ -1,0 +1,39 @@
+{
+  "atlas": "dejavu-ui",
+  "id": "chart-panel-vi-vn",
+  "kind": "text",
+  "locale": "vi-VN",
+  "normalization": "NFC",
+  "runs": [
+    {
+      "byteLength": 36,
+      "byteOffset": 0,
+      "id": "STR-CH-TITLE",
+      "sha256": "e066bed221c08b021cf30b221f1f0b355337d2eebfeb40260aa484e72c886192"
+    },
+    {
+      "byteLength": 6,
+      "byteOffset": 36,
+      "id": "STR-CH-A",
+      "sha256": "b09e00a91877e1a130dba3577de582a3d105e281b1fca3c9f140ce58d0707acb"
+    },
+    {
+      "byteLength": 6,
+      "byteOffset": 42,
+      "id": "STR-CH-B",
+      "sha256": "46c38545a40eaea0c36d3a47c2526148c1f3646a5a3f61d3b4fe572604272dac"
+    },
+    {
+      "byteLength": 6,
+      "byteOffset": 48,
+      "id": "STR-CH-C",
+      "sha256": "afb40852e1be45ecdd3eb2f1293b2806e91208581b749f28de4cf6cc00595856"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 54,
+    "path": "runs.bin",
+    "sha256": "48fe26646ba270e51d5a11559279f8bf611b963c3ecebea8a276adc21a453f93"
+  }
+}

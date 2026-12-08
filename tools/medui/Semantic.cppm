@@ -80,6 +80,8 @@ enum class FieldDomain : std::uint8_t {
     ScaleShapeName,
     /// Local extension (A2-DRAFT-C3): `None | Major`.
     ScaleLabelsName,
+    /// Local extension (A2-DRAFT-C4): `None | Major | MajorMinor`.
+    ChartGridName,
 };
 
 /// One field admitted by a component and the value form that field accepts.

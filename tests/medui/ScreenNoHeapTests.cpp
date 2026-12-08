@@ -525,6 +525,130 @@ const mdux::spec::Register scalarsAllocateNothing{
             .Execute();
     }};
 
+const mdux::spec::Register chartsAllocateNothing{
+    "Binding and drawing the charts allocate nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-charts")
+            .Given("a screen carrying a LineChart, a BarChart and a ScatterChart with a font bound", [] {})
+            .When("full and gapped series are bound and drawn", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks checks;
+                      static const mdux::font::FontPackage font = [] {
+                          mdux::font::FontPackage built;
+                          built.id                     = "noheap-charts";
+                          built.unitsPerEm             = 1000;
+                          built.pixelSize              = 10;
+                          built.locales                = {"en-US"};
+                          built.atlas.path             = "atlas.bin";
+                          built.atlas.width            = 64;
+                          built.atlas.height           = 64;
+                          built.atlas.byteLength       = 64 * 64;
+                          built.atlas.sha256           = std::string(64, 'a');
+                          built.atlas.occupancyPercent = 25;
+                          for (char32_t point = U' '; point <= U'z'; ++point) {
+                              const auto slot  = static_cast<std::uint32_t>(built.glyphs.size());
+                              const bool blank = point == U' ';
+                              built.glyphs.push_back(mdux::font::GlyphRecord{.codePoint       = point,
+                                                                             .glyphIndex      = static_cast<std::uint16_t>(slot + 1),
+                                                                             .advanceWidth    = 600,
+                                                                             .leftSideBearing = 0,
+                                                                             .x               = blank ? 0 : (slot % 16) * 4,
+                                                                             .y               = blank ? 0 : (slot / 16) * 6,
+                                                                             .width           = static_cast<std::uint16_t>(blank ? 0 : 4),
+                                                                             .height          = static_cast<std::uint16_t>(blank ? 0 : 6),
+                                                                             .bitmapOriginX   = 0,
+                                                                             .bitmapOriginY   = static_cast<std::int16_t>(blank ? 0 : 6)});
+                          }
+                          built.restrictedCharset = {{.first = U' ', .last = U'z'}};
+                          return built;
+                      }();
+                      static const std::array<std::byte, 6> records{};
+                      static const mdux::text::TextPackage  text = [] {
+                          mdux::text::TextPackage built;
+                          built.header.id         = "noheap-charts-text";
+                          built.header.kind       = std::string{mdux::text::packageKind};
+                          built.atlasId           = "noheap-charts";
+                          built.locale            = "en-US";
+                          built.sidecarPath       = "runs.bin";
+                          built.sidecarByteLength = records.size();
+                          built.sidecarSha256     = mdux::evidence::sha256(records);
+                          built.runs.push_back(
+                              mdux::text::TextRun{.id = "STR-UNUSED", .byteOffset = 0, .byteLength = records.size(), .sha256 = mdux::evidence::sha256(records)});
+                          return built;
+                      }();
+                      const auto canonical = text.write();
+                      if (!canonical.has_value()) {
+                          checks.expect(false, "the fixture package serializes");
+                          checks.raise();
+                          return;
+                      }
+                      const std::array approvals{
+                          ms::TextPackageApproval{.locale        = text.locale,
+                                                  .packageId     = text.header.id,
+                                                  .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{canonical->data(), canonical->size()}))}
+                      };
+                      static constexpr std::array<std::string_view, 2> colours{"Theme.Colors.Title", "Theme.Colors.ScoreDigits"};
+                      static constexpr auto chartOf = [](ms::ChartKind kind, ms::NodeRect bounds) {
+                          return ms::ChartSpec{.kind           = kind,
+                                               .source         = "s",
+                                               .axisColorToken = "Theme.Colors.Title",
+                                               .grid           = ms::ChartGrid::None,
+                                               .series         = 2,
+                                               .maxPoints      = 8,
+                                               .xMaximum       = 10,
+                                               .yMinimum       = -10,
+                                               .yMaximum       = 10,
+                                               .plot           = ms::chartPlot(kind, bounds),
+                                               .colorTokens    = colours};
+                      };
+                      static constexpr std::array<ms::CompiledNode, 2> chartNodes{
+                          ms::CompiledNode{.id = "line", .bounds = {0, 0, 200, 120}, .payload = chartOf(ms::ChartKind::LineChart, {0, 0, 200, 120})},
+                          ms::CompiledNode{.id = "scatter", .bounds = {0, 120, 200, 120}, .payload = chartOf(ms::ChartKind::ScatterChart, {0, 120, 200, 120})}
+                      };
+                      static constexpr mdux::draw::DrawBudget chartBudget{.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 512};
+                      const ms::ScreenPackage                 chartScreen{.id                   = "noheap-charts",
+                                                                          .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                                                          .surfaceWidth         = 200,
+                                                                          .surfaceHeight        = 240,
+                                                                          .approvedTextPackages = approvals,
+                                                                          .nodes                = chartNodes,
+                                                                          .budget               = chartBudget};
+                      const auto words =
+                          ms::TextBinding::create(chartScreen, font, text, std::as_bytes(std::span{canonical->data(), canonical->size()}), records);
+                      std::vector<mdux::draw::UiVertex>    vertices(chartBudget.maxVertices);
+                      std::vector<mdux::draw::Index>       indices(chartBudget.maxIndices);
+                      std::vector<mdux::draw::DrawCommand> commands(chartBudget.maxCommands);
+                      auto                                 created = mdux::draw::DrawList::create(vertices, indices, commands, chartBudget);
+                      checks.expect(words.has_value() && created.has_value(), "the bindings and the list are created");
+                      if (!words.has_value() || !created.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      auto&                         list = *created;
+                      std::array<ms::ChartPoint, 8> points{};
+                      std::size_t                   drawn  = 0;
+                      const std::size_t             before = allocations();
+                      for (std::size_t gap = 0; gap < points.size(); ++gap) {
+                          for (std::size_t index = 0; index < points.size(); ++index) {
+                              points[index] = {.x = static_cast<float>(index), .y = index % 2 == 0 ? 20.0F : -5.0F, .present = index != gap};
+                          }
+                          const std::array slots{ms::ChartSlot{"line", 0, points}, ms::ChartSlot{"line", 1, points}, ms::ChartSlot{"scatter", 0, points}};
+                          const auto       bound = ms::ChartBinding::create(chartScreen, slots);
+                          list.reset();
+                          if (bound.has_value() && ms::render(chartScreen, list, *words, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *bound).has_value()) {
+                              ++drawn;
+                          }
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(drawn == points.size(), std::format("every frame drawn ({})", drawn));
+                      checks.expect(after == before, std::format("{} allocation(s)", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register selectionsAllocateNothing{
     "Binding, drawing, paging, pressing and keyboard-operating list controls allocate nothing",
     "noheap",

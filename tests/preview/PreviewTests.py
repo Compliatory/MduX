@@ -277,6 +277,20 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
             assert status == 200, drawn
             status, unbound = call("frame", {**shown, "fixture": {"scalars": {**values, "gauge": None}}})
             assert status == 200 and unbound["pngBase64"] != drawn["pngBase64"], unbound
+        # The charts (#491): each needs its series or null, and a series beyond the declared ones is refused.
+        charts = {"schemaVersion": 1, "recipe": "recipes/screen/chart-panel.toml"}
+        status, chart_screen = call("compile", charts)
+        assert status == 200 and [b["key"] for b in chart_screen["requiredBindings"]] == ["trend", "counts", "spread"], chart_screen
+        point = {"x": bits(1.0), "y": bits(5.0)}
+        data = {"trend": {"series": [[point, None, {"x": bits(30.0), "y": bits(50.0)}]]},
+                "counts": {"series": [[{"y": bits(10.0)}, None, {"y": bits(-10.0)}]]}, "spread": {"series": [[point]]}}
+        plotted = {**charts, "locale": "en-US", "fixture": {"charts": data}, "clearColor": {"r": 0, "g": 0, "b": 0, "a": 255}}
+        assert call("frame", {**plotted, "fixture": {"charts": {**data, "spread": {"series": [[point], [point]]}}}})[0] == 422
+        if mode == "pixel":
+            status, drawn = call("frame", plotted)
+            assert status == 200, drawn
+            status, unbound = call("frame", {**plotted, "fixture": {"charts": {**data, "spread": None}}})
+            assert status == 200 and unbound["pngBase64"] != drawn["pngBase64"], unbound
         # The choice controls (#449): each needs its value, and an impossible one is refused.
         choices = {"schemaVersion": 1, "recipe": "recipes/screen/choice-panel.toml"}
         status, choice_screen = call("compile", choices)

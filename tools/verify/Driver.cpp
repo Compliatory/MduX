@@ -690,7 +690,7 @@ namespace {
 [[nodiscard]] bool needsFont(const mdux::medui::ScreenPackage& screen, const TextTargets& words) {
     return !words.targets.empty() || std::ranges::any_of(screen.nodes, [](const mdux::medui::CompiledNode& node) {
                const auto* scale = std::get_if<mdux::medui::ScaleSpec>(&node.payload);
-               return std::holds_alternative<mdux::medui::RangeSpec>(node.payload) || (scale != nullptr && scale->labels == mdux::medui::ScaleLabels::Major);
+               return std::holds_alternative<mdux::medui::ChartSpec>(node.payload) || std::holds_alternative<mdux::medui::RangeSpec>(node.payload) || (scale != nullptr && scale->labels == mdux::medui::ScaleLabels::Major);
            });
 }
 
@@ -1057,6 +1057,204 @@ std::optional<std::string> indicatorMismatch(const mv::FramebufferView&       fr
     // A full turn ends where it started, so only a sample well clear of the marker says anything.
     if (angle(scalar->maximum) - angle(*value) >= 20'000 && at(circle, middle, (angle(*value) + angle(scalar->maximum)) / 2) == colour) {
         return std::format("the arc is filled beyond {}", *value);
+    }
+    return std::nullopt;
+}
+
+ChartData chartData(const mdux::medui::ScreenPackage& screen) {
+    namespace mm = mdux::medui;
+    ChartData data;
+    for (const mm::CompiledNode& node : screen.nodes) {
+        const auto* chart = std::get_if<mm::ChartSpec>(&node.payload);
+        if (chart == nullptr) {
+            continue;
+        }
+        const auto scaled = [](std::int64_t value, std::uint8_t digits) {
+            double result = static_cast<double>(value);
+            for (std::uint8_t digit = 0; digit < digits; ++digit) {
+                result /= 10.0;
+            }
+            return result;
+        };
+        const double low  = scaled(chart->yMinimum, chart->yFractionDigits);
+        const double high = scaled(chart->yMaximum, chart->yFractionDigits);
+        for (std::size_t series = 0; series < chart->series; ++series) {
+            std::vector<mm::ChartPoint> points;
+            if (chart->kind == mm::ChartKind::BarChart) {
+                for (std::size_t category = 0; category < chart->categoryKeys.size(); ++category) {
+                    const double share = static_cast<double>((category + series) % 3 + 1) / 4.0;
+                    double       value = category == 1 && low < 0 ? low * share : (high > 0 ? high : low) * share;
+                    if (category == 0 && series == 0 && high > 0) {
+                        value = high * 2;  // beyond the range: drawn at the rail
+                    } else if (category == 0 && series == 1) {
+                        value = 0;
+                    }
+                    points.push_back({.y = static_cast<float>(value), .present = !(category == 2 && series == 0)});
+                }
+            } else {
+                const double      from  = scaled(chart->xMinimum, chart->xFractionDigits);
+                const double      to    = scaled(chart->xMaximum, chart->xFractionDigits);
+                const std::size_t count = std::min<std::size_t>(chart->maxPoints, 6);
+                const double      level = low + (high - low) * static_cast<double>(series + 1) / static_cast<double>(chart->series + 1);
+                for (std::size_t index = 0; index < count; ++index) {
+                    const double x = count == 1 ? (from + to) / 2 : from + (to - from) * static_cast<double>(index) / static_cast<double>(count - 1);
+                    double       y = level + (high - low) * (index % 2 == 0 ? -0.06 : 0.06);
+                    if (series + 1 == chart->series && count >= 3 && index + 1 == count) {
+                        y = high + (high - low);  // beyond the range: drawn at the rail
+                    }
+                    // A narrow axis far from zero holds fewer than six floats, and a line's x strictly increases.
+                    if (!points.empty() && static_cast<float>(x) <= points.back().x) {
+                        continue;
+                    }
+                    points.push_back({.x = static_cast<float>(x), .y = static_cast<float>(y), .present = !(series == 0 && count >= 5 && index == 2)});
+                }
+            }
+            data.points.push_back(std::move(points));
+            data.slots.push_back({.nodeId = node.id, .series = static_cast<std::uint8_t>(series), .points = data.points.back()});
+        }
+    }
+    return data;
+}
+
+std::optional<std::string> chartMismatch(const mv::FramebufferView&       under,
+                                         const mv::FramebufferView&       empty,
+                                         const mv::FramebufferView&       frame,
+                                         const mdux::medui::CompiledNode& node,
+                                         const ChartData&                 data,
+                                         const mdux::medui::ThemeBinding& theme) {
+    namespace mm      = mdux::medui;
+    const auto* chart = std::get_if<mm::ChartSpec>(&node.payload);
+    if (chart == nullptr) {
+        return std::nullopt;
+    }
+    const auto tint = [&theme](std::string_view token) -> std::optional<mdux::core::ColorRgba8> {
+        const auto resolved = theme.resolve(token);
+        return resolved.has_value() ? std::optional{mm::quantise(*resolved)} : std::nullopt;
+    };
+    const auto axis = tint(chart->axisColorToken);
+    if (!axis.has_value()) {
+        return "names a colour the theme does not resolve";
+    }
+    const mm::NodeRect plot = chart->plot;
+
+    // The empty plot: a pixel differs from what lies beneath exactly where a declared gridline is.
+    const auto onGrid = [chart, &plot](std::int32_t x, std::int32_t y) {
+        if (chart->grid == mm::ChartGrid::None) {
+            return false;
+        }
+        const bool minor = chart->grid == mm::ChartGrid::MajorMinor;
+        const auto dash  = [](std::int32_t along) {
+            return along % (2 * mm::chartDash) < mm::chartDash;
+        };
+        for (std::size_t index = 0; index < chart->yTicks.size(); ++index) {
+            const std::int32_t at = chart->yTicks[index].position;
+            if (y == at || (minor && index + 1 < chart->yTicks.size() && y == (at + chart->yTicks[index + 1].position) / 2 && dash(x - plot.x))) {
+                return true;
+            }
+        }
+        for (std::size_t index = 0; index < chart->xTicks.size(); ++index) {
+            const std::int32_t at = chart->xTicks[index].position;
+            if (x == at || (minor && index + 1 < chart->xTicks.size() && x == (at + chart->xTicks[index + 1].position) / 2 && dash(y - plot.y))) {
+                return true;
+            }
+        }
+        return false;
+    };
+    for (std::int32_t y = plot.y; y < plot.y + plot.height; ++y) {
+        for (std::int32_t x = plot.x; x < plot.x + plot.width; ++x) {
+            if ((empty.pixelAt(x, y) != under.pixelAt(x, y)) != onGrid(x, y)) {
+                return std::format("the gridlines are not where the screen puts them, at {},{}", x, y);
+            }
+        }
+    }
+    for (std::int32_t y = plot.y; y <= plot.y + plot.height; ++y) {
+        if (empty.pixelAt(plot.x - 1, y) != axis) {
+            return "the y axis is not at the left of the plot";
+        }
+    }
+    for (std::int32_t x = plot.x; x < plot.x + plot.width; ++x) {
+        if (empty.pixelAt(x, plot.y + plot.height) != axis) {
+            return "the x axis is not under the plot";
+        }
+    }
+
+    for (const mm::ChartSlot& slot : data.slots) {
+        if (slot.nodeId != node.id || slot.series >= chart->colorTokens.size()) {
+            continue;
+        }
+        const auto colour = tint(chart->colorTokens[slot.series]);
+        if (!colour.has_value()) {
+            return "names a colour the theme does not resolve";
+        }
+        for (std::size_t index = 0; index < slot.points.size(); ++index) {
+            const mm::ChartPoint& point = slot.points[index];
+            if (chart->kind == mm::ChartKind::BarChart) {
+                const mm::NodeRect bar = mm::chartBar(*chart, index, slot.series, point.present ? static_cast<double>(point.y) : 0.0);
+                if (!point.present) {
+                    // A gap is not a zero: the column is as the empty chart has it.
+                    for (std::int32_t x = bar.x; x < bar.x + bar.width; ++x) {
+                        if (frame.pixelAt(x, bar.y) != empty.pixelAt(x, bar.y)) {
+                            return std::format("something is drawn where category {} of series {} has no value", index, slot.series);
+                        }
+                    }
+                    continue;
+                }
+                const mm::ChartShape shape = mm::chartBarShape(slot.series, bar);
+                for (std::int32_t y = bar.y; y < bar.y + bar.height; ++y) {
+                    for (std::int32_t x = bar.x; x < bar.x + bar.width; ++x) {
+                        const bool inked = std::ranges::any_of(shape.parts | std::views::take(shape.count), [x, y](const mm::NodeRect& part) {
+                            return x >= part.x && x < part.x + part.width && y >= part.y && y < part.y + part.height;
+                        });
+                        if (inked ? frame.pixelAt(x, y) != colour : frame.pixelAt(x, y) != empty.pixelAt(x, y)) {
+                            return std::format("the bar of category {}, series {}, is not as declared at {},{}", index, slot.series, x, y);
+                        }
+                    }
+                }
+                continue;
+            }
+            if (!point.present) {
+                // No line crosses a gap: halfway between its neighbours the frame is as the empty chart.
+                if (chart->kind == mm::ChartKind::LineChart && index > 0 && index + 1 < slot.points.size() && slot.points[index - 1].present
+                    && slot.points[index + 1].present) {
+                    const std::int32_t x = (mm::chartColumn(*chart, static_cast<double>(slot.points[index - 1].x)) + mm::chartColumn(*chart, static_cast<double>(slot.points[index + 1].x))) / 2;
+                    const std::int32_t y = (mm::chartRow(*chart, static_cast<double>(slot.points[index - 1].y)) + mm::chartRow(*chart, static_cast<double>(slot.points[index + 1].y))) / 2;
+                    if (frame.pixelAt(x, y) != empty.pixelAt(x, y)) {
+                        return std::format("the gap at point {} of series {} is drawn across", index, slot.series);
+                    }
+                }
+                continue;
+            }
+            // A `LineChart` joins two present neighbours: halfway between them the series' colour is there,
+            // within the pixel a thin slanted segment may round to. Neighbours closer than their markers
+            // leave nothing between them to look at.
+            if (chart->kind == mm::ChartKind::LineChart && index > 0 && slot.points[index - 1].present) {
+                const std::int32_t fromX = mm::chartColumn(*chart, static_cast<double>(slot.points[index - 1].x));
+                const std::int32_t fromY = mm::chartRow(*chart, static_cast<double>(slot.points[index - 1].y));
+                const std::int32_t toX   = mm::chartColumn(*chart, static_cast<double>(point.x));
+                const std::int32_t toY   = mm::chartRow(*chart, static_cast<double>(point.y));
+                if (std::max(std::abs(toX - fromX), std::abs(toY - fromY)) > mm::chartMarkerSize + 2) {
+                    bool joined = false;
+                    for (std::int32_t dy = -1; dy <= 1; ++dy) {
+                        for (std::int32_t dx = -1; dx <= 1; ++dx) {
+                            joined = joined || frame.pixelAt((fromX + toX) / 2 + dx, (fromY + toY) / 2 + dy) == colour;
+                        }
+                    }
+                    if (!joined) {
+                        return std::format("the segment to point {} of series {} is not in the frame", index, slot.series);
+                    }
+                }
+            }
+            const mm::ChartShape shape = mm::chartMarker(slot.series, mm::chartColumn(*chart, static_cast<double>(point.x)), mm::chartRow(*chart, static_cast<double>(point.y)));
+            for (const mm::NodeRect& part : shape.parts | std::views::take(shape.count)) {
+                for (std::int32_t y = part.y; y < part.y + part.height; ++y) {
+                    for (std::int32_t x = part.x; x < part.x + part.width; ++x) {
+                        if (frame.pixelAt(x, y) != colour) {
+                            return std::format("the marker of point {}, series {}, is not in the frame at {},{}", index, slot.series, x, y);
+                        }
+                    }
+                }
+            }
+        }
     }
     return std::nullopt;
 }
@@ -1693,13 +1891,16 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         const auto                                    listed    = mdux::medui::SelectionBinding::create(screen, listSlots);
         const std::vector<mdux::medui::ScalarSlot>    midSlots  = scalarSlots(screen);
         const auto                                    gauged    = mdux::medui::ScalarBinding::create(screen, midSlots);
-        if (!off.has_value() || !on.has_value() || !set.has_value() || !listed.has_value() || !gauged.has_value()) {
-            report(result.diagnostics, packagePath, "VUI008", "the screen's choice, range, selection and indicator values cannot be bound");
+        const ChartData                               series    = chartData(screen);
+        const auto                                    plotted   = mdux::medui::ChartBinding::create(screen, series.slots);
+        if (!off.has_value() || !on.has_value() || !set.has_value() || !listed.has_value() || !gauged.has_value() || !plotted.has_value()) {
+            report(result.diagnostics, packagePath, "VUI008", "the screen's choice, range, selection, indicator and chart values cannot be bound");
             return result;
         }
         const auto renderStatic = [&](const mdux::medui::ChoiceBinding&    chosen,
                                       const mdux::medui::SelectionBinding* view  = nullptr,
-                                      const mdux::medui::ScalarBinding*    gauge = nullptr) {
+                                      const mdux::medui::ScalarBinding*    gauge = nullptr,
+                                      const mdux::medui::ChartBinding*     plot  = nullptr) {
             drawList->reset();
             return mdux::medui::render(screen,
                                        *drawList,
@@ -1715,7 +1916,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                        chosen,
                                        *set,
                                        view != nullptr ? *view : *listed,
-                                       gauge != nullptr ? *gauge : *gauged);
+                                       gauge != nullptr ? *gauge : *gauged,
+                                       plot != nullptr ? *plot : *plotted);
         };
         const bool needsOn = std::ranges::any_of(words.targets, [](const TextTarget& word) {
             return word.value != 0;
@@ -1856,12 +2058,12 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 return result;
             }
         }
-        // Each numbered `Scale` with only what is painted before it, which is what its numbers must still
-        // look like in the frame of the whole screen (#490).
+        // Each numbered `Scale` (#490) and chart (#491) with only what is painted before it, which is what its
+        // numbers must still look like in the frame of the whole screen.
         std::vector<std::pair<const mdux::medui::CompiledNode*, std::vector<mdux::core::ColorRgba8>>> numbered;
         for (std::size_t index = 0; hasText && index < screen.nodes.size(); ++index) {
             const auto* scale = std::get_if<mdux::medui::ScaleSpec>(&screen.nodes[index].payload);
-            if (scale == nullptr || scale->labels != mdux::medui::ScaleLabels::Major) {
+            if ((scale == nullptr || scale->labels != mdux::medui::ScaleLabels::Major) && !std::holds_alternative<mdux::medui::ChartSpec>(screen.nodes[index].payload)) {
                 continue;
             }
             mdux::medui::ScreenPackage beneath = screen;
@@ -1881,6 +2083,48 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             numbered.emplace_back(&screen.nodes[index], std::vector<mdux::core::ColorRgba8>{read->begin(), read->end()});
         }
         if (!numbered.empty()) {
+            if (const auto again = renderStatic(*off); !again.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused the frame: " + std::string{mdux::medui::describe(again.error())});
+                return result;
+            }
+        }
+        // What lies beneath each chart: only the nodes painted before it (#491).
+        std::vector<std::pair<std::string_view, std::vector<mdux::core::ColorRgba8>>> underCharts;
+        for (std::size_t index = 0; index < screen.nodes.size(); ++index) {
+            if (!std::holds_alternative<mdux::medui::ChartSpec>(screen.nodes[index].payload)) {
+                continue;
+            }
+            mdux::medui::ScreenPackage beneath = screen;
+            beneath.nodes                      = screen.nodes.first(index);
+            drawList->reset();
+            if (!mdux::medui::render(beneath, *drawList, hasText ? *binding : mdux::medui::TextBinding{}, imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{}, {}, {}, {}, {}, {}, theme)
+                     .has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused what lies beneath '" + std::string{screen.nodes[index].id} + "'");
+                return result;
+            }
+            Recording ground{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+            auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &ground);
+            if (ground.error.has_value() || !read.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "verification render/readback of a chart's ground failed");
+                return result;
+            }
+            underCharts.emplace_back(screen.nodes[index].id, std::vector<mdux::core::ColorRgba8>{read->begin(), read->end()});
+        }
+        // The screen with no chart data: what its gridlines and gaps are compared against (#491).
+        std::vector<mdux::core::ColorRgba8> noData;
+        if (!series.slots.empty()) {
+            const mdux::medui::ChartBinding unbound;
+            if (!renderStatic(*off, nullptr, nullptr, &unbound).has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused its charts without data");
+                return result;
+            }
+            Recording bare{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+            auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &bare);
+            if (bare.error.has_value() || !read.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "verification render/readback of the empty charts failed");
+                return result;
+            }
+            noData.assign(read->begin(), read->end());
             if (const auto again = renderStatic(*off); !again.has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "screen runtime refused the frame: " + std::string{mdux::medui::describe(again.error())});
                 return result;
@@ -2071,14 +2315,45 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             }
         }
 
+        // A chart's gridlines, markers, bars and gaps must be where the compiled screen puts them (#491).
+        for (const mdux::medui::CompiledNode& node : screen.nodes) {
+            if (!std::holds_alternative<mdux::medui::ChartSpec>(node.payload) || std::ranges::contains(illegible, node.id)) {
+                continue;
+            }
+            const auto bare = mv::FramebufferView::createPacked(noData, screen.surfaceWidth, screen.surfaceHeight);
+            const auto beneath = std::ranges::find(underCharts, node.id, [](const auto& entry) { return entry.first; });
+            const auto under   = beneath != underCharts.end() ? std::optional{mv::FramebufferView::createPacked(beneath->second, screen.surfaceWidth, screen.surfaceHeight)}
+                                                              : std::nullopt;
+            const auto wrong   = bare.has_value() && under.has_value() && under->has_value() ? chartMismatch(**under, *bare, *framebuffer, node, series, theme)
+                                                                                             : std::optional<std::string>{"it cannot be measured"};
+            if (wrong.has_value()) {
+                illegible.push_back(node.id);
+                report(result.diagnostics, packagePath, "VUI015", std::format("node '{}', scope '{}': {}", node.id, scope.name(), *wrong));
+            }
+        }
+
         // A scale's numbers are text with no key either: each must be in the frame as the scale draws it,
         // in a colour that meets the minimum against what is beneath.
         for (const auto& [node, reference] : numbered) {
             if (std::ranges::contains(illegible, node->id)) {
                 continue;
             }
-            const auto& scale  = std::get<mdux::medui::ScaleSpec>(node->payload);
-            const auto  colour = theme.resolve(scale.colorToken);
+            std::vector<std::pair<mdux::medui::NodeRect, std::string_view>> numbers;
+            std::string_view                                               token;
+            if (const auto* scale = std::get_if<mdux::medui::ScaleSpec>(&node->payload); scale != nullptr) {
+                token = scale->colorToken;
+                for (const mdux::medui::ScaleTick& tick : scale->ticks) {
+                    numbers.emplace_back(tick.label, tick.pattern);
+                }
+            } else if (const auto* chart = std::get_if<mdux::medui::ChartSpec>(&node->payload); chart != nullptr) {
+                token = chart->axisColorToken;
+                for (const auto ticks : {chart->xTicks, chart->yTicks}) {
+                    for (const mdux::medui::ChartTick& tick : ticks) {
+                        numbers.emplace_back(tick.label, tick.pattern);
+                    }
+                }
+            }
+            const auto  colour = theme.resolve(token);
             const auto  drawn  = mv::FramebufferView::createPacked(reference, screen.surfaceWidth, screen.surfaceHeight);
             if (!colour.has_value() || !drawn.has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "scale '" + std::string{node->id} + "' cannot be measured");
@@ -2087,13 +2362,13 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             const mdux::core::ColorRgba8 ink       = mdux::medui::quantise(*colour);
             bool                         repainted = false;
             bool                         inked     = true;
-            for (const mdux::medui::ScaleTick& tick : scale.ticks) {
-                if (tick.pattern.empty()) {
+            for (const auto& [label, pattern] : numbers) {
+                if (pattern.empty()) {
                     continue;
                 }
                 std::size_t solid = 0;
-                for (mdux::core::Px y = tick.label.y; y < tick.label.y + tick.label.height; ++y) {
-                    for (mdux::core::Px x = tick.label.x; x < tick.label.x + tick.label.width; ++x) {
+                for (mdux::core::Px y = label.y; y < label.y + label.height; ++y) {
+                    for (mdux::core::Px x = label.x; x < label.x + label.width; ++x) {
                         const auto expected = drawn->pixelAt(x, y);
                         repainted           = repainted || framebuffer->pixelAt(x, y) != expected;
                         solid               += expected == std::optional{ink} ? 1U : 0U;
@@ -2108,7 +2383,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 report(result.diagnostics,
                        packagePath,
                        "VUI013",
-                       repainted ? std::format("node '{}', scope '{}': a number is not as the scale draws it in the rendered frame, so it was painted over",
+                       repainted ? std::format("node '{}', scope '{}': a number is not as the component draws it in the rendered frame, so it was painted over",
                                                node->id,
                                                scope.name())
                                  : std::format("node '{}', scope '{}': the numbers measure {}:1 against the ground, below the declared minimum {}:1",
@@ -2501,7 +2776,9 @@ std::string usage() {
                        "report.json declares (ADR-033); below it is a VUI013 error. --min-contrast=<ratio> can\n"
                        "only raise that minimum for this run.\n\n"
                        "A scalar indicator is rendered at the minimum, middle and maximum of its range; a fill,\n"
-                       "marker or zone band not where the screen puts it is a VUI015 error.\n\n"
+                       "marker or zone band not where the screen puts it is a VUI015 error. A chart is rendered\n"
+                       "without data and with a fixed data set: a gridline, marker, bar or gap not as the screen\n"
+                       "puts it is the same error.\n\n"
                        "The three above choose a location, never an expectation: the same checks run and the same\n"
                        "status is returned whether or not any is given.\n",
                        toolName,

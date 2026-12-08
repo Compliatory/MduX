@@ -472,6 +472,40 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
         spec.ticks = document.internTicks(ticks);
         return spec;
     }
+    if (const auto geometry = chartGeometry(resolved); geometry.has_value()) {
+        ms::ChartSpec spec = *geometry;
+        spec.requirement    = name("requirement");
+        spec.source         = name("source");
+        spec.axisColorToken = name("axis_color");
+        const std::vector<std::string> colors =
+            spec.kind == ms::ChartKind::ScatterChart ? std::vector<std::string>{std::string{textOf(source, "color")}} : listOf(source, "colors");
+        spec.colorTokens  = document.internList(colors);
+        spec.categoryKeys = document.internList(listOf(source, "categories"));
+        const auto axis = [&](bool xAxis, std::int64_t count, std::uint8_t digits) {
+            std::vector<ms::ChartTick> ticks;
+            for (std::int64_t index = 0; count > 0 && index <= count; ++index) {
+                const ms::ChartTickPlace place  = xAxis ? ms::chartXTickPlace(spec, index) : ms::chartYTickPlace(spec, index);
+                const ms::ScaleNumber    number = ms::scaleNumber(place.value, digits);
+                const auto               extent = labelFont == nullptr ? std::nullopt : scaleLabelExtent(*labelFont, number.view());
+                if (!extent.has_value()) {
+                    throw std::logic_error(std::format("chart '{}' reached lowering with a number no font measures: text budgets are a required gate", resolved.id));
+                }
+                ticks.push_back({.value    = place.value,
+                                 .position = place.position,
+                                 .label    = ms::NodeRect{.x      = place.labelCentreX - *extent / 2,
+                                                          .y      = place.labelCentreY - ms::chartLabelHeight / 2,
+                                                          .width  = *extent,
+                                                          .height = ms::chartLabelHeight},
+                                 .pattern  = document.intern(number.view())});
+            }
+            return document.internChartTicks(ticks);
+        };
+        spec.yTicks = axis(false, ms::chartYDivisions(spec), spec.yFractionDigits);
+        if (spec.kind != ms::ChartKind::BarChart) {
+            spec.xTicks = axis(true, ms::chartXDivisions(spec), spec.xFractionDigits);
+        }
+        return spec;
+    }
     if (const auto kind = ms::rangeKindFromWire(resolved.component); kind.has_value()) {
         const auto quantity = [&](std::string_view field) {
             const ast::Field* found = fieldFor(source, field);
@@ -690,6 +724,20 @@ void putRepeat(json::Value& spec, ms::HoldRepeat repeat) {
     return json::Value::array(std::move(elements));
 }
 
+[[nodiscard]] json::Value writeChartTicks(std::span<const ms::ChartTick> ticks) {
+    std::vector<json::Value> elements;
+    elements.reserve(ticks.size());
+    for (const ms::ChartTick& tick : ticks) {
+        json::Value entry = json::Value::emptyObject();
+        put(entry, "label", writeRect(tick.label));
+        put(entry, "pattern", json::Value::string(std::string{tick.pattern}));
+        put(entry, "position", json::Value::integer(tick.position));
+        put(entry, "value", json::Value::integer(tick.value));
+        elements.push_back(std::move(entry));
+    }
+    return json::Value::array(std::move(elements));
+}
+
 [[nodiscard]] json::Value writeThemeApprovals(std::span<const ms::ThemeApproval> approvals) {
     std::vector<json::Value> entries;
     entries.reserve(approvals.size());
@@ -842,6 +890,25 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         put(spec, "startAngle", json::Value::integer(scalar->startAngle));
         put(spec, "sweepAngle", json::Value::integer(scalar->sweepAngle));
         put(spec, "zones", writeZones(scalar->zones));
+    } else if (const auto* chart = std::get_if<ms::ChartSpec>(&payload)) {
+        // The node's `kind` already says which of the three this is.
+        putName(spec, "axisColorToken", chart->axisColorToken);
+        put(spec, "categoryKeys", writeNames(chart->categoryKeys));
+        put(spec, "colorTokens", writeNames(chart->colorTokens));
+        putName(spec, "grid", ms::toWire(chart->grid));
+        put(spec, "maxPoints", json::Value::unsignedInteger(chart->maxPoints));
+        put(spec, "plot", writeRect(chart->plot));
+        putName(spec, "requirement", chart->requirement);
+        put(spec, "series", json::Value::unsignedInteger(chart->series));
+        putName(spec, "source", chart->source);
+        put(spec, "xFractionDigits", json::Value::unsignedInteger(chart->xFractionDigits));
+        put(spec, "xMaximum", json::Value::integer(chart->xMaximum));
+        put(spec, "xMinimum", json::Value::integer(chart->xMinimum));
+        put(spec, "xTicks", writeChartTicks(chart->xTicks));
+        put(spec, "yFractionDigits", json::Value::unsignedInteger(chart->yFractionDigits));
+        put(spec, "yMaximum", json::Value::integer(chart->yMaximum));
+        put(spec, "yMinimum", json::Value::integer(chart->yMinimum));
+        put(spec, "yTicks", writeChartTicks(chart->yTicks));
     } else if (const auto* scale = std::get_if<ms::ScaleSpec>(&payload)) {
         putName(spec, "colorToken", scale->colorToken);
         put(spec, "fractionDigits", json::Value::unsignedInteger(scale->fractionDigits));
@@ -895,6 +962,10 @@ std::span<const mdux::font::CharsetRange> ScreenDocument::internRanges(std::span
 std::span<const ms::ScaleZone> ScreenDocument::internZones(std::span<const ms::ScaleZone> zones) {
     std::vector<ms::ScaleZone>& stored = storedZones.emplace_back(zones.begin(), zones.end());
     return stored;
+}
+
+std::span<const ms::ChartTick> ScreenDocument::internChartTicks(std::span<const ms::ChartTick> ticks) {
+    return storedChartTicks.emplace_back(ticks.begin(), ticks.end());
 }
 
 std::span<const ms::ScaleTick> ScreenDocument::internTicks(std::span<const ms::ScaleTick> ticks) {
@@ -1467,6 +1538,44 @@ readTicks(const json::Value& object, std::string_view what, ScreenDocument& docu
     return document.internTicks(ticks);
 }
 
+/// A chart axis's ticks: each a value, a pixel position, and the box and pattern of its number.
+[[nodiscard]] std::optional<std::span<const ms::ChartTick>>
+readChartTicks(const json::Value& object, std::string_view key, std::string_view what, ScreenDocument& document, const Sink& sink) {
+    const json::Value* member = object.find(key);
+    if (member == nullptr || member->kind() != json::Value::Kind::Array) {
+        sink.fail(memberWrong, std::format("{} member '{}' is missing or is not an array", what, key));
+        return std::nullopt;
+    }
+    static constexpr std::array<std::string_view, 4> allowed{"label", "pattern", "position", "value"};
+    static constexpr std::array<std::string_view, 4> corners{"height", "width", "x", "y"};
+    std::vector<ms::ChartTick>                       ticks;
+    for (const json::Value& element : member->elements()) {
+        if (!expectObject(element, std::format("{} tick", what), allowed, sink)) {
+            return std::nullopt;
+        }
+        const auto         value    = readInteger(element, "value", what, sink);
+        const auto         position = readInt32(element, "position", what, sink);
+        const auto         pattern  = readName(element, "pattern", what, sink);
+        const json::Value* box      = element.find("label");
+        if (!value || !position || !pattern || box == nullptr || !expectObject(*box, std::format("{} tick label", what), corners, sink)) {
+            sink.fail(memberWrong, std::format("{} holds a tick that is not a value, a position, a pattern and a label box", what));
+            return std::nullopt;
+        }
+        const auto x      = readInt32(*box, "x", what, sink);
+        const auto y      = readInt32(*box, "y", what, sink);
+        const auto width  = readInt32(*box, "width", what, sink);
+        const auto height = readInt32(*box, "height", what, sink);
+        if (!x || !y || !width || !height) {
+            return std::nullopt;
+        }
+        ticks.push_back({.value    = *value,
+                         .position = *position,
+                         .label    = ms::NodeRect{.x = *x, .y = *y, .width = *width, .height = *height},
+                         .pattern  = document.intern(*pattern)});
+    }
+    return document.internChartTicks(ticks);
+}
+
 /// A symbol's rectangles, each `[x, y, width, height]` within 16 bits. Whether they lie inside the
 /// node is `ScreenPackage::validate()`'s question.
 [[nodiscard]] std::optional<std::vector<ms::IconRect>> readIconRects(const json::Value& object, std::string_view what, const Sink& sink) {
@@ -1961,6 +2070,67 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
             return false;
         }
         payload = ms::ActivityIndicatorSpec{.requirement = *requirement, .colorToken = *colorToken};
+        return true;
+    }
+    if (const auto chartKind = ms::chartKindFromWire(kind); chartKind.has_value()) {
+        static constexpr std::array<std::string_view, 17> chartMembers{"axisColorToken", "categoryKeys", "colorTokens", "grid",     "maxPoints",
+                                                                       "plot",           "requirement",  "series",      "source",   "xFractionDigits",
+                                                                       "xMaximum",       "xMinimum",     "xTicks",      "yFractionDigits", "yMaximum",
+                                                                       "yMinimum",       "yTicks"};
+        static constexpr std::array<std::string_view, 4>  plotMembers{"height", "width", "x", "y"};
+        if (!expectObject(*spec, where, chartMembers, sink)) {
+            return false;
+        }
+        const auto         axisColor   = name("axisColorToken");
+        const auto         written     = name("grid");
+        const auto         requirement = name("requirement");
+        const auto         source      = name("source");
+        const auto         categories  = readNames(*spec, "categoryKeys", where, sink);
+        const auto         colors      = readNames(*spec, "colorTokens", where, sink);
+        const auto         maxPoints   = readUInt32(*spec, "maxPoints", where, sink);
+        const auto         series      = readUInt32(*spec, "series", where, sink);
+        const auto         xFraction   = readUInt32(*spec, "xFractionDigits", where, sink);
+        const auto         yFraction   = readUInt32(*spec, "yFractionDigits", where, sink);
+        const auto         xMinimum    = readInteger(*spec, "xMinimum", where, sink);
+        const auto         xMaximum    = readInteger(*spec, "xMaximum", where, sink);
+        const auto         yMinimum    = readInteger(*spec, "yMinimum", where, sink);
+        const auto         yMaximum    = readInteger(*spec, "yMaximum", where, sink);
+        const auto         xTicks      = readChartTicks(*spec, "xTicks", where, document, sink);
+        const auto         yTicks      = readChartTicks(*spec, "yTicks", where, document, sink);
+        const json::Value* plot        = spec->find("plot");
+        if (plot == nullptr || !expectObject(*plot, std::format("{} plot", where), plotMembers, sink)) {
+            return sink.fail(memberWrong, std::format("{} member 'plot' is missing or not a rectangle", where));
+        }
+        const auto x      = readInt32(*plot, "x", where, sink);
+        const auto y      = readInt32(*plot, "y", where, sink);
+        const auto width  = readInt32(*plot, "width", where, sink);
+        const auto height = readInt32(*plot, "height", where, sink);
+        if (!axisColor || !written || !requirement || !source || !categories || !colors || !maxPoints || !series || !xFraction || !yFraction || !xMinimum
+            || !xMaximum || !yMinimum || !yMaximum || !xTicks || !yTicks || !x || !y || !width || !height) {
+            return false;
+        }
+        const auto grid = ms::chartGridFromWire(*written);
+        if (!grid.has_value() || *series > ms::maxChartSeries || *maxPoints > ms::maxChartPoints || *xFraction > 9 || *yFraction > 9) {
+            return sink.fail(memberWrong, std::format("{} names an unknown grid, or a count beyond what a chart can carry", where));
+        }
+        payload = ms::ChartSpec{.kind            = *chartKind,
+                                .requirement     = *requirement,
+                                .source          = *source,
+                                .axisColorToken  = *axisColor,
+                                .grid            = *grid,
+                                .series          = static_cast<std::uint8_t>(*series),
+                                .maxPoints       = static_cast<std::uint16_t>(*maxPoints),
+                                .xMinimum        = *xMinimum,
+                                .xMaximum        = *xMaximum,
+                                .yMinimum        = *yMinimum,
+                                .yMaximum        = *yMaximum,
+                                .xFractionDigits = static_cast<std::uint8_t>(*xFraction),
+                                .yFractionDigits = static_cast<std::uint8_t>(*yFraction),
+                                .plot            = ms::NodeRect{.x = *x, .y = *y, .width = *width, .height = *height},
+                                .colorTokens     = document.internList(*colors),
+                                .categoryKeys    = document.internList(*categories),
+                                .xTicks          = *xTicks,
+                                .yTicks          = *yTicks};
         return true;
     }
     if (const auto scalarKind = ms::scalarKindFromWire(kind); scalarKind.has_value() || kind == "Scale") {

@@ -124,6 +124,10 @@ constexpr std::string_view cvCheckArgument = "cv_check";
     if (node.component == "Column" || node.component == "Grid" || node.component == "Overlay") {
         return {};
     }
+    // A chart paints its axes in one colour and each series in another (#491): no single tint.
+    if (mdux::medui::chartKindFromWire(node.component).has_value()) {
+        return {};
+    }
     // Zone bands paint their own colours inside the node (#490), so it has no single tint either.
     if (std::ranges::any_of(node.fields, [](const ast::Field& field) { return field.name == "zones"; })) {
         return {};

@@ -3241,18 +3241,267 @@
     },
     {
       "name": "LineChart",
-      "status": "proposed",
-      "workstream": "C4"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-C4",
+      "workstream": "C4",
+      "issue": 491,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "chartCost() states the worst case and the compiler holds the recipe's budget to the charts' share (MDUX-X013); what other nodes record is not counted"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/ChartTests.cpp"
+          ],
+          "note": "bad series, count or sample refused at creation and on every frame; a finite y beyond its range is saturated at the rail"
+        },
+        "AC-06": {
+          "status": "not-applicable",
+          "reason": "display only: it takes neither focus nor input"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "tests/medui/ChartTests.cpp",
+            "docs/adr/ADR-046-charts-with-build-measured-axes.md",
+            "generated/screen/chart-panel/states.json",
+            "generated/screen/chart-panel/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/chart-panel/goldens.json",
+            "generated/screen/chart-panel/verification.json"
+          ],
+          "note": "the golden pins bounds; gridlines, markers, segments or bars and gaps are compared by VUI015"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "axis numbers and category words are measured per approved locale; no declared direction behaviour"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "BarChart",
-      "status": "proposed",
-      "workstream": "C4"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-C4",
+      "workstream": "C4",
+      "issue": 491,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "chartCost() states the worst case and the compiler holds the recipe's budget to the charts' share (MDUX-X013); what other nodes record is not counted"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/ChartTests.cpp"
+          ],
+          "note": "bad series, count or sample refused at creation and on every frame; a finite value beyond its range is saturated at the rail"
+        },
+        "AC-06": {
+          "status": "not-applicable",
+          "reason": "display only: it takes neither focus nor input"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "tests/medui/ChartTests.cpp",
+            "docs/adr/ADR-046-charts-with-build-measured-axes.md",
+            "generated/screen/chart-panel/states.json",
+            "generated/screen/chart-panel/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/chart-panel/goldens.json",
+            "generated/screen/chart-panel/verification.json"
+          ],
+          "note": "the golden pins bounds; gridlines, markers, segments or bars and gaps are compared by VUI015"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "axis numbers and category words are measured per approved locale; no declared direction behaviour"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "ScatterChart",
-      "status": "proposed",
-      "workstream": "C4"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-C4",
+      "workstream": "C4",
+      "issue": 491,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "chartCost() states the worst case and the compiler holds the recipe's budget to the charts' share (MDUX-X013); what other nodes record is not counted"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/ChartTests.cpp"
+          ],
+          "note": "bad series, count or sample refused at creation and on every frame; a finite y beyond its range is saturated at the rail"
+        },
+        "AC-06": {
+          "status": "not-applicable",
+          "reason": "display only: it takes neither focus nor input"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "tests/medui/ChartTests.cpp",
+            "docs/adr/ADR-046-charts-with-build-measured-axes.md",
+            "generated/screen/chart-panel/states.json",
+            "generated/screen/chart-panel/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/chart-panel/goldens.json",
+            "generated/screen/chart-panel/verification.json"
+          ],
+          "note": "the golden pins bounds; gridlines, markers, segments or bars and gaps are compared by VUI015"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "axis numbers and category words are measured per approved locale; no declared direction behaviour"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "Table",

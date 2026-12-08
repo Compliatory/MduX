@@ -343,7 +343,52 @@ constexpr std::array activityFields{field("id", true, Identifier),
                                     field("position", false, Point),
                                     field("requirement", false, String)};
 
-constexpr std::array<ComponentRule, 35> componentRules{
+// The charts (#491, A2-DRAFT-C4). Read, not operated, so `requirement` is optional. `axis_color` is the
+// local addition to the draft: the frame, axes, gridlines and numbers need an ink the series do not own.
+constexpr std::array lineChartFields{field("id", true, Identifier),
+                                     field("width", true, Size),
+                                     field("height", true, Size),
+                                     field("source", true, String),
+                                     field("series", true, Number),
+                                     field("max_points", true, Number),
+                                     field("x_min", true, Quantity),
+                                     field("x_max", true, Quantity),
+                                     field("y_min", true, Quantity),
+                                     field("y_max", true, Quantity),
+                                     field("colors", true, ColorTokenList),
+                                     field("axis_color", true, ColorToken),
+                                     field("position", false, Point),
+                                     field("grid", false, ChartGridName),
+                                     field("requirement", false, String)};
+constexpr std::array barChartFields{field("id", true, Identifier),
+                                    field("width", true, Size),
+                                    field("height", true, Size),
+                                    field("source", true, String),
+                                    field("categories", true, TextKeyList),
+                                    field("series", true, Number),
+                                    field("y_min", true, Quantity),
+                                    field("y_max", true, Quantity),
+                                    field("colors", true, ColorTokenList),
+                                    field("axis_color", true, ColorToken),
+                                    field("position", false, Point),
+                                    field("grid", false, ChartGridName),
+                                    field("requirement", false, String)};
+constexpr std::array scatterChartFields{field("id", true, Identifier),
+                                        field("width", true, Size),
+                                        field("height", true, Size),
+                                        field("source", true, String),
+                                        field("max_points", true, Number),
+                                        field("x_min", true, Quantity),
+                                        field("x_max", true, Quantity),
+                                        field("y_min", true, Quantity),
+                                        field("y_max", true, Quantity),
+                                        field("color", true, ColorToken),
+                                        field("axis_color", true, ColorToken),
+                                        field("position", false, Point),
+                                        field("grid", false, ChartGridName),
+                                        field("requirement", false, String)};
+
+constexpr std::array<ComponentRule, 38> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -380,6 +425,9 @@ constexpr std::array<ComponentRule, 35> componentRules{
      {"ArcGauge", arcGaugeFields},
      {"Scale", scaleFields},
      {"ActivityIndicator", activityFields},
+     {"LineChart", lineChartFields},
+     {"BarChart", barChartFields},
+     {"ScatterChart", scatterChartFields},
      }
 };
 
@@ -452,6 +500,7 @@ constexpr std::int64_t maxWritten = 65535;
                    });
         case ScaleShapeName:
         case ScaleLabelsName:
+        case ChartGridName:
         case LabelPlacementName:
         case RepeatName:
         case ClockFormatName:
@@ -500,6 +549,8 @@ constexpr std::int64_t maxWritten = 65535;
             return mdux::medui::scaleShapeFromWire(text).has_value();
         case ScaleLabelsName:
             return mdux::medui::scaleLabelsFromWire(text).has_value();
+        case ChartGridName:
+            return mdux::medui::chartGridFromWire(text).has_value();
         case TypographyToken:
             return std::ranges::any_of(mdux::medui::themeTypography, [text](const mdux::medui::ThemeTypography& role) {
                 return role.token == text;
@@ -538,6 +589,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "Linear, Radial";
         case ScaleLabelsName:
             return "None, Major";
+        case ChartGridName:
+            return "None, Major, MajorMinor";
         case TypographyToken:
             return "Theme.Typography.Body, Theme.Typography.Caption, Theme.Typography.Heading, Theme.Typography.Value";
         default:
@@ -581,6 +634,7 @@ constexpr std::int64_t maxWritten = 65535;
             return "a non-empty list of zone(LOW, HIGH, Theme.Colors.<Token>)";
         case ScaleShapeName:
         case ScaleLabelsName:
+        case ChartGridName:
         case LabelPlacementName:
         case RepeatName:
         case ClockFormatName:
@@ -1056,6 +1110,77 @@ private:
         }
     }
 
+    /// The rules of the charts (#491): the series, point and category limits (MDUX-X013), the colours
+    /// against the series (MDUX-X005), the categories (MDUX-X006) and the axis ranges (MDUX-X007). A
+    /// missing or wrong-kind field is its own diagnostic.
+    void analyzeChart(const ast::Node& node) {
+        const auto kind = mdux::medui::chartKindFromWire(node.component);
+        if (!kind.has_value()) {
+            return;
+        }
+        const auto valueOf = [&node](std::string_view name) -> const ast::Value* {
+            const ast::Field* found = fieldFor(node, name);
+            return found == nullptr ? nullptr : found->value.get();
+        };
+        const auto limit = [this, &valueOf](std::string_view name, std::size_t most) -> std::optional<std::int64_t> {
+            const ast::Value* value = valueOf(name);
+            if (value == nullptr || value->kind != ast::ValueKind::Number || value->number <= 0) {
+                return std::nullopt;
+            }
+            if (value->number > static_cast<std::int64_t>(most)) {
+                report(Code::DeclaredBoundExceedsLimit, value->position, std::format("'{}' is {}; at most {} are drawn", name, value->number, most));
+                return std::nullopt;
+            }
+            return value->number;
+        };
+        const auto series = limit("series", mdux::medui::maxChartSeries);
+        static_cast<void>(limit("max_points", mdux::medui::maxChartPoints));
+        if (const ast::Value* colors = valueOf("colors");
+            series.has_value() && colors != nullptr && listContains(*colors, ast::ValueKind::ColorToken) && static_cast<std::int64_t>(colors->list.size()) != *series) {
+            report(Code::ListLengthMismatch, colors->position, std::format("'colors' holds {} tokens for {} series; one each", colors->list.size(), *series));
+        }
+        if (const ast::Value* categories = valueOf("categories"); categories != nullptr && listContains(*categories, ast::ValueKind::TextKey)) {
+            const auto& keys = categories->list;
+            if (keys.size() > mdux::medui::maxChartCategories) {
+                report(Code::DeclaredBoundExceedsLimit,
+                       categories->position,
+                       std::format("'categories' holds {} keys; at most {} are drawn", keys.size(), mdux::medui::maxChartCategories));
+            }
+            for (std::size_t later = 1; later < keys.size(); ++later) {
+                const bool repeated = std::any_of(keys.begin(), keys.begin() + static_cast<std::ptrdiff_t>(later),
+                                                  [&](const std::shared_ptr<ast::Value>& earlier) { return earlier->text == keys[later]->text; });
+                if (repeated) {
+                    report(Code::DuplicateListMember, keys[later]->position, std::format("'categories' names the key '{}' twice", keys[later]->text));
+                    break;
+                }
+            }
+        }
+        for (const std::string_view axis : {std::string_view{"x"}, std::string_view{"y"}}) {
+            const ast::Value* lowValue  = valueOf(axis == "x" ? "x_min" : "y_min");
+            const ast::Value* highValue = valueOf(axis == "x" ? "x_max" : "y_max");
+            const auto        low       = lowValue == nullptr ? std::nullopt : ast::quantityOf(*lowValue);
+            const auto        high      = highValue == nullptr ? std::nullopt : ast::quantityOf(*highValue);
+            if (!low.has_value() || !high.has_value()) {
+                continue;
+            }
+            if (low->fractionDigits != high->fractionDigits) {
+                report(Code::RangeInconsistent, highValue->position, std::format("'{0}_min' and '{0}_max' share one number of fraction digits", axis));
+            } else if (low->value >= high->value) {
+                report(Code::RangeInconsistent, lowValue->position, std::format("'{0}_min' is not below '{0}_max'", axis));
+            } else if (low->value < -mdux::medui::chartAxisLimit || high->value > mdux::medui::chartAxisLimit) {
+                report(Code::DeclaredBoundExceedsLimit,
+                       highValue->position,
+                       std::format("'{}_min' and '{}_max' without their decimal point lie within {}: beyond it a sample cannot tell two steps apart",
+                                   axis,
+                                   axis,
+                                   mdux::medui::chartAxisLimit));
+            } else if (axis == "y" && *kind == mdux::medui::ChartKind::BarChart && (low->value > 0 || high->value < 0)) {
+                // A bar's length is its value only from zero.
+                report(Code::RangeInconsistent, lowValue->position, "a BarChart's y range holds zero, where its bars start");
+            }
+        }
+    }
+
     /// The rules of the selection controls (#486): the list's length (MDUX-X005) and its members
     /// (MDUX-X006), a `Multiple` list without its limit (MDUX-X009), and a limit or a row count the
     /// control cannot take (MDUX-X007).
@@ -1213,6 +1338,7 @@ private:
             analyzeRangeGrid(node);
             analyzeButtonFamilies(node);
             analyzeScalar(node);
+            analyzeChart(node);
             // Local extension (ADR-035): a property of the source alone, so reported here where
             // `mdux-medui-check` sees it, whether or not any locale would have needed the cut.
             if (const ast::Field* overflow = fieldFor(node, "overflow");

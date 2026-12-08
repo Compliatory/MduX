@@ -246,6 +246,41 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             }
             out += "};\n\n";
         }
+        if (const auto* chart = std::get_if<ms::ChartSpec>(&package.nodes[index].payload)) {
+            const auto names = [&](std::string_view what, std::span<const std::string_view> items, std::string_view array) {
+                if (items.empty()) {
+                    return;
+                }
+                out += std::format("/// The {} of node '{}'.\n", what, escape(package.nodes[index].id));
+                out += std::format("inline constexpr std::string_view {}[] = {{", arrayName(array, index));
+                for (std::size_t item = 0; item < items.size(); ++item) {
+                    out += std::format("{}{}", item == 0 ? "" : ", ", quoted(items[item]));
+                }
+                out += "};\n\n";
+            };
+            names("series colours", chart->colorTokens, "chartColors");
+            names("category keys", chart->categoryKeys, "chartKeys");
+            const auto axis = [&](std::span<const ms::ChartTick> ticks, std::string_view array) {
+                if (ticks.empty()) {
+                    return;
+                }
+                out += std::format("/// The ticks of one axis of node '{}', measured at build time.\n", escape(package.nodes[index].id));
+                out += std::format("inline constexpr mdux::medui::ChartTick {}[] = {{\n", arrayName(array, index));
+                for (const ms::ChartTick& tick : ticks) {
+                    out += std::format("    {{.value = {}, .position = {}, .label = {{.x = {}, .y = {}, .width = {}, .height = {}}}, .pattern = {}}},\n",
+                                       tick.value,
+                                       tick.position,
+                                       tick.label.x,
+                                       tick.label.y,
+                                       tick.label.width,
+                                       tick.label.height,
+                                       quoted(tick.pattern));
+                }
+                out += "};\n\n";
+            };
+            axis(chart->xTicks, "chartXTicks");
+            axis(chart->yTicks, "chartYTicks");
+        }
         if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&package.nodes[index].payload)) {
             out += std::format("/// The keys of node '{}'.\n", escape(package.nodes[index].id));
             out += std::format("inline constexpr std::string_view {}[] = {{", arrayName("groupKeys", index));
@@ -554,6 +589,31 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             appendSpan(out, first, "zones", arrayName("zones", index));
         }
         appendSpan(out, first, "ticks", arrayName("ticks", index));
+    } else if (const auto* chart = std::get_if<ms::ChartSpec>(&node.payload)) {
+        out = "mdux::medui::ChartSpec{";
+        appendMember(out, first, "kind", "ChartKind", chart->kind);
+        appendName(out, first, "requirement", chart->requirement);
+        appendName(out, first, "source", chart->source);
+        appendName(out, first, "axisColorToken", chart->axisColorToken);
+        appendMember(out, first, "grid", "ChartGrid", chart->grid);
+        out += std::format(", .series = {}, .maxPoints = {}, .xMinimum = {}, .xMaximum = {}, .yMinimum = {}, .yMaximum = {}, .xFractionDigits = {}, .yFractionDigits = {}",
+                           unsigned{chart->series},
+                           chart->maxPoints,
+                           chart->xMinimum,
+                           chart->xMaximum,
+                           chart->yMinimum,
+                           chart->yMaximum,
+                           unsigned{chart->xFractionDigits},
+                           unsigned{chart->yFractionDigits});
+        out += std::format(", .plot = {{.x = {}, .y = {}, .width = {}, .height = {}}}", chart->plot.x, chart->plot.y, chart->plot.width, chart->plot.height);
+        appendSpan(out, first, "colorTokens", arrayName("chartColors", index));
+        if (!chart->categoryKeys.empty()) {
+            appendSpan(out, first, "categoryKeys", arrayName("chartKeys", index));
+        }
+        if (!chart->xTicks.empty()) {
+            appendSpan(out, first, "xTicks", arrayName("chartXTicks", index));
+        }
+        appendSpan(out, first, "yTicks", arrayName("chartYTicks", index));
     } else if (const auto* activity = std::get_if<ms::ActivityIndicatorSpec>(&node.payload)) {
         out = "mdux::medui::ActivityIndicatorSpec{";
         appendName(out, first, "requirement", activity->requirement);

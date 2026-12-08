@@ -180,6 +180,7 @@ export function parseValue(domain, raw) {
         case "RepeatName":
         case "ScaleShapeName":
         case "ScaleLabelsName":
+        case "ChartGridName":
             if (!identifier.test(text)) throw new Error("expected an unquoted name");
             return { kind: "Identifier", text };
         case "Duration": {
