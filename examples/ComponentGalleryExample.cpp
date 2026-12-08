@@ -306,6 +306,8 @@ int runWindowed(const mx::GalleryAssets& assets, bool smokeTest, const Start& st
         if (begun == mx::PresentOutcome::OutOfDate || begun == mx::PresentOutcome::Skipped) {
             continue;
         }
+        // Only now are the renderers' mapped buffers written: the adapter keeps one frame in flight, and
+        // `beginFrame()` returned after the previous one's fence, so the device no longer reads them.
         if (!frame.replay(target.commandBuffer, renderers, app->face())) {
             std::cerr << "gallery: a renderer refused its list\n";
             return 1;
@@ -326,8 +328,6 @@ int runWindowed(const mx::GalleryAssets& assets, bool smokeTest, const Start& st
             if (presented == mx::galleryPageCount) {
                 break;
             }
-            // The frames in flight still read the renderers' buffers; the smoke switches page each frame.
-            window->waitIdle();
             if (!app->show(presented, presented % mx::galleryLocales.size(), presented % mx::galleryThemes.size(), presented % 2 == 1)) {
                 return 1;
             }
