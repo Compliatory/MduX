@@ -32,7 +32,8 @@ them from it.
 3. **One baseline and one line box.** Every face is rasterised at the package's pixel size on the same
    baseline, and horizontal metrics are rescaled to the first face's units per em. A borrowed glyph
    must lie inside the first face's `hhea` ascender and descender, recorded as `lineBox`; otherwise the
-   bake fails (`TXT041`). Line advances chosen for the first face therefore still hold.
+   bake fails (`TXT041`). A text recipe chooses its line advance independently, so a wrapped run whose
+   positioned ink puts one line on another fails too (`TXT043`), whichever face drew it.
 4. **Marks stay with the first face.** A combining mark only a fallback draws is refused (`TXT042`),
    and no mark is placed on a letter a fallback drew (`TXT031`): the baker reads one face's anchors.
 5. **A chain does not widen the script model.** The repertoire of `mdux-textbake` is unchanged

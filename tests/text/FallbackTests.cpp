@@ -179,4 +179,31 @@ const mdux::spec::Register markOnBorrowedLetter{"No mark is placed on a letter a
         .Execute();
 }};
 
+const mdux::spec::Register wrappedLinesMustNotCollide{"A line advance that puts a borrowed glyph on the line above fails the bake", "evidence-unit", [] {
+    return speclab::Test("textbake-fallback-line-advance")
+        .Given("a chained font and a wrapped string of borrowed letters", [] {})
+        .When("it is baked with a generous line advance and with a cramped one", [] {})
+        .Then("only the generous one bakes",
+              [] {
+                  mdux::spec::Checks checks;
+                  const Repository   repository;
+                  const Result       font = run(repository, "recipes/font/f.toml", fontRecipe("dejavu", mixedRanges, notoFallback));
+                  Assertions::require(font.outputs.has_value(), "the font bakes: {}", font.code);
+                  std::vector<cli::Diagnostic> diagnostics;
+                  Assertions::require(bake::write(*font.outputs, repository.root / "generated/font/f", diagnostics), "the font is written");
+                  const auto text = [](int lineAdvance) {
+                      return std::format("[package]\nid = \"t\"\natlas = \"f\"\nlocale = \"en-US\"\nfont = \"generated/font/f/package.json\"\n"
+                                         "sidecar = \"runs.bin\"\n[strings]\nkeys = [\"K\"]\nvalues = [\"\\u0526 \\u0526\"]\n"
+                                         "[wrap]\nlineAdvance = {}\nkeys = [\"K\"]\nmaxWidths = [14]\n",
+                                         lineAdvance);
+                  };
+                  const Result roomy   = run(repository, "recipes/text/t.toml", text(20));
+                  const Result cramped = run(repository, "recipes/text/t.toml", text(10));
+                  checks.expect(roomy.outputs.has_value(), std::format("a 20px advance keeps the lines apart: {}", roomy.code));
+                  checks.expect(!cramped.outputs.has_value() && cramped.code == "TXT043", std::format("expected TXT043, got {}", cramped.code));
+                  checks.raise();
+              })
+        .Execute();
+}};
+
 }  // namespace

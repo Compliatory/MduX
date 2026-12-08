@@ -107,6 +107,8 @@ constexpr std::string_view subsetNotApproved     = "TXT039";
 constexpr std::string_view recipeFallbackMalformed = "TXT040";
 constexpr std::string_view fallbackOutsideLineBox  = "TXT041";
 constexpr std::string_view markFromFallbackFace    = "TXT042";
+// A wrapped run's line advance puts the ink of one line on another's.
+constexpr std::string_view linesCollide = "TXT043";
 
 void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::size_t line,
              std::string_view code, std::string message, std::string fixHint = {}) {
@@ -2329,8 +2331,19 @@ breakLines(const fontpkg::FontPackage& font, const gpos::MarkPositioning* anchor
         lines.emplace_back(std::size_t{0}, points.size());
     }
 
+    // The ink of the lines already placed. A recipe chooses its line advance independently of the faces that draw its
+    // lines (#454), so the positioned rectangles are what shows whether two lines run into each other.
+    struct Ink {
+        std::int64_t left;
+        std::int64_t top;
+        std::int64_t right;
+        std::int64_t bottom;
+    };
+    std::vector<Ink> earlier;
+
     for (std::size_t lineIndex = 0; lineIndex < lines.size(); ++lineIndex) {
-        const std::int64_t lineY = static_cast<std::int64_t>(lineIndex) * lineAdvance;
+        const std::size_t  previous = earlier.size();
+        const std::int64_t lineY    = static_cast<std::int64_t>(lineIndex) * lineAdvance;
         if (lineY > std::numeric_limits<std::int16_t>::max()) {
             report(diagnostics, std::string{recipePath}, 0, runTooWide,
                    std::format("the value for '{}' reaches y={}px, past the {}px a v1 record can hold", entry.key, lineY,
@@ -2360,6 +2373,24 @@ breakLines(const fontpkg::FontPackage& font, const gpos::MarkPositioning* anchor
             // a run's origin is its baseline, and where it sits on a screen is decided at draw time.
             appendRecord(records, static_cast<std::uint16_t>(placed.glyph - font.glyphs.data()), static_cast<std::int16_t>(x),
                          static_cast<std::int16_t>(y));
+            if (placed.glyph->isBlank()) {
+                continue;
+            }
+            const Ink ink{x + placed.glyph->bitmapOriginX,
+                          y - placed.glyph->bitmapOriginY,
+                          x + placed.glyph->bitmapOriginX + placed.glyph->width,
+                          y - placed.glyph->bitmapOriginY + placed.glyph->height};
+            const auto hits = [&ink](const Ink& other) {
+                return ink.left < other.right && other.left < ink.right && ink.top < other.bottom && other.top < ink.bottom;
+            };
+            if (std::ranges::any_of(std::span{earlier}.first(previous), hits)) {
+                report(diagnostics, std::string{recipePath}, 0, linesCollide,
+                       std::format("the value for '{}' puts U+{:04X} on the line above it at a line advance of {}px", entry.key,
+                                   static_cast<std::uint32_t>(placed.glyph->codePoint), lineAdvance),
+                       "Raise [wrap] lineAdvance.");
+                return std::nullopt;
+            }
+            earlier.push_back(ink);
         }
     }
     return records;
