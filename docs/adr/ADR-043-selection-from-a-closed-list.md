@@ -36,7 +36,8 @@ how an operator reaches the entries that are not shown.
    node the compiler verifies: one with a golden, `@safety_critical` or an authored `position`
    (`MDUX-X010`). A later alarm layer (E1) forbids its own components by extending `popupMayCover()`.
 4. **While a list is open, it is the only thing a press reaches**, with one exception: a
-   `CriticalButton` still resolves. A press on a row or a pager acts; a press anywhere else, the face
+   `CriticalButton` still resolves. A press on a row or a pager acts, and one elsewhere inside the list (an
+   empty row of the last page) does nothing; a press outside the list, the face
    included, is a `Cancel` of that list and nothing beneath it. `Cancel` asks the host to close; the
    bound value is not changed. At most one list is open.
 5. **Bounded paging, no scrolling.** An `OptionList` and an open `Dropdown` show `visible_rows` entries

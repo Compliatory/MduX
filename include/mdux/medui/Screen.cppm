@@ -1941,8 +1941,8 @@ struct PressAction {
  */
 ///
 /// `selections` says where each selection control stands (#486). While a `Dropdown` is open, a press
-/// in its list chooses or pages; a press anywhere else resolves to its `Cancel` and to nothing
-/// beneath, except a `CriticalButton`, whose action is never swallowed by an open list.
+/// on a row or a pager of its list chooses or pages and one elsewhere inside the list does nothing; a
+/// press outside the list resolves to its `Cancel` and to nothing beneath, except a `CriticalButton`, whose action is never swallowed by an open list.
 [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
 resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y, const SelectionBinding& selections = {}) noexcept;
 

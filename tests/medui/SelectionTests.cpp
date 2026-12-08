@@ -382,6 +382,13 @@ const mdux::spec::Register pointer{
                 const auto cancel = at(x, y, open);
                 checks.expect(cancel && cancel->command == C::Cancel && cancel->nodeId == "category", std::format("({}, {}) cancels", x, y));
             }
+            const std::array<ms::SelectionSlot, 1> lastPage{
+                ms::SelectionSlot{.nodeId = "category", .first = 3, .open = true}
+            };
+            checks.expect(!at(100, 100, lastPage).has_value(), "an empty row inside the list does nothing, and does not close it");
+            const auto spent = at(150, 120, lastPage);
+            checks.expect(spent && spent->command == C::NextPage && !ms::selectionPage(dropdown, 3, true).has_value(),
+                          "a spent button asks, and the page helper refuses");
             const auto critical = at(220, 10, open);
             checks.expect(critical && critical->nodeId == "halt" && critical->event == ms::SystemEvent::TriggerHalt, "a critical press is never swallowed");
 
@@ -436,8 +443,12 @@ const mdux::spec::Register mutatedViews{"A view changed after it was bound is re
                                                 checks.expect(!enter && enter.error() == ms::ScreenError::SelectionPageInvalid, "Enter is refused");
                                                 const auto escape = keys.escape(screen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel}, *binding);
                                                 checks.expect(!escape && escape.error() == ms::ScreenError::SelectionPageInvalid, "Escape is refused");
-                                                slots[0].first = 0;
-                                                slots[0].open  = true;
+                                                slots[0].first   = 0;
+                                                slots[0].nodeId  = "profile";  // another control's view, which render() refuses
+                                                const auto moved = ms::resolvePress(screen, 100, 60, *binding);
+                                                checks.expect(!moved && moved.error() == ms::ScreenError::SlotRetargeted, "a retargeted slot");
+                                                slots[0].nodeId = "items";
+                                                slots[0].open   = true;
                                                 const auto two = ms::resolvePress(screen, 100, 60, *binding);
                                                 checks.expect(!two && two.error() == ms::ScreenError::SelectionOpenInvalid, "a list that cannot open");
                                             });

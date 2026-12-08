@@ -3175,8 +3175,12 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
     if (!selections.approvedBy(screen)) {
         return mdux::core::err(ScreenError::ScreenNotApproved);
     }
-    if (const auto again = SelectionBinding::create(screen, selections.slots()); !again.has_value()) {
+    const auto again = SelectionBinding::create(screen, selections.slots());
+    if (!again.has_value()) {
         return mdux::core::err(again.error());
+    }
+    if (!again->sameTargetsAs(selections)) {
+        return mdux::core::err(ScreenError::SlotRetargeted);
     }
     return {};
 }
