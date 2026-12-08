@@ -257,6 +257,14 @@ std::string_view describe(Finding finding) noexcept {
             return "there is no committed digest to compare this region against";
         case Finding::DigestMismatch:
             return "the region's SHA-256 is not the committed baseline digest";
+        case Finding::MarkNotVisible:
+            return "the state changed too little of the node's luminance to be seen";
+        case Finding::MarkLeftItsNode:
+            return "the state changed pixels outside its node";
+        case Finding::StatesIndistinct:
+            return "two states of the node differ in hue at most";
+        case Finding::StateRefused:
+            return "the screen runtime refused to draw the state";
     }
     return "unknown verification finding";
 }
@@ -731,6 +739,84 @@ std::uint8_t TextExpectation::coverage(const PlacedGlyph& placed, Px dx, Px dy) 
         return 0;
     }
     return std::to_integer<std::uint8_t>(atlas_[static_cast<std::size_t>(offset)]);
+}
+
+namespace {
+
+[[nodiscard]] std::uint32_t luminance(mdux::core::ColorRgba8 pixel) noexcept {
+    return (54U * pixel.r + 183U * pixel.g + 19U * pixel.b) >> 8U;
+}
+
+/// Whether at least `stateMinimumPixels` pixels of `bounds` differ in luminance between the frames.
+[[nodiscard]] bool differInLuminance(const FramebufferView& first, const FramebufferView& second, NodeRect bounds) noexcept {
+    std::uint32_t found = 0;
+    for (mdux::core::Px y = bounds.y; y < bounds.y + bounds.height; ++y) {
+        for (mdux::core::Px x = bounds.x; x < bounds.x + bounds.width; ++x) {
+            const auto a = first.pixelAt(x, y);
+            const auto b = second.pixelAt(x, y);
+            if (!a.has_value() || !b.has_value()) {
+                continue;
+            }
+            const std::uint32_t la = luminance(*a);
+            const std::uint32_t lb = luminance(*b);
+            if ((la > lb ? la - lb : lb - la) >= stateLumaStep && ++found >= stateMinimumPixels) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+[[nodiscard]] bool sameExtent(const FramebufferView& first, const FramebufferView& second) noexcept {
+    return first.width() == second.width() && first.height() == second.height();
+}
+
+}  // namespace
+
+CheckOutcome stateMarkPresent(const FramebufferView& unmarked,
+                              const FramebufferView& marked,
+                              NodeRect               bounds,
+                              std::string_view       nodeId,
+                              RenderScope            scope) noexcept {
+    CheckOutcome outcome = opened(nodeId, scope, spell(StateCheck::MarkPresent), profileOf(StateCheck::MarkPresent), bounds);
+    if (!sameExtent(unmarked, marked) || !marked.contains(bounds)) {
+        return failed(outcome, Finding::RegionOutsideFrame);
+    }
+    return differInLuminance(unmarked, marked, bounds) ? outcome : failed(outcome, Finding::MarkNotVisible);
+}
+
+CheckOutcome stateMarkContained(const FramebufferView& unmarked,
+                                const FramebufferView& marked,
+                                NodeRect               bounds,
+                                std::string_view       nodeId,
+                                RenderScope            scope) noexcept {
+    CheckOutcome outcome = opened(nodeId, scope, spell(StateCheck::MarkContained), profileOf(StateCheck::MarkContained), bounds);
+    if (!sameExtent(unmarked, marked) || !marked.contains(bounds)) {
+        return failed(outcome, Finding::RegionOutsideFrame);
+    }
+    for (mdux::core::Px y = 0; y < marked.height(); ++y) {
+        for (mdux::core::Px x = 0; x < marked.width(); ++x) {
+            const bool inside = x >= bounds.x && x < bounds.x + bounds.width && y >= bounds.y && y < bounds.y + bounds.height;
+            if (!inside && unmarked.pixelAt(x, y) != marked.pixelAt(x, y)) {
+                outcome.found      = NodeRect{.x = x, .y = y, .width = 1, .height = 1};
+                outcome.foundValid = true;
+                return failed(outcome, Finding::MarkLeftItsNode);
+            }
+        }
+    }
+    return outcome;
+}
+
+CheckOutcome stateMarkDistinct(const FramebufferView& first,
+                               const FramebufferView& second,
+                               NodeRect               bounds,
+                               std::string_view       nodeId,
+                               RenderScope            scope) noexcept {
+    CheckOutcome outcome = opened(nodeId, scope, spell(StateCheck::MarkDistinct), profileOf(StateCheck::MarkDistinct), bounds);
+    if (!sameExtent(first, second) || !first.contains(bounds)) {
+        return failed(outcome, Finding::RegionOutsideFrame);
+    }
+    return differInLuminance(first, second, bounds) ? outcome : failed(outcome, Finding::StatesIndistinct);
 }
 
 CheckOutcome goldenBounds(const FramebufferView& frame, const GoldenExpectation& expectation) noexcept {

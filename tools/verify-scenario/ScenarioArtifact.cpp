@@ -197,6 +197,22 @@ mdux::core::Result<std::string, ArtifactError> writeScenarioVerification(const R
         return err(ArtifactError::SerializationFailed);
     }
 
+    // The static checks a state makes meaningless at a capture (#455), named rather than dropped.
+    if (!result.notMeaningful.empty()) {
+        std::vector<evj::Value> entries;
+        for (const RunResult::NotMeaningful& item : result.notMeaningful) {
+            evj::Value entry = evj::Value::emptyObject();
+            if (!put(entry, "capture", evj::Value::string(item.capture)) || !put(entry, "check", evj::Value::string(item.check))
+                || !put(entry, "nodeId", evj::Value::string(item.nodeId)) || !put(entry, "reason", evj::Value::string(item.reason))) {
+                return err(ArtifactError::SerializationFailed);
+            }
+            entries.push_back(std::move(entry));
+        }
+        if (!put(document, "notMeaningfulUnderState", evj::Value::array(std::move(entries)))) {
+            return err(ArtifactError::SerializationFailed);
+        }
+    }
+
     auto text = evj::write(document);
     if (!text.has_value()) {
         return err(ArtifactError::SerializationFailed);

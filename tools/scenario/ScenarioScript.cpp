@@ -20,6 +20,7 @@ import mdux.medui.scenario;
 import mdux.medui.input;
 import mdux.medui.reading;
 import mdux.medui.schema;
+import mdux.medui.screen;
 import mdux.tools.cli;
 
 namespace mdux::tools::scenario {
@@ -27,6 +28,16 @@ namespace mdux::tools::scenario {
 namespace ms = mdux::medui;
 
 namespace {
+
+/// Whether a screen package's node `kind` carries an interaction state, or, with `interaction`
+/// false, a data quality (ADR-031 decision 1). Comparisons rather than a table: GCC 16 fails to load
+/// a namespace-scope `std::array` in this translation unit ("recursive lazy load").
+[[nodiscard]] bool carries(std::string_view kind, bool interaction) {
+    if (interaction) {
+        return kind == "Button" || kind == "CriticalButton" || kind == "TextInput";
+    }
+    return kind == "NumericDisplay" || kind == "Clock" || kind == "StatusIndicator" || kind == "SignalTrace" || kind == "VulkanViewport";
+}
 
 // Stable diagnostic codes. See docs/governance/schemas/diagnostic.schema.json.
 constexpr std::string_view unknownToken       = "SCN001";
@@ -231,6 +242,7 @@ std::optional<Script> parseScript(std::string_view              text,
     bool   sawClock    = false;
     bool   inSteps     = false;   // a step directive has appeared; header lines are now closed
     std::size_t pendingEvents = 0;  // events queued since the last `advance`
+    std::vector<std::string> stateNodes;  // distinct nodes given a state, for the bound
     std::size_t expectCount   = 0;
     bool        sawAdvance    = false;  // an `expect`/`capture` before the first `advance` checks nothing
 
@@ -464,6 +476,50 @@ std::optional<Script> parseScript(std::string_view              text,
                 return std::nullopt;
             }
             continue;  // already pushed
+        } else if (directive == "interaction" || directive == "quality") {
+            const bool interaction = directive == "interaction";
+            if (f.size() != 3) {
+                report(diagnostics, scriptPath, lineNo, badArity, std::format("`{} <node> <state>`", directive));
+                return std::nullopt;
+            }
+            const ScreenNode* node = findNode(nodes, f[1]);
+            if (node == nullptr) {
+                report(diagnostics, scriptPath, lineNo, unknownTarget, std::format("the screen has no node '{}'", f[1]));
+                return std::nullopt;
+            }
+            // The kinds `mdux::medui::StateBinding::create()` accepts, refused here so a scenario
+            // that compiles cannot be refused for it at replay.
+            if (!carries(node->kind, interaction)) {
+                report(diagnostics, scriptPath, lineNo, unknownTarget,
+                       std::format("'{}' is a {}, which shows no {}", f[1], node->kind, interaction ? "interaction state" : "data quality"));
+                return std::nullopt;
+            }
+            const std::size_t          members = interaction ? ms::interactionStateCount : ms::dataQualityCount;
+            std::optional<std::size_t> value;
+            for (std::size_t member = 0; member < members && !value.has_value(); ++member) {
+                const std::string_view spelt = interaction ? ms::name(static_cast<ms::InteractionState>(member))
+                                                           : ms::name(static_cast<ms::DataQuality>(member));
+                if (spelt == f[2]) {
+                    value = member;
+                }
+            }
+            if (!value.has_value()) {
+                report(diagnostics, scriptPath, lineNo, unknownToken,
+                       std::format("'{}' is not a {}", f[2], interaction ? "InteractionState" : "DataQuality"));
+                return std::nullopt;
+            }
+            if (!std::ranges::contains(stateNodes, std::string{f[1]})) {
+                stateNodes.emplace_back(f[1]);
+                if (stateNodes.size() > ms::maxScenarioStateNodes) {
+                    report(diagnostics, scriptPath, lineNo, boundExceeded,
+                           std::format("more than {} nodes are given a state", ms::maxScenarioStateNodes));
+                    return std::nullopt;
+                }
+            }
+            step.kind       = interaction ? ms::StepKind::Interaction : ms::StepKind::Quality;
+            step.stateNode  = f[1];
+            step.stateValue = static_cast<std::uint8_t>(*value);
+            ++pendingEvents;
         } else if (directive == "focus") {
             if (f.size() != 3 || (f[1] != "enter" && f[1] != "leave")) {
                 report(diagnostics, scriptPath, lineNo, badArity, "`focus <enter|leave> <node>`");

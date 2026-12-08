@@ -963,6 +963,7 @@ add_executable(verify_spec
     verify/GoldenCheckTests.cpp
     verify/TextCheckTests.cpp
     verify/RawImageDigestTests.cpp
+    verify/StateCheckTests.cpp
 )
 
 target_link_libraries(verify_spec PRIVATE MduX::Core speclab::speclab)
@@ -992,6 +993,7 @@ mdux_discover_tests(verify_spec)
 add_executable(verify_ui_spec
     verify_ui/VerifyUiSpecMain.cpp
     verify_ui/DriverTests.cpp
+    verify_ui/StateMatrixTests.cpp
     verify_ui/ArtifactTests.cpp
     verify_ui/DiffTests.cpp
     verify_ui/MeduiEvidenceTests.cpp

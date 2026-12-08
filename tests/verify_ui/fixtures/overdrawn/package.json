@@ -17,10 +17,9 @@
         "y": 0
       },
       "id": "trace",
-      "kind": "SignalTrace",
+      "kind": "Panel",
       "spec": {
-        "colorToken": "Theme.Colors.Nominal",
-        "streamSource": "ECG_LEAD_II"
+        "colorToken": "Theme.Colors.Nominal"
       }
     },
     {

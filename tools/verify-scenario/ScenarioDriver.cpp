@@ -157,6 +157,11 @@ struct OwnedScenario {
                         .flag          = s.expect.flag
                     };
                     break;
+                case ms::StepKind::Interaction:
+                case ms::StepKind::Quality:
+                    step.stateNode  = s.stateNode;
+                    step.stateValue = s.stateValue;
+                    break;
                 case ms::StepKind::Advance:
                     break;
             }
@@ -263,6 +268,63 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
 
 }  // namespace
 
+std::vector<std::string_view> statedAt(const ms::CompiledScenario& scenario, std::string_view capture) {
+    struct Held {
+        std::string_view nodeId;
+        std::uint8_t     interaction{0};
+        std::uint8_t     quality{0};
+    };
+    std::vector<Held> held;
+    for (const ms::ScenarioStep& step : scenario.steps) {
+        if (step.kind == ms::StepKind::Interaction || step.kind == ms::StepKind::Quality) {
+            auto found = std::ranges::find(held, step.stateNode, &Held::nodeId);
+            if (found == held.end()) {
+                held.push_back({.nodeId = step.stateNode});
+                found = std::prev(held.end());
+            }
+            (step.kind == ms::StepKind::Interaction ? found->interaction : found->quality) = step.stateValue;
+        } else if (step.kind == ms::StepKind::Capture && step.capture == capture) {
+            break;
+        }
+    }
+    std::vector<std::string_view> stated;
+    for (const Held& node : held) {
+        if (node.interaction != 0 || node.quality != 0) {
+            stated.push_back(node.nodeId);
+        }
+    }
+    return stated;
+}
+
+std::vector<RunResult::NotMeaningful>
+notMeaningfulChecks(const ms::CompiledScenario& scenario, const ms::ScreenPackage& screen, std::span<const mv::GoldenEntry> goldens) {
+    std::vector<RunResult::NotMeaningful> entries;
+    const auto                            plan       = mdux::tools::verify::enumerate(screen, goldens);
+    const auto                            sceneNodes = sceneDrivenNodes(screen);
+    for (const std::string_view capture : scenario.captureNames) {
+        for (const std::string_view node : statedAt(scenario, capture)) {
+            const auto add = [&](std::string_view check) {
+                const RunResult::NotMeaningful entry{.capture = std::string{capture},
+                                                     .nodeId  = std::string{node},
+                                                     .check   = std::string{check},
+                                                     .reason  = std::string{mv::notMeaningfulUnderState(check)}};
+                if (!std::ranges::contains(entries, entry)) {
+                    entries.push_back(entry);
+                }
+            };
+            for (const mdux::tools::verify::Obligation& item : plan.obligations) {
+                if (item.nodeId == node && !skipRenderedObligation(screen, item.nodeId, item.check)) {
+                    add(item.check);
+                }
+            }
+            if (std::ranges::contains(sceneNodes, node)) {
+                add("RegionPainted");
+            }
+        }
+    }
+    return entries;
+}
+
 std::vector<Obligation> enumerateObligations(const ms::CompiledScenario&       scenario,
                                              std::span<const std::string_view> locales,
                                              const ms::ScreenPackage&          screen,
@@ -287,6 +349,7 @@ std::vector<Obligation> enumerateObligations(const ms::CompiledScenario&       s
         }
 
         for (const std::string_view capture : scenario.captureNames) {
+            const std::vector<std::string_view> stated = statedAt(scenario, capture);
             // rendered: every golden/text check the screen gate enumerates, minus the tint check on
             // a scene-driven node. A golden check the plan scopes locale-free - which `enumerate()`
             // does for a screen with no text-bearing node - still renders once per approved locale
@@ -294,7 +357,7 @@ std::vector<Obligation> enumerateObligations(const ms::CompiledScenario&       s
             // the locale), so map it onto every locale rather than dropping it as a surplus.
             for (const mdux::tools::verify::Obligation& item : plan.obligations) {
                 const bool appliesHere = item.scope == locale || item.scope == mv::localeFreeScopeName;
-                if (!appliesHere || skipRenderedObligation(screen, item.nodeId, item.check)) {
+                if (!appliesHere || skipRenderedObligation(screen, item.nodeId, item.check) || std::ranges::contains(stated, std::string_view{item.nodeId})) {
                     continue;
                 }
                 obligations.push_back(Obligation{.kind       = ObligationKind::Rendered,
@@ -308,6 +371,9 @@ std::vector<Obligation> enumerateObligations(const ms::CompiledScenario&       s
             // rendered: a `RegionPainted` check per scene-driven node - it drew *something* (the
             // settled *value* is the binding obligation's, not a rendered check's).
             for (const std::string_view node : sceneNodes) {
+                if (std::ranges::contains(stated, node)) {
+                    continue;
+                }
                 obligations.push_back(Obligation{.kind       = ObligationKind::Rendered,
                                                  .scope      = std::string{locale},
                                                  .capture    = std::string{capture},
@@ -315,6 +381,18 @@ std::vector<Obligation> enumerateObligations(const ms::CompiledScenario&       s
                                                  .expectKind = {},
                                                  .nodeId     = std::string{node},
                                                  .check      = "RegionPainted"});
+            }
+            // rendered: the mark itself, for each node carrying a state here (#455).
+            for (const std::string_view node : stated) {
+                for (const mv::StateCheck check : {mv::StateCheck::MarkPresent, mv::StateCheck::MarkContained}) {
+                    obligations.push_back(Obligation{.kind       = ObligationKind::Rendered,
+                                                     .scope      = std::string{locale},
+                                                     .capture    = std::string{capture},
+                                                     .stepIndex  = 0,
+                                                     .expectKind = {},
+                                                     .nodeId     = std::string{node},
+                                                     .check      = std::string{mv::spell(check)}});
+                }
             }
             // capture: one per declared marker.
             obligations.push_back(Obligation{.kind       = ObligationKind::Capture,
@@ -429,7 +507,7 @@ void captureFrame(LegContext& leg, const mx::ScenarioCaptureContext& ctx) {
     const std::string marker{ctx.name};
     leg.invoked.insert(marker);
 
-    auto list = mx::recordMonitorFrame(*leg.screen, leg.render->textBinding, leg.render->imageBinding, *leg.storage, ctx.state, ctx.clock);
+    auto list = mx::recordMonitorFrame(*leg.screen, leg.render->textBinding, leg.render->imageBinding, *leg.storage, ctx.state, ctx.clock, ctx.stateSlots);
     if (!list) {
         leg.renderFailed.insert(marker);
         report(leg.result->diagnostics,
@@ -468,8 +546,13 @@ void captureFrame(LegContext& leg, const mx::ScenarioCaptureContext& ctx) {
         leg.structuralMessage = std::format("capture '{}' ({}): {}", marker, leg.scopeTag, *evaluated.failure);
         return;
     }
+    const auto stated = [&](std::string_view nodeId) {
+        return std::ranges::any_of(ctx.stateSlots, [&](const ms::StateSlot& slot) {
+            return slot.nodeId == nodeId && (slot.interaction != 0 || slot.quality != 0);
+        });
+    };
     for (const mdux::tools::verify::Outcome& o : evaluated.outcomes) {
-        if (skipRenderedObligation(*leg.screen, o.nodeId, o.check)) {
+        if (skipRenderedObligation(*leg.screen, o.nodeId, o.check) || stated(o.nodeId)) {
             continue;
         }
         leg.result->outcomes.push_back(Outcome{.kind       = ObligationKind::Rendered,
@@ -488,7 +571,7 @@ void captureFrame(LegContext& leg, const mx::ScenarioCaptureContext& ctx) {
     // nodes edge to edge with no panel beneath, so what each is composited over is the clear colour.
     for (const std::string_view node : leg.sceneNodes) {
         const ms::CompiledNode* compiled = leg.screen->find(node);
-        if (compiled == nullptr) {
+        if (compiled == nullptr || stated(node)) {
             continue;
         }
         leg.result->outcomes.push_back(rendered(marker, leg.scopeTag, mv::regionPainted(*frame, compiled->bounds, mx::monitorGround(), node, leg.scope)));
@@ -515,6 +598,37 @@ void captureFrame(LegContext& leg, const mx::ScenarioCaptureContext& ctx) {
                 warn(leg.result->diagnostics, path, "VSC009", "cannot write the frame image");
             }
         }
+    }
+
+    // The mark of each stated node, isolated by recording the same frame without that one state.
+    // Last, because every render below overwrites the target's storage the checks above read.
+    const std::vector<mdux::core::ColorRgba8> marked{pixels->begin(), pixels->end()};
+    const auto                                markedFrame = mv::FramebufferView::createPacked(marked, width, height);
+    for (const ms::StateSlot& slot : ctx.stateSlots) {
+        const ms::CompiledNode* compiled = leg.screen->find(slot.nodeId);
+        if (compiled == nullptr || !stated(slot.nodeId)) {
+            continue;
+        }
+        std::vector<ms::StateSlot> without{ctx.stateSlots.begin(), ctx.stateSlots.end()};
+        std::erase_if(without, [&](const ms::StateSlot& other) { return other.nodeId == slot.nodeId; });
+        auto plainList = mx::recordMonitorFrame(*leg.screen, leg.render->textBinding, leg.render->imageBinding, *leg.storage, ctx.state, ctx.clock, without);
+        if (!plainList) {
+            leg.renderFailed.insert(marker);
+            report(leg.result->diagnostics, {}, "VSC008", std::format("capture '{}' ({}): the unmarked frame could not be recorded", marker, leg.scopeTag));
+            return;
+        }
+        Recording again{.renderer = &leg.render->renderer, .list = &*plainList, .error = std::nullopt};
+        auto      plain = leg.target->renderAndRead(leg.queue, mx::monitorGround(), recordFrame, &again);
+        if (again.error.has_value() || !plain.has_value()) {
+            leg.renderFailed.insert(marker);
+            report(leg.result->diagnostics, {}, "VSC008", std::format("capture '{}' ({}): the unmarked frame did not render", marker, leg.scopeTag));
+            return;
+        }
+        const auto plainFrame = mv::FramebufferView::createPacked(*plain, width, height);
+        leg.result->outcomes.push_back(
+            rendered(marker, leg.scopeTag, mv::stateMarkPresent(*plainFrame, *markedFrame, compiled->bounds, slot.nodeId, leg.scope)));
+        leg.result->outcomes.push_back(
+            rendered(marker, leg.scopeTag, mv::stateMarkContained(*plainFrame, *markedFrame, compiled->bounds, slot.nodeId, leg.scope)));
     }
 }
 
@@ -612,9 +726,30 @@ void captureFrame(LegContext& leg, const mx::ScenarioCaptureContext& ctx) {
                          .structuralMessage = {}};
 
     std::array<ms::StepOutcome, ms::maxScenarioExpectations> outcomeStorage{};
-    const ms::ReplayReport replay = mx::replayMonitorScenario(scenario, screen, locale.font, outcomeStorage, [&leg](const mx::ScenarioCaptureContext& ctx) {
-        captureFrame(leg, ctx);
-    });
+    // What `expect frame <stat>` is checked against: the same frame path a capture records.
+    mx::FrameStorage observed{screen.budget};
+    const auto       observe = [&](const mx::DemoState& state, const mx::MonitorClock& clock, std::span<const ms::StateSlot> states) {
+        ms::FrameStats stats{};
+        const auto     list = mx::recordMonitorFrame(screen, render->textBinding, render->imageBinding, observed, state, clock, states, &stats);
+        if (!list) {
+            return ms::FrameCounts{};
+        }
+        return ms::FrameCounts{.nodes     = stats.nodes,
+                               .rects     = stats.rects,
+                               .deferred  = stats.deferred,
+                               .traces    = stats.traces,
+                               .readings  = stats.readings,
+                               .states    = stats.states,
+                               .fields    = stats.fields,
+                               .decorated = stats.decorated};
+    };
+    const ms::ReplayReport replay = mx::replayMonitorScenario(
+        scenario,
+        screen,
+        locale.font,
+        outcomeStorage,
+        [&leg](const mx::ScenarioCaptureContext& ctx) { captureFrame(leg, ctx); },
+        observe);
 
     if (leg.structuralFailure) {
         report(result.diagnostics, {}, "VSC008", leg.structuralMessage);
@@ -803,6 +938,7 @@ RunResult run(const std::filesystem::path& scenarioDirectory, const RunOptions& 
 
     const auto sceneNodes = sceneDrivenNodes(screen);
     result.obligations    = enumerateObligations(scenario, localeTags, screen, goldenViews);
+    result.notMeaningful  = notMeaningfulChecks(scenario, screen, goldenViews);
 
     HeadlessDevice device;
     if (!device.available()) {

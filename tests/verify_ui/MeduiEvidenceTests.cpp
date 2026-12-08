@@ -105,8 +105,13 @@ const mdux::spec::Register endoscopeMonitorEmitsAValidPassingEnvelope{
                       // than shared R02, #422) and 3 LocalizedTextPresence outcomes
                       // (mdux.local/ink-coverage) are implementation-local and excluded. Each locale adds
                       // one scope - so 20 mapped obligations and 24 excluded across the four scopes.
-                      checks.expect(derived->excludedOutcomes == 24,
-                                    std::format("24 implementation-local outcomes excluded, saw {}", derived->excludedOutcomes));
+                      // The state matrix (#455) has no shared equivalent either: all of it is excluded.
+                      const auto stateOutcomes = static_cast<std::size_t>(std::ranges::count_if(result.outcomes, [](const vu::Outcome& outcome) {
+                          return outcome.check.starts_with("State");
+                      }));
+                      checks.expect(stateOutcomes > 0, "the committed screen owes state checks");
+                      checks.expect(derived->excludedOutcomes == 24 + stateOutcomes,
+                                    std::format("{} implementation-local outcomes excluded, saw {}", 24 + stateOutcomes, derived->excludedOutcomes));
 
                       const json::Value& envelope     = derived->envelope;
                       const json::Value* obligations  = envelope.find("obligations");

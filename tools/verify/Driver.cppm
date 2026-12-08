@@ -9,6 +9,7 @@
 // Compliance: ADR-007 Evidence pipeline doctrine
 // Compliance: ADR-014 What rendered-truth verification checks, and what it cannot
 // Compliance: ADR-033 Declared text contrast minima
+// Compliance: ADR-031 Interaction and data-quality states (decision 8: the state matrix and its goldens)
 // LLM: Read ADR-014 and include/mdux/verify/Verify.cppm first. Predicates belong to governed mdux.verify; this driver
 //      owns I/O and Vulkan, and must not reimplement a predicate or name a Vulkan type in its interface.
 //
@@ -41,7 +42,7 @@ enum class RunState : std::uint8_t {
     NoRenderDevice,
 };
 
-enum class ObligationKind : std::uint8_t { Golden, Text };
+enum class ObligationKind : std::uint8_t { Golden, Text, State };
 
 /// One item in the complete plan, owned so it remains usable after artifact readers return.
 struct Obligation {
@@ -49,6 +50,9 @@ struct Obligation {
     std::string    nodeId;
     std::string    scope;
     std::string    check;
+    /// For a `State` obligation, the state the node is drawn in, e.g. `interaction:Disabled` or
+    /// `quality:Stale` (#455); empty otherwise, and for the screen's worst-case budget obligation.
+    std::string    state{};
 
     [[nodiscard]] bool operator==(const Obligation&) const = default;
 };
@@ -126,6 +130,8 @@ struct Outcome {
     /// positional-initialisation reason as `profile`. Not written to any committed artifact.
     mdux::core::ColorRgba8 ink{};
     bool                   hasInk{false};
+    /// `Obligation::state` of the obligation this discharges; empty for a golden or text outcome.
+    std::string            state{};
 
     [[nodiscard]] bool held() const noexcept {
         return finding == mdux::verify::Finding::Held;
@@ -187,6 +193,75 @@ struct BoundArtifact {
     [[nodiscard]] bool operator==(const BoundArtifact&) const = default;
 };
 
+/**
+ * @brief One member of the state matrix: a node, and one non-default state it can carry (#455).
+ *
+ * Exactly one of `interaction` and `quality` is non-zero. Which nodes can carry which is not decided
+ * here: a case exists when `mdux::medui::StateBinding::create()` accepts its slot.
+ */
+struct StateCase {
+    std::string           nodeId;
+    mdux::medui::NodeRect bounds{};
+    std::uint8_t          interaction{0};
+    std::uint8_t          quality{0};
+    std::string           label;  ///< `interaction:<Member>` or `quality:<Member>`, then `@status:<n>` for a shown state
+    /// For a `StatusIndicator`, the state it shows beneath the mark - each has its own face colour -
+    /// or nothing for the deferred indicator. Empty for every other node.
+    std::optional<std::uint32_t> status{};
+
+    [[nodiscard]] bool operator==(const StateCase&) const = default;
+};
+
+/// Every stateful node of `screen`, in screen order, times every non-default state it can carry; a
+/// `StatusIndicator` is taken once deferred and once per state it can show.
+[[nodiscard]] std::vector<StateCase> stateCases(const mdux::medui::ScreenPackage& screen);
+
+/**
+ * @brief The state matrix's obligations: three per case per scope, then one budget obligation per
+ *        scope. Empty for a screen with no stateful node.
+ */
+[[nodiscard]] std::vector<Obligation> enumerateStates(const mdux::medui::ScreenPackage& screen, std::span<const std::string_view> scopes);
+
+/// A static check of a node that says nothing while the node carries a state, and why (#455).
+struct NotMeaningful {
+    std::string nodeId;
+    std::string check;
+    std::string reason;
+
+    [[nodiscard]] bool operator==(const NotMeaningful&) const = default;
+};
+
+/**
+ * @brief What one state adds to a screen's draw list in one theme: the device-independent golden of
+ *        its mark (#455, ADR-007).
+ *
+ * Taken from the draw list rather than from a frame, so it is a property of the committed inputs and
+ * byte-compares on every toolchain. Coordinates are in quarter pixels, which absorbs the last bits
+ * of a diagonal's float arithmetic. A mark does not depend on the locale.
+ */
+struct StateGolden {
+    std::string              theme;  ///< the theme id, empty for the governed palette
+    std::string              nodeId;
+    std::string              state;
+    std::size_t              vertices{0};
+    std::size_t              indices{0};
+    std::array<std::int32_t, 4> extent{};  ///< left, top, right, bottom of the added vertices, quarter pixels
+    std::vector<std::string> colors{};     ///< distinct `#rrggbbaa`, in first-use order
+    std::string              sha256{};     ///< over the added vertices: position, packed colour, draw mode
+    std::string              refused{};    ///< the runtime's reason when it would not draw the state; else empty
+
+    [[nodiscard]] bool operator==(const StateGolden&) const = default;
+};
+
+/// A theme the state goldens were taken in.
+struct StateTheme {
+    std::string                id;  ///< empty for the governed palette
+    mdux::medui::ThemeBinding  binding;
+};
+
+/// The golden of every case in every theme, in theme order then case order. Device-free.
+[[nodiscard]] std::vector<StateGolden> stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateTheme> themes);
+
 struct RunResult {
     RunState                                  state{RunState::CouldNotRun};
     std::size_t                               renderCount{0};
@@ -234,6 +309,13 @@ struct RunResult {
     /// storage rule as `diffImages`: paths, because these are attachments for a person and nothing
     /// here is committed.
     std::vector<std::filesystem::path> frameImages;
+
+    /// The static checks that are not meaningful under a state, for the nodes that can carry one.
+    std::vector<NotMeaningful> notMeaningful;
+    /// The state goldens of the screen in the governed palette and in every approved theme.
+    std::vector<StateGolden> stateGoldens;
+    /// Renders the state matrix needed, counted apart from `renderCount`'s one per scope.
+    std::size_t stateRenderCount{0};
 };
 
 /**

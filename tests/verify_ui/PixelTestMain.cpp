@@ -5,7 +5,8 @@
 // MduX — tests/verify_ui
 // Role: End-to-end rendered-truth execution through the production driver.
 // Zone: test | Alloc: unrestricted | Throws: allowed
-// LLM: Drives fixtures textless (passes, frame image) and overdrawn (fails, diff image) under tests/verify_ui/fixtures.
+// LLM: Drives fixtures textless (passes, frame image), overdrawn (fails, diff image) and states / states-covered
+//      (state matrix passes; a covered mark fails) under tests/verify_ui/fixtures.
 //      Keep exit 77 reserved for no Vulkan device; reuse would hide real failures.
 //
 // Two fixtures, one device. `textless` passes and proves the locale-free render scope ADR-014
@@ -161,7 +162,27 @@ int main() {
         printDiagnostics(failing, std::cerr);
         return 1;
     }
-    std::filesystem::remove_all(imageDirectory, ignored);
     std::println(std::cout, "mdux-verify-ui overdrawn fixture: failure reported and drawn");
+
+    // The state matrix (#455). A trace that can carry three data qualities: three checks per state
+    // and one worst-case budget obligation, beside its one golden check.
+    const vu::RunResult marked = vu::run(root / "tests/verify_ui/fixtures/states", vu::RunOptions{.artifactRoot = generated});
+    if (marked.state != vu::RunState::Passed || marked.obligations.size() != 11 || marked.stateGoldens.size() != 3) {
+        std::println(std::cerr, "the states fixture must pass its golden, nine state checks and the budget");
+        printDiagnostics(marked, std::cerr);
+        return 1;
+    }
+    // The same trace under a later panel: every golden still holds, and no mark reaches the display.
+    const vu::RunResult hidden = vu::run(root / "tests/verify_ui/fixtures/states-covered", vu::RunOptions{.artifactRoot = generated});
+    const auto          missing = std::ranges::count_if(hidden.outcomes, [](const vu::Outcome& outcome) {
+        return outcome.check == "StateMarkPresent" && outcome.finding == mdux::verify::Finding::MarkNotVisible;
+    });
+    if (hidden.state != vu::RunState::ChecksFailed || missing != 3 || !hidden.outcomes.front().held()) {
+        std::println(std::cerr, "a covered trace must fail StateMarkPresent in all three states, got {}", missing);
+        printDiagnostics(hidden, std::cerr);
+        return 1;
+    }
+    std::filesystem::remove_all(imageDirectory, ignored);
+    std::println(std::cout, "mdux-verify-ui states fixtures: marks verified, and a hidden mark refused");
     return 0;
 }

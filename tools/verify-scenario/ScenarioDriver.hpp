@@ -135,6 +135,18 @@ struct RunResult {
         std::string sha256;
     };
     std::vector<CaptureDigest> captureDigests;
+
+    /// The static checks not run on a capture because their node carries a state there (#455), with
+    /// the reason: listed so that a smaller obligation set is never a silent one.
+    struct NotMeaningful {
+        std::string capture;
+        std::string nodeId;
+        std::string check;
+        std::string reason;
+
+        [[nodiscard]] bool operator==(const NotMeaningful&) const = default;
+    };
+    std::vector<NotMeaningful> notMeaningful;
 };
 
 /// What a run may choose, which is locations and never expectations (Epic #16's rule, ADR-014 D2).
@@ -162,7 +174,9 @@ struct RunOptions {
  * @brief The complete obligation set for `scenario` over `locales`: binding, rendered and capture.
  *
  * One binding obligation per `Expect` step per locale; one rendered obligation per golden/text check
- * per declared capture per locale (the checks `mdux::tools::verify::enumerate()` names for `screen`);
+ * per declared capture per locale (the checks `mdux::tools::verify::enumerate()` names for `screen`),
+ * except on a node carrying a state at that capture (`statedAt()`), which owes `StateMarkPresent` and
+ * `StateMarkContained` instead (#455);
  * one capture obligation per declared `captureNames` entry per locale. Pure - it renders nothing and
  * derives no expectation.
  */
@@ -170,6 +184,15 @@ struct RunOptions {
                                                            std::span<const std::string_view>        locales,
                                                            const mdux::medui::ScreenPackage&        screen,
                                                            std::span<const mdux::verify::GoldenEntry> goldens);
+
+/// The nodes carrying a non-default interaction state or data quality when `capture` is taken, in
+/// the order the scenario first gave each a state.
+[[nodiscard]] std::vector<std::string_view> statedAt(const mdux::medui::CompiledScenario& scenario, std::string_view capture);
+
+/// The static checks `statedAt()` removes from the plan, per capture, with why each says nothing.
+[[nodiscard]] std::vector<RunResult::NotMeaningful> notMeaningfulChecks(const mdux::medui::CompiledScenario&       scenario,
+                                                                        const mdux::medui::ScreenPackage&          screen,
+                                                                        std::span<const mdux::verify::GoldenEntry> goldens);
 
 /**
  * @brief Pairs `outcomes` against `obligations`, appends a failed entry for any obligation with no

@@ -1,0 +1,13 @@
+# The endoscope monitor's state scenario (#455), compiled and verified exactly as
+# endoscope-monitor-basics is (see that recipe for what a scenario is and how its bundle is made).
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/endoscope-monitor-states/.
+
+[package]
+id     = "endoscope-monitor-states"
+source = "recipes/scenario/endoscope-monitor-states/states.scenario"
+screen = "endoscope-monitor"

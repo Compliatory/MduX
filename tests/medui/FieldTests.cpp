@@ -41,6 +41,7 @@ import mdux.font.schema;
 import mdux.medui.field;
 import mdux.medui.schema;
 import mdux.medui.screen;
+import mdux.medui.trace;
 import mdux.text.schema;
 import mdux.theme.schema;
 
@@ -808,12 +809,12 @@ const mdux::spec::Register aDeferredInputsMarkOnTheClearGroundStandsClearOfIt{
     }};
 
 const mdux::spec::Register aReadingsMarkNothingClearsTwiceStillClearsTheGround{
-    "Where no token clears both a readout and the ground, its state mark still clears the ground",
+    "Where no token clears both a live trace and the ground, its state mark still clears the ground",
     "evidence-unit",
     [] {
         return speclab::Test("medui-field-reading-mark-ground-decides")
-            .Given("a dark ground, a light readout, and a Fault near the readout in luma", [] {})
-            .When("the readout is drawn as Invalid", [] {})
+            .Given("a dark ground, a light live trace, and a Fault near the trace in luma", [] {})
+            .When("the trace is drawn as Invalid", [] {})
             .Then("the mark is Fault, not the TopbarBackground that vanishes into the ground",
                   [] {
                       mdux::spec::Checks checks;
@@ -841,7 +842,7 @@ const mdux::spec::Register aReadingsMarkNothingClearsTwiceStillClearsTheGround{
                       const std::array approvals{
                           ms::ThemeApproval{.id = "edited", .packageSha256 = *digest}
                       };
-                      static constexpr ms::NumericDisplaySpec score{.requirement = "REQ-1", .templateId = "T", .source = "spo2", .colorToken = "Theme.Colors.ScoreDigits"};
+                      static constexpr ms::SignalTraceSpec score{.streamSource = "SPO2", .colorToken = "Theme.Colors.ScoreDigits"};
                       const std::array<ms::CompiledNode, 1> nodes{
                           ms::CompiledNode{.id = "num", .bounds = {20, 30, 100, 40}, .payload = score}
                       };
@@ -856,9 +857,16 @@ const mdux::spec::Register aReadingsMarkNothingClearsTwiceStillClearsTheGround{
                       const auto states = ms::StateBinding::create(screen, stateSlots);
                       Assertions::require(states.has_value(), "the state binds");
 
+                      // A live trace: only live content is judged against what shows through its field.
+                      static constexpr std::array<float, 4> samples{0.1F, 0.6F, 0.3F, 0.8F};
+                      static const ms::SampleRing           ring{.storage = samples, .oldest = 0, .count = samples.size()};
+                      static const std::array               signalSlots{ms::SignalSlot{.streamSource = "SPO2", .ring = &ring, .style = {}}};
+                      const auto                            signals = ms::SignalBinding::create(screen, signalSlots);
+                      Assertions::require(signals.has_value(), "the trace binds");
+
                       Scratch    scratch;
                       auto       list  = scratch.list();
-                      const auto frame = ms::render(screen, list, {}, {}, {}, {}, {}, {}, {}, *themed, *states);
+                      const auto frame = ms::render(screen, list, {}, {}, *signals, {}, {}, {}, {}, *themed, *states);
                       checks.expect(frame.has_value(), std::format("the frame is recorded, got '{}'", frame.has_value() ? "" : ms::describe(frame.error())));
                       if (frame.has_value()) {
                           const auto has = [&list](std::uint8_t level) {
@@ -874,12 +882,12 @@ const mdux::spec::Register aReadingsMarkNothingClearsTwiceStillClearsTheGround{
     }};
 
 const mdux::spec::Register aReadingsMarkClearsAPanelUnderPartOfIt{
-    "A readout's state mark also clears a panel that covers only part of it",
+    "A live trace's state mark also clears a panel that covers only part of it",
     "evidence-unit",
     [] {
         return speclab::Test("medui-field-reading-mark-clears-partial-panel")
-            .Given("the same theme, and a Neutral panel under half of the readout", [] {})
-            .When("the readout is drawn as Invalid", [] {})
+            .Given("the same theme, and a Neutral panel under half of the trace", [] {})
+            .When("the trace is drawn as Invalid", [] {})
             .Then("the mark is Title, not the Fault that vanishes into the panel",
                   [] {
                       mdux::spec::Checks checks;
@@ -907,7 +915,7 @@ const mdux::spec::Register aReadingsMarkClearsAPanelUnderPartOfIt{
                       const std::array approvals{
                           ms::ThemeApproval{.id = "edited", .packageSha256 = *digest}
                       };
-                      static constexpr ms::NumericDisplaySpec score{.requirement = "REQ-1", .templateId = "T", .source = "spo2", .colorToken = "Theme.Colors.ScoreDigits"};
+                      static constexpr ms::SignalTraceSpec score{.streamSource = "SPO2", .colorToken = "Theme.Colors.ScoreDigits"};
                       constexpr ms::PanelSpec               half{.colorToken = "Theme.Colors.Neutral"};
                       const std::array<ms::CompiledNode, 2> nodes{
                           ms::CompiledNode{.id = "half", .bounds = {0, 0, 60, 100}, .payload = half},
@@ -924,9 +932,16 @@ const mdux::spec::Register aReadingsMarkClearsAPanelUnderPartOfIt{
                       const auto states = ms::StateBinding::create(screen, stateSlots);
                       Assertions::require(states.has_value(), "the state binds");
 
+                      // A live trace: only live content is judged against what shows through its field.
+                      static constexpr std::array<float, 4> samples{0.1F, 0.6F, 0.3F, 0.8F};
+                      static const ms::SampleRing           ring{.storage = samples, .oldest = 0, .count = samples.size()};
+                      static const std::array               signalSlots{ms::SignalSlot{.streamSource = "SPO2", .ring = &ring, .style = {}}};
+                      const auto                            signals = ms::SignalBinding::create(screen, signalSlots);
+                      Assertions::require(signals.has_value(), "the trace binds");
+
                       Scratch    scratch;
                       auto       list  = scratch.list();
-                      const auto frame = ms::render(screen, list, {}, {}, {}, {}, {}, {}, {}, *themed, *states);
+                      const auto frame = ms::render(screen, list, {}, {}, *signals, {}, {}, {}, {}, *themed, *states);
                       checks.expect(frame.has_value(), std::format("the frame is recorded, got '{}'", frame.has_value() ? "" : ms::describe(frame.error())));
                       if (frame.has_value()) {
                           const auto has = [&list](std::uint8_t level) {

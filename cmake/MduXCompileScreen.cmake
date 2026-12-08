@@ -9,9 +9,10 @@
 # What this wrapper adds over calling `mdux_bake_artifact()` directly is the two things a caller
 # could otherwise get wrong silently:
 #
-#   - **The four outputs are fixed here**, not per call site. ADR-012 makes `package.json`,
-#     `goldens.json` and `report.json` unconditional and ADR-014 decision 4 adds `verification.json`,
-#     so a screen that pins nothing writes `[]` rather than one fewer file. A call site listing its
+#   - **The five outputs are fixed here**, not per call site. ADR-012 makes `package.json`,
+#     `goldens.json` and `report.json` unconditional, ADR-014 decision 4 adds `verification.json` and
+#     ADR-031 decision 8 `states.json`, so a screen that pins nothing writes `[]` rather than one
+#     fewer file. A call site listing its
 #     own OUTPUTS could drop one and produce a smaller artifact that still passed its own
 #     comparison.
 #   - **The `.medui` source becomes a dependency automatically**, read out of the recipe. A
@@ -184,12 +185,13 @@ function(mdux_compile_screen)
             # mdux-ui changes the frame this screen is verified against.
             generated/shader/mdux-ui/package.json
             generated/shader/mdux-ui/shaders.spv
-        # Fixed here rather than per call site: all four are unconditional (ADR-012 decision 1,
-        # ADR-014 decision 4).
+        # Fixed here rather than per call site: all five are unconditional (ADR-012 decision 1,
+        # ADR-014 decision 4, and #455 for states.json, empty on a screen no state can be set on).
         OUTPUTS
             package.json
             goldens.json
             report.json
+            states.json
             verification.json
     )
 

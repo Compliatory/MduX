@@ -9,6 +9,7 @@
 // Compliance: ADR-005 Error handling and exceptions policy (Result-returning, noexcept)
 // Compliance: ADR-011 The deterministic `.medui` compile boundary (a scenario compiles the same way)
 // Compliance: ADR-020 Bounded interaction scenarios and their replay
+// Compliance: ADR-031 Interaction and data-quality states (the `interaction` and `quality` steps)
 // LLM: Read ADR-020 and tests/scenario/ScenarioNoHeapTests.cpp. These types are what mdux-scenarioemit renders as
 //      constexpr; a field added here also needs the baker, the emitter and regenerated scenarios.
 //
@@ -48,6 +49,7 @@ import mdux.core.units;
 import mdux.medui.input;
 import mdux.medui.reading;
 import mdux.medui.schema;
+import mdux.medui.screen;
 
 export namespace mdux::medui {
 
@@ -73,6 +75,8 @@ inline constexpr std::size_t maxScenarioCaptures = 16;
 
 /// The most `requirement` references one scenario may cite.
 inline constexpr std::size_t maxScenarioRequirements = 16;
+/// Distinct nodes one scenario may give an interaction state or a data quality (#455).
+inline constexpr std::size_t maxScenarioStateNodes = 32;
 
 // ===========================================================================
 // The typed expectation vocabulary (ADR-020)
@@ -136,6 +140,7 @@ enum class FrameStatField : std::uint8_t {
     Readings,
     States,
     Fields,
+    Decorated,  ///< nodes a non-default interaction state or data quality was drawn on (#455)
 };
 
 [[nodiscard]] constexpr std::string_view toWire(FrameStatField field) noexcept {
@@ -147,6 +152,7 @@ enum class FrameStatField : std::uint8_t {
         case FrameStatField::Readings: return "readings";
         case FrameStatField::States:   return "states";
         case FrameStatField::Fields:   return "fields";
+        case FrameStatField::Decorated: return "decorated";
         case FrameStatField::Unspecified: return {};
     }
     return {};
@@ -160,6 +166,7 @@ enum class FrameStatField : std::uint8_t {
     if (wire == "readings") return FrameStatField::Readings;
     if (wire == "states")   return FrameStatField::States;
     if (wire == "fields")   return FrameStatField::Fields;
+    if (wire == "decorated") return FrameStatField::Decorated;
     return std::nullopt;
 }
 
@@ -210,6 +217,8 @@ enum class StepKind : std::uint8_t {
     Focus,
     Expect,
     Capture,
+    Interaction,  ///< set a node's interaction state (#455)
+    Quality,      ///< set a bound value's data quality (#455)
 };
 
 [[nodiscard]] constexpr std::string_view toWire(StepKind kind) noexcept {
@@ -221,6 +230,8 @@ enum class StepKind : std::uint8_t {
         case StepKind::Focus:    return "focus";
         case StepKind::Expect:   return "expect";
         case StepKind::Capture:  return "capture";
+        case StepKind::Interaction: return "interaction";
+        case StepKind::Quality:     return "quality";
     }
     return {};
 }
@@ -233,6 +244,8 @@ enum class StepKind : std::uint8_t {
     if (wire == "focus")    return StepKind::Focus;
     if (wire == "expect")   return StepKind::Expect;
     if (wire == "capture")  return StepKind::Capture;
+    if (wire == "interaction") return StepKind::Interaction;
+    if (wire == "quality")     return StepKind::Quality;
     return std::nullopt;
 }
 
@@ -254,6 +267,10 @@ struct ScenarioStep {
     std::uint32_t             frames{1};   ///< Advance: how many application updates this batch drives
     Expectation               expect{};    ///< Expect
     std::string_view          capture{};   ///< Capture: the marker name
+    /// Interaction / Quality: the node the state is set on.
+    std::string_view          stateNode{};
+    /// Interaction: an `InteractionState` position. Quality: a `DataQuality` position.
+    std::uint8_t              stateValue{0};
 
     // No defaulted operator==: `expect` holds a `std::span` (see `Expectation`).
 };
@@ -290,6 +307,8 @@ enum class ScenarioError : std::uint8_t {
     DuplicateCaptureName,      ///< two `captureNames` entries are equal
     MalformedClock,            ///< `pinnedClock` has an out-of-range month / day / hour / minute / second
     ZeroFrameAdvance,          ///< an `Advance` step with `frames == 0`
+    UnknownState,              ///< a state step names no node, or a member outside its closed set
+    TooManyStateNodes,         ///< more than `maxScenarioStateNodes` distinct nodes are given a state
 };
 
 [[nodiscard]] constexpr std::string_view describe(ScenarioError error) noexcept {
@@ -308,6 +327,8 @@ enum class ScenarioError : std::uint8_t {
         case ScenarioError::DuplicateCaptureName:     return "two capture names are equal";
         case ScenarioError::MalformedClock:           return "the pinned clock has an out-of-range field";
         case ScenarioError::ZeroFrameAdvance:         return "an advance step drives zero application updates";
+        case ScenarioError::UnknownState:             return "a state step names no node, or a state outside its closed set";
+        case ScenarioError::TooManyStateNodes:        return "the scenario gives a state to more nodes than the bound allows";
     }
     return "unknown scenario error";
 }
@@ -403,10 +424,35 @@ struct CompiledScenario {
                 case StepKind::Focus:
                     eventsSinceAdvance = true;
                     break;
+                case StepKind::Interaction:
+                case StepKind::Quality: {
+                    const std::size_t members =
+                        step.kind == StepKind::Interaction ? mdux::medui::interactionStateCount : mdux::medui::dataQualityCount;
+                    if (step.stateNode.empty() || step.stateValue >= members) {
+                        return mdux::core::err(ScenarioError::UnknownState);
+                    }
+                    // Part of the next frame, so it counts as unadvanced input for an expectation.
+                    eventsSinceAdvance = true;
+                    break;
+                }
             }
         }
         if (advances == 0) {
             return mdux::core::err(ScenarioError::NoAdvance);
+        }
+        std::size_t stateNodes = 0;
+        for (std::size_t i = 0; i < steps.size(); ++i) {
+            if (!setsState(steps[i])) {
+                continue;
+            }
+            bool seen = false;
+            for (std::size_t j = 0; j < i && !seen; ++j) {
+                seen = setsState(steps[j]) && steps[j].stateNode == steps[i].stateNode;
+            }
+            stateNodes += seen ? 0U : 1U;
+        }
+        if (stateNodes > maxScenarioStateNodes) {
+            return mdux::core::err(ScenarioError::TooManyStateNodes);
         }
         if (expectations > maxScenarioExpectations) {
             return mdux::core::err(ScenarioError::TooManyExpectations);
@@ -430,6 +476,10 @@ struct CompiledScenario {
     }
 
 private:
+    [[nodiscard]] static constexpr bool setsState(const ScenarioStep& step) noexcept {
+        return step.kind == StepKind::Interaction || step.kind == StepKind::Quality;
+    }
+
     [[nodiscard]] constexpr bool nameListed(std::string_view name) const noexcept {
         for (const std::string_view listed : captureNames) {
             if (listed == name) {
@@ -457,10 +507,8 @@ struct NamedState {
     std::uint32_t    index{0};
 };
 
-/// The seven `mdux.medui.screen::FrameStats` counters, copied into a type this module can name
-/// without importing `mdux.medui.screen` (which would not be a cycle today, but the scenario
-/// module has no other reason to reach the screen runtime). The caller fills this from the
-/// `FrameStats` its `render()` returned.
+/// The `mdux.medui.screen::FrameStats` counters a scenario may expect, by value. The caller fills
+/// this from the `FrameStats` its `render()` returned.
 struct FrameCounts {
     std::uint32_t nodes{0};
     std::uint32_t rects{0};
@@ -469,6 +517,7 @@ struct FrameCounts {
     std::uint32_t readings{0};
     std::uint32_t states{0};
     std::uint32_t fields{0};
+    std::uint32_t decorated{0};
 
     [[nodiscard]] constexpr std::uint32_t get(FrameStatField field) const noexcept {
         switch (field) {
@@ -479,6 +528,7 @@ struct FrameCounts {
             case FrameStatField::Readings: return readings;
             case FrameStatField::States:   return states;
             case FrameStatField::Fields:   return fields;
+            case FrameStatField::Decorated: return decorated;
             case FrameStatField::Unspecified: return 0;
         }
         return 0;
@@ -593,8 +643,16 @@ public:
         return fault_ == ReplayFault::MalformedScenario || cursor_ >= scenario_->steps.size();
     }
 
+    /// The states the scenario has set so far, one slot per node, for the caller to hand to
+    /// `mdux::medui::StateBinding::create()` when it records a frame. A state persists until a later
+    /// step changes it; the runner holds no rule of its own about when a value becomes stale or a
+    /// control disabled (ADR-031). The span views this runner's storage.
+    [[nodiscard]] constexpr std::span<const mdux::medui::StateSlot> states() const noexcept {
+        return std::span{states_}.first(stateCount_);
+    }
+
     /// Pushes every event step from the cursor up to (not including) the next `Advance` into
-    /// `queue`, leaving the cursor at that `Advance`. A batch larger than `queue` sets
+    /// `queue`, applies the batch's state steps, and leaves the cursor at that `Advance`. A batch larger than `queue` sets
     /// `queueTooSmall` and records `QueueTooSmall`.
     [[nodiscard]] constexpr BatchLoad loadNextBatch(EventQueue& queue) noexcept {
         BatchLoad load;
@@ -612,6 +670,8 @@ public:
                 case StepKind::Key:     push(InputEvent{step.key}); break;
                 case StepKind::Text:    push(InputEvent{step.text}); break;
                 case StepKind::Focus:   push(InputEvent{step.focus}); break;
+                case StepKind::Interaction:
+                case StepKind::Quality: apply(step); break;
                 default:                break;
             }
             ++cursor_;
@@ -703,6 +763,26 @@ public:
     }
 
 private:
+    /// `validate()` bounded the distinct nodes, so a new one always has room.
+    constexpr void apply(const ScenarioStep& step) noexcept {
+        std::size_t at = 0;
+        while (at < stateCount_ && states_[at].nodeId != step.stateNode) {
+            ++at;
+        }
+        if (at == states_.size()) {
+            return;
+        }
+        if (at == stateCount_) {
+            states_[at] = mdux::medui::StateSlot{.nodeId = step.stateNode};
+            ++stateCount_;
+        }
+        if (step.kind == StepKind::Interaction) {
+            states_[at].interaction = step.stateValue;
+        } else {
+            states_[at].quality = step.stateValue;
+        }
+    }
+
     [[nodiscard]] constexpr bool evaluate(const Expectation& e, const ScenarioObservation& obs) const noexcept {
         switch (e.kind) {
             case ExpectKind::Clock:
@@ -769,6 +849,8 @@ private:
     std::size_t                                 captureHead_{0};
     std::size_t                                 captureCount_{0};
     std::array<bool, maxScenarioCaptures>       invoked_{};
+    std::array<mdux::medui::StateSlot, maxScenarioStateNodes> states_{};
+    std::size_t                                 stateCount_{0};
     ReplayFault                                 fault_{ReplayFault::None};
     std::size_t                                 faultStep_{0};
 };

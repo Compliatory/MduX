@@ -490,7 +490,7 @@ int runReplay(std::string_view scenarioId, Locale locale) {
     bool         captureFailed = false;
 
     const auto captureFn = [&](const mx::ScenarioCaptureContext& ctx) {
-        auto list = recordMonitorFrame(bound->screen, bound->textBinding, bound->imageBinding, storage, ctx.state, ctx.clock);
+        auto list = recordMonitorFrame(bound->screen, bound->textBinding, bound->imageBinding, storage, ctx.state, ctx.clock, ctx.stateSlots);
         if (!list) {
             captureFailed = true;
             return;

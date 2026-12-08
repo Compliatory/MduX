@@ -342,6 +342,9 @@ void reportFailure(RunResult& result, const std::filesystem::path& path, const O
                                       mv::describe(outcome.finding),
                                       rectangle(outcome.expected),
                                       found);
+    if (!outcome.state.empty()) {
+        message += std::format("; state '{}'", outcome.state);
+    }
     if (outcome.check == mv::spell(mv::CvCheck::ColorHash)) {
         message += std::format("; expected rgba({},{},{},{}), found ",
                                outcome.expectedColor.r,
@@ -753,6 +756,175 @@ std::optional<MeasuredContrast> measureIconContrast(const mv::FramebufferView&  
     return measured;
 }
 
+std::vector<StateCase> stateCases(const mdux::medui::ScreenPackage& screen) {
+    std::vector<StateCase> cases;
+    const auto             offer = [&](const mdux::medui::CompiledNode& node,
+                           std::uint8_t                     interaction,
+                           std::uint8_t                     quality,
+                           std::string                      label,
+                           std::optional<std::uint32_t>     status) {
+        if (status.has_value()) {
+            label += std::format("@status:{}", *status);
+        }
+        const std::array<mdux::medui::StateSlot, 1> slot{
+            mdux::medui::StateSlot{.nodeId = node.id, .interaction = interaction, .quality = quality}
+        };
+        // The runtime's own rule for which kind of node shows which kind of state, asked rather
+        // than copied.
+        if (mdux::medui::StateBinding::create(screen, slot).has_value()) {
+            cases.push_back(StateCase{.nodeId      = std::string{node.id},
+                                      .bounds      = node.bounds,
+                                      .interaction = interaction,
+                                      .quality     = quality,
+                                      .label       = std::move(label),
+                                      .status      = status});
+        }
+    };
+    for (const mdux::medui::CompiledNode& node : screen.nodes) {
+        // One face for every node, except a StatusIndicator, whose face is the state it shows.
+        std::vector<std::optional<std::uint32_t>> faces{std::nullopt};
+        if (const auto* indicator = std::get_if<mdux::medui::StatusIndicatorSpec>(&node.payload); indicator != nullptr) {
+            for (std::uint32_t shown = 0; shown < indicator->colorTokens.size(); ++shown) {
+                faces.emplace_back(shown);
+            }
+        }
+        for (const std::optional<std::uint32_t> face : faces) {
+            for (std::size_t member = 1; member < mdux::medui::interactionStateCount; ++member) {
+                offer(node,
+                      static_cast<std::uint8_t>(member),
+                      0,
+                      "interaction:" + std::string{mdux::medui::name(static_cast<mdux::medui::InteractionState>(member))},
+                      face);
+            }
+            for (std::size_t member = 1; member < mdux::medui::dataQualityCount; ++member) {
+                offer(node,
+                      0,
+                      static_cast<std::uint8_t>(member),
+                      "quality:" + std::string{mdux::medui::name(static_cast<mdux::medui::DataQuality>(member))},
+                      face);
+            }
+        }
+    }
+    return cases;
+}
+
+std::vector<Obligation> enumerateStates(const mdux::medui::ScreenPackage& screen, std::span<const std::string_view> scopes) {
+    const std::vector<StateCase> cases = stateCases(screen);
+    std::vector<Obligation>      obligations;
+    if (cases.empty()) {
+        return obligations;
+    }
+    for (const std::string_view scope : scopes) {
+        for (const StateCase& item : cases) {
+            for (const mv::StateCheck check : {mv::StateCheck::MarkPresent, mv::StateCheck::MarkContained, mv::StateCheck::MarkDistinct}) {
+                obligations.push_back({.kind   = ObligationKind::State,
+                                       .nodeId = item.nodeId,
+                                       .scope  = std::string{scope},
+                                       .check  = std::string{mv::spell(check)},
+                                       .state  = item.label});
+            }
+        }
+        obligations.push_back({.kind   = ObligationKind::State,
+                               .nodeId = std::string{screen.id},
+                               .scope  = std::string{scope},
+                               .check  = std::string{mv::spell(mv::StateCheck::WorstCaseBudget)},
+                               .state  = {}});
+    }
+    return obligations;
+}
+
+namespace {
+
+/// Draw storage sized from a screen's budget, for the device-free state goldens.
+struct BudgetStorage {
+    std::vector<mdux::draw::UiVertex>    vertices;
+    std::vector<mdux::draw::Index>       indices;
+    std::vector<mdux::draw::DrawCommand> commands;
+
+    explicit BudgetStorage(const mdux::draw::DrawBudget& budget)
+        : vertices(budget.maxVertices), indices(budget.maxIndices), commands(budget.maxCommands) {}
+};
+
+[[nodiscard]] std::string colorHex(std::uint32_t packed) {
+    // Packed R8G8B8A8 in memory order, so red is the low byte.
+    return std::format("#{:02x}{:02x}{:02x}{:02x}", packed & 0xFFU, (packed >> 8U) & 0xFFU, (packed >> 16U) & 0xFFU, (packed >> 24U) & 0xFFU);
+}
+
+}  // namespace
+
+std::vector<StateGolden> stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateTheme> themes) {
+    std::vector<StateGolden>     goldens;
+    const std::vector<StateCase> cases = stateCases(screen);
+    if (cases.empty()) {
+        return goldens;
+    }
+    BudgetStorage baseStorage{screen.budget};
+    BudgetStorage markedStorage{screen.budget};
+    for (const StateTheme& theme : themes) {
+        auto base   = mdux::draw::DrawList::create(baseStorage.vertices, baseStorage.indices, baseStorage.commands, screen.budget);
+        auto marked = mdux::draw::DrawList::create(markedStorage.vertices, markedStorage.indices, markedStorage.commands, screen.budget);
+        if (!base.has_value() || !marked.has_value()) {
+            return goldens;
+        }
+        // No text, image or live binding: a mark depends on none of them, and without them the
+        // golden is the same for every locale.
+        for (const StateCase& item : cases) {
+            const std::array<mdux::medui::StatusSlot, 1> shownSlot{
+                mdux::medui::StatusSlot{.nodeId = item.nodeId, .state = item.status.value_or(0)}
+            };
+            const auto shown = item.status.has_value() ? mdux::medui::StatusBinding::create(screen, shownSlot).value_or(mdux::medui::StatusBinding{})
+                                                       : mdux::medui::StatusBinding{};
+            base->reset();
+            const bool unmarkedDrawn = mdux::medui::render(screen, *base, {}, {}, {}, {}, shown, {}, {}, theme.binding).has_value();
+            StateGolden golden{.theme = theme.id, .nodeId = item.nodeId, .state = item.label};
+            const std::array<mdux::medui::StateSlot, 1> slot{
+                mdux::medui::StateSlot{.nodeId = item.nodeId, .interaction = item.interaction, .quality = item.quality}
+            };
+            const auto states = mdux::medui::StateBinding::create(screen, slot);
+            marked->reset();
+            const auto drawn = mdux::medui::render(screen, *marked, {}, {}, {}, {}, shown, {}, {}, theme.binding, states.value_or(mdux::medui::StateBinding{}));
+            if (!unmarkedDrawn || !drawn.has_value()) {
+                golden.refused = drawn.has_value() ? std::string{"the unmarked frame was refused"} : std::string{mdux::medui::describe(drawn.error())};
+                goldens.push_back(std::move(golden));
+                continue;
+            }
+            const auto plain = base->vertices();
+            const auto all   = marked->vertices();
+            // The mark is one run of vertices inserted after its node: strip the common head and tail.
+            const std::size_t added = all.size() - std::min(all.size(), plain.size());
+            std::size_t       head  = 0;
+            while (head < plain.size() && plain[head] == all[head]) {
+                ++head;
+            }
+            while (head > 0 && !std::ranges::equal(plain.subspan(head), all.subspan(head + added))) {
+                --head;
+            }
+            golden.vertices = added;
+            golden.indices  = marked->indices().size() - std::min(marked->indices().size(), base->indices().size());
+            std::string bytes;
+            bool        first = true;
+            for (const mdux::draw::UiVertex& vertex : all.subspan(head, added)) {
+                const auto x = static_cast<std::int32_t>(std::lround(vertex.x * 4.0F));
+                const auto y = static_cast<std::int32_t>(std::lround(vertex.y * 4.0F));
+                bytes       += std::format("{},{},{},{};", x, y, vertex.color, vertex.mode);
+                golden.extent = first ? std::array<std::int32_t, 4>{x, y, x, y}
+                                      : std::array<std::int32_t, 4>{std::min(golden.extent[0], x),
+                                                                    std::min(golden.extent[1], y),
+                                                                    std::max(golden.extent[2], x),
+                                                                    std::max(golden.extent[3], y)};
+                first             = false;
+                std::string color = colorHex(vertex.color);
+                if (!std::ranges::contains(golden.colors, color)) {
+                    golden.colors.push_back(std::move(color));
+                }
+            }
+            golden.sha256 = hexDigest(bytes);
+            goldens.push_back(std::move(golden));
+        }
+    }
+    return goldens;
+}
+
 namespace {
 
 /// Reads the contrast minima the compiler recorded in the bundle's report.json. False after a
@@ -914,8 +1086,15 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
     mdux::medui::ThemeBinding theme;
     result.themeId     = options.themeId;
     result.minContrast = options.minContrast;
-    if (!options.themeId.empty()) {
-        std::vector<mdux::theme::ThemePackage> packages;
+    const std::vector<StateCase>           cases = stateCases(screen);
+    std::vector<mdux::theme::ThemePackage> packages;
+    std::vector<StateTheme>                stateThemes;
+    if (!cases.empty()) {
+        stateThemes.push_back(StateTheme{});
+    }
+    // The state goldens (#455) are taken in every approved theme, so a stateful screen reads the
+    // set whether or not this run renders in one of them.
+    if (!options.themeId.empty() || (!cases.empty() && !screen.approvedThemes.empty())) {
         packages.reserve(screen.approvedThemes.size());
         std::optional<std::uint32_t> selected;
         for (std::size_t index = 0; index < screen.approvedThemes.size(); ++index) {
@@ -931,23 +1110,36 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 report(result.diagnostics, path, "VUI012", "an approved theme package is not valid: " + std::string{mdux::theme::describe(package.error())});
                 return result;
             }
-            result.inputs.push_back({.role = "themePackage", .id = std::string{approval.id}, .locale = {}, .sha256 = hexDigest(*text)});
+            if (!options.themeId.empty()) {
+                result.inputs.push_back({.role = "themePackage", .id = std::string{approval.id}, .locale = {}, .sha256 = hexDigest(*text)});
+            }
             if (approval.id == options.themeId) {
                 selected = static_cast<std::uint32_t>(index);
             }
             packages.push_back(std::move(*package));
         }
-        if (!selected.has_value()) {
-            report(result.diagnostics, packagePath, "VUI012", "the screen does not approve a theme named '" + options.themeId + "'");
-            return result;
+        if (!options.themeId.empty()) {
+            if (!selected.has_value()) {
+                report(result.diagnostics, packagePath, "VUI012", "the screen does not approve a theme named '" + options.themeId + "'");
+                return result;
+            }
+            auto made = mdux::medui::ThemeBinding::create(screen, packages, *selected);
+            if (!made.has_value()) {
+                report(result.diagnostics, packagePath, "VUI012", "cannot authenticate the theme set: " + std::string{mdux::medui::describe(made.error())});
+                return result;
+            }
+            theme = std::move(*made);
         }
-        auto made = mdux::medui::ThemeBinding::create(screen, packages, *selected);
-        if (!made.has_value()) {
-            report(result.diagnostics, packagePath, "VUI012", "cannot authenticate the theme set: " + std::string{mdux::medui::describe(made.error())});
-            return result;
+        for (std::size_t index = 0; !cases.empty() && index < packages.size(); ++index) {
+            auto made = mdux::medui::ThemeBinding::create(screen, packages, static_cast<std::uint32_t>(index));
+            if (!made.has_value()) {
+                report(result.diagnostics, packagePath, "VUI012", "cannot authenticate the theme set: " + std::string{mdux::medui::describe(made.error())});
+                return result;
+            }
+            stateThemes.push_back(StateTheme{.id = std::string{screen.approvedThemes[index].id}, .binding = std::move(*made)});
         }
-        theme = std::move(*made);
     }
+    result.stateGoldens = stateGoldens(screen, stateThemes);
 
     // Validate every artifact-derived expectation before creating a device or rendering a frame.
     for (std::size_t scopeIndex = 0; scopeIndex < (hasText ? locales.size() : 1U); ++scopeIndex) {
@@ -1036,6 +1228,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
     }
 
     std::vector<std::string_view> illegible;  // nodes already reported as VUI013, so a locale does not repeat one
+    std::vector<Outcome>          stateOutcomes;
+    std::vector<std::string_view> scopeNames;
     for (std::size_t scopeIndex = 0; scopeIndex < (hasText ? locales.size() : 1U); ++scopeIndex) {
         const mv::RenderScope                    scope = hasText ? mv::RenderScope::forLocale(locales[scopeIndex].locale) : mv::RenderScope::localeFree();
         std::optional<mdux::medui::TextBinding>  binding;
@@ -1234,6 +1428,170 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                            static_cast<std::uint32_t>(screen.surfaceWidth),
                            static_cast<std::uint32_t>(screen.surfaceHeight),
                            std::span{result.outcomes}.subspan(scopeOutcomeBase));
+        }
+
+        scopeNames.push_back(hasText ? std::string_view{locale->locale} : mv::localeFreeScopeName);
+        if (cases.empty()) {
+            continue;
+        }
+        // The state matrix (#455), against this scope's unmarked frame. Copied first: the target's
+        // storage is overwritten by the next render.
+        const std::vector<mdux::core::ColorRgba8> unmarked{pixels->begin(), pixels->end()};
+        const auto unmarkedFrame = mv::FramebufferView::createPacked(unmarked, screen.surfaceWidth, screen.surfaceHeight);
+        struct Marked {
+            std::vector<mdux::core::ColorRgba8> pixels;  // empty when the runtime refused the state
+            std::size_t                         vertices{0};
+        };
+        // Renders the screen with `slots` set; an empty result is the runtime refusing them, and
+        // `nullopt` is a run that could not be made.
+        const auto renderStates = [&](std::span<const mdux::medui::StateSlot>  slots,
+                                      std::span<const mdux::medui::StatusSlot> shownSlots) -> std::optional<Marked> {
+            const auto states = mdux::medui::StateBinding::create(screen, slots);
+            const auto shown  = mdux::medui::StatusBinding::create(screen, shownSlots);
+            if (!states.has_value() || !shown.has_value()) {
+                return Marked{};
+            }
+            drawList->reset();
+            const auto drawn = mdux::medui::render(screen,
+                                                   *drawList,
+                                                   hasText ? *binding : mdux::medui::TextBinding{},
+                                                   imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
+                                                   {},
+                                                   {},
+                                                   *shown,
+                                                   {},
+                                                   {},
+                                                   theme,
+                                                   *states);
+            if (!drawn.has_value()) {
+                return Marked{};
+            }
+            Recording again{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+            auto      marked = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &again);
+            if (again.error.has_value() || !marked.has_value()) {
+                report(result.diagnostics,
+                       packagePath,
+                       "VUI008",
+                       "state render/readback failed: "
+                           + std::string{again.error.has_value() ? mdux::render::describe(*again.error) : mdux::render::describe(marked.error())});
+                return std::nullopt;
+            }
+            ++result.stateRenderCount;
+            return Marked{.pixels = {marked->begin(), marked->end()}, .vertices = drawList->vertices().size()};
+        };
+
+        const std::string                    scopeName{scope.name()};
+        std::vector<mdux::medui::StateSlot>  worst;
+        std::vector<mdux::medui::StatusSlot> worstShown;
+        std::size_t                          costliest = 0;
+        for (std::size_t first = 0; first < cases.size();) {
+            std::size_t last = first;
+            while (last < cases.size() && cases[last].nodeId == cases[first].nodeId && cases[last].status == cases[first].status) {
+                ++last;
+            }
+            // One node's states over one face at a time, so each can be compared with every other.
+            std::vector<mdux::medui::StatusSlot> shown;
+            if (cases[first].status.has_value()) {
+                shown.push_back({.nodeId = cases[first].nodeId, .state = *cases[first].status});
+            }
+            const auto plain = renderStates({}, shown);
+            if (!plain.has_value()) {
+                return result;
+            }
+            const auto plainFrame = plain->pixels.empty()
+                                        ? unmarkedFrame
+                                        : mv::FramebufferView::createPacked(plain->pixels, screen.surfaceWidth, screen.surfaceHeight);
+            if (first == 0 || cases[first - 1].nodeId != cases[first].nodeId) {
+                costliest = 0;
+            }
+            std::vector<Marked> frames;
+            for (std::size_t index = first; index < last; ++index) {
+                const std::array<mdux::medui::StateSlot, 1> slot{
+                    mdux::medui::StateSlot{.nodeId = cases[index].nodeId, .interaction = cases[index].interaction, .quality = cases[index].quality}
+                };
+                auto rendered = renderStates(slot, shown);
+                if (!rendered.has_value()) {
+                    return result;
+                }
+                if (!rendered->pixels.empty() && rendered->vertices > costliest) {
+                    costliest = rendered->vertices;
+                    std::erase_if(worst, [&](const mdux::medui::StateSlot& held) { return held.nodeId == cases[index].nodeId; });
+                    std::erase_if(worstShown, [&](const mdux::medui::StatusSlot& held) { return held.nodeId == cases[index].nodeId; });
+                    worst.push_back({.nodeId = cases[index].nodeId, .interaction = cases[index].interaction, .quality = cases[index].quality});
+                    std::ranges::copy(shown, std::back_inserter(worstShown));
+                }
+                frames.push_back(std::move(*rendered));
+            }
+            for (std::size_t index = first; index < last; ++index) {
+                const StateCase& item  = cases[index];
+                const Marked&    taken = frames[index - first];
+                const auto       refused = [&](mv::StateCheck check) {
+                    return mv::CheckOutcome{.finding  = mv::Finding::StateRefused,
+                                            .nodeId   = item.nodeId,
+                                            .scope    = scopeName,
+                                            .check    = mv::spell(check),
+                                            .expected = item.bounds,
+                                            .profile  = mv::profileOf(check)};
+                };
+                const auto record = [&](const mv::CheckOutcome& checked) {
+                    Outcome owned = own(checked);
+                    owned.state   = item.label;
+                    stateOutcomes.push_back(std::move(owned));
+                };
+                if (taken.pixels.empty()) {
+                    record(refused(mv::StateCheck::MarkPresent));
+                    record(refused(mv::StateCheck::MarkContained));
+                    record(refused(mv::StateCheck::MarkDistinct));
+                    continue;
+                }
+                const auto view = mv::FramebufferView::createPacked(taken.pixels, screen.surfaceWidth, screen.surfaceHeight);
+                record(mv::stateMarkPresent(*plainFrame, *view, item.bounds, item.nodeId, scope));
+                record(mv::stateMarkContained(*plainFrame, *view, item.bounds, item.nodeId, scope));
+                mv::CheckOutcome distinct{.nodeId   = item.nodeId,
+                                          .scope    = scope.name(),
+                                          .check    = mv::spell(mv::StateCheck::MarkDistinct),
+                                          .expected = item.bounds,
+                                          .profile  = mv::profileOf(mv::StateCheck::MarkDistinct)};
+                for (std::size_t other = first; other < last && distinct.held(); ++other) {
+                    if (other == index || frames[other - first].pixels.empty()) {
+                        continue;
+                    }
+                    const auto otherView =
+                        mv::FramebufferView::createPacked(frames[other - first].pixels, screen.surfaceWidth, screen.surfaceHeight);
+                    distinct = mv::stateMarkDistinct(*view, *otherView, item.bounds, item.nodeId, scope);
+                }
+                record(distinct);
+            }
+            first = last;
+        }
+        // Every node's costliest mark at once, on this scope's content.
+        const auto all = renderStates(worst, worstShown);
+        if (!all.has_value()) {
+            return result;
+        }
+        Outcome budget = own(mv::CheckOutcome{.finding  = all->pixels.empty() ? mv::Finding::StateRefused : mv::Finding::Held,
+                                              .nodeId   = screen.id,
+                                              .scope    = scopeName,
+                                              .check    = mv::spell(mv::StateCheck::WorstCaseBudget),
+                                              .expected = {0, 0, screen.surfaceWidth, screen.surfaceHeight},
+                                              .profile  = mv::profileOf(mv::StateCheck::WorstCaseBudget)});
+        stateOutcomes.push_back(std::move(budget));
+    }
+
+    // Appended after every static outcome, in the order `enumerateStates()` lists them.
+    for (Obligation& obligation : enumerateStates(screen, scopeNames)) {
+        result.obligations.push_back(std::move(obligation));
+    }
+    std::ranges::move(stateOutcomes, std::back_inserter(result.outcomes));
+    for (const Obligation& obligation : result.obligations) {
+        if (obligation.kind == ObligationKind::State) {
+            continue;
+        }
+        const std::string_view reason     = mv::notMeaningfulUnderState(obligation.check);
+        const bool             stateful   = std::ranges::contains(cases, obligation.nodeId, &StateCase::nodeId);
+        const NotMeaningful    entry{.nodeId = obligation.nodeId, .check = obligation.check, .reason = std::string{reason}};
+        if (stateful && !reason.empty() && !std::ranges::contains(result.notMeaningful, entry)) {
+            result.notMeaningful.push_back(entry);
         }
     }
 

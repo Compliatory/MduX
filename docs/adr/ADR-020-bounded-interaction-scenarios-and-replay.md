@@ -97,6 +97,7 @@ hand-written parser like the `.medui` component-body parser — TrustSC's scenar
 | `key [<down\|up>] <KeyCode>` | queue a `KeyEvent` (ADR-018's `KeyCode` wire spellings) |
 | `text <scalar>` / `text "<run>"` | queue one `TextEvent` per scalar |
 | `focus <enter\|leave> <node>` | queue a `FocusEvent` |
+| `interaction <node> <InteractionState>` / `quality <node> <DataQuality>` | the host marks a node ([ADR-031](ADR-031-interaction-and-data-quality-states.md), #455): takes effect with the next `advance` and persists; refused for a member outside the set or a node that cannot hold it |
 | `advance [<N>]` | consume the queued batch as **one accepted batch**; run N application updates |
 | `expect <kind> <args>` | check one typed fact about the state the preceding `advance` settled |
 | `capture <name>` | the replay must hand this frame to its capture callback |

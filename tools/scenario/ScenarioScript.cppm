@@ -28,6 +28,8 @@
 // key <KeyCode>                               # a KeyCode wire spelling, e.g. Commit, Cancel
 // text <scalar-or-"run">                      # one Unicode scalar, or a quoted ASCII run
 // focus <enter|leave> <node>
+// interaction <node> <InteractionState>       # set a control's state, e.g. Disabled (#455)
+// quality <node> <DataQuality>                # set a bound value's quality, e.g. Stale (#455)
 // advance [<N>]                               # consume the queued batch; run N updates (default 1)
 // expect <kind> <args...>                     # check one fact about the state the advance settled
 // capture <name>                              # the replay must hand this frame to its capture fn
@@ -44,7 +46,7 @@
 // expect reading <node> <int>                 # in the NumericDisplay template's fixed-point units
 // expect state <node> <index>
 // expect latch <node|->                       # '-' means disarmed
-// expect frame <nodes|rects|deferred|traces|readings|states|fields> <N>
+// expect frame <nodes|rects|deferred|traces|readings|states|fields|decorated> <N>
 // expect overflow <true|false>
 // ```
 
@@ -103,6 +105,8 @@ struct ScriptStep {
     std::uint32_t         frames{1};
     ScriptExpect          expect{};
     std::string           capture{};
+    std::string           stateNode{};
+    std::uint8_t          stateValue{0};
     std::size_t           line{0};
 };
 

@@ -776,11 +776,13 @@ mdux_emit_scenario_package(
 # like mdux-verify-ui - so it embeds nothing and links no generated module; a scenario edit never
 # needs the tool rebuilt.
 
-# The scenario bundle, now with the dynamic rendered-evidence stage (#321). Same single
-# mdux_bake_artifact() registration and one evidence.scenario.<id> byte comparison; the second stage
-# renders every capture and adds scenario-verification.json. The screen package is a SOURCE (the
-# compiler resolves `pointer <node>` against it); the shader, font, text and image packages are
-# SOURCES too because the capture verifier renders against them - a change to any must re-verify.
+# The scenario bundles, with the dynamic rendered-evidence stage (#321). One mdux_bake_artifact()
+# registration and one evidence.scenario.<id> byte comparison each; the second stage renders every
+# capture and adds scenario-verification.json. The screen package is a SOURCE (the compiler resolves
+# `pointer <node>` against it); the shader, font, text and image packages are SOURCES too because the
+# capture verifier renders against them - a change to any must re-verify.
+#
+# `basics` drives input; `states` drives the interaction states and data qualities (#455).
 mdux_bake_artifact(
     KIND scenario
     ID endoscope-monitor-basics
@@ -811,9 +813,10 @@ mdux_bake_artifact(
 )
 
 # The CI gate #321 asks for, beside the retained verify.screen.<id> (ADR-021 decision 5). Its
-# subject is the committed bundle, and it runs on the GPU legs - `mdux-verify-scenario` has no skip
-# status, so an absent device is a Failed run, not a Skipped one (cmake/MduXCompileScreen.cmake's
-# reasoning). The frame directory is under the build tree; CI uploads it on failure.
+# subject is the committed bundle, and it runs on the GPU legs - `mdux-verify-scenario` has no
+# skip status, so an absent device is a Failed run, not a Skipped one
+# (cmake/MduXCompileScreen.cmake's reasoning). The frame directory is under the build tree; CI
+# uploads it on failure.
 add_test(NAME "verify.scenario.endoscope-monitor-basics"
     COMMAND mdux-verify-scenario
         "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/endoscope-monitor-basics"
@@ -821,6 +824,44 @@ add_test(NAME "verify.scenario.endoscope-monitor-basics"
         "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
 )
 set_tests_properties("verify.scenario.endoscope-monitor-basics" PROPERTIES LABELS "verify")
+
+# The state scenario (#455): the same screen, driven through the interaction states and qualities.
+mdux_bake_artifact(
+    KIND scenario
+    ID endoscope-monitor-states
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/endoscope-monitor-states.toml
+    SOURCES
+        recipes/scenario/endoscope-monitor-states/states.scenario
+        generated/screen/endoscope-monitor/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/text/endoscope-monitor-en-us/package.json
+        generated/text/endoscope-monitor-en-us/runs.bin
+        generated/text/endoscope-monitor-fr-fr/package.json
+        generated/text/endoscope-monitor-fr-fr/runs.bin
+        generated/text/endoscope-monitor-ru-ru/package.json
+        generated/text/endoscope-monitor-ru-ru/runs.bin
+        generated/text/endoscope-monitor-vi-vn/package.json
+        generated/text/endoscope-monitor-vi-vn/runs.bin
+        generated/image/brand-mark/package.json
+        generated/image/brand-mark/pixels.rgba
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+add_test(NAME "verify.scenario.endoscope-monitor-states"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/endoscope-monitor-states"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.endoscope-monitor-states" PROPERTIES LABELS "verify")
 
 # The ECG model package as compile-time-validated source (issue #153). Only metadata, layer
 # descriptors and golden vectors are emitted; weights remain the separately embedded blob.

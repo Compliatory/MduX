@@ -14,6 +14,7 @@
 // Compliance: ADR-015 Versioned sibling observations (decision 2: name the predicate, not its alias)
 // Compliance: ADR-016 Locally versioned observation profiles for rendered checks
 // Compliance: ADR-017 Sibling conformance gate status (§3: the committed rendered-id migration)
+// Compliance: ADR-031 Interaction and data-quality states (decision 8: the state-mark checks)
 // LLM: Read ADR-014 before adding a check. These stay pure, bounded functions over caller storage; file reading and
 //      verification.json writing belong to mdux-verify-ui, never this governed module.
 //
@@ -401,6 +402,15 @@ inline constexpr ObservationProfile rawImageDigestProfile{"mdux.local/raw-image-
 /// check cannot pin without on-device shaping (a live `NumericDisplay` value, a typed field);
 /// #321 / ADR-021.
 inline constexpr ObservationProfile regionPaintedProfile{"mdux.local/region-painted", 1};
+/// `stateMarkPresent()`: a node drawn in a state differs in luminance from itself unmarked (#455).
+inline constexpr ObservationProfile stateMarkPresenceProfile{"mdux.local/state-mark-presence", 1};
+/// `stateMarkContained()`: a state changes no pixel outside the node it is set on (#455).
+inline constexpr ObservationProfile stateMarkContainmentProfile{"mdux.local/state-mark-containment", 1};
+/// `stateMarkDistinct()`: two states of one node differ in luminance, so hue is not what tells them
+/// apart (#455, ADR-034).
+inline constexpr ObservationProfile stateMarkDistinctionProfile{"mdux.local/state-mark-distinction", 1};
+/// Every stateful node carrying its costliest mark at once is still within the screen's budget (#455).
+inline constexpr ObservationProfile stateBudgetProfile{"mdux.local/state-worst-case-budget", 1};
 
 /// The shared rendered-check profile MduX claims in `medui-conformance.toml` (since #314 Stage B):
 /// MedUI's `MEDUI-PROFILE-RENDERED`, the candidate delivery of MEDUI-DEC-007. Unlike
@@ -605,6 +615,76 @@ enum class TextCheck : std::uint8_t {
     return {};
 }
 
+/**
+ * @brief The obligations that still hold while a node carries an interaction state or a data quality
+ *        (#455, ADR-031).
+ *
+ * Not `CvCheck`s: no author opts into them and no author can opt out. Every node that can carry a
+ * state owes the first three in every state of its set, and every screen with such a node owes the
+ * fourth.
+ */
+enum class StateCheck : std::uint8_t {
+    MarkPresent,      ///< the state is visible on the node without relying on hue
+    MarkContained,    ///< the state changes nothing outside the node
+    MarkDistinct,     ///< the state is told apart from every other state of the node without hue
+    WorstCaseBudget,  ///< all marks at once fit the screen's declared draw budget
+};
+
+[[nodiscard]] constexpr std::string_view spell(StateCheck check) noexcept {
+    switch (check) {
+        case StateCheck::MarkPresent:
+            return "StateMarkPresent";
+        case StateCheck::MarkContained:
+            return "StateMarkContained";
+        case StateCheck::MarkDistinct:
+            return "StateMarkDistinct";
+        case StateCheck::WorstCaseBudget:
+            return "StateWorstCaseBudget";
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr ObservationProfile profileOf(StateCheck check) noexcept {
+    switch (check) {
+        case StateCheck::MarkPresent:
+            return stateMarkPresenceProfile;
+        case StateCheck::MarkContained:
+            return stateMarkContainmentProfile;
+        case StateCheck::MarkDistinct:
+            return stateMarkDistinctionProfile;
+        case StateCheck::WorstCaseBudget:
+            return stateBudgetProfile;
+    }
+    return {};
+}
+
+/**
+ * @brief Why a node's own static check says nothing while the node carries a state, or empty when
+ *        `check` is not one of the static checks.
+ *
+ * A verifier that dropped these would be indistinguishable from one that forgot them, so it records
+ * this sentence beside the node instead. Every other node's static checks still stand: a mark is
+ * contained (`StateMarkContained`), so their pixels are the ones already checked.
+ */
+[[nodiscard]] constexpr std::string_view notMeaningfulUnderState(std::string_view check) noexcept {
+    if (check == "Bounds") {
+        return "the mark itself paints the node's rectangle, so the extent would hold without the content";
+    }
+    if (check == "ColorHash") {
+        return "the mark composites other colours over the node's tint";
+    }
+    if (check == "InkContainment") {
+        return "the mark paints inside the node beside the run, so the ink extent is no longer the run's";
+    }
+    if (check == "LocalizedTextPresence") {
+        return "the mark composites over the pixels the baked coverage predicts";
+    }
+    if (check == "RegionPainted") {
+        return "the mark itself paints the region, whether or not the content did";
+    }
+    return {};
+}
+
 /// The observation profile a check *spelled* `name` must report under, or nothing when `name` is
 /// not a check this module defines.
 ///
@@ -625,6 +705,11 @@ enum class TextCheck : std::uint8_t {
     }
     if (name == "RegionPainted") {
         return regionPaintedProfile;
+    }
+    for (const StateCheck state : {StateCheck::MarkPresent, StateCheck::MarkContained, StateCheck::MarkDistinct, StateCheck::WorstCaseBudget}) {
+        if (name == spell(state)) {
+            return profileOf(state);
+        }
     }
     return std::nullopt;
 }
@@ -1320,6 +1405,10 @@ enum class Finding : std::uint8_t {
     InkOutsideTheRun,    ///< the node shows ink where this locale's run paints none
     NoBaseline,          ///< `rawImageDigest()` had no committed digest to compare against
     DigestMismatch,      ///< the region's SHA-256 is not the committed baseline's
+    MarkNotVisible,      ///< a state changed too few of the node's pixels in luminance to be seen
+    MarkLeftItsNode,     ///< a state changed a pixel outside the node it was set on
+    StatesIndistinct,    ///< two states of one node differ in hue at most
+    StateRefused,        ///< the screen runtime refused to draw the state at all
 };
 
 [[nodiscard]] std::string_view describe(Finding finding) noexcept;
@@ -1362,6 +1451,14 @@ enum class Finding : std::uint8_t {
             return "NoBaseline";
         case Finding::DigestMismatch:
             return "DigestMismatch";
+        case Finding::MarkNotVisible:
+            return "MarkNotVisible";
+        case Finding::MarkLeftItsNode:
+            return "MarkLeftItsNode";
+        case Finding::StatesIndistinct:
+            return "StatesIndistinct";
+        case Finding::StateRefused:
+            return "StateRefused";
     }
     return {};
 }
@@ -1526,5 +1623,50 @@ struct CheckOutcome {
                                          mdux::core::ColorRgba8 ground,
                                          std::string_view       nodeId,
                                          RenderScope            scope) noexcept;
+
+/// How far apart two 8-bit luminances must be for a pixel to count as telling two renderings apart.
+inline constexpr std::uint32_t stateLumaStep = 16;
+/// How many such pixels a node needs: more than a stray edge, fewer than the shortest mark.
+inline constexpr std::uint32_t stateMinimumPixels = 8;
+
+/**
+ * @brief `StateMarkPresent`: the node drawn in a state differs from the node drawn without one.
+ *
+ * Both frames are the verifier's own renders of the same screen, scope and theme, differing only in
+ * the state of the node in `bounds`. The comparison is on luminance (`(54R + 183G + 19B) / 256`),
+ * so a mark that only shifts hue is not a mark: at least `stateMinimumPixels` pixels inside
+ * `bounds` must differ by `stateLumaStep` or more. `Finding::MarkNotVisible` otherwise - which is
+ * also what a node covered by a later one looks like.
+ */
+[[nodiscard]] CheckOutcome stateMarkPresent(const FramebufferView& unmarked,
+                                            const FramebufferView& marked,
+                                            mdux::medui::NodeRect  bounds,
+                                            std::string_view       nodeId,
+                                            RenderScope            scope) noexcept;
+
+/**
+ * @brief `StateMarkContained`: every pixel outside `bounds` is the same with the state as without.
+ *
+ * Exact equality, no tolerance. `Finding::MarkLeftItsNode` names the first differing pixel in
+ * `found`. Two frames of different extents are `Finding::RegionOutsideFrame`.
+ */
+[[nodiscard]] CheckOutcome stateMarkContained(const FramebufferView& unmarked,
+                                              const FramebufferView& marked,
+                                              mdux::medui::NodeRect  bounds,
+                                              std::string_view       nodeId,
+                                              RenderScope            scope) noexcept;
+
+/**
+ * @brief `StateMarkDistinct`: two states of one node are told apart in luminance.
+ *
+ * The same measure as `stateMarkPresent()`, between two marked frames. `Finding::StatesIndistinct`
+ * when they differ in hue at most. It does not establish that they differ in *shape*; the marks'
+ * geometry is held by `tests/medui/StateTests.cpp` and the committed `states.json`.
+ */
+[[nodiscard]] CheckOutcome stateMarkDistinct(const FramebufferView& first,
+                                             const FramebufferView& second,
+                                             mdux::medui::NodeRect  bounds,
+                                             std::string_view       nodeId,
+                                             RenderScope            scope) noexcept;
 
 }  // namespace mdux::verify

@@ -63,12 +63,18 @@ Three constraints from earlier decisions shape the answer:
    If no candidate stands clear of the face - a theme whose colours are all alike - the state is
    `StateNotLegible` and the frame is refused, rather than drawing a mark nobody can see. For a node
    with no face of its own (`Clock`, `VulkanViewport`) the face is every earlier `Panel` containing it.
+   **Amended by #455**, which the rendered state matrix of decision 8 forced. The face is what the frame
+   actually draws: a `StatusIndicator` is judged against the colour of the state it is *showing*, not
+   against all of its colours at once - that left no token clear of every one and refused the whole
+   frame - and a deferred one as a faceless node; a `NumericDisplay` or `SignalTrace` with nothing bound
+   fills its rectangle opaquely in its own token, and is judged against that token, not against the
+   ground the field hides. Before, an `OutOfRange` mark on such a field was invisible under the dark
+   theme.
    **Not covered**: colours the *host* supplies at run time - a viewport's waterfall ramp, a trace's
    stroke - are not known here, so a uniform ramp in a mark's own colour can still hide that mark.
    This is a heuristic over *tokens*, not a measurement of pixels, and it stops there on purpose. It
-   does not composite a translucent field with the panel under it, does not consider an earlier node
-   other than a `Panel` that happens to lie behind a faceless one, and does not see a `StatusIndicator`
-   whose face is deferred. Each of those can still leave a mark of the wrong colour for one combination
+   does not composite a translucent field with the panel under it, and does not consider an earlier node
+   other than a `Panel` that happens to lie behind a faceless one. Each of those can still leave a mark of the wrong colour for one combination
    of tokens. The shapes (strike-throughs, bands, diagonals) are what carry a state when colour fails,
    and a rendered-pixel contrast check against the real composited frame belongs to workstream G; it
    is not claimed here.
@@ -97,6 +103,33 @@ Three constraints from earlier decisions shape the answer:
      the node, and the scrim of `Stale` and `Disabled` is translucent; a legibility measurement belongs
      to the contrast checks of workstream G, which do not exist yet. **Open.**
 
+8. **A state is reachable from a scenario and checked on rendered frames** (#455). Neither route adds
+   a state policy to the runtime: both play the host and fill `StateSlot`s.
+   - **Scenario.** `interaction <node> <InteractionState>` and `quality <node> <DataQuality>` take
+     effect with the batch the next `advance` consumes and persist until changed. A member outside the
+     set, a node the screen does not carry, or a node of a kind that cannot hold that state, is refused
+     by the compiler. `expect frame decorated <N>` counts the marked nodes.
+   - **State matrix.** `mdux-verify-ui` renders every stateful node of a screen in every non-default
+     state, per approved locale (a `StatusIndicator` once with no state shown and once per state it can
+     show), and owes `StateMarkPresent` (the node differs in luminance from itself unmarked),
+     `StateMarkContained` (no pixel outside the node changes), `StateMarkDistinct` (no two states of the
+     node look alike in luminance) and, once per scope, `StateWorstCaseBudget` (every stateful node
+     marked at once, each with its costliest mark, fits the declared budget). They report under local
+     profiles (`mdux.local/state-*`, version 1) and have no shared MedUI equivalent.
+   - **Checks that say nothing under a mark** are listed, not skipped silently: `Bounds`, `ColorHash`,
+     `InkContainment`, `LocalizedTextPresence` and `RegionPainted` appear with their reason under
+     `notMeaningfulUnderState` in `verification.json` and `scenario-verification.json`.
+   - **Goldens.** `states.json` in each screen bundle records, per theme (the governed palette and every
+     approved theme), node and state, what the mark adds to the draw list: counts, extent, colours and a
+     digest. It is taken from the draw list, not from pixels, so it byte-compares on every toolchain
+     ([ADR-014](ADR-014-rendered-truth-verification.md) decision 4 keeps measurements out of committed
+     evidence). It does not vary by locale: a mark is geometry over the node, not text.
+   - **Limits.** `StateMarkDistinct` proves a difference in luminance, not in shape; shape is held by the
+     scenarios of `tests/medui/StateTests.cpp` and by the goldens. The worst-case budget is measured over
+     the verifier's static content, so it says nothing about the headroom left when live readings, traces
+     or a long field value are also drawn. The runtime cannot produce an uncontained mark, so
+     `StateMarkContained` is seen to fail only on hand-painted frames.
+
 ## Alternatives Considered
 
 - **A state per component compiled into the artifact.** Rejected: the state changes every frame and a
@@ -117,12 +150,15 @@ Three constraints from earlier decisions shape the answer:
 ### Positive
 - A stale, invalid or out-of-range value, and a disabled or pressed control, can be drawn, and cannot
   look like their opposite from colour alone.
-- The default is unchanged byte for byte, so no committed artifact moves.
+- The default is unchanged byte for byte: a frame with no state is the frame it was.
+- Since #455 a state is part of the evidence: a committed scenario drives the reference screen through
+  them, and a screen whose mark cannot be seen or does not fit fails its bake.
 
 ### Negative
-- **Not yet reachable from a scenario step or captured by a rendered golden.** `mdux-verify-ui` and the
-  scenario vocabulary do not carry a state. The evidence here is frame-level unit expectations; the
-  issue's acceptance for goldens remains open and is named in the inventory.
+- Every screen bundle carries `states.json`, and `verification.json` grows with the matrix: the
+  reference screen owes several hundred state obligations and its verification takes seconds longer.
+- The per-state goldens are draw-list goldens. A renderer fault that drew a correct list wrongly is the
+  rendered checks' to catch, and they judge luminance and containment, not exact pixels.
 - `StatusIndicator` is still told apart by tint until a locale is bound; its own states are not this
   decision's, so its AC-07 stays partial.
 - A state is drawn on a node whether or not the node drew content. A `Clock` with no time, or a
@@ -142,6 +178,9 @@ Three constraints from earlier decisions shape the answer:
 `InteractionState`, `DataQuality`, `StateSlot` and `StateBinding` are in `mdux.medui.screen`; `render()`
 gained a trailing `const StateBinding& states = {}`. The overlay is `StateMarks` in `src/medui/Screen.cpp`.
 Scenarios: `tests/medui/StateTests.cpp` and the `noheap` case in `tests/medui/ScreenNoHeapTests.cpp`.
+Since #455: the checks are in `mdux.verify`, the matrix and the goldens in `tools/verify/`, the scenario
+steps in `mdux.medui.scenario` and `tools/scenario/`, and the committed scenario is
+`recipes/scenario/endoscope-monitor-states/states.scenario`.
 
 ## References
 - [ADR-011](ADR-011-deterministic-medui-compile-boundary.md), [ADR-026](ADR-026-component-admission-criteria.md),

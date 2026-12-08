@@ -203,8 +203,9 @@ Eight artifacts are committed today:
 | `generated/image/brand-mark/` | `mdux-imagebake` | `pixels.rgba` |
 | `generated/theme/{light,dark,high-contrast}/` | `mdux-themebake` | `package.json` only |
 | `generated/icon/ui-symbols/` | `mdux-iconbake` | `package.json` only |
-| `generated/screen/endoscope-monitor/` | `mdux-meduic`, then `mdux-verify-bake` | `package.json` + `goldens.json` + `verification.json` |
+| `generated/screen/endoscope-monitor/` | `mdux-meduic`, then `mdux-verify-bake` | `package.json` + `goldens.json` + `states.json` + `verification.json` |
 | `generated/scenario/endoscope-monitor-basics/` | `mdux-scenariobake`, then `mdux-verify-scenario-bake` | `scenario.json` + `scenario-verification.json` |
+| `generated/scenario/endoscope-monitor-states/` | `mdux-scenariobake`, then `mdux-verify-scenario-bake` | `scenario.json` + `scenario-verification.json` |
 
 The screen is the one entry whose payload is not opaque bytes, and ADR-012 explains why: a screen
 cannot bake vertices, because five of the components in the dictionary — `NumericDisplay`,
@@ -562,6 +563,11 @@ path, no duration. What it says is that the frame agreed with the compiled scree
 consistency rather than truth: the expectation and the frame come from one source. It carried three
 `NothingPainted` findings between #254 and #255, because an artifact that hid them would have been
 worse than none; #255 resolved them by drawing the fields rather than by removing the obligations.
+
+Since #455 the same run also renders every node that can carry an interaction state or a data quality
+in each of them, appends those obligations to `verification.json` with the checks a mark makes
+meaningless, and writes `states.json`, the draw-list golden of every mark per theme
+([ADR-031](adr/ADR-031-interaction-and-data-quality-states.md) decision 8).
 
 Since #313 each outcome also names an `observationProfile` — an id and version identifying *which*
 observation the check performs (`mdux.local/extent-equality`, `tint-composition`, `ink-containment`,

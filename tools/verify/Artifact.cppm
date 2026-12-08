@@ -54,6 +54,9 @@ export namespace mdux::tools::verify {
 /// drift into naming two different files.
 inline constexpr std::string_view verificationFileName = "verification.json";
 
+/// The state goldens of the bundle (#455): written by the same front end, for the same reason.
+inline constexpr std::string_view statesFileName = "states.json";
+
 /// The tool name that appears in diagnostics from the bake front end.
 inline constexpr std::string_view artifactToolName = "mdux-verify-bake";
 
@@ -88,6 +91,17 @@ enum class ArtifactError : std::uint8_t {
 [[nodiscard]] mdux::core::Result<std::string, ArtifactError> writeVerification(const RunResult& result, std::string_view screenId);
 
 /**
+ * @brief The canonical `states.json` text: the golden of every state mark in the governed palette and
+ *        in every approved theme (`RunResult::stateGoldens`), trailing newline included.
+ *
+ * Written for every screen, with an empty list for one no state can be set on, so that a bundle's
+ * file set does not depend on its content. It holds draw-list facts and no measurement, so it is
+ * byte-compared on every toolchain like the rest of the bundle. Fails for a run that could not be
+ * made, as `writeVerification()` does.
+ */
+[[nodiscard]] mdux::core::Result<std::string, ArtifactError> writeStates(const RunResult& result, std::string_view screenId);
+
+/**
  * @brief The fully resolved verification options, as the screen's `report.json` records them.
  *
  * `--locales=all` resolved to the manifest's actual set is the option worth recording: it is the
@@ -119,8 +133,11 @@ enum class ArtifactError : std::uint8_t {
  * `verificationJson` is the exact text `writeVerification()` returned, so the digest recorded is of
  * the bytes that get committed rather than of a re-serialization that might differ.
  */
-[[nodiscard]] mdux::core::Result<std::string, ArtifactError>
-extendReport(std::string_view reportText, std::string_view verificationJson, const evidence::json::Value& options, std::string_view toolVersion);
+[[nodiscard]] mdux::core::Result<std::string, ArtifactError> extendReport(std::string_view             reportText,
+                                                                         std::string_view             verificationJson,
+                                                                         const evidence::json::Value& options,
+                                                                         std::string_view             toolVersion,
+                                                                         std::string_view             statesJson = {});
 
 /// One file of a bundle to publish, with the exact bytes it should end up holding.
 struct BundleFile {

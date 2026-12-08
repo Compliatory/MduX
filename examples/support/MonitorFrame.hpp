@@ -71,6 +71,9 @@ struct FrameStorage {
  * @param state        the settled demonstration state - the ECG ring, the pressure reading, the
  *                     classifier position and the `patient-id` field value
  * @param clock        the deterministic clock, whose `now` the `Clock` node shows
+ * @param stateSlots   the interaction states and data qualities to draw (#455), as a scenario or a
+ *                     host decided them; empty draws every node `Enabled` and `Valid`
+ * @param stats        optional; receives what the frame did
  *
  * Allocation-free past `storage`. Returns the screen runtime's own `ScreenError` on a refused
  * binding or a budget overrun; the caller reports it.
@@ -80,7 +83,9 @@ struct FrameStorage {
                                                                                                            const mdux::medui::ImageBinding&  imageBinding,
                                                                                                            FrameStorage&                     storage,
                                                                                                            const DemoState&                  state,
-                                                                                                           const MonitorClock&               clock) {
+                                                                                                           const MonitorClock&               clock,
+                                                                                                           std::span<const mdux::medui::StateSlot> stateSlots = {},
+                                                                                                           mdux::medui::FrameStats*          stats = nullptr) {
     namespace ms = mdux::medui;
 
     auto list = mdux::draw::DrawList::create(storage.vertices, storage.indices, storage.commands, screen.budget);
@@ -145,9 +150,17 @@ struct FrameStorage {
         return mdux::core::err(made.error());
     }
 
-    const auto recorded = ms::render(screen, *list, textBinding, imageBinding, signals, readings, status, inputs, viewports);
+    const auto states = ms::StateBinding::create(screen, stateSlots);
+    if (!states) {
+        return mdux::core::err(states.error());
+    }
+
+    const auto recorded = ms::render(screen, *list, textBinding, imageBinding, signals, readings, status, inputs, viewports, {}, *states);
     if (!recorded) {
         return mdux::core::err(recorded.error());
+    }
+    if (stats != nullptr) {
+        *stats = *recorded;
     }
     return std::move(*list);
 }

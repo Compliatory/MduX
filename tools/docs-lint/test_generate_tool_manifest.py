@@ -103,9 +103,9 @@ class RealRepositoryTests(unittest.TestCase):
         screens = [baked for baked in meduic["bakes"] if baked["kind"] == "screen"]
         self.assertTrue(screens, "the compiler must be credited with the screen it bakes")
         self.assertEqual(
-            ["goldens.json", "package.json", "report.json", "verification.json"],
+            ["goldens.json", "package.json", "report.json", "states.json", "verification.json"],
             screens[0]["outputs"],
-            "the four outputs the wrapper fixes, read from it rather than restated here",
+            "the five outputs the wrapper fixes, read from it rather than restated here",
         )
 
     def test_the_screen_lists_the_source_it_is_compiled_from(self):
