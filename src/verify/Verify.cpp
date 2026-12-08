@@ -503,7 +503,9 @@ Result<GoldenExpectation, VerifyError> GoldenExpectation::create(const GoldenEnt
                                    || std::holds_alternative<mdux::medui::IconButtonSpec>(node->payload)
                                    || std::holds_alternative<mdux::medui::ButtonGroupSpec>(node->payload));
         if (captioned || std::holds_alternative<mdux::medui::ChoiceSpec>(node->payload) || std::holds_alternative<mdux::medui::RangeSpec>(node->payload)
-            || std::holds_alternative<mdux::medui::SelectionSpec>(node->payload)) {
+            || std::holds_alternative<mdux::medui::SelectionSpec>(node->payload)
+            // A date control (#489) is the same composition, drawn only with a locale bound.
+            || (!scope.isLocaleFree() && std::holds_alternative<mdux::medui::DateTimeSpec>(node->payload))) {
             const auto paired = theme.inkOnFace(tint);
             if (!paired.has_value()) {
                 return err(VerifyError::UnresolvedColorToken);

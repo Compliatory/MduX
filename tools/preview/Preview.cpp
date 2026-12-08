@@ -203,7 +203,7 @@ V requirements(const ms::ScreenPackage& screen) {
             key = viewport->streamSource;
         else if (kind != "NumericDisplay" && kind != "Clock" && kind != "StatusIndicator" && kind != "TextInput" && kind != "TextArea" && kind != "Message"
                  && !std::holds_alternative<ms::ChoiceSpec>(n.payload) && !std::holds_alternative<ms::RangeSpec>(n.payload)
-                 && !std::holds_alternative<ms::SelectionSpec>(n.payload) && !std::holds_alternative<ms::ScalarSpec>(n.payload) && !std::holds_alternative<ms::ChartSpec>(n.payload) && !std::holds_alternative<ms::TableSpec>(n.payload))
+                 && !std::holds_alternative<ms::SelectionSpec>(n.payload) && !std::holds_alternative<ms::ScalarSpec>(n.payload) && !std::holds_alternative<ms::ChartSpec>(n.payload) && !std::holds_alternative<ms::TableSpec>(n.payload) && !std::holds_alternative<ms::DateTimeSpec>(n.payload))
             continue;
         V item = V::emptyObject();
         put(item, "kind", V::string(std::string(kind)));
@@ -220,6 +220,7 @@ struct Fixtures {
     std::vector<ms::SignalSlot>    signals;
     std::vector<ms::ViewportSlot>  viewports;
     std::vector<ms::ChoiceSlot>    choices;
+    std::vector<ms::DateTimeSlot>  dates;
     std::vector<ms::RangeSlot>     ranges;
     std::vector<ms::SelectionSlot> selections;
     std::vector<ms::ScalarSlot>    scalars;
@@ -235,7 +236,7 @@ struct Fixtures {
     std::optional<ms::CivilTime>   now;
     std::string                    clockColor;
     Fixtures(const ms::ScreenPackage& screen, const md::Recipe& recipe, const V& fixture) {
-        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages"});
+        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates"});
         std::set<std::pair<std::string, std::string>> used;
         auto                                          lookup = [&](std::string_view category, std::string_view key) -> const V& {
             const auto& table = member(fixture, category);
@@ -261,6 +262,16 @@ struct Fixtures {
                     held.push_back(*read);
                 }
                 readings.push_back({.nodeId = n.id, .rendering = {}, .value = 0, .values = held});
+            } else if (const auto* date = std::get_if<ms::DateTimeSpec>(&n.payload)) {
+                // A date as YYYYMMDD or a time as HHMM, or null for no value: the control is then not drawn.
+                const auto& v = lookup("dates", n.id);
+                if (v.kind() == V::Kind::Null)
+                    continue;
+                auto value = v.asInt();
+                auto slot  = value ? ms::dateTimeSlot(*date, n.id, static_cast<std::int64_t>(*value)) : std::nullopt;
+                if (!slot)
+                    fail("invalid date or time value");
+                dates.push_back(*slot);
             } else if (std::holds_alternative<ms::StatusIndicatorSpec>(n.payload)) {
                 const auto& v     = lookup("statuses", n.id);
                 auto        state = v.asUInt();
@@ -540,6 +551,7 @@ void render(V&                            out,
     auto                                 gauged    = checked(ms::ScalarBinding::create(screen, f.scalars));
     auto                                 plotted   = checked(ms::ChartBinding::create(screen, f.charts));
     auto                                 paged     = checked(ms::TableBinding::create(screen, f.tables));
+    auto                                 dated     = checked(ms::DateTimeBinding::create(screen, f.dates, locale ? std::string_view{locale->text.locale} : std::string_view{}));
     auto                                 clear     = color(member(request, "clearColor"));
     std::vector<mdux::draw::UiVertex>    vertices(screen.budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(screen.budget.maxIndices);
@@ -547,7 +559,7 @@ void render(V&                            out,
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, screen.budget);
     if (!list)
         fail("invalid draw storage");
-    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, {}, choices, ranges, listed, gauged, plotted, paged);
+    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, {}, choices, ranges, listed, gauged, plotted, paged, {}, dated);
     if (!frame)
         fail("runtime refused frame: " + std::string(ms::describe(frame.error())));
     auto shader = va::loadShader(inputs.root / "generated", ds, reader);

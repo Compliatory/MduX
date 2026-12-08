@@ -121,6 +121,19 @@ public:
                 }
                 choices_.push_back(ms::ChoiceSlot{.nodeId = node->id, .value = static_cast<std::uint32_t>(bound.value)});
             }
+        } else if (const auto* date = std::get_if<ms::DateTimeSpec>(&node->payload)) {
+            // A date as YYYYMMDD, a time as HHMM (#489). `none` takes the binding away: nothing is shown.
+            std::optional<ms::DateTimeSlot> next;
+            if (bound.hasValue) {
+                next = ms::dateTimeSlot(*date, node->id, bound.value);
+                if (!next.has_value()) {
+                    return false;
+                }
+            }
+            std::erase_if(dates_, [&](const ms::DateTimeSlot& slot) { return slot.nodeId == node->id; });
+            if (next.has_value()) {
+                dates_.push_back(*next);
+            }
         } else {
             return false;
         }
@@ -156,6 +169,8 @@ public:
             if (number < shown->keys.size()) {
                 area = ms::keyboardCell(*shown, node->bounds, number);
             }
+        } else if (const auto* date = std::get_if<ms::DateTimeSpec>(&node->payload)) {
+            area = datePart(*node, *date, part);
         } else if (std::holds_alternative<ms::TableSpec>(node->payload)) {
             if (part != "back" && part != "forward") {
                 return std::nullopt;
@@ -226,7 +241,7 @@ public:
                 at_                           = ms::SurfacePoint{.x = pointer->x, .y = pointer->y};
                 const auto             views  = selectionBinding();
                 const auto             tables = tableBinding();
-                const auto             press  = ms::resolvePress(*screen_, pointer->x, pointer->y, views, tables, keyboardView());
+                const auto             press  = ms::resolvePress(*screen_, pointer->x, pointer->y, views, tables, keyboardView(), dateBinding());
                 const bool             hit    = press.has_value() && press->has_value();
                 const std::string_view node   = hit ? (*press)->nodeId : std::string_view{};
                 const std::uint32_t    option = hit ? (*press)->option : 0U;
@@ -302,7 +317,7 @@ public:
         followKeyboardFocus();
         // The pointer may not have moved while a list opened over it, by a key or by the host.
         if (held_.holding()) {
-            const auto under = ms::resolvePress(*screen_, at_.x, at_.y, selectionBinding(), tableBinding(), keyboardView());
+            const auto under = ms::resolvePress(*screen_, at_.x, at_.y, selectionBinding(), tableBinding(), keyboardView(), dateBinding());
             held_.moved(under.has_value() ? *under : std::nullopt);
         }
         if (const auto due = held_.advance(nowMs); due.has_value()) {
@@ -326,6 +341,24 @@ public:
                 control.hasValue = tableRows(control.nodeId)->bound;
                 control.value    = control.hasValue ? slot->rows : 0;
                 control.first    = slot->first;
+                control.open     = false;
+            }
+            for (const mdux::medui::DateTimeSlot& slot : dates_) {
+                if (slot.nodeId != control.nodeId) {
+                    continue;
+                }
+                const mdux::medui::CompiledNode* const node = screen_->find(slot.nodeId);
+                const auto* const spec = node == nullptr ? nullptr : std::get_if<mdux::medui::DateTimeSpec>(&node->payload);
+                if (spec == nullptr) {
+                    continue;
+                }
+                // The value as `bind` writes it; a calendar's `first` is the month it shows, as YYYYMM.
+                const bool timed = spec->kind == mdux::medui::DateTimeKind::TimePicker;
+                control.hasValue = slot.hasValue;
+                control.value    = !slot.hasValue ? 0 : timed ? slot.hour * 100 + slot.minute : mdux::medui::encodeDate(slot.date);
+                control.first    = spec->kind == mdux::medui::DateTimeKind::Calendar
+                                       ? static_cast<std::uint32_t>(slot.shown.year * 100 + slot.shown.month)
+                                       : 0U;
                 control.open     = false;
             }
             for (const mdux::medui::RangeSlot& slot : ranges_) {
@@ -388,6 +421,10 @@ public:
         if (!tables) {
             return mdux::core::err(tables.error());
         }
+        const auto dates = ms::DateTimeBinding::create(*screen_, dates_, locale_);
+        if (!dates) {
+            return mdux::core::err(dates.error());
+        }
         std::vector<ms::TextInputSlot> typed;
         for (const Field& field : fields_) {
             typed.push_back({.nodeId = field.editor->nodeId(), .text = field.editor->value(), .caret = field.editor->caret()});
@@ -397,7 +434,7 @@ public:
             return mdux::core::err(inputs.error());
         }
         const auto recorded =
-            ms::render(*screen_, *list, textBinding, imageBinding, {}, {}, {}, *inputs, {}, {}, *states, *choices, *ranges, *selections, {}, {}, *tables, keyboardView());
+            ms::render(*screen_, *list, textBinding, imageBinding, {}, {}, {}, *inputs, {}, {}, *states, *choices, *ranges, *selections, {}, {}, *tables, keyboardView(), *dates);
         if (!recorded) {
             return mdux::core::err(recorded.error());
         }
@@ -512,6 +549,46 @@ private:
         return made ? *made : mdux::medui::SelectionBinding{};
     }
 
+    [[nodiscard]] mdux::medui::DateTimeBinding dateBinding() const noexcept {
+        const auto made = mdux::medui::DateTimeBinding::create(*screen_, dates_, locale_);
+        return made ? *made : mdux::medui::DateTimeBinding{};
+    }
+
+    /// The target a part name means (#489): `day-up`, `month-down`, `year-up`, `hour-down`, `minute-up`, a
+    /// calendar's `back`, `forward` or `d15`. A picker's columns are found by field, as the locale orders them.
+    [[nodiscard]] std::optional<mdux::medui::NodeRect>
+    datePart(const mdux::medui::CompiledNode& node, const mdux::medui::DateTimeSpec& spec, std::string_view part) const {
+        namespace ms                            = mdux::medui;
+        const ms::DateLocale* const locale      = spec.find(locale_);
+        if (locale == nullptr) {
+            return std::nullopt;
+        }
+        if (spec.kind != ms::DateTimeKind::Calendar) {
+            constexpr std::array<std::string_view, ms::dateFieldCount> names{"day", "month", "year", "hour", "minute"};
+            for (std::size_t column = 0; column < ms::pickerColumns(spec.kind); ++column) {
+                const std::string name{names[static_cast<std::size_t>(ms::pickerFieldAt(spec.kind, *locale, column))]};
+                if (part == name + "-up" || part == name + "-down") {
+                    return ms::pickerButton(spec.kind, node.bounds, column, part.ends_with("-up"));
+                }
+            }
+            return std::nullopt;
+        }
+        if (part == "back" || part == "forward") {
+            return ms::calendarPart(node.bounds, part == "back" ? ms::calendarBack : ms::calendarForward);
+        }
+        const auto slot = std::ranges::find(dates_, node.id, &ms::DateTimeSlot::nodeId);
+        unsigned   day  = 0;
+        if (slot == dates_.end() || !part.starts_with('d') || std::from_chars(part.data() + 1, part.data() + part.size(), day).ec != std::errc{}) {
+            return std::nullopt;
+        }
+        for (std::size_t cell = 0; cell < ms::calendarCells; ++cell) {
+            if (day != 0 && ms::calendarDay(slot->shown, locale->firstWeekday, cell) == day) {
+                return ms::calendarPart(node.bounds, ms::calendarFirstDayPart + cell);
+            }
+        }
+        return std::nullopt;
+    }
+
     [[nodiscard]] mdux::medui::KeyboardView keyboardView() const noexcept {
         return {.locale = locale_, .shifted = shifted_};
     }
@@ -561,6 +638,30 @@ private:
         }
         if (std::holds_alternative<ms::KeyboardSpec>(node->payload)) {
             type(*node, action.option, outcome);
+            return;
+        }
+        if (const auto* spec = std::get_if<ms::DateTimeSpec>(&node->payload); spec != nullptr && action.command.has_value()) {
+            const auto slot = std::ranges::find(dates_, node->id, &ms::DateTimeSlot::nodeId);
+            if (slot == dates_.end()) {
+                return;
+            }
+            if (*action.command == ms::SelectionCommand::Choose) {
+                if (const auto date = action.value.has_value() ? ms::decodeDate(*action.value) : std::nullopt) {
+                    ms::DateTimeSlot next = *slot;
+                    next.date             = *date;
+                    next.hasValue         = true;
+                    if (ms::checkDateTime(*spec, next).has_value()) {
+                        *slot = next;
+                    }
+                }
+            } else if (const auto stepped = ms::dateTimeStepped(
+                           *spec,
+                           *slot,
+                           // A picker's step is by field, which the press resolved from the locale drawn.
+                           spec->kind == ms::DateTimeKind::Calendar ? action.option : static_cast<std::size_t>(action.value.value_or(0)))) {
+                // A step past either end of the range is refused and changes nothing.
+                *slot = *stepped;
+            }
             return;
         }
         if (const auto* spec = std::get_if<ms::TableSpec>(&node->payload); spec != nullptr && action.command.has_value()) {
@@ -633,6 +734,7 @@ private:
     std::vector<mdux::medui::TableSlot>     tables_{};
     std::deque<TableRows>                   tableRows_{};
     mutable std::vector<mdux::medui::TableSlot> shownTables_{};
+    std::vector<mdux::medui::DateTimeSlot>  dates_{};
     std::vector<mdux::medui::ChoiceSlot>    choices_{};
     std::vector<mdux::medui::RangeSlot>     ranges_{};
     std::vector<mdux::medui::NamedControl>  controls_{};

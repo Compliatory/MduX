@@ -1,0 +1,13 @@
+# The date and time controls' stepping and refusals (#489, ADR-055), compiled and verified as the table
+# panel's scenario is.
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/schedule-panel-entry/.
+
+[package]
+id     = "schedule-panel-entry"
+source = "recipes/scenario/schedule-panel-entry/entry.scenario"
+screen = "schedule-panel"

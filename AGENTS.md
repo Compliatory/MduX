@@ -138,6 +138,9 @@ tables by `mdux.medui.compose` - and designed governed entry for every script ti
 `#488` has added `TextArea`, `mask`, `Keyboard` and `NumericKeypad`, local extensions: nothing wraps, a key types
 into its one compiled target, and `mdux-kbdbake` bakes each locale's layout, which the compiled screen copies; read
 [ADR-054](docs/adr/ADR-054-text-entry-components.md) before touching them or adding a layout.
+`#489` has added `DatePicker`, `TimePicker` and `Calendar`, local extensions: proleptic Gregorian only, field order and
+first day of week baked per locale, and a step that carries, wraps or clamps nothing; read
+[ADR-055](docs/adr/ADR-055-date-and-time-entry.md) before touching them or adding a calendar.
 `#486` has added `Dropdown`, `WheelPicker` and `OptionList`, local extensions over a closed list shown page by
 page: an open list takes every press but a `CriticalButton`'s, and the compiler decides what it may cover; read
 [ADR-043](docs/adr/ADR-043-selection-from-a-closed-list.md) before touching them or `popupMayCover()`.

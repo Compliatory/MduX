@@ -52,6 +52,12 @@
       "minimum": 1,
       "description": "How many messages the package holds (#496): those of `[messages]` and one per clock format of `[calendar]`. Absent when it holds none."
     },
+    "firstWeekday": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "description": "The leftmost day of a month view, 0 for Monday (#489), from `[calendar] firstDay`. Absent when the recipe names no date-control words."
+    },
     "unitTable": {
       "type": "string",
       "minLength": 1,

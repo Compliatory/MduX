@@ -252,6 +252,9 @@ struct Recipe {
     std::u32string numberFormat{};
     /// `[messages]` with `[slots]`, and the clock formats of `[calendar]`, which are messages too.
     std::vector<MessageSpec> messages{};
+    /// `[calendar] firstDay` (#489): the leftmost day of a month view, 0 for Monday. Present exactly when the
+    /// recipe also names the words a date control writes.
+    std::optional<std::uint8_t> firstWeekday{};
     /// The committed unit table a `[slots]` unit id resolves against.
     std::string unitTable{};
 

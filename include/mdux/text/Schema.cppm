@@ -290,6 +290,9 @@ struct TextPackage {
     /// drawing a number refuses.
     std::optional<NumberFormat> numberFormat{};
     std::vector<TextMessage>    messages{};
+    /// The leftmost day of this locale's week in a month view, 0 for Monday (#489, ADR-055). Absent in a
+    /// package whose recipe declares none, which a screen with a date control refuses.
+    std::optional<std::uint8_t> firstWeekday{};
 
     [[nodiscard]] const TextMessage* findMessage(std::string_view id) const noexcept;
 

@@ -264,6 +264,10 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
         if (std::holds_alternative<ms::TextInputSpec>(node.payload)) {
             return true;
         }
+        // A date control (#489) shows only what the scenario bound: its words and digits are the scene's.
+        if (std::holds_alternative<ms::DateTimeSpec>(node.payload)) {
+            return true;
+        }
         return std::ranges::any_of(scenario.steps, [&](const ms::ScenarioStep& step) {
             const bool targets = step.kind == ms::StepKind::Bind || (step.kind == ms::StepKind::Pointer && !step.part.empty());
             if (!targets) {

@@ -195,6 +195,8 @@ enum class SchemaError : std::uint8_t {
     KeyboardInconsistent,         ///< a keyboard with no target, no locale, a repeated locale or rows that do not name its keys
     KeyboardKeyTooSmall,          ///< a keyboard key smaller than a control's least extent
     KeyboardTargetNotAField,      ///< a keyboard whose target is no TextInput or TextArea of the screen
+    DateTimeInconsistent,         ///< a date or time control whose format, range, step or locales disagree (#489)
+    DateTimeTooSmall,             ///< a date or time control with a cell smaller than a control's least extent (#489)
     MarkInconsistent,             ///< a mark's kind, correction, symbology, payload or grid disagree
     MarkGeometryOutsideGrid,      ///< a mark has no dark module, too many runs, or a run outside its grid
     MarkTooSmall,                 ///< a node is too small for its mark's grid and quiet zone
@@ -340,6 +342,10 @@ enum class SchemaError : std::uint8_t {
             return "a keyboard key is smaller than a control's least extent";
         case SchemaError::KeyboardTargetNotAField:
             return "a keyboard's target is no TextInput or TextArea of the screen";
+        case SchemaError::DateTimeInconsistent:
+            return "a date or time control's format, range, step or locale list is inconsistent";
+        case SchemaError::DateTimeTooSmall:
+            return "a date or time control has a cell smaller than a control's least extent";
         case SchemaError::ButtonGroupKeyTooSmall:
             return "a ButtonGroup key is smaller than a control's least extent";
         case SchemaError::ScalarInconsistent:
@@ -2245,6 +2251,262 @@ dropdownPopup(NodeRect bounds, std::size_t options, std::size_t visibleRows, std
     return rows.height >= static_cast<std::int32_t>(spec.visibleRows) * selectionRowHeight;
 }
 
+// ---------------------------------------------------------------------------
+// Date and time entry (#489, ADR-055)
+// ---------------------------------------------------------------------------
+
+/// A day of the proleptic Gregorian calendar, the only calendar system in scope.
+struct CivilDate {
+    std::int32_t year{0};
+    std::uint8_t month{0};
+    std::uint8_t day{0};
+
+    [[nodiscard]] constexpr auto operator<=>(const CivilDate&) const noexcept = default;
+};
+
+/// The days of a month, 0 for a month that does not exist.
+[[nodiscard]] constexpr std::uint8_t daysInMonth(std::int32_t year, std::uint8_t month) noexcept {
+    if (month < 1 || month > 12) {
+        return 0;
+    }
+    if (month == 2) {
+        return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) ? 29 : 28;
+    }
+    return month == 4 || month == 6 || month == 9 || month == 11 ? 30 : 31;
+}
+
+/// Whether the date exists and its year has four digits or fewer.
+[[nodiscard]] constexpr bool validDate(const CivilDate& date) noexcept {
+    return date.year >= 1 && date.year <= 9999 && date.day >= 1 && date.day <= daysInMonth(date.year, date.month);
+}
+
+/// `YYYYMMDD` as one integer, which is how a scenario and a press carry a date.
+[[nodiscard]] constexpr std::int64_t encodeDate(const CivilDate& date) noexcept {
+    return std::int64_t{date.year} * 10000 + std::int64_t{date.month} * 100 + date.day;
+}
+
+/// The date `YYYYMMDD` names, or nothing where it names none.
+[[nodiscard]] constexpr std::optional<CivilDate> decodeDate(std::int64_t encoded) noexcept {
+    if (encoded < 10101 || encoded > 99991231) {
+        return std::nullopt;
+    }
+    const CivilDate date{.year  = static_cast<std::int32_t>(encoded / 10000),
+                         .month = static_cast<std::uint8_t>(encoded / 100 % 100),
+                         .day   = static_cast<std::uint8_t>(encoded % 100)};
+    return validDate(date) ? std::optional{date} : std::nullopt;
+}
+
+/// The date `YYYY-MM-DD` names, or nothing where it is not that shape or names no day (`MEDUI-E033`).
+[[nodiscard]] constexpr std::optional<CivilDate> dateFromWire(std::string_view text) noexcept {
+    if (text.size() != 10 || text[4] != '-' || text[7] != '-') {
+        return std::nullopt;
+    }
+    std::int64_t encoded = 0;
+    for (std::size_t index = 0; index < text.size(); ++index) {
+        if (index == 4 || index == 7) {
+            continue;
+        }
+        if (text[index] < '0' || text[index] > '9') {
+            return std::nullopt;
+        }
+        encoded = encoded * 10 + (text[index] - '0');
+    }
+    return decodeDate(encoded);
+}
+
+/// Which of the three controls a `DateTimeSpec` is. `Unspecified` leads for `ClockFormat`'s reason.
+enum class DateTimeKind : std::uint8_t {
+    Unspecified,
+    DatePicker,
+    TimePicker,
+    Calendar,
+};
+
+[[nodiscard]] constexpr std::string_view toWire(DateTimeKind kind) noexcept {
+    switch (kind) {
+        case DateTimeKind::DatePicker:
+            return "DatePicker";
+        case DateTimeKind::TimePicker:
+            return "TimePicker";
+        case DateTimeKind::Calendar:
+            return "Calendar";
+        case DateTimeKind::Unspecified:
+            break;
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<DateTimeKind> dateTimeKindFromWire(std::string_view wire) noexcept {
+    for (const DateTimeKind kind : {DateTimeKind::DatePicker, DateTimeKind::TimePicker, DateTimeKind::Calendar}) {
+        if (toWire(kind) == wire) {
+            return kind;
+        }
+    }
+    return std::nullopt;
+}
+
+/// One field of a picker. The order of the enumerators is not the order of any locale.
+enum class DateField : std::uint8_t {
+    Day,
+    Month,
+    Year,
+    Hour,
+    Minute,
+};
+inline constexpr std::size_t dateFieldCount = 5;
+
+/**
+ * @brief What one approved locale decides for a date control, resolved at build time.
+ *
+ * Copied into the compiled screen as a keyboard's keys are: the device picks the entry its bound text
+ * locale names, and computes neither an order nor a first day.
+ */
+struct DateLocale {
+    std::string_view         locale{};
+    std::uint8_t             firstWeekday{0};  ///< the leftmost column of a month, 0 for Monday
+    std::array<DateField, 3> order{DateField::Day, DateField::Month, DateField::Year};  ///< a `DatePicker`'s columns
+
+    [[nodiscard]] constexpr bool operator==(const DateLocale&) const noexcept = default;
+};
+
+/**
+ * @brief A date or a time the operator enters (#489, ADR-055).
+ *
+ * Nothing here is the entered value: that is the host's, and no clock is read. `minDate` and `maxDate`
+ * bound a `DatePicker` and a `Calendar`; `stepMinutes` is a `TimePicker`'s.
+ */
+struct DateTimeSpec {
+    DateTimeKind                kind{DateTimeKind::Unspecified};
+    std::string_view            requirement{};  ///< required: the control writes device state
+    std::string_view            source{};
+    std::string_view            colorToken{};
+    ClockFormat                 format{ClockFormat::Unspecified};  ///< a picker's; `Unspecified` on a `Calendar`
+    CivilDate                   minDate{};
+    CivilDate                   maxDate{};
+    std::uint8_t                stepMinutes{0};
+    std::span<const DateLocale> locales{};
+
+    [[nodiscard]] constexpr const DateLocale* find(std::string_view locale) const noexcept {
+        for (const DateLocale& candidate : locales) {
+            if (candidate.locale == locale) {
+                return &candidate;
+            }
+        }
+        return nullptr;
+    }
+
+    [[nodiscard]] constexpr bool operator==(const DateTimeSpec& other) const noexcept {
+        return kind == other.kind && requirement == other.requirement && source == other.source && colorToken == other.colorToken
+               && format == other.format && minDate == other.minDate && maxDate == other.maxDate && stepMinutes == other.stepMinutes
+               && std::ranges::equal(locales, other.locales);
+    }
+};
+
+/// Whether `format` is one a control of this kind takes. A `Calendar` takes none.
+[[nodiscard]] constexpr bool dateTimeFormat(DateTimeKind kind, ClockFormat format) noexcept {
+    if (kind == DateTimeKind::DatePicker) {
+        return format == ClockFormat::DateNumeric || format == ClockFormat::DateAbbreviated || format == ClockFormat::DateFull;
+    }
+    if (kind == DateTimeKind::TimePicker) {
+        return format == ClockFormat::TimeSeconds || format == ClockFormat::Time12;
+    }
+    return kind == DateTimeKind::Calendar && format == ClockFormat::Unspecified;
+}
+
+/// Whether the minute grid is one a `TimePicker` takes: whole minutes dividing the hour.
+[[nodiscard]] constexpr bool timeStepConsistent(std::int64_t minutes) noexcept {
+    return minutes >= 1 && minutes <= 60 && 60 % minutes == 0;
+}
+
+// The geometry inside a date control, governed so a press and a pixel cannot disagree.
+//
+// A picker is five equal rows: the whole value as the locale writes it, then one column per field with
+// its name, a button that increases it, its value and a button that decreases it. A `Calendar` is eight:
+// the month between its two buttons, the weekday names, and six weeks of seven days.
+inline constexpr std::size_t pickerRows      = 5;
+inline constexpr std::size_t calendarRows    = 8;
+inline constexpr std::size_t calendarColumns = 7;
+inline constexpr std::size_t calendarCells   = 42;
+inline constexpr std::size_t calendarBack    = 0;  ///< the part showing the previous month
+inline constexpr std::size_t calendarForward = 1;  ///< the part showing the next month
+inline constexpr std::size_t calendarFirstDayPart = 2;
+
+[[nodiscard]] constexpr std::size_t pickerColumns(DateTimeKind kind) noexcept {
+    return kind == DateTimeKind::DatePicker ? 3U : 2U;
+}
+
+/// The `index`th of `count` equal slices of a length.
+[[nodiscard]] constexpr std::int32_t sliceAt(std::int32_t length, std::size_t index, std::size_t count) noexcept {
+    return static_cast<std::int32_t>(static_cast<std::int64_t>(length) * static_cast<std::int64_t>(index) / static_cast<std::int64_t>(count));
+}
+
+/// Row `row` of `rows`, columns `[column, column + span)` of `columns`.
+[[nodiscard]] constexpr NodeRect
+gridCell(NodeRect bounds, std::size_t row, std::size_t rows, std::size_t column, std::size_t columns, std::size_t span = 1) noexcept {
+    const std::int32_t left = sliceAt(bounds.width, column, columns);
+    const std::int32_t top  = sliceAt(bounds.height, row, rows);
+    return NodeRect{.x      = bounds.x + left,
+                    .y      = bounds.y + top,
+                    .width  = sliceAt(bounds.width, column + span, columns) - left,
+                    .height = sliceAt(bounds.height, row + 1, rows) - top};
+}
+
+/// What a picker's step asks, whatever the locale drew where: `2 * field` decreases a field and
+/// `2 * field + 1` increases it, `field` counting Day, Month, Year or Hour, Minute. A press carries it as
+/// `PressAction::value`; `PressAction::option` is the target pressed, `2 * column + increase`.
+[[nodiscard]] constexpr DateField pickerFieldOf(DateTimeKind kind, std::size_t part) noexcept {
+    const std::size_t base = kind == DateTimeKind::TimePicker ? static_cast<std::size_t>(DateField::Hour) : 0U;
+    return static_cast<DateField>(base + part / 2);
+}
+[[nodiscard]] constexpr std::size_t pickerPart(DateField field, bool increase) noexcept {
+    const auto index = static_cast<std::size_t>(field);
+    return 2 * (index >= 3 ? index - 3 : index) + (increase ? 1U : 0U);
+}
+
+/// The field a locale puts in column `column`.
+[[nodiscard]] constexpr DateField pickerFieldAt(DateTimeKind kind, const DateLocale& locale, std::size_t column) noexcept {
+    if (kind == DateTimeKind::TimePicker) {
+        return column == 0 ? DateField::Hour : DateField::Minute;
+    }
+    return locale.order[column < 3 ? column : 2];
+}
+
+/// The press target of a picker's button in column `column`.
+[[nodiscard]] constexpr NodeRect pickerButton(DateTimeKind kind, NodeRect bounds, std::size_t column, bool increase) noexcept {
+    return gridCell(bounds, increase ? 2 : 4, pickerRows, column, pickerColumns(kind));
+}
+
+/// The press target of a `Calendar` part: its two month buttons, then its 42 day cells.
+[[nodiscard]] constexpr NodeRect calendarPart(NodeRect bounds, std::size_t part) noexcept {
+    if (part == calendarBack || part == calendarForward) {
+        return gridCell(bounds, 0, calendarRows, part == calendarBack ? 0 : calendarColumns - 1, calendarColumns);
+    }
+    const std::size_t cell = part - calendarFirstDayPart;
+    return gridCell(bounds, 2 + cell / calendarColumns, calendarRows, cell % calendarColumns, calendarColumns);
+}
+
+/// How many parts a date control has.
+[[nodiscard]] constexpr std::size_t dateTimeParts(DateTimeKind kind) noexcept {
+    return kind == DateTimeKind::Calendar ? calendarFirstDayPart + calendarCells : 2 * pickerColumns(kind);
+}
+
+/// The rectangle of a part. A picker's columns have the same rectangles in every locale; which field a
+/// column holds is the locale's, so this answers for the column the part's index names.
+[[nodiscard]] constexpr NodeRect dateTimePartArea(DateTimeKind kind, NodeRect bounds, std::size_t part) noexcept {
+    if (kind == DateTimeKind::Calendar) {
+        return calendarPart(bounds, part);
+    }
+    return pickerButton(kind, bounds, part / 2, part % 2 == 1);
+}
+
+/// Whether every row and column is at least as large as a control's smallest cell.
+[[nodiscard]] constexpr bool dateTimeFits(DateTimeKind kind, NodeRect bounds) noexcept {
+    const std::size_t rows    = kind == DateTimeKind::Calendar ? calendarRows : pickerRows;
+    const std::size_t columns = kind == DateTimeKind::Calendar ? calendarColumns : pickerColumns(kind);
+    return bounds.width >= static_cast<std::int32_t>(columns) * choiceCellHeight
+           && bounds.height >= static_cast<std::int32_t>(rows) * choiceCellHeight;
+}
+
 /**
  * @brief The payload of one compiled node: exactly one component's spec.
  *
@@ -3604,7 +3866,8 @@ using NodePayload = std::variant<PanelSpec,
                                  TableSpec,
                                  MarkSpec,
                                  MessageSpec,
-                                 KeyboardSpec>;
+                                 KeyboardSpec,
+                                 DateTimeSpec>;
 
 /// Whether an open `Dropdown`'s list may be drawn over a node of this payload. Never over a critical
 /// control, a live value or a live picture. A later alarm component (#388 E1) is refused here too.
@@ -3645,6 +3908,9 @@ using NodePayload = std::variant<PanelSpec,
     if (const auto* table = std::get_if<TableSpec>(&payload); table != nullptr && tablePaged(*table)) {
         return 2;
     }
+    if (const auto* date = std::get_if<DateTimeSpec>(&payload)) {
+        return dateTimeParts(date->kind);
+    }
     return 1;
 }
 
@@ -3661,6 +3927,9 @@ using NodePayload = std::variant<PanelSpec,
     }
     if (const auto* table = std::get_if<TableSpec>(&payload); table != nullptr && tablePaged(*table)) {
         return tableButton(bounds, part == 1);
+    }
+    if (const auto* date = std::get_if<DateTimeSpec>(&payload)) {
+        return dateTimePartArea(date->kind, bounds, part);
     }
     return bounds;
 }
@@ -3780,6 +4049,9 @@ struct CompiledNode {
         if (const auto* mark = std::get_if<MarkSpec>(&payload)) {
             return toWire(mark->kind);
         }
+        if (const auto* date = std::get_if<DateTimeSpec>(&payload)) {
+            return toWire(date->kind);
+        }
     }
     // An alternative this function does not know, or a valueless payload. Named as nothing rather
     // than as the last kind checked: labelling an unknown component `TextInput` is how a package
@@ -3790,7 +4062,7 @@ struct CompiledNode {
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 27, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 28, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -3828,6 +4100,9 @@ static_assert(std::variant_size_v<NodePayload> == 27, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<MessageSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<DateTimeSpec>(&payload)) {
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<IconSpec>(&payload)) {
@@ -4602,6 +4877,39 @@ template <typename Member>
         }
         return {};
     }
+    if (const auto* spec = std::get_if<DateTimeSpec>(&payload)) {
+        if (const auto member = requireMember(spec->kind); !member.has_value()) {
+            return member;
+        }
+        for (const std::string_view name : {spec->requirement, spec->source}) {
+            if (const auto named = require(name); !named.has_value()) {
+                return named;
+            }
+        }
+        const bool timed = spec->kind == DateTimeKind::TimePicker;
+        if (!dateTimeFormat(spec->kind, spec->format) || (timed ? !timeStepConsistent(spec->stepMinutes) : spec->stepMinutes != 0)
+            || (timed ? spec->minDate != CivilDate{} || spec->maxDate != CivilDate{}
+                      : !validDate(spec->minDate) || !validDate(spec->maxDate) || spec->maxDate < spec->minDate)
+            || spec->locales.empty()) {
+            return mdux::core::err(SchemaError::DateTimeInconsistent);
+        }
+        for (std::size_t index = 0; index < spec->locales.size(); ++index) {
+            const DateLocale& entry = spec->locales[index];
+            unsigned          seen  = 0;
+            for (const DateField field : entry.order) {
+                seen |= field <= DateField::Year ? 1U << static_cast<unsigned>(field) : 8U;
+            }
+            if (entry.locale.empty() || entry.firstWeekday > 6 || seen != 7U) {
+                return mdux::core::err(SchemaError::DateTimeInconsistent);
+            }
+            for (std::size_t earlier = 0; earlier < index; ++earlier) {
+                if (spec->locales[earlier].locale == entry.locale) {
+                    return mdux::core::err(SchemaError::DateTimeInconsistent);
+                }
+            }
+        }
+        return requireColor(spec->colorToken);
+    }
     // Fail closed. An earlier revision returned success here, which made this a fail-open contract:
     // a payload left valueless by an exceptional emplacement, or an alternative added without
     // teaching this function about it, would have been accepted as a valid node by the one function
@@ -4666,7 +4974,8 @@ template <typename Member>
            || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
            || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload)
            || labelledScale(payload) || std::holds_alternative<ChartSpec>(payload) || std::holds_alternative<TableSpec>(payload)
-           || std::holds_alternative<MessageSpec>(payload) || std::holds_alternative<KeyboardSpec>(payload);
+           || std::holds_alternative<MessageSpec>(payload) || std::holds_alternative<KeyboardSpec>(payload)
+           || std::holds_alternative<DateTimeSpec>(payload);
 }
 
 /// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or
@@ -4858,6 +5167,10 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
                     return err(SchemaError::IconGeometryOutsideNode);
                 }
             }
+        }
+
+        if (const auto* date = std::get_if<DateTimeSpec>(&payload); date != nullptr && !dateTimeFits(date->kind, node.bounds)) {
+            return err(SchemaError::DateTimeTooSmall);
         }
 
         if (const auto* keyboard = std::get_if<KeyboardSpec>(&payload); keyboard != nullptr) {

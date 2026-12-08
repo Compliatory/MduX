@@ -276,6 +276,9 @@ json::Value Recipe::toOptions() const {
         if (!messages.empty()) {
             static_cast<void>(options.set("messages", json::Value::unsignedInteger(messages.size())));
         }
+        if (firstWeekday.has_value()) {
+            static_cast<void>(options.set("firstWeekday", json::Value::unsignedInteger(*firstWeekday)));
+        }
         if (!unitTable.empty()) {
             static_cast<void>(options.set("unitTable", json::Value::string(unitTable)));
         }
@@ -1063,6 +1066,55 @@ namespace {
                 message.slots.push_back(std::move(slot));
             }
             recipe.messages.push_back(std::move(message));
+        }
+        // The words of the date controls (#489), all or none: a first day with no weekday names, or names with
+        // no first day, could not draw a month.
+        const bool day    = table->find("firstDay") != nullptr;
+        const bool fields = table->find("fieldNames") != nullptr;
+        const bool title  = table->find("monthTitle") != nullptr;
+        if (day || fields || title) {
+            if (!day || !fields || !title) {
+                return refuse("[calendar] 'firstDay', 'fieldNames' and 'monthTitle' come together");
+            }
+            static constexpr std::array<std::string_view, 7> days{"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"};
+            const auto first = std::ranges::find(days, table->require("firstDay").asString());
+            if (first == days.end()) {
+                return refuse("[calendar] 'firstDay' is a day of the week in lower case, e.g. \"monday\"");
+            }
+            recipe.firstWeekday = static_cast<std::uint8_t>(first - days.begin());
+            const auto words = [&](std::string_view list, std::size_t count, std::string_view name) -> std::optional<MessageSlotSpec> {
+                MessageSlotSpec slot{.name = std::string{name}, .kind = "variant", .pattern = {}};
+                slot.words = table->require(list).asStringArray();
+                if (slot.words.size() != count) {
+                    return std::nullopt;
+                }
+                return slot;
+            };
+            const auto add = [&](std::string key, std::string value, std::vector<MessageSlotSpec> slots) {
+                MessageSpec message{.key = std::move(key), .forms = {{.category = "other", .value = std::move(value)}}};
+                message.slots = std::move(slots);
+                recipe.messages.push_back(std::move(message));
+            };
+            // Day, month, year, hour and minute, in that order whatever the locale: the screen decides the columns.
+            const auto named    = words("fieldNames", 5, "field");
+            const auto months   = words("months", 12, "monthName");
+            const auto shorter  = words("monthsAbbreviated", 12, "monthShort");
+            const auto weekdays = words("weekdaysAbbreviated", 7, "weekdayShort");
+            if (!named || !months || !shorter || !weekdays) {
+                return refuse("[calendar] a date control needs 5 'fieldNames', 12 'months', 12 'monthsAbbreviated' and 7 'weekdaysAbbreviated'");
+            }
+            const std::string heading = table->require("monthTitle").asString();
+            for (const std::string_view placeholder : {std::string_view{"{monthName}"}, std::string_view{"{year}"}}) {
+                const std::size_t at = heading.find(placeholder);
+                if (at == std::string::npos || heading.find(placeholder, at + 1) != std::string::npos) {
+                    return refuse(std::format("[calendar] 'monthTitle' must hold {} exactly once", placeholder));
+                }
+            }
+            add("calendar.field", "{field}", {*named});
+            add("calendar.month", "{monthName}", {*months});
+            add("calendar.monthShort", "{monthShort}", {*shorter});
+            add("calendar.weekday", "{weekdayShort}", {*weekdays});
+            add("calendar.title", heading, {*months, MessageSlotSpec{.name = "year", .kind = "number", .pattern = "####"}});
         }
     } catch (const toml::TomlError& error) {
         return refuse(error.what());
@@ -3410,6 +3462,7 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
     if (!recipe.numberFormat.empty()) {
         package.numberFormat = numberFormatOf(recipe);
     }
+    package.firstWeekday = recipe.firstWeekday;
     std::optional<evidence::FileRecord> unitRecord;
     if (!recipe.messages.empty() && !layMessages(recipe, font->package, package, outputs.sidecar, unitRecord, recipePath, root, diagnostics)) {
         return std::nullopt;

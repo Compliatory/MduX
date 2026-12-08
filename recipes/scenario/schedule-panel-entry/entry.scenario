@@ -1,0 +1,191 @@
+# Date and time entry under a host's hand (#489, ADR-055, ADR-020).
+#
+# A date is written YYYYMMDD and a time HHMM; a calendar's view is the month it shows, YYYYMM. A button
+# steps one field by one step and no other: nothing carries, nothing wraps and nothing is clamped, so a
+# step past either end of the range, or onto a day that does not exist, changes nothing. A control nobody
+# bound draws nothing: no value is taken from a clock.
+
+scenario schedule-panel-entry
+screen schedule-panel
+version 1
+clock 2026-12-08 08:00:00
+requirement SRS-SP-DATE
+
+advance
+expect value appointment none
+expect value start-time none
+expect value month-view none
+
+bind appointment 20261130
+bind start-time 2345
+bind month-view 20261120
+advance
+expect value appointment 20261130
+expect value start-time 2345
+expect view month-view 202611 closed
+capture initial
+
+# One field at a time: December does not carry into January, and the year keeps the month and the day.
+
+pointer down appointment month-up
+pointer up appointment month-up
+advance
+expect value appointment 20261230
+
+pointer down appointment month-up
+pointer up appointment month-up
+advance
+expect value appointment 20261230
+expect activations appointment 2
+
+pointer down appointment year-up
+pointer up appointment year-up
+advance
+expect value appointment 20271230
+
+# A day that does not exist, a year past the range and a thirty-second day are refused.
+bind appointment 20270130
+advance
+
+pointer down appointment month-up
+pointer up appointment month-up
+advance
+expect value appointment 20270130
+
+pointer down appointment year-up
+pointer up appointment year-up
+advance
+expect value appointment 20270130
+
+pointer down appointment day-up
+pointer up appointment day-up
+advance
+expect value appointment 20270131
+
+pointer down appointment day-up
+pointer up appointment day-up
+advance
+expect value appointment 20270131
+expect activations appointment 7
+capture stepped
+
+# Refused at the last day of the range, and at its first.
+bind appointment 20271231
+advance
+
+pointer down appointment day-up
+pointer up appointment day-up
+advance
+expect value appointment 20271231
+
+pointer down appointment month-up
+pointer up appointment month-up
+advance
+expect value appointment 20271231
+
+pointer down appointment year-up
+pointer up appointment year-up
+advance
+expect value appointment 20271231
+capture last-day
+bind appointment 20260101
+advance
+
+pointer down appointment day-down
+pointer up appointment day-down
+advance
+expect value appointment 20260101
+
+pointer down appointment month-down
+pointer up appointment month-down
+advance
+expect value appointment 20260101
+
+pointer down appointment year-down
+pointer up appointment year-down
+advance
+expect value appointment 20260101
+capture first-day
+
+# The time does not wrap at midnight, and the minutes carry nothing into the hour.
+
+pointer down start-time hour-up
+pointer up start-time hour-up
+advance
+expect value start-time 2345
+
+pointer down start-time minute-up
+pointer up start-time minute-up
+advance
+expect value start-time 2345
+
+pointer down start-time minute-down
+pointer up start-time minute-down
+advance
+expect value start-time 2330
+bind start-time 0000
+advance
+
+pointer down start-time hour-down
+pointer up start-time hour-down
+advance
+expect value start-time 0000
+
+pointer down start-time minute-down
+pointer up start-time minute-down
+advance
+expect value start-time 0000
+
+pointer down start-time minute-up
+pointer up start-time minute-up
+advance
+expect value start-time 0015
+capture early
+
+# The calendar turns one month at a time and no further than its range.
+
+pointer down month-view back
+pointer up month-view back
+advance
+expect view month-view 202611 closed
+
+pointer down month-view forward
+pointer up month-view forward
+advance
+expect view month-view 202612 closed
+expect value month-view 20261120
+
+pointer down month-view forward
+pointer up month-view forward
+advance
+expect view month-view 202701 closed
+
+pointer down month-view forward
+pointer up month-view forward
+advance
+expect view month-view 202702 closed
+
+pointer down month-view forward
+pointer up month-view forward
+advance
+expect view month-view 202702 closed
+expect activations month-view 5
+
+# A day past the end of the range is not written and cannot be pressed.
+
+pointer down month-view d11
+pointer up month-view d11
+advance
+expect value month-view 20261120
+expect activations month-view 5
+
+pointer down month-view d10
+pointer up month-view d10
+advance
+expect value month-view 20270210
+expect activations month-view 6
+capture chosen
+
+bind appointment none
+advance
+expect value appointment none

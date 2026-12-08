@@ -259,11 +259,26 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     return kind == "Checkbox" || kind == "Switch" || kind == "ToggleButton";
 }
 
+[[nodiscard]] bool isDateControl(std::string_view kind) {
+    return ms::dateTimeKindFromWire(kind).has_value();
+}
+
 /// Whether `part` names a pressable part of `node`.
 [[nodiscard]] bool hasPart(const ScreenNode& node, std::string_view part) {
     // A table's rows and cells are not pressed (ADR-047); its pager is.
     if (isTable(node.kind)) {
         return part == "back" || part == "forward";
+    }
+    // A date control's parts are named by what they do (#489): the locale decides which column a field is in.
+    if (node.kind == "DatePicker") {
+        return part == "day-up" || part == "day-down" || part == "month-up" || part == "month-down" || part == "year-up" || part == "year-down";
+    }
+    if (node.kind == "TimePicker") {
+        return part == "hour-up" || part == "hour-down" || part == "minute-up" || part == "minute-down";
+    }
+    if (node.kind == "Calendar") {
+        const auto day = part.starts_with('d') ? parseU32(part.substr(1)) : std::nullopt;
+        return part == "back" || part == "forward" || (day.has_value() && *day >= 1 && *day <= 31);
     }
     if (node.kind == "Keyboard" || node.kind == "NumericKeypad") {
         if (const auto key = parseU32(part); key.has_value()) {
@@ -306,6 +321,14 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     if (!value.has_value()) {
         return std::nullopt;
     }
+    if (node.kind == "TimePicker") {
+        const bool onGrid = *value >= 0 && *value / 100 < 24 && *value % 100 < 60 && node.step > 0 && *value % 100 % node.step == 0;
+        return onGrid ? value : std::nullopt;
+    }
+    if (isDateControl(node.kind)) {
+        const bool inRange = ms::decodeDate(*value).has_value() && *value >= node.minimum && *value <= node.maximum;
+        return inRange ? value : std::nullopt;
+    }
     // The value of a table is how many rows the host holds.
     if (isTable(node.kind)) {
         return *value >= 0 && *value <= static_cast<std::int64_t>(node.entries) ? value : std::nullopt;
@@ -321,7 +344,8 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
 /// The controls a `bind` or `expect value` may name. A `RangeSlider` holds two limits, which one value
 /// cannot spell, so it is not one: a scenario naming it is `SCN005`.
 [[nodiscard]] bool holdsValue(std::string_view kind) {
-    return isSelection(kind) || isTable(kind) || isExclusiveChoice(kind) || isBooleanChoice(kind) || kind == "Slider" || kind == "Stepper";
+    return isSelection(kind) || isTable(kind) || isExclusiveChoice(kind) || isBooleanChoice(kind) || isDateControl(kind) || kind == "Slider"
+           || kind == "Stepper";
 }
 
 }  // namespace
@@ -956,8 +980,9 @@ std::optional<Script> parseScript(std::string_view              text,
                         return std::nullopt;
                     }
                     const ScreenNode* node = findNode(nodes, args[0]);
-                    if (node == nullptr || (!isSelection(node->kind) && !isTable(node->kind))) {
-                        report(diagnostics, scriptPath, lineNo, unknownTarget, std::format("the screen has no selection control, table or list '{}'", args[0]));
+                    // A calendar's view is the month it shows, as YYYYMM.
+                    if (node == nullptr || (!isSelection(node->kind) && !isTable(node->kind) && node->kind != "Calendar")) {
+                        report(diagnostics, scriptPath, lineNo, unknownTarget, std::format("the screen has no selection control, table, list or calendar '{}'", args[0]));
                         return std::nullopt;
                     }
                     const auto first = parseU32(args[1]);

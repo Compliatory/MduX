@@ -1,0 +1,236 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "schedule-panel-en-us",
+      "packageSha256": "4db043137ca666c94ad42a88acf8acb2975d11b004554a4cecfd33605570ec9b"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "schedule-panel-fr-fr",
+      "packageSha256": "b129535189e54bbe4f452183582c84ad764969c217aa13617a1fcb40b80d88fb"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "schedule-panel-ru-ru",
+      "packageSha256": "6a9f3009d401d0791c3b21d436518da7f4888dd36680a31663ed429c2f89b5fc"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "schedule-panel-vi-vn",
+      "packageSha256": "936b161724bb57207574c1873442954ec511d0867df09c3ed0722c4ae7dc7720"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 6144,
+    "maxVertices": 4096
+  },
+  "id": "schedule-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
+      "id": "title",
+      "kind": "Label",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-SP-TITLE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 120,
+        "width": 480,
+        "x": 0,
+        "y": 28
+      },
+      "id": "appointment",
+      "kind": "DatePicker",
+      "spec": {
+        "colorToken": "Theme.Colors.TopbarBackground",
+        "format": "DateFull",
+        "locales": [
+          {
+            "firstWeekday": 6,
+            "locale": "en-US",
+            "order": [
+              1,
+              0,
+              2
+            ]
+          },
+          {
+            "firstWeekday": 0,
+            "locale": "fr-FR",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "firstWeekday": 0,
+            "locale": "ru-RU",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "firstWeekday": 0,
+            "locale": "vi-VN",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          }
+        ],
+        "maxDate": 20271231,
+        "minDate": 20260101,
+        "requirement": "SRS-SP-DATE",
+        "source": "schedule.appointment-date",
+        "stepMinutes": 0
+      }
+    },
+    {
+      "bounds": {
+        "height": 192,
+        "width": 136,
+        "x": 0,
+        "y": 152
+      },
+      "id": "start-time",
+      "kind": "TimePicker",
+      "spec": {
+        "colorToken": "Theme.Colors.TopbarBackground",
+        "format": "TimeSeconds",
+        "locales": [
+          {
+            "firstWeekday": 6,
+            "locale": "en-US",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "firstWeekday": 0,
+            "locale": "fr-FR",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "firstWeekday": 0,
+            "locale": "ru-RU",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "firstWeekday": 0,
+            "locale": "vi-VN",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          }
+        ],
+        "maxDate": 0,
+        "minDate": 0,
+        "requirement": "SRS-SP-TIME",
+        "source": "schedule.start-time",
+        "stepMinutes": 15
+      }
+    },
+    {
+      "bounds": {
+        "height": 192,
+        "width": 336,
+        "x": 144,
+        "y": 152
+      },
+      "id": "month-view",
+      "kind": "Calendar",
+      "spec": {
+        "colorToken": "Theme.Colors.TopbarBackground",
+        "format": "",
+        "locales": [
+          {
+            "firstWeekday": 6,
+            "locale": "en-US",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "firstWeekday": 0,
+            "locale": "fr-FR",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "firstWeekday": 0,
+            "locale": "ru-RU",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "firstWeekday": 0,
+            "locale": "vi-VN",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          }
+        ],
+        "maxDate": 20270210,
+        "minDate": 20261115,
+        "requirement": "SRS-SP-REVIEW",
+        "source": "schedule.review-date",
+        "stepMinutes": 0
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 344,
+  "surfaceWidth": 480
+}

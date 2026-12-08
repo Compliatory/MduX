@@ -309,11 +309,26 @@ struct DrawnText {
  * `measurements` is empty whenever a diagnostic is present, matching `LayoutResult`: a caller
  * cannot accidentally consume the budget of a screen that failed its budget check.
  */
+/// One locale's calendar conventions for one date or time control (#489, ADR-055).
+struct ResolvedDateLocale {
+    std::string                           locale;
+    std::uint8_t                          firstWeekday{0};  ///< 0 = Monday
+    std::array<mdux::medui::DateField, 3> order{mdux::medui::DateField::Day, mdux::medui::DateField::Month, mdux::medui::DateField::Year};
+};
+
+/// What each approved locale says about one date or time control, in the order the recipe approves them.
+struct ResolvedDates {
+    std::string                     nodeId;
+    std::vector<ResolvedDateLocale> locales;
+};
+
 struct TextBudgetResult {
     std::vector<TextMeasurement>              measurements;
     std::vector<mdux::tools::cli::Diagnostic> diagnostics;
     /// Every text measured against a font, empty with `measurements` and in the observed-measurement mode.
     std::vector<DrawnText> drawn{};
+    /// The calendar conventions of every date and time control measured.
+    std::vector<ResolvedDates> dates{};
 
     [[nodiscard]] bool ok() const noexcept {
         return diagnostics.empty();

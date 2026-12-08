@@ -20,12 +20,12 @@
     {
       "locale": "ru-RU",
       "packageId": "button-panel-ru-ru",
-      "packageSha256": "b86dd33f48ffc15d970e09029db0193f5806b903e0dc7cdde5ffd0773d837070"
+      "packageSha256": "d2d39384389601f26edb83f28fae6fa05a853de5da2a4cd8d2d3380fdbd7188a"
     },
     {
       "locale": "vi-VN",
       "packageId": "button-panel-vi-vn",
-      "packageSha256": "9ab603383e0152decb23f88820deae6356b71e7ed95d15d2c4586b054bb68a4b"
+      "packageSha256": "bce2a893dba41b178040f50e6cb00f7d193109ad08ef29cd9bead2ac0299853d"
     }
   ],
   "approvedThemes": [

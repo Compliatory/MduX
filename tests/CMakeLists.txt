@@ -902,6 +902,7 @@ add_executable(medui_spec
     medui/RangeTests.cpp
     medui/SelectionTests.cpp
     medui/KeyboardTests.cpp
+    medui/DateTimeTests.cpp
     medui/FieldTests.cpp
     medui/ReadingTests.cpp
     medui/ScreenRuntimeTests.cpp
@@ -1123,6 +1124,7 @@ add_executable(medui_tools_spec
     medui/DiagnosticsTests.cpp
     medui/ParserTests.cpp
     medui/SemanticTests.cpp
+    medui/DateTimeCompileTests.cpp
     medui/LayoutTests.cpp
     medui/ContainerLayoutTests.cpp
     medui/TextBudgetTests.cpp
@@ -1382,6 +1384,23 @@ add_executable(medui_noheap_spec
     medui/ScreenNoHeapSpecMain.cpp
     medui/ScreenNoHeapTests.cpp
 )
+
+# The date controls draw many messages of a real text package, so that case runs over the committed
+# schedule-panel screen and reads the committed packages before it starts counting (#489).
+mdux_emit_screen_package(
+    ID schedule-panel
+    OUT_MODULE MDUX_SCHEDULE_PANEL_SCREEN_MODULE
+    OUT_DIR MDUX_SCHEDULE_PANEL_SCREEN_DIR
+)
+target_sources(medui_noheap_spec
+    PRIVATE
+        FILE_SET generated_screen_modules
+            TYPE CXX_MODULES
+            BASE_DIRS ${MDUX_SCHEDULE_PANEL_SCREEN_DIR}
+            FILES ${MDUX_SCHEDULE_PANEL_SCREEN_MODULE}
+)
+add_dependencies(medui_noheap_spec emit-screen-schedule-panel)
+target_compile_definitions(medui_noheap_spec PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")
 
 target_link_libraries(medui_noheap_spec PRIVATE MduX::Core speclab::speclab)
 target_include_directories(medui_noheap_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

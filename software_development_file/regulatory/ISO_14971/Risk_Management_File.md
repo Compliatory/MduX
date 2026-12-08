@@ -111,6 +111,12 @@ at them rather than copying them:
   legend is not what it types or a layout the locale's users do not expect (no native review; open), a masked
   value entered wrongly and not noticed (open: the mask shows only how many scalars are held), and a note whose
   line break changes how a number reads (control: nothing wraps).
+- [ADR-055](../../../docs/adr/ADR-055-date-and-time-entry.md) — `HAZ-DATE-001` to `HAZ-DATE-004`: a date entered or
+  read with day and month exchanged because the order is not the one the operator expects (controls: the order is
+  the bound locale's own, each field is captioned and the month is shown by name; a device set to the wrong locale
+  is the host's to prevent, open), a step that silently changes another field (control: nothing carries, wraps or is
+  clamped), a value defaulted to a date nobody chose (control: an unbound control shows nothing), and a reader of
+  another calendar taking a Gregorian date for their own (open: only the Gregorian calendar is offered).
 
 They are **not** `Hazard` records in a `ComplianceProgram` and carry no severity, probability or
 acceptability; a manufacturer integrating MduX assesses them in its own device context.

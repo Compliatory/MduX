@@ -716,6 +716,9 @@ ResultVoid<SchemaError> TextPackage::validate() const noexcept {
     if (numberFormat.has_value() && !usable(*numberFormat)) {
         return err(SchemaError::BadNumberFormat);
     }
+    if (firstWeekday.has_value() && *firstWeekday > 6) {
+        return err(SchemaError::MalformedPackage);
+    }
     for (std::size_t i = 0; i < messages.size(); ++i) {
         if (!consistent(*this, messages[i])) {
             return err(SchemaError::BadMessage);
@@ -761,7 +764,12 @@ Result<json::Value, SchemaError> TextPackage::toJson() const noexcept {
         }
     }
 
-    // Both written only when present, so a package with neither keeps the bytes it had.
+    // Written only when present, so a package with none keeps the bytes it had.
+    if (firstWeekday.has_value()) {
+        if (auto done = setMember(root, "firstWeekday", json::Value::unsignedInteger(*firstWeekday)); !done.has_value()) {
+            return err(done.error());
+        }
+    }
     if (numberFormat.has_value()) {
         json::Value format = json::Value::emptyObject();
         for (const auto& [key, point] : {std::pair{"decimal", numberFormat->decimal},
@@ -878,6 +886,10 @@ Result<evidence::Digest, SchemaError> TextPackage::canonicalSha256() const noexc
     if (!direction.empty()) {
         writer.text(",\n  \"direction\": ");
         writer.escaped(direction);
+    }
+    if (firstWeekday.has_value()) {
+        writer.text(",\n  \"firstWeekday\": ");
+        writer.unsignedInteger(*firstWeekday);
     }
     writer.text(",\n  \"id\": ");
     writer.escaped(header.id);
@@ -1083,6 +1095,13 @@ Result<TextPackage, SchemaError> TextPackage::parse(std::string_view text) noexc
         package.runs.push_back(std::move(run));
     }
 
+    if (document->find("firstWeekday") != nullptr) {
+        const auto day = requireUint32(*document, "firstWeekday");
+        if (!day.has_value() || *day > 6) {
+            return err(SchemaError::MalformedPackage);
+        }
+        package.firstWeekday = static_cast<std::uint8_t>(*day);
+    }
     if (const json::Value* format = document->find("numberFormat"); format != nullptr) {
         const auto decimal = requireUint32(*format, "decimal");
         const auto group   = requireUint32(*format, "group");

@@ -98,6 +98,8 @@ enum class FieldDomain : std::uint8_t {
     KeypadKeysName,
     /// Local extension (A2-DRAFT-B5): `Plain | Masked`.
     MaskName,
+    /// Local extension (A2-DRAFT-B6): a `YYYY-MM-DD` date of the proleptic Gregorian calendar.
+    DateLiteral,
 };
 
 /// One field admitted by a component and the value form that field accepts.

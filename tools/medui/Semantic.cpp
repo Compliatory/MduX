@@ -170,6 +170,35 @@ constexpr std::array keypadFields{field("id", true, Identifier),
                                   field("keys", true, KeypadKeysName),
                                   field("target", true, Identifier),
                                   field("position", false, Point)};
+// Date and time entry (#489, A2-DRAFT-B6, ADR-055). `requirement` is required: a date entered wrongly is a hazard.
+constexpr std::array datePickerFields{field("id", true, Identifier),
+                                      field("width", true, Size),
+                                      field("height", true, Size),
+                                      field("source", true, String),
+                                      field("requirement", true, String),
+                                      field("min_date", true, DateLiteral),
+                                      field("max_date", true, DateLiteral),
+                                      field("format", true, ClockFormatName),
+                                      field("color", true, ColorToken),
+                                      field("position", false, Point)};
+constexpr std::array timePickerFields{field("id", true, Identifier),
+                                      field("width", true, Size),
+                                      field("height", true, Size),
+                                      field("source", true, String),
+                                      field("requirement", true, String),
+                                      field("format", true, ClockFormatName),
+                                      field("color", true, ColorToken),
+                                      field("position", false, Point),
+                                      field("step", false, FieldDomain::Duration)};
+constexpr std::array calendarFields{field("id", true, Identifier),
+                                    field("width", true, Size),
+                                    field("height", true, Size),
+                                    field("source", true, String),
+                                    field("requirement", true, String),
+                                    field("min_date", true, DateLiteral),
+                                    field("max_date", true, DateLiteral),
+                                    field("color", true, ColorToken),
+                                    field("position", false, Point)};
 constexpr std::array paragraphFields{field("id", true, Identifier),
                                      field("width", true, Size),
                                      field("height", true, Size),
@@ -467,7 +496,7 @@ constexpr std::array listFields{field("id", true, Identifier),
                                 field("states", false, TextKeyList),
                                 field("templates", false, StringList)};
 
-constexpr std::array<ComponentRule, 46> componentRules{
+constexpr std::array<ComponentRule, 49> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -490,6 +519,9 @@ constexpr std::array<ComponentRule, 46> componentRules{
      {"TextArea", textAreaFields},
      {"Keyboard", keyboardFields},
      {"NumericKeypad", keypadFields},
+     {"DatePicker", datePickerFields},
+     {"TimePicker", timePickerFields},
+     {"Calendar", calendarFields},
      {"Paragraph", paragraphFields},
      {"Divider", dividerFields},
      {"Icon", iconFields},
@@ -580,6 +612,8 @@ constexpr std::int64_t maxWritten = 65535;
             return value.kind == ast::ValueKind::Number && value.number > 0;
         case FieldDomain::Duration:
             return ast::durationMs(value).has_value();
+        case DateLiteral:
+            return value.kind == ast::ValueKind::Identifier && mdux::medui::dateFromWire(value.text).has_value();
         case Degrees:
             return value.kind == ast::ValueKind::Number && value.number >= 0;
         case ZoneList:
@@ -751,6 +785,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "N ms, N s, N min or N h";
         case Degrees:
             return "a whole number of degrees";
+        case DateLiteral:
+            return "a date YYYY-MM-DD that exists";
         case ZoneList:
             return "a non-empty list of zone(LOW, HIGH, Theme.Colors.<Token>)";
         case CellKindList:
@@ -1540,6 +1576,48 @@ private:
         bounded(interval, "repeat_interval", mdux::medui::minRepeatIntervalMs);
     }
 
+    /// The rules of the date and time controls (#489): a format of the control's own set (MEDUI-E034), a
+    /// range that is not backwards and a step that lands on every hour (MDUX-X007).
+    void analyzeDateTime(const ast::Node& node) {
+        const auto kind = mdux::medui::dateTimeKindFromWire(node.component);
+        if (!kind.has_value()) {
+            return;
+        }
+        const auto valueOf = [&node](std::string_view name) -> const ast::Value* {
+            const ast::Field* found = fieldFor(node, name);
+            return found == nullptr ? nullptr : found->value.get();
+        };
+        if (const ast::Value* format = valueOf("format"); format != nullptr && format->kind == ast::ValueKind::Identifier) {
+            const auto named = mdux::medui::clockFormatFromWire(format->text);
+            if (named.has_value() && !mdux::medui::dateTimeFormat(*kind, *named)) {
+                report(Code::NamedValueOutsideSet,
+                       format->position,
+                       std::format("'{}' is not a format of a {}; the set is {}",
+                                   format->text,
+                                   node.component,
+                                   *kind == mdux::medui::DateTimeKind::DatePicker ? "DateNumeric, DateAbbreviated, DateFull" : "TimeSeconds, Time12"));
+            }
+        }
+        const ast::Value* low  = valueOf("min_date");
+        const ast::Value* high = valueOf("max_date");
+        if (low != nullptr && high != nullptr) {
+            const auto first = mdux::medui::dateFromWire(low->text);
+            const auto last  = mdux::medui::dateFromWire(high->text);
+            if (first.has_value() && last.has_value() && *last < *first) {
+                report(Code::RangeInconsistent, low->position, "'min_date' is after 'max_date'");
+            }
+        }
+        if (const ast::Value* step = valueOf("step"); step != nullptr && *kind == mdux::medui::DateTimeKind::TimePicker) {
+            constexpr std::int64_t minuteMs = 60'000;
+            if (const auto length = ast::durationMs(*step); length.has_value()) {
+                const std::int64_t milliseconds = static_cast<std::int64_t>(*length);
+                if (milliseconds % minuteMs != 0 || !mdux::medui::timeStepConsistent(static_cast<std::uint32_t>(milliseconds / minuteMs))) {
+                    report(Code::RangeInconsistent, step->position, "'step' is a whole number of minutes that divides an hour");
+                }
+            }
+        }
+    }
+
     void analyzeKeyMatrix(const ast::Node& node) {
         const ast::Field* labels = fieldFor(node, "labels");
         if (labels == nullptr || labels->value == nullptr || !listContains(*labels->value, ast::ValueKind::TextKey)) {
@@ -1589,6 +1667,7 @@ private:
             analyzeScalar(node);
             analyzeChart(node);
             analyzeTable(node);
+            analyzeDateTime(node);
             // Local extension (ADR-035): a property of the source alone, so reported here where
             // `mdux-medui-check` sees it, whether or not any locale would have needed the cut.
             if (const ast::Field* overflow = fieldFor(node, "overflow");

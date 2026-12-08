@@ -875,6 +875,9 @@ struct GoldenEntry {
     if (const auto* table = std::get_if<mdux::medui::TableSpec>(&node.payload); table != nullptr) {
         return table->colorToken;
     }
+    if (const auto* date = std::get_if<mdux::medui::DateTimeSpec>(&node.payload); date != nullptr) {
+        return date->colorToken;
+    }
     return {};
 }
 

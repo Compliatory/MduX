@@ -1728,6 +1728,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     }
     std::vector<std::string_view> keyboardIds{recipe.keyboardNames.begin(), recipe.keyboardNames.end()};
     std::vector<ResolvedKeyboard> keyboards;
+    std::vector<ResolvedDates>    dates;
 
     // 2. Semantic analysis. The theme tokens are the governed table the schema publishes, not a
     //    second list: `resolveColorToken()` on a device and this check on the host then agree by
@@ -2012,9 +2013,30 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     // Samples cover every value the screen shows, and a Message or a locale-resolved clock (#496) needs them:
     // unbound it draws nothing, and the verifier would pass a frame that never held it.
     const auto isClock = [](const ResolvedNode& node) { return node.component == "Clock"; };
-    const auto sampled = [](const ResolvedNode& node) { return node.component == "NumericDisplay" || node.component == "Message"; };
-    const bool needsSamples = std::ranges::any_of(layout.nodes, [](const ResolvedNode& node) {
-        return node.component == "Message" || (node.component == "Clock" && std::ranges::any_of(node.source.fields, [](const ast::Field& field) {
+    // A date or time control (#489) is sampled too: unbound it draws nothing. Its one value is the date it
+    // holds as YYYYMMDD, or the time as HHMM.
+    const auto dated   = [](const ResolvedNode& node) { return ms::dateTimeKindFromWire(node.component).has_value(); };
+    const auto sampled = [&dated](const ResolvedNode& node) { return node.component == "NumericDisplay" || node.component == "Message" || dated(node); };
+    const auto drawable = [](const ResolvedNode& node, std::int64_t value) {
+        const auto field = [&node](std::string_view name) -> const ast::Value* {
+            const auto found = std::ranges::find(node.source.fields, name, &ast::Field::name);
+            return found == node.source.fields.end() ? nullptr : found->value.get();
+        };
+        if (node.component == "TimePicker") {
+            const ast::Value* step    = field("step");
+            const auto        length  = step == nullptr ? std::nullopt : ast::durationMs(*step);
+            const auto        minutes = static_cast<std::int64_t>(length.has_value() ? *length / 60'000 : 1);
+            return value >= 0 && value / 100 < 24 && value % 100 < 60 && minutes > 0 && value % 100 % minutes == 0;
+        }
+        const ast::Value* low   = field("min_date");
+        const ast::Value* high  = field("max_date");
+        const auto        date  = ms::decodeDate(value);
+        const auto        first = low == nullptr ? std::nullopt : ms::dateFromWire(low->text);
+        const auto        last  = high == nullptr ? std::nullopt : ms::dateFromWire(high->text);
+        return date.has_value() && first.has_value() && last.has_value() && *date >= *first && *date <= *last;
+    };
+    const bool needsSamples = std::ranges::any_of(layout.nodes, [&dated](const ResolvedNode& node) {
+        return dated(node) || node.component == "Message" || (node.component == "Clock" && std::ranges::any_of(node.source.fields, [](const ast::Field& field) {
                    return field.name == "format" && field.value != nullptr
                           && (field.value->text == "Time12" || field.value->text.starts_with("Date"))
                           && field.value->text != "DateTimeSeconds";
@@ -2022,10 +2044,10 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     });
     const auto refuseSamples = [&](std::string message) {
         report(diagnostics, Code::RecipeMissingMember, std::string{recipePath}, 0, std::move(message),
-               "[samples] names every NumericDisplay and Message once, and a clock exactly when the screen has a Clock");
+               "[samples] names every NumericDisplay, Message and date or time control once, and a clock exactly when the screen has a Clock");
     };
     if (needsSamples && !recipe.samples.has_value()) {
-        refuseSamples("this screen has a Message or a locale-resolved clock, and its recipe declares no [samples]");
+        refuseSamples("this screen has a Message, a locale-resolved clock or a date or time control, and its recipe declares no [samples]");
         return std::nullopt;
     }
     if (recipe.samples.has_value()) {
@@ -2041,6 +2063,10 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
             const auto node = std::ranges::find(layout.nodes, reading.nodeId, &ResolvedNode::id);
             if (node == layout.nodes.end() || !sampled(*node) || (node->component == "NumericDisplay" && reading.values.size() != 1)) {
                 refuseSamples(std::format("[samples] entry '{}' is no NumericDisplay with one value and no Message", reading.nodeId));
+                return std::nullopt;
+            }
+            if (dated(*node) && (reading.values.size() != 1 || !drawable(*node, reading.values.front()))) {
+                refuseSamples(std::format("[samples] entry '{}' is no date (YYYYMMDD) or time (HHMM) that '{}' can hold", reading.nodeId, node->component));
                 return std::nullopt;
             }
         }
@@ -2170,6 +2196,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         // extent that failed from the diagnostic's prose.
         measurements = budgets.measurements;
         drawnText    = budgets.drawn;
+        dates        = budgets.dates;
 
         std::vector<KeyboardLocaleInput> keyboardLocales;
         for (const mdux::text::TextPackage& text : textPackages) {
@@ -2258,6 +2285,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                                      .symbols               = symbols,
                                                      .units                 = units.units,
                                                      .keyboards             = keyboards,
+                                                     .dates                 = dates,
                                                      .fontSheet             = fontSheet,
                                                      .fontRoles             = sheetRoles,
                                                      .labelFont             = font.has_value() ? &*font : nullptr});
@@ -2331,6 +2359,16 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         tableIndices += cost.indices + glyphs * mdux::draw::quadCost.indices;
         tableCommands += cost.commands + glyphs * mdux::draw::quadCost.commands;
     }
+    // A date or time control's fullest frame (#489): its face, its outlined buttons, and at most a month
+    // of two-digit days with its headings. `dateControlQuads` bounds every locale's words.
+    constexpr std::uint64_t dateControlQuads = 256;
+    for (const ms::CompiledNode& node : package.nodes) {
+        if (std::holds_alternative<ms::DateTimeSpec>(node.payload)) {
+            tableVertices += dateControlQuads * mdux::draw::quadCost.vertices;
+            tableIndices += dateControlQuads * mdux::draw::quadCost.indices;
+            tableCommands += dateControlQuads * mdux::draw::quadCost.commands;
+        }
+    }
     // A mark's cost is fixed by its payload (#493). Beside one, the nodes whose cost the screen also
     // fixes are counted: fields, symbols, images and static words. A control's or a reading's is not.
     if (std::ranges::any_of(package.nodes, [](const ms::CompiledNode& node) { return std::holds_alternative<ms::MarkSpec>(node.payload); })) {
@@ -2371,7 +2409,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                Code::DeclaredBoundExceedsLimit,
                std::string{recipePath},
                0,
-               std::format("the screen's tables, charts, marks and fixed content need {} vertices, {} indices and {} commands with every page full, beyond the declared budget of {}, {} and {}",
+               std::format("the screen's tables, charts, date controls, marks and fixed content need {} vertices, {} indices and {} commands with every page full, beyond the declared budget of {}, {} and {}",
                            chartVertices + tableVertices,
                            chartIndices + tableIndices,
                            chartCommands + tableCommands,

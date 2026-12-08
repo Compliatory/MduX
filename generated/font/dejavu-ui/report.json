@@ -105,6 +105,22 @@
       "sha256": "b32c753bf1540cfb25d73ccadf15b84b6875ff79e075d8148b6c93c0d521b6d1"
     },
     {
+      "path": "recipes/text/schedule-panel-en-us.toml",
+      "sha256": "e00849e0ab59576d359f8be5be2dccd6be91a1ec89a23a9cc23a486e15734528"
+    },
+    {
+      "path": "recipes/text/schedule-panel-fr-fr.toml",
+      "sha256": "2cf910fdfed5cf35f5582217f0036d56ea00b1dffa94261a7ac92fd97c9845aa"
+    },
+    {
+      "path": "recipes/text/schedule-panel-ru-ru.toml",
+      "sha256": "545d7d8bee1e17201a9fd2847aeac198ac9f765b04b7d0137f8fa1156cceb161"
+    },
+    {
+      "path": "recipes/text/schedule-panel-vi-vn.toml",
+      "sha256": "6fae075e90fe7371071378b925dd0f39ed9a5ecb0f269a23a070ef62d53f0e7b"
+    },
+    {
       "path": "recipes/text/range-panel-en-us.toml",
       "sha256": "5aa206afd0ad89a151c546b784236575afcf18071b667b951d557366124535db"
     },
@@ -1005,7 +1021,8 @@
           "text:endoscope-monitor-fr-fr/STR-EM-NOTICE",
           "text:endoscope-monitor-fr-fr/STR-EM-ADVICE",
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
-          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:schedule-panel-vi-vn/calendar.field"
         ]
       },
       {
@@ -1016,7 +1033,11 @@
           "text:table-panel-vi-vn/STR-TB-STATE",
           "text:endoscope-monitor-vi-vn/STR-EM-TITLE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
-          "text:locale-panel-vi-vn/clock.DateFull"
+          "text:locale-panel-vi-vn/clock.DateFull",
+          "text:schedule-panel-vi-vn/clock.DateFull",
+          "text:schedule-panel-vi-vn/calendar.field",
+          "text:schedule-panel-vi-vn/calendar.month",
+          "text:schedule-panel-vi-vn/calendar.title"
         ]
       },
       {
@@ -1054,6 +1075,11 @@
           "text:locale-panel-fr-fr/STR-LP-TITLE",
           "text:locale-panel-fr-fr/MSG-LP-INFUSION",
           "text:locale-panel-fr-fr/clock.DateFull",
+          "text:schedule-panel-fr-fr/clock.DateFull",
+          "text:schedule-panel-fr-fr/calendar.field",
+          "text:schedule-panel-fr-fr/calendar.month",
+          "text:schedule-panel-fr-fr/calendar.monthShort",
+          "text:schedule-panel-fr-fr/calendar.title",
           "text:range-panel-fr-fr/STR-RP-TITLE",
           "text:selection-panel-fr-fr/STR-SP-CAT-1",
           "text:selection-panel-fr-fr/STR-SP-CAT-2",
@@ -1108,10 +1134,21 @@
         ]
       },
       {
+        "codePoint": 250,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:schedule-panel-vi-vn/calendar.field"
+        ]
+      },
+      {
         "codePoint": 251,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:locale-panel-fr-fr/clock.DateFull"
+          "text:locale-panel-fr-fr/clock.DateFull",
+          "text:schedule-panel-fr-fr/clock.DateFull",
+          "text:schedule-panel-fr-fr/calendar.month",
+          "text:schedule-panel-fr-fr/calendar.monthShort",
+          "text:schedule-panel-fr-fr/calendar.title"
         ]
       },
       {
@@ -1125,7 +1162,9 @@
         "codePoint": 259,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:locale-panel-vi-vn/clock.DateFull"
+          "text:locale-panel-vi-vn/clock.DateFull",
+          "text:schedule-panel-vi-vn/clock.DateFull",
+          "text:schedule-panel-vi-vn/calendar.field"
         ]
       },
       {
@@ -1182,7 +1221,8 @@
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
           "text:locale-panel-vi-vn/MSG-LP-INFUSION",
-          "text:locale-panel-vi-vn/clock.DateFull"
+          "text:locale-panel-vi-vn/clock.DateFull",
+          "text:schedule-panel-vi-vn/clock.DateFull"
         ]
       },
       {
@@ -1215,7 +1255,8 @@
         "codePoint": 1043,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:locale-panel-ru-ru/MSG-LP-INFUSION"
+          "text:locale-panel-ru-ru/MSG-LP-INFUSION",
+          "text:schedule-panel-ru-ru/calendar.field"
         ]
       },
       {
@@ -1223,7 +1264,8 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:button-panel-ru-ru/STR-BP-NEXT",
-          "text:endoscope-monitor-ru-ru/STR-EM-FREEZE"
+          "text:endoscope-monitor-ru-ru/STR-EM-FREEZE",
+          "text:schedule-panel-ru-ru/calendar.field"
         ]
       },
       {
@@ -1264,7 +1306,8 @@
         "codePoint": 1052,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:endoscope-monitor-ru-ru/STR-EM-TITLE"
+          "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
+          "text:schedule-panel-ru-ru/calendar.field"
         ]
       },
       {
@@ -1321,6 +1364,7 @@
           "text:choice-panel-ru-ru/STR-CP-MODE-3",
           "text:endoscope-monitor-ru-ru/STR-EM-FREEZE",
           "text:locale-panel-ru-ru/STR-LP-TITLE",
+          "text:schedule-panel-ru-ru/STR-SP-TITLE",
           "text:scalar-panel-ru-ru/STR-SP-TITLE",
           "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
@@ -1362,6 +1406,7 @@
         "codePoint": 1063,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:schedule-panel-ru-ru/calendar.field",
           "text:typography-panel-ru-ru/STR-TY-LABEL"
         ]
       },
@@ -1388,6 +1433,12 @@
           "text:locale-panel-ru-ru/MSG-LP-PENDING",
           "text:locale-panel-ru-ru/MSG-LP-INFUSION",
           "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/STR-SP-TITLE",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.field",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.monthShort",
+          "text:schedule-panel-ru-ru/calendar.title",
           "text:range-panel-ru-ru/STR-RP-TITLE",
           "text:selection-panel-ru-ru/STR-SP-CAT-1",
           "text:selection-panel-ru-ru/STR-SP-CAT-2",
@@ -1405,7 +1456,12 @@
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:locale-panel-ru-ru/MSG-LP-PENDING",
-          "text:locale-panel-ru-ru/clock.DateFull"
+          "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.monthShort",
+          "text:schedule-panel-ru-ru/calendar.weekday",
+          "text:schedule-panel-ru-ru/calendar.title"
         ]
       },
       {
@@ -1421,6 +1477,11 @@
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:locale-panel-ru-ru/MSG-LP-INFUSION",
           "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.monthShort",
+          "text:schedule-panel-ru-ru/calendar.weekday",
+          "text:schedule-panel-ru-ru/calendar.title",
           "text:range-panel-ru-ru/STR-RP-TITLE",
           "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
@@ -1431,6 +1492,10 @@
         "requiredBy": [
           "text:locale-panel-ru-ru/STR-LP-TITLE",
           "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.monthShort",
+          "text:schedule-panel-ru-ru/calendar.title",
           "text:selection-panel-ru-ru/STR-SP-CAT-1",
           "text:selection-panel-ru-ru/STR-SP-CAT-2",
           "text:selection-panel-ru-ru/STR-SP-CAT-3",
@@ -1452,6 +1517,11 @@
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:locale-panel-ru-ru/MSG-LP-PENDING",
           "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.field",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.monthShort",
+          "text:schedule-panel-ru-ru/calendar.title",
           "text:range-panel-ru-ru/STR-RP-TITLE",
           "text:typography-panel-ru-ru/STR-TY-LABEL"
         ]
@@ -1483,6 +1553,12 @@
           "text:locale-panel-ru-ru/STR-LP-TITLE",
           "text:locale-panel-ru-ru/MSG-LP-PENDING",
           "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/STR-SP-TITLE",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.field",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.monthShort",
+          "text:schedule-panel-ru-ru/calendar.title",
           "text:range-panel-ru-ru/STR-RP-TITLE",
           "text:scalar-panel-ru-ru/STR-SP-TITLE",
           "text:selection-panel-ru-ru/STR-SP-CAT-1",
@@ -1554,6 +1630,12 @@
           "text:locale-panel-ru-ru/MSG-LP-PENDING",
           "text:locale-panel-ru-ru/MSG-LP-INFUSION",
           "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/STR-SP-TITLE",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.field",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.monthShort",
+          "text:schedule-panel-ru-ru/calendar.title",
           "text:scalar-panel-ru-ru/STR-SP-TITLE",
           "text:selection-panel-ru-ru/STR-SP-CAT-1",
           "text:selection-panel-ru-ru/STR-SP-CAT-2",
@@ -1595,6 +1677,10 @@
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:locale-panel-ru-ru/MSG-LP-INFUSION",
           "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.monthShort",
+          "text:schedule-panel-ru-ru/calendar.title",
           "text:range-panel-ru-ru/STR-RP-TITLE",
           "text:selection-panel-ru-ru/STR-SP-ITEM-1",
           "text:selection-panel-ru-ru/STR-SP-ITEM-2",
@@ -1625,6 +1711,10 @@
           "text:locale-panel-ru-ru/STR-LP-TITLE",
           "text:locale-panel-ru-ru/MSG-LP-INFUSION",
           "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.monthShort",
+          "text:schedule-panel-ru-ru/calendar.title",
           "text:range-panel-ru-ru/STR-RP-TITLE",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-1",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-2",
@@ -1653,6 +1743,10 @@
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:locale-panel-ru-ru/STR-LP-TITLE",
           "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.monthShort",
+          "text:schedule-panel-ru-ru/calendar.title",
           "text:scalar-panel-ru-ru/STR-SP-TITLE"
         ]
       },
@@ -1672,6 +1766,13 @@
           "text:locale-panel-ru-ru/STR-LP-TITLE",
           "text:locale-panel-ru-ru/MSG-LP-PENDING",
           "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/STR-SP-TITLE",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.field",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.monthShort",
+          "text:schedule-panel-ru-ru/calendar.weekday",
+          "text:schedule-panel-ru-ru/calendar.title",
           "text:selection-panel-ru-ru/STR-SP-ITEM-1",
           "text:selection-panel-ru-ru/STR-SP-ITEM-2",
           "text:selection-panel-ru-ru/STR-SP-ITEM-3",
@@ -1699,6 +1800,11 @@
           "text:locale-panel-ru-ru/MSG-LP-PENDING",
           "text:locale-panel-ru-ru/MSG-LP-INFUSION",
           "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.field",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.monthShort",
+          "text:schedule-panel-ru-ru/calendar.title",
           "text:range-panel-ru-ru/STR-RP-TITLE",
           "text:selection-panel-ru-ru/STR-SP-CAT-1",
           "text:selection-panel-ru-ru/STR-SP-CAT-2",
@@ -1728,6 +1834,12 @@
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/STR-SP-TITLE",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.monthShort",
+          "text:schedule-panel-ru-ru/calendar.weekday",
+          "text:schedule-panel-ru-ru/calendar.title",
           "text:range-panel-ru-ru/STR-RP-TITLE"
         ]
       },
@@ -1745,6 +1857,11 @@
           "text:locale-panel-ru-ru/STR-LP-TITLE",
           "text:locale-panel-ru-ru/MSG-LP-INFUSION",
           "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.monthShort",
+          "text:schedule-panel-ru-ru/calendar.weekday",
+          "text:schedule-panel-ru-ru/calendar.title",
           "text:range-panel-ru-ru/STR-RP-TITLE",
           "text:selection-panel-ru-ru/STR-SP-CAT-1",
           "text:selection-panel-ru-ru/STR-SP-CAT-2",
@@ -1775,6 +1892,13 @@
           "text:locale-panel-ru-ru/MSG-LP-PENDING",
           "text:locale-panel-ru-ru/MSG-LP-INFUSION",
           "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/STR-SP-TITLE",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.field",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.monthShort",
+          "text:schedule-panel-ru-ru/calendar.weekday",
+          "text:schedule-panel-ru-ru/calendar.title",
           "text:range-panel-ru-ru/STR-RP-TITLE",
           "text:typography-panel-ru-ru/STR-TY-LABEL"
         ]
@@ -1795,6 +1919,11 @@
           "text:locale-panel-ru-ru/MSG-LP-PENDING",
           "text:locale-panel-ru-ru/MSG-LP-INFUSION",
           "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.monthShort",
+          "text:schedule-panel-ru-ru/calendar.weekday",
+          "text:schedule-panel-ru-ru/calendar.title",
           "text:range-panel-ru-ru/STR-RP-TITLE",
           "text:selection-panel-ru-ru/STR-SP-CAT-1",
           "text:selection-panel-ru-ru/STR-SP-CAT-2",
@@ -1820,6 +1949,9 @@
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.title",
           "text:selection-panel-ru-ru/STR-SP-ITEM-1",
           "text:selection-panel-ru-ru/STR-SP-ITEM-2",
           "text:selection-panel-ru-ru/STR-SP-ITEM-3",
@@ -1837,6 +1969,10 @@
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:locale-panel-ru-ru/STR-LP-TITLE",
           "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.monthShort",
+          "text:schedule-panel-ru-ru/calendar.title",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-1",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-2",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-3",
@@ -1858,7 +1994,9 @@
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
-          "text:locale-panel-ru-ru/clock.DateFull"
+          "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.field"
         ]
       },
       {
@@ -1870,7 +2008,9 @@
           "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
-          "text:locale-panel-ru-ru/clock.DateFull"
+          "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.weekday"
         ]
       },
       {
@@ -1909,6 +2049,8 @@
           "text:locale-panel-ru-ru/STR-LP-TITLE",
           "text:locale-panel-ru-ru/MSG-LP-INFUSION",
           "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.field",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-1",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-2",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-3",
@@ -1933,7 +2075,11 @@
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:locale-panel-ru-ru/MSG-LP-PENDING",
           "text:locale-panel-ru-ru/MSG-LP-INFUSION",
-          "text:locale-panel-ru-ru/clock.DateFull"
+          "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.monthShort",
+          "text:schedule-panel-ru-ru/calendar.title"
         ]
       },
       {
@@ -1946,6 +2092,11 @@
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:locale-panel-ru-ru/MSG-LP-PENDING",
           "text:locale-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/clock.DateFull",
+          "text:schedule-panel-ru-ru/calendar.field",
+          "text:schedule-panel-ru-ru/calendar.month",
+          "text:schedule-panel-ru-ru/calendar.monthShort",
+          "text:schedule-panel-ru-ru/calendar.title",
           "text:selection-panel-ru-ru/STR-SP-CAT-1",
           "text:selection-panel-ru-ru/STR-SP-CAT-2",
           "text:selection-panel-ru-ru/STR-SP-CAT-3",
@@ -2023,7 +2174,8 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:table-panel-vi-vn/STR-TB-TITLE",
-          "text:locale-panel-vi-vn/clock.DateFull"
+          "text:locale-panel-vi-vn/clock.DateFull",
+          "text:schedule-panel-vi-vn/clock.DateFull"
         ]
       },
       {
@@ -2047,7 +2199,8 @@
           "text:table-panel-vi-vn/STR-TB-ON",
           "text:choice-panel-vi-vn/STR-CP-LAMP-ON",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
-          "text:locale-panel-vi-vn/clock.DateFull"
+          "text:locale-panel-vi-vn/clock.DateFull",
+          "text:schedule-panel-vi-vn/clock.DateFull"
         ]
       },
       {
@@ -2066,6 +2219,13 @@
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
           "text:range-panel-vi-vn/STR-RP-TITLE"
+        ]
+      },
+      {
+        "codePoint": 7865,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:schedule-panel-vi-vn/STR-SP-TITLE"
         ]
       },
       {
@@ -2124,6 +2284,7 @@
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
           "text:locale-panel-vi-vn/STR-LP-TITLE",
+          "text:schedule-panel-vi-vn/STR-SP-TITLE",
           "text:typography-panel-vi-vn/STR-TY-LABEL"
         ]
       },
@@ -2193,7 +2354,8 @@
         "codePoint": 7901,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:locale-panel-vi-vn/MSG-LP-PENDING"
+          "text:locale-panel-vi-vn/MSG-LP-PENDING",
+          "text:schedule-panel-vi-vn/calendar.field"
         ]
       },
       {
@@ -2225,14 +2387,16 @@
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
-          "text:locale-panel-vi-vn/clock.DateFull"
+          "text:locale-panel-vi-vn/clock.DateFull",
+          "text:schedule-panel-vi-vn/clock.DateFull"
         ]
       },
       {
         "codePoint": 7913,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:locale-panel-vi-vn/clock.DateFull"
+          "text:locale-panel-vi-vn/clock.DateFull",
+          "text:schedule-panel-vi-vn/clock.DateFull"
         ]
       },
       {
@@ -2331,6 +2495,10 @@
       "recipes/text/locale-panel-fr-fr.toml",
       "recipes/text/locale-panel-ru-ru.toml",
       "recipes/text/locale-panel-vi-vn.toml",
+      "recipes/text/schedule-panel-en-us.toml",
+      "recipes/text/schedule-panel-fr-fr.toml",
+      "recipes/text/schedule-panel-ru-ru.toml",
+      "recipes/text/schedule-panel-vi-vn.toml",
       "recipes/text/range-panel-en-us.toml",
       "recipes/text/range-panel-fr-fr.toml",
       "recipes/text/range-panel-ru-ru.toml",
@@ -2352,16 +2520,16 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "5d4644342f4965b2686528c05f75a256d346892d815a42455953c61ef2420692"
+      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
     },
     {
       "path": "atlas.bin",
-      "sha256": "fdd6f5c586d9f95cfd7fa64719b42f08ae33a344dc00a9dd3746b9b41059165c"
+      "sha256": "e224036e544c4e991ef336c421e036f3491acdb21ba4020caef322dd098019ab"
     }
   ],
   "recipe": {
     "path": "recipes/font/dejavu-ui.toml",
-    "sha256": "ceabd25f34874600a3c31ef7eca5f7fa79184ebc5bd676c03fcd5fe4be08fa65"
+    "sha256": "df19f314ceaf37856717b4912349aec6904af97930679a76b69c2393f645b592"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

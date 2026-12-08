@@ -104,12 +104,12 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 31> components{
+    constexpr std::array<std::string_view, 34> components{
         "BarChart",   "LineChart",   "ScatterChart", "Table",  "List",
         "Button",     "ButtonGroup", "Checkbox",  "Clock",        "CriticalButton", "Dropdown",       "Icon",             "IconButton", "Message",
         "Label",      "NumericDisplay",           "OptionList",   "Paragraph",      "RadioGroup",     "RangeSlider",      "SegmentedControl",
         "Slider",     "StatusIndicator",          "Stepper",      "Switch",         "TextInput",      "ToggleButton",     "WheelPicker",
-        "TextArea",   "Keyboard",    "NumericKeypad"};
+        "TextArea",   "Keyboard",    "NumericKeypad", "DatePicker", "TimePicker",   "Calendar"};
     return std::ranges::find(components, component) != components.end();
 }
 
@@ -250,6 +250,9 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
             } else if (const auto* table = std::get_if<ms::TableSpec>(&node.payload)) {
                 // Headers, cell words, numbers, rules and the pager are all in the ink paired with the face.
                 face(table->colorToken);
+            } else if (const auto* date = std::get_if<ms::DateTimeSpec>(&node.payload)) {
+                // Words, numbers, chevrons and the frame of the day held are in the ink paired with the face (#489).
+                face(date->colorToken);
             } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node.payload)) {
                 for (const std::string_view token : status->colorTokens) {
                     face(token);

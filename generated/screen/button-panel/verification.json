@@ -4,7 +4,7 @@
     {
       "id": "button-panel",
       "role": "screenPackage",
-      "sha256": "24dddc6bd011553a657bfea22af0a35e30ad8fe2a2ed1d4d9a01524ba596df2e"
+      "sha256": "7c46aefd061db7f3f8af85a801c2946acbbafbaa587605a16f7e8f2f67935bf8"
     },
     {
       "id": "button-panel",
@@ -26,7 +26,7 @@
       "id": "dejavu-ui",
       "locale": "en-US",
       "role": "fontPackage",
-      "sha256": "5d4644342f4965b2686528c05f75a256d346892d815a42455953c61ef2420692"
+      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
     },
     {
       "id": "button-panel-fr-fr",
@@ -38,31 +38,31 @@
       "id": "dejavu-ui",
       "locale": "fr-FR",
       "role": "fontPackage",
-      "sha256": "5d4644342f4965b2686528c05f75a256d346892d815a42455953c61ef2420692"
+      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
     },
     {
       "id": "button-panel-ru-ru",
       "locale": "ru-RU",
       "role": "textPackage",
-      "sha256": "b86dd33f48ffc15d970e09029db0193f5806b903e0dc7cdde5ffd0773d837070"
+      "sha256": "d2d39384389601f26edb83f28fae6fa05a853de5da2a4cd8d2d3380fdbd7188a"
     },
     {
       "id": "dejavu-ui",
       "locale": "ru-RU",
       "role": "fontPackage",
-      "sha256": "5d4644342f4965b2686528c05f75a256d346892d815a42455953c61ef2420692"
+      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
     },
     {
       "id": "button-panel-vi-vn",
       "locale": "vi-VN",
       "role": "textPackage",
-      "sha256": "9ab603383e0152decb23f88820deae6356b71e7ed95d15d2c4586b054bb68a4b"
+      "sha256": "bce2a893dba41b178040f50e6cb00f7d193109ad08ef29cd9bead2ac0299853d"
     },
     {
       "id": "dejavu-ui",
       "locale": "vi-VN",
       "role": "fontPackage",
-      "sha256": "5d4644342f4965b2686528c05f75a256d346892d815a42455953c61ef2420692"
+      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
     }
   ],
   "kind": "screen",

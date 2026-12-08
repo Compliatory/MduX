@@ -413,6 +413,10 @@ each scalar it holds (#488, ADR-054). A `Keyboard` or `NumericKeypad` carries, i
 every approved locale as `mdux-kbdbake` baked them; `keyStroke()` turns a press into one scalar or command for the
 keyboard's one target, and the host applies it.
 
+`DatePicker`, `TimePicker` and `Calendar` (#489, ADR-055) draw a value the host binds, never one read from a clock.
+The compiled screen carries each approved locale's first day of week and field order; `dateTimeStepped()` changes one
+field or nothing.
+
 `mdux.medui.field` (#260) is the fourth join and the one that needed ADR-010 extended a second time.
 A `TextInput`'s value is characters from an open-ended charset, so the pattern form #258 admitted
 does not describe it — no fixed string of literals describes what an operator types. What does hold

@@ -500,6 +500,10 @@ mdux_bake_artifact(
         recipes/text/locale-panel-fr-fr.toml
         recipes/text/locale-panel-ru-ru.toml
         recipes/text/locale-panel-vi-vn.toml
+        recipes/text/schedule-panel-en-us.toml
+        recipes/text/schedule-panel-fr-fr.toml
+        recipes/text/schedule-panel-ru-ru.toml
+        recipes/text/schedule-panel-vi-vn.toml
         recipes/text/range-panel-en-us.toml
         recipes/text/selection-panel-en-us.toml
         recipes/text/button-panel-en-us.toml
@@ -1351,6 +1355,68 @@ mdux_compile_screen(
 )
 
 # The three range controls (#450), in every approved theme, over the baked unit table.
+# The words and calendar conventions of the date and time controls (#489).
+mdux_bake_artifact(
+    KIND text
+    ID schedule-panel-en-us
+    TOOL mdux-textbake
+    RECIPE recipes/text/schedule-panel-en-us.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        generated/font/dejavu-ui/atlas.bin
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID schedule-panel-fr-fr
+    TOOL mdux-textbake
+    RECIPE recipes/text/schedule-panel-fr-fr.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        generated/font/dejavu-ui/atlas.bin
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID schedule-panel-ru-ru
+    TOOL mdux-textbake
+    RECIPE recipes/text/schedule-panel-ru-ru.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        generated/font/dejavu-ui/atlas.bin
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID schedule-panel-vi-vn
+    TOOL mdux-textbake
+    RECIPE recipes/text/schedule-panel-vi-vn.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        generated/font/dejavu-ui/atlas.bin
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+
 # Locale-aware numbers, clocks and messages (#496). Their unit symbols are the unit table's.
 mdux_bake_artifact(
     KIND text
@@ -1489,6 +1555,27 @@ mdux_compile_screen(
         generated/theme/high-contrast/package.json
         generated/font/dejavu-ui/atlas.bin
         generated/unit/ui-units/package.json
+)
+
+# Date and time entry (#489, ADR-055): each locale's field order and first day of week.
+mdux_compile_screen(
+    ID schedule-panel
+    RECIPE recipes/screen/schedule-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/text/schedule-panel-en-us/package.json
+        generated/text/schedule-panel-en-us/runs.bin
+        generated/text/schedule-panel-fr-fr/package.json
+        generated/text/schedule-panel-fr-fr/runs.bin
+        generated/text/schedule-panel-ru-ru/package.json
+        generated/text/schedule-panel-ru-ru/runs.bin
+        generated/text/schedule-panel-vi-vn/package.json
+        generated/text/schedule-panel-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-ui/atlas.bin
 )
 
 # One screen drawn four ways by its text packages (#496, ADR-051).
@@ -1738,6 +1825,42 @@ add_test(NAME "verify.scenario.table-panel-paging"
         "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
 )
 set_tests_properties("verify.scenario.table-panel-paging" PROPERTIES LABELS "verify")
+
+# Date and time stepping and its refusals (#489).
+mdux_bake_artifact(
+    KIND scenario
+    ID schedule-panel-entry
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/schedule-panel-entry.toml
+    SOURCES
+        recipes/scenario/schedule-panel-entry/entry.scenario
+        generated/screen/schedule-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/text/schedule-panel-en-us/package.json
+        generated/text/schedule-panel-en-us/runs.bin
+        generated/text/schedule-panel-fr-fr/package.json
+        generated/text/schedule-panel-fr-fr/runs.bin
+        generated/text/schedule-panel-ru-ru/package.json
+        generated/text/schedule-panel-ru-ru/runs.bin
+        generated/text/schedule-panel-vi-vn/package.json
+        generated/text/schedule-panel-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+add_test(NAME "verify.scenario.schedule-panel-entry"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/schedule-panel-entry"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.schedule-panel-entry" PROPERTIES LABELS "verify")
 
 # Text entry in Vietnamese and Russian, composed and decomposed (#497).
 mdux_bake_artifact(

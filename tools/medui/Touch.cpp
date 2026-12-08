@@ -70,7 +70,9 @@ void targetsOfNode(const ms::NodePayload& payload, ms::NodeRect bounds, std::siz
     const bool range  = std::holds_alternative<ms::RangeSpec>(payload);
     const bool group  = std::holds_alternative<ms::ButtonGroupSpec>(payload);
     const auto* table = std::get_if<ms::TableSpec>(&payload);
-    if (choice || range || group || (table != nullptr && ms::tablePaged(*table))) {
+    // A date control's buttons and day cells (#489). A picker's columns have the same rectangles in every locale.
+    const bool date = std::holds_alternative<ms::DateTimeSpec>(payload);
+    if (choice || range || group || date || (table != nullptr && ms::tablePaged(*table))) {
         for (std::size_t part = 0; part < ms::controlParts(payload); ++part) {
             add(part, ms::controlPressArea(payload, bounds, part));
         }
