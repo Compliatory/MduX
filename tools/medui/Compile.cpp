@@ -1974,13 +1974,37 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         tableIndices += cost.indices + glyphs * mdux::draw::quadCost.indices;
         tableCommands += cost.commands + glyphs * mdux::draw::quadCost.commands;
     }
-    // A mark's cost is fixed by its payload (#493).
-    for (const ms::CompiledNode& node : package.nodes) {
-        if (const auto* mark = std::get_if<ms::MarkSpec>(&node.payload); mark != nullptr) {
-            const auto cost = ms::markCost(*mark);
-            tableVertices += cost.vertices;
-            tableIndices += cost.indices;
-            tableCommands += cost.commands;
+    // A mark's cost is fixed by its payload (#493). Beside one, the nodes whose cost the screen also
+    // fixes are counted: fields, symbols, images and static words. A control's or a reading's is not.
+    if (std::ranges::any_of(package.nodes, [](const ms::CompiledNode& node) { return std::holds_alternative<ms::MarkSpec>(node.payload); })) {
+        const auto words = [&textPackages](std::string_view key) {
+            std::size_t glyphs = 0;
+            for (const mdux::text::TextPackage& text : textPackages) {
+                for (const mdux::text::TextRun& run : text.runs) {
+                    if (run.id == key) {
+                        glyphs = std::max(glyphs, static_cast<std::size_t>(run.byteLength / mdux::text::recordSize));
+                    }
+                }
+            }
+            return glyphs;
+        };
+        for (const ms::CompiledNode& node : package.nodes) {
+            std::size_t quads = 0;
+            if (const auto* mark = std::get_if<ms::MarkSpec>(&node.payload)) {
+                quads = mark->modules.size() + 1;
+            } else if (const auto* icon = std::get_if<ms::IconSpec>(&node.payload)) {
+                quads = icon->rects.size();
+            } else if (std::holds_alternative<ms::PanelSpec>(node.payload) || std::holds_alternative<ms::DividerSpec>(node.payload)
+                       || std::holds_alternative<ms::ImageSpec>(node.payload)) {
+                quads = 1;
+            } else if (const auto* label = std::get_if<ms::LabelSpec>(&node.payload)) {
+                quads = words(label->textKey);
+            } else if (const auto* paragraph = std::get_if<ms::ParagraphSpec>(&node.payload)) {
+                quads = words(paragraph->textKey);
+            }
+            tableVertices += quads * mdux::draw::quadCost.vertices;
+            tableIndices += quads * mdux::draw::quadCost.indices;
+            tableCommands += quads * mdux::draw::quadCost.commands;
         }
     }
     if (tableVertices != 0
@@ -1990,7 +2014,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                Code::DeclaredBoundExceedsLimit,
                std::string{recipePath},
                0,
-               std::format("the screen's tables, charts and marks need {} vertices, {} indices and {} commands with every page full, beyond the declared budget of {}, {} and {}",
+               std::format("the screen's tables, charts, marks and fixed content need {} vertices, {} indices and {} commands with every page full, beyond the declared budget of {}, {} and {}",
                            chartVertices + tableVertices,
                            chartIndices + tableIndices,
                            chartCommands + tableCommands,

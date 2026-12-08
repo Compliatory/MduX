@@ -712,6 +712,14 @@ std::expected<DecodedQr, std::string> decodeQr(const Picture& picture) {
         }
     }
 
+    // The cells left over once every codeword is placed hold zero bits: only the mask shows in them.
+    for (std::size_t i = stream.size() * 8; i < cells.size(); ++i) {
+        const auto [x, y] = cells[i];
+        if ((read.dark[read.index(x, y)] != 0) != masked(mask, x, y)) {
+            return refuse("a remainder module is damaged");
+        }
+    }
+
     const auto         v           = static_cast<std::size_t>(version - 1);
     const int          blocks      = blockCount[levelIndex(correction)][v];
     const int          ecc         = eccPerBlock[levelIndex(correction)][v];

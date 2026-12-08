@@ -152,6 +152,19 @@ const mdux::spec::Register markCompileRefusals{
                 refused(screenWith("QrCode", qr, 28, 28), "MDUX-X014", "a node one pixel short of the grid and quiet zone");
                 refused(screenWith("Barcode", barcode, 60, 40), "MDUX-X014", "a barcode wider than its node");
                 refused(screenWith("QrCode", qr), "MDUX-X013", "a budget too small for the dark runs", recipeWith(16));
+                // The mark alone fits this budget exactly; one divider beside it does not.
+                const Compiled alone = compile(screenWith("QrCode", qr));
+                speclab::core::Assertions::require(alone.outputs.has_value(), "the screen compiles");
+                const auto read = md::readPackage(alone.outputs->packageJson, "package.json");
+                speclab::core::Assertions::require(read.ok(), "the package reads back");
+                const ms::ScreenPackage package = read.document.package();
+                const ms::CompiledNode* node    = package.find("mark");
+                speclab::core::Assertions::require(node != nullptr, "the node is there");
+                const int exact = static_cast<int>(ms::markCost(std::get<ms::MarkSpec>(node->payload)).vertices);
+                checks.expect(compile(screenWith("QrCode", qr), recipeWith(exact)).outputs.has_value(), "the mark alone fits its own cost");
+                std::string beside = screenWith("QrCode", qr);
+                beside.insert(beside.rfind('}'), "    Divider { id: rule; width: 20px; height: 2px; color: Theme.Colors.Title; }\n");
+                refused(beside, "MDUX-X013", "a divider beside a mark that fills the budget", recipeWith(exact));
                 checks.expect(compile(screenWith("QrCode", qr, 29, 29)).outputs.has_value(), "one pixel a module is enough");
                 checks.raise();
             })

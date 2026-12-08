@@ -42,7 +42,10 @@ if it reads as something else.
    that keeps the grid and its quiet zone (four modules around a QR symbol, ten left and right of a
    barcode) in the node; the grid is centred and a barcode's bars take the node's height. A payload the
    symbology cannot carry, or a grid that does not fit at one pixel a module, is `MDUX-X014`. A budget
-   too small for the dark runs is `MDUX-X013`.
+   too small for the marks together with the screen's other fixed content (panels, dividers, images,
+   icons, static words) and its tables and charts is `MDUX-X013`. The cost of controls and live
+   readings beside a mark is not counted by the compiler; `mdux-verify-ui` renders the whole screen
+   under the declared budget and fails there.
 5. **Dark on light in every theme.** A mark is opaque black on opaque white, over the whole node,
    whatever the theme and whatever lies beneath: many readers do not read light on dark. A mark
    therefore takes no colour token, no `ColorHash` check and no interaction or data-quality state, and

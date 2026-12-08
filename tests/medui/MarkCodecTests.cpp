@@ -164,6 +164,21 @@ const mdux::spec::Register markCodecRoundTrips{
                               "with FNC1 after the variable-length element only");
                 checks.expect(read.has_value() && mk::gs1Data(gs1) == std::expected<std::string, std::string>{read->text}, "and gs1Data() says the same");
 
+                // Every module of the grid matters, the remainder cells of versions 2 and 7 included.
+                for (const std::size_t length : {4, 20, 100}) {
+                    const auto probe = mk::encodeQr(printableText(length), mk::Correction::M);
+                    speclab::core::Assertions::require(probe.has_value(), "encodes");
+                    std::size_t accepted = 0;
+                    for (int y = 0; y < probe->rows; ++y) {
+                        for (int x = 0; x < probe->columns; ++x) {
+                            mk::Picture picture = pictureOf(*probe, 1, 4);
+                            picture.dark[static_cast<std::size_t>((4 + y) * picture.width + 4 + x)] ^= 1U;
+                            accepted += mk::decodeQr(picture).has_value() ? 1U : 0U;
+                        }
+                    }
+                    checks.expect(accepted == 0, std::format("{} of the single-module faults of a {}-module symbol read", accepted, probe->columns));
+                }
+
                 const auto symbol = mk::encodeQr("MDUX", mk::Correction::M);
                 speclab::core::Assertions::require(symbol.has_value(), "encodes");
                 mk::Picture damaged = pictureOf(*symbol, 1, 4);
