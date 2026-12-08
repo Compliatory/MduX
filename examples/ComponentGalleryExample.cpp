@@ -428,6 +428,15 @@ int runCheck(const mx::GalleryAssets& assets) {
                 expect(answer != mx::GalleryVerdict::Accepted && answer != mx::GalleryVerdict::NothingToChange && answer != mx::GalleryVerdict::Ready,
                        std::format("'{}' refuses a wrong value", component));
             }
+            // And it still does once unbound, where it holds nothing to start from.
+            if (app->holdsValue(component) && app->select(component)) {
+                app->request("gallery.value.unbind");
+                if (app->verdict() == mx::GalleryVerdict::Accepted) {
+                    app->request("gallery.value.refused");
+                    expect(app->verdict() != mx::GalleryVerdict::Accepted, std::format("'{}' refuses a wrong value when unbound", component));
+                }
+                app->request("gallery.reset");
+            }
             for (const auto& [request, times] : requests) {
                 for (int time = 0; time < times; ++time) {
                     if (request != "gallery.reset") {

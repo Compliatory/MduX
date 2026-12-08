@@ -810,64 +810,78 @@ private:
             }
             static_cast<void>(table);
         } else if (const auto* date = std::get_if<ms::DateTimeSpec>(&node->payload)) {
-            const auto slot = std::ranges::find(held.dates, node->id, &ms::DateTimeSlot::nodeId);
             if (how == Change::Unbind) {
                 std::erase_if(held.dates, [&](const ms::DateTimeSlot& one) {
                     return one.nodeId == node->id;
                 });
                 what += " unbound";
-            } else if (slot == held.dates.end()) {
-                const std::int64_t start = date->kind == ms::DateTimeKind::TimePicker ? 1430 : 20261208;
-                if (const auto bound = ms::dateTimeSlot(*date, node->id, start)) {
-                    held.dates.push_back(*bound);
-                }
-                what += " bound";
-            } else if (date->kind == ms::DateTimeKind::TimePicker) {
-                if (how == Change::Refused) {
-                    slot->hour = 24;
-                } else {
-                    slot->minute = static_cast<std::uint8_t>(std::int64_t{slot->minute} + delta * date->stepMinutes);
-                }
-                what += std::format("={:02}:{:02}", slot->hour, slot->minute);
             } else {
-                if (how == Change::Refused) {
-                    slot->date.month = 2;
-                    slot->date.day   = 31;
-                } else {
-                    slot->date.day = static_cast<std::uint8_t>(std::int64_t{slot->date.day} + delta);
+                auto       slot    = std::ranges::find(held.dates, node->id, &ms::DateTimeSlot::nodeId);
+                const bool unbound = slot == held.dates.end();
+                if (unbound) {
+                    const std::int64_t start = date->kind == ms::DateTimeKind::TimePicker ? 1430 : 20261208;
+                    const auto         bound = ms::dateTimeSlot(*date, node->id, start);
+                    if (!bound) {
+                        nothing(what);
+                        return;
+                    }
+                    slot = held.dates.insert(held.dates.end(), *bound);
                 }
-                what += std::format("={}-{:02}-{:02}", int{slot->date.year}, int{slot->date.month}, int{slot->date.day});
+                // A wrong value is offered whether or not one was bound; a refusal leaves things as they were.
+                if (unbound && how != Change::Refused) {
+                    what += " bound";
+                } else if (date->kind == ms::DateTimeKind::TimePicker) {
+                    if (how == Change::Refused) {
+                        slot->hour = 24;
+                    } else {
+                        slot->minute = static_cast<std::uint8_t>(std::int64_t{slot->minute} + delta * date->stepMinutes);
+                    }
+                    what += std::format("={:02}:{:02}", slot->hour, slot->minute);
+                } else {
+                    if (how == Change::Refused) {
+                        slot->date.month = 2;
+                        slot->date.day   = 31;
+                    } else {
+                        slot->date.day = static_cast<std::uint8_t>(std::int64_t{slot->date.day} + delta);
+                    }
+                    what += std::format("={}-{:02}-{:02}", int{slot->date.year}, int{slot->date.month}, int{slot->date.day});
+                }
             }
         } else if (std::holds_alternative<ms::NumericDisplaySpec>(node->payload) || std::holds_alternative<ms::MessageSpec>(node->payload)) {
-            const auto slot    = std::ranges::find(page.readings, node->id, &ms::ReadingSlot::nodeId);
+            auto       slot    = std::ranges::find(page.readings, node->id, &ms::ReadingSlot::nodeId);
             const bool message = std::holds_alternative<ms::MessageSpec>(node->payload);
+            const bool unbound = slot == page.readings.end();
             if (how == Change::Unbind) {
-                if (slot == page.readings.end()) {
+                if (unbound) {
                     nothing(what);
                     return;
                 }
                 page.unboundReadings.push_back(*slot);
                 page.readings.erase(slot);
                 what += " unbound";
-            } else if (slot == page.readings.end()) {
-                // Bound again, as it was before it was taken away.
-                const auto away = std::ranges::find(page.unboundReadings, node->id, &ms::ReadingSlot::nodeId);
-                if (away == page.unboundReadings.end()) {
-                    nothing(what);
-                    return;
-                }
-                page.readings.push_back(*away);
-                page.unboundReadings.erase(away);
-                what += " bound";
-            } else if (message) {
-                const auto at = std::ranges::find_if(page.messageValues, [&](const auto& values) {
-                    return values.data() == slot->values.data();
-                });
-                (*at)[0]      = how == Change::Refused ? -1 : (*at)[0] + delta;
-                what         += std::format("={}", (*at)[0]);
             } else {
-                slot->value = how == Change::Refused ? 1'000'000 : slot->value + delta;
-                what       += std::format("={}", slot->value);
+                if (unbound) {
+                    // Bound again, as it was before it was taken away.
+                    const auto away = std::ranges::find(page.unboundReadings, node->id, &ms::ReadingSlot::nodeId);
+                    if (away == page.unboundReadings.end()) {
+                        nothing(what);
+                        return;
+                    }
+                    slot = page.readings.insert(page.readings.end(), *away);
+                    page.unboundReadings.erase(away);
+                }
+                if (unbound && how != Change::Refused) {
+                    what += " bound";
+                } else if (message) {
+                    const auto at = std::ranges::find_if(page.messageValues, [&](const auto& values) {
+                        return values.data() == slot->values.data();
+                    });
+                    (*at)[0]      = how == Change::Refused ? -1 : (*at)[0] + delta;
+                    what         += std::format("={}", (*at)[0]);
+                } else {
+                    slot->value = how == Change::Refused ? 1'000'000 : slot->value + delta;
+                    what       += std::format("={}", slot->value);
+                }
             }
         } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node->payload)) {
             const auto slot = std::ranges::find(page.statuses, node->id, &ms::StatusSlot::nodeId);
@@ -914,9 +928,13 @@ private:
                 });
                 what += " unbound";
             } else {
-                const auto series = std::ranges::find(page.charts, node->id, &Series::nodeId);
-                if (series == page.charts.end()) {
+                auto       series  = std::ranges::find(page.charts, node->id, &Series::nodeId);
+                const bool unbound = series == page.charts.end();
+                if (unbound) {
                     plot(page, node->id, *chart);
+                    series = std::ranges::find(page.charts, node->id, &Series::nodeId);
+                }
+                if (unbound && how != Change::Refused) {
                     what += " bound";
                 } else if (how == Change::Refused) {
                     if (series->points.empty()) {
