@@ -275,6 +275,8 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
         if mode == "pixel":
             status, drawn = call("frame", shown)
             assert status == 200, drawn
+            status, unbound = call("frame", {**shown, "fixture": {"scalars": {**values, "gauge": None}}})
+            assert status == 200 and unbound["pngBase64"] != drawn["pngBase64"], unbound
         # The choice controls (#449): each needs its value, and an impossible one is refused.
         choices = {"schemaVersion": 1, "recipe": "recipes/screen/choice-panel.toml"}
         status, choice_screen = call("compile", choices)

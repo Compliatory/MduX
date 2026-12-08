@@ -276,8 +276,10 @@ struct Fixtures {
                     slot.upper = integer("upper");
                 ranges.push_back(slot);
             } else if (std::holds_alternative<ms::ScalarSpec>(n.payload)) {
-                // A fixed-point integer in the indicator's own units.
+                // A fixed-point integer in the indicator's own units, or null for no value at all.
                 const auto& v = lookup("scalars", n.id);
+                if (v.kind() == V::Kind::Null)
+                    continue;
                 keys(v, {"value"});
                 auto value = member(v, "value").asInt();
                 if (!value)
