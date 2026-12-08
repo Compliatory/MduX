@@ -1,0 +1,47 @@
+{
+  "id": "mark-panel",
+  "inputs": [
+    {
+      "id": "mark-panel",
+      "role": "screenPackage",
+      "sha256": "729499ac7e7372dd553778bd043349423b393c60e610badf42a716cdf052d790"
+    },
+    {
+      "id": "mark-panel",
+      "role": "goldens",
+      "sha256": "68b4aab768bf55be6938314cda1ed58c5281185e39e91117f1eb50d0855fd79e"
+    },
+    {
+      "id": "mdux-ui",
+      "role": "shaderPackage",
+      "sha256": "5389d2cdffeff9f971b925607a9be82d18cec559336fd420d8a440bd993cfb71"
+    }
+  ],
+  "kind": "screen",
+  "outcomes": [
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "Bounds",
+      "finding": "Held",
+      "nodeId": "instructions",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "(locale-free)"
+    }
+  ],
+  "renderScopes": [
+    "(locale-free)"
+  ],
+  "schemaVersion": 1
+}

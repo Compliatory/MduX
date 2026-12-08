@@ -234,3 +234,9 @@ module grid does not fit the node at one device pixel per module.
 
 `qr-valid`, `barcode-valid`, the two member sets and their `unknown-*`, `payload-not-encodable`,
 `payload-does-not-fit`; PRESENTATION: the quiet zone and the module grid's rectangle.
+
+Implemented ahead of the pin (#493,
+[ADR-048](../../adr/ADR-048-machine-readable-marks-from-build-time-encoding.md)) with
+**payload-not-encodable** as `MDUX-X014`. What this implementation had to fix, for a filed record to
+decide: printable ASCII only; QR versions 1 to 10; 48 data characters in a barcode; the `(AI)data` form of a
+GS1 payload; and dark-on-light drawing whatever the theme.

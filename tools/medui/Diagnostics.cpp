@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 44> table{
+constexpr std::array<CodeInfo, 45> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -271,6 +271,13 @@ constexpr std::array<CodeInfo, 44> table{
          "a count above the limit the implementation declares",
          "use fewer zones, or a larger minor_step so the scale has fewer ticks; give a Table or List at most 64 rows, 12 a page "
          "and 6 columns, or raise [budget]. A local extension of this compiler (ADR-045, ADR-047), not part of the shared contract"},
+     {Code::PayloadNotEncodable,
+         "MDUX-X014",
+         Severity::Error,
+         "a mark's payload cannot be encoded, or its module grid does not fit its node",
+         "a QrCode carries printable ASCII up to version 10; a Barcode at most 48 characters, and a GS1_128 payload is written "
+         "(AI)data with its check digits correct. Shorten the payload or widen the node: a module is at least one device pixel and "
+         "the quiet zone is inside the node. A local extension of this compiler (ADR-048), not part of the shared contract"},
      }
 };
 

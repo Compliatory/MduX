@@ -373,6 +373,16 @@ and a column at least 72 px wide (`MEDUI-E051`). The screen needs a font, text p
 and a budget holding a full page. The host binds a `TableSlot` of exactly `rows * columns` cells and pages with
 `tablePage()`. The committed example is `recipes/screen/table-panel/`.
 
+## Machine-readable marks (local extensions, ADR-048)
+
+`QrCode` takes `payload` and `error_correction` (`L`, `M`, `Q`, `H`); `Barcode` takes `payload` and
+`symbology` (`Code128`, `GS1_128`). The payload is a fixed string of printable ASCII, encoded by the
+compiler: at most version 10 for a QR symbol, 48 data characters for a barcode, and a GS1 payload written
+`(01)09506000134352(10)LOT42` with correct check digits. The quiet zone is inside the node, so size it for
+the grid plus 8 modules (QR) or 20 modules (barcode width) at a whole number of pixels each (`MDUX-X014`).
+A mark is black on white in every theme and takes no `color`. The committed example is
+`recipes/screen/mark-panel/`.
+
 ## Closed named values: `format:` and `on_press:`
 
 Two fields take a member of a fixed set rather than any identifier. The sets are the shared

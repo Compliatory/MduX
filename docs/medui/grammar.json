@@ -2439,6 +2439,90 @@
           "states": "InteractionState"
         }
       ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "payload",
+          "required": true
+        },
+        {
+          "domain": "QrCorrectionName",
+          "name": "error_correction",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        }
+      ],
+      "name": "QrCode",
+      "stateCarriers": []
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "payload",
+          "required": true
+        },
+        {
+          "domain": "SymbologyName",
+          "name": "symbology",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        }
+      ],
+      "name": "Barcode",
+      "stateCarriers": []
     }
   ],
   "diagnostics": [
@@ -2718,6 +2802,13 @@
       "fixHint": "use fewer zones, or a larger minor_step so the scale has fewer ticks; give a Table or List at most 64 rows, 12 a page and 6 columns, or raise [budget]. A local extension of this compiler (ADR-045, ADR-047), not part of the shared contract",
       "severity": "error",
       "summary": "a count above the limit the implementation declares"
+    },
+    {
+      "code": "MDUX-X014",
+      "contract": "local-extension",
+      "fixHint": "a QrCode carries printable ASCII up to version 10; a Barcode at most 48 characters, and a GS1_128 payload is written (AI)data with its check digits correct. Shorten the payload or widen the node: a module is at least one device pixel and the quiet zone is inside the node. A local extension of this compiler (ADR-048), not part of the shared contract",
+      "severity": "error",
+      "summary": "a mark's payload cannot be encoded, or its module grid does not fit its node"
     }
   ],
   "fieldDomains": [
@@ -2856,6 +2947,14 @@
     {
       "form": "a non-empty list of quoted strings",
       "name": "StringList"
+    },
+    {
+      "form": "a member of namedValues.error_correction",
+      "name": "QrCorrectionName"
+    },
+    {
+      "form": "a member of namedValues.symbology",
+      "name": "SymbologyName"
     }
   ],
   "language": "medui",
@@ -2875,6 +2974,12 @@
       "Center",
       "End",
       "SpaceBetween"
+    ],
+    "error_correction": [
+      "L",
+      "M",
+      "Q",
+      "H"
     ],
     "format": [
       "TimeSeconds",
@@ -2916,6 +3021,10 @@
     "shape": [
       "Linear",
       "Radial"
+    ],
+    "symbology": [
+      "Code128",
+      "GS1_128"
     ],
     "valign": [
       "Top",

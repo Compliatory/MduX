@@ -196,6 +196,14 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             }
             out += "};\n\n";
         }
+        if (const auto* mark = std::get_if<ms::MarkSpec>(&package.nodes[index].payload)) {
+            out += std::format("/// The dark modules of node '{}', as encoded at build time.\n", escape(package.nodes[index].id));
+            out += std::format("inline constexpr mdux::medui::IconRect {}[] = {{\n", arrayName("markModules", index));
+            for (const ms::IconRect& rect : mark->modules) {
+                out += std::format("    {{.x = {}, .y = {}, .width = {}, .height = {}}},\n", rect.x, rect.y, rect.width, rect.height);
+            }
+            out += "};\n\n";
+        }
         if (const auto* icon = std::get_if<ms::IconSpec>(&package.nodes[index].payload)) {
             out += std::format("/// The rectangles of node '{}': symbol '{}', as baked.\n", escape(package.nodes[index].id), escape(icon->iconId));
             out += std::format("inline constexpr mdux::medui::IconRect {}[] = {{\n", arrayName("iconRects", index));
@@ -566,6 +574,19 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         appendName(out, first, "colorToken", divider->colorToken);
         appendMember(out, first, "orientation", "Orientation", divider->orientation);
         appendName(out, first, "requirement", divider->requirement);
+    } else if (const auto* mark = std::get_if<ms::MarkSpec>(&node.payload)) {
+        out = "mdux::medui::MarkSpec{";
+        appendMember(out, first, "kind", "MarkKind", mark->kind);
+        if (mark->correction != ms::QrCorrection::Unspecified) {
+            appendMember(out, first, "correction", "QrCorrection", mark->correction);
+        }
+        if (mark->symbology != ms::Symbology::Unspecified) {
+            appendMember(out, first, "symbology", "Symbology", mark->symbology);
+        }
+        appendName(out, first, "payload", mark->payload);
+        out += std::format(", .columns = {}, .rows = {}, .modulePixels = {}", mark->columns, mark->rows, mark->modulePixels);
+        appendSpan(out, first, "modules", arrayName("markModules", index));
+        appendName(out, first, "requirement", mark->requirement);
     } else if (const auto* icon = std::get_if<ms::IconSpec>(&node.payload)) {
         out = "mdux::medui::IconSpec{";
         appendName(out, first, "iconId", icon->iconId);

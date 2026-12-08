@@ -3883,6 +3883,29 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             }
         }
 
+        // A mark (#493) is dark on light whatever the theme: a scanner reads contrast, not a palette. The
+        // paper fills the node, so the quiet zone is part of what is drawn.
+        if (const auto* mark = std::get_if<MarkSpec>(&node.payload); mark != nullptr) {
+            constexpr mdux::core::ColorRgba8 paper{255, 255, 255, 255};
+            constexpr mdux::core::ColorRgba8 ink{0, 0, 0, 255};
+            if (const auto recorded = list.addSolidRect(toRect(node.bounds), paper); !recorded.has_value()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            ++stats.rects;
+            ++stats.steps;
+            for (const IconRect& run : mark->modules) {
+                if (const auto recorded = list.addSolidRect(toRect(markRun(*mark, node.bounds, run)), ink); !recorded.has_value()) {
+                    return refuse(ScreenError::BudgetExhausted);
+                }
+                ++stats.rects;
+                ++stats.steps;
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            continue;
+        }
+
         // An `Icon`'s geometry is already in the node (#448): solid rectangles in one token, at most
         // `maxIconRects` of them, and nothing read from outside the compiled screen.
         if (const auto* icon = std::get_if<IconSpec>(&node.payload); icon != nullptr) {

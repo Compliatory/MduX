@@ -1,0 +1,34 @@
+// One QR symbol and two barcodes (#493), encoded when the screen is compiled.
+//
+// Each is drawn dark on light in every theme, with its quiet zone inside the node. The payloads are
+// demonstration values: the GS1 element string uses a published example GTIN and identifies no product.
+Screen MarkPanel {
+    layout: Vertical { spacing: 8px; padding: 0px; }
+    surface: 360px, 240px;
+
+    @safety_critical(cv_check: [Bounds])
+    QrCode {
+        id: instructions;
+        width: 120px;
+        height: 120px;
+        payload: "https://example.org/ifu/mdux-demo";
+        error_correction: M;
+        requirement: "SRS-MARK-001";
+    }
+
+    Barcode {
+        id: serial;
+        width: 360px;
+        height: 48px;
+        payload: "SN-000123456";
+        symbology: Code128;
+    }
+
+    Barcode {
+        id: unit;
+        width: 360px;
+        height: 56px;
+        payload: "(01)09506000134352(10)LOT42(17)271231";
+        symbology: GS1_128;
+    }
+}

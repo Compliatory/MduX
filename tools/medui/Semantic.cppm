@@ -88,6 +88,10 @@ enum class FieldDomain : std::uint8_t {
     CellKindList,
     /// Local extension (A2-DRAFT-C5): a non-empty list of quoted strings.
     StringList,
+    /// Local extension (A2-DRAFT-C6): `L | M | Q | H`.
+    QrCorrectionName,
+    /// Local extension (A2-DRAFT-C6): `Code128 | GS1_128`.
+    SymbologyName,
 };
 
 /// One field admitted by a component and the value form that field accepts.

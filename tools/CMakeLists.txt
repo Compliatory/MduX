@@ -23,10 +23,12 @@ target_sources(MduXToolsCommon
         FILES
             common/Toml.cppm
             common/Cli.cppm
+            common/Mark.cppm
             common/Schema.cppm
             common/Input.cppm
     PRIVATE
         common/Toml.cpp
+        common/Mark.cpp
         common/Cli.cpp
         common/Schema.cpp
 )

@@ -322,6 +322,10 @@
     {
       "entry": "MDUX-X013",
       "proposal": "A2-DRAFT-C3"
+    },
+    {
+      "entry": "MDUX-X014",
+      "proposal": "A2-DRAFT-C6"
     }
   ],
   "components": [
@@ -3695,13 +3699,167 @@
     },
     {
       "name": "QrCode",
-      "status": "proposed",
-      "workstream": "C6"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-C6",
+      "workstream": "C6",
+      "issue": 493,
+      "stateCarriers": [],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "tools/medui/Compile.cpp",
+            "tests/medui/MarkTests.cpp",
+            "tests/medui/MarkCompileTests.cpp"
+          ],
+          "note": "markCost() states the paper and every dark run, and the compiler holds the recipe's budget to it (MDUX-X013)"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "not-applicable",
+          "reason": "the payload is fixed at build time; no value is bound at run time"
+        },
+        "AC-06": {
+          "status": "not-applicable",
+          "reason": "takes neither focus nor input; nothing in it can be pressed or edited"
+        },
+        "AC-07": {
+          "status": "not-applicable",
+          "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown"
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/mark-panel/goldens.json",
+            "generated/screen/mark-panel/verification.json",
+            "tests/verify_ui/MarkTests.cpp"
+          ],
+          "note": "mdux-verify-ui decodes the rendered frame and compares it with the payload (VUI016)"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "carries no localised text; nothing declares that a mirrored layout must leave a mark unmirrored"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "Barcode",
-      "status": "proposed",
-      "workstream": "C6"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-C6",
+      "workstream": "C6",
+      "issue": 493,
+      "stateCarriers": [],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "tools/medui/Compile.cpp",
+            "tests/medui/MarkTests.cpp",
+            "tests/medui/MarkCompileTests.cpp"
+          ],
+          "note": "markCost() states the paper and every dark run, and the compiler holds the recipe's budget to it (MDUX-X013)"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "not-applicable",
+          "reason": "the payload is fixed at build time; no value is bound at run time"
+        },
+        "AC-06": {
+          "status": "not-applicable",
+          "reason": "takes neither focus nor input; nothing in it can be pressed or edited"
+        },
+        "AC-07": {
+          "status": "not-applicable",
+          "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown"
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/mark-panel/goldens.json",
+            "generated/screen/mark-panel/verification.json",
+            "tests/verify_ui/MarkTests.cpp"
+          ],
+          "note": "mdux-verify-ui decodes the rendered frame and compares it with the payload (VUI016)"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "carries no localised text; nothing declares that a mirrored layout must leave a mark unmirrored"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "Panel",

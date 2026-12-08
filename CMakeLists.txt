@@ -831,6 +831,17 @@ mdux_compile_screen(
         generated/theme/high-contrast/package.json
 )
 
+# `QrCode` and `Barcode` nodes (#493): the frame must scan to each payload in every approved theme.
+mdux_compile_screen(
+    ID mark-panel
+    RECIPE recipes/screen/mark-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+
 # The five choice controls (#449), in every approved theme, with their own words.
 mdux_bake_artifact(
     KIND text
@@ -1285,6 +1296,10 @@ mdux_emit_screen_package(
 mdux_emit_screen_package(
     ID icon-panel
     OUT_MODULE MDUX_ICON_SCREEN_MODULE
+)
+mdux_emit_screen_package(
+    ID mark-panel
+    OUT_MODULE MDUX_MARK_SCREEN_MODULE
 )
 mdux_emit_screen_package(
     ID choice-panel

@@ -182,6 +182,8 @@ export function parseValue(domain, raw) {
         case "ScaleLabelsName":
         case "ChartGridName":
         case "CellKindName":
+        case "QrCorrectionName":
+        case "SymbologyName":
             if (!identifier.test(text)) throw new Error("expected an unquoted name");
             return { kind: "Identifier", text };
         case "Duration": {
