@@ -157,6 +157,9 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `TextInput.mask` | [A2-DRAFT-B5](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B5 #488 |
 | `MDUX-X018` | [A2-DRAFT-B5](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B5 #488 |
 | `MDUX-X019` | [A2-DRAFT-B5](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B5 #488 |
+| `DatePicker` | [A2-DRAFT-B6](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B6 #489 |
+| `TimePicker` | [A2-DRAFT-B6](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B6 #489 |
+| `Calendar` | [A2-DRAFT-B6](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B6 #489 |
 | `Label.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |
 | `NumericDisplay.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |
 | `Clock.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |

@@ -1,0 +1,57 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/schedule-panel-entry/entry.scenario",
+      "sha256": "2a40ed332c421a5274bd287463b8b47dd5f17c3835c52c8d2b75c7807fff9b10"
+    },
+    {
+      "path": "generated/screen/schedule-panel/package.json",
+      "sha256": "b2eab3b79447b3d4266a8d607b81332b18df507f198e72eb75f159a985c7df34"
+    }
+  ],
+  "options": {
+    "id": "schedule-panel-entry",
+    "screen": "schedule-panel",
+    "source": "recipes/scenario/schedule-panel-entry/entry.scenario",
+    "verification": {
+      "captures": [
+        "initial",
+        "stepped",
+        "last-day",
+        "first-day",
+        "early",
+        "chosen"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "a27a805336e6dbe7a8f31ed9a591a9dc8c2119c294bbf7d19802178755932776"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "cd05d7df9b58249e770b2c8ed6b037d7fa45af1babc03b447a12b905b5d8b509"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/schedule-panel-entry.toml",
+    "sha256": "3c2f58aba677e4dd73c35fc015dab2821b647fea896332625c9e5e9d9fa9b2f2"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

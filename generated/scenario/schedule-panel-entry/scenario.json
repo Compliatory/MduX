@@ -1,0 +1,956 @@
+{
+  "captureNames": [
+    "initial",
+    "stepped",
+    "last-day",
+    "first-day",
+    "early",
+    "chosen"
+  ],
+  "id": "schedule-panel-entry",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 8,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-SP-DATE"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "schedule-panel",
+  "steps": [
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "appointment"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "start-time"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "month-view"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "bind",
+      "node": "appointment",
+      "value": 20261130
+    },
+    {
+      "kind": "bind",
+      "node": "start-time",
+      "value": 2345
+    },
+    {
+      "kind": "bind",
+      "node": "month-view",
+      "value": 20261120
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "appointment",
+        "value": 20261130
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "start-time",
+        "value": 2345
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "first": 202611,
+        "kind": "view",
+        "node": "month-view",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "initial"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "month-up",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "month-up",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "appointment",
+        "value": 20261230
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "month-up",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "month-up",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "appointment",
+        "value": 20261230
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 2,
+        "kind": "activations",
+        "node": "appointment"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "year-up",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "year-up",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "appointment",
+        "value": 20271230
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "bind",
+      "node": "appointment",
+      "value": 20270130
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "month-up",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "month-up",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "appointment",
+        "value": 20270130
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "year-up",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "year-up",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "appointment",
+        "value": 20270130
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "day-up",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "day-up",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "appointment",
+        "value": 20270131
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "day-up",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "day-up",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "appointment",
+        "value": 20270131
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 7,
+        "kind": "activations",
+        "node": "appointment"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "stepped"
+    },
+    {
+      "kind": "bind",
+      "node": "appointment",
+      "value": 20271231
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "day-up",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "day-up",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "appointment",
+        "value": 20271231
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "month-up",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "month-up",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "appointment",
+        "value": 20271231
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "year-up",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "year-up",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "appointment",
+        "value": 20271231
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "last-day"
+    },
+    {
+      "kind": "bind",
+      "node": "appointment",
+      "value": 20260101
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "day-down",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "day-down",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "appointment",
+        "value": 20260101
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "month-down",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "month-down",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "appointment",
+        "value": 20260101
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "year-down",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "year-down",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "appointment",
+        "value": 20260101
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "first-day"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "start-time",
+        "part": "hour-up",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "start-time",
+        "part": "hour-up",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "start-time",
+        "value": 2345
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "start-time",
+        "part": "minute-up",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "start-time",
+        "part": "minute-up",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "start-time",
+        "value": 2345
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "start-time",
+        "part": "minute-down",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "start-time",
+        "part": "minute-down",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "start-time",
+        "value": 2330
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "bind",
+      "node": "start-time",
+      "value": 0
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "start-time",
+        "part": "hour-down",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "start-time",
+        "part": "hour-down",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "start-time",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "start-time",
+        "part": "minute-down",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "start-time",
+        "part": "minute-down",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "start-time",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "start-time",
+        "part": "minute-up",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "start-time",
+        "part": "minute-up",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "start-time",
+        "value": 15
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "early"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "month-view",
+        "part": "back",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "month-view",
+        "part": "back",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 202611,
+        "kind": "view",
+        "node": "month-view",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "month-view",
+        "part": "forward",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "month-view",
+        "part": "forward",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 202612,
+        "kind": "view",
+        "node": "month-view",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "month-view",
+        "value": 20261120
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "month-view",
+        "part": "forward",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "month-view",
+        "part": "forward",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 202701,
+        "kind": "view",
+        "node": "month-view",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "month-view",
+        "part": "forward",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "month-view",
+        "part": "forward",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 202702,
+        "kind": "view",
+        "node": "month-view",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "month-view",
+        "part": "forward",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "month-view",
+        "part": "forward",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 202702,
+        "kind": "view",
+        "node": "month-view",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 5,
+        "kind": "activations",
+        "node": "month-view"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "month-view",
+        "part": "d11",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "month-view",
+        "part": "d11",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "month-view",
+        "value": 20261120
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 5,
+        "kind": "activations",
+        "node": "month-view"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "month-view",
+        "part": "d10",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "month-view",
+        "part": "d10",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "month-view",
+        "value": 20270210
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 6,
+        "kind": "activations",
+        "node": "month-view"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "chosen"
+    },
+    {
+      "kind": "bind",
+      "node": "appointment"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "appointment"
+      },
+      "kind": "expect"
+    }
+  ]
+}

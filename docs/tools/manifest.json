@@ -701,6 +701,40 @@
           ]
         },
         {
+          "id": "schedule-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/schedule-panel.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/schedule-panel-en-us/package.json",
+            "generated/text/schedule-panel-en-us/runs.bin",
+            "generated/text/schedule-panel-fr-fr/package.json",
+            "generated/text/schedule-panel-fr-fr/runs.bin",
+            "generated/text/schedule-panel-ru-ru/package.json",
+            "generated/text/schedule-panel-ru-ru/runs.bin",
+            "generated/text/schedule-panel-vi-vn/package.json",
+            "generated/text/schedule-panel-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/schedule-panel/SchedulePanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "selection-panel",
           "kind": "screen",
           "outputs": [
@@ -1152,6 +1186,36 @@
           ]
         },
         {
+          "id": "schedule-panel-entry",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/schedule-panel-entry.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/schedule-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/schedule-panel-en-us/package.json",
+            "generated/text/schedule-panel-en-us/runs.bin",
+            "generated/text/schedule-panel-fr-fr/package.json",
+            "generated/text/schedule-panel-fr-fr/runs.bin",
+            "generated/text/schedule-panel-ru-ru/package.json",
+            "generated/text/schedule-panel-ru-ru/runs.bin",
+            "generated/text/schedule-panel-vi-vn/package.json",
+            "generated/text/schedule-panel-vi-vn/runs.bin",
+            "recipes/scenario/schedule-panel-entry/entry.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
           "id": "selection-panel-interaction",
           "kind": "scenario",
           "outputs": [
@@ -1544,6 +1608,10 @@
             "recipes/text/scalar-panel-fr-fr.toml",
             "recipes/text/scalar-panel-ru-ru.toml",
             "recipes/text/scalar-panel-vi-vn.toml",
+            "recipes/text/schedule-panel-en-us.toml",
+            "recipes/text/schedule-panel-fr-fr.toml",
+            "recipes/text/schedule-panel-ru-ru.toml",
+            "recipes/text/schedule-panel-vi-vn.toml",
             "recipes/text/selection-panel-en-us.toml",
             "recipes/text/selection-panel-fr-fr.toml",
             "recipes/text/selection-panel-ru-ru.toml",
@@ -1885,6 +1953,82 @@
           ],
           "recipe": "recipes/text/range-panel-vi-vn.toml",
           "sources": [
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "schedule-panel-en-us",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/schedule-panel-en-us.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "schedule-panel-fr-fr",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/schedule-panel-fr-fr.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "schedule-panel-ru-ru",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/schedule-panel-ru-ru.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "schedule-panel-vi-vn",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/schedule-panel-vi-vn.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
             "generated/font/dejavu-ui/package.json",
             "generated/font/dejavu-ui/report.json",
             "recipes/font/dejavu-ui/DejaVuSans.ttf"
@@ -2550,6 +2694,40 @@
           ]
         },
         {
+          "id": "schedule-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/schedule-panel.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/schedule-panel-en-us/package.json",
+            "generated/text/schedule-panel-en-us/runs.bin",
+            "generated/text/schedule-panel-fr-fr/package.json",
+            "generated/text/schedule-panel-fr-fr/runs.bin",
+            "generated/text/schedule-panel-ru-ru/package.json",
+            "generated/text/schedule-panel-ru-ru/runs.bin",
+            "generated/text/schedule-panel-vi-vn/package.json",
+            "generated/text/schedule-panel-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/schedule-panel/SchedulePanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "selection-panel",
           "kind": "screen",
           "outputs": [
@@ -2870,6 +3048,36 @@
             "generated/text/keyboard-panel-vi-vn/package.json",
             "generated/text/keyboard-panel-vi-vn/runs.bin",
             "recipes/scenario/keyboard-panel-typing/typing.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "schedule-panel-entry",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/schedule-panel-entry.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/schedule-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/schedule-panel-en-us/package.json",
+            "generated/text/schedule-panel-en-us/runs.bin",
+            "generated/text/schedule-panel-fr-fr/package.json",
+            "generated/text/schedule-panel-fr-fr/runs.bin",
+            "generated/text/schedule-panel-ru-ru/package.json",
+            "generated/text/schedule-panel-ru-ru/runs.bin",
+            "generated/text/schedule-panel-vi-vn/package.json",
+            "generated/text/schedule-panel-vi-vn/runs.bin",
+            "recipes/scenario/schedule-panel-entry/entry.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",

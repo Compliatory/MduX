@@ -235,7 +235,8 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                          std::int32_t                                 surfaceHeight,
                                          const mdux::font::FontPackage*               labelFont,
                                          std::span<const NumericTemplateRule>         numericTemplates,
-                                         std::span<const ResolvedKeyboard>            keyboards) {
+                                         std::span<const ResolvedKeyboard>            keyboards,
+                                         std::span<const ResolvedDates>               dates) {
     const ast::Node& source = resolved.source;
     const auto       name   = [&](std::string_view field) {
         return document.intern(textOf(source, field));
@@ -368,6 +369,34 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                        .source      = name("source"),
                                        .stateKeys   = document.internList(listOf(source, "states")),
                                        .colorTokens = document.internList(listOf(source, "colors"))};
+    }
+    if (const auto kind = ms::dateTimeKindFromWire(resolved.component); kind.has_value()) {
+        const auto held = std::ranges::find(dates, resolved.id, &ResolvedDates::nodeId);
+        if (held == dates.end()) {
+            throw std::logic_error(std::format("{} '{}' reached packaging without its calendar conventions", resolved.component, resolved.id));
+        }
+        std::vector<ms::DateLocale> locales;
+        for (const ResolvedDateLocale& locale : held->locales) {
+            locales.push_back({.locale = document.intern(locale.locale), .firstWeekday = locale.firstWeekday, .order = locale.order});
+        }
+        const auto date = [&source](std::string_view field) {
+            return ms::dateFromWire(textOf(source, field)).value_or(ms::CivilDate{});
+        };
+        std::uint8_t step = 0;
+        if (*kind == ms::DateTimeKind::TimePicker) {
+            const ast::Field* written = fieldFor(source, "step");
+            const auto        length  = written != nullptr && written->value != nullptr ? ast::durationMs(*written->value) : std::nullopt;
+            step                      = length.has_value() ? static_cast<std::uint8_t>(*length / 60'000) : std::uint8_t{1};
+        }
+        return ms::DateTimeSpec{.kind        = *kind,
+                                .requirement = name("requirement"),
+                                .source      = name("source"),
+                                .colorToken  = name("color"),
+                                .format      = *kind == ms::DateTimeKind::Calendar ? ms::ClockFormat::Unspecified : clockFormat("format"),
+                                .minDate     = date("min_date"),
+                                .maxDate     = date("max_date"),
+                                .stepMinutes = step,
+                                .locales     = document.internDateLocales(locales)};
     }
     if (resolved.component == "Keyboard" || resolved.component == "NumericKeypad") {
         const auto keyboard = std::ranges::find(keyboards, resolved.id, &ResolvedKeyboard::nodeId);
@@ -983,6 +1012,27 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         put(spec, "maxLength", json::Value::integer(input->maxLength));
         putName(spec, "requirement", input->requirement);
         putName(spec, "source", input->source);
+    } else if (const auto* date = std::get_if<ms::DateTimeSpec>(&payload)) {
+        std::vector<json::Value> locales;
+        for (const ms::DateLocale& locale : date->locales) {
+            std::vector<json::Value> order;
+            for (const ms::DateField field : locale.order) {
+                order.push_back(json::Value::unsignedInteger(static_cast<std::uint64_t>(field)));
+            }
+            json::Value entry = json::Value::emptyObject();
+            put(entry, "firstWeekday", json::Value::unsignedInteger(locale.firstWeekday));
+            putName(entry, "locale", locale.locale);
+            put(entry, "order", json::Value::array(std::move(order)));
+            locales.push_back(std::move(entry));
+        }
+        putName(spec, "colorToken", date->colorToken);
+        put(spec, "format", json::Value::string(std::string{ms::toWire(date->format)}));
+        put(spec, "locales", json::Value::array(std::move(locales)));
+        put(spec, "maxDate", json::Value::integer(ms::encodeDate(date->maxDate)));
+        put(spec, "minDate", json::Value::integer(ms::encodeDate(date->minDate)));
+        putName(spec, "requirement", date->requirement);
+        putName(spec, "source", date->source);
+        put(spec, "stepMinutes", json::Value::unsignedInteger(date->stepMinutes));
     } else if (const auto* keyboard = std::get_if<ms::KeyboardSpec>(&payload)) {
         std::vector<json::Value> locales;
         for (const ms::KeyboardLocale& locale : keyboard->locales) {
@@ -1184,6 +1234,10 @@ std::span<const ms::KeyboardLocale> ScreenDocument::internKeyboardLocales(std::s
     return storedKeyboardLocales.emplace_back(locales.begin(), locales.end());
 }
 
+std::span<const ms::DateLocale> ScreenDocument::internDateLocales(std::span<const ms::DateLocale> locales) {
+    return storedDateLocales.emplace_back(locales.begin(), locales.end());
+}
+
 std::span<const ms::CellKind> ScreenDocument::internCellKinds(std::span<const ms::CellKind> kinds) {
     return storedCellKinds.emplace_back(kinds.begin(), kinds.end());
 }
@@ -1322,7 +1376,8 @@ ScreenDocument buildPackage(const LayoutResult& layout, PackageInputs inputs) {
                                   narrow(layout.surfaceHeight, "surface height"),
                                   inputs.labelFont,
                                   inputs.numericTemplates,
-                                  inputs.keyboards)
+                                  inputs.keyboards,
+                                  inputs.dates)
         });
     }
 
@@ -2393,6 +2448,72 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
             .popup       = ms::NodeRect{.x = *x, .y = *y, .width = *width, .height = *height},
             .keys        = document.internList(*keys)
         };
+        return true;
+    }
+    if (const auto dateKind = ms::dateTimeKindFromWire(kind); dateKind.has_value()) {
+        static constexpr std::array<std::string_view, 8> dateMembers{
+            "colorToken", "format", "locales", "maxDate", "minDate", "requirement", "source", "stepMinutes"};
+        static constexpr std::array<std::string_view, 3> localeMembers{"firstWeekday", "locale", "order"};
+        if (!expectObject(*spec, where, dateMembers, sink)) {
+            return false;
+        }
+        const auto         colorToken  = name("colorToken");
+        const auto         format      = name("format");
+        const auto         maximum     = readInteger(*spec, "maxDate", where, sink);
+        const auto         minimum     = readInteger(*spec, "minDate", where, sink);
+        const auto         requirement = name("requirement");
+        const auto         source      = name("source");
+        const auto         step        = readUInt32(*spec, "stepMinutes", where, sink);
+        const json::Value* written     = spec->find("locales");
+        if (!colorToken || !format || !maximum || !minimum || !requirement || !source || !step) {
+            return false;
+        }
+        const auto wrong = [&] {
+            return sink.fail(memberWrong, std::format("{} holds calendar data outside a date control's bounds", where));
+        };
+        const auto dateAt = [](std::int64_t encoded) -> std::optional<ms::CivilDate> {
+            return encoded == 0 ? std::optional<ms::CivilDate>{ms::CivilDate{}} : ms::decodeDate(encoded);
+        };
+        const auto low   = dateAt(*minimum);
+        const auto high  = dateAt(*maximum);
+        const auto named = ms::clockFormatFromWire(*format);
+        if (!low || !high || *step > 60 || (!format->empty() && !named.has_value()) || written == nullptr || written->kind() != json::Value::Kind::Array) {
+            return wrong();
+        }
+        std::vector<ms::DateLocale> locales;
+        for (const json::Value& element : written->elements()) {
+            if (!expectObject(element, where, localeMembers, sink)) {
+                return false;
+            }
+            const auto         first  = readUInt32(element, "firstWeekday", where, sink);
+            const json::Value* tag    = element.find("locale");
+            const json::Value* order  = element.find("order");
+            if (!first || *first > 6 || tag == nullptr || order == nullptr || order->kind() != json::Value::Kind::Array || order->elements().size() != 3) {
+                return wrong();
+            }
+            const auto text = tag->asString();
+            if (!text.has_value()) {
+                return wrong();
+            }
+            ms::DateLocale entry{.locale = document.intern(*text), .firstWeekday = static_cast<std::uint8_t>(*first)};
+            for (std::size_t column = 0; column < 3; ++column) {
+                const auto field = order->elements()[column].asInt();
+                if (!field.has_value() || *field < 0 || std::cmp_greater_equal(*field, ms::dateFieldCount)) {
+                    return wrong();
+                }
+                entry.order[column] = static_cast<ms::DateField>(*field);
+            }
+            locales.push_back(entry);
+        }
+        payload = ms::DateTimeSpec{.kind        = *dateKind,
+                                   .requirement = *requirement,
+                                   .source      = *source,
+                                   .colorToken  = *colorToken,
+                                   .format      = named.value_or(ms::ClockFormat::Unspecified),
+                                   .minDate     = *low,
+                                   .maxDate     = *high,
+                                   .stepMinutes = static_cast<std::uint8_t>(*step),
+                                   .locales     = document.internDateLocales(locales)};
         return true;
     }
     if (kind == "ActivityIndicator") {

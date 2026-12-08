@@ -1,0 +1,32 @@
+# The words and calendar conventions of the `schedule-panel` screen (#489, ADR-055) in ru-RU.
+# Proleptic Gregorian only. A native speaker has not reviewed the names, their abbreviations or the first day
+# of the week.
+
+[package]
+id      = "schedule-panel-ru-ru"
+atlas   = "dejavu-ui"
+locale  = "ru-RU"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-SP-TITLE"]
+values = ["Расписание"]
+
+[numberFormat]
+decimal   = ","
+group     = " "
+minus     = "-"
+zeroDigit = "0"
+
+# The order of a date's fields is read from the DateFull layout; the first day of the week is declared.
+[calendar]
+formats             = ["DateFull"]
+patterns            = ["{weekday}, {day} {monthName} {year} г."]
+months              = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"]
+monthsAbbreviated   = ["янв.", "февр.", "мар.", "апр.", "мая", "июн.", "июл.", "авг.", "сент.", "окт.", "нояб.", "дек."]
+weekdays            = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"]
+weekdaysAbbreviated = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
+firstDay            = "monday"
+fieldNames          = ["День", "Месяц", "Год", "Час", "Мин."]
+monthTitle          = "{monthName} {year}"

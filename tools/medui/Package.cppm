@@ -184,6 +184,10 @@ struct PackageInputs {
     /// carries them, so a device reads no layout package.
     std::span<const ResolvedKeyboard> keyboards{};
 
+    /// The calendar conventions of every date and time control, per approved locale (#489): the screen
+    /// carries them, so a device reads no calendar data.
+    std::span<const ResolvedDates> dates{};
+
     /// The screen's font sheet (#452), and the role token each of its fonts serves, in sheet order
     /// with `Theme.Typography.Body` first. Both empty for a screen drawn in the Body font alone,
     /// which then writes no `fontSheet` member at all.
@@ -257,6 +261,8 @@ public:
     [[nodiscard]] std::span<const std::uint8_t>                internRowLengths(std::span<const std::uint8_t> lengths);
     [[nodiscard]] std::span<const mdux::medui::KeyboardKey>    internKeys(std::span<const mdux::medui::KeyboardKey> keys);
     [[nodiscard]] std::span<const mdux::medui::KeyboardLocale> internKeyboardLocales(std::span<const mdux::medui::KeyboardLocale> locales);
+    /// Copies one date control's locales into the document's storage.
+    [[nodiscard]] std::span<const mdux::medui::DateLocale> internDateLocales(std::span<const mdux::medui::DateLocale> locales);
 
 private:
     std::deque<std::string>                           text_;
@@ -274,6 +280,7 @@ private:
     std::deque<std::vector<std::uint8_t>>                storedRowLengths;
     std::deque<std::vector<mdux::medui::KeyboardKey>>    storedKeys;
     std::deque<std::vector<mdux::medui::KeyboardLocale>> storedKeyboardLocales;
+    std::deque<std::vector<mdux::medui::DateLocale>>     storedDateLocales;
     std::vector<mdux::medui::CompiledNode>            nodes_;
     std::vector<mdux::medui::FontApproval>            storedFonts;
     std::uint32_t                                     fontPageWidth{0};

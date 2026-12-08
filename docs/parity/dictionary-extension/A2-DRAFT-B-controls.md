@@ -237,6 +237,10 @@ wrap, has no `mask`, and no selection within text is offered.
 Needs F10's extended clock and date format sets; the calendar system and the first day of the week
 are resolved per locale at build time, not authored.
 
+**Implemented locally by #489** ([ADR-055](../../adr/ADR-055-date-and-time-entry.md)): the only calendar is the
+proleptic Gregorian one, `step` is a whole number of minutes that divides an hour, and the open question below is
+answered there. A `Calendar` takes no `format`.
+
 ### Grammar
 
 | Component | Required fields | Optional fields |

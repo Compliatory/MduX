@@ -24,6 +24,7 @@ import mdux.evidence.digest;
 import mdux.evidence.report;
 import mdux.draw;
 import mdux.font.schema;
+import mdux.medui.generated.screen_schedule_panel;
 import mdux.medui.input;
 import mdux.medui.schema;
 import mdux.medui.reading;
@@ -1098,6 +1099,86 @@ const mdux::spec::Register textEntryAllocatesNothing{
                 checks.expect(!otherLocale, "a keyboard view of another locale than the words is refused");
                 checks.expect(!unbound, "a keyboard whose locale nobody named resolves no press");
                 checks.expect(!focusedUnseen && focusedShown, "and focuses its field only through a key that is shown");
+                checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
+                checks.raise();
+            })
+            .Execute();
+    }};
+
+const mdux::spec::Register dateEntryAllocatesNothing{
+    "Drawing, stepping and pressing the committed date and time controls allocates nothing (#489)", "noheap", [] {
+        return speclab::Test("screen-date-entry-no-allocation")
+            .Given("the committed schedule screen with its fr-FR package and a value for each control", [] {})
+            .When("each point of a grid is pressed, each field stepped and each frame drawn", [] {})
+            .Then("frames are drawn, presses resolve and the allocation counter does not move", [] {
+                mdux::spec::Checks checks;
+                const auto         read = [](std::string_view relative) {
+                    std::ifstream in{std::filesystem::path{MDUX_REPO_ROOT} / relative, std::ios::binary};
+                    speclab::core::Assertions::require(static_cast<bool>(in), "{} could not be opened", relative);
+                    std::ostringstream buffer;
+                    buffer << in.rdbuf();
+                    return buffer.str();
+                };
+                const ms::ScreenPackage& schedule  = mdux::medui::generated::screen_schedule_panel::screen;
+                const auto               font      = mdux::font::FontPackage::parse(read("generated/font/dejavu-ui/package.json"));
+                const std::string        canonical = read("generated/text/schedule-panel-fr-fr/package.json");
+                const auto               text      = mdux::text::TextPackage::parse(canonical);
+                const std::string        sidecar   = read("generated/text/schedule-panel-fr-fr/runs.bin");
+                speclab::core::Assertions::require(font.has_value() && text.has_value(), "the committed packages parse");
+                const auto bound = ms::TextBinding::create(schedule,
+                                                           *font,
+                                                           *text,
+                                                           std::as_bytes(std::span{canonical.data(), canonical.size()}),
+                                                           std::as_bytes(std::span{sidecar.data(), sidecar.size()}));
+                static std::array<mdux::draw::UiVertex, 4096>    vertices{};
+                static std::array<mdux::draw::Index, 6144>       indices{};
+                static std::array<mdux::draw::DrawCommand, 1024> commands{};
+                auto created = mdux::draw::DrawList::create(vertices, indices, commands, schedule.budget);
+                speclab::core::Assertions::require(bound.has_value() && created.has_value(), "the screen binds");
+                mdux::draw::DrawList list = std::move(*created);
+
+                constexpr std::array<std::string_view, 3> ids{"appointment", "start-time", "month-view"};
+                constexpr std::array<std::int64_t, 3>     values{20261208, 1430, 20261208};
+                std::array<const ms::DateTimeSpec*, 3>    specs{};
+                std::array<ms::DateTimeSlot, 3>           slots{};
+                for (std::size_t index = 0; index < ids.size(); ++index) {
+                    specs[index] = std::get_if<ms::DateTimeSpec>(&schedule.find(ids[index])->payload);
+                    speclab::core::Assertions::require(specs[index] != nullptr, "{} is a date or time control", ids[index]);
+                    slots[index] = *ms::dateTimeSlot(*specs[index], ids[index], values[index]);
+                }
+
+                std::size_t       drawn   = 0;
+                std::size_t       presses = 0;
+                std::size_t       steps   = 0;
+                const std::size_t before  = allocations();
+                for (std::size_t round = 0; round < 3; ++round) {
+                    const auto dates = ms::DateTimeBinding::create(schedule, slots, "fr-FR");
+                    list.reset();
+                    if (dates.has_value()) {
+                        const auto frame = ms::render(schedule, list, *bound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *dates);
+                        drawn += frame.has_value() && frame->dates == slots.size() ? 1 : 0;
+                        for (std::int32_t y = 8; y < schedule.surfaceHeight; y += 16) {
+                            for (std::int32_t x = 8; x < schedule.surfaceWidth; x += 16) {
+                                const auto press = ms::resolvePress(schedule, x, y, {}, {}, {}, *dates);
+                                presses += press.has_value() && press->has_value() ? 1 : 0;
+                            }
+                        }
+                    }
+                    for (std::size_t index = 0; index < slots.size(); ++index) {
+                        for (std::size_t part = 0; part < 6; ++part) {
+                            if (const auto next = ms::dateTimeStepped(*specs[index], slots[index], part); next.has_value()) {
+                                ++steps;
+                                if (part == 1) {
+                                    slots[index] = *next;
+                                }
+                            }
+                        }
+                    }
+                }
+                const std::size_t after = allocations();
+
+                checks.expect(drawn == 3, std::format("every frame draws the three controls, got {}", drawn));
+                checks.expect(presses > 0 && steps > 0, "presses resolve and fields step");
                 checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
                 checks.raise();
             })

@@ -358,6 +358,12 @@ std::optional<std::vector<ScreenNode>> readScreenNodes(const std::filesystem::pa
             read.minimum     = integer("minimum");
             read.maximum     = integer("maximum");
             read.step        = integer("step");
+            // A date control (#489) holds a date as YYYYMMDD within its range, or a time as HHMM on its minute grid.
+            if (ms::dateTimeKindFromWire(read.kind).has_value()) {
+                read.minimum = integer("minDate");
+                read.maximum = integer("maxDate");
+                read.step    = integer("stepMinutes");
+            }
             // A `Table` or `List` holds a row count, bounded by its `maxRows` (#492).
             if (const std::int64_t rows = integer("maxRows"); rows > 0) {
                 read.entries = static_cast<std::uint32_t>(rows);

@@ -1,0 +1,41 @@
+{
+  "inputs": [
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
+    }
+  ],
+  "options": {
+    "atlas": "dejavu-ui",
+    "firstWeekday": 6,
+    "font": "generated/font/dejavu-ui/package.json",
+    "id": "schedule-panel-en-us",
+    "locale": "en-US",
+    "messages": 6,
+    "numberFormat": [
+      46,
+      44,
+      45,
+      48
+    ],
+    "sidecar": "runs.bin",
+    "strings": 1
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "4db043137ca666c94ad42a88acf8acb2975d11b004554a4cecfd33605570ec9b"
+    },
+    {
+      "path": "runs.bin",
+      "sha256": "883f0e7956cfa62c38f708fa6b9c4ba8dcc5cafb04e362a0fea30354e41b39c7"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/text/schedule-panel-en-us.toml",
+    "sha256": "e00849e0ab59576d359f8be5be2dccd6be91a1ec89a23a9cc23a486e15734528"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

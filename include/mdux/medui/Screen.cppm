@@ -365,6 +365,11 @@ enum class ScreenError : std::uint8_t {
     FieldOverflowsNode,            ///< a drawn field's ink is wider or taller than the node that holds it
     UnknownKeyboardNode,           ///< a keyboard view names no keyboard of this screen
     KeyboardLocaleMismatch,        ///< a keyboard view's locale is not the bound text's, or a keyboard has no keys for it
+    UnknownDateNode,               ///< a date slot names no date or time control of this screen
+    DuplicateDateSlot,             ///< two date slots name one node
+    DateValueRefused,              ///< a date or time that does not exist, or outside what the control admits (#489)
+    DateStepRefused,               ///< a step past an end of the range, or to a date that does not exist
+    DateLocaleMismatch,            ///< the date binding's locale is not the bound text's, or a control has no entry for it
     KeyboardKeyOutsideFace,        ///< a key legend the bound font cannot draw inside its key
     MalformedTraceStyle,           ///< a slot's sample range is empty or not finite, or its stroke is not 1-3px
     MalformedSampleRing,           ///< a bound ring's oldest index or live count is not a position in it
@@ -1782,6 +1787,106 @@ static_assert(!std::is_aggregate_v<SelectionBinding>, "a SelectionBinding must o
  * by colour alone is not a state a colour-blind operator can read. `Disabled` is the one a clinician
  * must never mistake for `Enabled`, so it is both dimmed and struck through.
  */
+/**
+ * @brief What one date or time control holds and shows (#489, ADR-055). The caller's storage.
+ *
+ * A picker is drawn from `date` or from `hour` and `minute`; a `Calendar` shows the month of `shown`
+ * (its day is 1) and marks `date` when `hasValue`. A control with no slot draws nothing and takes no
+ * press: an unset date is not a date, and no clock is read to invent one.
+ */
+struct DateTimeSlot {
+    std::string_view nodeId{};
+    bool             hasValue{false};
+    CivilDate        date{};
+    std::uint8_t     hour{0};
+    std::uint8_t     minute{0};
+    CivilDate        shown{};
+};
+
+/// Refuses a value the control does not admit: a date that does not exist or lies outside the range, a time
+/// off the minute grid, a month with no day in the range. Never clamped and never defaulted.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> checkDateTime(const DateTimeSpec& spec, const DateTimeSlot& slot) noexcept;
+
+/**
+ * @brief What the control holds after a step: `part` is `pickerPart(field, increase)` for a picker (the
+ * `value` of its press), and `calendarBack` or `calendarForward` for a calendar.
+ *
+ * One field changes by one step and no other: a day past the end of its month, a month whose new date
+ * would not exist (31 January, one month on), and anything outside the range are refused. On a
+ * `Calendar` only the month shown changes. The caller keeps `slot` on an error.
+ */
+[[nodiscard]] mdux::core::Result<DateTimeSlot, ScreenError> dateTimeStepped(const DateTimeSpec& spec, const DateTimeSlot& slot, std::size_t part) noexcept;
+
+/// The day shown in cell `cell` (0 to 41) of the month `shown`, in a week starting on `firstWeekday`;
+/// 0 for a cell of another month.
+[[nodiscard]] std::uint8_t calendarDay(CivilDate shown, std::uint8_t firstWeekday, std::size_t cell) noexcept;
+
+/**
+ * @brief The slot a host's one integer names (#489): a date as `YYYYMMDD`, a time as `HHMM`.
+ *
+ * Nothing where the number is no date or time the control can hold. A calendar shows the month of the date.
+ */
+[[nodiscard]] constexpr std::optional<DateTimeSlot> dateTimeSlot(const DateTimeSpec& spec, std::string_view nodeId, std::int64_t value) noexcept {
+    DateTimeSlot slot{};
+    slot.nodeId   = nodeId;
+    slot.hasValue = true;
+    if (spec.kind == DateTimeKind::TimePicker) {
+        if (value < 0 || value / 100 >= 24 || value % 100 >= 60 || spec.stepMinutes == 0 || value % 100 % spec.stepMinutes != 0) {
+            return std::nullopt;
+        }
+        slot.hour   = static_cast<std::uint8_t>(value / 100);
+        slot.minute = static_cast<std::uint8_t>(value % 100);
+        return slot;
+    }
+    const auto date = decodeDate(value);
+    if (!date.has_value() || *date < spec.minDate || *date > spec.maxDate) {
+        return std::nullopt;
+    }
+    slot.date  = *date;
+    slot.shown = CivilDate{.year = date->year, .month = date->month, .day = 1};
+    return slot;
+}
+
+/// The date controls' values, with the locale they are drawn and pressed in.
+class DateTimeBinding {
+public:
+    constexpr DateTimeBinding() noexcept = default;
+
+    /// `locale` is that of the bound text package; every slot is checked against its node.
+    [[nodiscard]] static mdux::core::Result<DateTimeBinding, ScreenError>
+    create(const ScreenPackage& screen, std::span<const DateTimeSlot> slots, std::string_view locale) noexcept;
+
+    [[nodiscard]] const DateTimeSlot* find(std::string_view nodeId) const noexcept {
+        for (const DateTimeSlot& slot : slots_) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+
+    [[nodiscard]] std::span<const DateTimeSlot> slots() const noexcept {
+        return slots_;
+    }
+    [[nodiscard]] std::string_view locale() const noexcept {
+        return locale_;
+    }
+    [[nodiscard]] bool approvedBy(const ScreenPackage& screen) const noexcept {
+        return slots_.empty() || screenId_ == screen.id;
+    }
+
+    /// Whether two bindings aim their slots at the same nodes in the same order.
+    [[nodiscard]] constexpr bool sameTargetsAs(const DateTimeBinding& other) const noexcept {
+        return targets_ == other.targets_;
+    }
+
+private:
+    std::string_view              screenId_{};
+    std::string_view              locale_{};
+    std::span<const DateTimeSlot> slots_{};
+    mdux::evidence::Digest        targets_{};
+};
+
 enum class InteractionState : std::uint8_t {
     Enabled,   ///< the control as its face is drawn; adds nothing
     Disabled,  ///< dimmed and struck through: the control will not act
@@ -2057,6 +2162,7 @@ struct FrameStats {
     std::uint32_t scalars{0};     ///< scalar indicators whose bound value was drawn (#490)
     std::uint32_t charts{0};      ///< chart series plotted (#491)
     std::uint32_t tables{0};      ///< tables and lists whose bound page was drawn (#492)
+    std::uint32_t dates{0};       ///< date and time controls drawn from a slot (#489)
 
     [[nodiscard]] constexpr bool operator==(const FrameStats&) const noexcept = default;
 };
@@ -2159,7 +2265,8 @@ keyStroke(const ScreenPackage& screen, std::string_view nodeId, const KeyboardVi
                                                                  const ScalarBinding&    scalars    = {},
                                                                  const ChartBinding&     charts     = {},
                                                                  const TableBinding&     tables     = {},
-                                                                 const KeyboardView&     keyboards  = {}) noexcept;
+                                                                 const KeyboardView&     keyboards  = {},
+                                                                 const DateTimeBinding&  dates      = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.
@@ -2274,7 +2381,8 @@ resolvePress(const ScreenPackage& screen,
              std::int32_t         y,
              const SelectionBinding& selections = {},
              const TableBinding&     tables     = {},
-             const KeyboardView&     keyboards  = {}) noexcept;
+             const KeyboardView&     keyboards  = {},
+             const DateTimeBinding&  dates      = {}) noexcept;
 
 /**
  * @brief Hold-to-repeat of one held pointer press, driven by injected time (#487, ADR-044).

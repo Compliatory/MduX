@@ -1,0 +1,57 @@
+// Date and time entry (#489, ADR-055).
+//
+// One screen, four locales. The order of the date's fields, the month and weekday names and the first
+// day of the week are each text package's; the screen names only what is entered. The values, and the
+// day it is, are the host's: nothing here reads a clock.
+Screen SchedulePanel {
+    layout: Vertical { spacing: 4px; padding: 0px; }
+    surface: 480px, 344px;
+
+    Label {
+        id: title;
+        width: 480px;
+        height: 24px;
+        text: t("STR-SP-TITLE");
+        color: Theme.Colors.Title;
+    }
+
+    DatePicker {
+        id: appointment;
+        width: 480px;
+        height: 120px;
+        source: "schedule.appointment-date";
+        requirement: "SRS-SP-DATE";
+        min_date: 2026-01-01;
+        max_date: 2027-12-31;
+        format: DateFull;
+        color: Theme.Colors.TopbarBackground;
+    }
+
+    Row {
+        id: entry;
+        height: 192px;
+        spacing: 8px;
+
+        TimePicker {
+            id: start-time;
+            width: 136px;
+            height: 192px;
+            source: "schedule.start-time";
+            requirement: "SRS-SP-TIME";
+            format: TimeSeconds;
+            step: 15 min;
+            color: Theme.Colors.TopbarBackground;
+        }
+
+        Calendar {
+            id: month-view;
+            width: 336px;
+            height: 192px;
+            source: "schedule.review-date";
+            requirement: "SRS-SP-REVIEW";
+            min_date: 2026-11-15;
+            max_date: 2027-02-10;
+            color: Theme.Colors.TopbarBackground;
+        }
+    }
+}

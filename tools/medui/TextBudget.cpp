@@ -254,7 +254,8 @@ public:
             measurements_.clear();
             drawn_.clear();
         }
-        return TextBudgetResult{.measurements = std::move(measurements_), .diagnostics = std::move(diagnostics_), .drawn = std::move(drawn_)};
+        return TextBudgetResult{
+            .measurements = std::move(measurements_), .diagnostics = std::move(diagnostics_), .drawn = std::move(drawn_), .dates = std::move(dates_)};
     }
 
 private:
@@ -476,6 +477,12 @@ private:
 
         if (mdux::medui::tableKindFromWire(node.source.component).has_value()) {
             checkTable(node);
+            return;
+        }
+        if (const auto kind = mdux::medui::dateTimeKindFromWire(node.source.component); kind.has_value()) {
+            if (!inputs_.lineMetrics.has_value()) {
+                checkDateTime(node, *kind);
+            }
             return;
         }
         if (node.source.component == "Message") {
@@ -1576,6 +1583,118 @@ private:
 
 
     /**
+     * @brief Measures a date or time control (#489) cell by cell and reads each locale's conventions.
+     *
+     * The first day of the week is what the locale's text package declares; the order of a date's fields
+     * is the order the locale's `clock.<format>` message places them in. Neither is authored, and neither
+     * is worked out on the device.
+     */
+    void checkDateTime(const ResolvedNode& node, mdux::medui::DateTimeKind kind) {
+        const ast::Value* anchor = fieldValue(node, "source");
+        if (anchor == nullptr) {
+            return;  // MEDUI-E032, already reported by analyze().
+        }
+        const mdux::medui::NodeRect bounds{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                           .y      = static_cast<std::int32_t>(node.bounds.y),
+                                           .width  = static_cast<std::int32_t>(node.bounds.width),
+                                           .height = static_cast<std::int32_t>(node.bounds.height)};
+        if (!mdux::medui::dateTimeFits(kind, bounds)) {
+            report(Code::TextBudgetExceeded,
+                   anchor->position,
+                   std::format("'{}' resolved to {}x{}px, too small for the cells of a {}", node.id, bounds.width, bounds.height, node.source.component));
+            return;
+        }
+        std::optional<mdux::medui::ClockFormat> format;
+        if (kind != mdux::medui::DateTimeKind::Calendar) {
+            const ast::Value* written = fieldValue(node, "format");
+            format = written == nullptr ? std::nullopt : mdux::medui::clockFormatFromWire(written->text);
+            if (!format.has_value() || !mdux::medui::dateTimeFormat(kind, *format)) {
+                return;  // MEDUI-E032 or E034, already reported by analyze().
+            }
+        }
+        const bool        calendar = kind == mdux::medui::DateTimeKind::Calendar;
+        const std::size_t rows     = calendar ? mdux::medui::calendarRows : mdux::medui::pickerRows;
+        const std::size_t columns  = calendar ? mdux::medui::calendarColumns : mdux::medui::pickerColumns(kind);
+        // The narrowest cell of the grid, less the inset the runtime keeps on each side.
+        const auto cell = [&](std::size_t span) {
+            ResolvedNode inner = node;
+            inner.bounds.width = static_cast<decltype(inner.bounds.width)>(static_cast<std::size_t>(bounds.width) / columns * span - 8);
+            inner.bounds.height = static_cast<decltype(inner.bounds.height)>(static_cast<std::size_t>(bounds.height) / rows);
+            return inner;
+        };
+        const std::string what = std::format("a {}", node.source.component);
+        if (calendar) {
+            constexpr std::size_t calendarTitleSpan = mdux::medui::calendarColumns - 2;
+            checkLine(cell(calendarTitleSpan), *anchor, "calendar.title", what);
+            checkLine(cell(1), *anchor, "calendar.weekday", what);
+            measureAgainstNode(cell(1), *anchor, "##", mdux::medui::PatternKind::Numeric, what);
+        } else {
+            checkLine(cell(1), *anchor, "calendar.field", what);
+            measureAgainstNode(cell(1), *anchor, "##", mdux::medui::PatternKind::Numeric, what);
+            if (kind == mdux::medui::DateTimeKind::DatePicker) {
+                measureAgainstNode(cell(1), *anchor, "####", mdux::medui::PatternKind::Numeric, what);
+                if (*format != mdux::medui::ClockFormat::DateNumeric) {
+                    checkLine(cell(1), *anchor, *format == mdux::medui::ClockFormat::DateFull ? "calendar.month" : "calendar.monthShort", what);
+                }
+            }
+            if (*format == mdux::medui::ClockFormat::TimeSeconds) {
+                measureAgainstNode(cell(columns), *anchor, mdux::medui::rendering(*format), mdux::medui::PatternKind::Clock, what);
+            } else {
+                checkLine(cell(columns), *anchor, mdux::medui::clockMessageId(*format), what);
+            }
+        }
+
+        ResolvedDates resolved{.nodeId = node.id, .locales = {}};
+        for (const LocaleText& locale : inputs_.locales) {
+            const std::string  tag{locale.package->locale};
+            ResolvedDateLocale entry{.locale = tag};
+            if (!locale.package->firstWeekday.has_value()) {
+                report(Code::LocaleRenderingMissing,
+                       anchor->position,
+                       std::format("{} needs the first day of the week, and the text package of locale '{}' declares no [calendar] firstDay", what, tag));
+                continue;
+            }
+            entry.firstWeekday = *locale.package->firstWeekday;
+            if (kind == mdux::medui::DateTimeKind::DatePicker) {
+                // A layout's segments are in the order the locale writes them, whatever each one's slot.
+                const mdux::text::TextMessage*        message = locale.package->findMessage(mdux::medui::clockMessageId(*format));
+                std::vector<mdux::medui::DateField> placed;
+                if (message != nullptr && !message->forms.empty()) {
+                    for (const mdux::text::MessageSegment& segment : message->forms.front()) {
+                        if (segment.slot < 0 || static_cast<std::size_t>(segment.slot) >= message->slots.size()) {
+                            continue;
+                        }
+                        const std::string_view name = message->slots[static_cast<std::size_t>(segment.slot)].name;
+                        if (name == "day") {
+                            placed.push_back(mdux::medui::DateField::Day);
+                        } else if (name == "month" || name == "monthName" || name == "monthShort") {
+                            placed.push_back(mdux::medui::DateField::Month);
+                        } else if (name == "year") {
+                            placed.push_back(mdux::medui::DateField::Year);
+                        }
+                    }
+                }
+                if (placed.size() != 3 || !std::ranges::contains(placed, mdux::medui::DateField::Day)
+                    || !std::ranges::contains(placed, mdux::medui::DateField::Month) || !std::ranges::contains(placed, mdux::medui::DateField::Year)) {
+                    report(Code::LocaleRenderingMissing,
+                           anchor->position,
+                           std::format("{} reads the order of a date's fields from '{}', which in locale '{}' does not place one day, one month and one year",
+                                       what,
+                                       mdux::medui::clockMessageId(*format),
+                                       tag));
+                    continue;
+                }
+                if (locale.package->direction == "rtl") {
+                    std::ranges::reverse(placed);
+                }
+                std::ranges::copy(placed, entry.order.begin());
+            }
+            resolved.locales.push_back(std::move(entry));
+        }
+        dates_.push_back(std::move(resolved));
+    }
+
+    /**
      * @brief Measures a line each locale's baker laid out: a `Message`, or a clock whose field order is the
      * locale's (#496). Every approved locale holds it, with the same slots, and it fits the node in each.
      */
@@ -1738,6 +1857,7 @@ private:
     std::vector<cli::Diagnostic> diagnostics_;
     std::vector<std::string>     unformatted_;  ///< locales already reported as having no number format
     std::vector<DrawnText>       drawn_;
+    std::vector<ResolvedDates>                dates_;
 };
 
 }  // namespace
@@ -1882,6 +2002,10 @@ bool needsTextBudget(const ast::Screen& screen) {
             }
             // A table's numbers are written with the font even where it has no word (#492).
             if (mdux::medui::tableKindFromWire(node.component).has_value()) {
+                return true;
+            }
+            // A date or time control writes its locale's words and digits (#489).
+            if (mdux::medui::dateTimeKindFromWire(node.component).has_value()) {
                 return true;
             }
             // A chart numbers its axes (#491).

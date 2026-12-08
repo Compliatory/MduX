@@ -764,7 +764,8 @@ namespace {
     return !words.targets.empty() || std::ranges::any_of(screen.nodes, [](const mdux::medui::CompiledNode& node) {
                const auto* scale = std::get_if<mdux::medui::ScaleSpec>(&node.payload);
                const auto* clock = std::get_if<mdux::medui::ClockSpec>(&node.payload);
-               if (std::holds_alternative<mdux::medui::MessageSpec>(node.payload) || (clock != nullptr && mdux::medui::localeResolved(clock->format))) {
+               if (std::holds_alternative<mdux::medui::MessageSpec>(node.payload) || std::holds_alternative<mdux::medui::DateTimeSpec>(node.payload)
+                   || (clock != nullptr && mdux::medui::localeResolved(clock->format))) {
                    return true;
                }
                return std::holds_alternative<mdux::medui::ChartSpec>(node.payload) || std::holds_alternative<mdux::medui::RangeSpec>(node.payload)
@@ -1744,7 +1745,7 @@ struct FrameSamples {
         std::vector<mdux::medui::ReadingSlot> out;
         for (const Reading& reading : readings) {
             const mdux::medui::CompiledNode* node = screen.find(reading.nodeId);
-            if (node == nullptr) {
+            if (node == nullptr || std::holds_alternative<mdux::medui::DateTimeSpec>(node->payload)) {
                 continue;
             }
             if (std::holds_alternative<mdux::medui::MessageSpec>(node->payload)) {
@@ -1752,6 +1753,24 @@ struct FrameSamples {
             } else {
                 out.push_back({.nodeId = reading.nodeId, .rendering = reading.rendering, .value = reading.values.empty() ? 0 : reading.values.front()});
             }
+        }
+        return out;
+    }
+
+    /// The date and time controls' slots (#489). Nothing where a sample is no value its node can hold.
+    [[nodiscard]] std::optional<std::vector<mdux::medui::DateTimeSlot>> dates(const mdux::medui::ScreenPackage& screen) const {
+        std::vector<mdux::medui::DateTimeSlot> out;
+        for (const Reading& reading : readings) {
+            const mdux::medui::CompiledNode* node = screen.find(reading.nodeId);
+            const auto* spec = node == nullptr ? nullptr : std::get_if<mdux::medui::DateTimeSpec>(&node->payload);
+            if (spec == nullptr) {
+                continue;
+            }
+            const auto slot = reading.values.size() == 1 ? mdux::medui::dateTimeSlot(*spec, node->id, reading.values.front()) : std::nullopt;
+            if (!slot.has_value()) {
+                return std::nullopt;
+            }
+            out.push_back(*slot);
         }
         return out;
     }
@@ -1834,6 +1853,122 @@ struct FrameSamples {
         out.clockColor = stringMember(*declared, "clockColor").value_or(std::string{});
     }
     return true;
+}
+
+/// One heading a date control must show: a message of the locale, in a cell of the control's grid.
+struct DateHeading {
+    mdux::medui::NodeRect box;
+    std::string_view      message;
+    std::int64_t          value;
+};
+
+/**
+ * @brief The headings a date control must show in one locale (#489): a month view's weekdays from the
+ * locale's own first day, or a picker's field captions in the order the locale writes a date.
+ *
+ * Both are read from the locale's text package, not from the compiled screen, so a screen whose copy of
+ * them disagrees with the package fails.
+ */
+[[nodiscard]] std::optional<std::vector<DateHeading>> dateHeadings(const mdux::medui::CompiledNode& node,
+                                                                   const mdux::medui::DateTimeSpec& spec,
+                                                                   const mdux::text::TextPackage&   text) {
+    namespace mm = mdux::medui;
+    std::vector<DateHeading> headings;
+    const auto               box = [](mm::NodeRect cell) {
+        return mm::NodeRect{.x = cell.x + 4, .y = cell.y, .width = cell.width - 8, .height = cell.height};
+    };
+    if (spec.kind == mm::DateTimeKind::Calendar) {
+        if (!text.firstWeekday.has_value()) {
+            return std::nullopt;
+        }
+        for (std::size_t column = 0; column < mm::calendarColumns; ++column) {
+            headings.push_back({.box     = box(mm::gridCell(node.bounds, 1, mm::calendarRows, column, mm::calendarColumns)),
+                                .message = "calendar.weekday",
+                                .value   = static_cast<std::int64_t>((*text.firstWeekday + column) % mm::calendarColumns)});
+        }
+        return headings;
+    }
+    std::vector<mm::DateField> placed;
+    if (spec.kind == mm::DateTimeKind::TimePicker) {
+        placed = {mm::DateField::Hour, mm::DateField::Minute};
+    } else if (const mdux::text::TextMessage* message = text.findMessage(mm::clockMessageId(spec.format)); message != nullptr && !message->forms.empty()) {
+        for (const mdux::text::MessageSegment& segment : message->forms.front()) {
+            if (segment.slot < 0 || static_cast<std::size_t>(segment.slot) >= message->slots.size()) {
+                continue;
+            }
+            const std::string_view name = message->slots[static_cast<std::size_t>(segment.slot)].name;
+            if (name == "day") {
+                placed.push_back(mm::DateField::Day);
+            } else if (name == "month" || name == "monthName" || name == "monthShort") {
+                placed.push_back(mm::DateField::Month);
+            } else if (name == "year") {
+                placed.push_back(mm::DateField::Year);
+            }
+        }
+        if (text.direction == "rtl") {
+            std::ranges::reverse(placed);
+        }
+    }
+    if (placed.size() != mm::pickerColumns(spec.kind)) {
+        return std::nullopt;
+    }
+    for (std::size_t column = 0; column < placed.size(); ++column) {
+        headings.push_back({.box     = box(mm::gridCell(node.bounds, 1, mm::pickerRows, column, placed.size())),
+                            .message = "calendar.field",
+                            .value   = static_cast<std::int64_t>(placed[column])});
+    }
+    return headings;
+}
+
+/// One date control's headings, drawn from the locale's package alone, and the colours they are told by.
+struct DateReference {
+    const mdux::medui::CompiledNode*    node;
+    std::vector<DateHeading>            headings;
+    std::vector<mdux::core::ColorRgba8> pixels;
+    mdux::core::ColorRgba8              underReference;  ///< what the reference words were drawn on
+    mdux::core::ColorRgba8              reference;       ///< what they were drawn in
+    mdux::core::ColorRgba8              face;
+    mdux::core::ColorRgba8              ink;
+};
+
+/// Whether each heading's cell of `frame` holds the glyph shapes of the reference. The two are drawn in
+/// different colours, so only what is unambiguous is compared: where the reference is solid ink the frame
+/// must have left its face, and where the reference is untouched the frame must be close to it.
+[[nodiscard]] std::optional<std::string>
+dateMismatch(const DateReference& expected, const mv::FramebufferView& reference, const mv::FramebufferView& frame) {
+    const auto away = [](mdux::core::ColorRgba8 a, mdux::core::ColorRgba8 b) {
+        const int r = int{a.r} - int{b.r};
+        const int g = int{a.g} - int{b.g};
+        const int c = int{a.b} - int{b.b};
+        return r * r + g * g + c * c;
+    };
+    const int contrast = away(expected.ink, expected.face);
+    for (const DateHeading& heading : expected.headings) {
+        std::size_t solid = 0;
+        for (std::int32_t y = heading.box.y; y < heading.box.y + heading.box.height; ++y) {
+            for (std::int32_t x = heading.box.x; x < heading.box.x + heading.box.width; ++x) {
+                const auto wanted = reference.pixelAt(x, y);
+                const auto found  = frame.pixelAt(x, y);
+                if (!wanted.has_value() || !found.has_value()) {
+                    return std::string{"a heading lies outside the frame"};
+                }
+                const bool full  = away(*wanted, expected.reference) * 9 <= away(*wanted, expected.underReference);
+                const bool empty = *wanted == expected.underReference;
+                if ((full && away(*found, expected.face) * 16 <= contrast) || (empty && away(*found, expected.face) * 8 > contrast)) {
+                    return std::format("the heading at {},{} is not '{}' value {} as the locale's package has it",
+                                       heading.box.x,
+                                       heading.box.y,
+                                       heading.message,
+                                       heading.value);
+                }
+                solid += full ? 1 : 0;
+            }
+        }
+        if (solid == 0) {
+            return std::format("the heading at {},{} shows no glyph", heading.box.x, heading.box.y);
+        }
+    }
+    return std::nullopt;
 }
 
 /// The tables' frames of one scope: first and last page, without and with data quality, and each
@@ -2270,6 +2405,17 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             report(result.diagnostics, packagePath, "VUI008", "the screen's sample values cannot be bound: " + std::string{mdux::medui::describe(sampled.error())});
             return result;
         }
+        // The date and time controls' sample values (#489), drawn in this scope's locale.
+        const auto dateSlots = samples.dates(screen);
+        if (!dateSlots.has_value()) {
+            report(result.diagnostics, packagePath, "VUI008", "a sample date is no value its control can hold");
+            return result;
+        }
+        const auto dated = mdux::medui::DateTimeBinding::create(screen, *dateSlots, hasText ? std::string_view{locale->text.locale} : std::string_view{});
+        if (!dated.has_value()) {
+            report(result.diagnostics, packagePath, "VUI008", "the screen's sample dates cannot be bound: " + std::string{mdux::medui::describe(dated.error())});
+            return result;
+        }
         const auto renderStatic = [&](const mdux::medui::ChoiceBinding&    chosen,
                                       const mdux::medui::SelectionBinding* view  = nullptr,
                                       const mdux::medui::ScalarBinding*    gauge = nullptr,
@@ -2292,7 +2438,9 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                        view != nullptr ? *view : *listed,
                                        gauge != nullptr ? *gauge : *gauged,
                                        plot != nullptr ? *plot : *plotted,
-                                       table != nullptr ? *table : *paged);
+                                       table != nullptr ? *table : *paged,
+                                       {},
+                                       *dated);
         };
         const bool needsOn = std::ranges::any_of(words.targets, [](const TextTarget& word) {
             return word.value != 0;
@@ -2454,6 +2602,10 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         std::vector<std::pair<const mdux::medui::CompiledNode*, std::vector<mdux::core::ColorRgba8>>> numbered;
         for (std::size_t index = 0; hasText && index < screen.nodes.size(); ++index) {
             const auto* scale = std::get_if<mdux::medui::ScaleSpec>(&screen.nodes[index].payload);
+            // A date control's headings are compared below, against the locale's package.
+            if (std::holds_alternative<mdux::medui::DateTimeSpec>(screen.nodes[index].payload)) {
+                continue;
+            }
             if ((scale == nullptr || scale->labels != mdux::medui::ScaleLabels::Major) && !std::holds_alternative<mdux::medui::ChartSpec>(screen.nodes[index].payload)
                 && !std::holds_alternative<mdux::medui::MessageSpec>(screen.nodes[index].payload) && !samples.covers(screen.nodes[index])) {
                 continue;
@@ -2478,6 +2630,67 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             numbered.emplace_back(&screen.nodes[index], std::vector<mdux::core::ColorRgba8>{read->begin(), read->end()});
         }
         if (!numbered.empty()) {
+            if (const auto again = renderStatic(*off); !again.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused the frame: " + std::string{mdux::medui::describe(again.error())});
+                return result;
+            }
+        }
+        // Each date control's headings drawn from the locale's package as plain messages (#489): its weekdays
+        // from the locale's first day, or its field captions in the order the locale writes a date.
+        std::vector<DateReference> headed;
+        for (const mdux::medui::CompiledNode& node : screen.nodes) {
+            const auto* spec = std::get_if<mdux::medui::DateTimeSpec>(&node.payload);
+            if (spec == nullptr) {
+                continue;
+            }
+            const auto headings = dateHeadings(node, *spec, locale->text);
+            const auto face     = theme.resolve(spec->colorToken);
+            const auto ink      = face.has_value() ? theme.inkOnFace(mdux::medui::quantise(*face)) : theme.inkOnFace({});
+            // The reference is drawn in the colour titles take on this ground, whatever the control's face is.
+            constexpr std::string_view referenceToken = "Theme.Colors.Title";
+            const auto                 title          = theme.resolve(referenceToken);
+            if (!headings.has_value() || !face.has_value() || !ink.has_value() || !title.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "date control '" + std::string{node.id} + "' has no headings in this locale");
+                return result;
+            }
+            std::vector<std::string>                       ids;
+            std::vector<std::array<std::int64_t, 1>>       values;
+            std::vector<mdux::medui::CompiledNode>         expectedWords;
+            std::vector<mdux::medui::ReadingSlot>          slots;
+            ids.reserve(headings->size());
+            values.reserve(headings->size());
+            for (const DateHeading& heading : *headings) {
+                ids.push_back(std::format("{}.heading{}", node.id, ids.size()));
+                values.push_back({heading.value});
+                expectedWords.push_back(mdux::medui::CompiledNode{
+                    .id      = ids.back(),
+                    .bounds  = heading.box,
+                    .payload = mdux::medui::MessageSpec{.textKey = heading.message, .source = ids.back(), .colorToken = referenceToken}});
+                slots.push_back({.nodeId = ids.back(), .values = values.back()});
+            }
+            mdux::medui::ScreenPackage only  = screen;
+            only.nodes                       = expectedWords;
+            const auto                 bound = mdux::medui::ReadingBinding::create(only, slots, nullptr, {});
+            drawList->reset();
+            if (!bound.has_value() || !mdux::medui::render(only, *drawList, *binding, {}, {}, *bound, {}, {}, {}, theme).has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused the headings of '" + std::string{node.id} + "'");
+                return result;
+            }
+            Recording single{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+            auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &single);
+            if (single.error.has_value() || !read.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "verification render/readback of a date control's headings failed");
+                return result;
+            }
+            headed.push_back(DateReference{.node           = &node,
+                                           .headings       = *headings,
+                                           .pixels         = {read->begin(), read->end()},
+                                           .underReference = theme.ground(),
+                                           .reference      = mdux::medui::quantise(*title),
+                                           .face           = mdux::medui::quantise(*face),
+                                           .ink            = *ink});
+        }
+        if (!headed.empty()) {
             if (const auto again = renderStatic(*off); !again.has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "screen runtime refused the frame: " + std::string{mdux::medui::describe(again.error())});
                 return result;
@@ -2793,6 +3006,20 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             if (wrong.has_value()) {
                 illegible.push_back(node.id);
                 report(result.diagnostics, packagePath, "VUI015", std::format("node '{}', scope '{}': {}", node.id, scope.name(), *wrong));
+            }
+        }
+
+        // A date control's headings must be in the frame as the locale's package has them (#489).
+        for (const DateReference& expected : headed) {
+            if (std::ranges::contains(illegible, expected.node->id)) {
+                continue;
+            }
+            const auto reference = mv::FramebufferView::createPacked(expected.pixels, screen.surfaceWidth, screen.surfaceHeight);
+            const auto wrong     = reference.has_value() ? dateMismatch(expected, *reference, *framebuffer)
+                                                         : std::optional<std::string>{"it cannot be measured"};
+            if (wrong.has_value()) {
+                illegible.push_back(expected.node->id);
+                report(result.diagnostics, packagePath, "VUI015", std::format("node '{}', scope '{}': {}", expected.node->id, scope.name(), *wrong));
             }
         }
 

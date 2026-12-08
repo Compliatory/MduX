@@ -1,0 +1,32 @@
+# The words and calendar conventions of the `schedule-panel` screen (#489, ADR-055) in fr-FR.
+# Proleptic Gregorian only. A native speaker has not reviewed the names, their abbreviations or the first day
+# of the week.
+
+[package]
+id      = "schedule-panel-fr-fr"
+atlas   = "dejavu-ui"
+locale  = "fr-FR"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-SP-TITLE"]
+values = ["Planification"]
+
+[numberFormat]
+decimal   = ","
+group     = " "
+minus     = "-"
+zeroDigit = "0"
+
+# The order of a date's fields is read from the DateFull layout; the first day of the week is declared.
+[calendar]
+formats             = ["DateFull"]
+patterns            = ["{weekday} {day} {monthName} {year}"]
+months              = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+monthsAbbreviated   = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+weekdays            = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+weekdaysAbbreviated = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
+firstDay            = "monday"
+fieldNames          = ["Jour", "Mois", "Année", "Heure", "Minute"]
+monthTitle          = "{monthName} {year}"

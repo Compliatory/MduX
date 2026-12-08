@@ -220,6 +220,20 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             }
             out += std::format("inline constexpr mdux::medui::KeyboardLocale {}[] = {{\n{}}};\n\n", arrayName("keyboardLocales", index), locales);
         }
+        if (const auto* date = std::get_if<ms::DateTimeSpec>(&package.nodes[index].payload)) {
+            out += std::format("/// The calendar conventions of node '{}' in every approved locale.\n", escape(package.nodes[index].id));
+            out += std::format("inline constexpr mdux::medui::DateLocale {}[] = {{\n", arrayName("dateLocales", index));
+            for (const ms::DateLocale& locale : date->locales) {
+                out += std::format("    {{.locale = \"{}\", .firstWeekday = {}, .order = {{",
+                                   escape(locale.locale),
+                                   static_cast<unsigned>(locale.firstWeekday));
+                for (std::size_t column = 0; column < locale.order.size(); ++column) {
+                    out += std::format("{}static_cast<mdux::medui::DateField>({})", column == 0 ? "" : ", ", static_cast<unsigned>(locale.order[column]));
+                }
+                out += "}},\n";
+            }
+            out += "};\n\n";
+        }
         if (const auto* mark = std::get_if<ms::MarkSpec>(&package.nodes[index].payload)) {
             out += std::format("/// The dark modules of node '{}', as encoded at build time.\n", escape(package.nodes[index].id));
             out += std::format("inline constexpr mdux::medui::IconRect {}[] = {{\n", arrayName("markModules", index));
@@ -603,6 +617,24 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             out  += std::format("{}.masked = true", first ? "" : ", ");
             first = false;
         }
+    } else if (const auto* date = std::get_if<ms::DateTimeSpec>(&node.payload)) {
+        out = "mdux::medui::DateTimeSpec{";
+        appendMember(out, first, "kind", "DateTimeKind", date->kind);
+        appendName(out, first, "requirement", date->requirement);
+        appendName(out, first, "source", date->source);
+        appendName(out, first, "colorToken", date->colorToken);
+        appendMember(out, first, "format", "ClockFormat", date->format);
+        for (const auto& [member, value] : {std::pair{"minDate", date->minDate}, std::pair{"maxDate", date->maxDate}}) {
+            out  += std::format("{}.{} = {{.year = {}, .month = {}, .day = {}}}",
+                               first ? "" : ", ",
+                               member,
+                               value.year,
+                               static_cast<unsigned>(value.month),
+                               static_cast<unsigned>(value.day));
+            first = false;
+        }
+        appendNumber(out, first, "stepMinutes", static_cast<unsigned>(date->stepMinutes));
+        appendSpan(out, first, "locales", arrayName("dateLocales", index));
     } else if (const auto* keyboard = std::get_if<ms::KeyboardSpec>(&node.payload)) {
         out = "mdux::medui::KeyboardSpec{";
         appendName(out, first, "target", keyboard->target);

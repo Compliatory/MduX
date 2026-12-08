@@ -190,6 +190,8 @@ template <typename Enum, typename Name>
             return "KeypadKeysName";
         case FieldDomain::MaskName:
             return "MaskName";
+        case FieldDomain::DateLiteral:
+            return "DateLiteral";
     }
     return {};
 }
@@ -257,6 +259,8 @@ template <typename Enum, typename Name>
             return "a member of namedValues.keys";
         case FieldDomain::MaskName:
             return "a member of namedValues.mask";
+        case FieldDomain::DateLiteral:
+            return "YYYY-MM-DD, a day of the proleptic Gregorian calendar";
         case FieldDomain::LabelPlacementName:
             return "a member of namedValues.label_placement";
         case FieldDomain::RepeatName:
@@ -846,7 +850,7 @@ constexpr std::string_view rangeMark = "the governed runtime writes the value wi
 
 constexpr std::string_view scalarMarkText = "the governed runtime draws a fill and a marker at the value, in the node's one colour (ADR-045); not a source check";
 
-constexpr std::array<StateCarrier, 53> stateCarriers{
+constexpr std::array<StateCarrier, 57> stateCarriers{
     {
      {"Table", ownStates, "keyed-text", "MDUX-X006: no two states draw the same text in any approved locale (ADR-047)"},
      {"Table", dataQuality, "shape", markCheck},
@@ -894,6 +898,10 @@ constexpr std::array<StateCarrier, 53> stateCarriers{
      {"TextArea", interaction, "shape", markCheck},
      {"Keyboard", interaction, "shape", markCheck},
      {"NumericKeypad", interaction, "shape", markCheck},
+     {"DatePicker", interaction, "shape", markCheck},
+     {"TimePicker", interaction, "shape", markCheck},
+     {"Calendar", interaction, "shape", markCheck},
+     {"Calendar", ownValue, "shape", "ADR-055: the day held is framed, so it differs by shape from every other day"},
      {"VulkanViewport", dataQuality, "shape", markCheck},
      {"SignalTrace", dataQuality, "shape", markCheck},
      {"NumericDisplay", dataQuality, "shape", markCheck},
@@ -938,7 +946,7 @@ constexpr std::array<StateCarrier, 53> stateCarriers{
             || component.name == "ButtonGroup" || mdux::medui::scalarKindFromWire(component.name) || component.name == "Scale"
             || component.name == "ActivityIndicator" || mdux::medui::chartKindFromWire(component.name) || mdux::medui::tableKindFromWire(component.name)
             || mdux::medui::markKindFromWire(component.name) || component.name == "Message" || component.name == "TextArea"
-            || component.name == "Keyboard" || component.name == "NumericKeypad") {
+            || component.name == "Keyboard" || component.name == "NumericKeypad" || mdux::medui::dateTimeKindFromWire(component.name)) {
             put(row, "contract", text("local-extension"));
         }
         rows.push_back(std::move(row));

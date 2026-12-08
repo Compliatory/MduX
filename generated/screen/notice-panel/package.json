@@ -14,12 +14,12 @@
     {
       "locale": "ru-RU",
       "packageId": "endoscope-monitor-ru-ru",
-      "packageSha256": "e77754b1c201b3aa11a6739ff55ebceee861cbc809ea7f6d07f18ff7924e0d02"
+      "packageSha256": "16005f04504d504dbaa1cc372c299b2adcd6439ed6375a393c1d733ac97bce6b"
     },
     {
       "locale": "vi-VN",
       "packageId": "endoscope-monitor-vi-vn",
-      "packageSha256": "74c209ffc74129167752366b967543d429534087a31f1aee44e3e59b0ebd5dfb"
+      "packageSha256": "5de66cd22dc4ff4a01af2fde2b5a802f0d326693fcdbb80ec7c6972acb6d9551"
     }
   ],
   "budget": {

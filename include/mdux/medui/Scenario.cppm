@@ -293,11 +293,12 @@ struct ScenarioStep {
     /// Interaction: an `InteractionState` position. Quality: a `DataQuality` position.
     std::uint8_t              stateValue{0};
     /// Pointer: which part of `stateNode` is pressed - an option or key number, or `back`, `forward`,
-    /// `face`, `decrease`, `increase`, `low`, `high`. Empty means `pointer`'s own coordinates. The
-    /// host that owns the view locates it when the batch is loaded.
+    /// `face`, `decrease`, `increase`, `low`, `high`, or a date control's `day-up` to `minute-down` and
+    /// `d1` to `d31` (#489). Empty means `pointer`'s own coordinates. The host that owns the view locates it
+    /// when the batch is loaded.
     std::string_view          part{};
     bool                      hasBound{false};  ///< Bind: false unbinds the control
-    std::int64_t              bound{0};         ///< Bind: see `ScenarioBind`
+    std::int64_t              bound{0};         ///< Bind: see `ScenarioBind`; a date is YYYYMMDD and a time HHMM (#489)
     std::uint32_t             waitMs{0};        ///< Wait
 
     // No defaulted operator==: `expect` holds a `std::span` (see `Expectation`).

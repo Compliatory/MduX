@@ -1128,6 +1128,150 @@ mdux::core::Result<RangeBinding, ScreenError> RangeBinding::create(const ScreenP
                         })};
 }
 
+namespace {
+
+/// Whether any day of the month of `date` lies in the control's range.
+[[nodiscard]] bool monthInRange(const DateTimeSpec& spec, const CivilDate& date) noexcept {
+    const CivilDate first{.year = date.year, .month = date.month, .day = 1};
+    const CivilDate last{.year = date.year, .month = date.month, .day = daysInMonth(date.year, date.month)};
+    return validDate(first) && !(last < spec.minDate) && !(spec.maxDate < first);
+}
+
+[[nodiscard]] bool dateInRange(const DateTimeSpec& spec, const CivilDate& date) noexcept {
+    return validDate(date) && !(date < spec.minDate) && !(spec.maxDate < date);
+}
+
+}  // namespace
+
+mdux::core::ResultVoid<ScreenError> checkDateTime(const DateTimeSpec& spec, const DateTimeSlot& slot) noexcept {
+    bool accepted = false;
+    switch (spec.kind) {
+        case DateTimeKind::DatePicker:
+            accepted = slot.hasValue && dateInRange(spec, slot.date);
+            break;
+        case DateTimeKind::TimePicker:
+            // The grid is the control's: a time between two steps could not be stepped back to.
+            accepted = slot.hasValue && slot.hour < 24 && slot.minute < 60 && timeStepConsistent(spec.stepMinutes)
+                       && slot.minute % spec.stepMinutes == 0;
+            break;
+        case DateTimeKind::Calendar:
+            accepted = slot.shown.day == 1 && monthInRange(spec, slot.shown) && (!slot.hasValue || dateInRange(spec, slot.date));
+            break;
+        case DateTimeKind::Unspecified:
+            break;
+    }
+    if (!accepted) {
+        return mdux::core::err(ScreenError::DateValueRefused);
+    }
+    return {};
+}
+
+mdux::core::Result<DateTimeSlot, ScreenError> dateTimeStepped(const DateTimeSpec& spec, const DateTimeSlot& slot, std::size_t part) noexcept {
+    if (const auto held = checkDateTime(spec, slot); !held.has_value()) {
+        return mdux::core::err(held.error());
+    }
+    DateTimeSlot next     = slot;
+    const bool   increase = spec.kind == DateTimeKind::Calendar ? part == calendarForward : part % 2 == 1;
+    const int    by       = increase ? 1 : -1;
+    if (part >= (spec.kind == DateTimeKind::Calendar ? calendarFirstDayPart : dateTimeParts(spec.kind))) {
+        return mdux::core::err(ScreenError::DateStepRefused);
+    }
+    if (spec.kind == DateTimeKind::Calendar) {
+        const int month  = slot.shown.month + by;
+        next.shown.month = static_cast<std::uint8_t>(month < 1 ? 12 : month > 12 ? 1 : month);
+        next.shown.year  = slot.shown.year + (month < 1 ? -1 : month > 12 ? 1 : 0);
+    } else {
+        // Each field alone: no carry into the next, so one press never changes two numbers.
+        const auto stepped = [&](std::uint8_t value, int amount, int least, int most, std::uint8_t& out) noexcept {
+            const int moved = value + amount;
+            if (moved < least || moved > most) {
+                return false;
+            }
+            out = static_cast<std::uint8_t>(moved);
+            return true;
+        };
+        bool moved = false;
+        switch (pickerFieldOf(spec.kind, part)) {
+            case DateField::Day:
+                moved = stepped(slot.date.day, by, 1, daysInMonth(slot.date.year, slot.date.month), next.date.day);
+                break;
+            case DateField::Month:
+                moved = stepped(slot.date.month, by, 1, 12, next.date.month);
+                break;
+            case DateField::Year:
+                next.date.year = slot.date.year + by;
+                moved          = true;
+                break;
+            case DateField::Hour:
+                moved = stepped(slot.hour, by, 0, 23, next.hour);
+                break;
+            case DateField::Minute:
+                moved = stepped(slot.minute, by * spec.stepMinutes, 0, 59, next.minute);
+                break;
+        }
+        if (!moved) {
+            return mdux::core::err(ScreenError::DateStepRefused);
+        }
+    }
+    if (!checkDateTime(spec, next).has_value()) {
+        return mdux::core::err(ScreenError::DateStepRefused);
+    }
+    return next;
+}
+
+std::uint8_t calendarDay(CivilDate shown, std::uint8_t firstWeekday, std::size_t cell) noexcept {
+    const std::uint8_t days = daysInMonth(shown.year, shown.month);
+    if (days == 0 || firstWeekday > 6 || cell >= calendarCells) {
+        return 0;
+    }
+    const std::size_t leading = static_cast<std::size_t>(weekdayOf(shown.year, shown.month, 1) + 7 - firstWeekday) % calendarColumns;
+    return cell >= leading && cell - leading < days ? static_cast<std::uint8_t>(cell - leading + 1) : std::uint8_t{0};
+}
+
+namespace {
+
+/// What `create()` proves of the slots, and what the caller may have changed since.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError>
+checkDateSlots(const ScreenPackage& screen, std::span<const DateTimeSlot> slots, std::string_view locale) noexcept {
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        const CompiledNode* node    = screen.find(slots[index].nodeId);
+        const NodePayload   payload = node == nullptr ? NodePayload{} : NodePayload{node->payload};
+        const auto*         spec    = std::get_if<DateTimeSpec>(&payload);
+        if (spec == nullptr) {
+            return mdux::core::err(ScreenError::UnknownDateNode);
+        }
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (slots[earlier].nodeId == slots[index].nodeId) {
+                return mdux::core::err(ScreenError::DuplicateDateSlot);
+            }
+        }
+        if (spec->find(locale) == nullptr) {
+            return mdux::core::err(ScreenError::DateLocaleMismatch);
+        }
+        if (const auto held = checkDateTime(*spec, slots[index]); !held.has_value()) {
+            return held;
+        }
+    }
+    return {};
+}
+
+}  // namespace
+
+mdux::core::Result<DateTimeBinding, ScreenError>
+DateTimeBinding::create(const ScreenPackage& screen, std::span<const DateTimeSlot> slots, std::string_view locale) noexcept {
+    if (const auto accepted = checkDateSlots(screen, slots, locale); !accepted.has_value()) {
+        return mdux::core::err(accepted.error());
+    }
+    DateTimeBinding binding;
+    binding.screenId_ = screen.id;
+    binding.locale_   = locale;
+    binding.slots_    = slots;
+    binding.targets_  = slotTargets(slots, [](const DateTimeSlot& slot) noexcept {
+        return slot.nodeId;
+    });
+    return binding;
+}
+
 std::string_view name(InteractionState state) noexcept {
     switch (state) {
         case InteractionState::Enabled:
@@ -1173,7 +1317,7 @@ namespace {
     return std::holds_alternative<ButtonSpec>(payload) || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
            || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
            || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload) || pagedTable(payload)
-           || std::holds_alternative<KeyboardSpec>(payload);
+           || std::holds_alternative<KeyboardSpec>(payload) || std::holds_alternative<DateTimeSpec>(payload);
 }
 
 /// Whether a node of this kind shows a value whose quality can be qualified: the bound readings.
@@ -1412,6 +1556,16 @@ std::string_view describe(ScreenError error) noexcept {
             return "a keyboard view names no keyboard of this screen";
         case ScreenError::KeyboardLocaleMismatch:
             return "a keyboard view's locale is not the bound text's, or a keyboard has no keys for it";
+        case ScreenError::UnknownDateNode:
+            return "a date slot names no date or time control of this screen";
+        case ScreenError::DuplicateDateSlot:
+            return "two date slots name the same node";
+        case ScreenError::DateValueRefused:
+            return "a date or time that does not exist, or outside what the control admits";
+        case ScreenError::DateStepRefused:
+            return "a step past an end of the range, or to a date that does not exist";
+        case ScreenError::DateLocaleMismatch:
+            return "the date binding's locale is not the bound text's, or a control has no entry for it";
         case ScreenError::KeyboardKeyOutsideFace:
             return "the bound font cannot draw a key's legend inside its key";
         case ScreenError::UnknownTextInputNode:
@@ -2801,6 +2955,13 @@ private:
             } else {
                 faced = false;
             }
+        } else if (const auto* date = std::get_if<DateTimeSpec>(&payload_)) {
+            // An opaque face when a value is drawn; with none it draws nothing at all (#489).
+            if (liveContent_) {
+                visit(date->colorToken);
+            } else {
+                faced = false;
+            }
         } else if (const auto* chart = std::get_if<ChartSpec>(&payload_)) {
             // A frame, axes and plotted marks over whatever is beneath.
             visit(chart->axisColorToken);
@@ -3118,6 +3279,232 @@ private:
 
 }  // namespace
 
+/// The values a locale's clock layout takes from a civil time (#496). False for a slot it does not know.
+[[nodiscard]] bool clockValues(const mdux::text::TextMessage& message, const CivilTime& now, std::span<std::int64_t> values) noexcept {
+    if (message.slots.size() > values.size()) {
+        return false;
+    }
+    for (std::size_t index = 0; index < message.slots.size(); ++index) {
+        const std::string_view name = message.slots[index].name;
+        if (name == "hour12") {
+            values[index] = ((now.hour + 11) % 12) + 1;
+        } else if (name == "minute") {
+            values[index] = now.minute;
+        } else if (name == "second") {
+            values[index] = now.second;
+        } else if (name == "period") {
+            values[index] = now.hour >= 12 ? 1 : 0;
+        } else if (name == "day") {
+            values[index] = now.day;
+        } else if (name == "month") {
+            values[index] = now.month;
+        } else if (name == "year") {
+            values[index] = now.year;
+        } else if (name == "monthName" || name == "monthShort") {
+            values[index] = now.month - 1;
+        } else if (name == "weekday" || name == "weekdayShort") {
+            values[index] = weekdayOf(now.year, now.month, now.day);
+        } else {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// The pixels kept free at the left of a date control's cell.
+constexpr std::int32_t dateInset = 4;
+
+[[nodiscard]] constexpr NodeRect dateTextBox(NodeRect cell) noexcept {
+    return NodeRect{.x = cell.x + dateInset, .y = cell.y, .width = cell.width - 2 * dateInset, .height = cell.height};
+}
+
+/**
+ * @brief Draws a date or time control from its slot (#489, ADR-055).
+ *
+ * Words and layouts are the locale's baked messages; the only digits placed here are in patterns of fixed
+ * width, on the baseline of those words. The face is opaque, as a table's is.
+ */
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordDateTime(mdux::draw::DrawList& list,
+                                                                 const CompiledNode&   node,
+                                                                 const DateTimeSpec&   spec,
+                                                                 const DateTimeSlot&   slot,
+                                                                 const TextBinding&    text,
+                                                                 const ThemeBinding&   theme,
+                                                                 FrameStats&           stats) noexcept {
+    const DateLocale* const locale = spec.find(text.locale());
+    if (locale == nullptr) {
+        return mdux::core::err(ScreenError::DateLocaleMismatch);
+    }
+    const auto colour = theme.resolve(spec.colorToken);
+    if (!colour.has_value()) {
+        return mdux::core::err(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    const mdux::core::ColorRgba8 face = quantise(*colour);
+    const auto                   ink  = theme.inkOnFace(face);
+    if (!ink.has_value()) {
+        return mdux::core::err(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    if (const auto drawn = recordSolid(list, node.bounds, face, stats); !drawn.has_value()) {
+        return drawn;
+    }
+
+    const auto words = [&](std::string_view id, std::span<const std::int64_t> values, NodeRect cell) noexcept -> mdux::core::ResultVoid<ScreenError> {
+        const mdux::text::TextMessage* message = text.text()->findMessage(id);
+        if (message == nullptr || message->slots.size() > mdux::text::maxMessageSlots) {
+            return mdux::core::err(ScreenError::UnknownTextKey);
+        }
+        return recordMessage(list, text, *message, values, dateTextBox(cell), *ink, stats);
+    };
+    // Digits stand on the baseline of the words beside them.
+    const mdux::text::TextMessage* captions = text.text()->findMessage(spec.kind == DateTimeKind::Calendar ? "calendar.weekday" : "calendar.field");
+    if (captions == nullptr) {
+        return mdux::core::err(ScreenError::UnknownTextKey);
+    }
+    const auto digits = [&](std::string_view pattern, std::int64_t value, bool blankLeading, NodeRect cell) noexcept -> mdux::core::ResultVoid<ScreenError> {
+        const std::size_t before = list.vertices().size();
+        const NodeRect    box    = dateTextBox(cell);
+        if (const auto recorded = recordSlot(list,
+                                             *text.fontAt(0),
+                                             static_cast<mdux::core::Px>(box.x),
+                                             static_cast<mdux::core::Px>(box.y) + static_cast<mdux::core::Px>(captions->baseline),
+                                             pattern,
+                                             value,
+                                             blankLeading,
+                                             *ink,
+                                             text.windowAt(0),
+                                             numberFormatOf(text));
+            !recorded.has_value()) {
+            return mdux::core::err(asScreenError(recorded.error()));
+        }
+        if (!readingFitsNode(list, before, box)) {
+            return mdux::core::err(ScreenError::ReadingOverflowsNode);
+        }
+        stats.steps += static_cast<std::uint32_t>(pattern.size());
+        stats.rects += static_cast<std::uint32_t>((list.vertices().size() - before) / 4);
+        return {};
+    };
+    // A button with somewhere to go is outlined; a spent one keeps its chevron alone.
+    const auto button = [&](NodeRect area, Chevron points, bool spent) noexcept -> mdux::core::ResultVoid<ScreenError> {
+        if (!spent) {
+            if (const auto outline = list.addBorder({area.x + 2, area.y + 2, area.width - 4, area.height - 4}, 4, 2, *ink); !outline.has_value()) {
+                return mdux::core::err(ScreenError::BudgetExhausted);
+            }
+            ++stats.rects;
+            ++stats.steps;
+        }
+        return recordChevron(list, area.x + area.width / 2, area.y + area.height / 2, points, *ink, stats);
+    };
+
+    if (spec.kind == DateTimeKind::Calendar) {
+        for (const bool forward : {false, true}) {
+            const std::size_t part = forward ? calendarForward : calendarBack;
+            if (const auto drawn =
+                    button(calendarPart(node.bounds, part), forward ? Chevron::Right : Chevron::Left, !dateTimeStepped(spec, slot, part).has_value());
+                !drawn.has_value()) {
+                return drawn;
+            }
+        }
+        const std::array<std::int64_t, 2> title{slot.shown.month - 1, slot.shown.year};
+        if (const auto drawn = words("calendar.title", title, gridCell(node.bounds, 0, calendarRows, 1, calendarColumns, calendarColumns - 2));
+            !drawn.has_value()) {
+            return drawn;
+        }
+        for (std::size_t column = 0; column < calendarColumns; ++column) {
+            const std::array<std::int64_t, 1> day{static_cast<std::int64_t>((locale->firstWeekday + column) % calendarColumns)};
+            if (const auto drawn = words("calendar.weekday", day, gridCell(node.bounds, 1, calendarRows, column, calendarColumns)); !drawn.has_value()) {
+                return drawn;
+            }
+        }
+        for (std::size_t cell = 0; cell < calendarCells; ++cell) {
+            const std::uint8_t day = calendarDay(slot.shown, locale->firstWeekday, cell);
+            const CivilDate    date{.year = slot.shown.year, .month = slot.shown.month, .day = day};
+            // A day outside the range is not written: it cannot be chosen.
+            if (day == 0 || !dateInRange(spec, date)) {
+                continue;
+            }
+            const NodeRect area = calendarPart(node.bounds, calendarFirstDayPart + cell);
+            if (slot.hasValue && slot.date == date) {
+                if (const auto framed = list.addBorder({area.x, area.y, area.width, area.height}, 4, 2, *ink); !framed.has_value()) {
+                    return mdux::core::err(ScreenError::BudgetExhausted);
+                }
+                ++stats.rects;
+                ++stats.steps;
+            }
+            if (const auto drawn = digits("##", day, true, area); !drawn.has_value()) {
+                return drawn;
+            }
+        }
+        return {};
+    }
+
+    const bool      timed = spec.kind == DateTimeKind::TimePicker;
+    const CivilTime now{.year   = timed ? 2000 : slot.date.year,
+                        .month  = timed ? std::uint8_t{1} : slot.date.month,
+                        .day    = timed ? std::uint8_t{1} : slot.date.day,
+                        .hour   = slot.hour,
+                        .minute = slot.minute,
+                        .second = 0};
+    // The whole value, as this locale writes it.
+    const NodeRect line = gridCell(node.bounds, 0, pickerRows, 0, 1);
+    if (spec.format == ClockFormat::TimeSeconds) {
+        const std::size_t before = list.vertices().size();
+        const NodeRect    box    = dateTextBox(line);
+        if (const auto recorded =
+                recordClock(list, *text.fontAt(0), toRect(box), spec.format, now, *ink, text.windowAt(0), numberFormatOf(text));
+            !recorded.has_value()) {
+            return mdux::core::err(asScreenError(recorded.error()));
+        }
+        if (!readingFitsNode(list, before, box)) {
+            return mdux::core::err(ScreenError::ReadingOverflowsNode);
+        }
+        stats.rects += static_cast<std::uint32_t>((list.vertices().size() - before) / 4);
+    } else {
+        const mdux::text::TextMessage*                        message = text.text()->findMessage(clockMessageId(spec.format));
+        std::array<std::int64_t, mdux::text::maxMessageSlots> values{};
+        if (message == nullptr || !clockValues(*message, now, values)) {
+            return mdux::core::err(ScreenError::UnknownTextKey);
+        }
+        if (const auto drawn = words(clockMessageId(spec.format), std::span{values}.first(message->slots.size()), line); !drawn.has_value()) {
+            return drawn;
+        }
+    }
+    for (std::size_t column = 0; column < pickerColumns(spec.kind); ++column) {
+        const DateField                   field = pickerFieldAt(spec.kind, *locale, column);
+        const std::array<std::int64_t, 1> named{static_cast<std::int64_t>(field)};
+        if (const auto drawn = words("calendar.field", named, gridCell(node.bounds, 1, pickerRows, column, pickerColumns(spec.kind)));
+            !drawn.has_value()) {
+            return drawn;
+        }
+        for (const bool increase : {true, false}) {
+            if (const auto drawn = button(pickerButton(spec.kind, node.bounds, column, increase),
+                                          increase ? Chevron::Up : Chevron::Down,
+                                          !dateTimeStepped(spec, slot, pickerPart(field, increase)).has_value());
+                !drawn.has_value()) {
+                return drawn;
+            }
+        }
+        const NodeRect cell = gridCell(node.bounds, 3, pickerRows, column, pickerColumns(spec.kind));
+        mdux::core::ResultVoid<ScreenError> written{};
+        if (field == DateField::Month && spec.format != ClockFormat::DateNumeric) {
+            const std::array<std::int64_t, 1> month{slot.date.month - 1};
+            written = words(spec.format == ClockFormat::DateFull ? "calendar.month" : "calendar.monthShort", month, cell);
+        } else if (field == DateField::Year) {
+            written = digits("####", slot.date.year, false, cell);
+        } else {
+            const std::int64_t hour  = spec.format == ClockFormat::Time12 ? ((slot.hour + 11) % 12) + 1 : slot.hour;
+            const std::int64_t value = field == DateField::Day      ? slot.date.day
+                                       : field == DateField::Month  ? slot.date.month
+                                       : field == DateField::Hour   ? hour
+                                                                    : slot.minute;
+            written = digits("##", value, false, cell);
+        }
+        if (!written.has_value()) {
+            return written;
+        }
+    }
+    return {};
+}
+
 mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    screen,
                                                    mdux::draw::DrawList&   list,
                                                    const TextBinding&      text,
@@ -3135,7 +3522,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const ScalarBinding&    scalars,
                                                    const ChartBinding&     charts,
                                                    const TableBinding&     tables,
-                                                   const KeyboardView&     keyboards) noexcept {
+                                                   const KeyboardView&     keyboards,
+                                                   const DateTimeBinding&  dates) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -3185,8 +3573,12 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         return refuse(ScreenError::ScreenNotApproved);
     }
     if (!choices.approvedBy(screen) || !ranges.approvedBy(screen) || !selections.approvedBy(screen) || !scalars.approvedBy(screen) || !charts.approvedBy(screen)
-        || !tables.approvedBy(screen)) {
+        || !tables.approvedBy(screen) || !dates.approvedBy(screen)) {
         return refuse(ScreenError::ScreenNotApproved);
+    }
+    // The columns a press resolves against are those of the locale being drawn (#489).
+    if (!dates.slots().empty() && dates.locale() != text.locale()) {
+        return refuse(ScreenError::DateLocaleMismatch);
     }
     // The keys a press will be resolved against are the keys of the locale being drawn (#488).
     if (!keyboards.locale.empty() && keyboards.locale != text.locale()) {
@@ -3263,7 +3655,11 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!tablesAgain.has_value()) {
         return refuse(tablesAgain.error());
     }
-    if (!tablesAgain->sameTargetsAs(tables) || !chartsAgain->sameTargetsAs(charts) || !scalarsAgain->sameTargetsAs(scalars) || !selectionsAgain->sameTargetsAs(selections) || !rangesAgain->sameTargetsAs(ranges) || !choicesAgain->sameTargetsAs(choices)
+    const auto datesAgain = DateTimeBinding::create(screen, dates.slots(), dates.locale());
+    if (!datesAgain.has_value()) {
+        return refuse(datesAgain.error());
+    }
+    if (!datesAgain->sameTargetsAs(dates) || !tablesAgain->sameTargetsAs(tables) || !chartsAgain->sameTargetsAs(charts) || !scalarsAgain->sameTargetsAs(scalars) || !selectionsAgain->sameTargetsAs(selections) || !rangesAgain->sameTargetsAs(ranges) || !choicesAgain->sameTargetsAs(choices)
         || !statesAgain->sameTargetsAs(states) || !signalsAgain->sameTargetsAs(signals) || !readingsAgain->sameTargetsAs(readings)
         || !statusAgain->sameTargetsAs(status) || !inputsAgain->sameTargetsAs(inputs) || !viewportsAgain->sameTargetsAs(viewports)) {
         return refuse(ScreenError::SlotRetargeted);
@@ -3300,7 +3696,9 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         ++stats.steps;
         const auto* signalSpec = std::get_if<SignalTraceSpec>(&drawnNode.payload);
         const bool  live       = signalSpec != nullptr ? signals.find(signalSpec->streamSource) != nullptr
-                                                       : (readings.find(drawnNode.id) != nullptr || tables.find(drawnNode.id) != nullptr) && text.bound();
+                                                       : (readings.find(drawnNode.id) != nullptr || tables.find(drawnNode.id) != nullptr
+                                                          || dates.find(drawnNode.id) != nullptr)
+                                                             && text.bound();
         NodeRect    area       = drawnNode.bounds;
         const NodePayload payload    = drawnNode.payload;
         if (const auto* selection = std::get_if<SelectionSpec>(&payload); selection != nullptr && marksOneOption(slot->interaction)) {
@@ -3490,29 +3888,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                     return refuse(ScreenError::ReadingRefused);
                 }
                 std::array<std::int64_t, mdux::text::maxMessageSlots> values{};
-                for (std::size_t index = 0; index < message->slots.size(); ++index) {
-                    const std::string_view name = message->slots[index].name;
-                    if (name == "hour12") {
-                        values[index] = ((now.hour + 11) % 12) + 1;
-                    } else if (name == "minute") {
-                        values[index] = now.minute;
-                    } else if (name == "second") {
-                        values[index] = now.second;
-                    } else if (name == "period") {
-                        values[index] = now.hour >= 12 ? 1 : 0;
-                    } else if (name == "day") {
-                        values[index] = now.day;
-                    } else if (name == "month") {
-                        values[index] = now.month;
-                    } else if (name == "year") {
-                        values[index] = now.year;
-                    } else if (name == "monthName" || name == "monthShort") {
-                        values[index] = now.month - 1;
-                    } else if (name == "weekday" || name == "weekdayShort") {
-                        values[index] = weekdayOf(now.year, now.month, now.day);
-                    } else {
-                        return refuse(ScreenError::ReadingRefused);
-                    }
+                if (!clockValues(*message, now, values)) {
+                    return refuse(ScreenError::ReadingRefused);
                 }
                 if (const auto drawn = recordMessage(list, text, *message, std::span{values}.first(message->slots.size()), node.bounds, quantise(*colour), stats);
                     !drawn.has_value()) {
@@ -4050,6 +4427,23 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             continue;
         }
 
+        // A date or time control (#489): drawn from its slot, and deferred without one.
+        if (const auto* date = std::get_if<DateTimeSpec>(&node.payload); date != nullptr) {
+            const DateTimeSlot* slot = dates.find(node.id);
+            if (slot == nullptr || !text.bound()) {
+                ++stats.deferred;
+                continue;
+            }
+            if (const auto drawn = recordDateTime(list, node, *date, *slot, text, theme, stats); !drawn.has_value()) {
+                return refuse(drawn.error());
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            ++stats.dates;
+            continue;
+        }
+
         // An on-screen keyboard (#488): one face per key of the bound locale, each with its legend. With no
         // text bound there is no locale to take keys from, so the node is deferred.
         if (const auto* keyboard = std::get_if<KeyboardSpec>(&node.payload); keyboard != nullptr) {
@@ -4352,7 +4746,9 @@ namespace {
     const CompiledNode& node    = screen.nodes[index];
     const NodePayload   payload = node.payload;  // copied for the reason `actionOf()` records
     // On-screen keys are pointer targets only (ADR-054): a device with keys to move a focus has keys to type.
-    const bool          control = hasInteraction(payload) && !std::holds_alternative<KeyboardSpec>(payload);
+    // So are a date control's buttons and days (ADR-055), whose columns are the locale's.
+    const bool          control = hasInteraction(payload) && !std::holds_alternative<KeyboardSpec>(payload)
+                         && !std::holds_alternative<DateTimeSpec>(payload);
     if (!control || option >= stopsOf(node) || !isEligible(node.id, ineligible)) {
         return false;
     }
@@ -4489,6 +4885,27 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
                            .command     = command};
     }
 
+    // A date control (#489): a picker's button steps one field, a calendar's buttons turn the month and
+    // its days choose. The host passes a picker's `value`, or a calendar's `option`, to `dateTimeStepped()`.
+    if (const auto* date = std::get_if<DateTimeSpec>(&payload); date != nullptr) {
+        if (date->requirement.empty()) {
+            return mdux::core::err(ScreenError::UntracedControl);
+        }
+        SelectionCommand command = option % 2 == 1 ? SelectionCommand::StepForward : SelectionCommand::StepBack;
+        if (date->kind == DateTimeKind::Calendar) {
+            command = option == calendarBack      ? SelectionCommand::PreviousPage
+                      : option == calendarForward ? SelectionCommand::NextPage
+                                                  : SelectionCommand::Choose;
+        }
+        return PressAction{.nodeId      = node.id,
+                           .requirement = date->requirement,
+                           .source      = date->source,
+                           .event       = std::nullopt,
+                           .option      = static_cast<std::uint32_t>(option),
+                           .value       = value,
+                           .command     = command};
+    }
+
     // A pager button asks for a page and writes no device state, so it needs no requirement. Whether
     // the page exists is `tablePage()`'s answer, which refuses at either end (#492).
     if (const auto* table = std::get_if<TableSpec>(&payload); table != nullptr && tablePaged(*table) && option < 2) {
@@ -4534,6 +4951,21 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
     return {};
 }
 
+/// The same for dates and times (#489): a part is pressed only on the control `render()` would draw it for.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> stillAccepted(const ScreenPackage& screen, const DateTimeBinding& dates) noexcept {
+    if (!dates.approvedBy(screen)) {
+        return mdux::core::err(ScreenError::ScreenNotApproved);
+    }
+    const auto again = DateTimeBinding::create(screen, dates.slots(), dates.locale());
+    if (!again.has_value()) {
+        return mdux::core::err(again.error());
+    }
+    if (!again->sameTargetsAs(dates)) {
+        return mdux::core::err(ScreenError::SlotRetargeted);
+    }
+    return {};
+}
+
 /// The press on the part of a selection control under a coordinate, or nothing.
 [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
 selectionPress(const CompiledNode& node, const SelectionSpec& spec, std::int32_t x, std::int32_t y, const SelectionBinding& selections) noexcept {
@@ -4554,7 +4986,11 @@ resolvePress(const ScreenPackage&    screen,
              std::int32_t            y,
              const SelectionBinding& selections,
              const TableBinding&     tables,
-             const KeyboardView&     keyboards) noexcept {
+             const KeyboardView&     keyboards,
+             const DateTimeBinding&  dates) noexcept {
+    if (const auto accepted = stillAccepted(screen, dates); !accepted.has_value()) {
+        return mdux::core::err(accepted.error());
+    }
     if (const auto accepted = stillAccepted(screen, selections); !accepted.has_value()) {
         return mdux::core::err(accepted.error());
     }
@@ -4612,6 +5048,39 @@ resolvePress(const ScreenPackage&    screen,
             for (std::size_t key = 0; key < keys->keys.size(); ++key) {
                 if (covers(keyboardCell(*keys, node.bounds, key), x, y)) {
                     return actionOf(node, key, std::nullopt, selections);
+                }
+            }
+            return std::optional<PressAction>{};
+        }
+        if (const auto* date = std::get_if<DateTimeSpec>(&payload); date != nullptr) {
+            // With no slot nothing was drawn, so nothing is pressed.
+            const DateTimeSlot* slot  = dates.find(node.id);
+            const DateLocale*   shown = slot == nullptr ? nullptr : date->find(dates.locale());
+            if (shown == nullptr) {
+                return std::optional<PressAction>{};
+            }
+            if (date->kind == DateTimeKind::Calendar) {
+                for (const std::size_t part : {calendarBack, calendarForward}) {
+                    if (covers(calendarPart(node.bounds, part), x, y)) {
+                        return actionOf(node, part, std::nullopt, selections);
+                    }
+                }
+                for (std::size_t cell = 0; cell < calendarCells; ++cell) {
+                    const std::uint8_t day = calendarDay(slot->shown, shown->firstWeekday, cell);
+                    const CivilDate    chosen{.year = slot->shown.year, .month = slot->shown.month, .day = day};
+                    if (day != 0 && dateInRange(*date, chosen) && covers(calendarPart(node.bounds, calendarFirstDayPart + cell), x, y)) {
+                        return actionOf(node, calendarFirstDayPart + cell, encodeDate(chosen), selections);
+                    }
+                }
+                return std::optional<PressAction>{};
+            }
+            for (std::size_t column = 0; column < pickerColumns(date->kind); ++column) {
+                for (const bool increase : {false, true}) {
+                    if (covers(pickerButton(date->kind, node.bounds, column, increase), x, y)) {
+                        // The target pressed, and which field the locale drew there.
+                        const std::size_t step = pickerPart(pickerFieldAt(date->kind, *shown, column), increase);
+                        return actionOf(node, 2 * column + (increase ? 1U : 0U), static_cast<std::int64_t>(step), selections);
+                    }
                 }
             }
             return std::optional<PressAction>{};

@@ -14,12 +14,12 @@
     {
       "locale": "ru-RU",
       "packageId": "scalar-panel-ru-ru",
-      "packageSha256": "5ac77092482c553fb2a9ffba2b7f143d2e6a9b5aa0e3329221e562eaced2f027"
+      "packageSha256": "51a44e60507799e3b1d5efa4b32392447d40cb76e924f99a0e636b4cf1c8ce8b"
     },
     {
       "locale": "vi-VN",
       "packageId": "scalar-panel-vi-vn",
-      "packageSha256": "c328e2525f95d27b747254892565fc2e2262b33407bc0a30b9ae8a17c1bde0a6"
+      "packageSha256": "bf16bb02644065c745b770ea3528eb99f1ef477d164f60b870648a58c06f7669"
     }
   ],
   "approvedThemes": [

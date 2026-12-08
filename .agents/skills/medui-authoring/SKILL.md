@@ -116,6 +116,10 @@ before you write one:
   layout per approved locale. Every key must be in the target's charset (`MDUX-X019`); the line-break
   keys of a layout are left out over a `TextInput`. Every key is a touch target: at a 420 um pitch a key
   needs 24 px of width and of height, so size the node for its widest and tallest locale.
+- **`DatePicker`, `TimePicker`, `Calendar`** (#489, ADR-055) need a `source` and a `requirement`; dates are
+  `YYYY-MM-DD`, proleptic Gregorian only. Field order and first day of week come from each locale's text package
+  (`[calendar]` and the `clock.<format>` and `calendar.*` messages), never from the screen. The recipe's
+  `[samples]` gives each one a value (`YYYYMMDD` or `HHMM`). A step carries, wraps and clamps nothing.
 - **The screen displays; it does not edit.** No candidate window and no editing of its own. The host edits
   the value; the screen shows it. A value longer than the field, or a character the font package's
   restricted charset does not admit, refuses the frame rather than truncating or substituting — the
