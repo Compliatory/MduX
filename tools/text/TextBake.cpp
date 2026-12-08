@@ -25,6 +25,8 @@ import mdux.text.schema;
 import mdux.tools.cli;
 import mdux.tools.toml;
 import mdux.tools.truetype;
+import mdux.tools.gpos;
+import mdux.tools.normalize;
 import mdux.tools.atlaspacker;
 import mdux.text.raster;
 import mdux.font.schema;
@@ -33,6 +35,8 @@ namespace mdux::tools::textbake {
 
 namespace json     = mdux::evidence::json;
 namespace truetype = mdux::tools::truetype;
+namespace gpos     = mdux::tools::gpos;
+namespace normalize = mdux::tools::normalize;
 namespace atlas    = mdux::tools::atlas;
 namespace raster   = mdux::text::raster;
 namespace fontpkg  = mdux::font;
@@ -86,6 +90,11 @@ constexpr std::string_view recipeFormAmbiguous     = "TXT028";
 // Build-time line breaking (#402).
 constexpr std::string_view recipeWrapMalformed     = "TXT029";
 constexpr std::string_view wordTooWide             = "TXT030";
+// #451's mark positioning.
+constexpr std::string_view markUnanchored          = "TXT031";
+constexpr std::string_view markOnSoftDotted        = "TXT032";
+constexpr std::string_view marksCollide            = "TXT033";
+constexpr std::string_view shapingSourceUnusable   = "TXT034";
 
 void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::size_t line,
              std::string_view code, std::string message, std::string fixHint = {}) {
@@ -239,6 +248,17 @@ json::Value Recipe::toOptions() const {
             rangeValues.push_back(std::move(entry));
         }
         static_cast<void>(options.set("charset", json::Value::array(std::move(rangeValues))));
+        if (!font->marks.empty()) {
+            std::vector<json::Value> markValues;
+            for (const CharsetRange& range : font->marks) {
+                json::Value entry = json::Value::emptyObject();
+                static_cast<void>(entry.set("name", json::Value::string(range.name)));
+                static_cast<void>(entry.set("first", json::Value::integer(range.first)));
+                static_cast<void>(entry.set("last", json::Value::integer(range.last)));
+                markValues.push_back(std::move(entry));
+            }
+            static_cast<void>(options.set("marks", json::Value::array(std::move(markValues))));
+        }
     }
     return options;
 }
@@ -270,10 +290,65 @@ std::uint32_t FontSpec::codePointCount() const noexcept {
     for (const CharsetRange& range : charset) {
         total += range.count();
     }
+    for (const CharsetRange& range : marks) {
+        total += range.count();
+    }
     return total;
 }
 
 namespace {
+
+/// A combining mark of the generic block, the only marks this baker positions (ADR-039).
+[[nodiscard]] constexpr bool isMark(char32_t point) noexcept {
+    return point >= 0x0300 && point <= 0x036F;
+}
+
+/// Whether the baker positions `mark`: the grapheme joiner and the double diacritics, which span two bases, are not
+/// placed by one anchor and stay refused.
+[[nodiscard]] constexpr bool isPositionableMark(char32_t mark) noexcept {
+    return isMark(mark) && mark != 0x034F && !(mark >= 0x035C && mark <= 0x0362);
+}
+
+/// Reads the optional `[marks]` table, shaped like `[charset]`, into `spec.marks`.
+[[nodiscard]] bool parseMarks(const toml::Document& document, FontSpec& spec, std::string_view recipePath,
+                              std::vector<cli::Diagnostic>& diagnostics) {
+    const toml::Table* table = document.table("marks");
+    if (table == nullptr) {
+        return true;
+    }
+    const auto refuse = [&](std::size_t line, std::string message) {
+        report(diagnostics, std::string{recipePath}, line, recipeCharsetMalformed, std::move(message),
+               "[marks] takes ascending, disjoint ranges of combining marks in U+0300..U+036F.");
+        return false;
+    };
+    try {
+        const auto names  = table->require("names").asArray();
+        const auto firsts = table->require("firstCodePoints").asArray();
+        const auto lasts  = table->require("lastCodePoints").asArray();
+        if (names.empty() || names.size() != firsts.size() || names.size() != lasts.size()) {
+            return refuse(0, "[marks] needs three non-empty arrays of equal length");
+        }
+        char32_t previous = 0;
+        for (std::size_t i = 0; i < names.size(); ++i) {
+            const std::int64_t first = firsts[i].asInteger();
+            const std::int64_t last  = lasts[i].asInteger();
+            if (first < 0x0300 || last > 0x036F || first > last || static_cast<char32_t>(first) <= previous) {
+                return refuse(0, std::format("[marks] range {} ({}..{}) is not an ascending range of combining marks", i, first, last));
+            }
+            for (std::int64_t point = first; point <= last; ++point) {
+                const auto mark = static_cast<char32_t>(point);
+                if (!isPositionableMark(mark)) {
+                    return refuse(0, std::format("[marks] cannot take U+{:04X}", static_cast<std::uint32_t>(mark)));
+                }
+            }
+            previous = static_cast<char32_t>(last);
+            spec.marks.push_back(CharsetRange{.name = names[i].asString(), .first = static_cast<char32_t>(first), .last = previous});
+        }
+    } catch (const toml::TomlError& error) {
+        return refuse(error.line(), error.what());
+    }
+    return true;
+}
 
 /// Reads the `[charset]` parallel arrays and the `[locales]` list into a FontSpec.
 ///
@@ -396,6 +471,13 @@ namespace {
                    "Surrogates are not Unicode scalar values. Split the range around them.");
             return std::nullopt;
         }
+        // The charset is what a dynamic control may compose on the device, which places no mark (ADR-039).
+        if (firsts[i] <= 0x036F && lasts[i] >= 0x0300) {
+            report(diagnostics, std::string{recipePath}, 0, recipeCharsetMalformed,
+                   std::format("[charset] range '{}' ({}..{}) names combining marks", names[i], firsts[i], lasts[i]),
+                   "Combining marks U+0300..U+036F belong in [marks].");
+            return std::nullopt;
+        }
         spec.charset.push_back(CharsetRange{.name  = names[i],
                                             .first = static_cast<char32_t>(firsts[i]),
                                             .last  = static_cast<char32_t>(lasts[i])});
@@ -426,6 +508,9 @@ namespace {
                    "Each code point must be named by exactly one range.");
             return std::nullopt;
         }
+    }
+    if (!parseMarks(document, spec, recipePath, diagnostics)) {
+        return std::nullopt;
     }
     return spec;
 }
@@ -758,7 +843,9 @@ struct BakedGlyph {
     baked.reserve(spec.codePointCount());
     bool failed = false;
 
-    for (const CharsetRange& range : spec.charset) {
+    std::vector<CharsetRange> ranges = spec.charset;
+    ranges.insert(ranges.end(), spec.marks.begin(), spec.marks.end());
+    for (const CharsetRange& range : ranges) {
         for (char32_t point = range.first; point <= range.last; ++point) {
             const auto glyphIndex = truetype::glyphForCodePoint(font, point);
             if (!glyphIndex.has_value()) {
@@ -1242,6 +1329,55 @@ struct LoadedFont {
 
 /// Positions one string into v1 records. See TextBake.cppm for why this is a pen walk rather than
 /// shaping, and why the pen accumulates in font units.
+/// The font file a package was baked from, and the mark anchors read out of it.
+struct ShapingSource {
+    std::string            path;
+    std::vector<std::byte> bytes;
+    gpos::MarkPositioning  anchors;
+};
+
+/// Finds that file through the font package's own report: the report must be the one that attests this
+/// `package.json`, and the file must still have the digest the report recorded for it.
+[[nodiscard]] std::optional<ShapingSource> loadShapingSource(const Recipe& recipe, const LoadedFont& font, std::string_view recipePath,
+                                                             const std::filesystem::path& root,
+                                                             std::vector<cli::Diagnostic>& diagnostics) {
+    const std::string reportName = (std::filesystem::path{recipe.fontPackage}.parent_path() / "report.json").generic_string();
+    const auto refuse = [&](std::string message) -> std::optional<ShapingSource> {
+        report(diagnostics, std::string{recipePath}, 0, shapingSourceUnusable, std::move(message),
+               "A string with a combining mark is positioned from the font's anchors: bake the font package first.");
+        return std::nullopt;
+    };
+
+    const auto reportPathResolved = confine(root, reportName);
+    const auto reportBytes = reportPathResolved.has_value() ? readFile(*reportPathResolved) : std::nullopt;
+    if (!reportBytes.has_value()) {
+        return refuse(std::format("cannot read the font package's report '{}'", reportName));
+    }
+    const auto bake = evidence::BakeReport::parse({reinterpret_cast<const char*>(reportBytes->data()), reportBytes->size()});
+    if (!bake.has_value() || bake->inputs.size() != 1) {
+        return refuse(std::format("'{}' is not a font bake report with one input", reportName));
+    }
+    const evidence::Digest packageDigest = evidence::sha256(font.bytes);
+    if (!std::ranges::any_of(bake->outputs, [&packageDigest](const evidence::FileRecord& output) {
+            return output.path == "package.json" && output.sha256 == packageDigest;
+        })) {
+        return refuse(std::format("'{}' does not attest the font package '{}'", reportName, recipe.fontPackage));
+    }
+
+    const evidence::FileRecord& input  = bake->inputs.front();
+    const auto                  source = confine(root, input.path);
+    auto                        bytes  = source.has_value() ? readFile(*source) : std::nullopt;
+    if (!bytes.has_value() || evidence::sha256(*bytes) != input.sha256) {
+        return refuse(std::format("'{}' is missing, or is not the file '{}' records", input.path, reportName));
+    }
+    std::string error;
+    auto        anchors = gpos::MarkPositioning::parse(*bytes, error);
+    if (!anchors.has_value()) {
+        return refuse(std::format("'{}': {}", input.path, error));
+    }
+    return ShapingSource{.path = input.path, .bytes = std::move(*bytes), .anchors = std::move(*anchors)};
+}
+
 /**
  * @brief The code points a v1 record and an identity pen walk can actually render.
  *
@@ -1306,7 +1442,7 @@ constexpr std::array<RepertoireRange, 9> v1Repertoire{{
     if (point < 0x80) {
         return (point >= U'0' && point <= U'9') || (point >= U'A' && point <= U'Z') || (point >= U'a' && point <= U'z');
     }
-    return point >= 0x00C0 && point != 0x00D7 && point != 0x00F7;
+    return point >= 0x00C0 && point != 0x00D7 && point != 0x00F7 && !isMark(point);
 }
 
 /// What the line-breaking core found: the half-open code-point ranges of the lines, or why it stopped.
@@ -1378,36 +1514,206 @@ template <typename Width>
     return result;
 }
 
+/// Signed font units to pixels, rounded half away from zero, so a mark left of or below its origin rounds as its mirror does.
+[[nodiscard]] std::int64_t toSignedPixels(std::int64_t units, const fontpkg::FontPackage& font) noexcept {
+    return units >= 0 ? toPixels(units, font.pixelSize, font.unitsPerEm) : -toPixels(-units, font.pixelSize, font.unitsPerEm);
+}
+
+/// Bases that drop their dot under a mark above. Drawing one needs a substitution this baker does not make.
+[[nodiscard]] constexpr bool isSoftDotted(char32_t point) noexcept {
+    constexpr std::array<char32_t, 9> softDotted{0x0069, 0x006A, 0x012F, 0x0249, 0x03F3, 0x0456, 0x0458, 0x1E2D, 0x1ECB};
+    return std::ranges::find(softDotted, point) != softDotted.end();
+}
+
+[[nodiscard]] constexpr gpos::Script scriptOf(char32_t base) noexcept {
+    if (base >= 0x0370 && base <= 0x03FF) {
+        return gpos::Script::Greek;
+    }
+    if (base >= 0x0400 && base <= 0x052F) {
+        return gpos::Script::Cyrillic;
+    }
+    return gpos::Script::Latin;
+}
+
+/// One glyph of a shaped line: pixels from the line's left edge and from its baseline, y down.
+struct PlacedGlyph {
+    const fontpkg::GlyphRecord* glyph{nullptr};
+    std::int64_t                x{0};
+    std::int64_t                y{0};
+};
+
+/// Why a line cannot be drawn as written, for the first code point that cannot.
+struct ShapeFailure {
+    std::string_view code;
+    std::string      what;
+    std::string      help;
+};
+
+struct ShapedLine {
+    std::vector<PlacedGlyph>    glyphs;
+    std::int64_t                pen{0};  ///< font units after the last glyph
+    std::optional<ShapeFailure> failure;
+};
+
+/**
+ * @brief Positions `[begin, end)` of a normalised string: a pen walk for the bases, GPOS anchors for the marks.
+ *
+ * A mark takes no advance. The first mark of a combining class attaches to the base (`mark`); a further mark of the
+ * same class attaches to the one before it (`mkmk`), never back to the base, which would draw the two on top of each
+ * other. A pair the font anchors nowhere is refused: no position is invented. Without a mark, the result is the pen
+ * walk this baker has always done, record for record. A failure keeps walking, so a width can still be measured.
+ */
+[[nodiscard]] ShapedLine shapeLine(const fontpkg::FontPackage& font, const gpos::MarkPositioning* anchors,
+                                   const std::vector<char32_t>& points, std::size_t begin, std::size_t end) {
+    ShapedLine line;
+    struct Attached {
+        std::uint16_t               glyphIndex;
+        std::uint8_t                combining;
+        std::int64_t                x;  ///< font units, y up
+        std::int64_t                y;
+        std::int64_t                left;  ///< ink rectangle in pixels, y down
+        std::int64_t                top;
+        std::int64_t                right;
+        std::int64_t                bottom;
+    };
+    const fontpkg::GlyphRecord* base      = nullptr;
+    std::int64_t                baseUnits = 0;
+    std::vector<Attached>       cluster;
+
+    const auto fail = [&line](std::string_view code, std::string what, std::string help) {
+        if (!line.failure.has_value()) {
+            line.failure = ShapeFailure{code, std::move(what), std::move(help)};
+        }
+    };
+
+    for (std::size_t i = begin; i < end; ++i) {
+        const char32_t point = points[i];
+        const auto     value = static_cast<std::uint32_t>(point);
+        // Asked before `find()`, on purpose. A code point outside the model is refused whether or not the font happens
+        // to bake it, and reporting "the font cannot draw this" for a glyph that is plainly in the atlas would send an
+        // author to widen a charset that is already wide enough.
+        if (!inV1Repertoire(point) && !isPositionableMark(point)) {
+            fail(unsupportedRepertoire, std::format("contains U+{:04X}, which this baker's shaping model does not cover", value),
+                 "The scope is Latin, Greek and Cyrillic left to right (ADR-010, ADR-039), with no joining or reordering.");
+            continue;
+        }
+        const fontpkg::GlyphRecord* glyph = font.find(point);
+        if (glyph == nullptr) {
+            // Fail rather than substitute. ADR-010 leaves the runtime no fallback, so a glyph this baker cannot place
+            // is one that would be missing on the device.
+            fail(stringNotDrawable, std::format("contains U+{:04X}, which the font package '{}' cannot draw", value, font.id),
+                 "Widen the font recipe's charset or [marks], or write the string with characters it bakes.");
+            continue;
+        }
+
+        if (!isMark(point)) {
+            // A run's origin is its own left edge, and `toPixels()` rounds only a non-negative pen.
+            if (line.pen < 0) {
+                fail(runOriginNegative, std::format("has kerning that moves the pen to {} font units, left of the run's origin", line.pen),
+                     "A run starts at its own left edge; adjust the font package's kerning.");
+                line.pen = 0;
+            }
+            line.glyphs.push_back({glyph, toPixels(line.pen, font.pixelSize, font.unitsPerEm), 0});
+            base      = glyph;
+            baseUnits = line.pen;
+            cluster.clear();
+            line.pen += glyph->advanceWidth;
+            // Kerning is between bases: a mark between two letters does not separate them.
+            std::size_t next = i + 1;
+            while (next < end && isMark(points[next])) {
+                ++next;
+            }
+            if (next < end) {
+                line.pen += font.kerningFor(point, points[next]);
+            }
+            continue;
+        }
+
+        if (base == nullptr || base->codePoint == U' ' || base->codePoint == 0x00A0 || anchors == nullptr) {
+            fail(markUnanchored, std::format("has the mark U+{:04X} with no letter to carry it", value),
+                 "A combining mark follows the letter it belongs to.");
+            continue;
+        }
+        const std::uint8_t combining = normalize::combiningClass(point);
+        if (combining == 230 && isSoftDotted(base->codePoint)) {
+            fail(markOnSoftDotted,
+                 std::format("puts U+{:04X} above U+{:04X}, whose dot would have to be removed", value,
+                             static_cast<std::uint32_t>(base->codePoint)),
+                 "No precomposed form exists and this baker substitutes no glyph.");
+            continue;
+        }
+        const auto previous = std::ranges::find(cluster.rbegin(), cluster.rend(), combining, &Attached::combining);
+        const bool onMark   = previous != cluster.rend();
+        const auto offset   = anchors->offset(scriptOf(base->codePoint), onMark ? gpos::Target::Mark : gpos::Target::Base,
+                                              onMark ? previous->glyphIndex : base->glyphIndex, glyph->glyphIndex);
+        if (!offset.has_value()) {
+            fail(markUnanchored,
+                 std::format("has the mark U+{:04X}, for which the font anchors no position on {}", value,
+                             onMark ? std::string{"the mark before it"}
+                                    : std::format("U+{:04X}", static_cast<std::uint32_t>(base->codePoint))),
+                 "No position is guessed: write the string without this sequence, or approve a font that anchors it.");
+            continue;
+        }
+        const std::int64_t unitsX = (onMark ? previous->x : baseUnits) + offset->x;
+        const std::int64_t unitsY = (onMark ? previous->y : 0) + offset->y;
+        const std::int64_t x      = toSignedPixels(unitsX, font);
+        const std::int64_t y      = -toSignedPixels(unitsY, font);
+        Attached           placed{glyph->glyphIndex,
+                        combining,
+                        unitsX,
+                        unitsY,
+                        x + glyph->bitmapOriginX,
+                        y - glyph->bitmapOriginY,
+                        x + glyph->bitmapOriginX + glyph->width,
+                        y - glyph->bitmapOriginY + glyph->height};
+        // A mark drawn over another, or over the accent a precomposed base already carries, reads as neither. Edges
+        // may touch; more than half of the mark's box may not lie on the other. A mark that attaches into its base
+        // (cedilla, ogonek: class below 216) overlaps it by design and is not held to the base.
+        const auto covered = [&placed](std::int64_t left, std::int64_t top, std::int64_t right, std::int64_t bottom) {
+            const std::int64_t width   = std::min(placed.right, right) - std::max(placed.left, left);
+            const std::int64_t height  = std::min(placed.bottom, bottom) - std::max(placed.top, top);
+            const std::int64_t smaller = std::min((placed.right - placed.left) * (placed.bottom - placed.top), (right - left) * (bottom - top));
+            return width > 0 && height > 0 && 2 * width * height > smaller;
+        };
+        const std::int64_t baseX   = toPixels(baseUnits, font.pixelSize, font.unitsPerEm) + base->bitmapOriginX;
+        const std::int64_t baseTop = -std::int64_t{base->bitmapOriginY};
+        const bool onBaseInk = combining >= 216 && covered(baseX, baseTop, baseX + base->width, baseTop + base->height);
+        const bool onAMark   = std::ranges::any_of(cluster, [&covered](const Attached& other) {
+            return covered(other.left, other.top, other.right, other.bottom);
+        });
+        if (onBaseInk || onAMark) {
+            fail(marksCollide, std::format("draws the mark U+{:04X} over {}", value, onAMark ? "another mark" : "its letter"),
+                 "The font's anchors do not separate them at this size.");
+        }
+        cluster.push_back(placed);
+        line.glyphs.push_back({glyph, x, y});
+    }
+    return line;
+}
+
 /**
  * @brief How wide `[begin, end)` is as a line, in pixels.
  *
- * The larger of the pen after its last glyph and the span of the ink its glyph bitmaps paint. The
- * ink term is what the text budget measures a box against, so a glyph overhanging its advance cannot
- * make an accepted line fail that check. A glyph the font lacks counts as zero: positionRun()
- * refuses it with its own diagnostic.
+ * The larger of the pen after its last glyph and the span of the ink its glyph bitmaps paint, marks included. The
+ * ink term is what the text budget measures a box against, so a glyph overhanging its advance cannot make an accepted
+ * line fail that check. A glyph that cannot be placed counts as zero: positionRun() refuses it with its own diagnostic.
  */
-[[nodiscard]] std::int64_t lineWidthPx(const fontpkg::FontPackage& font, const std::vector<char32_t>& points, std::size_t begin,
-                                       std::size_t end) {
-    std::int64_t pen = 0;
-    std::int64_t inkLeft{0};
-    std::int64_t inkRight{0};
-    bool         inked{false};
-    for (std::size_t i = begin; i < end; ++i) {
-        const fontpkg::GlyphRecord* glyph = font.find(points[i]);
-        if (glyph != nullptr) {
-            if (!glyph->isBlank() && pen >= 0) {
-                const std::int64_t x = toPixels(pen, font.pixelSize, font.unitsPerEm) + glyph->bitmapOriginX;
-                inkLeft              = inked ? std::min(inkLeft, x) : x;
-                inkRight             = inked ? std::max(inkRight, x + glyph->width) : x + glyph->width;
-                inked                = true;
-            }
-            pen += glyph->advanceWidth;
+[[nodiscard]] std::int64_t lineWidthPx(const fontpkg::FontPackage& font, const gpos::MarkPositioning* anchors,
+                                       const std::vector<char32_t>& points, std::size_t begin, std::size_t end) {
+    const ShapedLine line = shapeLine(font, anchors, points, begin, end);
+    std::int64_t     inkLeft{0};
+    std::int64_t     inkRight{0};
+    bool             inked{false};
+    for (const PlacedGlyph& placed : line.glyphs) {
+        if (placed.glyph->isBlank()) {
+            continue;
         }
-        if (i + 1 < end) {
-            pen += font.kerningFor(points[i], points[i + 1]);
-        }
+        const std::int64_t x = placed.x + placed.glyph->bitmapOriginX;
+        inkLeft              = inked ? std::min(inkLeft, x) : x;
+        inkRight             = inked ? std::max(inkRight, x + placed.glyph->width) : x + placed.glyph->width;
+        inked                = true;
     }
-    const std::int64_t advance = pen < 0 ? std::int64_t{0} : toPixels(pen, font.pixelSize, font.unitsPerEm);
+    const std::int64_t advance = line.pen < 0 ? std::int64_t{0} : toPixels(line.pen, font.pixelSize, font.unitsPerEm);
     return std::max(advance, inked ? inkRight - inkLeft : std::int64_t{0});
 }
 
@@ -1419,7 +1725,7 @@ template <typename Width>
  * whose first word leaves no room for them is a build error. `...` is U+002E three times rather
  * than U+2026: every approved font already draws it, so no atlas is re-baked for a punctuation mark.
  */
-[[nodiscard]] bool elide(const fontpkg::FontPackage& font, std::vector<char32_t>& points,
+[[nodiscard]] bool elide(const fontpkg::FontPackage& font, const gpos::MarkPositioning* anchors, std::vector<char32_t>& points,
                          std::vector<std::pair<std::size_t, std::size_t>>& lines, std::uint32_t limit, std::int32_t maxWidth,
                          std::string_view key, std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics) {
     const auto [begin, fitted] = lines[limit - 1];
@@ -1433,7 +1739,7 @@ template <typename Width>
         }
         std::vector<char32_t> candidate(points.begin(), points.begin() + static_cast<std::ptrdiff_t>(end));
         candidate.insert(candidate.end(), 3, U'.');
-        if (lineWidthPx(font, candidate, begin, candidate.size()) <= maxWidth) {
+        if (lineWidthPx(font, anchors, candidate, begin, candidate.size()) <= maxWidth) {
             lines.resize(limit);
             lines.back() = {begin, candidate.size()};
             points       = std::move(candidate);
@@ -1464,9 +1770,9 @@ template <typename Width>
  * the same rounding `positionRun()` places glyphs with.
  */
 [[nodiscard]] std::optional<std::vector<std::pair<std::size_t, std::size_t>>>
-breakLines(const fontpkg::FontPackage& font, const std::vector<char32_t>& points, std::int32_t maxWidth,
-           std::string_view key, std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics) {
-    const auto widthPx = [&](std::size_t begin, std::size_t end) { return lineWidthPx(font, points, begin, end); };
+breakLines(const fontpkg::FontPackage& font, const gpos::MarkPositioning* anchors, const std::vector<char32_t>& points,
+           std::int32_t maxWidth, std::string_view key, std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics) {
+    const auto widthPx = [&](std::size_t begin, std::size_t end) { return lineWidthPx(font, anchors, points, begin, end); };
 
     const BreakCore core = breakCore(points, maxWidth, widthPx);
     if (core.stop == BreakCore::Stop::LeadingSpace) {
@@ -1487,121 +1793,66 @@ breakLines(const fontpkg::FontPackage& font, const std::vector<char32_t>& points
     return core.lines;
 }
 
-[[nodiscard]] std::optional<std::vector<std::byte>> positionRun(const fontpkg::FontPackage& font, const TextString& entry,
+[[nodiscard]] std::optional<std::vector<std::byte>> positionRun(const fontpkg::FontPackage& font, const gpos::MarkPositioning* anchors,
+                                                                 const TextString& entry, std::vector<char32_t>& points,
                                                                  std::uint32_t elideAtLines, bool& elided,
                                                                  const std::optional<std::int32_t>& wrapWidth,
                                                                  std::int32_t lineAdvance,
                                                                  std::string_view recipePath,
                                                                  std::vector<cli::Diagnostic>& diagnostics) {
-    auto points = decodeUtf8(entry.text);
-    if (!points.has_value()) {
-        report(diagnostics, std::string{recipePath}, 0, recipeStringsMalformed,
-               std::format("the value for '{}' is not valid UTF-8", entry.key));
-        return std::nullopt;
-    }
-
     std::vector<std::byte> records;
-    records.reserve(points->size() * text::recordSize);
+    records.reserve(points.size() * text::recordSize);
 
-    // One half-open range of code points per line. Without a wrap width this is the whole string
-    // and the loop below is what it always was.
+    // One half-open range of code points per line. Without a wrap width this is the whole string.
     std::vector<std::pair<std::size_t, std::size_t>> lines;
     if (wrapWidth.has_value()) {
-        auto broken = breakLines(font, *points, *wrapWidth, entry.key, recipePath, diagnostics);
+        auto broken = breakLines(font, anchors, points, *wrapWidth, entry.key, recipePath, diagnostics);
         if (!broken.has_value()) {
             return std::nullopt;
         }
         lines = std::move(*broken);
         if (elideAtLines != 0 && lines.size() > elideAtLines) {
-            if (!elide(font, *points, lines, elideAtLines, *wrapWidth, entry.key, recipePath, diagnostics)) {
+            if (!elide(font, anchors, points, lines, elideAtLines, *wrapWidth, entry.key, recipePath, diagnostics)) {
                 return std::nullopt;
             }
             elided = true;
         }
     } else {
-        lines.emplace_back(std::size_t{0}, points->size());
+        lines.emplace_back(std::size_t{0}, points.size());
     }
 
     for (std::size_t lineIndex = 0; lineIndex < lines.size(); ++lineIndex) {
-    const std::int64_t lineY = static_cast<std::int64_t>(lineIndex) * lineAdvance;
-    if (lineY > std::numeric_limits<std::int16_t>::max()) {
-        report(diagnostics, std::string{recipePath}, 0, runTooWide,
-               std::format("the value for '{}' reaches y={}px, past the {}px a v1 record can hold", entry.key, lineY,
-                           std::numeric_limits<std::int16_t>::max()),
-               "Shorten the string or the line advance.");
-        return std::nullopt;
-    }
-    std::int64_t pen = 0;  // font units, restarted on every line
-    const auto [lineBegin, lineEnd] = lines[lineIndex];
-
-    for (std::size_t i = lineBegin; i < lineEnd; ++i) {
-        const char32_t point = (*points)[i];
-
-        // Asked before `find()`, on purpose. A code point outside the model is refused whether or
-        // not the font happens to bake it, and reporting "the font cannot draw this" for a glyph
-        // that is plainly in the atlas would send an author to widen a charset that is already
-        // wide enough.
-        if (!inV1Repertoire(point)) {
-            report(diagnostics, std::string{recipePath}, 0, unsupportedRepertoire,
-                   std::format("the value for '{}' contains U+{:04X}, which this baker's shaping model does not cover",
-                               entry.key, static_cast<std::uint32_t>(point)),
-                   "ADR-010's v1 scope is Latin, Greek and Cyrillic left to right, with no joining, "
-                   "reordering or mark attachment.");
-            return std::nullopt;
-        }
-
-        const fontpkg::GlyphRecord* glyph = font.find(point);
-        if (glyph == nullptr) {
-            // Fail rather than substitute. ADR-010 leaves the runtime no fallback, so a glyph this
-            // baker cannot place is one that would be missing on the device - and a package that
-            // silently dropped it would ship a word with a hole in it that nobody reviewed.
-            report(diagnostics, std::string{recipePath}, 0, stringNotDrawable,
-                   std::format("the value for '{}' contains U+{:04X}, which the font package '{}' cannot draw",
-                               entry.key, static_cast<std::uint32_t>(point), font.id),
-                   "Widen the font recipe's charset, or write the string with characters it bakes.");
-            return std::nullopt;
-        }
-
-        // The record's index is into the *package's* glyph list, not the font's own glyph id -
-        // `mdux::text::draw::GlyphPlacement` documents the distinction, and swapping the two draws
-        // the wrong character rather than failing. `find()` returns a pointer into `font.glyphs`,
-        // so the index is that pointer's offset.
-        const auto packageIndex = static_cast<std::uint16_t>(glyph - font.glyphs.data());
-
-        // The pen is the invariant `toPixels()` rounds against, and the one that makes the upper
-        // bound below the only bound worth checking. `FontPackage::validate()` accepts any int16
-        // kerning adjustment and does not require `advance + kerning >= 0`, so a valid package can
-        // drive the pen left of where the run starts. Refused rather than encoded: a run's origin
-        // is its own left edge, and a glyph before it is a package whose author meant something
-        // this format cannot express.
-        if (pen < 0) {
-            report(diagnostics, std::string{recipePath}, 0, runOriginNegative,
-                   std::format("in the value for '{}', kerning moves the pen to {} font units, left of the run's origin",
-                               entry.key, pen),
-                   "A run starts at its own left edge; adjust the font package's kerning.");
-            return std::nullopt;
-        }
-
-        // Non-negative by the check above, so x is too, and only the upper bound can be exceeded.
-        const std::int64_t x = toPixels(pen, font.pixelSize, font.unitsPerEm);
-        if (x > std::numeric_limits<std::int16_t>::max()) {
+        const std::int64_t lineY = static_cast<std::int64_t>(lineIndex) * lineAdvance;
+        if (lineY > std::numeric_limits<std::int16_t>::max()) {
             report(diagnostics, std::string{recipePath}, 0, runTooWide,
-                   std::format("the value for '{}' reaches x={}px, past the {}px a v1 record can hold", entry.key, x,
+                   std::format("the value for '{}' reaches y={}px, past the {}px a v1 record can hold", entry.key, lineY,
                                std::numeric_limits<std::int16_t>::max()),
-                   "Split the string, or shorten it.");
+                   "Shorten the string or the line advance.");
             return std::nullopt;
         }
-
-        // y is the baseline, and it is zero for every record this baker writes: a run's own origin
-        // is its baseline, and where the run sits on a screen is the emitter's decision, applied as
-        // `originY` at draw time. A baker that baked a y offset in would be deciding layout.
-        appendRecord(records, packageIndex, static_cast<std::int16_t>(x), static_cast<std::int16_t>(lineY));
-
-        pen += glyph->advanceWidth;
-        if (i + 1 < lineEnd) {
-            pen += font.kerningFor(point, (*points)[i + 1]);
+        const auto [lineBegin, lineEnd] = lines[lineIndex];
+        const ShapedLine line           = shapeLine(font, anchors, points, lineBegin, lineEnd);
+        if (line.failure.has_value()) {
+            report(diagnostics, std::string{recipePath}, 0, line.failure->code,
+                   std::format("the value for '{}' {}", entry.key, line.failure->what), line.failure->help);
+            return std::nullopt;
         }
-    }
+        for (const PlacedGlyph& placed : line.glyphs) {
+            const std::int64_t x = placed.x;
+            const std::int64_t y = lineY + placed.y;
+            if (x > std::numeric_limits<std::int16_t>::max() || x < std::numeric_limits<std::int16_t>::min()
+                || y > std::numeric_limits<std::int16_t>::max() || y < std::numeric_limits<std::int16_t>::min()) {
+                report(diagnostics, std::string{recipePath}, 0, runTooWide,
+                       std::format("the value for '{}' reaches ({}, {})px, past what a v1 record can hold", entry.key, x, y),
+                       "Split the string, or shorten it.");
+                return std::nullopt;
+            }
+            // The record's index is into the *package's* glyph list, not the font's own glyph id -
+            // `mdux::text::draw::GlyphPlacement` documents the distinction. `y` is zero for a base on the first line:
+            // a run's origin is its baseline, and where it sits on a screen is decided at draw time.
+            appendRecord(records, static_cast<std::uint16_t>(placed.glyph - font.glyphs.data()), static_cast<std::int16_t>(x),
+                         static_cast<std::int16_t>(y));
+        }
     }
     return records;
 }
@@ -1664,7 +1915,34 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
     package.locale = recipe.locale;
     package.sidecarPath = recipe.sidecar;
 
+    // Every string is composed to one form before anything is measured, so a precomposed and a decomposed spelling
+    // bake the same bytes (#451). The package records the form.
+    std::vector<std::vector<char32_t>> normalised;
+    bool                               needsAnchors = false;
     for (const TextString& entry : recipe.strings) {
+        const auto decoded = decodeUtf8(entry.text);
+        if (!decoded.has_value()) {
+            report(diagnostics, std::string{recipePath}, 0, recipeStringsMalformed,
+                   std::format("the value for '{}' is not valid UTF-8", entry.key));
+            return std::nullopt;
+        }
+        const std::u32string composed = normalize::nfc(std::u32string{decoded->begin(), decoded->end()});
+        needsAnchors                  = needsAnchors || std::ranges::any_of(composed, isPositionableMark);
+        normalised.emplace_back(composed.begin(), composed.end());
+    }
+
+    // The font file is opened only for a string that still holds a mark once composed. It is the very file the font
+    // package was baked from, proven by the digests that package's report records.
+    std::optional<ShapingSource> shaping;
+    if (needsAnchors) {
+        shaping = loadShapingSource(recipe, *font, recipePath, root, diagnostics);
+        if (!shaping.has_value()) {
+            return std::nullopt;
+        }
+    }
+
+    for (std::size_t index = 0; index < recipe.strings.size(); ++index) {
+        const TextString&           entry = recipe.strings[index];
         std::optional<std::int32_t> wrapWidth;
         std::uint32_t               elideAtLines = 0;
         if (recipe.wrap.has_value()) {
@@ -1676,7 +1954,8 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
             }
         }
         bool elided  = false;
-        auto records = positionRun(font->package, entry, elideAtLines, elided, wrapWidth,
+        auto records = positionRun(font->package, shaping.has_value() ? &shaping->anchors : nullptr, entry, normalised[index],
+                                   elideAtLines, elided, wrapWidth,
                                    recipe.wrap.has_value() ? recipe.wrap->lineAdvance : 0, recipePath, diagnostics);
         if (!records.has_value()) {
             return std::nullopt;
@@ -1718,6 +1997,10 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
     if (font.has_value()) {
         inputs.push_back(fileRecord(recipe.fontPackage, font->bytes));
     }
+    if (shaping.has_value()) {
+        // The second input of a run that positions a mark: the anchors came out of this file.
+        inputs.push_back(fileRecord(shaping->path, shaping->bytes));
+    }
 
     evidence::BakeReport bakeReport;
     bakeReport.tool = std::string{toolName};
@@ -1725,6 +2008,10 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
     bakeReport.recipe = fileRecord(std::string{recipePath}, recipeBytes);
     bakeReport.inputs = std::move(inputs);
     bakeReport.options = recipe.toOptions();
+    if (shaping.has_value()) {
+        // Which GPOS features placed the marks, so that a change to the list is a visible diff (ADR-028 D3).
+        static_cast<void>(bakeReport.options.set("features", json::Value::array({json::Value::string("mark"), json::Value::string("mkmk")})));
+    }
     // report.json is deliberately absent from its own outputs: a file cannot carry its own
     // digest, for the same reason ADR-007 gives for there being no commit SHA in here.
     bakeReport.outputs = {fileRecord("package.json", asBytes(outputs.packageJson)),

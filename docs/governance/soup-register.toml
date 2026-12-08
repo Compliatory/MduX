@@ -160,6 +160,19 @@ EULA-bound or non-redistributable font is not used, whatever its coverage.
 """
 
 [[entries]]
+name = "Unicode Character Database (UnicodeData.txt, CompositionExclusions.txt)"
+supplier = "Unicode, Inc."
+license = "Unicode data files license"
+kind = "build-time asset"
+version = "16.0.0, as shipped by Debian unicode-data 16.0.0-1build1"
+pin = "tools/text/unicode/16.0.0/, UnicodeData.txt sha256 ff58e5823bd095166564a006e47d111130813dcf8bf234ef79fa51a870edb48f"
+notes = """
+Committed unmodified (ADR-028 D3). tools/text/generate_normalization.py derives from it the canonical
+composition tables of mdux-textbake (ADR-039); no target links a Unicode library and nothing reads
+these files on a device. License text: tools/text/unicode/16.0.0/LICENSE-Unicode.txt.
+"""
+
+[[entries]]
 component_id = "cpp-httplib-0.67.0"
 name = "cpp-httplib"
 version = "0.67.0 (7800c3dc5b33285cbb18baa5998de4ff7ef63515)"

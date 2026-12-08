@@ -391,10 +391,13 @@ const mdux::spec::Register committedPackageParses{
                       checks.expect(package.id == "dejavu-ui", "id");
                       // 95 printable ASCII + 85 of U+00AB..U+00FF + Latin Extended-A (128) + the
                       // Vietnamese horns and Romanian comma-below letters (8) + Latin Extended
-                      // Additional (90) + Greek (49 with the tonos letters) + Cyrillic (96 + 2).
+                      // Additional (90) + Greek (49 with the tonos letters) + Cyrillic (96 + 2), and the
+                      // 16 combining marks of [marks] (#451), which are outside the charset.
                       // The exact total is pinned so a font swap that quietly dropped a composite is
                       // visible in the diff.
-                      checks.expect(package.glyphs.size() == 573, std::format("573 glyphs, got {}", package.glyphs.size()));
+                      checks.expect(package.glyphs.size() == 589, std::format("589 glyphs, got {}", package.glyphs.size()));
+                      checks.expect(package.find(0x0301) != nullptr && !package.permits(0x0301),
+                                    "a combining mark is baked but no dynamic text may produce it");
                       // Every code point in each approved range, not just the ends: a package
                       // missing an interior one could still pass an endpoint check.
                       bool     everyPointPresent = true;

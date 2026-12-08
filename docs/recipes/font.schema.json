@@ -60,6 +60,36 @@
       },
       "description": "Every locale the package approves. A screen recipe must name one committed text package per entry here - a locale approved with no package is a build error, because a budget checked against fewer locales than were approved is a claim nobody made."
     },
+    "marks": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Combining marks baked for static runs only (`[marks]`, #451): they are outside the restricted charset, so no dynamic text produces one.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "first",
+          "last"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The range's name in the recipe."
+          },
+          "first": {
+            "type": "integer",
+            "description": "First code point, inclusive.",
+            "minimum": 0
+          },
+          "last": {
+            "type": "integer",
+            "description": "Last code point, inclusive.",
+            "minimum": 0
+          }
+        }
+      }
+    },
     "charset": {
       "type": "array",
       "minItems": 1,

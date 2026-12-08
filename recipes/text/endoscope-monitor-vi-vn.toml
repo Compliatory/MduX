@@ -11,6 +11,10 @@
 # One recipe per locale, measured against the committed DejaVu Sans atlas (see
 # `endoscope-monitor-en-us.toml` for the evidence update loop and why a fixpoint is required).
 
+# `STR-EM-TITLE`, `STR-EM-HALT` and `STR-EM-FREEZE` are written **decomposed** (NFD) on purpose
+# (#451): the baker composes them, so the committed runs are those of the precomposed spelling. Do not
+# "fix" them in an editor that normalises on save without noticing that it removed this evidence.
+
 [package]
 id      = "endoscope-monitor-vi-vn"
 atlas   = "dejavu-ui"
@@ -21,7 +25,7 @@ sidecar = "runs.bin"
 
 [strings]
 keys   = ["STR-EM-TITLE", "STR-EM-CLASS-0", "STR-EM-CLASS-1", "STR-EM-CLASS-2", "STR-EM-CLASS-3", "STR-EM-HALT", "STR-EM-FREEZE", "STR-EM-NOTICE", "STR-EM-ADVICE"]
-values = ["Máy theo dõi nội soi", "Lớp 0", "Lớp 1", "Lớp 2", "Lớp 3", "DỪNG", "ĐÓNG BĂNG", "Kiểm tra ống thổi khí và kết nối của ống với thiết bị trước khi khởi động lại.", "Đóng van bơm khí, kiểm tra đầu nối bệnh nhân đã khớp chắc chắn, sau đó khởi động lại thiết bị và xác nhận áp suất trở về giá trị cài đặt trước khi tiếp tục thủ thuật."]
+values = ["Máy theo dõi nội soi", "Lớp 0", "Lớp 1", "Lớp 2", "Lớp 3", "DỪNG", "ĐÓNG BĂNG", "Kiểm tra ống thổi khí và kết nối của ống với thiết bị trước khi khởi động lại.", "Đóng van bơm khí, kiểm tra đầu nối bệnh nhân đã khớp chắc chắn, sau đó khởi động lại thiết bị và xác nhận áp suất trở về giá trị cài đặt trước khi tiếp tục thủ thuật."]
 
 # Build-time line breaking (#402, F9). `STR-EM-NOTICE` is a message longer than one line, drawn by the
 # `notice-panel` screen. It is broken here, in the baker, at spaces and after hyphens, into lines no

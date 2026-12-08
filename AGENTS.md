@@ -106,6 +106,9 @@ refused (`MDUX-X003`) everywhere but a non-critical `Paragraph` that authored th
 `#448` has added `Icon`, a local extension drawn as solid rectangles from a baked symbol package; the
 geometry is copied into the compiled screen, so the device reads no icon package; read
 [ADR-036](docs/adr/ADR-036-icons-over-a-baked-symbol-package.md) before touching it.
+`#451` has since given `mdux-textbake` NFC normalisation and `GPOS` mark positioning, with marks baked
+under a font recipe's `[marks]` and kept out of the restricted charset; read
+[ADR-039](docs/adr/ADR-039-mark-positioning-and-normalisation.md) before touching either.
 `#449` has added `Checkbox`, `Switch`, `RadioGroup`, `SegmentedControl` and `ToggleButton`, local
 extensions whose values the host binds: a value outside the set is refused and an unbound control shows no
 mark, which is not "off"; read [ADR-037](docs/adr/ADR-037-binary-and-exclusive-choice.md) before touching them.

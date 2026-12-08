@@ -2,11 +2,19 @@
   "inputs": [
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "f853b595980dafa689694c0dfcfc2969cfd4ee6914e27b45a4c4eeec17be2d10"
+      "sha256": "c0338bbc3cb563eaa7f1143edd97f2a8d393eba4a0fbfd483b6d5b680a7b19a4"
+    },
+    {
+      "path": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+      "sha256": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c"
     }
   ],
   "options": {
     "atlas": "dejavu-ui",
+    "features": [
+      "mark",
+      "mkmk"
+    ],
     "font": "generated/font/dejavu-ui/package.json",
     "id": "endoscope-monitor-ru-ru",
     "lineAdvance": 20,
@@ -28,16 +36,16 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "929ec15df19e019199b7ad89f378cfc953863d980cdd6be53f7fa441897f25b3"
+      "sha256": "c8481bf9088ce03400e6bff93152e757360b5c084240172a698357066604d15e"
     },
     {
       "path": "runs.bin",
-      "sha256": "c54282b3ee1d60493dcdf6afaef532f9518f395404be232af3799dcb7d3bc5ef"
+      "sha256": "9db41067c4e8a7a158c21d2c15ba4c2035806b3d38d69b05867b6d0e546410a0"
     }
   ],
   "recipe": {
     "path": "recipes/text/endoscope-monitor-ru-ru.toml",
-    "sha256": "df88adc5f9a55cdf6b9c149fceb185311b421ba9c0eb830fdef55f8d1cfd4985"
+    "sha256": "b2e4616c5a56d791a70fb32e1bd613b4d30b8d5ac2b242a00710814233e7ad9a"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

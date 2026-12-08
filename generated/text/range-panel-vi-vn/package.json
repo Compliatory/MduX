@@ -3,18 +3,19 @@
   "id": "range-panel-vi-vn",
   "kind": "text",
   "locale": "vi-VN",
+  "normalization": "NFC",
   "runs": [
     {
       "byteLength": 72,
       "byteOffset": 0,
       "id": "STR-RP-TITLE",
-      "sha256": "692f22b5c96729743e07345b2ee117529d76786688d7b195a71be99e9716461c"
+      "sha256": "b924c69975e008b45caa1b81858d90b2164fb6e6069e5b9fcf942597024e7109"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 72,
     "path": "runs.bin",
-    "sha256": "692f22b5c96729743e07345b2ee117529d76786688d7b195a71be99e9716461c"
+    "sha256": "b924c69975e008b45caa1b81858d90b2164fb6e6069e5b9fcf942597024e7109"
   }
 }

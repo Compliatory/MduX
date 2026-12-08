@@ -199,14 +199,21 @@ constexpr std::array dynamicFields{
 }
 
 /// How many lines a run occupies: the number of distinct baselines (`y`) among its records, which the
-/// baker writes in non-decreasing order, one value per line (#402). An empty run is one line.
-[[nodiscard]] std::int64_t countLines(std::span<const std::byte> records) {
+/// baker writes in non-decreasing order, one value per line (#402). A combining mark is placed off its
+/// line's baseline (#451), so its record is not one. An empty run is one line. `font` is null only for
+/// the logical measurements, which hold no mark.
+[[nodiscard]] std::int64_t countLines(const mdux::font::FontPackage* font, std::span<const std::byte> records) {
     std::int64_t lines{0};
     std::optional<std::int64_t> previous;
     for (std::size_t offset = 0; offset + mdux::text::draw::recordSize <= records.size(); offset += mdux::text::draw::recordSize) {
         const auto placement = mdux::text::draw::decodeRecord(records.subspan(offset, mdux::text::draw::recordSize));
         if (!placement.has_value()) {
             continue;
+        }
+        if (font != nullptr && placement->packageIndex < font->glyphs.size()) {
+            if (const char32_t point = font->glyphs[placement->packageIndex].codePoint; point >= 0x0300 && point <= 0x036F) {
+                continue;
+            }
         }
         const std::int64_t baseline = std::int64_t{placement->y};
         if (!previous.has_value() || *previous != baseline) {
@@ -722,7 +729,7 @@ private:
     /// The line count of one key in one locale; `measure()` has already proved the run is in range.
     [[nodiscard]] std::int64_t linesOf(const LocaleText& locale, std::string_view key) const {
         const mdux::text::TextRun* run = locale.package->find(key);
-        return countLines(locale.sidecar.subspan(static_cast<std::size_t>(run->byteOffset), static_cast<std::size_t>(run->byteLength)));
+        return countLines(inputs_.font, locale.sidecar.subspan(static_cast<std::size_t>(run->byteOffset), static_cast<std::size_t>(run->byteLength)));
     }
 
     /// Measures one key against one locale's committed package.

@@ -11,6 +11,9 @@
 # One recipe per locale, measured against the committed DejaVu Sans atlas (see
 # `endoscope-monitor-en-us.toml` for the evidence update loop and why a fixpoint is required).
 
+# `STR-EM-TITLE` and the wrapped `STR-EM-NOTICE` carry stress marks (U+0301). Cyrillic has no precomposed stressed vowel, so the
+# baker places each mark from the font's GPOS anchors (#451); the committed records hold the offsets.
+
 [package]
 id      = "endoscope-monitor-ru-ru"
 atlas   = "dejavu-ui"
@@ -21,7 +24,7 @@ sidecar = "runs.bin"
 
 [strings]
 keys   = ["STR-EM-TITLE", "STR-EM-CLASS-0", "STR-EM-CLASS-1", "STR-EM-CLASS-2", "STR-EM-CLASS-3", "STR-EM-HALT", "STR-EM-FREEZE", "STR-EM-NOTICE", "STR-EM-ADVICE"]
-values = ["Монитор эндоскопа", "Класс 0", "Класс 1", "Класс 2", "Класс 3", "СТОП", "СТОП-КАДР", "Проверьте трубку инсуффляции и её подключение к аппарату перед перезапуском.", "Закройте клапан инсуффляции, проверьте посадку соединения пациента, затем перезапустите прибор и убедитесь, что давление вернулось к заданному значению, прежде чем продолжить процедуру."]
+values = ["Монито́р эндоско́па", "Класс 0", "Класс 1", "Класс 2", "Класс 3", "СТОП", "СТОП-КАДР", "Проверьте тру́бку инсуффляции и её подключение к аппарату перед перезапуском.", "Закройте клапан инсуффляции, проверьте посадку соединения пациента, затем перезапустите прибор и убедитесь, что давление вернулось к заданному значению, прежде чем продолжить процедуру."]
 
 # Build-time line breaking (#402, F9). `STR-EM-NOTICE` is a message longer than one line, drawn by the
 # `notice-panel` screen. It is broken here, in the baker, at spaces and after hyphens, into lines no

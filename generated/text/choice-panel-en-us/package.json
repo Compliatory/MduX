@@ -3,6 +3,7 @@
   "id": "choice-panel-en-us",
   "kind": "text",
   "locale": "en-US",
+  "normalization": "NFC",
   "runs": [
     {
       "byteLength": 78,

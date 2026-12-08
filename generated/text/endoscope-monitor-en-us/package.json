@@ -3,6 +3,7 @@
   "id": "endoscope-monitor-en-us",
   "kind": "text",
   "locale": "en-US",
+  "normalization": "NFC",
   "runs": [
     {
       "byteLength": 102,

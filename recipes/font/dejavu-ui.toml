@@ -86,7 +86,16 @@ ids = ["en-US", "fr-FR", "vi-VN", "ru-RU"]
 # Ukrainian. Every range is one DejaVu Sans maps, and the baker fails the bake on a code point the font
 # does not, so the list is checked rather than hoped. A stacked-mark letter such as `ẫ` is a
 # precomposed glyph here (a composite the baker flattens on the host), so no mark positioning is
-# needed to draw it; combining sequences are not in the set.
+# needed to draw it; combining marks are listed apart, under [marks].
 names           = ["basic-latin-printable", "latin1-accented", "latin-extended-a", "latin-extended-b-o-horn", "latin-extended-b-u-horn", "latin-extended-b-comma-below", "latin-extended-additional", "greek-alpha-tonos", "greek-epsilon-to-iota-tonos", "greek-omicron-tonos", "greek-upsilon-tonos-to-rho", "greek-sigma-to-omega-tonos", "cyrillic-core", "cyrillic-ghe-upturn"]
 firstCodePoints = [32, 171, 256, 416, 431, 536, 7840, 902, 904, 908, 910, 931, 1024, 1168]
 lastCodePoints  = [126, 255, 383, 417, 432, 539, 7929, 902, 906, 908, 929, 974, 1119, 1169]
+
+# Combining marks (#451). Baked into the atlas so that mdux-textbake can place them, from this font's
+# GPOS anchors, on a sequence that has no precomposed letter. They are not part of the restricted
+# charset: no TextInput, template or status can produce one, because the device positions nothing.
+# U+031B (horn) is absent on purpose: DejaVu anchors it nowhere, and `ơ`/`ư` are precomposed.
+[marks]
+names           = ["grave-to-macron", "breve-to-caron", "dot-below", "comma-below-to-ogonek"]
+firstCodePoints = [768, 774, 803, 806]
+lastCodePoints  = [772, 780, 803, 808]

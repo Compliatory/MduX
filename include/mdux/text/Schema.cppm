@@ -33,6 +33,7 @@
 //   "kind": "text",
 //   "atlas":  "roboto-ui",
 //   "locale": "en-US",
+//   "normalization": "NFC",
 //   "sidecar":   { "path": "runs.bin", "byteLength": 336, "sha256": "…" },
 //   "runs": [
 //     { "id": "title", "byteOffset": 0, "byteLength": 48, "sha256": "…" },
@@ -118,6 +119,7 @@ enum class SchemaError : std::uint8_t {
     RunOutOfBounds,             ///< the range extends past the end of the sidecar
     OverlappingRuns,
     UnsupportedSchemaVersion,
+    UnsupportedNormalization,   ///< `normalization` is not "NFC", the one form the baker composes strings to
     MalformedPackage,           ///< parsed JSON did not have the expected shape
     ReportRejected,             ///< the embedded PackageHeader failed its own validate()
 };
@@ -153,6 +155,10 @@ struct TextPackage {
                                     .kind = std::string{packageKind}};
     std::string atlasId;     ///< the referenced font-package id (mdux.font.schema, #161)
     std::string locale;      ///< BCP 47 tag, e.g. "en-US"; the runtime reads no others
+    /// The Unicode normalization form every string was composed to before it was positioned (#451, ADR-039).
+    /// Recorded evidence, not an instruction: the runtime holds glyph records and normalizes nothing. Empty only for a
+    /// package parsed without the field, baked before it existed by a baker that refused every combining mark.
+    std::string normalization{"NFC"};
     std::string sidecarPath;  ///< bare filename beside package.json, e.g. "runs.bin"
     std::uint64_t sidecarByteLength{0};
     evidence::Digest sidecarSha256{};

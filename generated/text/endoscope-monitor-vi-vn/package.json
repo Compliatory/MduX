@@ -3,42 +3,43 @@
   "id": "endoscope-monitor-vi-vn",
   "kind": "text",
   "locale": "vi-VN",
+  "normalization": "NFC",
   "runs": [
     {
       "byteLength": 120,
       "byteOffset": 0,
       "id": "STR-EM-TITLE",
-      "sha256": "a9a11755865b453e0312f70b7a1ddd694350fd0235fb8faafac2a8376b50b155"
+      "sha256": "25ec360455f5dd6fca13d6525066bc1293a1544498a4ecdddf4d89d863d170f6"
     },
     {
       "byteLength": 30,
       "byteOffset": 120,
       "id": "STR-EM-CLASS-0",
-      "sha256": "0e6d1ad10049cc2cd7343531a138468dae23e1c6f490eca8f01dd2144c43e8af"
+      "sha256": "b5e8df16ac67c74f9a4febe6753b04bd3bb7c7319f0498c855772d1f5123f45e"
     },
     {
       "byteLength": 30,
       "byteOffset": 150,
       "id": "STR-EM-CLASS-1",
-      "sha256": "6b33218070697db5bc8bd3710bb6141dba05c540944d7901b5c0665bd969340c"
+      "sha256": "e48adb4bc0634c3cddbbaa6a8db7e9e21f149c063e1e7090ca8dfdface0c37be"
     },
     {
       "byteLength": 30,
       "byteOffset": 180,
       "id": "STR-EM-CLASS-2",
-      "sha256": "da42b49c1af19aa661e68b8354d50dfb6522a0a07825a250736edf09a6f102cc"
+      "sha256": "42dfe91d6d24c8fbee6413045126f582d0f3bf9006c7636dc467a2188e0ad217"
     },
     {
       "byteLength": 30,
       "byteOffset": 210,
       "id": "STR-EM-CLASS-3",
-      "sha256": "dce2f36c083cce26be914225ce21ec998d8d9ded77b0a33764deeaf4566b0e75"
+      "sha256": "6bf45dd4b4535a5163c74a07d94bfd38a82f7528c8660cf5b6b749038ae15dbf"
     },
     {
       "byteLength": 24,
       "byteOffset": 240,
       "id": "STR-EM-HALT",
-      "sha256": "9f02c6c81551a724f10f0932c47d7578d20bc2a2670c37e70ed4b67fac6c81d4"
+      "sha256": "f4e3d634236153fae05584238c348a514bca6fd750196b8a639f5685108b0f3f"
     },
     {
       "byteLength": 54,
@@ -50,20 +51,20 @@
       "byteLength": 462,
       "byteOffset": 318,
       "id": "STR-EM-NOTICE",
-      "sha256": "c061a55feaed8ae440fd9e50e267e6ec99c1c68619a24d48d783cbcd26d2706e"
+      "sha256": "fc0d89007e4073e71ca9789e478112ed681da11d78a8b37f58d3a4514291fe01"
     },
     {
       "byteLength": 612,
       "byteOffset": 780,
       "elidedAtLines": 2,
       "id": "STR-EM-ADVICE",
-      "sha256": "052ae193d05a07578d3c8e6aff202ce3c8698ba3e37977856347055034c55753"
+      "sha256": "bb6fd012eb4e3f1b822d6c53699ac68d4554b2a403c3c52738ac6178277d832f"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 1392,
     "path": "runs.bin",
-    "sha256": "1b618521e2fe0f4157ff0a85dc4cf018e1639955c83711152ae94907b5fc9555"
+    "sha256": "e8879bd39f379ceced5374cac8aab296d7c71905d6ec8c89eef9ea76d1c592f5"
   }
 }

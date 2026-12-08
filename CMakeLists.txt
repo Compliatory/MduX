@@ -563,6 +563,8 @@ mdux_bake_artifact(
     RECIPE recipes/text/endoscope-monitor-en-us.toml
     SOURCES
         generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
     OUTPUTS
         package.json
         report.json
@@ -581,6 +583,8 @@ mdux_bake_artifact(
     RECIPE recipes/text/endoscope-monitor-fr-fr.toml
     SOURCES
         generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
     OUTPUTS
         package.json
         report.json
@@ -609,6 +613,8 @@ mdux_bake_artifact(
     RECIPE recipes/text/endoscope-monitor-ru-ru.toml
     SOURCES
         generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
     OUTPUTS
         package.json
         report.json
@@ -623,6 +629,8 @@ mdux_bake_artifact(
     RECIPE recipes/text/endoscope-monitor-vi-vn.toml
     SOURCES
         generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
     OUTPUTS
         package.json
         report.json
@@ -746,6 +754,8 @@ mdux_bake_artifact(
     RECIPE recipes/text/choice-panel-en-us.toml
     SOURCES
         generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
     OUTPUTS
         package.json
         report.json
@@ -758,6 +768,8 @@ mdux_bake_artifact(
     RECIPE recipes/text/choice-panel-fr-fr.toml
     SOURCES
         generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
     OUTPUTS
         package.json
         report.json
@@ -770,6 +782,8 @@ mdux_bake_artifact(
     RECIPE recipes/text/choice-panel-ru-ru.toml
     SOURCES
         generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
     OUTPUTS
         package.json
         report.json
@@ -782,6 +796,8 @@ mdux_bake_artifact(
     RECIPE recipes/text/choice-panel-vi-vn.toml
     SOURCES
         generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
     OUTPUTS
         package.json
         report.json
@@ -816,6 +832,8 @@ mdux_bake_artifact(
     RECIPE recipes/text/range-panel-en-us.toml
     SOURCES
         generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
     OUTPUTS
         package.json
         report.json
@@ -828,6 +846,8 @@ mdux_bake_artifact(
     RECIPE recipes/text/range-panel-fr-fr.toml
     SOURCES
         generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
     OUTPUTS
         package.json
         report.json
@@ -840,6 +860,8 @@ mdux_bake_artifact(
     RECIPE recipes/text/range-panel-ru-ru.toml
     SOURCES
         generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
     OUTPUTS
         package.json
         report.json
@@ -852,6 +874,8 @@ mdux_bake_artifact(
     RECIPE recipes/text/range-panel-vi-vn.toml
     SOURCES
         generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
     OUTPUTS
         package.json
         report.json

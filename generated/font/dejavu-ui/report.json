@@ -87,6 +87,28 @@
       "vi-VN",
       "ru-RU"
     ],
+    "marks": [
+      {
+        "first": 768,
+        "last": 772,
+        "name": "grave-to-macron"
+      },
+      {
+        "first": 774,
+        "last": 780,
+        "name": "breve-to-caron"
+      },
+      {
+        "first": 803,
+        "last": 803,
+        "name": "dot-below"
+      },
+      {
+        "first": 806,
+        "last": 808,
+        "name": "comma-below-to-ogonek"
+      }
+    ],
     "pixelSize": 16,
     "sidecar": "atlas.bin",
     "source": "recipes/font/dejavu-ui/DejaVuSans.ttf"
@@ -94,16 +116,16 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "f853b595980dafa689694c0dfcfc2969cfd4ee6914e27b45a4c4eeec17be2d10"
+      "sha256": "c0338bbc3cb563eaa7f1143edd97f2a8d393eba4a0fbfd483b6d5b680a7b19a4"
     },
     {
       "path": "atlas.bin",
-      "sha256": "eff48bdf3b53a8e1511f74748e502082c1530889f0d2752d61f61ee2c64f9965"
+      "sha256": "32bf20e159f67272fe9c541e02dbbe25c2ca50f51b6544f9087bd31b4e111909"
     }
   ],
   "recipe": {
     "path": "recipes/font/dejavu-ui.toml",
-    "sha256": "355b7fa8026bc6ea50483e994f7d4082656b91de11da980693661545391bc992"
+    "sha256": "a5618fe09ff4f0c53d1deec1fda9a7f6ef2fa64caabf05ca6a13f6d86f88c56a"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

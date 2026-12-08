@@ -156,8 +156,8 @@ DESCRIBE_SEVERITY_RE = re.compile(
 # somebody made here rather than a gap nobody noticed - the same role `schema_only` plays above.
 RECIPE_SCHEMAS = (
     ("shader", "docs/recipes/shader.schema.json", ()),
-    ("font", "docs/recipes/font.schema.json", ()),
-    ("text", "docs/recipes/text.schema.json", ("lineAdvance", "wrap")),  # present only with a [wrap] table
+    ("font", "docs/recipes/font.schema.json", ("marks",)),  # present only with a [marks] table
+    ("text", "docs/recipes/text.schema.json", ("lineAdvance", "wrap", "features")),  # with a [wrap] table, or a positioned mark
     ("icon", "docs/recipes/icon.schema.json", ()),
     ("image", "docs/recipes/image.schema.json", ()),
     ("theme", "docs/recipes/theme.schema.json", ()),
