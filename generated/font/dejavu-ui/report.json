@@ -3,6 +3,70 @@
     {
       "path": "recipes/font/dejavu-ui/DejaVuSans.ttf",
       "sha256": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c"
+    },
+    {
+      "path": "recipes/text/choice-panel-en-us.toml",
+      "sha256": "8e60fff0f8582c6d4a65d65aa7d5fea1bc22a4bb58e1b12317a562f5e32a016d"
+    },
+    {
+      "path": "recipes/text/choice-panel-fr-fr.toml",
+      "sha256": "9079a5f73241d168e361e85646b996b2646a949448605057852a1476bacfdc8c"
+    },
+    {
+      "path": "recipes/text/choice-panel-ru-ru.toml",
+      "sha256": "52036b6612bb112cd6d4f862cb1370a554913d9d68babe033edfff511790f10a"
+    },
+    {
+      "path": "recipes/text/choice-panel-vi-vn.toml",
+      "sha256": "e0259ed690fa2f142ed8125d15d902c0714c5ce246006216b96fcc7ca1cced29"
+    },
+    {
+      "path": "recipes/text/endoscope-monitor-en-us.toml",
+      "sha256": "d7b775fb0930814be475c7193c46ab4383f3177fd02ea435b4ae30edfe9ab510"
+    },
+    {
+      "path": "recipes/text/endoscope-monitor-fr-fr.toml",
+      "sha256": "c8553666feb4b7588b2b04542fc518a3439b12d5303190e8d95bf18b82a6845b"
+    },
+    {
+      "path": "recipes/text/endoscope-monitor-ru-ru.toml",
+      "sha256": "b2e4616c5a56d791a70fb32e1bd613b4d30b8d5ac2b242a00710814233e7ad9a"
+    },
+    {
+      "path": "recipes/text/endoscope-monitor-vi-vn.toml",
+      "sha256": "6b52c02f034afdb4cfc9f929d492f2637734660c01b0bac9d30858ae22f90085"
+    },
+    {
+      "path": "recipes/text/range-panel-en-us.toml",
+      "sha256": "8927c1a62bd621e3c93597175617139875f4c5e59f7d228f0b34d7116f247233"
+    },
+    {
+      "path": "recipes/text/range-panel-fr-fr.toml",
+      "sha256": "4f71bab786422b99a8b3116d0d7d776ffa3d0b4998e379366aeb37d2280c5b9d"
+    },
+    {
+      "path": "recipes/text/range-panel-ru-ru.toml",
+      "sha256": "e1d8a3f05809d219cccdf2d3615feb9be1d96e9e72a58418c3b703caeffe5ab3"
+    },
+    {
+      "path": "recipes/text/range-panel-vi-vn.toml",
+      "sha256": "afba207ce79be322b30aaa1c3d802de82889a48f7f91dd55cbb2af546666ef39"
+    },
+    {
+      "path": "recipes/text/typography-panel-en-us.toml",
+      "sha256": "db9ca8599a04a901c8744e9796274a7cddf34bd9459a068ead5b15875bbf8a36"
+    },
+    {
+      "path": "recipes/text/typography-panel-fr-fr.toml",
+      "sha256": "f8cfc54424d6864eba23510cf95e9f0b68d3a297e24e61e09f1423dd1e88fc0f"
+    },
+    {
+      "path": "recipes/text/typography-panel-ru-ru.toml",
+      "sha256": "1b18d2dac59e9e80dda20536b5c235617294ad21a051cbfc93a153097e358cef"
+    },
+    {
+      "path": "recipes/text/typography-panel-vi-vn.toml",
+      "sha256": "76a081ecc6beed2efd4d8ad864400c4a19c9370211d9f13c83bb27798f049d6f"
     }
   ],
   "options": {
@@ -79,6 +143,1265 @@
         "name": "cyrillic-ghe-upturn"
       }
     ],
+    "dynamic": [
+      {
+        "first": 32,
+        "last": 126,
+        "name": "basic-latin-printable"
+      }
+    ],
+    "glyphs": [
+      {
+        "codePoint": 32,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 33,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 34,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 35,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 36,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 37,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 38,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 39,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 40,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 41,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 42,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 43,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 44,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 45,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 46,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 47,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 48,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 49,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 50,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 51,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 52,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 53,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 54,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 55,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 56,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 57,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 58,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 59,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 60,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 61,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 62,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 63,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 64,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 65,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 66,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 67,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 68,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 69,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 70,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 71,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 72,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 73,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 74,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 75,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 76,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 77,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 78,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 79,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 80,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 81,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 82,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 83,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 84,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 85,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 86,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 87,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 88,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 89,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 90,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 91,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 92,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 93,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 94,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 95,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 96,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 97,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 98,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 99,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 100,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 101,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 102,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 103,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 104,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 105,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 106,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 107,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 108,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 109,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 110,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 111,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 112,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 113,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 114,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 115,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 116,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 117,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 118,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 119,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 120,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 121,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 122,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 123,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 124,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 125,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 126,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 202,
+        "requiredBy": [
+          "text:endoscope-monitor-fr-fr/STR-EM-HALT"
+        ]
+      },
+      {
+        "codePoint": 211,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-FREEZE"
+        ]
+      },
+      {
+        "codePoint": 224,
+        "requiredBy": [
+          "text:endoscope-monitor-fr-fr/STR-EM-NOTICE",
+          "text:endoscope-monitor-fr-fr/STR-EM-ADVICE",
+          "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 225,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-TITLE",
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 226,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 227,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 232,
+        "requiredBy": [
+          "text:choice-panel-vi-vn/STR-CP-LAMP-OFF",
+          "text:choice-panel-vi-vn/STR-CP-LAMP-ON"
+        ]
+      },
+      {
+        "codePoint": 233,
+        "requiredBy": [
+          "text:choice-panel-fr-fr/STR-CP-LAMP-OFF",
+          "text:choice-panel-fr-fr/STR-CP-LAMP-ON",
+          "text:endoscope-monitor-fr-fr/STR-EM-NOTICE",
+          "text:endoscope-monitor-fr-fr/STR-EM-ADVICE",
+          "text:range-panel-fr-fr/STR-RP-TITLE",
+          "text:typography-panel-fr-fr/STR-TY-LABEL"
+        ]
+      },
+      {
+        "codePoint": 236,
+        "requiredBy": [
+          "text:choice-panel-vi-vn/STR-CP-FREEZE"
+        ]
+      },
+      {
+        "codePoint": 237,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 243,
+        "requiredBy": [
+          "text:choice-panel-vi-vn/STR-CP-LOCK",
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 245,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-TITLE"
+        ]
+      },
+      {
+        "codePoint": 258,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-FREEZE"
+        ]
+      },
+      {
+        "codePoint": 272,
+        "requiredBy": [
+          "text:choice-panel-vi-vn/STR-CP-LAMP-OFF",
+          "text:choice-panel-vi-vn/STR-CP-LAMP-ON",
+          "text:endoscope-monitor-vi-vn/STR-EM-FREEZE",
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:range-panel-vi-vn/STR-RP-TITLE"
+        ]
+      },
+      {
+        "codePoint": 273,
+        "requiredBy": [
+          "text:choice-panel-vi-vn/STR-CP-LOCK",
+          "text:choice-panel-vi-vn/STR-CP-MODE-1",
+          "text:choice-panel-vi-vn/STR-CP-MODE-2",
+          "text:choice-panel-vi-vn/STR-CP-MODE-3",
+          "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 417,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 432,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 769,
+        "requiredBy": [
+          "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE"
+        ]
+      },
+      {
+        "codePoint": 1040,
+        "requiredBy": [
+          "text:endoscope-monitor-ru-ru/STR-EM-FREEZE"
+        ]
+      },
+      {
+        "codePoint": 1042,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-VIEW-1",
+          "text:choice-panel-ru-ru/STR-CP-VIEW-2",
+          "text:choice-panel-ru-ru/STR-CP-VIEW-3"
+        ]
+      },
+      {
+        "codePoint": 1044,
+        "requiredBy": [
+          "text:endoscope-monitor-ru-ru/STR-EM-FREEZE"
+        ]
+      },
+      {
+        "codePoint": 1047,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LOCK",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 1050,
+        "requiredBy": [
+          "text:endoscope-monitor-ru-ru/STR-EM-CLASS-0",
+          "text:endoscope-monitor-ru-ru/STR-EM-CLASS-1",
+          "text:endoscope-monitor-ru-ru/STR-EM-CLASS-2",
+          "text:endoscope-monitor-ru-ru/STR-EM-CLASS-3",
+          "text:endoscope-monitor-ru-ru/STR-EM-FREEZE"
+        ]
+      },
+      {
+        "codePoint": 1051,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
+          "text:choice-panel-ru-ru/STR-CP-LAMP-ON"
+        ]
+      },
+      {
+        "codePoint": 1052,
+        "requiredBy": [
+          "text:endoscope-monitor-ru-ru/STR-EM-TITLE"
+        ]
+      },
+      {
+        "codePoint": 1053,
+        "requiredBy": [
+          "text:range-panel-ru-ru/STR-RP-TITLE"
+        ]
+      },
+      {
+        "codePoint": 1054,
+        "requiredBy": [
+          "text:endoscope-monitor-ru-ru/STR-EM-HALT",
+          "text:endoscope-monitor-ru-ru/STR-EM-FREEZE"
+        ]
+      },
+      {
+        "codePoint": 1055,
+        "requiredBy": [
+          "text:endoscope-monitor-ru-ru/STR-EM-HALT",
+          "text:endoscope-monitor-ru-ru/STR-EM-FREEZE",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE"
+        ]
+      },
+      {
+        "codePoint": 1056,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-MODE-1",
+          "text:choice-panel-ru-ru/STR-CP-MODE-2",
+          "text:choice-panel-ru-ru/STR-CP-MODE-3",
+          "text:endoscope-monitor-ru-ru/STR-EM-FREEZE"
+        ]
+      },
+      {
+        "codePoint": 1057,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-FREEZE",
+          "text:endoscope-monitor-ru-ru/STR-EM-HALT",
+          "text:endoscope-monitor-ru-ru/STR-EM-FREEZE"
+        ]
+      },
+      {
+        "codePoint": 1058,
+        "requiredBy": [
+          "text:endoscope-monitor-ru-ru/STR-EM-HALT",
+          "text:endoscope-monitor-ru-ru/STR-EM-FREEZE"
+        ]
+      },
+      {
+        "codePoint": 1063,
+        "requiredBy": [
+          "text:typography-panel-ru-ru/STR-TY-LABEL"
+        ]
+      },
+      {
+        "codePoint": 1072,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LOCK",
+          "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
+          "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
+          "text:choice-panel-ru-ru/STR-CP-FREEZE",
+          "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
+          "text:endoscope-monitor-ru-ru/STR-EM-CLASS-0",
+          "text:endoscope-monitor-ru-ru/STR-EM-CLASS-1",
+          "text:endoscope-monitor-ru-ru/STR-EM-CLASS-2",
+          "text:endoscope-monitor-ru-ru/STR-EM-CLASS-3",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:range-panel-ru-ru/STR-RP-TITLE",
+          "text:typography-panel-ru-ru/STR-TY-LABEL"
+        ]
+      },
+      {
+        "codePoint": 1073,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LOCK",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 1074,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LOCK",
+          "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
+          "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:range-panel-ru-ru/STR-RP-TITLE"
+        ]
+      },
+      {
+        "codePoint": 1076,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-VIEW-1",
+          "text:choice-panel-ru-ru/STR-CP-VIEW-2",
+          "text:choice-panel-ru-ru/STR-CP-VIEW-3",
+          "text:choice-panel-ru-ru/STR-CP-FREEZE",
+          "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:range-panel-ru-ru/STR-RP-TITLE",
+          "text:typography-panel-ru-ru/STR-TY-LABEL"
+        ]
+      },
+      {
+        "codePoint": 1077,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LOCK",
+          "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
+          "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
+          "text:choice-panel-ru-ru/STR-CP-MODE-1",
+          "text:choice-panel-ru-ru/STR-CP-MODE-2",
+          "text:choice-panel-ru-ru/STR-CP-MODE-3",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:range-panel-ru-ru/STR-RP-TITLE"
+        ]
+      },
+      {
+        "codePoint": 1078,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-MODE-1",
+          "text:choice-panel-ru-ru/STR-CP-MODE-2",
+          "text:choice-panel-ru-ru/STR-CP-MODE-3",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 1079,
+        "requiredBy": [
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 1080,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LOCK",
+          "text:choice-panel-ru-ru/STR-CP-MODE-1",
+          "text:choice-panel-ru-ru/STR-CP-MODE-2",
+          "text:choice-panel-ru-ru/STR-CP-MODE-3",
+          "text:choice-panel-ru-ru/STR-CP-VIEW-1",
+          "text:choice-panel-ru-ru/STR-CP-VIEW-2",
+          "text:choice-panel-ru-ru/STR-CP-VIEW-3",
+          "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:typography-panel-ru-ru/STR-TY-LABEL"
+        ]
+      },
+      {
+        "codePoint": 1081,
+        "requiredBy": [
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:range-panel-ru-ru/STR-RP-TITLE"
+        ]
+      },
+      {
+        "codePoint": 1082,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LOCK",
+          "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
+          "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
+          "text:choice-panel-ru-ru/STR-CP-FREEZE",
+          "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:range-panel-ru-ru/STR-RP-TITLE"
+        ]
+      },
+      {
+        "codePoint": 1083,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LOCK",
+          "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
+          "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
+          "text:endoscope-monitor-ru-ru/STR-EM-CLASS-0",
+          "text:endoscope-monitor-ru-ru/STR-EM-CLASS-1",
+          "text:endoscope-monitor-ru-ru/STR-EM-CLASS-2",
+          "text:endoscope-monitor-ru-ru/STR-EM-CLASS-3",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:range-panel-ru-ru/STR-RP-TITLE"
+        ]
+      },
+      {
+        "codePoint": 1084,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
+          "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
+          "text:choice-panel-ru-ru/STR-CP-MODE-1",
+          "text:choice-panel-ru-ru/STR-CP-MODE-2",
+          "text:choice-panel-ru-ru/STR-CP-MODE-3",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 1085,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LOCK",
+          "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
+          "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
+          "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:typography-panel-ru-ru/STR-TY-LABEL"
+        ]
+      },
+      {
+        "codePoint": 1086,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LOCK",
+          "text:choice-panel-ru-ru/STR-CP-FREEZE",
+          "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:range-panel-ru-ru/STR-RP-TITLE",
+          "text:typography-panel-ru-ru/STR-TY-LABEL"
+        ]
+      },
+      {
+        "codePoint": 1087,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LOCK",
+          "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
+          "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
+          "text:choice-panel-ru-ru/STR-CP-FREEZE",
+          "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:range-panel-ru-ru/STR-RP-TITLE"
+        ]
+      },
+      {
+        "codePoint": 1088,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LOCK",
+          "text:choice-panel-ru-ru/STR-CP-FREEZE",
+          "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:range-panel-ru-ru/STR-RP-TITLE"
+        ]
+      },
+      {
+        "codePoint": 1089,
+        "requiredBy": [
+          "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
+          "text:endoscope-monitor-ru-ru/STR-EM-CLASS-0",
+          "text:endoscope-monitor-ru-ru/STR-EM-CLASS-1",
+          "text:endoscope-monitor-ru-ru/STR-EM-CLASS-2",
+          "text:endoscope-monitor-ru-ru/STR-EM-CLASS-3",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:range-panel-ru-ru/STR-RP-TITLE",
+          "text:typography-panel-ru-ru/STR-TY-LABEL"
+        ]
+      },
+      {
+        "codePoint": 1090,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LOCK",
+          "text:choice-panel-ru-ru/STR-CP-FREEZE",
+          "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:range-panel-ru-ru/STR-RP-TITLE",
+          "text:typography-panel-ru-ru/STR-TY-LABEL"
+        ]
+      },
+      {
+        "codePoint": 1091,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LOCK",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 1092,
+        "requiredBy": [
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 1093,
+        "requiredBy": [
+          "text:typography-panel-ru-ru/STR-TY-LABEL"
+        ]
+      },
+      {
+        "codePoint": 1094,
+        "requiredBy": [
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 1095,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
+          "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 1099,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
+          "text:typography-panel-ru-ru/STR-TY-LABEL"
+        ]
+      },
+      {
+        "codePoint": 1100,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LOCK",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 1101,
+        "requiredBy": [
+          "text:endoscope-monitor-ru-ru/STR-EM-TITLE"
+        ]
+      },
+      {
+        "codePoint": 1102,
+        "requiredBy": [
+          "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
+          "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 1103,
+        "requiredBy": [
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:typography-panel-ru-ru/STR-TY-LABEL"
+        ]
+      },
+      {
+        "codePoint": 1105,
+        "requiredBy": [
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE"
+        ]
+      },
+      {
+        "codePoint": 7841,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:range-panel-vi-vn/STR-RP-TITLE"
+        ]
+      },
+      {
+        "codePoint": 7845,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 7847,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 7853,
+        "requiredBy": [
+          "text:choice-panel-vi-vn/STR-CP-LAMP-ON",
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 7855,
+        "requiredBy": [
+          "text:choice-panel-vi-vn/STR-CP-LAMP-OFF",
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 7863,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:range-panel-vi-vn/STR-RP-TITLE"
+        ]
+      },
+      {
+        "codePoint": 7871,
+        "requiredBy": [
+          "text:choice-panel-vi-vn/STR-CP-MODE-1",
+          "text:choice-panel-vi-vn/STR-CP-MODE-2",
+          "text:choice-panel-vi-vn/STR-CP-MODE-3",
+          "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 7873,
+        "requiredBy": [
+          "text:choice-panel-vi-vn/STR-CP-LOCK",
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 7875,
+        "requiredBy": [
+          "text:choice-panel-vi-vn/STR-CP-LOCK",
+          "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 7879,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 7883,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:typography-panel-vi-vn/STR-TY-LABEL"
+        ]
+      },
+      {
+        "codePoint": 7889,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 7893,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-NOTICE"
+        ]
+      },
+      {
+        "codePoint": 7897,
+        "requiredBy": [
+          "text:choice-panel-vi-vn/STR-CP-MODE-1",
+          "text:choice-panel-vi-vn/STR-CP-MODE-2",
+          "text:choice-panel-vi-vn/STR-CP-MODE-3",
+          "text:endoscope-monitor-vi-vn/STR-EM-TITLE",
+          "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 7899,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-CLASS-0",
+          "text:endoscope-monitor-vi-vn/STR-EM-CLASS-1",
+          "text:endoscope-monitor-vi-vn/STR-EM-CLASS-2",
+          "text:endoscope-monitor-vi-vn/STR-EM-CLASS-3",
+          "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:range-panel-vi-vn/STR-RP-TITLE"
+        ]
+      },
+      {
+        "codePoint": 7903,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:typography-panel-vi-vn/STR-TY-LABEL"
+        ]
+      },
+      {
+        "codePoint": 7909,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 7911,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 7914,
+        "requiredBy": [
+          "text:endoscope-monitor-vi-vn/STR-EM-HALT"
+        ]
+      },
+      {
+        "codePoint": 7915,
+        "requiredBy": [
+          "text:choice-panel-vi-vn/STR-CP-FREEZE"
+        ]
+      }
+    ],
     "id": "dejavu-ui",
     "locale": "",
     "locales": [
@@ -109,23 +1432,44 @@
         "name": "comma-below-to-ogonek"
       }
     ],
+    "maxPages": 4,
+    "pageHeight": 128,
+    "pageWidth": 256,
     "pixelSize": 16,
     "sidecar": "atlas.bin",
-    "source": "recipes/font/dejavu-ui/DejaVuSans.ttf"
+    "source": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+    "subsetTexts": [
+      "recipes/text/choice-panel-en-us.toml",
+      "recipes/text/choice-panel-fr-fr.toml",
+      "recipes/text/choice-panel-ru-ru.toml",
+      "recipes/text/choice-panel-vi-vn.toml",
+      "recipes/text/endoscope-monitor-en-us.toml",
+      "recipes/text/endoscope-monitor-fr-fr.toml",
+      "recipes/text/endoscope-monitor-ru-ru.toml",
+      "recipes/text/endoscope-monitor-vi-vn.toml",
+      "recipes/text/range-panel-en-us.toml",
+      "recipes/text/range-panel-fr-fr.toml",
+      "recipes/text/range-panel-ru-ru.toml",
+      "recipes/text/range-panel-vi-vn.toml",
+      "recipes/text/typography-panel-en-us.toml",
+      "recipes/text/typography-panel-fr-fr.toml",
+      "recipes/text/typography-panel-ru-ru.toml",
+      "recipes/text/typography-panel-vi-vn.toml"
+    ]
   },
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "c0338bbc3cb563eaa7f1143edd97f2a8d393eba4a0fbfd483b6d5b680a7b19a4"
+      "sha256": "6bbb30c7be3fefe365edcf267fa0f52e021c31815df039b6ee4d5fde89280b73"
     },
     {
       "path": "atlas.bin",
-      "sha256": "32bf20e159f67272fe9c541e02dbbe25c2ca50f51b6544f9087bd31b4e111909"
+      "sha256": "f77b39c1ac14436e6c170ccab6c81995de440ec80f9ad6f2295d2c82dd5af6ec"
     }
   ],
   "recipe": {
     "path": "recipes/font/dejavu-ui.toml",
-    "sha256": "a5618fe09ff4f0c53d1deec1fda9a7f6ef2fa64caabf05ca6a13f6d86f88c56a"
+    "sha256": "a81ac51b3ce95d42a56b8de4d7043a6938a4016d72a9733597b517c0c30439c8"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

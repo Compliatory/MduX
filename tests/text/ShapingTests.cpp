@@ -51,12 +51,38 @@ namespace json = mdux::evidence::json;
     return result;
 }
 
+/// A repository holding the DejaVu fonts baked without their `[subset]` table (#453): the corpus positions sequences
+/// no product string uses, so it needs the whole approved repertoire rather than what the product ships.
+[[nodiscard]] const std::filesystem::path& fullFontRoot() {
+    static const std::filesystem::path root = [] {
+        const std::filesystem::path repo{MDUX_REPO_ROOT};
+        std::random_device          seed;
+        const std::filesystem::path made = std::filesystem::temp_directory_path() / std::format("mdux-shaping-{:08x}{:08x}", seed(), seed());
+        std::filesystem::create_directories(made / "recipes/font/dejavu-ui");
+        for (const std::string_view face : {"DejaVuSans.ttf", "DejaVuSans-Bold.ttf"}) {
+            std::filesystem::copy_file(repo / "recipes/font/dejavu-ui" / face, made / "recipes/font/dejavu-ui" / face);
+        }
+        for (const std::string_view id : {"dejavu-ui", "dejavu-ui-12"}) {
+            const std::string recipePath = std::format("recipes/font/{}.toml", id);
+            std::string       text       = slurp(repo / recipePath);
+            text.erase(std::min(text.find("\n[subset]"), text.size()));
+            std::vector<cli::Diagnostic> diagnostics;
+            const auto                   recipe = bake::parseRecipe(text, recipePath, diagnostics);
+            Assertions::require(recipe.has_value(), "the full '{}' recipe parses", id);
+            const auto outputs = bake::run(*recipe, recipePath, std::as_bytes(std::span{text.data(), text.size()}), made, diagnostics);
+            Assertions::require(outputs.has_value() && bake::write(*outputs, made / "generated/font" / id, diagnostics), "the full '{}' font bakes", id);
+        }
+        return made;
+    }();
+    return root;
+}
+
 struct Baked {
     std::optional<bake::BakeOutputs> outputs;
     std::string                      code;
 };
 
-/// Bakes one string against the committed font package, written with `\u` escapes so no editor rewrites it.
+/// Bakes one string against the whole of the committed font recipe, written with `\u` escapes so no editor rewrites it.
 [[nodiscard]] Baked bakeString(std::u32string_view value, std::string_view extra = {}) {
     std::string escaped;
     for (const char32_t point : value) {
@@ -70,8 +96,7 @@ struct Baked {
     const auto                   recipe = bake::parseRecipe(text, "shaping.toml", diagnostics);
     Assertions::require(recipe.has_value(), "the fixture recipe does not parse");
     Baked result;
-    result.outputs = bake::run(*recipe, "shaping.toml", std::as_bytes(std::span{text.data(), text.size()}),
-                               std::filesystem::path{MDUX_REPO_ROOT}, diagnostics);
+    result.outputs = bake::run(*recipe, "shaping.toml", std::as_bytes(std::span{text.data(), text.size()}), fullFontRoot(), diagnostics);
     result.code = diagnostics.empty() ? "" : diagnostics.front().code;
     return result;
 }
@@ -84,7 +109,7 @@ struct Placement {
 };
 
 [[nodiscard]] std::vector<Placement> placements(const bake::BakeOutputs& outputs) {
-    const auto font = mdux::font::FontPackage::parse(slurp(std::filesystem::path{MDUX_REPO_ROOT} / "generated/font/dejavu-ui/package.json"));
+    const auto font = mdux::font::FontPackage::parse(slurp(fullFontRoot() / "generated/font/dejavu-ui/package.json"));
     Assertions::require(font.has_value(), "the committed font package does not parse");
     const auto word = [&outputs](std::size_t at) {
         return static_cast<std::uint16_t>(std::to_integer<unsigned>(outputs.sidecar[at])
@@ -238,7 +263,7 @@ const mdux::spec::Register lookupFlagsApply{
                 const std::size_t table   = (u16(record + 8) << 16) | u16(record + 10);
                 const std::size_t lookups = table + u16(table + 8);
                 const std::size_t mkmk    = lookups + u16(lookups + 2 + 2 * 4);
-                const auto package = mdux::font::FontPackage::parse(slurp(std::filesystem::path{MDUX_REPO_ROOT} / "generated/font/dejavu-ui/package.json"));
+                const auto package = mdux::font::FontPackage::parse(slurp(fullFontRoot() / "generated/font/dejavu-ui/package.json"));
                 Assertions::require(package.has_value(), "the committed font package does not parse");
                 const std::uint16_t circumflex = package->find(0x0302)->glyphIndex;
                 const std::uint16_t acute      = package->find(0x0301)->glyphIndex;

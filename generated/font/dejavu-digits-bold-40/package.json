@@ -1,11 +1,11 @@
 {
   "atlas": {
-    "byteLength": 131072,
-    "height": 256,
-    "occupancyPercent": 6,
+    "byteLength": 32768,
+    "height": 128,
+    "occupancyPercent": 27,
     "path": "atlas.bin",
-    "sha256": "76488aab44ca6877a0fd130b28a4ec018643bc6d1699ecce2207f037218b6d7b",
-    "width": 512
+    "sha256": "30596fc4e1c89ed3bdd3dfffb2d6f5c75ddfee2c57c0063be899258d9f2eb7ab",
+    "width": 256
   },
   "glyphs": [
     {
@@ -29,8 +29,8 @@
       "height": 26,
       "leftSideBearing": 217,
       "width": 26,
-      "x": 261,
-      "y": 0
+      "x": 23,
+      "y": 35
     },
     {
       "advanceWidth": 778,
@@ -41,8 +41,8 @@
       "height": 14,
       "leftSideBearing": 109,
       "width": 10,
-      "x": 297,
-      "y": 0
+      "x": 59,
+      "y": 35
     },
     {
       "advanceWidth": 850,
@@ -53,8 +53,8 @@
       "height": 7,
       "leftSideBearing": 111,
       "width": 13,
-      "x": 317,
-      "y": 0
+      "x": 79,
+      "y": 35
     },
     {
       "advanceWidth": 778,
@@ -65,8 +65,8 @@
       "height": 8,
       "leftSideBearing": 209,
       "width": 8,
-      "x": 308,
-      "y": 0
+      "x": 70,
+      "y": 35
     },
     {
       "advanceWidth": 748,
@@ -113,8 +113,8 @@
       "height": 30,
       "leftSideBearing": 162,
       "width": 22,
-      "x": 238,
-      "y": 0
+      "x": 0,
+      "y": 35
     },
     {
       "advanceWidth": 1425,
@@ -209,8 +209,8 @@
       "height": 22,
       "leftSideBearing": 229,
       "width": 8,
-      "x": 288,
-      "y": 0
+      "x": 50,
+      "y": 35
     }
   ],
   "id": "dejavu-digits-bold-40",

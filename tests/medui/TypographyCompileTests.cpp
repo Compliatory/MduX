@@ -108,7 +108,7 @@ const mdux::spec::Register sheet{"A screen with typography roles records its fon
                                          Assertions::require(read.diagnostics.empty(), "the package reads back");
                                          const ms::ScreenPackage package = read.document.package();
                                          checks.expect(package.fontSheet.fonts.size() == 4, "Body and three roles");
-                                         checks.expect(package.fontSheet.pages() == 5, "the bold heading needs two pages of its own");
+                                         checks.expect(package.fontSheet.pages() == 4, "one page for each subset font");
                                          checks.expect(md::writePackage(package) == built.outputs->packageJson, "writing what was read gives the same bytes");
                                      });
                                  }};
@@ -196,7 +196,7 @@ const mdux::spec::Register binding{
             const mdux::font::FontPackage caption = font("dejavu-ui-12");
             const mdux::font::FontPackage heading = font("dejavu-ui-bold-24");
             const mdux::font::FontPackage value   = font("dejavu-digits-bold-40");
-            checks.expect(heading.atlas.pageCount == 2, "the committed heading font is the multi-page one");
+            checks.expect(heading.atlas.width == body.atlas.width && heading.atlas.height == body.atlas.height, "the fonts share one page extent");
 
             const std::string json = committed("generated/text/typography-panel-en-us/package.json");
             const auto        text = mdux::text::TextPackage::parse(json);
@@ -209,7 +209,7 @@ const mdux::spec::Register binding{
             const std::array<const mdux::font::FontPackage*, 3> roles{&caption, &heading, &value};
             const auto                                          bound = create(roles);
             Assertions::require(bound.has_value(), "the screen's own fonts bind");
-            checks.expect(bound->windowAt(2).firstPage == 2 && bound->windowAt(2).sheetPages == 5, "the heading's pages follow the caption's");
+            checks.expect(bound->windowAt(2).firstPage == 2 && bound->windowAt(2).sheetPages == 4, "the heading's page follows the caption's");
 
             const std::array<const mdux::font::FontPackage*, 3> swapped{&heading, &caption, &value};
             const auto                                          wrong = create(swapped);

@@ -899,6 +899,22 @@
     {
       "bakes": [
         {
+          "id": "dejavu-digits-bold-40",
+          "kind": "font",
+          "outputs": [
+            "atlas.bin",
+            "package.json",
+            "report.json"
+          ],
+          "recipe": "recipes/font/dejavu-digits-bold-40.toml",
+          "sources": [
+            "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
           "id": "dejavu-ui",
           "kind": "font",
           "outputs": [
@@ -908,7 +924,63 @@
           ],
           "recipe": "recipes/font/dejavu-ui.toml",
           "sources": [
-            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+            "recipes/font/dejavu-ui/DejaVuSans.ttf",
+            "recipes/text/choice-panel-en-us.toml",
+            "recipes/text/choice-panel-fr-fr.toml",
+            "recipes/text/choice-panel-ru-ru.toml",
+            "recipes/text/choice-panel-vi-vn.toml",
+            "recipes/text/endoscope-monitor-en-us.toml",
+            "recipes/text/endoscope-monitor-fr-fr.toml",
+            "recipes/text/endoscope-monitor-ru-ru.toml",
+            "recipes/text/endoscope-monitor-vi-vn.toml",
+            "recipes/text/range-panel-en-us.toml",
+            "recipes/text/range-panel-fr-fr.toml",
+            "recipes/text/range-panel-ru-ru.toml",
+            "recipes/text/range-panel-vi-vn.toml",
+            "recipes/text/typography-panel-en-us.toml",
+            "recipes/text/typography-panel-fr-fr.toml",
+            "recipes/text/typography-panel-ru-ru.toml",
+            "recipes/text/typography-panel-vi-vn.toml"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "dejavu-ui-12",
+          "kind": "font",
+          "outputs": [
+            "atlas.bin",
+            "package.json",
+            "report.json"
+          ],
+          "recipe": "recipes/font/dejavu-ui-12.toml",
+          "sources": [
+            "recipes/font/dejavu-ui/DejaVuSans.ttf",
+            "recipes/text/typography-panel-en-us.toml",
+            "recipes/text/typography-panel-fr-fr.toml",
+            "recipes/text/typography-panel-ru-ru.toml",
+            "recipes/text/typography-panel-vi-vn.toml"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "dejavu-ui-bold-24",
+          "kind": "font",
+          "outputs": [
+            "atlas.bin",
+            "package.json",
+            "report.json"
+          ],
+          "recipe": "recipes/font/dejavu-ui-bold-24.toml",
+          "sources": [
+            "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf",
+            "recipes/text/typography-panel-en-us.toml",
+            "recipes/text/typography-panel-fr-fr.toml",
+            "recipes/text/typography-panel-ru-ru.toml",
+            "recipes/text/typography-panel-vi-vn.toml"
           ],
           "toolchain": [
             "mdux-textbake"
@@ -1168,7 +1240,10 @@
         "TXT033",
         "TXT034",
         "TXT035",
-        "TXT036"
+        "TXT036",
+        "TXT037",
+        "TXT038",
+        "TXT039"
       ],
       "entryPoint": "tools/text/TextBakeMain.cpp",
       "grammar": "shared-bake-verify",

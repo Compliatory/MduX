@@ -108,7 +108,7 @@
     "charset": {
       "type": "array",
       "minItems": 1,
-      "description": "The restricted charset the atlas admits, as closed code-point ranges. A character outside it has no glyph, which is what bounds what any screen using this font can display.",
+      "description": "The approved repertoire, as closed code-point ranges: what the atlas may hold. Without `subsetTexts` it is all baked and is the restricted charset; with it, the atlas holds a subset and `dynamic` is the restricted charset.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -131,6 +131,76 @@
             "type": "integer",
             "description": "Last code point, inclusive.",
             "minimum": 0
+          }
+        }
+      }
+    },
+    "subsetTexts": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The text recipes whose static strings the atlas was subset to (`[subset]` texts, #453). Absent for a font that is not subset.",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Repository-relative path of a text recipe."
+      }
+    },
+    "dynamic": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The ranges a device may compose at run time (`[subset]`, #453): baked whole, and the package's restricted charset. Present with `subsetTexts`.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "first",
+          "last"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The range's name in the recipe."
+          },
+          "first": {
+            "type": "integer",
+            "description": "First code point, inclusive.",
+            "minimum": 0
+          },
+          "last": {
+            "type": "integer",
+            "description": "Last code point, inclusive.",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "glyphs": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Why each glyph of a subset atlas is there (#453). Present with `subsetTexts`.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "codePoint",
+          "requiredBy"
+        ],
+        "properties": {
+          "codePoint": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The code point baked."
+          },
+          "requiredBy": {
+            "type": "array",
+            "minItems": 1,
+            "description": "`dynamic:<range>`, or every `text:<package>/<key>` that needs it.",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "description": "One requirer."
+            }
           }
         }
       }

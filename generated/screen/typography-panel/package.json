@@ -4,22 +4,22 @@
     {
       "locale": "en-US",
       "packageId": "typography-panel-en-us",
-      "packageSha256": "2a0fe05090d1a4803cf20bb54e09079c49dc04fb9ea273763cb4bbc8578e9bfd"
+      "packageSha256": "8aefee9f39e01f65e5f2cb750538898dc0406655023000f8382416def41c3e4c"
     },
     {
       "locale": "fr-FR",
       "packageId": "typography-panel-fr-fr",
-      "packageSha256": "af6086ebd4a37131a6f61869d8d185746908025da01dc23185451b17a593d2d5"
+      "packageSha256": "bbbec84e5953d16f530731697e47826e3e3fb700002725c09e625be9254be4e8"
     },
     {
       "locale": "ru-RU",
       "packageId": "typography-panel-ru-ru",
-      "packageSha256": "50cbcebb144adafe3d74692a819333654c96bfded9ed9941cddf3c4c8bf72b6d"
+      "packageSha256": "063341137252f33ea299a95ac20305d68ffb60c2bef825297293b8e8881bb8cc"
     },
     {
       "locale": "vi-VN",
       "packageId": "typography-panel-vi-vn",
-      "packageSha256": "d5667c1a8181d2c61bc9b89d6fcadb0ddb112ac18eeec03cf029d7828b943240"
+      "packageSha256": "71b6ce384e71d228343d4f81655632b7e015fbaa0829e402c121f01cd53d8403"
     }
   ],
   "approvedThemes": [
@@ -45,35 +45,35 @@
     "fonts": [
       {
         "firstPage": 0,
-        "layoutSha256": "c3cb48db5bd09206cbcae0e1048d03277bfa374981ede33efdc65b3f9a63c52d",
+        "layoutSha256": "54af54babfa6c0cb76c1ca216dc02d82f356501ceca746a671fcb570d1b49a42",
         "packageId": "dejavu-ui",
         "pageCount": 1,
         "pixelSize": 16
       },
       {
         "firstPage": 1,
-        "layoutSha256": "5672e63c205727e1449651df91521f766e1a25a4008770c2ea479115a6ffa892",
+        "layoutSha256": "4dd30a3b9adb52ecfafeeab7c6eec69ccd2977da67bc772a47a8959dc72c0f7e",
         "packageId": "dejavu-ui-12",
         "pageCount": 1,
         "pixelSize": 12
       },
       {
         "firstPage": 2,
-        "layoutSha256": "5289fea48933649991271c8050f24d8b56df9b8f67fb7f493599bd56d7fe415c",
+        "layoutSha256": "a5e6f659c8e948fc44ff544355fe075f6d6909a4a5828abe508ae12eff41c02f",
         "packageId": "dejavu-ui-bold-24",
-        "pageCount": 2,
+        "pageCount": 1,
         "pixelSize": 24
       },
       {
-        "firstPage": 4,
-        "layoutSha256": "04799c90b362f6ff8b714bb3f98e867be920bf48a26889ac43df0e960f061943",
+        "firstPage": 3,
+        "layoutSha256": "d7f64610a494455d7d1b56a56826b1aeff034cc3a882b2f24e13e34022f5ff84",
         "packageId": "dejavu-digits-bold-40",
         "pageCount": 1,
         "pixelSize": 40
       }
     ],
-    "pageHeight": 256,
-    "pageWidth": 512
+    "pageHeight": 128,
+    "pageWidth": 256
   },
   "id": "typography-panel",
   "kind": "screen",

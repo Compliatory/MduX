@@ -9,17 +9,17 @@
     {
       "locale": "fr-FR",
       "packageId": "endoscope-monitor-fr-fr",
-      "packageSha256": "9b26c4e0951208f19192525df5359748ac3f870a7401ca6da13841c6461084b9"
+      "packageSha256": "60ab497863fcbdce4e4ac33eb6987eb5691ca11f0c39bdc3f671e1f98e5071f5"
     },
     {
       "locale": "ru-RU",
       "packageId": "endoscope-monitor-ru-ru",
-      "packageSha256": "c8481bf9088ce03400e6bff93152e757360b5c084240172a698357066604d15e"
+      "packageSha256": "50fecb1ecec4685931a205fdfd90edcdbf7df405d1ccc83142f9fc420be9a3a6"
     },
     {
       "locale": "vi-VN",
       "packageId": "endoscope-monitor-vi-vn",
-      "packageSha256": "7d0f3cb660ec334125a9bd1946b9aafabb6a57caec47afdc8dad7635a2a1a48d"
+      "packageSha256": "098838d4b0bc7dcc4aed8035d6b7d2d2ffa5ca0e44a57617381d84dd8c8ddb76"
     }
   ],
   "approvedThemes": [

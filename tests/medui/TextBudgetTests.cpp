@@ -692,6 +692,34 @@ const mdux::spec::Register clocksSelectAndRunTheBudgetStage{
             .Execute();
     }};
 
+const mdux::spec::Register aDynamicPatternMayNotRelyOnAStaticGlyph{
+    "A clock needing a glyph outside the restricted charset is refused even when the atlas holds it",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-textbudget-static-only-glyph")
+            .Given("a subset font that bakes ':' for a static string but does not declare it dynamic (#453)", [] {})
+            .When("a TimeSeconds clock is measured", [] {})
+            .Then("the charset escape names the code point",
+                  [] {
+                      mdux::spec::Checks checks;
+                      font::FontPackage  fontPackage = fixtureFont();
+                      fontPackage.restrictedCharset  = {
+                          font::CharsetRange{.first = U' ', .last = U' '},
+                          font::CharsetRange{.first = U'0', .last = U'9'},
+                          font::CharsetRange{.first = U'A', .last = U'C'}
+                      };
+                      checks.expect(fontPackage.validate().has_value() && fontPackage.find(U':') != nullptr, "the glyph is there, outside the charset");
+                      const ApprovedText         approved = approvedText("STR-UNUSED", 1, 1);
+                      const auto                 locales  = approved.views();
+                      const std::string          source   = screenWith("    Clock { id: now; width: 50px; height: 20px; format: TimeSeconds; }\n");
+                      const md::TextBudgetResult result =
+                          md::checkTextBudgets(layoutOf(source), "budget.medui", {.font = &fontPackage, .locales = locales, .dynamicText = {}});
+                      checks.expect(!result.ok() && mentions(find(result, md::Code::CharsetEscape), "U+003A"), "the colon is refused");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register clockBoundsUseRenderedInk{
     "Clock bounds cover the widest digit ink, including bitmap overhang",
     "evidence-unit",

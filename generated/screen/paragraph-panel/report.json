@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "c0338bbc3cb563eaa7f1143edd97f2a8d393eba4a0fbfd483b6d5b680a7b19a4"
+      "sha256": "6bbb30c7be3fefe365edcf267fa0f52e021c31815df039b6ee4d5fde89280b73"
     },
     {
       "path": "generated/text/endoscope-monitor-en-us/package.json",
@@ -18,27 +18,27 @@
     },
     {
       "path": "generated/text/endoscope-monitor-fr-fr/package.json",
-      "sha256": "9b26c4e0951208f19192525df5359748ac3f870a7401ca6da13841c6461084b9"
+      "sha256": "60ab497863fcbdce4e4ac33eb6987eb5691ca11f0c39bdc3f671e1f98e5071f5"
     },
     {
       "path": "generated/text/endoscope-monitor-fr-fr/runs.bin",
-      "sha256": "1d1971a2869dacb1c6094ee1d6eba81067097d364113db1d0ec2e252d767c4db"
+      "sha256": "a820b9bc7fa74627e472c86221758a3284dcf960d1d87f9d0aa6b45a5cc15815"
     },
     {
       "path": "generated/text/endoscope-monitor-ru-ru/package.json",
-      "sha256": "c8481bf9088ce03400e6bff93152e757360b5c084240172a698357066604d15e"
+      "sha256": "50fecb1ecec4685931a205fdfd90edcdbf7df405d1ccc83142f9fc420be9a3a6"
     },
     {
       "path": "generated/text/endoscope-monitor-ru-ru/runs.bin",
-      "sha256": "9db41067c4e8a7a158c21d2c15ba4c2035806b3d38d69b05867b6d0e546410a0"
+      "sha256": "26d122ef9d0188659f3af544088e3a2145e2167af943729e9bcd9f75b377caea"
     },
     {
       "path": "generated/text/endoscope-monitor-vi-vn/package.json",
-      "sha256": "7d0f3cb660ec334125a9bd1946b9aafabb6a57caec47afdc8dad7635a2a1a48d"
+      "sha256": "098838d4b0bc7dcc4aed8035d6b7d2d2ffa5ca0e44a57617381d84dd8c8ddb76"
     },
     {
       "path": "generated/text/endoscope-monitor-vi-vn/runs.bin",
-      "sha256": "e8879bd39f379ceced5374cac8aab296d7c71905d6ec8c89eef9ea76d1c592f5"
+      "sha256": "931a0bcbf68da2eb6d1400c017c666738a81e560ba4dee831592410042f121d0"
     },
     {
       "path": "generated/theme/light/package.json",
@@ -101,7 +101,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "a01d3d5e08100c4d35ad9764b93915646f93c61a829eb422081724e267e77c7b"
+      "sha256": "8aced231b4b1b2ef76e157630149e5801db06f6af04b7d06895e9f075b26c9e5"
     },
     {
       "path": "states.json",
@@ -109,7 +109,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "8875a84f767e0c0aae10ac04cf61b1594391155c8c0705b6cc5cc5cc89fe6329"
+      "sha256": "1ad2c3327f5e01fb7312f6aaa8d2490a7a74a69d18cc6a874c0458bd4bce97a9"
     }
   ],
   "recipe": {
