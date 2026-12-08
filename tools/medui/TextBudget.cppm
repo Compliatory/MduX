@@ -297,7 +297,7 @@ struct DrawnText {
     std::string                    role{};    ///< the typography role it is drawn in
     std::string                    locale{};  ///< empty for a value composed on the device, the same in every locale
     const mdux::font::FontPackage* font{nullptr};
-    std::vector<char32_t>          codePoints;  ///< sorted, each once
+    std::vector<char32_t>          codePoints{};  ///< sorted, each once
     std::size_t                    line{0};
     std::size_t                    column{0};
 };
