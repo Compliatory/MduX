@@ -49,6 +49,9 @@ struct TouchTarget {
     std::uint32_t         part{0};       ///< the part of that node, as `PressAction::option` numbers it
     mdux::medui::NodeRect area{};        ///< surface pixels
     bool                  popup{false};  ///< inside an open `Dropdown`'s list
+    /// The locale's key set a keyboard's key belongs to (#488); 0 for anything else. Two sets of one
+    /// keyboard are never on screen together.
+    std::uint32_t         keys{0};
 };
 
 /// Every rectangle a press on `screen` can resolve to, in every view of every control, each once.

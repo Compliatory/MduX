@@ -1083,6 +1083,11 @@ const mdux::spec::Register textEntryAllocatesNothing{
                 }
                 const bool otherLocale = ms::render(screen, list, *textBound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {.locale = "fr-FR"}).has_value();
                 const bool unbound     = ms::resolvePress(screen, 10, 70).value_or(std::nullopt).has_value();
+                ms::KeyboardOperator operated;
+                operated.pointerPressed(screen, 10, 70);
+                const bool focusedUnseen = !operated.focused().empty();
+                operated.pointerPressed(screen, 10, 70, {}, {}, shown);
+                const bool focusedShown = operated.focused() == "note";
                 const std::size_t after = allocations();
 
                 checks.expect(astray == 0 && strokes == held.size(), std::format("every key names the area alone, {} strokes", strokes));
@@ -1092,6 +1097,7 @@ const mdux::spec::Register textEntryAllocatesNothing{
                 checks.expect(typed == U"A1 \n", "the shifted letters and the break are what was typed");
                 checks.expect(!otherLocale, "a keyboard view of another locale than the words is refused");
                 checks.expect(!unbound, "a keyboard whose locale nobody named resolves no press");
+                checks.expect(!focusedUnseen && focusedShown, "and focuses its field only through a key that is shown");
                 checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
                 checks.raise();
             })

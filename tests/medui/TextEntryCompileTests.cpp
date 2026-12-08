@@ -19,6 +19,7 @@ import mdux.tools.kbdbake;
 import mdux.tools.medui.compile;
 import mdux.tools.medui.diagnostics;
 import mdux.tools.medui.package;
+import mdux.tools.medui.touch;
 
 #include "../framework/SpecLabBridge.hpp"
 
@@ -151,6 +152,34 @@ const mdux::spec::Register textEntryCompileRefusals{
                         md::Code::TextBelowLegibleSize,
                         source,
                         with(recipe, "distanceMillimetres = 700", "distanceMillimetres = 5000"));
+                checks.raise();
+            })
+            .Execute();
+    }};
+
+const mdux::spec::Register keyboardLocalesApart{
+    "Keys of two locales are not held to a spacing between each other (#488)", "evidence-unit", [] {
+        return speclab::Test("medui-keyboard-locales-apart")
+            .Given("a keyboard whose two locales divide its row differently, each within the minima", [] {})
+            .When("its touch targets are checked", [] {})
+            .Then("nothing is reported", [] {
+                mdux::spec::Checks checks;
+                static constexpr std::array<std::uint8_t, 1>    two{2};
+                static constexpr std::array<std::uint8_t, 1>    three{3};
+                static constexpr std::array<ms::KeyboardKey, 3> keys{ms::KeyboardKey{.command = ms::KeyCommand::Scalar, .scalar = U'a'},
+                                                                     ms::KeyboardKey{.command = ms::KeyCommand::Scalar, .scalar = U'b'},
+                                                                     ms::KeyboardKey{.command = ms::KeyCommand::Scalar, .scalar = U'c'}};
+                static constexpr std::array<ms::KeyboardLocale, 2> locales{
+                    ms::KeyboardLocale{.locale = "en-US", .rowLengths = two, .keys = std::span{keys}.first(2)},
+                    ms::KeyboardLocale{.locale = "fr-FR", .rowLengths = three, .keys = keys}};
+                static constexpr std::array<ms::CompiledNode, 1> nodes{ms::CompiledNode{
+                    .id      = "keys",
+                    .bounds  = {0, 0, 96, 40},
+                    .payload = ms::KeyboardSpec{.target = "field", .layout = "probe", .kind = ms::KeypadKeys::Layout, .locales = locales}}};
+                const ms::ScreenPackage screen{.id = "apart", .surfaceWidth = 96, .surfaceHeight = 40, .nodes = nodes};
+                checks.expect(md::touchTargets(screen).size() == 5, "every key of each locale is a target");
+                const auto found = md::checkTouchTargets(screen, {}, 420, md::TouchProfile::Standard, "probe.medui");
+                checks.expect(found.empty(), found.empty() ? std::string{} : found.front().message);
                 checks.raise();
             })
             .Execute();

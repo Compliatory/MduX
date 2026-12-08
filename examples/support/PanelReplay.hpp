@@ -231,7 +231,7 @@ public:
                 const std::string_view node   = hit ? (*press)->nodeId : std::string_view{};
                 const std::uint32_t    option = hit ? (*press)->option : 0U;
                 if (pointer->kind == ms::PointerKind::Down) {
-                    keyboard_.pointerPressed(*screen_, pointer->x, pointer->y, {}, views);
+                    keyboard_.pointerPressed(*screen_, pointer->x, pointer->y, {}, views, keyboardView());
                     // A repeating control activates at the press and is never also activated on release.
                     if (const auto now = held_.press(hit ? *press : std::nullopt, nowMs); now.has_value()) {
                         latch_.cancel();

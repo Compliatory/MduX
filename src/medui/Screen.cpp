@@ -4735,7 +4735,8 @@ void KeyboardOperator::pointerPressed(const ScreenPackage&    screen,
                                       std::int32_t            x,
                                       std::int32_t            y,
                                       Ineligible              ineligible,
-                                      const SelectionBinding& selections) noexcept {
+                                      const SelectionBinding& selections,
+                                      const KeyboardView&     keyboards) noexcept {
     std::string_view  target{};
     // Nothing under an open list takes focus from a press: the list is what the operator sees.
     const std::size_t index = selections.open() != nullptr ? screen.nodes.size() : topmostAt(screen, x, y);
@@ -4747,7 +4748,13 @@ void KeyboardOperator::pointerPressed(const ScreenPackage&    screen,
         // A press on a key edits the keyboard's own field, so the field takes or keeps the focus.
         if (const auto* keyboard = std::get_if<KeyboardSpec>(&payload);
             keyboard != nullptr && isEligible(screen.nodes[index].id, ineligible) && isEligible(keyboard->target, ineligible)) {
-            target = keyboard->target;
+            // Only a key that is shown: with no words bound nothing is drawn, and nothing is pressed.
+            const KeyboardLocale* const shown = keyboard->find(keyboards.locale);
+            for (std::size_t key = 0; shown != nullptr && key < shown->keys.size(); ++key) {
+                if (covers(keyboardCell(*shown, screen.nodes[index].bounds, key), x, y)) {
+                    target = keyboard->target;
+                }
+            }
         }
     }
     if (target != focused_) {

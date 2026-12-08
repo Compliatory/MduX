@@ -2425,7 +2425,12 @@ public:
     /// A primary pointer press at a surface coordinate: focuses the eligible `TextInput` it hits,
     /// and clears focus otherwise.
     void
-    pointerPressed(const ScreenPackage& screen, std::int32_t x, std::int32_t y, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
+    pointerPressed(const ScreenPackage&    screen,
+                   std::int32_t            x,
+                   std::int32_t            y,
+                   Ineligible              ineligible = {},
+                   const SelectionBinding& selections = {},
+                   const KeyboardView&     keyboards  = {}) noexcept;
     /// A primary pointer release: withdraws a key arm and never activates it.
     constexpr void pointerReleased() noexcept {
         cancel();
