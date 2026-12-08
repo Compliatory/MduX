@@ -56,6 +56,12 @@ enum class FieldDomain : std::uint8_t {
     OrientationName,
     /// Local extension (A2-DRAFT-C2): `icon("ID")`, a symbol of an approved symbol package.
     IconRef,
+    /// Local extension (A2-DRAFT-B2): `unit("ID")`, a unit of the recipe's baked unit table.
+    UnitRef,
+    /// Local extension (A2-DRAFT-B2): an integer or decimal literal, signed, in the units of `unit`.
+    Quantity,
+    /// Local extension (A2-DRAFT-B2): what a `Stepper` does at an end, `Stop | Wrap`.
+    WrapName,
 };
 
 /// One field admitted by a component and the value form that field accepts.
@@ -129,6 +135,8 @@ struct SemanticInputs {
     std::span<const std::string_view>        imageIds{};
     /// The symbol ids of the approved symbol packages, which an `Icon` `icon:` names.
     std::span<const std::string_view>        iconIds{};
+    /// The unit ids of the recipe's baked unit table, which a range control's `unit:` names.
+    std::span<const std::string_view>        unitIds{};
     /// The character sets the product declares, by the name a `TextInput` `charset:` writes. A name
     /// outside them is `MEDUI-E035`, under the same `resources` policy as `imageIds`.
     std::span<const std::string_view>        charsets{};

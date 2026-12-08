@@ -68,9 +68,11 @@ enum class ValueKind : std::uint8_t {
     TextKey,     ///< `t("STR-KEY")`
     ImageRef,    ///< `img("IMAGE-ID")`
     IconRef,     ///< `icon("SYMBOL-ID")` (#448)
+    UnitRef,     ///< `unit("UNIT-ID")` (#450)
     ColorToken,  ///< `Theme.Colors.ScoreDigits`, carried unresolved
     Identifier,  ///< `Vertical`, `sedation-index`
     Number,      ///< a bare integer, e.g. `max_length: 16`
+    Decimal,     ///< a signed or fractional literal, e.g. `-4` or `12.5` (#450); kept as written in `text`
     List,        ///< `[Bounds, ColorHash]`
 };
 
@@ -89,7 +91,7 @@ struct Value {
 
     Size size{};                       ///< kind == Size
     Point point{};                     ///< kind == Point
-    std::string text;                  ///< String, TextKey, ImageRef, IconRef, ColorToken, Identifier
+    std::string text;                  ///< String, TextKey, ImageRef, IconRef, UnitRef, ColorToken, Identifier, Decimal
     std::int64_t number{0};            ///< Number
     std::vector<std::shared_ptr<Value>> list;  ///< List
 };
@@ -129,5 +131,73 @@ struct Screen {
     std::optional<Point> surface;
     std::vector<Node> nodes;
 };
+
+/// A range bound or step as fixed-point (#450): `12.5` is 125 with one fraction digit.
+struct Quantity {
+    std::int64_t value{0};
+    std::uint8_t fractionDigits{0};
+};
+
+/// The quantity a `Number` or `Decimal` literal writes. Empty for another kind, and for a literal past
+/// ten digits, which no rendering can hold.
+[[nodiscard]] inline std::optional<Quantity> quantityOf(const Value& value) {
+    if (value.kind != ValueKind::Number && value.kind != ValueKind::Decimal) {
+        return std::nullopt;
+    }
+    const std::string text     = value.kind == ValueKind::Number ? std::to_string(value.number) : value.text;
+    std::string_view  rest     = text;
+    const bool        negative = rest.starts_with('-');
+    if (negative) {
+        rest.remove_prefix(1);
+    }
+    Quantity    quantity;
+    bool        fraction = false;
+    std::size_t digits   = 0;
+    for (const char c : rest) {
+        if (c == '.' && !fraction) {
+            fraction = true;
+            continue;
+        }
+        if (c < '0' || c > '9') {
+            return std::nullopt;
+        }
+        quantity.value = quantity.value * 10 + (c - '0');
+        if (fraction) {
+            ++quantity.fractionDigits;
+        }
+        if (quantity.value > 9'999'999'999 || ++digits > 18 || quantity.fractionDigits > 9) {
+            return std::nullopt;
+        }
+    }
+    if (negative) {
+        quantity.value = -quantity.value;
+    }
+    return quantity;
+}
+
+/**
+ * @brief The one rendering of a range's values (`mdux::medui::RangeSpec::pattern`).
+ *
+ * A sign column where the range goes below zero, enough `#` slots for the widest bound, the point
+ * where the fraction digits put it, a space and the unit's symbol. Empty when the bounds need more
+ * than ten digits.
+ */
+[[nodiscard]] inline std::string rangePattern(std::int64_t minimum, std::int64_t maximum, std::uint8_t fractionDigits, std::string_view symbol) {
+    const std::int64_t magnitude = std::max(maximum, -minimum);
+    std::size_t        digits    = std::to_string(magnitude).size();
+    digits                       = std::max<std::size_t>(digits, fractionDigits + 1U);
+    if (digits > 10) {
+        return {};
+    }
+    std::string pattern = minimum < 0 ? " " : "";
+    pattern.append(digits - fractionDigits, '#');
+    if (fractionDigits > 0) {
+        pattern += '.';
+        pattern.append(fractionDigits, '#');
+    }
+    pattern += ' ';
+    pattern += symbol;
+    return pattern;
+}
 
 }  // namespace mdux::tools::medui::ast

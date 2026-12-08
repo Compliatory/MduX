@@ -371,6 +371,54 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
 endif()
 
 # ---------------------------------------------------------------------------
+# mdux-unitbake (issue #450) - the unit table range controls resolve against
+# ---------------------------------------------------------------------------
+#
+# Host-tools zone, like every baker. Nothing of the table reaches a device: the screen compiler reads
+# it and writes the unit's symbol into each range control's rendering.
+add_library(MduXUnitBakeLib)
+add_library(MduX::UnitBakeLib ALIAS MduXUnitBakeLib)
+
+target_sources(MduXUnitBakeLib
+    PUBLIC
+        FILE_SET CXX_MODULES
+        BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}
+        FILES
+            unit/UnitBake.cppm
+    PRIVATE
+        unit/UnitBake.cpp
+)
+
+target_compile_features(MduXUnitBakeLib PUBLIC cxx_std_23)
+target_link_libraries(MduXUnitBakeLib PUBLIC MduX::ToolsCommon)
+target_link_libraries(MduXUnitBakeLib PRIVATE MduX_warnings)
+set_target_properties(MduXUnitBakeLib PROPERTIES
+    CXX_STANDARD 23
+    CXX_STANDARD_REQUIRED ON
+    CXX_EXTENSIONS OFF
+)
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(MduXUnitBakeLib PROPERTIES CXX_MODULE_STD ON)
+endif()
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(MduXUnitBakeLib PRIVATE /experimental:module /std:c++latest)
+endif()
+
+add_executable(mdux-unitbake unit/UnitBakeMain.cpp)
+target_link_libraries(mdux-unitbake PRIVATE MduX::UnitBakeLib MduX_warnings)
+set_target_properties(mdux-unitbake PROPERTIES
+    CXX_STANDARD 23
+    CXX_STANDARD_REQUIRED ON
+    CXX_EXTENSIONS OFF
+)
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(mdux-unitbake PROPERTIES CXX_MODULE_STD ON)
+endif()
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(mdux-unitbake PRIVATE /experimental:module /std:c++latest)
+endif()
+
+# ---------------------------------------------------------------------------
 # mdux-textbake (issue #157) - the text pipeline's baker
 # ---------------------------------------------------------------------------
 #
@@ -502,7 +550,7 @@ target_sources(MduXMeduiLib
 )
 
 target_compile_features(MduXMeduiLib PUBLIC cxx_std_23)
-target_link_libraries(MduXMeduiLib PUBLIC MduX::ToolsCommon)
+target_link_libraries(MduXMeduiLib PUBLIC MduX::ToolsCommon MduX::UnitBakeLib)
 target_link_libraries(MduXMeduiLib PRIVATE MduX_warnings)
 
 set_target_properties(MduXMeduiLib

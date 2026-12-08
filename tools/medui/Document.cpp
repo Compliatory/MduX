@@ -156,13 +156,18 @@ Value valueDocument(const ast::Value& value) {
         case ast::ValueKind::TextKey:
         case ast::ValueKind::ImageRef:
         case ast::ValueKind::IconRef:
+        case ast::ValueKind::UnitRef:
         case ast::ValueKind::ColorToken:
         case ast::ValueKind::Identifier: {
-            constexpr std::array<std::string_view, 6> names{"String", "TextKey", "ImageRef", "IconRef", "ColorToken", "Identifier"};
+            constexpr std::array<std::string_view, 7> names{"String", "TextKey", "ImageRef", "IconRef", "UnitRef", "ColorToken", "Identifier"};
             put(row, "kind", Value::string(std::string{names[static_cast<std::size_t>(value.kind) - static_cast<std::size_t>(ast::ValueKind::String)]}));
             put(row, "text", Value::string(value.text));
             break;
         }
+        case ast::ValueKind::Decimal:
+            put(row, "kind", Value::string("Decimal"));
+            put(row, "text", Value::string(value.text));
+            break;
         case ast::ValueKind::Number:
             put(row, "kind", Value::string("Number"));
             put(row, "number", Value::integer(value.number));
@@ -243,12 +248,13 @@ std::shared_ptr<ast::Value> readValue(const Value& document, const std::string& 
         exactMembers(document, {"kind", "x", "y"}, path);
         value->kind  = ast::ValueKind::Point;
         value->point = {.x = magnitude(member(document, "x", path), path + ".x"), .y = magnitude(member(document, "y", path), path + ".y"), .position = {}};
-    } else if (kind == "String" || kind == "TextKey" || kind == "ImageRef" || kind == "IconRef" || kind == "ColorToken" || kind == "Identifier") {
+    } else if (kind == "String" || kind == "TextKey" || kind == "ImageRef" || kind == "IconRef" || kind == "UnitRef" || kind == "ColorToken" || kind == "Identifier") {
         exactMembers(document, {"kind", "text"}, path);
         value->kind = kind == "String"       ? ast::ValueKind::String
                       : kind == "TextKey"    ? ast::ValueKind::TextKey
                       : kind == "ImageRef"   ? ast::ValueKind::ImageRef
                       : kind == "IconRef"    ? ast::ValueKind::IconRef
+                      : kind == "UnitRef"    ? ast::ValueKind::UnitRef
                       : kind == "ColorToken" ? ast::ValueKind::ColorToken
                                              : ast::ValueKind::Identifier;
         value->text = text(member(document, "text", path), path + ".text");
@@ -257,6 +263,16 @@ std::shared_ptr<ast::Value> readValue(const Value& document, const std::string& 
         }
         if (value->kind == ast::ValueKind::ColorToken && !isDottedIdentifier(value->text)) {
             refuse(path + ".text", "expected a dotted colour token");
+        }
+    } else if (kind == "Decimal") {
+        exactMembers(document, {"kind", "text"}, path);
+        value->kind = ast::ValueKind::Decimal;
+        value->text = text(member(document, "text", path), path + ".text");
+        // Written into the source as it stands, so only a literal the lexer reads back as one is taken.
+        const bool fractional = value->text.contains('.');
+        if (!ast::quantityOf(*value).has_value() || (!fractional && !value->text.starts_with('-')) || value->text.starts_with('.')
+            || value->text.starts_with("-.") || value->text.ends_with('.') || value->text == "-") {
+            refuse(path + ".text", "expected a signed or fractional number");
         }
     } else if (kind == "Number") {
         exactMembers(document, {"kind", "number"}, path);
@@ -319,8 +335,10 @@ bool sameValue(const std::shared_ptr<ast::Value>& a, const std::shared_ptr<ast::
         case ast::ValueKind::TextKey:
         case ast::ValueKind::ImageRef:
         case ast::ValueKind::IconRef:
+        case ast::ValueKind::UnitRef:
         case ast::ValueKind::ColorToken:
         case ast::ValueKind::Identifier:
+        case ast::ValueKind::Decimal:
             return a->text == b->text;
     }
     return false;

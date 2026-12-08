@@ -104,7 +104,7 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 14> components{"Button",
+    constexpr std::array<std::string_view, 17> components{"Button",
                                                           "Checkbox",
                                                           "Clock",
                                                           "CriticalButton",
@@ -113,8 +113,11 @@ bool drawsText(std::string_view component) noexcept {
                                                           "NumericDisplay",
                                                           "Paragraph",
                                                           "RadioGroup",
+                                                          "RangeSlider",
                                                           "SegmentedControl",
+                                                          "Slider",
                                                           "StatusIndicator",
+                                                          "Stepper",
                                                           "Switch",
                                                           "TextInput",
                                                           "ToggleButton"};
@@ -226,6 +229,9 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
                 overGround(icon->colorToken, false);
             } else if (const auto button = ms::buttonFace(node.payload); button.has_value()) {
                 face(button->colorToken);
+            } else if (const auto* range = std::get_if<ms::RangeSpec>(&node.payload)) {
+                // Digits, track and thumb are all in the ink paired with the face.
+                face(range->colorToken);
             } else if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node.payload)) {
                 // Its words and its value marks are both in the ink paired with the face.
                 face(choice->colorToken);

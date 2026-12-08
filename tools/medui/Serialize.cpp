@@ -136,8 +136,14 @@ void appendValue(std::string& out, const ast::Value& value) {
             appendEscaped(out, value.text);
             out += ')';
             return;
+        case ast::ValueKind::UnitRef:
+            out += "unit(";
+            appendEscaped(out, value.text);
+            out += ')';
+            return;
         case ast::ValueKind::ColorToken:
         case ast::ValueKind::Identifier:
+        case ast::ValueKind::Decimal:
             out += value.text;
             return;
         case ast::ValueKind::Number:

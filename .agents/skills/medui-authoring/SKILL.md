@@ -307,6 +307,18 @@ Each option needs a cell of at least 24px of height and enough width for its mar
 is `MDUX-X006`. The host binds the value (`ChoiceBinding`); the screen never states one. The committed
 example is `recipes/screen/choice-panel/`.
 
+## Range controls (local extensions, ADR-038)
+
+`Slider` and `Stepper` take `source`; a `RangeSlider` takes `low_source` and `high_source`. All require
+`requirement`, `min`, `max`, `step`, `unit: unit("ID")` and `color`; a `Stepper` also `wrap: Stop` or
+`wrap: Wrap`, and a slider may say `orientation: Vertical`. The three numbers have the same number of
+fraction digits (`min: -5.0; max: 12.5; step: 0.5;`), and a contradiction among them is `MDUX-X007`.
+
+The unit is an entry of the unit table the recipe names in `[units]` (`mdux-unitbake`; one unit per
+quantity). A slider needs at least one pixel of track per step and about 48px of height, a `RangeSlider`
+twice that, a `Stepper` about 40px (`MEDUI-E051`). The host binds the value (`RangeBinding`) in counts of
+the last digit; an impossible one is refused. The committed example is `recipes/screen/range-panel/`.
+
 ## Closed named values: `format:` and `on_press:`
 
 Two fields take a member of a fixed set rather than any identifier. The sets are the shared

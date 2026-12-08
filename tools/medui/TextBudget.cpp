@@ -422,6 +422,10 @@ private:
             checkChoice(node, *kind);
             return;
         }
+        if (const auto kind = mdux::medui::rangeKindFromWire(node.source.component); kind.has_value()) {
+            checkRange(node, *kind);
+            return;
+        }
 
         for (const ast::Field& field : node.source.fields) {
             const FieldRule* fieldRule = ruleFor(*component, field.name);
@@ -514,6 +518,73 @@ private:
             boxed.bounds.width                 = label.width;
             boxed.bounds.height                = label.height;
             keyed(boxed, *list, *values[index]);
+        }
+    }
+
+    /// A range control (#450): the node holds its readout, buttons or track (`MEDUI-E051`), and the
+    /// widest value with its unit fits each readout, measured as the numeric pattern the runtime draws.
+    void checkRange(const ResolvedNode& node, mdux::medui::RangeKind kind) {
+        const ast::Value* minimum = fieldValue(node, "min");
+        const ast::Value* maximum = fieldValue(node, "max");
+        const ast::Value* step    = fieldValue(node, "step");
+        const ast::Value* unit    = fieldValue(node, "unit");
+        if (minimum == nullptr || maximum == nullptr || step == nullptr || unit == nullptr) {
+            return;  // MEDUI-E012, already reported
+        }
+        const auto low  = ast::quantityOf(*minimum);
+        const auto high = ast::quantityOf(*maximum);
+        const auto grid = ast::quantityOf(*step);
+        const auto rule = std::ranges::find(inputs_.units, unit->text, &mdux::tools::unitbake::Unit::id);
+        if (!low || !high || !grid || rule == inputs_.units.end()) {
+            return;  // MEDUI-E033 or MEDUI-E035, already reported
+        }
+        const std::string       pattern = ast::rangePattern(low->value, high->value, low->fractionDigits, rule->symbol);
+        const ast::Value*       written = fieldValue(node, "orientation");
+        const bool              stepper = kind == mdux::medui::RangeKind::Stepper;
+        mdux::medui::RangeSpec  spec{.kind        = kind,
+                                     .orientation = stepper ? mdux::medui::Orientation::Unspecified
+                                                            : (written != nullptr && written->text == "Vertical" ? mdux::medui::Orientation::Vertical
+                                                                                                                 : mdux::medui::Orientation::Horizontal),
+                                     .minimum     = low->value,
+                                     .maximum     = high->value,
+                                     .step        = grid->value};
+        const mdux::medui::NodeRect bounds{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                           .y      = static_cast<std::int32_t>(node.bounds.y),
+                                           .width  = static_cast<std::int32_t>(node.bounds.width),
+                                           .height = static_cast<std::int32_t>(node.bounds.height)};
+        if (pattern.empty() || !mdux::medui::rangeGridConsistent(spec.minimum, spec.maximum, spec.step)) {
+            return;  // MDUX-X007, already reported
+        }
+        if (pattern.size() > mdux::medui::maxRangePattern) {
+            report(Code::CharsetEscape, unit->position, std::format("'{}' renders '{}', past the longest pattern the runtime draws", node.id, pattern));
+            return;
+        }
+        if (!mdux::medui::rangeFits(spec, bounds)) {
+            report(Code::LayoutOverflow,
+                   node.source.position,
+                   std::format("'{}' is {}x{}px, which cannot hold a {} with {} grid steps: each needs its own pixel of travel",
+                               node.id,
+                               bounds.width,
+                               bounds.height,
+                               node.source.component,
+                               mdux::medui::rangeIntervals(spec)));
+            return;
+        }
+        // A negative value writes its sign where a positive one leaves a space, so both are measured.
+        std::vector<std::string> renderings{pattern};
+        if (spec.minimum < 0) {
+            renderings.push_back('-' + pattern.substr(1));
+        }
+        for (std::size_t part = 0; part < (stepper ? 1U : mdux::medui::rangeParts(kind)); ++part) {
+            const mdux::medui::NodeRect box   = mdux::medui::rangeReadout(spec, bounds, part);
+            ResolvedNode                boxed = node;
+            boxed.bounds.x                    = box.x;
+            boxed.bounds.y                    = box.y;
+            boxed.bounds.width                = box.width;
+            boxed.bounds.height               = box.height;
+            for (const std::string& rendering : renderings) {
+                measureAgainstNode(boxed, *maximum, rendering, mdux::medui::PatternKind::Numeric, std::format("range rendering '{}'", rendering));
+            }
         }
     }
 
@@ -959,6 +1030,10 @@ bool needsTextBudget(const ast::Screen& screen) {
                 continue;
             }
             if (field.value->kind == ast::ValueKind::TextKey) {
+                return true;
+            }
+            // A range control writes its value and unit with the font (#450).
+            if (field.value->kind == ast::ValueKind::UnitRef) {
                 return true;
             }
             if (field.value->kind == ast::ValueKind::List) {

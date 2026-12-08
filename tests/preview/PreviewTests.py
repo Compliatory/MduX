@@ -223,6 +223,23 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
             empty = {"readings": {}, "statuses": {}, "fields": {}, "signals": {}, "viewports": {}}
             status, frame = call("frame", {**icons, "locale": None, "fixture": empty, "clearColor": {"r": 0, "g": 0, "b": 0, "a": 255}})
             assert status == 200 and (frame["width"], frame["height"]) == (168, 48), frame
+        # The range controls (#450): each needs its value, and one off the grid or crossed is refused.
+        ranged = {"schemaVersion": 1, "recipe": "recipes/screen/range-panel.toml"}
+        status, range_screen = call("compile", ranged)
+        assert status == 200 and len(range_screen["requiredBindings"]) == 3, range_screen
+        positions = {"pressure-limit": {"value": 7}, "flow-rate": {"value": 425}, "alarm-band": {"value": 20, "upper": 85}}
+        shown = {**ranged, "locale": "en-US", "fixture": {"ranges": positions}, "clearColor": {"r": 0, "g": 0, "b": 0, "a": 255}}
+        # A fraction is not a value at all: fixtures carry counts, and the server refuses the request.
+        assert call("frame", {**shown, "fixture": {"ranges": {**positions, "flow-rate": {"value": 4.5}}}})[0] in (400, 422)
+        for refused in ({**positions, "pressure-limit": {"value": 31}}, {**positions, "alarm-band": {"value": 21, "upper": 85}},
+                        {**positions, "alarm-band": {"value": 90, "upper": 85}},
+                        {k: v for k, v in positions.items() if k != "flow-rate"}):
+            assert call("frame", {**shown, "fixture": {"ranges": refused}})[0] == 422, refused
+        if mode == "pixel":
+            status, before = call("frame", shown)
+            assert status == 200, before
+            status, after = call("frame", {**shown, "fixture": {"ranges": {**positions, "pressure-limit": {"value": 30}}}})
+            assert status == 200 and after["pngBase64"] != before["pngBase64"], after
         # The choice controls (#449): each needs its value, and an impossible one is refused.
         choices = {"schemaVersion": 1, "recipe": "recipes/screen/choice-panel.toml"}
         status, choice_screen = call("compile", choices)

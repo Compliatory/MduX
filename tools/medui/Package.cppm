@@ -102,6 +102,7 @@ import std;
 import mdux.draw;
 import mdux.font.schema;
 import mdux.icon.schema;
+import mdux.tools.unitbake;
 import mdux.medui.schema;
 import mdux.tools.cli;
 import mdux.tools.medui.goldens;
@@ -147,6 +148,10 @@ struct PackageInputs {
     /// node's geometry is copied from the symbol of its id and size, so a device reads no package.
     std::span<const mdux::medui::IconPackageApproval> approvedIconPackages{};
     std::span<const mdux::icon::Symbol>               symbols{};
+
+    /// The recipe's baked unit table (#450). A range control's rendering takes its unit's symbol from
+    /// it, so a device reads no table.
+    std::span<const mdux::tools::unitbake::Unit> units{};
 };
 
 /**

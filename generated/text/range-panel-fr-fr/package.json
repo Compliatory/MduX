@@ -1,0 +1,20 @@
+{
+  "atlas": "dejavu-ui",
+  "id": "range-panel-fr-fr",
+  "kind": "text",
+  "locale": "fr-FR",
+  "runs": [
+    {
+      "byteLength": 114,
+      "byteOffset": 0,
+      "id": "STR-RP-TITLE",
+      "sha256": "f0635f7c4ca9f1bacce6d271125830200b8c4b4629cff219711cff9d6ec4be7f"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 114,
+    "path": "runs.bin",
+    "sha256": "f0635f7c4ca9f1bacce6d271125830200b8c4b4629cff219711cff9d6ec4be7f"
+  }
+}

@@ -101,6 +101,7 @@
         "MDUX-X004",
         "MDUX-X005",
         "MDUX-X006",
+        "MDUX-X007",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -338,6 +339,41 @@
             "mdux-meduic",
             "mdux-verify-bake"
           ]
+        },
+        {
+          "id": "range-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/range-panel.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/range-panel-en-us/package.json",
+            "generated/text/range-panel-en-us/runs.bin",
+            "generated/text/range-panel-fr-fr/package.json",
+            "generated/text/range-panel-fr-fr/runs.bin",
+            "generated/text/range-panel-ru-ru/package.json",
+            "generated/text/range-panel-ru-ru/runs.bin",
+            "generated/text/range-panel-vi-vn/package.json",
+            "generated/text/range-panel-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/ui-units/package.json",
+            "recipes/screen/range-panel/RangePanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
         }
       ],
       "diagnosticCodes": [
@@ -350,6 +386,7 @@
         "MDUX-X004",
         "MDUX-X005",
         "MDUX-X006",
+        "MDUX-X007",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -658,6 +695,7 @@
         "MDUX-X004",
         "MDUX-X005",
         "MDUX-X006",
+        "MDUX-X007",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -960,6 +998,70 @@
           "toolchain": [
             "mdux-textbake"
           ]
+        },
+        {
+          "id": "range-panel-en-us",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/range-panel-en-us.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "range-panel-fr-fr",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/range-panel-fr-fr.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "range-panel-ru-ru",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/range-panel-ru-ru.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "range-panel-vi-vn",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/range-panel-vi-vn.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
         }
       ],
       "diagnosticCodes": [
@@ -1032,6 +1134,43 @@
         "--help"
       ],
       "sourceDirectory": "tools/theme"
+    },
+    {
+      "bakes": [
+        {
+          "id": "ui-units",
+          "kind": "unit",
+          "outputs": [
+            "package.json",
+            "report.json"
+          ],
+          "recipe": "recipes/unit/ui-units.toml",
+          "sources": [],
+          "toolchain": [
+            "mdux-unitbake"
+          ]
+        }
+      ],
+      "diagnosticCodes": [
+        "UNB000",
+        "UNB001",
+        "UNB002",
+        "UNB003",
+        "UNB004",
+        "UNB005",
+        "UNB006"
+      ],
+      "entryPoint": "tools/unit/UnitBakeMain.cpp",
+      "grammar": "shared-bake-verify",
+      "libraries": [
+        "MduX::UnitBakeLib"
+      ],
+      "name": "mdux-unitbake",
+      "options": [
+        "--format",
+        "--help"
+      ],
+      "sourceDirectory": "tools/unit"
     },
     {
       "bakes": [
@@ -1211,6 +1350,41 @@
             "generated/theme/high-contrast/package.json",
             "generated/theme/light/package.json",
             "recipes/screen/paragraph-panel/ParagraphPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "range-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/range-panel.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/range-panel-en-us/package.json",
+            "generated/text/range-panel-en-us/runs.bin",
+            "generated/text/range-panel-fr-fr/package.json",
+            "generated/text/range-panel-fr-fr/runs.bin",
+            "generated/text/range-panel-ru-ru/package.json",
+            "generated/text/range-panel-ru-ru/runs.bin",
+            "generated/text/range-panel-vi-vn/package.json",
+            "generated/text/range-panel-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/ui-units/package.json",
+            "recipes/screen/range-panel/RangePanel.medui"
           ],
           "toolchain": [
             "mdux-meduic",

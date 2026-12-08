@@ -850,6 +850,9 @@ struct GoldenEntry {
     if (const auto* choice = std::get_if<mdux::medui::ChoiceSpec>(&node.payload); choice != nullptr) {
         return choice->colorToken;
     }
+    if (const auto* range = std::get_if<mdux::medui::RangeSpec>(&node.payload); range != nullptr) {
+        return range->colorToken;
+    }
     return {};
 }
 

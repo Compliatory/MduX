@@ -109,6 +109,9 @@ geometry is copied into the compiled screen, so the device reads no icon package
 `#449` has added `Checkbox`, `Switch`, `RadioGroup`, `SegmentedControl` and `ToggleButton`, local
 extensions whose values the host binds: a value outside the set is refused and an unbound control shows no
 mark, which is not "off"; read [ADR-037](docs/adr/ADR-037-binary-and-exclusive-choice.md) before touching them.
+`#450` has added `Slider`, `Stepper` and `RangeSlider`, local extensions over fixed-point values and a baked
+unit table with one unit per quantity: a value off its grid is refused and the unit is part of the number;
+read [ADR-038](docs/adr/ADR-038-range-controls-over-a-baked-unit-table.md) before touching them or adding a unit.
 
 Treat any AGENTS.md section below that describes current architecture as authoritative for *today's
 code*; treat this subsection as the direction that code is moving in.
@@ -281,9 +284,9 @@ look-alike command line; they are not needed to build by hand, and each uses its
 - Libraries: `MduXCore` (alias `MduX::Core`, governed) and `MduX` (alias `MduX::MduX`, adapter;
   PUBLIC-links `MduXCore`)
 - Host-tool libraries and executables: `MduX::ToolsCommon`, `MduX::ShaderBakeLib`,
-  `MduX::MlBakeLib`, `MduX::TextBakeLib`, `MduX::ThemeBakeLib`, `MduX::IconBakeLib`, `MduX::MeduiLib`, `MduX::VerifyUiLib`;
+  `MduX::MlBakeLib`, `MduX::TextBakeLib`, `MduX::ThemeBakeLib`, `MduX::IconBakeLib`, `MduX::UnitBakeLib`, `MduX::MeduiLib`, `MduX::VerifyUiLib`;
   `mdux-shaderbake`, `mdux-shaderemit`, `mdux-mlbake`, `mdux-mlemit`, `mdux-textbake`, `mdux-imagebake`, `mdux-themebake`,
-  `mdux-iconbake`,   `mdux-meduic`, `mdux-medui-check`, `mdux-screenemit`, `mdux-verify-ui`, and `mdux-verify-bake`.
+  `mdux-iconbake`, `mdux-unitbake`, `mdux-meduic`, `mdux-medui-check`, `mdux-screenemit`, `mdux-verify-ui`, and `mdux-verify-bake`.
   Not exported.
 - Examples: `MedicalUiExample`; `VulkanSCTriangleExample` (built on every supported compiler; the
   GCC 15 ICE guard was removed when the floor rose to GCC 16); `EcgClassifierExample` (epic #18 -

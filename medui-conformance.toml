@@ -41,3 +41,7 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # local-extension: ToggleButton A2-DRAFT-B1
 # local-extension: MDUX-X005 A2-DRAFT-B1
 # local-extension: MDUX-X006 A2-DRAFT-B1
+# local-extension: Slider A2-DRAFT-B2
+# local-extension: Stepper A2-DRAFT-B2
+# local-extension: RangeSlider A2-DRAFT-B2
+# local-extension: MDUX-X007 A2-DRAFT-B2

@@ -1,0 +1,59 @@
+// The three range controls (#450).
+//
+// Each writes device state, so each names the requirement its press is traced to, and each names the
+// unit its values are in: the unit is written beside the number and cannot be separated from it. The
+// values are the host's: a control it binds no value for shows no number and no thumb.
+Screen RangePanel {
+    layout: Vertical { spacing: 4px; padding: 0px; }
+    surface: 480px, 244px;
+
+    Label {
+        id: title;
+        width: 480px;
+        height: 24px;
+        text: t("STR-RP-TITLE");
+        color: Theme.Colors.Title;
+    }
+
+    Slider {
+        id: pressure-limit;
+        width: 480px;
+        height: 48px;
+        source: "panel.pressure-limit";
+        requirement: "SRS-RP-PRESSURE";
+        min: 0;
+        max: 30;
+        step: 1;
+        unit: unit("mmHg");
+        color: Theme.Colors.Title;
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    Stepper {
+        id: flow-rate;
+        width: 240px;
+        height: 40px;
+        source: "panel.flow-rate";
+        requirement: "SRS-RP-RATE";
+        min: 0.0;
+        max: 99.9;
+        step: 0.1;
+        unit: unit("mL-per-h");
+        wrap: Stop;
+        color: Theme.Colors.Title;
+    }
+
+    RangeSlider {
+        id: alarm-band;
+        width: 480px;
+        height: 96px;
+        low_source: "panel.band-low";
+        high_source: "panel.band-high";
+        requirement: "SRS-RP-BAND";
+        min: 0;
+        max: 100;
+        step: 5;
+        unit: unit("percent");
+        color: Theme.Colors.Title;
+    }
+}

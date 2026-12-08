@@ -131,6 +131,7 @@ module;
 export module mdux.tools.medui.textbudget;
 
 import std;
+import mdux.tools.unitbake;
 import mdux.font.schema;
 import mdux.text.schema;
 import mdux.tools.cli;
@@ -242,6 +243,8 @@ struct TextBudgetInputs {
     std::span<const LocaleText>          locales{};
     std::span<const DynamicTextRule>     dynamicText{};
     std::span<const NumericTemplateRule> numericTemplates{};
+    /// The recipe's baked unit table, for the rendering of a range control (#450).
+    std::span<const mdux::tools::unitbake::Unit> units{};
     std::optional<LineMetrics>           lineMetrics{};
     std::span<const TextObservation>     observations{};
 };

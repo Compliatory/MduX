@@ -139,6 +139,12 @@ void appendMember(std::string& out, bool& first, std::string_view member, std::s
     first = false;
 }
 
+template <typename Number>
+void appendNumber(std::string& out, bool& first, std::string_view member, Number value) {
+    out  += std::format("{}.{} = {}", first ? "" : ", ", member, value);
+    first = false;
+}
+
 void appendSpan(std::string& out, bool& first, std::string_view member, std::string_view arrayName) {
     out  += std::format("{}.{} = {}", first ? "" : ", ", member, arrayName);
     first = false;
@@ -393,6 +399,25 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             appendMember(out, first, "orientation", "Orientation", choice->orientation);
         }
         appendSpan(out, first, "keys", arrayName("choiceKeys", index));
+    } else if (const auto* range = std::get_if<ms::RangeSpec>(&node.payload)) {
+        out = "mdux::medui::RangeSpec{";
+        appendMember(out, first, "kind", "RangeKind", range->kind);
+        appendName(out, first, "requirement", range->requirement);
+        appendName(out, first, "source", range->source);
+        appendName(out, first, "highSource", range->highSource);
+        appendName(out, first, "colorToken", range->colorToken);
+        if (range->orientation != ms::Orientation::Unspecified) {
+            appendMember(out, first, "orientation", "Orientation", range->orientation);
+        }
+        if (range->wrap != ms::WrapPolicy::Unspecified) {
+            appendMember(out, first, "wrap", "WrapPolicy", range->wrap);
+        }
+        appendNumber(out, first, "minimum", range->minimum);
+        appendNumber(out, first, "maximum", range->maximum);
+        appendNumber(out, first, "step", range->step);
+        appendNumber(out, first, "fractionDigits", range->fractionDigits);
+        appendName(out, first, "unitId", range->unitId);
+        appendName(out, first, "pattern", range->pattern);
     } else {
         // Unreachable for a package that validated, which is the only kind that reaches here.
         throw std::logic_error("a node carries a payload this emitter does not know");

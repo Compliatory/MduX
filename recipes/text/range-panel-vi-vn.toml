@@ -1,0 +1,13 @@
+# The words of the `range-panel` screen (#450) in vi-VN. The unit symbols are not here: they come from
+# the unit table and are written the same way in every locale.
+
+[package]
+id      = "range-panel-vi-vn"
+atlas   = "dejavu-ui"
+locale  = "vi-VN"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-RP-TITLE"]
+values = ["Đặt giới hạn"]

@@ -191,7 +191,46 @@ constexpr std::array segmentedFields{field("id", true, Identifier),
                                      field("color", true, ColorToken),
                                      field("position", false, Point)};
 
-constexpr std::array<ComponentRule, 22> componentRules{
+// The range controls (#450, A2-DRAFT-B2). Each writes device state, so `requirement` is required.
+constexpr std::array sliderFields{field("id", true, Identifier),
+                                  field("width", true, Size),
+                                  field("height", true, Size),
+                                  field("source", true, String),
+                                  field("requirement", true, String),
+                                  field("min", true, Quantity),
+                                  field("max", true, Quantity),
+                                  field("step", true, Quantity),
+                                  field("unit", true, UnitRef),
+                                  field("color", true, ColorToken),
+                                  field("position", false, Point),
+                                  field("orientation", false, OrientationName)};
+constexpr std::array stepperFields{field("id", true, Identifier),
+                                   field("width", true, Size),
+                                   field("height", true, Size),
+                                   field("source", true, String),
+                                   field("requirement", true, String),
+                                   field("min", true, Quantity),
+                                   field("max", true, Quantity),
+                                   field("step", true, Quantity),
+                                   field("unit", true, UnitRef),
+                                   field("wrap", true, WrapName),
+                                   field("color", true, ColorToken),
+                                   field("position", false, Point)};
+constexpr std::array rangeSliderFields{field("id", true, Identifier),
+                                       field("width", true, Size),
+                                       field("height", true, Size),
+                                       field("low_source", true, String),
+                                       field("high_source", true, String),
+                                       field("requirement", true, String),
+                                       field("min", true, Quantity),
+                                       field("max", true, Quantity),
+                                       field("step", true, Quantity),
+                                       field("unit", true, UnitRef),
+                                       field("color", true, ColorToken),
+                                       field("position", false, Point),
+                                       field("orientation", false, OrientationName)};
+
+constexpr std::array<ComponentRule, 25> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -215,6 +254,9 @@ constexpr std::array<ComponentRule, 22> componentRules{
      {"RadioGroup", radioGroupFields},
      {"SegmentedControl", segmentedFields},
      {"ToggleButton", checkboxFields},
+     {"Slider", sliderFields},
+     {"Stepper", stepperFields},
+     {"RangeSlider", rangeSliderFields},
      }
 };
 
@@ -270,6 +312,10 @@ constexpr std::int64_t maxWritten = 65535;
             return value.kind == ast::ValueKind::ImageRef;
         case IconRef:
             return value.kind == ast::ValueKind::IconRef;
+        case UnitRef:
+            return value.kind == ast::ValueKind::UnitRef;
+        case Quantity:
+            return ast::quantityOf(value).has_value();
         case Number:
             return value.kind == ast::ValueKind::Number && value.number > 0;
         case ClockFormatName:
@@ -279,6 +325,7 @@ constexpr std::int64_t maxWritten = 65535;
         case VerticalAlignName:
         case OverflowName:
         case OrientationName:
+        case WrapName:
             // Kind only. Membership is a separate check, so that a non-member is reported as one
             // rather than as a value of the wrong kind.
             return value.kind == ast::ValueKind::Identifier;
@@ -303,6 +350,8 @@ constexpr std::int64_t maxWritten = 65535;
             return mdux::medui::textOverflowFromWire(text).has_value();
         case OrientationName:
             return mdux::medui::orientationFromWire(text).has_value();
+        case WrapName:
+            return mdux::medui::wrapPolicyFromWire(text).has_value();
         default:
             return true;
     }
@@ -325,6 +374,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "Refuse, Ellipsis";
         case OrientationName:
             return "Vertical, Horizontal";
+        case WrapName:
+            return "Stop, Wrap";
         default:
             return {};
     }
@@ -352,6 +403,10 @@ constexpr std::int64_t maxWritten = 65535;
             return "img(\"ID\")";
         case IconRef:
             return "icon(\"ID\")";
+        case UnitRef:
+            return "unit(\"ID\")";
+        case Quantity:
+            return "an integer or decimal number of at most ten digits";
         case Number:
             return "a positive integer";
         case ClockFormatName:
@@ -361,6 +416,7 @@ constexpr std::int64_t maxWritten = 65535;
         case VerticalAlignName:
         case OverflowName:
         case OrientationName:
+        case WrapName:
             return "a named value";
     }
     return "the field's declared value domain";
@@ -515,6 +571,10 @@ private:
             report(Code::UnknownResourceId, field.value->position, std::format("symbol identifier '{}' does not resolve to a baked symbol", field.value->text));
             return;
         }
+        if (domain == UnitRef && field.value->kind == ast::ValueKind::UnitRef && unresolved(inputs_.unitIds, field.value->text)) {
+            report(Code::UnknownResourceId, field.value->position, std::format("unit identifier '{}' does not resolve to the baked unit table", field.value->text));
+            return;
+        }
         if (component == "TextInput" && field.name == "charset" && field.value->kind == ast::ValueKind::Identifier
             && unresolved(inputs_.charsets, field.value->text)) {
             report(Code::UnknownResourceId, field.value->position, std::format("charset '{}' does not resolve to a declared character set", field.value->text));
@@ -633,6 +693,53 @@ private:
         }
     }
 
+    /// A range's bounds and step make a grid, all written with one number of fraction digits (#450,
+    /// MDUX-X007). A missing or wrong-kind field is its own diagnostic.
+    void analyzeRangeGrid(const ast::Node& node) {
+        if (!mdux::medui::rangeKindFromWire(node.component).has_value()) {
+            return;
+        }
+        std::array<const ast::Value*, 3>        written{};
+        std::array<std::optional<ast::Quantity>, 3> read{};
+        constexpr std::array<std::string_view, 3>   names{"min", "max", "step"};
+        for (std::size_t index = 0; index < names.size(); ++index) {
+            const ast::Field* found = fieldFor(node, names[index]);
+            if (found == nullptr || found->value == nullptr) {
+                return;
+            }
+            written[index] = found->value.get();
+            read[index]    = ast::quantityOf(*found->value);
+            if (!read[index].has_value()) {
+                return;
+            }
+        }
+        const auto refuse = [&](std::size_t at, std::string message) {
+            report(Code::RangeInconsistent, written[at]->position, std::move(message));
+        };
+        for (const std::size_t index : {std::size_t{1}, std::size_t{2}}) {
+            if (read[index]->fractionDigits != read[0]->fractionDigits) {
+                refuse(index,
+                       std::format("'{}' has {} fraction digit(s) and 'min' has {}; the three share one number of them",
+                                   names[index],
+                                   read[index]->fractionDigits,
+                                   read[0]->fractionDigits));
+                return;
+            }
+        }
+        const std::int64_t minimum = read[0]->value;
+        const std::int64_t maximum = read[1]->value;
+        const std::int64_t step    = read[2]->value;
+        if (minimum >= maximum) {
+            refuse(0, "'min' is not below 'max'");
+        } else if (step <= 0) {
+            refuse(2, "'step' is not positive");
+        } else if ((maximum - minimum) % step != 0) {
+            refuse(2, "'step' does not divide the distance from 'min' to 'max'");
+        } else if (ast::rangePattern(minimum, maximum, read[0]->fractionDigits, "u").empty()) {
+            refuse(1, "the bounds need more than ten digits to write");
+        }
+    }
+
     void analyzeNode(const ast::Node& node) {
         const ComponentRule* component = ruleFor(node.component);
         if (component == nullptr) {
@@ -646,6 +753,7 @@ private:
 
             analyzeStateColors(node);
             analyzeChoiceList(node);
+            analyzeRangeGrid(node);
             // Local extension (ADR-035): a property of the source alone, so reported here where
             // `mdux-medui-check` sees it, whether or not any locale would have needed the cut.
             if (const ast::Field* overflow = fieldFor(node, "overflow");

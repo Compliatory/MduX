@@ -148,6 +148,12 @@ template <typename Enum, typename Name>
             return "OrientationName";
         case FieldDomain::IconRef:
             return "IconRef";
+        case FieldDomain::UnitRef:
+            return "UnitRef";
+        case FieldDomain::Quantity:
+            return "Quantity";
+        case FieldDomain::WrapName:
+            return "WrapName";
     }
     return {};
 }
@@ -195,6 +201,12 @@ template <typename Enum, typename Name>
             return "a member of namedValues.orientation";
         case FieldDomain::IconRef:
             return "icon(\"ID\"), a symbol of an approved symbol package";
+        case FieldDomain::UnitRef:
+            return "unit(\"ID\"), a unit of the recipe's baked unit table";
+        case FieldDomain::Quantity:
+            return "an integer or decimal literal, optionally signed, at most ten digits";
+        case FieldDomain::WrapName:
+            return "a member of namedValues.wrap";
     }
     return {};
 }
@@ -478,6 +490,23 @@ constexpr std::string_view imageAccept = "Screen Branded {\n"
                                          "    }\n"
                                          "}\n";
 
+constexpr std::string_view rangeAccept = "Screen Ranged {\n"
+                                         "    layout: Vertical { spacing: 0px; padding: 0px; }\n"
+                                         "    Stepper {\n"
+                                         "        id: offset;\n"
+                                         "        width: 240px;\n"
+                                         "        height: 40px;\n"
+                                         "        source: \"offset\";\n"
+                                         "        requirement: \"SRS-1\";\n"
+                                         "        min: -5.0;\n"
+                                         "        max: 12.5;\n"
+                                         "        step: 0.5;\n"
+                                         "        unit: unit(\"mmHg\");\n"
+                                         "        wrap: Stop;\n"
+                                         "        color: Theme.Colors.Title;\n"
+                                         "    }\n"
+                                         "}\n";
+
 constexpr std::string_view colorUnknown = "Screen Tinted {\n"
                                           "    layout: Vertical { spacing: 0px; padding: 0px; }\n"
                                           "    Label {\n"
@@ -532,13 +561,14 @@ constexpr std::array<std::pair<std::string_view, Code>, 1> annotationArgumentRej
 constexpr std::array memberAccepts{memberAccept};
 constexpr std::array listAccepts{listAccept};
 constexpr std::array imageAccepts{imageAccept};
+constexpr std::array rangeAccepts{rangeAccept};
 
 constexpr std::array<std::pair<std::string_view, Code>, 1> layoutRejects{{{layoutBadKind, Code::ForbiddenConstruct}}};
 constexpr std::array<std::pair<std::string_view, Code>, 1> fieldRejects{{{fieldNoColon, Code::UnexpectedToken}}};
 constexpr std::array<std::pair<std::string_view, Code>, 1> colorRejects{{{colorUnknown, Code::UnknownColorToken}}};
 constexpr std::array<std::pair<std::string_view, Code>, 0> noRejects{};
 
-constexpr std::array<Production, 21> productions{
+constexpr std::array<Production, 23> productions{
     {{.name    = "screen",
       .rule    = "screen = \"Screen\" identifier \"{\" { screen-member } \"}\" ;",
       .note    = "The whole file is one screen. Its name is CamelCase; the recipe records the pairing "
@@ -584,7 +614,7 @@ constexpr std::array<Production, 21> productions{
       .rejects = annotationRejects},
      {.name    = "value",
       .rule    = "value = pixels | \"Fill\" | number | string | text-key | image-ref | color-token | "
-                 "identifier | point | list ;",
+                 "identifier | point | list | unit-ref | decimal ;",
       .note    = "Which forms a field admits is the field's domain rather than the grammar's - see "
                  "fieldDomains. Localizable text is always t(\"STR-KEY\"): a literal in such a field "
                  "is refused, because a screen carrying one locale's words is not locale-free.",
@@ -666,6 +696,18 @@ constexpr std::array<Production, 21> productions{
                  "intrinsic extent; no compressed bytes and no decoder reach a device.",
       .accepts = imageAccepts,
       .rejects = noRejects},
+     {.name    = "unit-ref",
+      .rule    = "unit-ref = \"unit\" \"(\" string \")\" ;",
+      .note    = "Names a unit of the recipe's baked unit table (a local extension, ADR-038). The unit's symbol is written "
+                 "into the control's rendering, so a value is never drawn without it.",
+      .accepts = rangeAccepts,
+      .rejects = noRejects},
+     {.name    = "decimal",
+      .rule    = "decimal = [ \"-\" ] number [ \".\" number ] ;",
+      .note    = "A range bound or step (a local extension, ADR-038). Nothing separates the sign, the digits and the point, "
+                 "and the number of fraction digits is part of the value.",
+      .accepts = rangeAccepts,
+      .rejects = noRejects},
      {.name    = "color-token",
       .rule    = "color-token = identifier { \".\" identifier } ;",
       .note    = "Written `Theme.Colors.<Token>`, and validated against the governed table rather "
@@ -727,7 +769,9 @@ constexpr std::string_view markCheck       = "the governed runtime draws a disti
 /// Stated per dictionary entry (ADR-034). A component absent here shows no state.
 constexpr std::string_view valueMark = "the governed runtime draws on and off, selected and unselected, as different shapes (ADR-037); not a source check";
 
-constexpr std::array<StateCarrier, 20> stateCarriers{
+constexpr std::string_view rangeMark = "the governed runtime writes the value with its unit, and a slider also places a thumb (ADR-038); not a source check";
+
+constexpr std::array<StateCarrier, 26> stateCarriers{
     {
      {"Checkbox", ownValue, "shape", valueMark},
      {"Checkbox", interaction, "shape", markCheck},
@@ -740,6 +784,12 @@ constexpr std::array<StateCarrier, 20> stateCarriers{
      {"SegmentedControl", interaction, "shape", markCheck},
      {"ToggleButton", ownValue, "shape", valueMark},
      {"ToggleButton", interaction, "shape", markCheck},
+     {"Slider", ownValue, "shape", rangeMark},
+     {"Slider", interaction, "shape", markCheck},
+     {"Stepper", ownValue, "shape", rangeMark},
+     {"Stepper", interaction, "shape", markCheck},
+     {"RangeSlider", ownValue, "shape", rangeMark},
+     {"RangeSlider", interaction, "shape", markCheck},
      {"CriticalButton", interaction, "shape", markCheck},
      {"Button", interaction, "shape", markCheck},
      {"TextInput", interaction, "shape", markCheck},
@@ -781,7 +831,8 @@ constexpr std::array<StateCarrier, 20> stateCarriers{
         put(row, "stateCarriers", json::Value::array(std::move(carriers)));
         // ADR-027: marked for the same reason a local diagnostic is. The containers are described by
         // the `container` production, so only the content components are listed here.
-        if (component.name == "Paragraph" || component.name == "Divider" || component.name == "Icon" || mdux::medui::choiceKindFromWire(component.name)) {
+        if (component.name == "Paragraph" || component.name == "Divider" || component.name == "Icon" || mdux::medui::choiceKindFromWire(component.name)
+            || mdux::medui::rangeKindFromWire(component.name)) {
             put(row, "contract", text("local-extension"));
         }
         rows.push_back(std::move(row));
@@ -829,6 +880,8 @@ constexpr std::array<StateCarrier, 20> stateCarriers{
     // Local extensions (A2-DRAFT-C1). `orientation` is `Horizontal` when omitted.
     put(section, "overflow", spellings(members<mdux::medui::TextOverflow>(wire)));
     put(section, "orientation", spellings(members<mdux::medui::Orientation>(wire)));
+    // Local extension (A2-DRAFT-B2), required on a Stepper.
+    put(section, "wrap", spellings(members<mdux::medui::WrapPolicy>(wire)));
     return section;
 }
 

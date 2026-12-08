@@ -1,0 +1,132 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "range-panel-en-us",
+      "packageSha256": "d882fdd21cbf7d35dc8842dc29aa2f563e355d0f921c8045e997681b56ddab8d"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "range-panel-fr-fr",
+      "packageSha256": "de64ef9f0fe0e656afeac4ca79bf58701ce5c81f8ceefa622cacef935ba61c43"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "range-panel-ru-ru",
+      "packageSha256": "0da4051dedcb7528d94f3b7987cb6eafa6eb38eedd6883ad1645069761c6e001"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "range-panel-vi-vn",
+      "packageSha256": "3ed47ad2f0d4e77c2a9702ddc0dd549aa08007386e5250d082dc26d07ea088c1"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 32,
+    "maxIndices": 6144,
+    "maxVertices": 4096
+  },
+  "id": "range-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
+      "id": "title",
+      "kind": "Label",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-RP-TITLE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 480,
+        "x": 0,
+        "y": 28
+      },
+      "id": "pressure-limit",
+      "kind": "Slider",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "fractionDigits": 0,
+        "maximum": 30,
+        "minimum": 0,
+        "orientation": "Horizontal",
+        "pattern": "## mmHg",
+        "requirement": "SRS-RP-PRESSURE",
+        "source": "panel.pressure-limit",
+        "step": 1,
+        "unitId": "mmHg"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 240,
+        "x": 0,
+        "y": 80
+      },
+      "id": "flow-rate",
+      "kind": "Stepper",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "fractionDigits": 1,
+        "maximum": 999,
+        "minimum": 0,
+        "pattern": "##.# mL/h",
+        "requirement": "SRS-RP-RATE",
+        "source": "panel.flow-rate",
+        "step": 1,
+        "unitId": "mL-per-h",
+        "wrap": "Stop"
+      }
+    },
+    {
+      "bounds": {
+        "height": 96,
+        "width": 480,
+        "x": 0,
+        "y": 124
+      },
+      "id": "alarm-band",
+      "kind": "RangeSlider",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "fractionDigits": 0,
+        "highSource": "panel.band-high",
+        "maximum": 100,
+        "minimum": 0,
+        "orientation": "Horizontal",
+        "pattern": "### %",
+        "requirement": "SRS-RP-BAND",
+        "source": "panel.band-low",
+        "step": 5,
+        "unitId": "percent"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 244,
+  "surfaceWidth": 480
+}

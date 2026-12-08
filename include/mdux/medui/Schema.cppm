@@ -167,6 +167,9 @@ enum class SchemaError : std::uint8_t {
     ChoiceKeyCount,               ///< a choice control with a number of keys its kind does not take
     DuplicateChoiceKey,           ///< a choice control naming one key twice
     ChoiceCellTooSmall,           ///< an option too small to hold its mark and a label
+    RangeInconsistent,            ///< a range whose bounds and step do not make a grid
+    RangePatternMalformed,        ///< a range's rendering does not hold its values and a unit
+    RangeTooSmall,                ///< a range control too small for its readout, or for one pixel per grid step
 };
 
 [[nodiscard]] constexpr std::string_view describe(SchemaError error) noexcept {
@@ -273,6 +276,12 @@ enum class SchemaError : std::uint8_t {
             return "a choice control names one key twice";
         case SchemaError::ChoiceCellTooSmall:
             return "an option of a choice control is too small for its mark and a label";
+        case SchemaError::RangeInconsistent:
+            return "a range's minimum, maximum and step do not make a grid";
+        case SchemaError::RangePatternMalformed:
+            return "a range's rendering does not hold every value it admits, followed by its unit";
+        case SchemaError::RangeTooSmall:
+            return "a range control is too small for its readout and one pixel per grid step";
     }
     return "unknown schema error";
 }
@@ -1290,6 +1299,247 @@ inline constexpr std::int32_t choiceCellHeight = choiceMarkExtent + 2 * choiceIn
     return NodeRect{.x = left, .y = cell.y + choiceInset, .width = cell.x + cell.width - choiceInset - left, .height = cell.height - 2 * choiceInset};
 }
 
+/// Which of the three range controls a `RangeSpec` is (#450). `Unspecified` leads for `ClockFormat`'s reason.
+enum class RangeKind : std::uint8_t {
+    Unspecified,  ///< never valid in a compiled screen; the aggregate default
+    Slider,
+    Stepper,
+    RangeSlider,
+};
+
+/// The dictionary name of a range control, empty for `Unspecified` or an out-of-range cast.
+[[nodiscard]] constexpr std::string_view toWire(RangeKind kind) noexcept {
+    switch (kind) {
+        case RangeKind::Slider:
+            return "Slider";
+        case RangeKind::Stepper:
+            return "Stepper";
+        case RangeKind::RangeSlider:
+            return "RangeSlider";
+        case RangeKind::Unspecified:
+            return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<RangeKind> rangeKindFromWire(std::string_view wire) noexcept {
+    for (const RangeKind kind : {RangeKind::Slider, RangeKind::Stepper, RangeKind::RangeSlider}) {
+        if (toWire(kind) == wire) {
+            return kind;
+        }
+    }
+    return std::nullopt;
+}
+
+/// What a `Stepper` does at an end of its range. Required in the source, so the policy is always stated.
+enum class WrapPolicy : std::uint8_t {
+    Unspecified,  ///< every control that is not a `Stepper`
+    Stop,         ///< a step past an end is refused
+    Wrap,         ///< a step past an end goes to the other end
+};
+
+[[nodiscard]] constexpr std::string_view toWire(WrapPolicy policy) noexcept {
+    switch (policy) {
+        case WrapPolicy::Stop:
+            return "Stop";
+        case WrapPolicy::Wrap:
+            return "Wrap";
+        case WrapPolicy::Unspecified:
+            return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<WrapPolicy> wrapPolicyFromWire(std::string_view wire) noexcept {
+    if (wire == "Stop") {
+        return WrapPolicy::Stop;
+    }
+    if (wire == "Wrap") {
+        return WrapPolicy::Wrap;
+    }
+    return std::nullopt;
+}
+
+/// The largest magnitude a bound may have, in the range's fixed-point units: ten digits, which is
+/// `mdux.medui.reading`'s `maxDigitsPerField`.
+inline constexpr std::int64_t maxRangeMagnitude = 9'999'999'999;
+/// The longest rendering a range may carry, `mdux.medui.reading`'s `maxPatternLength`.
+inline constexpr std::size_t maxRangePattern = 32;
+
+/**
+ * @brief A value, or a pair of limits, set within a declared range (#450, ADR-038).
+ *
+ * `minimum`, `maximum` and `step` are fixed-point integers with `fractionDigits` decimals, so the
+ * grid is exact and no device compares floating-point numbers. `pattern` is the one rendering of a
+ * value: an optional sign column, `#` digit slots with the decimal point where `fractionDigits`
+ * puts it, a space, and the unit's symbol. The number and its unit are therefore one string, and
+ * nothing can draw the first without the second. `source` is a `RangeSlider`'s low limit.
+ */
+struct RangeSpec {
+    RangeKind        kind{RangeKind::Unspecified};
+    std::string_view requirement{};  ///< required: the control writes device state
+    std::string_view source{};
+    std::string_view highSource{};  ///< a `RangeSlider`'s high limit; empty otherwise
+    std::string_view colorToken{};  ///< the face; digits, track and thumb take the ink paired with it
+    Orientation      orientation{Orientation::Unspecified};
+    WrapPolicy       wrap{WrapPolicy::Unspecified};
+    std::int64_t     minimum{0};
+    std::int64_t     maximum{0};
+    std::int64_t     step{0};
+    std::uint8_t     fractionDigits{0};
+    std::string_view unitId{};
+    std::string_view pattern{};
+
+    [[nodiscard]] constexpr bool operator==(const RangeSpec&) const noexcept = default;
+};
+
+/// Whether `minimum`, `maximum` and `step` make a grid: ordered bounds within the digit limit, and a
+/// positive step that divides the distance between them.
+[[nodiscard]] constexpr bool rangeGridConsistent(std::int64_t minimum, std::int64_t maximum, std::int64_t step) noexcept {
+    return minimum >= -maxRangeMagnitude && maximum <= maxRangeMagnitude && minimum < maximum && step > 0 && (maximum - minimum) % step == 0;
+}
+
+/// How many steps the grid has; zero for a grid that is not consistent.
+[[nodiscard]] constexpr std::int64_t rangeIntervals(const RangeSpec& spec) noexcept {
+    return rangeGridConsistent(spec.minimum, spec.maximum, spec.step) ? (spec.maximum - spec.minimum) / spec.step : 0;
+}
+
+/// Whether `value` is one the control can show: inside the bounds and on the step grid.
+[[nodiscard]] constexpr bool onRangeGrid(const RangeSpec& spec, std::int64_t value) noexcept {
+    return rangeIntervals(spec) > 0 && value >= spec.minimum && value <= spec.maximum && (value - spec.minimum) % spec.step == 0;
+}
+
+/// Whether `pattern` is the rendering `RangeSpec` documents, for these bounds.
+[[nodiscard]] constexpr bool rangePatternFits(const RangeSpec& spec) noexcept {
+    std::string_view rest = spec.pattern;
+    if (rest.size() > maxRangePattern || spec.fractionDigits > 9) {
+        return false;
+    }
+    if (spec.minimum < 0) {
+        if (!rest.starts_with(' ')) {
+            return false;
+        }
+        rest.remove_prefix(1);
+    }
+    const auto slots = [&rest]() noexcept {
+        std::size_t count = 0;
+        while (count < rest.size() && rest[count] == '#') {
+            ++count;
+        }
+        rest.remove_prefix(count);
+        return count;
+    };
+    const std::size_t whole    = slots();
+    std::size_t       fraction = 0;
+    if (spec.fractionDigits > 0) {
+        if (!rest.starts_with('.')) {
+            return false;
+        }
+        rest.remove_prefix(1);
+        fraction = slots();
+    }
+    if (whole == 0 || fraction != spec.fractionDigits || whole + fraction > 10) {
+        return false;
+    }
+    std::int64_t magnitude = spec.maximum > -spec.minimum ? spec.maximum : -spec.minimum;
+    for (std::size_t digit = 0; digit < whole + fraction; ++digit) {
+        magnitude /= 10;
+    }
+    return magnitude == 0 && rest.size() >= 2 && rest.front() == ' ' && rest[1] != ' ' && rest.find('#') == std::string_view::npos;
+}
+
+// The geometry inside a range control, in surface pixels, governed for the choice controls' reason.
+inline constexpr std::int32_t rangeInset         = 4;   ///< `Theme.Spacing.Small`
+inline constexpr std::int32_t rangeGap           = 4;   ///< between the readout and what is beside it
+inline constexpr std::int32_t rangeReadoutHeight = 20;  ///< the box the compiler budgets the rendering against
+inline constexpr std::int32_t rangeThumbExtent   = 16;  ///< a thumb's side
+inline constexpr std::int32_t rangeStepWidth     = 32;  ///< a `Stepper`'s decrease and increase buttons
+
+/// How many separately operated parts the control has: a `Stepper`'s two buttons (0 decreases, 1
+/// increases), a `RangeSlider`'s two limits (0 low, 1 high), and one for a `Slider`.
+[[nodiscard]] constexpr std::size_t rangeParts(RangeKind kind) noexcept {
+    return kind == RangeKind::Stepper || kind == RangeKind::RangeSlider ? 2U : 1U;
+}
+
+/// The rectangle of part `part`, which must be below `rangeParts()`. A `RangeSlider` gives each limit
+/// its own track - stacked when horizontal, side by side when vertical - so which limit a press
+/// changes is decided by where it lands, never by which thumb happened to be nearer.
+[[nodiscard]] constexpr NodeRect rangePart(const RangeSpec& spec, NodeRect bounds, std::size_t part) noexcept {
+    if (spec.kind == RangeKind::Stepper) {
+        const std::int32_t left = part == 0 ? bounds.x : bounds.x + bounds.width - rangeStepWidth;
+        return NodeRect{.x = left, .y = bounds.y, .width = rangeStepWidth, .height = bounds.height};
+    }
+    if (spec.kind != RangeKind::RangeSlider) {
+        return bounds;
+    }
+    const std::int32_t whole = spec.orientation == Orientation::Vertical ? bounds.width : bounds.height;
+    const std::int32_t from  = part == 0 ? 0 : whole / 2;
+    const std::int32_t to    = part == 0 ? whole / 2 : whole;
+    if (spec.orientation == Orientation::Vertical) {
+        return NodeRect{.x = bounds.x + from, .y = bounds.y, .width = to - from, .height = bounds.height};
+    }
+    return NodeRect{.x = bounds.x, .y = bounds.y + from, .width = bounds.width, .height = to - from};
+}
+
+/// Where a part's value and unit are written: a `Stepper`'s one readout between its buttons, or the
+/// band above a slider part's track.
+[[nodiscard]] constexpr NodeRect rangeReadout(const RangeSpec& spec, NodeRect bounds, std::size_t part) noexcept {
+    if (spec.kind == RangeKind::Stepper) {
+        return NodeRect{.x      = bounds.x + rangeStepWidth + rangeGap,
+                        .y      = bounds.y + (bounds.height - rangeReadoutHeight) / 2,
+                        .width  = bounds.width - 2 * (rangeStepWidth + rangeGap),
+                        .height = rangeReadoutHeight};
+    }
+    const NodeRect area = rangePart(spec, bounds, part);
+    return NodeRect{.x = area.x + rangeInset, .y = area.y + rangeInset, .width = area.width - 2 * rangeInset, .height = rangeReadoutHeight};
+}
+
+/// The band a slider part's thumb travels in, which is also the only part of it a pointer operates: a
+/// touch on the number must not change it. Not meaningful for a `Stepper`.
+[[nodiscard]] constexpr NodeRect rangeTrack(const RangeSpec& spec, NodeRect bounds, std::size_t part) noexcept {
+    const NodeRect     area = rangePart(spec, bounds, part);
+    const std::int32_t top  = area.y + rangeInset + rangeReadoutHeight + rangeGap;
+    return NodeRect{.x = area.x + rangeInset, .y = top, .width = area.width - 2 * rangeInset, .height = area.y + area.height - rangeInset - top};
+}
+
+/// The pixels a slider part's thumb can move.
+[[nodiscard]] constexpr std::int32_t rangeTravel(const RangeSpec& spec, NodeRect bounds, std::size_t part) noexcept {
+    const NodeRect track = rangeTrack(spec, bounds, part);
+    return (spec.orientation == Orientation::Vertical ? track.height : track.width) - rangeThumbExtent;
+}
+
+/// The thumb at grid position `index` of `[0, rangeIntervals()]`; the minimum is at the left, or at the
+/// bottom of a vertical track.
+[[nodiscard]] constexpr NodeRect rangeThumb(const RangeSpec& spec, NodeRect bounds, std::size_t part, std::int64_t index) noexcept {
+    const NodeRect     track  = rangeTrack(spec, bounds, part);
+    const std::int64_t travel = rangeTravel(spec, bounds, part);
+    const std::int64_t steps  = rangeIntervals(spec) > 0 ? rangeIntervals(spec) : 1;
+    const auto         offset = static_cast<std::int32_t>((2 * travel * index + steps) / (2 * steps));
+    if (spec.orientation == Orientation::Vertical) {
+        return NodeRect{.x      = track.x + (track.width - rangeThumbExtent) / 2,
+                        .y      = track.y + static_cast<std::int32_t>(travel) - offset,
+                        .width  = rangeThumbExtent,
+                        .height = rangeThumbExtent};
+    }
+    return NodeRect{.x = track.x + offset, .y = track.y + (track.height - rangeThumbExtent) / 2, .width = rangeThumbExtent, .height = rangeThumbExtent};
+}
+
+/// Whether the node can hold the control: its readout, its buttons or thumb, and, on a slider, at least
+/// one pixel of travel per grid step so that every value can be reached with a pointer.
+[[nodiscard]] constexpr bool rangeFits(const RangeSpec& spec, NodeRect bounds) noexcept {
+    if (spec.kind == RangeKind::Stepper) {
+        return bounds.height >= rangeStepWidth && bounds.width > 2 * (rangeStepWidth + rangeGap);
+    }
+    const std::int64_t steps = rangeIntervals(spec);
+    for (std::size_t part = 0; part < rangeParts(spec.kind); ++part) {
+        const NodeRect track = rangeTrack(spec, bounds, part);
+        if (track.width < rangeThumbExtent || track.height < rangeThumbExtent || rangeTravel(spec, bounds, part) < steps || rangeReadout(spec, bounds, part).width < 1) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /**
  * @brief The payload of one compiled node: exactly one component's spec.
  *
@@ -1316,7 +1566,39 @@ using NodePayload = std::variant<PanelSpec,
                                  ParagraphSpec,
                                  DividerSpec,
                                  IconSpec,
-                                 ChoiceSpec>;
+                                 ChoiceSpec,
+                                 RangeSpec>;
+
+/// How many separately operated parts a node has: the options of an exclusive choice, the buttons of a
+/// `Stepper`, the limits of a `RangeSlider`; one for every other node.
+[[nodiscard]] constexpr std::size_t controlParts(const NodePayload& payload) noexcept {
+    if (const auto* choice = std::get_if<ChoiceSpec>(&payload)) {
+        return optionCount(*choice);
+    }
+    if (const auto* range = std::get_if<RangeSpec>(&payload)) {
+        return rangeParts(range->kind);
+    }
+    return 1;
+}
+
+/// The rectangle of part `part` of a node, which is the node itself where it has one part.
+[[nodiscard]] constexpr NodeRect controlPart(const NodePayload& payload, NodeRect bounds, std::size_t part) noexcept {
+    if (const auto* choice = std::get_if<ChoiceSpec>(&payload)) {
+        return choiceCell(*choice, bounds, part);
+    }
+    if (const auto* range = std::get_if<RangeSpec>(&payload)) {
+        return rangePart(*range, bounds, part);
+    }
+    return bounds;
+}
+
+/// Where a pointer operates part `part`: the part itself, except on a slider, where it is the track.
+[[nodiscard]] constexpr NodeRect controlPressArea(const NodePayload& payload, NodeRect bounds, std::size_t part) noexcept {
+    if (const auto* range = std::get_if<RangeSpec>(&payload); range != nullptr && range->kind != RangeKind::Stepper) {
+        return rangeTrack(*range, bounds, part);
+    }
+    return controlPart(payload, bounds, part);
+}
 
 /**
  * @brief One compiled node: where it is, and everything the device needs to draw it.
@@ -1389,6 +1671,9 @@ struct CompiledNode {
         if (const auto* choice = std::get_if<ChoiceSpec>(&payload)) {
             return toWire(choice->kind);
         }
+        if (const auto* range = std::get_if<RangeSpec>(&payload)) {
+            return toWire(range->kind);
+        }
     }
     // An alternative this function does not know, or a valueless payload. Named as nothing rather
     // than as the last kind checked: labelling an unknown component `TextInput` is how a package
@@ -1399,12 +1684,12 @@ struct CompiledNode {
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 15, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 16, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
  *
- * Thirteen components can carry one, and #196 refuses `@safety_critical` without it - so this is the
+ * Sixteen components can carry one, and #196 refuses `@safety_critical` without it - so this is the
  * function a traceability export walks rather than a field every node pretends to have.
  */
 [[nodiscard]] constexpr std::string_view requirementOf(const CompiledNode& node) noexcept {
@@ -1437,6 +1722,9 @@ static_assert(std::variant_size_v<NodePayload> == 15, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<ChoiceSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<RangeSpec>(&payload)) {
         return spec->requirement;
     }
     return {};
@@ -1861,6 +2149,32 @@ template <typename Member>
         }
         return requireColor(spec->colorToken);
     }
+    if (const auto* spec = std::get_if<RangeSpec>(&payload)) {
+        if (const auto member = requireMember(spec->kind); !member.has_value()) {
+            return member;
+        }
+        for (const std::string_view name : {spec->requirement, spec->source, spec->unitId}) {
+            if (const auto named = require(name); !named.has_value()) {
+                return named;
+            }
+        }
+        if ((spec->kind == RangeKind::RangeSlider) == spec->highSource.empty()) {
+            return mdux::core::err(SchemaError::EmptyRequiredName);
+        }
+        // A slider states its axis and no policy; a stepper states its policy and no axis.
+        const bool stepper = spec->kind == RangeKind::Stepper;
+        if (stepper != (spec->orientation == Orientation::Unspecified) || stepper == (spec->wrap == WrapPolicy::Unspecified)
+            || (!stepper && toWire(spec->orientation).empty()) || (stepper && toWire(spec->wrap).empty())) {
+            return mdux::core::err(SchemaError::NamedValueOutOfRange);
+        }
+        if (!rangeGridConsistent(spec->minimum, spec->maximum, spec->step)) {
+            return mdux::core::err(SchemaError::RangeInconsistent);
+        }
+        if (!rangePatternFits(*spec)) {
+            return mdux::core::err(SchemaError::RangePatternMalformed);
+        }
+        return requireColor(spec->colorToken);
+    }
     // Fail closed. An earlier revision returned success here, which made this a fail-open contract:
     // a payload left valueless by an exceptional emplacement, or an alternative added without
     // teaching this function about it, would have been accepted as a valid node by the one function
@@ -1913,7 +2227,8 @@ template <typename Member>
     return std::holds_alternative<LabelSpec>(payload) || std::holds_alternative<ClockSpec>(payload) || std::holds_alternative<ButtonSpec>(payload)
            || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<NumericDisplaySpec>(payload)
            || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
-           || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload);
+           || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload)
+           || std::holds_alternative<RangeSpec>(payload);
 }
 
 /// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or
@@ -2054,6 +2369,10 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
                     return err(SchemaError::ChoiceCellTooSmall);
                 }
             }
+        }
+
+        if (const auto* range = std::get_if<RangeSpec>(&payload); range != nullptr && !rangeFits(*range, node.bounds)) {
+            return err(SchemaError::RangeTooSmall);
         }
 
         if (approvedTextPackages.empty() && needsTextPackageApproval(payload)) {

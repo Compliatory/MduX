@@ -482,6 +482,10 @@ private:
         if (number == nullptr) {
             return std::nullopt;
         }
+        if (number->text.starts_with('-')) {
+            report(Code::UnexpectedToken, std::format("'{}' is not a pixel count: lengths are not negative", number->text));
+            return std::nullopt;
+        }
         if (!at(TokenKind::Identifier) || current().text != "px") {
             report(Code::UnexpectedToken,
                    std::format("expected 'px' after {}, found {}", number->text,
@@ -533,6 +537,20 @@ private:
         }
         if (at(TokenKind::Number)) {
             const Token number = current();
+            // `12.5` and `-4` are the signed and fractional literals of a range bound (#450). The
+            // point is part of the number only where nothing separates the three tokens.
+            const bool fractional = adjacentFraction();
+            if (fractional || number.text.starts_with('-')) {
+                std::string text = advance().text;
+                if (fractional) {
+                    static_cast<void>(advance());  // '.'
+                    text += '.';
+                    text += advance().text;
+                }
+                value->kind = ast::ValueKind::Decimal;
+                value->text = std::move(text);
+                return value;
+            }
             // A standalone integer is a semantic value form (`max_length: 16`). An identifier
             // immediately after it still means the author attempted a unit, so route that shape
             // through parsePixels() to retain the precise unknown-unit diagnostic.
@@ -601,6 +619,17 @@ private:
                 value->text = key->text;
                 return value;
             }
+            if (word == "unit" && peekIs(TokenKind::LParen)) {
+                static_cast<void>(advance());  // 'unit'
+                static_cast<void>(advance());  // '('
+                const Token* key = expect(TokenKind::String, "a unit reference, as unit(\"ID\")");
+                if (key == nullptr || expect(TokenKind::RParen, "')' closing unit(") == nullptr) {
+                    return nullptr;
+                }
+                value->kind = ast::ValueKind::UnitRef;
+                value->text = key->text;
+                return value;
+            }
             if (word == "icon" && peekIs(TokenKind::LParen)) {
                 static_cast<void>(advance());  // 'icon'
                 static_cast<void>(advance());  // '('
@@ -646,6 +675,18 @@ private:
         report(Code::UnexpectedToken,
                std::format("expected a value, found {}", describe(current().kind)));
         return nullptr;
+    }
+
+    /// Whether the current number is followed, with nothing between, by '.' and an unsigned number.
+    [[nodiscard]] bool adjacentFraction() const noexcept {
+        if (index_ + 2 >= tokens_.size()) {
+            return false;
+        }
+        const Token& whole    = tokens_[index_];
+        const Token& point    = tokens_[index_ + 1];
+        const Token& fraction = tokens_[index_ + 2];
+        return point.kind == TokenKind::Dot && fraction.kind == TokenKind::Number && !fraction.text.starts_with('-') && point.line == whole.line
+               && fraction.line == whole.line && point.column == whole.column + whole.text.size() && fraction.column == point.column + 1;
     }
 
     [[nodiscard]] bool peekIs(TokenKind kind) const noexcept {

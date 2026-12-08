@@ -387,7 +387,14 @@ enum class ScreenError : std::uint8_t {
     UnknownChoiceNode,             ///< a choice slot names no choice control on this screen
     DuplicateChoice,               ///< two choice slots name the same node
     ChoiceOutOfRange,              ///< a choice slot's value is not a boolean, or not a position in the node's options
-    UntracedControl,               ///< a pressed choice control declares no requirement to trace its action to
+    UntracedControl,               ///< a pressed choice or range control declares no requirement to trace its action to
+    UnknownRangeNode,              ///< a range slot names no range control on this screen
+    DuplicateRange,                ///< two range slots name the same node
+    RangeValueOutOfBounds,         ///< a range value below the minimum or above the maximum
+    RangeValueOffGrid,             ///< a range value between two grid steps
+    RangeUpperMismatch,            ///< a `RangeSlider` without an upper limit, or another control with one
+    RangeCrossed,                  ///< a `RangeSlider`'s low limit above its high one
+    RangeAtEnd,                    ///< a step past an end of a range that does not wrap
 };
 
 // The two token failures are kept apart because the schema keeps them apart, and for its reason: a
@@ -1239,6 +1246,90 @@ private:
 static_assert(!std::is_aggregate_v<ChoiceBinding>, "a ChoiceBinding must only be obtainable through create()");
 
 /**
+ * @brief The live value one range control shows (#450), in the node's fixed-point units: `125` is 12.5
+ *        on a control with one fraction digit.
+ *
+ * `value` is a `Slider`'s or `Stepper`'s value and a `RangeSlider`'s low limit; `upper` is its high
+ * limit and is absent on the other two. Integers, so a value that is not finite cannot be offered.
+ */
+struct RangeSlot {
+    std::string_view            nodeId{};
+    std::int64_t                value{0};
+    std::optional<std::int64_t> upper{};
+};
+
+/// Whether `spec` can show these values: each inside the bounds and on the grid, never snapped or
+/// clamped, `upper` given exactly for a `RangeSlider`, and the low limit not above the high one.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> checkRangeValues(const RangeSpec& spec, std::int64_t value, std::optional<std::int64_t> upper) noexcept;
+
+/**
+ * @brief The value one grid step from `current`, which must itself be on the grid.
+ *
+ * At an end, a `Stepper` that wraps goes to the other end; every other control answers `RangeAtEnd`,
+ * which is a refusal the host can show rather than a value that silently did not change.
+ */
+[[nodiscard]] mdux::core::Result<std::int64_t, ScreenError> steppedValue(const RangeSpec& spec, std::int64_t current, bool increase) noexcept;
+
+/// The grid value under a surface coordinate on slider part `part`: the nearest thumb position. The
+/// half thumb beyond each end of the travel reads as that end.
+[[nodiscard]] std::int64_t rangeValueAt(const RangeSpec& spec, NodeRect bounds, std::size_t part, std::int32_t x, std::int32_t y) noexcept;
+
+/**
+ * @brief What a key asks of a focused range value (#429's vocabulary): `CaretLeft` and `CaretRight` step,
+ *        `CaretHome` and `CaretEnd` go to an end.
+ *
+ * `std::nullopt` for a key that asks nothing: any other key, a release, a repeat (no control here
+ * repeats) or a modified one. A step past an end is the refusal `steppedValue()` gives.
+ */
+[[nodiscard]] mdux::core::Result<std::optional<std::int64_t>, ScreenError>
+rangeKey(const RangeSpec& spec, std::int64_t current, const mdux::medui::KeyEvent& event) noexcept;
+
+/**
+ * @brief The live values a screen's range controls show, once the join is proved.
+ *
+ * `ChoiceBinding`'s sibling: every slot names a distinct range control of this screen and values
+ * `checkRangeValues()` accepts. `render()` proves the slots again before it draws. A control with no
+ * slot draws its face and its track or buttons, and no number and no thumb.
+ */
+class RangeBinding {
+public:
+    constexpr RangeBinding() noexcept = default;
+
+    [[nodiscard]] static mdux::core::Result<RangeBinding, ScreenError> create(const ScreenPackage& screen, std::span<const RangeSlot> slots) noexcept;
+
+    [[nodiscard]] constexpr bool bound() const noexcept {
+        return !slots_.empty();
+    }
+    [[nodiscard]] constexpr std::span<const RangeSlot> slots() const noexcept {
+        return slots_;
+    }
+    [[nodiscard]] constexpr const RangeSlot* find(std::string_view nodeId) const noexcept {
+        for (const RangeSlot& slot : slots_) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+    [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
+        return !bound() || screen.id == screenId_;
+    }
+    [[nodiscard]] constexpr bool sameTargetsAs(const RangeBinding& other) const noexcept {
+        return targets_ == other.targets_;
+    }
+
+private:
+    constexpr RangeBinding(std::string_view screenId, std::span<const RangeSlot> slots, const mdux::evidence::Digest& targets) noexcept
+        : slots_{slots}, screenId_{screenId}, targets_{targets} {}
+
+    std::span<const RangeSlot> slots_{};
+    std::string_view           screenId_{};
+    mdux::evidence::Digest     targets_{};
+};
+
+static_assert(!std::is_aggregate_v<RangeBinding>, "a RangeBinding must only be obtainable through create()");
+
+/**
  * @brief The closed set of appearances an actionable control can be in (#399).
  *
  * A **position in a closed set, not a flag word**: a control is in exactly one of these, and the
@@ -1294,7 +1385,7 @@ inline constexpr std::size_t dataQualityCount = 4;
  * `create()` and `render()` must refuse, and an `enum class` would have let it through as undefined
  * behaviour at the switch.
  *
- * `interaction` applies to a `Button`, `CriticalButton`, `TextInput` or choice control; `quality` to a
+ * `interaction` applies to a `Button`, `CriticalButton`, `TextInput`, choice or range control; `quality` to a
  * `NumericDisplay`, `Clock`, `StatusIndicator`, `SignalTrace` or `VulkanViewport`. A non-default
  * value offered to a node of another kind is `StateNotApplicable`: a "disabled" label would otherwise
  * be accepted and silently never shown.
@@ -1306,7 +1397,7 @@ struct StateSlot {
     /// Which option of a `RadioGroup` or `SegmentedControl` a `Focused` or `Pressed` mark is drawn on
     /// (#449): `KeyboardOperator::focusedOption()` or the armed `PressAction::option`. Those two states
     /// are about one option; every other state is about the whole node and takes 0, as every other
-    /// node does.
+    /// node does. A `Stepper`'s buttons and a `RangeSlider`'s limits are such options too (#450).
     std::uint8_t option{0};
 };
 
@@ -1519,6 +1610,7 @@ struct FrameStats {
     std::uint32_t fields{0};      ///< `TextInput` nodes whose bound value was drawn
     std::uint32_t decorated{0};   ///< nodes a non-default interaction state or data quality was drawn on (#399)
     std::uint32_t choices{0};     ///< choice controls whose bound value was drawn (#449)
+    std::uint32_t ranges{0};      ///< range controls whose bound value was drawn (#450)
 
     [[nodiscard]] constexpr bool operator==(const FrameStats&) const noexcept = default;
 };
@@ -1584,7 +1676,8 @@ struct FrameStats {
                                                                  const ViewportBinding&  viewports = {},
                                                                  const ThemeBinding&     theme     = {},
                                                                  const StateBinding&     states    = {},
-                                                                 const ChoiceBinding&    choices   = {}) noexcept;
+                                                                 const ChoiceBinding&    choices   = {},
+                                                                 const RangeBinding&     ranges    = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.
@@ -1618,11 +1711,16 @@ struct FrameStats {
 struct PressAction {
     std::string_view           nodeId{};       ///< the control the press landed on
     std::string_view           requirement{};  ///< empty only for a `Button` that declares none
-    std::string_view           source{};       ///< a `Button`'s action name or a choice control's binding; empty on a critical one
+    std::string_view           source{};       ///< a `Button`'s action name or a control's binding; empty on a critical one
     std::optional<SystemEvent> event{};        ///< a `CriticalButton`'s closed action; `nullopt` otherwise
     /// The option pressed on a `RadioGroup` or `SegmentedControl` (#449); 0 for every other control.
     /// A boolean choice carries no new value: the host owns it and decides what the press means.
+    /// On a range control (#450), the part pressed: a `Stepper`'s button (0 decreases, 1 increases) or a
+    /// `RangeSlider`'s limit (0 low, 1 high).
     std::uint32_t option{0};
+    /// On a `Slider` or `RangeSlider`, the grid value under the pointer, so the release of a drag carries
+    /// the value it was released at. Absent for every other control.
+    std::optional<std::int64_t> value{};
 
     [[nodiscard]] constexpr bool operator==(const PressAction&) const noexcept = default;
 };
@@ -1687,7 +1785,9 @@ struct KeyboardCommit {
  * covered by a later node. Traversal follows the compiled node order. Nothing is focused at start.
  *
  * A `RadioGroup` and a `SegmentedControl` are one stop per option, in option order, so `Enter` acts on
- * the option focus names (#449); each option must itself be reachable by a pointer.
+ * the option focus names (#449); each option must itself be reachable by a pointer. A `Stepper` is one
+ * stop per button and a `RangeSlider` one per limit; `Enter` presses a stepper button, and a focused
+ * slider value is set with `rangeKey()` (#450).
  *
  * The pointer latch stays `PressLatch`; the host reports pointer presses and releases here too,
  * because a press moves focus and a release withdraws a key arm. A key release never touches the

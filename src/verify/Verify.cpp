@@ -495,10 +495,10 @@ Result<GoldenExpectation, VerifyError> GoldenExpectation::create(const GoldenEnt
         // only where the word is drawn. A locale-free render paints the opaque face alone, and a
         // button with no label key has no word in any scope, so a pixel of the ink there is a
         // painting nothing explains and must stay `ForeignColour`.
-        // A choice control is the same composition (#449), and its value mark is in that ink whether or
-        // not a locale is bound.
+        // A choice or range control is the same composition (#449, #450), and its marks are in that ink
+        // whether or not a locale is bound.
         const bool captioned = mdux::medui::buttonFace(node->payload).has_value() && !scope.isLocaleFree() && !entry.textKey.empty();
-        if (captioned || std::holds_alternative<mdux::medui::ChoiceSpec>(node->payload)) {
+        if (captioned || std::holds_alternative<mdux::medui::ChoiceSpec>(node->payload) || std::holds_alternative<mdux::medui::RangeSpec>(node->payload)) {
             const auto paired = theme.inkOnFace(tint);
             if (!paired.has_value()) {
                 return err(VerifyError::UnresolvedColorToken);

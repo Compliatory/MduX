@@ -192,6 +192,15 @@ struct TextTargets {
 /// `Switch`, the first for every other, so each control is drawn with a mark and each word is drawn.
 [[nodiscard]] std::vector<mdux::medui::ChoiceSlot> choiceSlots(const mdux::medui::ScreenPackage& screen, std::uint32_t value);
 
+/// How many positions a range control is shown at: its minimum, middle and maximum.
+inline constexpr std::uint32_t rangePositions = 3;
+
+/// The slot that shows range control `node` at `position` of `rangePositions`; empty for another node.
+[[nodiscard]] std::optional<mdux::medui::RangeSlot> rangeSlot(const mdux::medui::CompiledNode& node, std::uint32_t position);
+
+/// Every range control of `screen` at its middle position, for a static render.
+[[nodiscard]] std::vector<mdux::medui::RangeSlot> rangeSlots(const mdux::medui::ScreenPackage& screen);
+
 /// `switchedOn` is the same frame with every `Switch` on, needed only where the screen carries one.
 [[nodiscard]] FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage&          screen,
                                             std::span<const mdux::verify::GoldenEntry> goldens,
@@ -238,10 +247,10 @@ struct StateCase {
     /// For a `StatusIndicator`, the state it shows beneath the mark - each has its own face colour -
     /// or nothing for the deferred indicator. Empty for every other node.
     std::optional<std::uint32_t> status{};
-    /// For a choice control, the value it shows beneath the mark, or nothing for the unbound control,
-    /// which draws no value mark. Empty for every other node.
-    std::optional<std::uint32_t> choice{};
-    /// The option a `Focused` or `Pressed` mark is on; `bounds` is then that option's cell.
+    /// For a choice control, the value it shows beneath the mark; for a range control, which of the
+    /// `rangePositions`. Nothing for the unbound control, and for every other node.
+    std::optional<std::uint32_t> value{};
+    /// The option a `Focused` or `Pressed` mark is on; `bounds` is then that part of the node.
     std::uint8_t option{0};
 
     [[nodiscard]] bool operator==(const StateCase&) const = default;
