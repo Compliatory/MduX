@@ -1,7 +1,7 @@
 # ADR-028: Script support — shaping moves into the baker, implemented in this repository
 
 ## Status
-Proposed (maintainer acceptance). Amends [ADR-010](ADR-010-no-on-device-text-shaping.md)
+**Accepted**, 2026-12-08, by the maintainer, settling epic #388's open decision 2. Amends [ADR-010](ADR-010-no-on-device-text-shaping.md)
 decision 5; leaves its decisions 1-4 and 6 unchanged.
 
 ## Context
@@ -397,8 +397,8 @@ recorded.
   here.
 - `software_development_file/regulatory/ISO_14971/Risk_Management_File.md` points at D6 rather than
   copying it, under that tree's summarise-don't-duplicate rule.
-- Epic #388 records its open decision 2 as proposed for resolution by this record, pending
-  maintainer acceptance.
+- Epic #388 records its open decision 2 as settled by this record, accepted by the maintainer on
+  2026-12-08.
 - The D5 field names are a proposal for F14; the schema that fixes them lands with
   `docs/i18n/locales.json` and its lint.
 
@@ -415,5 +415,5 @@ recorded.
 
 ## Approval
 - **Decision Date**: 2026-11-29
-- **Approved By**: pending maintainer acceptance
+- **Approved By**: Ambroise Leclerc, maintainer, 2026-12-08
 - **Review Date**: when F2 (#401) starts, and again before F8 (Tier 4) starts

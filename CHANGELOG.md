@@ -28,6 +28,17 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### ADR-028 accepted: shaping stays in the baker, written in this repository (#396)
+
+The maintainer accepted [ADR-028](docs/adr/ADR-028-script-support-shaping-in-the-baker.md) on 8 December
+2026, settling epic #388's open decision 2: script support is implemented in `mdux-textbake` itself, with no
+shaping library in any target, and the device boundary does not move. ADR-010 decision 5 now reads as amended
+by it. No code changes; the Tier 1 work already built on the record (#451 to #454) is unaffected. The same day
+the maintainer settled open decision 3 (F5 #499: a per-direction layout variant in the compiled screen) and
+open decision 4 (F11 #497: governed text entry is offered for joining and stacking scripts, designed by F11's
+ADR without shaping on the device); both are recorded in their issues until those ADRs land. Nothing here is a
+certification or compliance claim.
+
 ### The interaction and keyboard vectors run, and MduX does not claim either profile (#437)
 
 `MEDUI-PROFILE-INTERACTION` and `MEDUI-PROFILE-KEYBOARD` stay **unclaimed**. A committed adapter now runs every

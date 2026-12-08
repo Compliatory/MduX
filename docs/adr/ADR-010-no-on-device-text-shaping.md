@@ -185,8 +185,8 @@ Concretely:
    `endoscope-monitor` font gained a `latin1-accented` charset range and `fr-FR` approval on
    the strength of it.
 
-   **Amendment proposed by #396 ([ADR-028](ADR-028-script-support-shaping-in-the-baker.md)),
-   pending maintainer acceptance: the refusal becomes a closed, growing list.** Epic #388's script
+   **Amended by #396 ([ADR-028](ADR-028-script-support-shaping-in-the-baker.md)), accepted
+   2026-12-08: the refusal becomes a closed, growing list.** Epic #388's script
    tiers need exactly what this decision refuses, and Tier 1 already needs mark positioning. ADR-028
    moves shaping into the baker, implemented in this repository with no shaping library in any
    target, and lists the features each tier requires. A right-to-left or contextual script, a
@@ -198,8 +198,7 @@ Concretely:
    and CFF2 outlines; and `GSUB`, `GPOS` and `GDEF` are skipped rather than refused, so every run is
    identity-shaped — safe because the repertoire admits no text that needs them. Hinting is
    unchanged: its bytecode is stepped over and never applied. The device boundary is unchanged: the runtime still draws positioned glyph
-   runs, and decision 4's exception is not widened. Until ADR-028 is accepted, this decision reads
-   as written above.
+   runs, and decision 4's exception is not widened.
 6. The canonical schema that describes both baked packages (`mdux.text.schema`,
    `mdux.font.schema`) is governed and imported by both the host baker and the
    device runtime — one definition, one set of compile flags (ADR-008 decision 1,
@@ -372,4 +371,4 @@ is what makes a rendered mismatch *diagnostic*.
 - **Approved By**: MduX maintainers
 - **Review Date**: (not yet scheduled; review when a later wave proposes widening the
   script repertoire past Latin/Cyrillic/Greek LTR — epic #388 is that wave, and
-  [ADR-028](ADR-028-script-support-shaping-in-the-baker.md) is its proposed amendment to decision 5)
+  [ADR-028](ADR-028-script-support-shaping-in-the-baker.md), accepted 2026-12-08, is its amendment to decision 5)
