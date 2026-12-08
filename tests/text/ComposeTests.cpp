@@ -103,6 +103,10 @@ const mdux::spec::Register inputCompositionAgreesWithTheBaker{
                                     "a singleton is replaced by the letter NFC writes");
                       checks.expect(!ms::isNormalisedScalar(0x0301) && !ms::isNormalisedScalar(0x212A) && ms::isNormalisedScalar(0x1EC5),
                                     "a mark and a singleton are not values; a precomposed letter is");
+                      for (const char32_t mark : {char32_t{0x05B0}, char32_t{0x064E}, char32_t{0x093F}, char32_t{0x0E31}, char32_t{0x3099}, char32_t{0x1D165}}) {
+                          checks.expect(!ms::isNormalisedScalar(mark), std::format("U+{:04X} is a mark of its script", static_cast<std::uint32_t>(mark)));
+                      }
+                      checks.expect(ms::isNormalisedScalar(0x05D0) && ms::isNormalisedScalar(0x0915) && ms::isNormalisedScalar(0x4E00), "letters are not");
                       checks.raise();
                   })
             .Execute();

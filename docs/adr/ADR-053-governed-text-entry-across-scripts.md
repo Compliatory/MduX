@@ -37,8 +37,9 @@ tables generated from the committed Unicode 16.0.0 data (`tools/text/generate_co
 Composition is on the device rather than on the host so that one rule holds for every host, keymap and on-screen
 keyboard. The cost is one bounded table lookup per keystroke and no allocation. A limit, stated: each mark must
 compose when it arrives. A letter whose precomposed form is reachable only after a second mark, with no form for
-the first, is refused at the first; no Vietnamese or Russian letter is one. Marks outside the combining-diacritic
-blocks are not handled: no field admits them today.
+the first, is refused at the first; no Vietnamese or Russian letter is one. A mark of any script (general category
+M) is refused from a value, whatever a field's charset says; only the combining diacriticals compose. Tier 4's
+spelled-out entry holds its signs in the value, so the child that builds it amends this rule for those scripts.
 
 ### 2. Per tier
 

@@ -259,11 +259,12 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
         if (isMonitor(screen)) {
             return monitorDrives(screen, node.id);
         }
+        // `PanelHost` binds every field in every frame, and a press, a traversal key or a focus step
+        // may reach any of them, so none shows what the static gate saw.
+        if (std::holds_alternative<ms::TextInputSpec>(node.payload)) {
+            return true;
+        }
         return std::ranges::any_of(scenario.steps, [&](const ms::ScenarioStep& step) {
-            // A field the scenario focuses is one it may type into.
-            if (step.kind == ms::StepKind::Focus && std::holds_alternative<ms::TextInputSpec>(node.payload)) {
-                return step.focus.nodeId == node.id;
-            }
             const bool targets = step.kind == ms::StepKind::Bind || (step.kind == ms::StepKind::Pointer && !step.part.empty());
             if (!targets) {
                 return false;

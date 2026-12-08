@@ -11,7 +11,7 @@ import sys
 
 UCD = pathlib.Path(__file__).resolve().parent / "unicode/16.0.0"
 TARGET = pathlib.Path(__file__).resolve().parents[2] / "include/mdux/medui/Compose.cppm"
-# The bases composed onto: Latin (with IPA), Greek, Cyrillic, Latin Extended Additional, Greek Extended and the letterlike symbols
+# Marks are listed for every script. The bases composed onto: Latin (with IPA), Greek, Cyrillic, Latin Extended Additional, Greek Extended and the letterlike symbols
 # NFC replaces by a letter.
 SCOPE = [(0x0020, 0x02FF), (0x0370, 0x052F), (0x1E00, 0x1FFF), (0x2126, 0x212B)]
 BEGIN, END = "// BEGIN GENERATED\n", "// END GENERATED\n"
@@ -22,11 +22,17 @@ def main() -> int:
     for line in (UCD / "CompositionExclusions.txt").read_text(encoding="utf-8").splitlines():
         if field := line.split("#")[0].strip():
             excluded.add(int(field, 16))
-    combining, canonical = {}, {}
+    combining, canonical, marks = {}, {}, []
     for line in (UCD / "UnicodeData.txt").read_text(encoding="utf-8").splitlines():
         fields = line.split(";")
         point = int(fields[0], 16)
         combining[point] = int(fields[3])
+        # General category M. No range of marks is written in UnicodeData.txt as a First/Last pair.
+        if fields[2].startswith("M"):
+            if marks and marks[-1][1] == point - 1:
+                marks[-1][1] = point
+            else:
+                marks.append([point, point])
         if fields[5] and not fields[5].startswith("<"):
             canonical[point] = [int(p, 16) for p in fields[5].split()]
 
@@ -55,6 +61,7 @@ def main() -> int:
     classes = [combining.get(point, 0) for point in range(0x0300, 0x0370)]
     rows = "".join("    " + ", ".join(str(v) for v in classes[i:i + 16]) + ",\n" for i in range(0, len(classes), 16))
     generated = ("// clang-format off\n"
+                 + table("MarkRange", "markRanges", marks)
                  + table("CanonicalPair", "canonicalPairs", sorted(pairs))
                  + table("CanonicalSingleton", "singletons", sorted(resolved))
                  + f"constexpr std::array<std::uint8_t, {len(classes)}> combiningClasses{{\n{rows}}};\n"
