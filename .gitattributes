@@ -49,3 +49,5 @@ tests/vectors/** -text
 # Unified-diff context lines that represent blank source lines contain the mandatory context
 # prefix, which is trailing whitespace from the outer repository's perspective.
 *.patch -whitespace
+# The Unicode Bidirectional conformance files, read byte for byte by tests/text/BidiTests.cpp (#498).
+tests/text/unicode-16.0.0/** -text

@@ -129,6 +129,9 @@ the runtime has no fallback and the script repertoire is unchanged; read
 the table in numeric templates, and `Message` with plural, variant and number slots - all as selection among
 shapes the baker measured; the device formats nothing. Read
 [ADR-051](docs/adr/ADR-051-locale-aware-dynamic-values.md) before touching them.
+`#498` has since given `mdux-textbake` the Unicode Bidirectional Algorithm and left-to-right isolation of values and
+units, with the paragraph direction declared by the locale; no right-to-left locale is approved. Read
+[ADR-052](docs/adr/ADR-052-bidirectional-text-resolved-at-bake-time.md) before touching `mdux.tools.bidi`.
 `#486` has added `Dropdown`, `WheelPicker` and `OptionList`, local extensions over a closed list shown page by
 page: an open list takes every press but a `CriticalButton`'s, and the compiler decides what it may cover; read
 [ADR-043](docs/adr/ADR-043-selection-from-a-closed-list.md) before touching them or `popupMayCover()`.

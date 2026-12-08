@@ -33,7 +33,7 @@
 //   "id": "label-welcome",
 //   "kind": "text",
 //   "atlas":  "roboto-ui",
-//   "locale": "en-US",
+//   "locale": "en-US",          // a right-to-left locale also carries "direction": "rtl" (ADR-052)
 //   "normalization": "NFC",
 //   "sidecar":   { "path": "runs.bin", "byteLength": 336, "sha256": "…" },
 //   "runs": [
@@ -125,9 +125,53 @@ enum class SchemaError : std::uint8_t {
     BadNumberFormat,            ///< a `numberFormat` member is not a usable code point, or two coincide
     BadMessage,                 ///< a message's slots, segments or plural table are inconsistent (ADR-051)
     ReportRejected,             ///< the embedded PackageHeader failed its own validate()
+    DirectionMismatch,          ///< `direction` is not the paragraph direction of `locale` (ADR-052)
 };
 
 [[nodiscard]] std::string_view describe(SchemaError error) noexcept;
+
+/**
+ * @brief Whether the text of a locale is written right to left (ADR-052).
+ *
+ * Declared by the locale tag and never guessed from the strings: its script subtag when it has one, else its
+ * language. The two lists are closed; a locale outside them is left to right. A tag's case carries no meaning
+ * (BCP 47), so none is read into it.
+ */
+[[nodiscard]] constexpr bool isRightToLeftLocale(std::string_view locale) noexcept {
+    const auto same = [](std::string_view left, std::string_view right) {
+        const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c; };
+        if (left.size() != right.size()) {
+            return false;
+        }
+        for (std::size_t i = 0; i < left.size(); ++i) {
+            if (lower(left[i]) != lower(right[i])) {
+                return false;
+            }
+        }
+        return true;
+    };
+    const std::size_t      first    = locale.find('-');
+    const std::string_view language = locale.substr(0, first);
+    if (first != std::string_view::npos) {
+        const std::string_view rest   = locale.substr(first + 1);
+        const std::string_view script = rest.substr(0, rest.find('-'));
+        // A script subtag is four letters. A region is shorter, and a four-character variant starts with a digit.
+        if (script.size() == 4 && !(script.front() >= '0' && script.front() <= '9')) {
+            for (const std::string_view candidate : {"Adlm", "Arab", "Hebr", "Nkoo", "Rohg", "Syrc", "Thaa"}) {
+                if (same(script, candidate)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+    for (const std::string_view candidate : {"ar", "ckb", "dv", "fa", "he", "iw", "ps", "sd", "syr", "ug", "ur", "yi"}) {
+        if (same(language, candidate)) {
+            return true;
+        }
+    }
+    return false;
+}
 
 /**
  * @brief How one locale writes the numbers a device composes (#496, ADR-051).
@@ -231,6 +275,9 @@ struct TextPackage {
                                     .kind = std::string{packageKind}};
     std::string atlasId;     ///< the referenced font-package id (mdux.font.schema, #161)
     std::string locale;      ///< BCP 47 tag, e.g. "en-US"; the runtime reads no others
+    /// "rtl" for a right-to-left locale and empty otherwise (ADR-052): the direction the runs were ordered for.
+    /// A reader refuses a package whose direction is not its locale's.
+    std::string direction{};
     /// The Unicode normalization form every string was composed to before it was positioned (#451, ADR-039).
     /// Recorded evidence, not an instruction: the runtime holds glyph records and normalizes nothing. Empty only for a
     /// package parsed without the field, baked before it existed by a baker that refused every combining mark.

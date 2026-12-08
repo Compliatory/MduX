@@ -389,6 +389,10 @@ messages - lines the baker laid out with typed slots, plural forms already chose
 `Message` and the locale clock formats draw by selection
 ([ADR-051](adr/ADR-051-locale-aware-dynamic-values.md)).
 
+Since #498 `mdux-textbake` orders a right-to-left locale's text at bake time (`mdux.tools.bidi`), keeps each
+value with its unit as one left-to-right piece, and records the direction in the text package. No right-to-left
+locale is approved yet ([ADR-052](adr/ADR-052-bidirectional-text-resolved-at-bake-time.md)).
+
 `mdux.medui.screen`'s `StatusBinding` (#259) is the third join, and the smallest: a slot names a node
 and a **position in that node's own `states:` list**. The list is closed in the artifact — every key
 validated against every approved locale, the widest of them measured against the node's box — so an

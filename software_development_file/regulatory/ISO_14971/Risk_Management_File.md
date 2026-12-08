@@ -74,6 +74,10 @@ at them rather than copying them:
   `HAZ-LOCALE-002`: a value read under another locale's convention, and a sentence that states
   something else through a wrong plural form or a dropped value - structural controls implemented and
   tested by #496, the wording and plural forms unreviewed by a competent speaker.
+- [ADR-052](../../../docs/adr/ADR-052-bidirectional-text-resolved-at-bake-time.md) — `HAZ-BIDI-001` to
+  `HAZ-BIDI-003`: a value or unit reordered or detached by right-to-left text, a digit shape the reader
+  misreads, and a correct order parsed wrongly - the first with controls implemented and tested by #498,
+  the other two open until a competent reader reviews each right-to-left locale. None is approved.
 - [ADR-043](../../../docs/adr/ADR-043-selection-from-a-closed-list.md) decision 10 —
   `HAZ-LIST-001` to `HAZ-LIST-005`: an entry chosen that was not meant, a shown selection that is not
   the device's, an open list hiding what must be seen, a press falling through it or a halt swallowed

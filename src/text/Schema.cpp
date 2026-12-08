@@ -634,6 +634,7 @@ std::string_view describe(SchemaError error) noexcept {
     case SchemaError::BadNumberFormat:         return "numberFormat is not four usable, distinguishable code points";
     case SchemaError::BadMessage:              return "a message's slots, segments or plural table are inconsistent";
     case SchemaError::ReportRejected:         return "package header failed validation";
+    case SchemaError::DirectionMismatch:      return "direction is not the paragraph direction of the locale";
     }
     return "unknown text schema error";
 }
@@ -659,6 +660,9 @@ ResultVoid<SchemaError> TextPackage::validate() const noexcept {
         return err(SchemaError::EmptyLocale);
     }
 
+    if (direction != (isRightToLeftLocale(locale) ? "rtl" : "")) {
+        return err(SchemaError::DirectionMismatch);
+    }
     if (!normalization.empty() && normalization != "NFC") {
         return err(SchemaError::UnsupportedNormalization);
     }
@@ -742,6 +746,11 @@ Result<json::Value, SchemaError> TextPackage::toJson() const noexcept {
 
     if (auto done = setMember(root, "atlas", json::Value::string(atlasId)); !done.has_value()) {
         return err(done.error());
+    }
+    if (!direction.empty()) {
+        if (auto done = setMember(root, "direction", json::Value::string(direction)); !done.has_value()) {
+            return err(done.error());
+        }
     }
     if (auto done = setMember(root, "locale", json::Value::string(locale)); !done.has_value()) {
         return err(done.error());
@@ -866,6 +875,10 @@ Result<evidence::Digest, SchemaError> TextPackage::canonicalSha256() const noexc
     PackageDigestWriter writer;
     writer.text("{\n  \"atlas\": ");
     writer.escaped(atlasId);
+    if (!direction.empty()) {
+        writer.text(",\n  \"direction\": ");
+        writer.escaped(direction);
+    }
     writer.text(",\n  \"id\": ");
     writer.escaped(header.id);
     writer.text(",\n  \"kind\": ");
@@ -966,6 +979,18 @@ Result<TextPackage, SchemaError> TextPackage::parse(std::string_view text) noexc
         return err(locale.error());
     }
     package.locale = std::move(*locale);
+
+    // Left to right is spelled by absence, so only "rtl" is ever written.
+    if (document->find("direction") != nullptr) {
+        auto direction = requireString(*document, "direction");
+        if (!direction.has_value()) {
+            return err(direction.error());
+        }
+        if (*direction != "rtl") {
+            return err(SchemaError::DirectionMismatch);
+        }
+        package.direction = std::move(*direction);
+    }
 
     // Absent in a package baked before ADR-039; empty is spelled by absence, never written.
     package.normalization.clear();
