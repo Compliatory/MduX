@@ -1095,6 +1095,76 @@ struct LoadedRole {
     return true;
 }
 
+/// `MEDUI-E051` for a scalar indicator, scale or activity face whose node cannot hold it (#490). A
+/// property of geometry alone, so checked whether or not the screen has any text to measure.
+void checkIndicatorGeometry(const LayoutResult& layout, std::string_view source, std::vector<cli::Diagnostic>& diagnostics) {
+    for (const ResolvedNode& node : layout.nodes) {
+        const auto kind  = ms::scalarKindFromWire(node.component);
+        const bool scale = node.component == "Scale";
+        if (!kind.has_value() && !scale && node.component != "ActivityIndicator") {
+            continue;
+        }
+        const auto value = [&node](std::string_view name) -> const ast::Value* {
+            const auto found = std::ranges::find(node.source.fields, name, &ast::Field::name);
+            return found == node.source.fields.end() ? nullptr : found->value.get();
+        };
+        const auto quantity = [&value](std::string_view name) {
+            const ast::Value* written = value(name);
+            return written == nullptr ? std::int64_t{0} : ast::quantityOf(*written).value_or(ast::Quantity{}).value;
+        };
+        const auto degrees = [&value](std::string_view name) {
+            const ast::Value* written = value(name);
+            return written == nullptr ? 0 : static_cast<std::int32_t>(written->number);
+        };
+        const ast::Value*           orientation = value("orientation");
+        const ms::Orientation       axis = orientation != nullptr && orientation->text == "Vertical" ? ms::Orientation::Vertical : ms::Orientation::Horizontal;
+        std::vector<ms::ScaleZone>  zones;
+        if (const ast::Value* written = value("zones"); written != nullptr) {
+            for (const auto& zone : written->list) {
+                zones.push_back({.low  = ast::quantityOf(*zone->list[0]).value_or(ast::Quantity{}).value,
+                                 .high = ast::quantityOf(*zone->list[1]).value_or(ast::Quantity{}).value});
+            }
+        }
+        const ms::NodeRect bounds{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                  .y      = static_cast<std::int32_t>(node.bounds.y),
+                                  .width  = static_cast<std::int32_t>(node.bounds.width),
+                                  .height = static_cast<std::int32_t>(node.bounds.height)};
+        bool fits = ms::scalarCircle(bounds).radius >= 8;
+        if (kind.has_value()) {
+            const bool arc = *kind == ms::ScalarKind::ArcGauge;
+            fits           = ms::scalarFits({.kind        = *kind,
+                                             .orientation = arc ? ms::Orientation::Unspecified : axis,
+                                             .minimum     = quantity("min"),
+                                             .maximum     = quantity("max"),
+                                             .sweepAngle  = arc ? degrees("sweep_angle") : 0,
+                                             .zones       = zones},
+                                            bounds);
+        } else if (scale) {
+            const ast::Value* shape  = value("shape");
+            const ast::Value* labels = value("labels");
+            const bool        radial = shape != nullptr && shape->text == "Radial";
+            fits                     = ms::scaleFits({.shape       = radial ? ms::ScaleShape::Radial : ms::ScaleShape::Linear,
+                                                      .labels      = labels != nullptr && labels->text == "Major" ? ms::ScaleLabels::Major : ms::ScaleLabels::None,
+                                                      .orientation = radial ? ms::Orientation::Unspecified : axis,
+                                                      .minimum     = quantity("min"),
+                                                      .maximum     = quantity("max"),
+                                                      .majorStep   = quantity("major_step"),
+                                                      .minorStep   = quantity("minor_step"),
+                                                      .startAngle  = radial ? degrees("start_angle") : 0,
+                                                      .sweepAngle  = radial ? degrees("sweep_angle") : 0,
+                                                      .zones       = zones},
+                                                     bounds);
+        }
+        if (!fits) {
+            report(diagnostics,
+                   Code::LayoutOverflow,
+                   std::string{source},
+                   node.source.position.line,
+                   std::format("'{}' is {}x{}px, which cannot hold this {} with its zones and ticks", node.id, bounds.width, bounds.height, node.component));
+        }
+    }
+}
+
 }  // namespace
 
 std::optional<CompileOutputs> run(const Recipe&                 recipe,
@@ -1563,8 +1633,17 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
 
     // A screen that draws text states how readable that text must be (ADR-033). No default: a figure
     // nobody wrote down would not appear in report.json, and nobody would have chosen it.
+    const std::size_t beforeIndicators = diagnostics.size();
+    checkIndicatorGeometry(layout, recipe.source, diagnostics);
+    if (diagnostics.size() != beforeIndicators) {
+        return std::nullopt;
+    }
+
     const bool hasDrawnText = std::ranges::any_of(layout.nodes, [](const ResolvedNode& node) {
-        return drawsText(node.component);
+        // A `Scale` draws text only when it numbers its ticks.
+        return drawsText(node.component) || (node.component == "Scale" && std::ranges::any_of(node.source.fields, [](const ast::Field& field) {
+                   return field.name == "labels" && field.value != nullptr && field.value->text == "Major";
+               }));
     });
     if (hasDrawnText && !recipe.contrast.has_value()) {
         report(diagnostics,
@@ -1736,7 +1815,8 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                                      .symbols               = symbols,
                                                      .units                 = units.units,
                                                      .fontSheet             = fontSheet,
-                                                     .fontRoles             = sheetRoles});
+                                                     .fontRoles             = sheetRoles,
+                                                     .labelFont             = font.has_value() ? &*font : nullptr});
     const ms::ScreenPackage package = document.package();
 
     // 8. Contrast, over the compiled package so that the colours resolve through the same

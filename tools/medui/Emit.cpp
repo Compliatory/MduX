@@ -212,6 +212,40 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             }
             out += "};\n\n";
         }
+        const auto*                    scalar = std::get_if<ms::ScalarSpec>(&package.nodes[index].payload);
+        const auto*                    scale  = std::get_if<ms::ScaleSpec>(&package.nodes[index].payload);
+        std::span<const ms::ScaleZone> zones  = scalar != nullptr ? scalar->zones : scale != nullptr ? scale->zones : std::span<const ms::ScaleZone>{};
+        if (!zones.empty()) {
+            out += std::format("/// The zone bands of node '{}'.\n", escape(package.nodes[index].id));
+            out += std::format("inline constexpr mdux::medui::ScaleZone {}[] = {{\n", arrayName("zones", index));
+            for (const ms::ScaleZone& zone : zones) {
+                out += std::format("    {{.low = {}, .high = {}, .colorToken = {}}},\n", zone.low, zone.high, quoted(zone.colorToken));
+            }
+            out += "};\n\n";
+        }
+        if (scale != nullptr) {
+            out += std::format("/// The ticks of node '{}', measured at build time.\n", escape(package.nodes[index].id));
+            out += std::format("inline constexpr mdux::medui::ScaleTick {}[] = {{\n", arrayName("ticks", index));
+            for (const ms::ScaleTick& tick : scale->ticks) {
+                out += std::format("    {{.value = {}, .x0 = {}, .y0 = {}, .x1 = {}, .y1 = {}, .major = {}",
+                                   tick.value,
+                                   tick.x0,
+                                   tick.y0,
+                                   tick.x1,
+                                   tick.y1,
+                                   tick.major ? "true" : "false");
+                if (!tick.pattern.empty()) {
+                    out += std::format(", .label = {{.x = {}, .y = {}, .width = {}, .height = {}}}, .pattern = {}",
+                                       tick.label.x,
+                                       tick.label.y,
+                                       tick.label.width,
+                                       tick.label.height,
+                                       quoted(tick.pattern));
+                }
+                out += "},\n";
+            }
+            out += "};\n\n";
+        }
         if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&package.nodes[index].payload)) {
             out += std::format("/// The keys of node '{}'.\n", escape(package.nodes[index].id));
             out += std::format("inline constexpr std::string_view {}[] = {{", arrayName("groupKeys", index));
@@ -481,6 +515,49 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         first = false;
         appendSpan(out, first, "rects", arrayName("iconRects", index));
         appendName(out, first, "requirement", icon->requirement);
+    } else if (const auto* scalar = std::get_if<ms::ScalarSpec>(&node.payload)) {
+        out = "mdux::medui::ScalarSpec{";
+        appendMember(out, first, "kind", "ScalarKind", scalar->kind);
+        appendName(out, first, "requirement", scalar->requirement);
+        appendName(out, first, "source", scalar->source);
+        appendName(out, first, "colorToken", scalar->colorToken);
+        if (scalar->orientation != ms::Orientation::Unspecified) {
+            appendMember(out, first, "orientation", "Orientation", scalar->orientation);
+        }
+        out += std::format(", .minimum = {}, .maximum = {}, .fractionDigits = {}, .startAngle = {}, .sweepAngle = {}",
+                           scalar->minimum,
+                           scalar->maximum,
+                           unsigned{scalar->fractionDigits},
+                           scalar->startAngle,
+                           scalar->sweepAngle);
+        if (!scalar->zones.empty()) {
+            appendSpan(out, first, "zones", arrayName("zones", index));
+        }
+    } else if (const auto* scale = std::get_if<ms::ScaleSpec>(&node.payload)) {
+        out = "mdux::medui::ScaleSpec{";
+        appendName(out, first, "requirement", scale->requirement);
+        appendName(out, first, "colorToken", scale->colorToken);
+        appendMember(out, first, "shape", "ScaleShape", scale->shape);
+        appendMember(out, first, "labels", "ScaleLabels", scale->labels);
+        if (scale->orientation != ms::Orientation::Unspecified) {
+            appendMember(out, first, "orientation", "Orientation", scale->orientation);
+        }
+        out += std::format(", .minimum = {}, .maximum = {}, .majorStep = {}, .minorStep = {}, .fractionDigits = {}, .startAngle = {}, .sweepAngle = {}",
+                           scale->minimum,
+                           scale->maximum,
+                           scale->majorStep,
+                           scale->minorStep,
+                           unsigned{scale->fractionDigits},
+                           scale->startAngle,
+                           scale->sweepAngle);
+        if (!scale->zones.empty()) {
+            appendSpan(out, first, "zones", arrayName("zones", index));
+        }
+        appendSpan(out, first, "ticks", arrayName("ticks", index));
+    } else if (const auto* activity = std::get_if<ms::ActivityIndicatorSpec>(&node.payload)) {
+        out = "mdux::medui::ActivityIndicatorSpec{";
+        appendName(out, first, "requirement", activity->requirement);
+        appendName(out, first, "colorToken", activity->colorToken);
     } else if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node.payload)) {
         out = "mdux::medui::ChoiceSpec{";
         appendMember(out, first, "kind", "ChoiceKind", choice->kind);

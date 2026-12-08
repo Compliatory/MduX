@@ -215,6 +215,21 @@ inline constexpr std::uint32_t rangePositions = 3;
 /// Every range control of `screen` at its middle position, for a static render.
 [[nodiscard]] std::vector<mdux::medui::RangeSlot> rangeSlots(const mdux::medui::ScreenPackage& screen);
 
+/// The slot that shows a `ProgressBar`, `Bar` or `ArcGauge` at its minimum, middle or maximum
+/// (`position` below `rangePositions`); empty for another node.
+[[nodiscard]] std::optional<mdux::medui::ScalarSlot> scalarSlot(const mdux::medui::CompiledNode& node, std::uint32_t position);
+
+/// Every scalar indicator of `screen` at `position`.
+[[nodiscard]] std::vector<mdux::medui::ScalarSlot> scalarSlots(const mdux::medui::ScreenPackage& screen, std::uint32_t position = 1);
+
+/// What is wrong with the way a scalar indicator showing `value`, or a `Scale`, is in `frame` (#490):
+/// its fill, its marker or one of its zone bands is not where the compiled screen puts it, or the track
+/// is filled beyond the value. Empty when the frame agrees, and for any other node.
+[[nodiscard]] std::optional<std::string> indicatorMismatch(const mdux::verify::FramebufferView&  frame,
+                                                           const mdux::medui::CompiledNode&      node,
+                                                           std::optional<std::int64_t>           value,
+                                                           const mdux::medui::ThemeBinding&      theme);
+
 /// `switchedOn` is the same frame with every `Switch` on, needed only where the screen carries one;
 /// `viewFrames` holds one frame per `TextTargets::views`, in order (#486). A text target named in
 /// `skippedWords` is not checked and needs no frame: a scenario capture shows one view of a control.

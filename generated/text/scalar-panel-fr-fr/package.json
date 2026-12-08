@@ -1,0 +1,21 @@
+{
+  "atlas": "dejavu-ui",
+  "id": "scalar-panel-fr-fr",
+  "kind": "text",
+  "locale": "fr-FR",
+  "normalization": "NFC",
+  "runs": [
+    {
+      "byteLength": 24,
+      "byteOffset": 0,
+      "id": "STR-SP-TITLE",
+      "sha256": "dad22f2d3420ba3748fa35c8a4c39bb572f6c3ccd78e5a6494210b88755308ac"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 24,
+    "path": "runs.bin",
+    "sha256": "dad22f2d3420ba3748fa35c8a4c39bb572f6c3ccd78e5a6494210b88755308ac"
+  }
+}

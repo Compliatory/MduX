@@ -165,6 +165,8 @@ struct PackageInputs {
     /// which then writes no `fontSheet` member at all.
     mdux::medui::FontSheet            fontSheet{};
     std::span<const std::string_view> fontRoles{};
+    /// The font a `Scale`'s numbers are measured in (#490); null for a screen that draws no text.
+    const mdux::font::FontPackage* labelFont{nullptr};
 };
 
 /**
@@ -224,6 +226,8 @@ public:
 
     /// Interns a symbol's rectangles and returns a stable span of them, for an `Icon`.
     [[nodiscard]] std::span<const mdux::medui::IconRect> internIconRects(std::span<const mdux::medui::IconRect> rects);
+    [[nodiscard]] std::span<const mdux::medui::ScaleZone> internZones(std::span<const mdux::medui::ScaleZone> zones);
+    [[nodiscard]] std::span<const mdux::medui::ScaleTick> internTicks(std::span<const mdux::medui::ScaleTick> ticks);
 
 private:
     std::deque<std::string>                           text_;
@@ -234,6 +238,8 @@ private:
     std::vector<mdux::medui::ThemeApproval>           storedThemes;
     std::vector<mdux::medui::IconPackageApproval>     storedIconPackages;
     std::deque<std::vector<mdux::medui::IconRect>>    storedIconRects;
+    std::deque<std::vector<mdux::medui::ScaleZone>>   storedZones;
+    std::deque<std::vector<mdux::medui::ScaleTick>>   storedTicks;
     std::vector<mdux::medui::CompiledNode>            nodes_;
     std::vector<mdux::medui::FontApproval>            storedFonts;
     std::uint32_t                                     fontPageWidth{0};

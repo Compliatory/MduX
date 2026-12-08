@@ -254,3 +254,65 @@ const mdux::spec::Register aSymbolIsMeasuredAsDrawn{
                   })
             .Execute();
     }};
+
+const mdux::spec::Register renderedScaleNumbers{
+    "mdux-verify-ui fails a scale whose numbers are painted over",
+    "verify",
+    [] {
+        return speclab::Test("verify-ui-rendered-scale-numbers")
+            .Given("a numbered scale alone, and the same under a bar filled across its numbers", [] {})
+            .When("the production driver verifies both", [] {})
+            .Then("the first passes and the second is refused as VUI013 naming the scale", [] {
+                mdux::spec::Checks             checks;
+                mdux::test::TemporaryDirectory root{"mdux-verify-ui-scale"};
+                const auto                     verified = [&](std::string_view id, std::string_view name, std::string_view over) {
+                    const std::string source = std::format(
+                        "Screen {} {{\n    layout: Vertical {{ spacing: 0px; padding: 0px; }}\n    surface: 400px, 60px;\n"
+                        "    @safety_critical(cv_check: [Bounds])\n"
+                        "    ProgressBar {{ id: anchor; width: 400px; height: 20px; source: \"A\"; requirement: \"REQ-1\"; min: 0; max: 100; color: Theme.Colors.Title; }}\n"
+                        "    Overlay {{ id: o; width: 400px; height: 40px;\n"
+                        "        Scale {{ id: s; width: 400px; height: 40px; min: 0; max: 100; major_step: 50; minor_step: 10; shape: Linear; labels: Major; "
+                        "color: Theme.Colors.Title; }}\n{}    }}\n}}\n",
+                        name,
+                        over);
+                    const std::string recipeText = std::format(
+                        "[package]\nid = \"{}\"\nsource = \"virtual/Numbered.medui\"\nsurfaceWidth = 400\nsurfaceHeight = 60\n\n"
+                        "[budget]\nmaxVertices = 2048\nmaxIndices = 3072\nmaxCommands = 32\n\n"
+                        "[contrast]\ntextCentiRatio = 450\nsafetyCriticalCentiRatio = 455\n\n"
+                        "[text]\nfontPackage = \"generated/font/dejavu-ui/package.json\"\npackages = [\"generated/text/scalar-panel-en-us/package.json\", "
+                        "\"generated/text/scalar-panel-fr-fr/package.json\", \"generated/text/scalar-panel-ru-ru/package.json\", "
+                        "\"generated/text/scalar-panel-vi-vn/package.json\"]\n",
+                        id);
+                    std::vector<cli::Diagnostic> diagnostics;
+                    const auto                   recipe = md::parseRecipe(recipeText, "virtual/numbered.toml", diagnostics);
+                    Assertions::require(recipe.has_value(), "the recipe parses");
+                    const mdux::tools::InputReader reader = [&](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
+                        if (path.generic_string().ends_with("virtual/Numbered.medui")) {
+                            const auto bytes = std::as_bytes(std::span{source});
+                            return std::vector<std::byte>{bytes.begin(), bytes.end()};
+                        }
+                        return md::readFile(path);
+                    };
+                    const auto outputs = md::run(*recipe, "virtual/numbered.toml", std::as_bytes(std::span{recipeText}), repoRoot(), diagnostics, nullptr, reader);
+                    Assertions::require(outputs.has_value(), "the screen compiles: {}", diagnostics.empty() ? std::string{} : diagnostics.front().message);
+                    const std::filesystem::path bundle = root.path() / "screen" / std::string{id};
+                    Assertions::require(md::write(*outputs, bundle, diagnostics), "the bundle is written");
+                    return vu::run(bundle, vu::RunOptions{.artifactRoot = repoRoot() / "generated"});
+                };
+                const vu::RunResult clear = verified("scale-clear", "ScaleClear", "");
+                checks.expect(clear.state == vu::RunState::Passed,
+                              std::format("the scale alone passes ({})", clear.diagnostics.empty() ? std::string{} : clear.diagnostics.front().message));
+                const vu::RunResult covered = verified(
+                    "scale-covered",
+                    "ScaleCovered",
+                    "        ProgressBar { id: p; width: 400px; height: 40px; source: \"S\"; min: 0; max: 100; color: Theme.Colors.Title; }\n");
+                checks.expect(covered.state == vu::RunState::ChecksFailed && std::ranges::any_of(covered.diagnostics,
+                                                                                                [](const cli::Diagnostic& d) {
+                                                                                                    return d.code == "VUI013" && d.message.contains("'s'")
+                                                                                                           && d.message.contains("painted over");
+                                                                                                }),
+                              "the covered number is refused");
+                checks.raise();
+            })
+            .Execute();
+    }};

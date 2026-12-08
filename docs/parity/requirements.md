@@ -128,6 +128,13 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `Button.repeat_delay` | [A2-DRAFT-B4](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B4 #487 |
 | `Button.repeat_interval` | [A2-DRAFT-B4](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B4 #487 |
 | `MDUX-X011` | [A2-DRAFT-B4](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B4 #487 |
+| `ProgressBar` | [A2-DRAFT-C3](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C3 #490 |
+| `Bar` | [A2-DRAFT-C3](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C3 #490 |
+| `ArcGauge` | [A2-DRAFT-C3](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C3 #490 |
+| `Scale` | [A2-DRAFT-C3](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C3 #490 |
+| `ActivityIndicator` | [A2-DRAFT-C3](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C3 #490 |
+| `MDUX-X012` | [A2-DRAFT-C3](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C3 #490 |
+| `MDUX-X013` | [A2-DRAFT-C3](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C3 #490 |
 | `Label.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |
 | `NumericDisplay.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |
 | `Clock.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |

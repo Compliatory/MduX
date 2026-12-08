@@ -190,6 +190,19 @@ Value valueDocument(const ast::Value& value) {
             put(row, "items", Value::array(std::move(items)));
             break;
         }
+        case ast::ValueKind::Zone: {
+            std::vector<Value> items;
+            items.reserve(value.list.size());
+            for (const auto& item : value.list) {
+                if (item == nullptr) {
+                    throw std::logic_error("screenDocument() received a null zone element");
+                }
+                items.push_back(valueDocument(*item));
+            }
+            put(row, "kind", Value::string("Zone"));
+            put(row, "items", Value::array(std::move(items)));
+            break;
+        }
     }
     return row;
 }
@@ -291,6 +304,16 @@ std::shared_ptr<ast::Value> readValue(const Value& document, const std::string& 
         exactMembers(document, {"kind", "number"}, path);
         value->kind   = ast::ValueKind::Number;
         value->number = magnitude(member(document, "number", path), path + ".number");
+    } else if (kind == "Zone") {
+        exactMembers(document, {"kind", "items"}, path);
+        value->kind     = ast::ValueKind::Zone;
+        const auto rows = elements(member(document, "items", path), path + ".items");
+        if (rows.size() != 3) {
+            refuse(path + ".items", "a zone is a low, a high and a colour");
+        }
+        for (std::size_t i = 0; i < rows.size(); ++i) {
+            value->list.push_back(readValue(rows[i], std::format("{}.items[{}]", path, i)));
+        }
     } else if (kind == "List") {
         exactMembers(document, {"kind", "items"}, path);
         value->kind     = ast::ValueKind::List;
@@ -345,6 +368,7 @@ bool sameValue(const std::shared_ptr<ast::Value>& a, const std::shared_ptr<ast::
         case ast::ValueKind::Duration:
             return a->number == b->number && a->text == b->text;
         case ast::ValueKind::List:
+        case ast::ValueKind::Zone:
             return std::ranges::equal(a->list, b->list, sameValue);
         case ast::ValueKind::String:
         case ast::ValueKind::TextKey:

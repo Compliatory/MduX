@@ -72,6 +72,14 @@ enum class FieldDomain : std::uint8_t {
     RepeatName,
     /// Local extension (A2-DRAFT-B4): `N ms`, `N s`, `N min` or `N h`.
     Duration,
+    /// Local extension (A2-DRAFT-C3): a non-empty list of `zone(LOW, HIGH, Theme.Colors.<Token>)`.
+    ZoneList,
+    /// Local extension (A2-DRAFT-C3): a whole number of degrees, 0 or more.
+    Degrees,
+    /// Local extension (A2-DRAFT-C3): `Linear | Radial`.
+    ScaleShapeName,
+    /// Local extension (A2-DRAFT-C3): `None | Major`.
+    ScaleLabelsName,
 };
 
 /// One field admitted by a component and the value form that field accepts.

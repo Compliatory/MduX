@@ -278,6 +278,11 @@ and `Stepper` may declare hold-to-repeat, which `HeldRepeat` drives from injecte
 compiles on a safety control (#487, [ADR-044](adr/ADR-044-button-families-and-hold-to-repeat.md); local
 extensions). The committed `button-panel` screen carries them.
 
+`ProgressBar`, `Bar` and `ArcGauge` show a fixed-point quantity by position against a declared range,
+`Scale` draws ticks and numbers placed at build time and `ActivityIndicator` is a static face (#490,
+[ADR-045](adr/ADR-045-scalar-indicators-and-zone-bands.md); local extensions). Zone bands annotate the
+range and change nothing with the value. The committed `scalar-panel` screen carries them.
+
 An `Image` joins that screen to one approved `mdux.image.schema` package by id, canonical-package
 digest and intrinsic extent. The QOI decoder runs only in `mdux-imagebake`; neither compressed bytes
 nor decoder code enter `MduXCore` or `MduX`. At startup the runtime authenticates the committed RGBA8

@@ -862,6 +862,16 @@ struct GoldenEntry {
     if (const auto* group = std::get_if<mdux::medui::ButtonGroupSpec>(&node.payload); group != nullptr) {
         return group->colorToken;
     }
+    // A node with zone bands paints several colours, so it has no single tint (#490).
+    if (const auto* scalar = std::get_if<mdux::medui::ScalarSpec>(&node.payload); scalar != nullptr && scalar->zones.empty()) {
+        return scalar->colorToken;
+    }
+    if (const auto* scale = std::get_if<mdux::medui::ScaleSpec>(&node.payload); scale != nullptr && scale->zones.empty()) {
+        return scale->colorToken;
+    }
+    if (const auto* activity = std::get_if<mdux::medui::ActivityIndicatorSpec>(&node.payload); activity != nullptr) {
+        return activity->colorToken;
+    }
     return {};
 }
 

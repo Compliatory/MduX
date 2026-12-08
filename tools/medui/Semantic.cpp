@@ -285,7 +285,65 @@ constexpr std::array buttonGroupFields{field("id", true, Identifier),
                                        field("position", false, Point),
                                        field("requirement", false, String)};
 
-constexpr std::array<ComponentRule, 30> componentRules{
+
+// The scalar indicators (#490, A2-DRAFT-C3). They are read, not operated, so `requirement` is optional.
+constexpr std::array progressBarFields{field("id", true, Identifier),
+                                       field("width", true, Size),
+                                       field("height", true, Size),
+                                       field("source", true, String),
+                                       field("min", true, Quantity),
+                                       field("max", true, Quantity),
+                                       field("color", true, ColorToken),
+                                       field("position", false, Point),
+                                       field("orientation", false, OrientationName),
+                                       field("requirement", false, String)};
+constexpr std::array barFields{field("id", true, Identifier),
+                               field("width", true, Size),
+                               field("height", true, Size),
+                               field("source", true, String),
+                               field("min", true, Quantity),
+                               field("max", true, Quantity),
+                               field("color", true, ColorToken),
+                               field("position", false, Point),
+                               field("orientation", false, OrientationName),
+                               field("zones", false, ZoneList),
+                               field("requirement", false, String)};
+constexpr std::array arcGaugeFields{field("id", true, Identifier),
+                                    field("width", true, Size),
+                                    field("height", true, Size),
+                                    field("source", true, String),
+                                    field("min", true, Quantity),
+                                    field("max", true, Quantity),
+                                    field("start_angle", true, Degrees),
+                                    field("sweep_angle", true, Degrees),
+                                    field("color", true, ColorToken),
+                                    field("position", false, Point),
+                                    field("zones", false, ZoneList),
+                                    field("requirement", false, String)};
+constexpr std::array scaleFields{field("id", true, Identifier),
+                                 field("width", true, Size),
+                                 field("height", true, Size),
+                                 field("min", true, Quantity),
+                                 field("max", true, Quantity),
+                                 field("major_step", true, Quantity),
+                                 field("minor_step", true, Quantity),
+                                 field("shape", true, ScaleShapeName),
+                                 field("labels", true, ScaleLabelsName),
+                                 field("color", true, ColorToken),
+                                 field("position", false, Point),
+                                 field("orientation", false, OrientationName),
+                                 field("start_angle", false, Degrees),
+                                 field("sweep_angle", false, Degrees),
+                                 field("zones", false, ZoneList),
+                                 field("requirement", false, String)};
+constexpr std::array activityFields{field("id", true, Identifier),
+                                    field("width", true, Size),
+                                    field("height", true, Size),
+                                    field("color", true, ColorToken),
+                                    field("position", false, Point),
+                                    field("requirement", false, String)};
+
+constexpr std::array<ComponentRule, 35> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -317,6 +375,11 @@ constexpr std::array<ComponentRule, 30> componentRules{
      {"RangeSlider", rangeSliderFields},
      {"IconButton", iconButtonFields},
      {"ButtonGroup", buttonGroupFields},
+     {"ProgressBar", progressBarFields},
+     {"Bar", barFields},
+     {"ArcGauge", arcGaugeFields},
+     {"Scale", scaleFields},
+     {"ActivityIndicator", activityFields},
      }
 };
 
@@ -380,6 +443,15 @@ constexpr std::int64_t maxWritten = 65535;
             return value.kind == ast::ValueKind::Number && value.number > 0;
         case FieldDomain::Duration:
             return ast::durationMs(value).has_value();
+        case Degrees:
+            return value.kind == ast::ValueKind::Number && value.number >= 0;
+        case ZoneList:
+            return listContains(value, ast::ValueKind::Zone) && std::ranges::all_of(value.list, [](const std::shared_ptr<ast::Value>& zone) {
+                       return zone->list.size() == 3 && ast::quantityOf(*zone->list[0]).has_value() && ast::quantityOf(*zone->list[1]).has_value()
+                              && zone->list[2]->kind == ast::ValueKind::ColorToken;
+                   });
+        case ScaleShapeName:
+        case ScaleLabelsName:
         case LabelPlacementName:
         case RepeatName:
         case ClockFormatName:
@@ -424,6 +496,10 @@ constexpr std::int64_t maxWritten = 65535;
             return mdux::medui::labelPlacementFromWire(text).has_value();
         case RepeatName:
             return text == "None" || text == "Repeat";
+        case ScaleShapeName:
+            return mdux::medui::scaleShapeFromWire(text).has_value();
+        case ScaleLabelsName:
+            return mdux::medui::scaleLabelsFromWire(text).has_value();
         case TypographyToken:
             return std::ranges::any_of(mdux::medui::themeTypography, [text](const mdux::medui::ThemeTypography& role) {
                 return role.token == text;
@@ -458,6 +534,10 @@ constexpr std::int64_t maxWritten = 65535;
             return "Below, End";
         case RepeatName:
             return "None, Repeat";
+        case ScaleShapeName:
+            return "Linear, Radial";
+        case ScaleLabelsName:
+            return "None, Major";
         case TypographyToken:
             return "Theme.Typography.Body, Theme.Typography.Caption, Theme.Typography.Heading, Theme.Typography.Value";
         default:
@@ -495,6 +575,12 @@ constexpr std::int64_t maxWritten = 65535;
             return "a positive integer";
         case FieldDomain::Duration:
             return "N ms, N s, N min or N h";
+        case Degrees:
+            return "a whole number of degrees";
+        case ZoneList:
+            return "a non-empty list of zone(LOW, HIGH, Theme.Colors.<Token>)";
+        case ScaleShapeName:
+        case ScaleLabelsName:
         case LabelPlacementName:
         case RepeatName:
         case ClockFormatName:
@@ -639,6 +725,17 @@ private:
             for (const std::shared_ptr<ast::Value>& element : value.list) {
                 check(*element);
             }
+        }
+    }
+
+    /// A `zones:` list (#490): its shape (MEDUI-E033) and each zone's colour (MEDUI-E030).
+    void analyzeZoneList(const ast::Field& field, const ast::Value& value) {
+        if (!matches(value, ZoneList)) {
+            report(Code::FieldValueKind, value.position, std::format("field '{}' requires {}", field.name, describe(ZoneList)));
+            return;
+        }
+        for (const std::shared_ptr<ast::Value>& zone : value.list) {
+            analyzeColor(*zone->list[2], ColorToken);
         }
     }
 
@@ -831,6 +928,134 @@ private:
         }
     }
 
+    /// The rules of the scalar indicators (#490): the range and steps (MDUX-X007), the angles and the
+    /// shape's conditional fields (MDUX-X007, X009), the zones (MDUX-X007, X012) and the declared
+    /// limits (MDUX-X013). A missing or wrong-kind field is its own diagnostic.
+    void analyzeScalar(const ast::Node& node) {
+        const bool scale = node.component == "Scale";
+        if (!scale && !mdux::medui::scalarKindFromWire(node.component).has_value()) {
+            return;
+        }
+        const auto valueOf = [&node](std::string_view name) -> const ast::Value* {
+            const ast::Field* found = fieldFor(node, name);
+            return found == nullptr ? nullptr : found->value.get();
+        };
+        const auto quantityAt = [&valueOf](std::string_view name) -> std::optional<ast::Quantity> {
+            const ast::Value* value = valueOf(name);
+            return value == nullptr ? std::nullopt : ast::quantityOf(*value);
+        };
+        analyzeAngles(node, scale);
+        const auto low  = quantityAt("min");
+        const auto high = quantityAt("max");
+        if (!low.has_value() || !high.has_value()) {
+            return;
+        }
+        if (high->fractionDigits != low->fractionDigits) {
+            report(Code::RangeInconsistent, valueOf("max")->position, "'min' and 'max' share one number of fraction digits");
+            return;
+        }
+        if (low->value >= high->value) {
+            report(Code::RangeInconsistent, valueOf("min")->position, "'min' is not below 'max'");
+            return;
+        }
+        if (scale) {
+            analyzeScaleSteps(node, *low, *high);
+        }
+        analyzeZones(node, *low, *high);
+    }
+
+    void analyzeAngles(const ast::Node& node, bool scale) {
+        const ast::Field* shape  = fieldFor(node, "shape");
+        const bool        radial = scale && shape != nullptr && shape->value != nullptr && shape->value->text == "Radial";
+        const bool        linear = scale && shape != nullptr && shape->value != nullptr && shape->value->text == "Linear";
+        const ast::Field* start  = fieldFor(node, "start_angle");
+        const ast::Field* sweep  = fieldFor(node, "sweep_angle");
+        if (radial && (start == nullptr || sweep == nullptr)) {
+            report(Code::ConditionalFieldMissing, shape->value->position, "'start_angle' and 'sweep_angle' are required when 'shape' is Radial");
+        }
+        if (radial) {
+            if (const ast::Field* orientation = fieldFor(node, "orientation"); orientation != nullptr && orientation->value != nullptr) {
+                report(Code::RangeInconsistent, orientation->value->position, "'orientation' applies only to 'shape: Linear'");
+            }
+        }
+        for (const ast::Field* angle : {start, sweep}) {
+            if (angle == nullptr || angle->value == nullptr || angle->value->kind != ast::ValueKind::Number) {
+                continue;
+            }
+            if (linear) {
+                report(Code::RangeInconsistent, angle->value->position, std::format("'{}' applies only to 'shape: Radial'", angle->name));
+            } else if (angle == start ? angle->value->number >= 360 : angle->value->number < 1 || angle->value->number > 360) {
+                report(Code::RangeInconsistent,
+                       angle->value->position,
+                       std::format("'{}' is {} degrees; it is {}", angle->name, angle->value->number, angle == start ? "0 to 359" : "1 to 360"));
+            }
+        }
+    }
+
+    void analyzeScaleSteps(const ast::Node& node, ast::Quantity low, ast::Quantity high) {
+        std::array<const ast::Value*, 2>            written{};
+        std::array<std::optional<ast::Quantity>, 2> read{};
+        constexpr std::array<std::string_view, 2>   names{"major_step", "minor_step"};
+        for (std::size_t index = 0; index < names.size(); ++index) {
+            const ast::Field* found = fieldFor(node, names[index]);
+            if (found == nullptr || found->value == nullptr) {
+                return;
+            }
+            written[index] = found->value.get();
+            read[index]    = ast::quantityOf(*found->value);
+            if (!read[index].has_value()) {
+                return;
+            }
+            if (read[index]->fractionDigits != low.fractionDigits) {
+                report(Code::RangeInconsistent, written[index]->position, std::format("'{}' shares the fraction digits of 'min'", names[index]));
+                return;
+            }
+            if (read[index]->value <= 0) {
+                report(Code::RangeInconsistent, written[index]->position, std::format("'{}' is not positive", names[index]));
+                return;
+            }
+        }
+        const std::int64_t major = read[0]->value;
+        const std::int64_t minor = read[1]->value;
+        if ((high.value - low.value) % major != 0) {
+            report(Code::RangeInconsistent, written[0]->position, "'major_step' does not divide the distance from 'min' to 'max'");
+        } else if (major % minor != 0) {
+            report(Code::RangeInconsistent, written[1]->position, "'minor_step' does not divide 'major_step'");
+        } else if ((high.value - low.value) / minor + 1 > static_cast<std::int64_t>(mdux::medui::maxScaleTicks)) {
+            report(Code::DeclaredBoundExceedsLimit,
+                   written[1]->position,
+                   std::format("the scale has {} ticks; at most {} are drawn", (high.value - low.value) / minor + 1, mdux::medui::maxScaleTicks));
+        }
+    }
+
+    void analyzeZones(const ast::Node& node, ast::Quantity low, ast::Quantity high) {
+        const ast::Field* zones = fieldFor(node, "zones");
+        if (zones == nullptr || zones->value == nullptr || !matches(*zones->value, ZoneList)) {
+            return;
+        }
+        if (zones->value->list.size() > mdux::medui::maxScaleZones) {
+            report(Code::DeclaredBoundExceedsLimit,
+                   zones->value->position,
+                   std::format("'zones' holds {} zones; at most {} are drawn", zones->value->list.size(), mdux::medui::maxScaleZones));
+        }
+        std::vector<std::pair<std::int64_t, std::int64_t>> seen;
+        for (const std::shared_ptr<ast::Value>& zone : zones->value->list) {
+            const ast::Quantity from = *ast::quantityOf(*zone->list[0]);
+            const ast::Quantity to   = *ast::quantityOf(*zone->list[1]);
+            if (from.fractionDigits != low.fractionDigits || to.fractionDigits != low.fractionDigits) {
+                report(Code::RangeInconsistent, zone->position, "a zone's limits share the fraction digits of 'min'");
+            } else if (from.value >= to.value) {
+                report(Code::RangeInconsistent, zone->position, "a zone's low limit is not below its high one");
+            } else if (from.value < low.value || to.value > high.value) {
+                report(Code::RangeInconsistent, zone->position, "a zone leaves the range from 'min' to 'max'");
+            } else if (std::ranges::any_of(seen, [&](const auto& other) { return from.value < other.second && other.first < to.value; })) {
+                report(Code::OverlappingZones, zone->position, "this zone shares part of its interval with an earlier one");
+            } else {
+                seen.emplace_back(from.value, to.value);
+            }
+        }
+    }
+
     /// The rules of the selection controls (#486): the list's length (MDUX-X005) and its members
     /// (MDUX-X006), a `Multiple` list without its limit (MDUX-X009), and a limit or a row count the
     /// control cannot take (MDUX-X007).
@@ -987,6 +1212,7 @@ private:
             analyzeSelection(node);
             analyzeRangeGrid(node);
             analyzeButtonFamilies(node);
+            analyzeScalar(node);
             // Local extension (ADR-035): a property of the source alone, so reported here where
             // `mdux-medui-check` sees it, whether or not any locale would have needed the cut.
             if (const ast::Field* overflow = fieldFor(node, "overflow");
@@ -1035,6 +1261,8 @@ private:
                     analyzeText(*fieldValue.value, fieldRule->domain);
                 } else if (fieldRule->domain == ColorToken || fieldRule->domain == ColorTokenList) {
                     analyzeColor(*fieldValue.value, fieldRule->domain);
+                } else if (fieldRule->domain == ZoneList) {
+                    analyzeZoneList(fieldValue, *fieldValue.value);
                 } else if (fieldRule->domain == String && fieldValue.value->kind == ast::ValueKind::String && isBlankString(fieldValue.value->text)) {
                     // MEDUI-DEC-014: an empty or blank quoted string is a value of the wrong kind,
                     // reported once at the value. It counts as present, so nothing else is said of it.
@@ -1057,7 +1285,7 @@ private:
                 } else {
                     // A range's quantities have their own ten-digit limit (ADR-038), which matches() held
                     // them to; the written-integer range of MEDUI-DEC-015 is for pixels and counts.
-                    if (fieldRule->domain != Quantity) {
+                    if (fieldRule->domain != Quantity && fieldRule->domain != Degrees) {
                         analyzeRange(fieldValue, *fieldValue.value);
                     }
                     analyzeResourceId(node.component, fieldValue, fieldRule->domain);

@@ -124,6 +124,10 @@ constexpr std::string_view cvCheckArgument = "cv_check";
     if (node.component == "Column" || node.component == "Grid" || node.component == "Overlay") {
         return {};
     }
+    // Zone bands paint their own colours inside the node (#490), so it has no single tint either.
+    if (std::ranges::any_of(node.fields, [](const ast::Field& field) { return field.name == "zones"; })) {
+        return {};
+    }
     const ast::Field* field = fieldOfDomain(node, FieldDomain::ColorToken);
     if (field == nullptr || field->value == nullptr || field->value->kind != ast::ValueKind::ColorToken) {
         return {};

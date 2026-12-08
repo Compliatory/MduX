@@ -265,6 +265,18 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
             status, drawn = call("frame", {**buttons, "locale": "en-US", "fixture": {"ranges": {"level": {"value": 5}}},
                                            "clearColor": {"r": 0, "g": 0, "b": 0, "a": 255}})
             assert status == 200, drawn
+        # The scalar indicators (#490): each valued one needs its value, and one outside its range is refused.
+        scalars = {"schemaVersion": 1, "recipe": "recipes/screen/scalar-panel.toml"}
+        status, scalar_screen = call("compile", scalars)
+        assert status == 200 and [b["key"] for b in scalar_screen["requiredBindings"]] == ["progress", "level", "gauge"], scalar_screen
+        values = {"progress": {"value": 40}, "level": {"value": 40}, "gauge": {"value": 25}}
+        shown = {**scalars, "locale": "en-US", "fixture": {"scalars": values}, "clearColor": {"r": 0, "g": 0, "b": 0, "a": 255}}
+        assert call("frame", {**shown, "fixture": {"scalars": {**values, "gauge": {"value": 101}}}})[0] == 422
+        if mode == "pixel":
+            status, drawn = call("frame", shown)
+            assert status == 200, drawn
+            status, unbound = call("frame", {**shown, "fixture": {"scalars": {**values, "gauge": None}}})
+            assert status == 200 and unbound["pngBase64"] != drawn["pngBase64"], unbound
         # The choice controls (#449): each needs its value, and an impossible one is refused.
         choices = {"schemaVersion": 1, "recipe": "recipes/screen/choice-panel.toml"}
         status, choice_screen = call("compile", choices)

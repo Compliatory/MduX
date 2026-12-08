@@ -434,6 +434,97 @@ const mdux::spec::Register buttonFamiliesAllocateNothing{
             .Execute();
     }};
 
+const mdux::spec::Register scalarsAllocateNothing{
+    "Binding and drawing the scalar indicators allocate nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-scalars")
+            .Given("a screen carrying a zoned Bar and Scale, an ArcGauge and an ActivityIndicator", [] {})
+            .When("values across their range are bound and drawn", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks                            checks;
+                      static constexpr std::array<ms::ScaleZone, 1> bands{ms::ScaleZone{.low = 80, .high = 100, .colorToken = "Theme.Colors.Fault"}};
+                      static constexpr ms::ScaleSpec                 shape{.colorToken  = "Theme.Colors.Title",
+                                                                           .shape       = ms::ScaleShape::Linear,
+                                                                           .labels      = ms::ScaleLabels::None,
+                                                                           .orientation = ms::Orientation::Horizontal,
+                                                                           .maximum     = 100,
+                                                                           .majorStep   = 50,
+                                                                           .minorStep   = 50,
+                                                                           .zones       = bands};
+                      static constexpr ms::NodeRect                  scaleBounds{.x = 0, .y = 130, .width = 200, .height = 24};
+                      static constexpr std::array<ms::ScaleTick, 3>  ticks = [] {
+                          std::array<ms::ScaleTick, 3> placed{};
+                          for (std::size_t index = 0; index < placed.size(); ++index) {
+                              const ms::ScaleTickPlace place = ms::scaleTickPlace(shape, scaleBounds, index);
+                              placed[index] = {.value = place.value, .x0 = place.x0, .y0 = place.y0, .x1 = place.x1, .y1 = place.y1, .major = place.major};
+                          }
+                          return placed;
+                      }();
+                      static constexpr ms::ScaleSpec scale = [] {
+                          ms::ScaleSpec spec = shape;
+                          spec.ticks         = ticks;
+                          return spec;
+                      }();
+                      static constexpr std::array<ms::CompiledNode, 4> scalarNodes{
+                          ms::CompiledNode{.id      = "level",
+                                           .bounds  = {0, 0, 200, 28},
+                                           .payload = ms::ScalarSpec{.kind        = ms::ScalarKind::Bar,
+                                                                     .source      = "s",
+                                                                     .colorToken  = "Theme.Colors.Title",
+                                                                     .orientation = ms::Orientation::Horizontal,
+                                                                     .maximum     = 100,
+                                                                     .zones       = bands}},
+                          ms::CompiledNode{.id      = "dial",
+                                           .bounds  = {0, 40, 80, 80},
+                                           .payload = ms::ScalarSpec{.kind       = ms::ScalarKind::ArcGauge,
+                                                                     .source     = "s",
+                                                                     .colorToken = "Theme.Colors.Title",
+                                                                     .maximum    = 100,
+                                                                     .startAngle = 135,
+                                                                     .sweepAngle = 270,
+                                                                     .zones      = bands}},
+                          ms::CompiledNode{.id = "busy", .bounds = {100, 40, 40, 40}, .payload = ms::ActivityIndicatorSpec{.colorToken = "Theme.Colors.Title"}},
+                          ms::CompiledNode{.id = "scale", .bounds = scaleBounds, .payload = scale}
+                      };
+                      static constexpr mdux::draw::DrawBudget scalarBudget{.maxVertices = 1024, .maxIndices = 2048, .maxCommands = 16};
+                      const ms::ScreenPackage                 scalarScreen{.id            = "noheap-scalars",
+                                                                           .schemaVersion = mdux::evidence::kSchemaVersion,
+                                                                           .surfaceWidth  = 200,
+                                                                           .surfaceHeight = 160,
+                                                                           .nodes         = scalarNodes,
+                                                                           .budget        = scalarBudget};
+                      checks.expect(scalarScreen.validate().has_value(), "the screen is valid");
+
+                      std::vector<mdux::draw::UiVertex>    vertices(scalarBudget.maxVertices);
+                      std::vector<mdux::draw::Index>       indices(scalarBudget.maxIndices);
+                      std::vector<mdux::draw::DrawCommand> commands(scalarBudget.maxCommands);
+                      auto                                 created = mdux::draw::DrawList::create(vertices, indices, commands, scalarBudget);
+                      checks.expect(created.has_value(), "the list is created");
+                      if (!created.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      auto&             list   = *created;
+                      std::size_t       drawn  = 0;
+                      const std::size_t before = allocations();
+                      for (std::int64_t value = 0; value <= 100; value += 20) {
+                          const std::array slots{ms::ScalarSlot{"level", value}, ms::ScalarSlot{"dial", value}};
+                          const auto       bound = ms::ScalarBinding::create(scalarScreen, slots);
+                          list.reset();
+                          if (bound.has_value() && ms::render(scalarScreen, list, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *bound).has_value()) {
+                              ++drawn;
+                          }
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(drawn == 6, std::format("every frame drawn ({})", drawn));
+                      checks.expect(after == before, std::format("{} allocation(s)", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register selectionsAllocateNothing{
     "Binding, drawing, paging, pressing and keyboard-operating list controls allocate nothing",
     "noheap",

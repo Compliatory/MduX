@@ -73,6 +73,22 @@
       "sha256": "afba207ce79be322b30aaa1c3d802de82889a48f7f91dd55cbb2af546666ef39"
     },
     {
+      "path": "recipes/text/scalar-panel-en-us.toml",
+      "sha256": "80796889d5be5677e73e1e4d68a9798c9749062218667789b6f0ccc3c219b515"
+    },
+    {
+      "path": "recipes/text/scalar-panel-fr-fr.toml",
+      "sha256": "5cc82dd0f3383d95d11e5e72275e8911788a139ad2fed69952394fde2abee487"
+    },
+    {
+      "path": "recipes/text/scalar-panel-ru-ru.toml",
+      "sha256": "e8f41d6096bb014e27ac35845a4b7c4d5b94b9ac457e6f21197300476862d0d9"
+    },
+    {
+      "path": "recipes/text/scalar-panel-vi-vn.toml",
+      "sha256": "c98a19238f51e9c24317ea54edf97b9a59283d71fe200b53d24ca5060198fb9f"
+    },
+    {
       "path": "recipes/text/selection-panel-en-us.toml",
       "sha256": "332ce5d0ad86ae545093fb8004d7298c552602361b959eb1842793b2bc09d5f0"
     },
@@ -1028,7 +1044,8 @@
           "text:choice-panel-vi-vn/STR-CP-MODE-2",
           "text:choice-panel-vi-vn/STR-CP-MODE-3",
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
-          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:scalar-panel-vi-vn/STR-SP-TITLE"
         ]
       },
       {
@@ -1173,6 +1190,7 @@
           "text:choice-panel-ru-ru/STR-CP-MODE-2",
           "text:choice-panel-ru-ru/STR-CP-MODE-3",
           "text:endoscope-monitor-ru-ru/STR-EM-FREEZE",
+          "text:scalar-panel-ru-ru/STR-SP-TITLE",
           "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
       },
@@ -1306,6 +1324,7 @@
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:range-panel-ru-ru/STR-RP-TITLE",
+          "text:scalar-panel-ru-ru/STR-SP-TITLE",
           "text:selection-panel-ru-ru/STR-SP-CAT-1",
           "text:selection-panel-ru-ru/STR-SP-CAT-2",
           "text:selection-panel-ru-ru/STR-SP-CAT-3",
@@ -1328,7 +1347,8 @@
           "text:choice-panel-ru-ru/STR-CP-MODE-1",
           "text:choice-panel-ru-ru/STR-CP-MODE-2",
           "text:choice-panel-ru-ru/STR-CP-MODE-3",
-          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:scalar-panel-ru-ru/STR-SP-TITLE"
         ]
       },
       {
@@ -1362,6 +1382,7 @@
           "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:scalar-panel-ru-ru/STR-SP-TITLE",
           "text:selection-panel-ru-ru/STR-SP-CAT-1",
           "text:selection-panel-ru-ru/STR-SP-CAT-2",
           "text:selection-panel-ru-ru/STR-SP-CAT-3",
@@ -1446,7 +1467,8 @@
           "text:choice-panel-ru-ru/STR-CP-MODE-2",
           "text:choice-panel-ru-ru/STR-CP-MODE-3",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
-          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:scalar-panel-ru-ru/STR-SP-TITLE"
         ]
       },
       {
@@ -1812,7 +1834,8 @@
           "text:choice-panel-vi-vn/STR-CP-MODE-2",
           "text:choice-panel-vi-vn/STR-CP-MODE-3",
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
-          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:scalar-panel-vi-vn/STR-SP-TITLE"
         ]
       },
       {
@@ -1891,7 +1914,8 @@
           "text:choice-panel-vi-vn/STR-CP-MODE-3",
           "text:endoscope-monitor-vi-vn/STR-EM-TITLE",
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
-          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:scalar-panel-vi-vn/STR-SP-TITLE"
         ]
       },
       {
@@ -2025,6 +2049,10 @@
       "recipes/text/range-panel-fr-fr.toml",
       "recipes/text/range-panel-ru-ru.toml",
       "recipes/text/range-panel-vi-vn.toml",
+      "recipes/text/scalar-panel-en-us.toml",
+      "recipes/text/scalar-panel-fr-fr.toml",
+      "recipes/text/scalar-panel-ru-ru.toml",
+      "recipes/text/scalar-panel-vi-vn.toml",
       "recipes/text/selection-panel-en-us.toml",
       "recipes/text/selection-panel-fr-fr.toml",
       "recipes/text/selection-panel-ru-ru.toml",
@@ -2047,7 +2075,7 @@
   ],
   "recipe": {
     "path": "recipes/font/dejavu-ui.toml",
-    "sha256": "659c49af4fb140177879fe38a948286ef911a8c761cf92dd5dd7fa601b7fda56"
+    "sha256": "f6d0dd19e1a4586b63483fe66ed9cd13dee0aeb7fe01df1bf5253387953c0076"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

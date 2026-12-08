@@ -660,6 +660,25 @@ private:
                 value->text = key->text;
                 return value;
             }
+            if (word == "zone" && peekIs(TokenKind::LParen)) {
+                static_cast<void>(advance());  // 'zone'
+                static_cast<void>(advance());  // '('
+                value->kind = ast::ValueKind::Zone;
+                for (std::size_t argument = 0; argument < 3; ++argument) {
+                    if (argument > 0 && expect(TokenKind::Comma, "',' between a zone's low, high and colour") == nullptr) {
+                        return nullptr;
+                    }
+                    std::shared_ptr<ast::Value> element = parseValue();
+                    if (element == nullptr) {
+                        return nullptr;
+                    }
+                    value->list.push_back(std::move(element));
+                }
+                if (expect(TokenKind::RParen, "')' closing zone(") == nullptr) {
+                    return nullptr;
+                }
+                return value;
+            }
             if (word == "Fill") {
                 static_cast<void>(advance());
                 value->kind = ast::ValueKind::Size;

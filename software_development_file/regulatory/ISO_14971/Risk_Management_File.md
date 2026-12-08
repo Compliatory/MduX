@@ -76,6 +76,9 @@ at them rather than copying them:
   `HAZ-BTN-001` to `HAZ-BTN-004`: a symbol read as another action, the wrong key of a matrix, a value
   stepped past the intent by a held control, and repetition outliving the finger - each with controls
   implemented and tested by #487 and a residual part left open.
+- [ADR-045](../../../docs/adr/ADR-045-scalar-indicators-and-zone-bands.md) decision 8 —
+  `HAZ-SCA-001` to `HAZ-SCA-004`: no data read as a low value, a fill off its value, a zone band read
+  as a state, and a scale that does not line up with its bar - each with a residual part left open.
 
 They are **not** `Hazard` records in a `ComplianceProgram` and carry no severity, probability or
 acceptability; a manufacturer integrating MduX assesses them in its own device context.
