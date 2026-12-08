@@ -64,9 +64,10 @@ The compiler copies every approved locale's keys into the compiled screen, as it
 The device reads no layout package and picks the locale of the bound words; a `KeyboardView` naming another is
 refused.
 
-**Departure from ADR-053 decision 4:** the commands gain `NewLine`, which a `TextArea` needs. A `NewLine` key on
-a keyboard of a `TextInput` is a build error rather than a key silently dropped, so a single-line field takes a
-layout without one.
+**Departure from ADR-053 decision 4:** the commands gain `NewLine`, which a `TextArea` needs. One layout serves
+both kinds of field: for a keyboard of a `TextInput` the compiler leaves the `NewLine` keys out of the compiled
+screen, the rest of the row sharing its width. What was left out is visible in the artifact and in the verified
+frame.
 
 ### 5. Static checks, per approved locale
 

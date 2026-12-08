@@ -309,8 +309,7 @@ constexpr std::array<CodeInfo, 50> table{
          "MDUX-X019",
          Severity::Error,
          "a keyboard can produce a scalar its target does not accept, or shows a key it cannot draw",
-         "give the target's charset and the screen's font every scalar the layout of every approved locale types, and put a NewLine key "
-         "only on a keyboard of a TextArea. A local extension of this compiler (ADR-054), not part of the shared contract"}
+         "give the target's charset and the screen's font every scalar the layout of every approved locale types. A local extension of this compiler (ADR-054), not part of the shared contract"}
      }
 };
 

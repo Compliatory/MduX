@@ -104,6 +104,21 @@ const mdux::spec::Register textEntryCompiles{
                 checks.expect(!note->masked && note->lines == 2 && note->maxLength == 32, "the note is two lines");
                 checks.expect(keys->target == "note" && keys->layout == "main" && keys->locales.size() == 4, "a keyboard holds every approved locale");
                 checks.expect(pad->kind == ms::KeypadKeys::DigitsDecimal && pad->target == "access-code", "the keypad types into the code");
+
+                // The same layout over a single line, its charset removed so that it admits every letter.
+                const Compiled single = compile(with(with(committed(sourcePath), "target: note;", "target: access-code;"), "charset: CODE;", ""),
+                                                committed(recipePath));
+                speclab::core::Assertions::require(single.outputs.has_value(), "a keyboard of a single line compiles");
+                const auto line = md::readPackage(single.outputs->packageJson, "package.json");
+                speclab::core::Assertions::require(line.ok(), "and reads back");
+                const auto  screen = line.document.package();
+                const auto* narrow = std::get_if<ms::KeyboardSpec>(&screen.find("note-keys")->payload);
+                for (std::size_t index = 0; narrow != nullptr && index < narrow->locales.size(); ++index) {
+                    const auto breaks = [](const ms::KeyboardKey& key) { return key.command == ms::KeyCommand::NewLine; };
+                    checks.expect(std::ranges::none_of(narrow->locales[index].keys, breaks)
+                                      && narrow->locales[index].keys.size() + 1 == keys->locales[index].keys.size(),
+                                  "only the line-break key is left out");
+                }
                 for (const auto& [locale, separator] : {std::pair{"en-US", U'.'}, std::pair{"fr-FR", U','}, std::pair{"vi-VN", U','}}) {
                     const ms::KeyboardLocale* held = pad->find(locale);
                     checks.expect(held != nullptr && held->keys.size() > 9 && held->keys[9].scalar == separator,
@@ -134,10 +149,6 @@ const mdux::spec::Register textEntryCompileRefusals{
                 refused("a layout outside the field's charset",
                         md::Code::KeyboardEscapesCharset,
                         with(source, "requirement: \"SRS-EN-ENTRY\";", "requirement: \"SRS-EN-ENTRY\";\n        charset: CODE;"),
-                        recipe);
-                refused("a NewLine key over a single line",
-                        md::Code::KeyboardEscapesCharset,
-                        with(source, "target: note;", "target: access-code;"),
                         recipe);
                 refused("an approved locale with no layout",
                         md::Code::UnknownResourceId,

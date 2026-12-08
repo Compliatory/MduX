@@ -67,7 +67,8 @@ struct KeyboardResult {
 /**
  * @brief Resolves and checks every keyboard of a laid-out screen.
  *
- * A screen with none is answered with nothing. Reports `MDUX-X018` for a target that is no text field,
+ * A screen with none is answered with nothing. A keyboard of a `TextInput` is given its layout without the
+ * line-break keys, which a single line cannot take. Reports `MDUX-X018` for a target that is no text field,
  * `MEDUI-E035` for a locale with no layout, `MDUX-X019` for a key the field would refuse or the font
  * cannot show, and `MDUX-X017` for a keypad whose locale does not say how it writes a number.
  */

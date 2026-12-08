@@ -113,8 +113,8 @@ before you write one:
   scalars, a line ends only where the operator types a break, and nothing wraps.
 - **`Keyboard { layout: kbd("ID"); target: NODE }`** and **`NumericKeypad { keys: DigitsDecimal;
   target: NODE }`** type into that one field. The recipe's `[keyboards]` lists, under `ID`, one baked
-  layout per approved locale. Every key must be in the target's charset (`MDUX-X019`), and a layout
-  with a line-break key serves only a `TextArea`. Every key is a touch target: at a 420 um pitch a key
+  layout per approved locale. Every key must be in the target's charset (`MDUX-X019`); the line-break
+  keys of a layout are left out over a `TextInput`. Every key is a touch target: at a 420 um pitch a key
   needs 24 px of width and of height, so size the node for its widest and tallest locale.
 - **The screen displays; it does not edit.** No candidate window and no editing of its own. The host edits
   the value; the screen shows it. A value longer than the field, or a character the font package's

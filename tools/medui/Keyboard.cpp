@@ -42,6 +42,26 @@ namespace {
     return component == "TextInput" || component == "TextArea";
 }
 
+/// `layout` without its line-break keys, for a keyboard whose target is one line. A row left empty goes too.
+[[nodiscard]] ResolvedKeys singleLine(const ResolvedKeys& layout) {
+    ResolvedKeys kept{.locale = layout.locale, .rowLengths = {}, .keys = {}};
+    std::size_t  first = 0;
+    for (const std::uint8_t length : layout.rowLengths) {
+        std::uint8_t held = 0;
+        for (std::size_t index = first; index < first + length; ++index) {
+            if (layout.keys[index].command != ms::KeyCommand::NewLine) {
+                kept.keys.push_back(layout.keys[index]);
+                ++held;
+            }
+        }
+        first += length;
+        if (held > 0) {
+            kept.rowLengths.push_back(held);
+        }
+    }
+    return kept;
+}
+
 /// A keypad's keys in one locale: the digits as a telephone sets them, then the row of the others.
 [[nodiscard]] ResolvedKeys keypadKeys(ms::KeypadKeys kind, const KeyboardLocaleInput& locale) {
     const mdux::text::NumberFormat format = locale.numberFormat.value_or(mdux::text::NumberFormat{});
@@ -127,7 +147,8 @@ KeyboardResult resolveKeyboards(const LayoutResult& layout, std::string_view fil
                            std::format("keyboard layout '{}' has no keys for the approved locale {}", chosen->text, locale.locale));
                     continue;
                 }
-                keyboard.locales.push_back({.locale = std::string{locale.locale}, .rowLengths = found->layout.rowLengths, .keys = found->layout.keys});
+                const ResolvedKeys whole{.locale = std::string{locale.locale}, .rowLengths = found->layout.rowLengths, .keys = found->layout.keys};
+                keyboard.locales.push_back(areaTarget ? whole : singleLine(whole));
             }
         }
         if (result.diagnostics.size() != before) {
@@ -137,11 +158,6 @@ KeyboardResult resolveKeyboards(const LayoutResult& layout, std::string_view fil
         for (const ResolvedKeys& keys : keyboard.locales) {
             std::vector<char32_t> legends;
             for (const ms::KeyboardKey& key : keys.keys) {
-                if (key.command == ms::KeyCommand::NewLine && !areaTarget) {
-                    report(Code::KeyboardEscapesCharset,
-                           *chosen,
-                           std::format("'{}' has a NewLine key in {}, and its target '{}' is a single line", node.id, keys.locale, field->id));
-                }
                 for (const char32_t scalar : {key.scalar, key.shifted}) {
                     if (scalar == 0) {
                         continue;
