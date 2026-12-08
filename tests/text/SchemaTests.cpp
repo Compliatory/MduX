@@ -513,11 +513,11 @@ const mdux::spec::Register malformedPackageRejected{
     }};
 
 const mdux::spec::Register normalizationIsClosed{
-    "A text package records NFC, and no other normalization form is accepted", "evidence-unit", [] {
+    "A text package records NFC, refuses another form, and still reads one baked before the field", "evidence-unit", [] {
         return speclab::Test("text-package-normalization")
             .Given("the reference package", [] {})
-            .When("it is written, and then claims another form or none", [] {})
-            .Then("it writes \"NFC\" and both others are refused",
+            .When("it is written, and then claims another form or names none", [] {})
+            .Then("it writes \"NFC\", refuses the other form and reads the unnamed one unchanged",
                   [] {
                       mdux::spec::Checks checks;
                       TextPackage        package = validPackage();
@@ -530,7 +530,9 @@ const mdux::spec::Register normalizationIsClosed{
                       if (const auto at = without.find("  \"normalization\": \"NFC\",\n"); at != std::string::npos) {
                           without.erase(at, std::string_view{"  \"normalization\": \"NFC\",\n"}.size());
                       }
-                      checks.expect(!TextPackage::parse(without).has_value(), "a package naming no form is refused");
+                      const auto older = TextPackage::parse(without);
+                      checks.expect(older.has_value() && older->normalization.empty() && older->write().value_or("") == without,
+                                    "a package naming no form is read, and written back as it was");
                       checks.raise();
                   })
             .Execute();

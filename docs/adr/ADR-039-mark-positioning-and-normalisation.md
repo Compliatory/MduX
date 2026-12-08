@@ -26,7 +26,8 @@ forms was two different outcomes.
 
 1. **One form: NFC.** Every string is composed before it is measured, broken or positioned, so a
    precomposed and a decomposed spelling bake the same bytes. The text package records
-   `"normalization": "NFC"` and a reader refuses any other value. The tables are generated from the
+   `"normalization": "NFC"` and a reader refuses any other value; a package without the field, baked
+   before this decision, is still read. The tables are generated from the
    Unicode 16.0.0 files committed under `tools/text/unicode/`, and a test holds them to those files.
    A composite the repertoire does not admit (alpha with U+0313, in Greek Extended) is composed and
    then refused, never baked as a decomposed pair.

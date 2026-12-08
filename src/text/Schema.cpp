@@ -239,7 +239,7 @@ ResultVoid<SchemaError> TextPackage::validate() const noexcept {
         return err(SchemaError::EmptyLocale);
     }
 
-    if (normalization != "NFC") {
+    if (!normalization.empty() && normalization != "NFC") {
         return err(SchemaError::UnsupportedNormalization);
     }
     if (sidecarPath.empty()) {
@@ -312,8 +312,10 @@ Result<json::Value, SchemaError> TextPackage::toJson() const noexcept {
     if (auto done = setMember(root, "locale", json::Value::string(locale)); !done.has_value()) {
         return err(done.error());
     }
-    if (auto done = setMember(root, "normalization", json::Value::string(normalization)); !done.has_value()) {
-        return err(done.error());
+    if (!normalization.empty()) {
+        if (auto done = setMember(root, "normalization", json::Value::string(normalization)); !done.has_value()) {
+            return err(done.error());
+        }
     }
 
     json::Value sidecar = json::Value::emptyObject();
@@ -397,8 +399,10 @@ Result<evidence::Digest, SchemaError> TextPackage::canonicalSha256() const noexc
     writer.escaped(header.kind);
     writer.text(",\n  \"locale\": ");
     writer.escaped(locale);
-    writer.text(",\n  \"normalization\": ");
-    writer.escaped(normalization);
+    if (!normalization.empty()) {
+        writer.text(",\n  \"normalization\": ");
+        writer.escaped(normalization);
+    }
     writer.text(",\n  \"runs\": ");
     if (runs.empty()) {
         writer.text("[]");
@@ -467,11 +471,18 @@ Result<TextPackage, SchemaError> TextPackage::parse(std::string_view text) noexc
     }
     package.locale = std::move(*locale);
 
-    auto normalization = requireString(*document, "normalization");
-    if (!normalization.has_value()) {
-        return err(normalization.error());
+    // Absent in a package baked before ADR-039; empty is spelled by absence, never written.
+    package.normalization.clear();
+    if (document->find("normalization") != nullptr) {
+        auto normalization = requireString(*document, "normalization");
+        if (!normalization.has_value()) {
+            return err(normalization.error());
+        }
+        if (normalization->empty()) {
+            return err(SchemaError::UnsupportedNormalization);
+        }
+        package.normalization = std::move(*normalization);
     }
-    package.normalization = std::move(*normalization);
 
     const auto sidecar = document->require("sidecar");
     if (!sidecar.has_value() || (*sidecar)->kind() != json::Value::Kind::Object) {
