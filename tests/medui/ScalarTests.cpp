@@ -280,6 +280,16 @@ const mdux::spec::Register schemaRefusals{
             const auto ticked         = package.validate();
             checks.expect(!ticked.has_value() && ticked.error() == ms::SchemaError::ScaleTicksInvalid, "a tick off its value");
 
+            ms::ScaleSpec extreme = scaleWithTicks(ticks);
+            extreme.minimum       = std::numeric_limits<std::int64_t>::min();
+            extreme.maximum       = std::numeric_limits<std::int64_t>::max();
+            const std::array<ms::CompiledNode, 1> unbounded{
+                ms::CompiledNode{.id = "scale", .bounds = scaleBounds, .payload = extreme}
+            };
+            package.nodes     = unbounded;
+            const auto beyond = package.validate();
+            checks.expect(!beyond.has_value() && beyond.error() == ms::SchemaError::ScalarInconsistent, "extreme limits are refused, not measured");
+
             const std::array<ms::CompiledNode, 1> cramped{
                 ms::CompiledNode{.id = "gauge", .bounds = {0, 0, 40, 40}, .payload = gauge}
             };

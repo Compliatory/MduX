@@ -2475,7 +2475,9 @@ struct ScaleNumber {
                 return false;
             }
         }
-        return circle.radius >= (labelled ? radialLabelledMinimumRadius : arcMinimumRadius);
+        // Adjacent ticks at least two pixels apart where they start, as along a straight axis.
+        const bool spaced = std::int64_t{spec.sweepAngle} * 1000 * (circle.radius - scalarBand - 2) >= 114'592 * static_cast<std::int64_t>(ticks - 1);
+        return spaced && circle.radius >= (labelled ? radialLabelledMinimumRadius : arcMinimumRadius);
     }
     for (const ScaleZone& zone : spec.zones) {
         const std::int32_t from = scalePosition(spec, bounds, zone.low);
@@ -3639,16 +3641,16 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
             }
         }
 
-        // Only a payload `validatePayload()` will accept is measured: the geometry functions assume it.
-        if (const auto* scalar = std::get_if<ScalarSpec>(&payload);
-            scalar != nullptr && scaleZonesOrdered(scalar->zones, scalar->minimum, scalar->maximum) && scalar->minimum < scalar->maximum
-            && !scalarFits(*scalar, node.bounds)) {
+        // Only a payload `validatePayload()` accepts is measured: the geometry assumes its bounded values,
+        // and any other is refused by that function below.
+        const bool measurable = (std::holds_alternative<ScalarSpec>(payload) || std::holds_alternative<ScaleSpec>(payload)) && validatePayload(payload).has_value();
+        if (const auto* scalar = std::get_if<ScalarSpec>(&payload); scalar != nullptr && measurable && !scalarFits(*scalar, node.bounds)) {
             return err(SchemaError::ScalarTooSmall);
         }
         if (const auto* activity = std::get_if<ActivityIndicatorSpec>(&payload); activity != nullptr && scalarCircle(node.bounds).radius < 8) {
             return err(SchemaError::ScalarTooSmall);
         }
-        if (const auto* scale = std::get_if<ScaleSpec>(&payload); scale != nullptr && scaleTickCount(*scale) == scale->ticks.size() && !scale->ticks.empty()) {
+        if (const auto* scale = std::get_if<ScaleSpec>(&payload); scale != nullptr && measurable) {
             if (!scaleFits(*scale, node.bounds)) {
                 return err(SchemaError::ScalarTooSmall);
             }
