@@ -492,6 +492,26 @@ int runCheck(const mx::GalleryAssets& assets) {
     press(app->shellScreen(), "reset");
     expect(valueOf("level") == 40, "reset restores the page");
 
+    // A disabled field takes no keystroke, from the keyboard that has its focus.
+    expect(app->show(5, 0, 0, false) && app->select("name"), "the name field");
+    app->request("gallery.state.next");
+    press(app->pageScreen(), "name");
+    static_cast<void>(queue.push(ms::TextEvent{.scalar = U'x'}));
+    step();
+    expect(app->log()[0] == "ignored: name is disabled", "a disabled field is not edited");
+    static_cast<void>(queue.push(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::DeleteBack}));
+    step();
+    expect(app->log()[0] == "ignored: name is disabled" && app->log()[1] == "ignored: name is disabled", "nor deleted from");
+    app->request("gallery.reset");
+
+    // A chart stepped down to no point still refuses a wrong value.
+    expect(app->show(9, 0, 0, false) && app->select("trend"), "the line chart");
+    for (int count = 0; count < 20; ++count) {
+        app->request("gallery.value.down");
+    }
+    app->request("gallery.value.refused");
+    expect(app->verdict() == mx::GalleryVerdict::NotFinite && frame.record(*app), "an empty series refuses NaN");
+
     expect(app->show(1, 0, 0, false), "the actions page");
     press(app->pageScreen(), "halt");
     expect(app->log()[0] == "press: halt event=TriggerHalt req=SRS-GA-HALT", "a critical press is traced and logged");

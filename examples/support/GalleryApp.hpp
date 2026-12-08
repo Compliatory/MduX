@@ -919,6 +919,9 @@ private:
                     plot(page, node->id, *chart);
                     what += " bound";
                 } else if (how == Change::Refused) {
+                    if (series->points.empty()) {
+                        series->points.push_back({});  // every point was stepped away
+                    }
                     series->points.front().y       = std::numeric_limits<float>::quiet_NaN();
                     series->points.front().present = true;
                     what                          += " y=NaN";
@@ -978,6 +981,7 @@ private:
             static_cast<void>(queue.push(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::DeleteBack}));
         }
         static_cast<void>(queue.push(ms::FocusEvent{.kind = ms::FocusKind::Leave, .nodeId = nodeId}));
+        pages_[page_]->host->setDisabled({});  // the parameter row is the host's own change, not an operator's
         const PanelHost::Outcome outcome = pages_[page_]->host->update(queue, false, 0);
         if (!outcome.editRefusal) {
             verdict_ = GalleryVerdict::Accepted;
@@ -1022,27 +1026,6 @@ private:
         note("reset");
     }
 
-    /// One event to the page. A press on a control shown `Disabled` is taken back: honouring that state is the
-    /// host's part, since a press is resolved from the geometry alone.
-    void forward(mdux::medui::EventQueue& single, std::uint64_t nowMs) {
-        namespace ms                                   = mdux::medui;
-        Page&                                  page    = *pages_[page_];
-        const bool                             guarded = std::ranges::any_of(page.chosen, [](const auto& entry) {
-            return entry.second.interaction == static_cast<std::uint8_t>(ms::InteractionState::Disabled);
-        });
-        const std::optional<PanelHost::Values> before  = guarded ? std::optional{page.host->values()} : std::nullopt;
-        const PanelHost::Outcome               outcome = page.host->update(single, false, nowMs);
-        if (outcome.pressed && before) {
-            const auto found = page.chosen.find(outcome.pressed->nodeId);
-            if (found != page.chosen.end() && found->second.interaction == static_cast<std::uint8_t>(ms::InteractionState::Disabled)) {
-                page.host->restore(*before);
-                note(std::format("ignored: {} is disabled", outcome.pressed->nodeId));
-                return;
-            }
-        }
-        report(outcome);
-    }
-
     /// A line of the log. The two fields hold 64 cells each; standard output has the whole line.
     void note(const std::string& line) {
         std::println("{}", line);
@@ -1063,6 +1046,23 @@ private:
                    : error == EmptyEdit                                    ? GalleryVerdict::AtEnd
                                                                            : GalleryVerdict::Other;
         note(std::format("refused {}: {}", nodeId.empty() ? "edit" : nodeId, mdux::medui::describe(error)));
+    }
+
+    /// One event to the page, which withholds what a component shown `Disabled` would have done.
+    void forward(mdux::medui::EventQueue& single, std::uint64_t nowMs) {
+        Page&                         page = *pages_[page_];
+        std::vector<std::string_view> disabled;
+        for (const auto& [nodeId, chosen] : page.chosen) {
+            if (chosen.interaction == static_cast<std::uint8_t>(mdux::medui::InteractionState::Disabled)) {
+                disabled.push_back(nodeId);
+            }
+        }
+        page.host->setDisabled(std::move(disabled));
+        const PanelHost::Outcome outcome = page.host->update(single, false, nowMs);
+        if (!outcome.withheld.empty()) {
+            note(std::format("ignored: {} is disabled", outcome.withheld));
+        }
+        report(outcome);
     }
 
     /// Logs what a press resolved to. Nothing is executed.

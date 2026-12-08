@@ -210,6 +210,12 @@ public:
         }
     }
 
+    /// The nodes the host shows as disabled. A press on one, and a keystroke into one, is withheld: honouring
+    /// that state is the host's part, since a press is resolved from the geometry alone (ADR-031).
+    void setDisabled(std::vector<std::string_view> nodeIds) noexcept {
+        disabled_ = std::move(nodeIds);
+    }
+
     /// The node the keyboard focus is on, and which of its options.
     [[nodiscard]] std::string_view focused() const noexcept {
         return keyboard_.focused();
@@ -286,6 +292,7 @@ public:
     struct Outcome {
         std::optional<mdux::medui::PressAction> pressed{};  ///< the last action activated, as it was resolved
         std::optional<mdux::medui::InputError>  editRefusal{};  ///< why the last refused edit was
+        std::string_view                        withheld{};     ///< the disabled node whose input was not applied
         std::optional<mdux::medui::ActionTrace> criticalAction{};
         std::string_view                        buttonNode{};
         std::string_view                        buttonSource{};
@@ -344,14 +351,24 @@ public:
                     }
                 }
             } else if (const auto* text = std::get_if<ms::TextEvent>(&*event)) {
-                if (ms::FieldEditor* const field = editing()) {
+                if (ms::FieldEditor* const field = editing(); field != nullptr && disabled(field->nodeId())) {
+                    outcome.withheld = field->nodeId();
+                } else if (field != nullptr) {
                     if (const auto typed = field->handleText(*text); !typed) {
                         ++outcome.refusedEdits;
                         outcome.editRefusal = typed.error();
                     }
                 }
             } else if (const auto* key = std::get_if<ms::KeyEvent>(&*event)) {
-                if (ms::FieldEditor* const field = editing()) {
+                ms::FieldEditor* field = editing();
+                if (field != nullptr && disabled(field->nodeId())) {
+                    if (key->key == ms::KeyCode::DeleteBack || key->key == ms::KeyCode::DeleteForward) {
+                        outcome.withheld = field->nodeId();
+                        continue;
+                    }
+                    field = nullptr;  // traversal and Escape still leave the field
+                }
+                if (field != nullptr) {
                     const auto edited = field->handleKey(*key);
                     if (!edited) {
                         ++outcome.refusedEdits;
@@ -548,6 +565,12 @@ public:
     }
 
 private:
+    [[nodiscard]] bool disabled(std::string_view nodeId) const noexcept {
+        return std::ranges::find(disabled_, nodeId) != disabled_.end();
+    }
+
+    std::vector<std::string_view> disabled_{};
+
     /// One field's scalars, which the host owns, and the editor over them.
     struct Field {
         std::array<char32_t, std::max(mdux::medui::maxFieldCells, static_cast<std::size_t>(mdux::medui::maxTextAreaLength))> storage{};
@@ -712,6 +735,10 @@ private:
         if (field == fields_.end() || !field->editor->editing()) {
             return;
         }
+        if (disabled(stroke->target)) {
+            outcome.withheld = field->editor->nodeId();
+            return;
+        }
         mdux::core::Result<bool, ms::InputError> edited{true};
         if (stroke->command == ms::KeyCommand::Scalar) {
             edited = field->editor->handleText({.scalar = stroke->scalar});
@@ -735,6 +762,10 @@ private:
             if (control.nodeId == action.nodeId) {
                 ++control.activations;
             }
+        }
+        if (disabled(action.nodeId)) {
+            outcome.withheld = action.nodeId;
+            return;
         }
         outcome.pressed                    = action;
         const ms::CompiledNode* const node = screen_->find(action.nodeId);
