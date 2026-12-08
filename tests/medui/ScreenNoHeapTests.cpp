@@ -889,6 +889,56 @@ const mdux::spec::Register selectionsAllocateNothing{
             .Execute();
     }};
 
+const mdux::spec::Register marksAllocateNothing{
+    "Drawing a QR symbol and a barcode allocates nothing (#493)", "noheap", [] {
+        return speclab::Test("screen-marks-no-allocation")
+            .Given("a screen of one mark of each kind", [] {})
+            .When("it is drawn repeatedly into prepared storage", [] {})
+            .Then("the allocation counter does not move", [] {
+                mdux::spec::Checks checks;
+                static constexpr std::array<ms::IconRect, 2> runs{ms::IconRect{.x = 0, .y = 0, .width = 7, .height = 1},
+                                                                  ms::IconRect{.x = 8, .y = 0, .width = 1, .height = 1}};
+                static constexpr std::array<ms::CompiledNode, 2> markNodes{
+                    ms::CompiledNode{.id      = "qr",
+                                     .bounds  = {0, 0, 29, 29},
+                                     .payload = ms::MarkSpec{.kind         = ms::MarkKind::QrCode,
+                                                             .correction   = ms::QrCorrection::L,
+                                                             .payload      = "A",
+                                                             .columns      = 21,
+                                                             .rows         = 21,
+                                                             .modulePixels = 1,
+                                                             .modules      = runs}},
+                    ms::CompiledNode{.id      = "bars",
+                                     .bounds  = {0, 32, 66, 16},
+                                     .payload = ms::MarkSpec{.kind         = ms::MarkKind::Barcode,
+                                                             .symbology    = ms::Symbology::Code128,
+                                                             .payload      = "A",
+                                                             .columns      = 46,
+                                                             .rows         = 1,
+                                                             .modulePixels = 1,
+                                                             .modules      = runs}}};
+                static constexpr ms::ScreenPackage screen{.id = "marks", .surfaceWidth = 66, .surfaceHeight = 48, .nodes = markNodes, .budget = budget};
+                static_assert(screen.validate().has_value());
+                static std::array<mdux::draw::UiVertex, 512>   vertices{};
+                static std::array<mdux::draw::Index, 768>      indices{};
+                static std::array<mdux::draw::DrawCommand, 16> commands{};
+                auto created = mdux::draw::DrawList::create(vertices, indices, commands, budget);
+                speclab::core::Assertions::require(created.has_value(), "the storage satisfies the budget");
+                mdux::draw::DrawList list   = std::move(*created);
+                const std::size_t    before = allocations();
+                std::size_t          drawn  = 0;
+                for (int round = 0; round < 8; ++round) {
+                    list.reset();
+                    drawn += ms::render(screen, list).has_value() ? 1U : 0U;
+                }
+                const std::size_t after = allocations();
+                checks.expect(drawn == 8, "every frame is drawn");
+                checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
+                checks.raise();
+            })
+            .Execute();
+    }};
+
 const mdux::spec::Register theCounterMoves{"The allocation counter moves when something allocates", "noheap", [] {
                                                return speclab::Test("medui-screen-noheap-selftest")
                                                    .Given("the interposed operator new", [] {})

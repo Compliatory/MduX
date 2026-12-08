@@ -180,6 +180,10 @@ template <typename Enum, typename Name>
             return "CellKindList";
         case FieldDomain::StringList:
             return "StringList";
+        case FieldDomain::QrCorrectionName:
+            return "QrCorrectionName";
+        case FieldDomain::SymbologyName:
+            return "SymbologyName";
     }
     return {};
 }
@@ -237,6 +241,10 @@ template <typename Enum, typename Name>
             return "Theme.Typography.<Role>, a token of themeFamilies.typography";
         case FieldDomain::SelectionName:
             return "a member of namedValues.selection";
+        case FieldDomain::QrCorrectionName:
+            return "a member of namedValues.error_correction";
+        case FieldDomain::SymbologyName:
+            return "a member of namedValues.symbology";
         case FieldDomain::LabelPlacementName:
             return "a member of namedValues.label_placement";
         case FieldDomain::RepeatName:
@@ -912,7 +920,8 @@ constexpr std::array<StateCarrier, 49> stateCarriers{
         if (component.name == "Paragraph" || component.name == "Divider" || component.name == "Icon" || mdux::medui::choiceKindFromWire(component.name)
             || mdux::medui::selectionKindFromWire(component.name) || mdux::medui::rangeKindFromWire(component.name) || component.name == "IconButton"
             || component.name == "ButtonGroup" || mdux::medui::scalarKindFromWire(component.name) || component.name == "Scale"
-            || component.name == "ActivityIndicator" || mdux::medui::chartKindFromWire(component.name) || mdux::medui::tableKindFromWire(component.name)) {
+            || component.name == "ActivityIndicator" || mdux::medui::chartKindFromWire(component.name) || mdux::medui::tableKindFromWire(component.name)
+            || mdux::medui::markKindFromWire(component.name)) {
             put(row, "contract", text("local-extension"));
         }
         rows.push_back(std::move(row));
@@ -972,6 +981,9 @@ constexpr std::array<StateCarrier, 49> stateCarriers{
     put(section, "labels", spellings(members<mdux::medui::ScaleLabels>(wire)));
     // Local extension (A2-DRAFT-C4). `grid` is `None` when omitted.
     put(section, "grid", spellings(members<mdux::medui::ChartGrid>(wire)));
+    // Local extensions (A2-DRAFT-C6), required on a QrCode and a Barcode.
+    put(section, "error_correction", spellings(members<mdux::medui::QrCorrection>(wire)));
+    put(section, "symbology", spellings(members<mdux::medui::Symbology>(wire)));
     // Local extension (A2-DRAFT-C5): `column_kinds` and `item_kind`.
     put(section, "cell_kind", spellings(members<mdux::medui::CellKind>(wire)));
     return section;

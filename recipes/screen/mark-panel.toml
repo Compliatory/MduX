@@ -1,0 +1,20 @@
+# A screen of `QrCode` and `Barcode` nodes whose payloads the compiler encodes (#493, A2-DRAFT-C6, ADR-048).
+
+[package]
+id            = "mark-panel"
+source        = "recipes/screen/mark-panel/MarkPanel.medui"
+surfaceWidth  = 360
+surfaceHeight = 240
+
+# One quad for each mark's paper and each run of dark modules.
+[budget]
+maxVertices = 4096
+maxIndices  = 6144
+maxCommands = 1024
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]

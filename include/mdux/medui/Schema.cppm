@@ -191,6 +191,9 @@ enum class SchemaError : std::uint8_t {
     ChartTicksInvalid,            ///< committed axis ticks are not the ones the axis ranges put there
     TableInconsistent,            ///< a table's columns, kinds, row bounds or cell lists do not agree
     TableTooSmall,                ///< a node too small for its header, a page of rows and its pager
+    MarkInconsistent,             ///< a mark's kind, correction, symbology, payload or grid disagree
+    MarkGeometryOutsideGrid,      ///< a mark has no dark module, too many runs, or a run outside its grid
+    MarkTooSmall,                 ///< a node is too small for its mark's grid and quiet zone
 };
 
 [[nodiscard]] constexpr std::string_view describe(SchemaError error) noexcept {
@@ -343,6 +346,12 @@ enum class SchemaError : std::uint8_t {
             return "a table's columns, cell kinds, row bounds or word lists do not agree";
         case SchemaError::TableTooSmall:
             return "a node is too small for its table's header, page of rows and pager";
+        case SchemaError::MarkInconsistent:
+            return "a mark's kind, correction level, symbology, payload or module grid do not agree";
+        case SchemaError::MarkGeometryOutsideGrid:
+            return "a mark has no dark module, too many runs, or a run outside its grid";
+        case SchemaError::MarkTooSmall:
+            return "a node is too small for its mark's grid and quiet zone at the recorded module size";
         case SchemaError::ScaleTicksInvalid:
             return "a scale's committed ticks are not the ones its range and steps put there";
     }
@@ -1234,6 +1243,166 @@ struct IconSpec {
                && std::ranges::equal(rects, other.rects);
     }
 };
+
+/// Which of the two machine-readable marks a `MarkSpec` is (#493). `Unspecified` leads for `ClockFormat`'s reason.
+enum class MarkKind : std::uint8_t {
+    Unspecified,  ///< never valid in a compiled screen; the aggregate default
+    QrCode,
+    Barcode,
+};
+
+/// A `QrCode`'s error correction level, as authored.
+enum class QrCorrection : std::uint8_t {
+    Unspecified,  ///< the value of a `Barcode`; never valid on a `QrCode`
+    L,
+    M,
+    Q,
+    H,
+};
+
+/// A `Barcode`'s symbology, as authored.
+enum class Symbology : std::uint8_t {
+    Unspecified,  ///< the value of a `QrCode`; never valid on a `Barcode`
+    Code128,
+    GS1_128,
+};
+
+[[nodiscard]] constexpr std::string_view toWire(MarkKind value) noexcept {
+    switch (value) {
+        case MarkKind::QrCode:
+            return "QrCode";
+        case MarkKind::Barcode:
+            return "Barcode";
+        case MarkKind::Unspecified:
+            return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<MarkKind> markKindFromWire(std::string_view wire) noexcept {
+    if (wire == "QrCode") {
+        return MarkKind::QrCode;
+    }
+    if (wire == "Barcode") {
+        return MarkKind::Barcode;
+    }
+    return std::nullopt;
+}
+
+[[nodiscard]] constexpr std::string_view toWire(QrCorrection value) noexcept {
+    switch (value) {
+        case QrCorrection::L:
+            return "L";
+        case QrCorrection::M:
+            return "M";
+        case QrCorrection::Q:
+            return "Q";
+        case QrCorrection::H:
+            return "H";
+        case QrCorrection::Unspecified:
+            return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<QrCorrection> qrCorrectionFromWire(std::string_view wire) noexcept {
+    for (const QrCorrection value : {QrCorrection::L, QrCorrection::M, QrCorrection::Q, QrCorrection::H}) {
+        if (wire == toWire(value)) {
+            return value;
+        }
+    }
+    return std::nullopt;
+}
+
+[[nodiscard]] constexpr std::string_view toWire(Symbology value) noexcept {
+    switch (value) {
+        case Symbology::Code128:
+            return "Code128";
+        case Symbology::GS1_128:
+            return "GS1_128";
+        case Symbology::Unspecified:
+            return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<Symbology> symbologyFromWire(std::string_view wire) noexcept {
+    if (wire == "Code128") {
+        return Symbology::Code128;
+    }
+    if (wire == "GS1_128") {
+        return Symbology::GS1_128;
+    }
+    return std::nullopt;
+}
+
+/// The light modules around a QR symbol on every side, and around a barcode on its left and right.
+inline constexpr std::int32_t qrQuietModules      = 4;
+inline constexpr std::int32_t barcodeQuietModules = 10;
+/// The widest module grids: a version 10 QR symbol, and the longest barcode the compiler encodes.
+inline constexpr std::int32_t maxQrModules      = 57;
+inline constexpr std::int32_t maxBarcodeModules = 700;
+/// The most dark runs one mark records, and so its worst-case cost in solid rectangles.
+inline constexpr std::size_t maxMarkRects = 1700;
+
+/**
+ * @brief A QR symbol or a barcode of a payload fixed at build time (#493, ADR-048).
+ *
+ * The compiler encodes the payload; the device receives the dark modules and has no encoder. It is
+ * drawn dark on light whatever the theme, filling the node, at `modulePixels` device pixels per
+ * module with the quiet zone inside the node. `modules` are in module units, from the grid's corner;
+ * a barcode's grid has one row, as tall as its node.
+ */
+struct MarkSpec {
+    MarkKind                  kind{MarkKind::Unspecified};
+    QrCorrection              correction{QrCorrection::Unspecified};
+    Symbology                 symbology{Symbology::Unspecified};
+    std::string_view          payload{};
+    std::uint16_t             columns{0};
+    std::uint16_t             rows{0};
+    std::uint16_t             modulePixels{0};
+    std::span<const IconRect> modules{};
+    std::string_view          requirement{};  ///< optional
+
+    [[nodiscard]] constexpr bool operator==(const MarkSpec& other) const noexcept {
+        return kind == other.kind && correction == other.correction && symbology == other.symbology && payload == other.payload && columns == other.columns
+               && rows == other.rows && modulePixels == other.modulePixels && requirement == other.requirement && std::ranges::equal(modules, other.modules);
+    }
+};
+
+/// The most device pixels a module may take so that the grid and its quiet zone stay inside `bounds`.
+[[nodiscard]] constexpr std::int32_t markModulePixels(MarkKind kind, std::int32_t columns, std::int32_t rows, NodeRect bounds) noexcept {
+    if (columns <= 0 || rows <= 0 || bounds.width <= 0 || bounds.height <= 0) {
+        return 0;
+    }
+    if (kind == MarkKind::Barcode) {
+        return bounds.width / (columns + 2 * barcodeQuietModules);
+    }
+    return std::min(bounds.width / (columns + 2 * qrQuietModules), bounds.height / (rows + 2 * qrQuietModules));
+}
+
+/// The rectangle of a mark's module grid: centred in its node; a barcode's bars take the whole height.
+[[nodiscard]] constexpr NodeRect markGrid(const MarkSpec& spec, NodeRect bounds) noexcept {
+    const std::int32_t width  = spec.columns * spec.modulePixels;
+    const std::int32_t height = spec.kind == MarkKind::Barcode ? bounds.height : spec.rows * spec.modulePixels;
+    return NodeRect{.x = bounds.x + (bounds.width - width) / 2, .y = bounds.y + (bounds.height - height) / 2, .width = width, .height = height};
+}
+
+/// Where one dark run of a mark is drawn.
+[[nodiscard]] constexpr NodeRect markRun(const MarkSpec& spec, NodeRect bounds, IconRect run) noexcept {
+    const NodeRect     grid   = markGrid(spec, bounds);
+    const std::int32_t pixels = spec.modulePixels;
+    const std::int32_t tall   = spec.kind == MarkKind::Barcode ? bounds.height : pixels;
+    return NodeRect{.x = grid.x + run.x * pixels, .y = grid.y + run.y * tall, .width = run.width * pixels, .height = run.height * tall};
+}
+
+/// What one mark costs: the paper, and one quad per dark run.
+[[nodiscard]] constexpr mdux::draw::PrimitiveCost markCost(const MarkSpec& spec) noexcept {
+    const std::size_t quads = spec.modules.size() + 1;
+    return {.vertices = static_cast<std::uint32_t>(quads * mdux::draw::quadCost.vertices),
+            .indices  = static_cast<std::uint32_t>(quads * mdux::draw::quadCost.indices),
+            .commands = static_cast<std::uint32_t>(quads * mdux::draw::quadCost.commands)};
+}
 
 /**
  * @brief Which of the five choice controls a `ChoiceSpec` is (#449).
@@ -3180,7 +3349,8 @@ using NodePayload = std::variant<PanelSpec,
                                  ScaleSpec,
                                  ActivityIndicatorSpec,
                                  ChartSpec,
-                                 TableSpec>;
+                                 TableSpec,
+                                 MarkSpec>;
 
 /// Whether an open `Dropdown`'s list may be drawn over a node of this payload. Never over a critical
 /// control, a live value or a live picture. A later alarm component (#388 E1) is refused here too.
@@ -3189,7 +3359,7 @@ using NodePayload = std::variant<PanelSpec,
            && !std::holds_alternative<VulkanViewportSpec>(payload) && !std::holds_alternative<NumericDisplaySpec>(payload)
            && !std::holds_alternative<ClockSpec>(payload) && !std::holds_alternative<StatusIndicatorSpec>(payload)
            && !std::holds_alternative<ScalarSpec>(payload) && !std::holds_alternative<ActivityIndicatorSpec>(payload)
-           && !std::holds_alternative<ChartSpec>(payload) && !std::holds_alternative<TableSpec>(payload);
+           && !std::holds_alternative<ChartSpec>(payload) && !std::holds_alternative<TableSpec>(payload) && !std::holds_alternative<MarkSpec>(payload);
 }
 
 /// Whether two rectangles share at least one pixel.
@@ -3346,6 +3516,9 @@ struct CompiledNode {
         if (const auto* table = std::get_if<TableSpec>(&payload)) {
             return toWire(table->kind);
         }
+        if (const auto* mark = std::get_if<MarkSpec>(&payload)) {
+            return toWire(mark->kind);
+        }
     }
     // An alternative this function does not know, or a valueless payload. Named as nothing rather
     // than as the last kind checked: labelling an unknown component `TextInput` is how a package
@@ -3356,7 +3529,7 @@ struct CompiledNode {
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 24, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 25, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -3388,6 +3561,9 @@ static_assert(std::variant_size_v<NodePayload> == 24, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<DividerSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<MarkSpec>(&payload)) {
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<IconSpec>(&payload)) {
@@ -3987,6 +4163,34 @@ template <typename Member>
         }
         return requireColor(spec->colorToken);
     }
+    if (const auto* spec = std::get_if<MarkSpec>(&payload)) {
+        if (const auto member = requireMember(spec->kind); !member.has_value()) {
+            return member;
+        }
+        if (const auto named = require(spec->payload); !named.has_value()) {
+            return named;
+        }
+        const bool qr = spec->kind == MarkKind::QrCode;
+        // The member the kind takes must be one of its set; a value cast from outside it spells nothing.
+        if (const auto member = qr ? requireMember(spec->correction) : requireMember(spec->symbology); !member.has_value()) {
+            return member;
+        }
+        const bool grid    = qr ? spec->columns == spec->rows && spec->columns >= 21 && spec->columns <= maxQrModules && (spec->columns - 17) % 4 == 0
+                                : spec->rows == 1 && spec->columns > 0 && spec->columns <= maxBarcodeModules;
+        const bool members = qr ? spec->symbology == Symbology::Unspecified : spec->correction == QrCorrection::Unspecified;
+        if (!grid || !members) {
+            return mdux::core::err(SchemaError::MarkInconsistent);
+        }
+        if (spec->modules.empty() || spec->modules.size() > maxMarkRects) {
+            return mdux::core::err(SchemaError::MarkGeometryOutsideGrid);
+        }
+        for (const IconRect& run : spec->modules) {
+            if (run.width == 0 || run.height == 0 || run.x + run.width > spec->columns || run.y + run.height > spec->rows) {
+                return mdux::core::err(SchemaError::MarkGeometryOutsideGrid);
+            }
+        }
+        return {};
+    }
     if (const auto* spec = std::get_if<IconSpec>(&payload)) {
         if (const auto named = require(spec->iconId); !named.has_value()) {
             return named;
@@ -4459,6 +4663,10 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
         }
         if (const auto validPayload = validatePayload(payload); !validPayload.has_value()) {
             return validPayload;
+        }
+        if (const auto* mark = std::get_if<MarkSpec>(&payload); mark != nullptr && mark->columns > 0 && mark->rows > 0
+            && (mark->modulePixels == 0 || mark->modulePixels > markModulePixels(mark->kind, mark->columns, mark->rows, node.bounds))) {
+            return err(SchemaError::MarkTooSmall);
         }
         if (const auto* image = std::get_if<ImageSpec>(&payload); image != nullptr) {
             const auto approval = std::ranges::find_if(approvedImagePackages, [image](const ImagePackageApproval& candidate) {

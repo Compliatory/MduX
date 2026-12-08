@@ -42,6 +42,7 @@ import mdux.render.vulkan;
 import mdux.shader.schema;
 import mdux.text.schema;
 import mdux.theme.schema;
+import mdux.tools.mark;
 import mdux.tools.cli;
 import mdux.tools.medui.package;
 import mdux.tools.verify.artifacts;
@@ -902,6 +903,72 @@ std::optional<MeasuredContrast> measureTextContrast(const mv::FramebufferView& f
         }
     }
     return measured;
+}
+
+std::optional<std::string> scanMark(const mv::FramebufferView& frame, const mdux::medui::NodeRect& node, const mdux::medui::MarkSpec& mark) {
+    namespace mk = mdux::tools::mark;
+    if (!frame.contains(node) || node.width <= 0 || node.height <= 0) {
+        return "the node does not lie inside the frame";
+    }
+    mk::Picture picture{.width = node.width, .height = node.height, .dark = {}};
+    picture.dark.reserve(static_cast<std::size_t>(node.width) * static_cast<std::size_t>(node.height));
+    for (mdux::core::Px y = 0; y < node.height; ++y) {
+        for (mdux::core::Px x = 0; x < node.width; ++x) {
+            const auto colour = frame.pixelAt(node.x + x, node.y + y);
+            // One step of UNORM rounding, and no more.
+            const auto is = [&](int level) {
+                return colour.has_value() && std::abs(colour->r - level) <= 1 && std::abs(colour->g - level) <= 1 && std::abs(colour->b - level) <= 1;
+            };
+            if (!is(0) && !is(255)) {
+                return std::format("the pixel at {}, {} of the node is neither the mark's ink nor its paper", x, y);
+            }
+            picture.dark.push_back(is(0) ? 1 : 0);
+        }
+    }
+    if (mark.kind == mdux::medui::MarkKind::QrCode) {
+        const auto read = mk::decodeQr(picture);
+        if (!read.has_value()) {
+            return read.error();
+        }
+        if (read->text != mark.payload) {
+            return std::format("it reads '{}', not the payload '{}'", read->text, mark.payload);
+        }
+        // The two enumerations list L, M, Q, H in that order; the schema's leads with Unspecified.
+        if (static_cast<std::uint8_t>(read->correction) + 1U != static_cast<std::uint8_t>(mark.correction)) {
+            return "its error correction level is not the authored one";
+        }
+        return std::nullopt;
+    }
+    // The bars take the node's whole height: a clipped barcode may still read here and not on a panel.
+    for (const int row : {0, picture.height - 1}) {
+        bool barred = false;
+        for (int x = 0; x < picture.width && !barred; ++x) {
+            barred = picture.at(x, row);
+        }
+        if (!barred) {
+            return "the bars do not reach the top and bottom of the node";
+        }
+    }
+    const auto read = mk::decodeBarcode(picture);
+    if (!read.has_value()) {
+        return read.error();
+    }
+    const bool gs1 = mark.symbology == mdux::medui::Symbology::GS1_128;
+    if (read->gs1 != gs1) {
+        return "its symbology is not the authored one";
+    }
+    std::string expected{mark.payload};
+    if (gs1) {
+        const auto data = mk::gs1Data(mark.payload);
+        if (!data.has_value()) {
+            return data.error();
+        }
+        expected = *data;
+    }
+    if (read->text != expected) {
+        return std::format("it does not read as the payload '{}'", mark.payload);
+    }
+    return std::nullopt;
 }
 
 std::optional<MeasuredContrast> measureIconContrast(const mv::FramebufferView&   frame,
@@ -2508,6 +2575,21 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                    scope.name(),
                                    measured.has_value() ? hundredths(measured->ratio) : std::string{"1.00"},
                                    hundredths(required)));
+            }
+        }
+
+        // A mark must scan to its payload in the frame as rendered (#493). It needs no locale.
+        for (const auto& node : screen.nodes) {
+            const auto* mark = std::get_if<mdux::medui::MarkSpec>(&node.payload);
+            if (mark == nullptr || std::ranges::contains(illegible, node.id)) {
+                continue;
+            }
+            if (const auto refusal = scanMark(*framebuffer, node.bounds, *mark); refusal.has_value()) {
+                illegible.push_back(node.id);
+                report(result.diagnostics,
+                       packagePath,
+                       "VUI016",
+                       std::format("node '{}', scope '{}': the rendered mark does not scan to its payload: {}", node.id, scope.name(), *refusal));
             }
         }
 

@@ -126,6 +126,7 @@ enum class Code : std::uint8_t {
     RepeatOnCriticalControl,
     OverlappingZones,
     DeclaredBoundExceedsLimit,
+    PayloadNotEncodable,
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

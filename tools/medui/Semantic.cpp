@@ -162,6 +162,22 @@ constexpr std::array iconFields{field("id", true, Identifier),
                                 field("position", false, Point),
                                 field("requirement", false, String)};
 
+// Machine-readable marks (#493, A2-DRAFT-C6). Their payload is fixed at build time, so they bind nothing.
+constexpr std::array qrCodeFields{field("id", true, Identifier),
+                                  field("width", true, Size),
+                                  field("height", true, Size),
+                                  field("payload", true, String),
+                                  field("error_correction", true, QrCorrectionName),
+                                  field("position", false, Point),
+                                  field("requirement", false, String)};
+constexpr std::array barcodeFields{field("id", true, Identifier),
+                                   field("width", true, Size),
+                                   field("height", true, Size),
+                                   field("payload", true, String),
+                                   field("symbology", true, SymbologyName),
+                                   field("position", false, Point),
+                                   field("requirement", false, String)};
+
 // The choice controls (#449, A2-DRAFT-B1). Each writes device state, so `requirement` is required.
 constexpr std::array checkboxFields{field("id", true, Identifier),
                                     field("width", true, Size),
@@ -418,7 +434,7 @@ constexpr std::array listFields{field("id", true, Identifier),
                                 field("states", false, TextKeyList),
                                 field("templates", false, StringList)};
 
-constexpr std::array<ComponentRule, 40> componentRules{
+constexpr std::array<ComponentRule, 42> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -460,6 +476,8 @@ constexpr std::array<ComponentRule, 40> componentRules{
      {"ScatterChart", scatterChartFields},
      {"Table", tableFields},
      {"List", listFields},
+     {"QrCode", qrCodeFields},
+     {"Barcode", barcodeFields},
      }
 };
 
@@ -550,6 +568,8 @@ constexpr std::int64_t maxWritten = 65535;
         case WrapName:
         case TypographyToken:
         case SelectionName:
+        case QrCorrectionName:
+        case SymbologyName:
             // Kind only. Membership is a separate check, so that a non-member is reported as one
             // rather than as a value of the wrong kind.
             return value.kind == ast::ValueKind::Identifier;
@@ -578,6 +598,10 @@ constexpr std::int64_t maxWritten = 65535;
             return mdux::medui::wrapPolicyFromWire(text).has_value();
         case SelectionName:
             return mdux::medui::selectionModeFromWire(text).has_value();
+        case QrCorrectionName:
+            return mdux::medui::qrCorrectionFromWire(text).has_value();
+        case SymbologyName:
+            return mdux::medui::symbologyFromWire(text).has_value();
         case LabelPlacementName:
             return mdux::medui::labelPlacementFromWire(text).has_value();
         case RepeatName:
@@ -620,6 +644,10 @@ constexpr std::int64_t maxWritten = 65535;
             return "Stop, Wrap";
         case SelectionName:
             return "Single, Multiple";
+        case QrCorrectionName:
+            return "L, M, Q, H";
+        case SymbologyName:
+            return "Code128, GS1_128";
         case LabelPlacementName:
             return "Below, End";
         case RepeatName:
@@ -693,6 +721,8 @@ constexpr std::int64_t maxWritten = 65535;
         case OrientationName:
         case WrapName:
         case SelectionName:
+        case QrCorrectionName:
+        case SymbologyName:
             return "a named value";
         case TypographyToken:
             return "Theme.Typography.<Role>";

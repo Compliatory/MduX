@@ -1577,6 +1577,51 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         return std::nullopt;
     }
 
+    // A mark is encoded here, and must fit its node with the quiet zone at one pixel a module or more
+    // (#493, ADR-048).
+    for (const ResolvedNode& node : layout.nodes) {
+        const auto kind = ms::markKindFromWire(node.component);
+        if (!kind.has_value()) {
+            continue;
+        }
+        const auto field = [&node](std::string_view name) -> const ast::Value* {
+            const auto found = std::ranges::find(node.source.fields, name, &ast::Field::name);
+            return found == node.source.fields.end() ? nullptr : found->value.get();
+        };
+        const ast::Value* payload = field("payload");
+        const ast::Value* member  = field(*kind == ms::MarkKind::QrCode ? "error_correction" : "symbology");
+        if (payload == nullptr || member == nullptr) {
+            report(diagnostics, Code::RecipeMissingMember, std::string{recipePath}, 0, std::format("mark '{}' reached layout without a payload", node.id));
+            continue;
+        }
+        const auto        encoded = encodeMark(*kind, payload->text, member->text);
+        const std::string refusal = !encoded.has_value() ? std::format("{} '{}': {}", node.component, node.id, encoded.error())
+                                    : ms::markModulePixels(*kind,
+                                                           encoded->columns,
+                                                           encoded->rows,
+                                                           {.x      = 0,
+                                                            .y      = 0,
+                                                            .width  = static_cast<std::int32_t>(node.bounds.width),
+                                                            .height = static_cast<std::int32_t>(node.bounds.height)})
+                                          < 1
+                                        ? std::format("{} '{}' resolves to {}x{}, and its grid of {} columns with the quiet zone does not fit",
+                                                      node.component,
+                                                      node.id,
+                                                      node.bounds.width,
+                                                      node.bounds.height,
+                                                      encoded->columns)
+                                        : std::string{};
+        if (!refusal.empty()) {
+            diagnostics.push_back(diagnose(Code::PayloadNotEncodable,
+                                           recipe.source,
+                                           payload->position.line,
+                                           payload->position.column,
+                                           refusal,
+                                           "shorten the payload or widen the node"));
+            return std::nullopt;
+        }
+    }
+
     // An Icon is drawn from the bitmap of exactly its size: nothing is scaled (ADR-036).
     for (const ResolvedNode& node : layout.nodes) {
         if (node.component != "Icon") {
@@ -1929,6 +1974,39 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         tableIndices += cost.indices + glyphs * mdux::draw::quadCost.indices;
         tableCommands += cost.commands + glyphs * mdux::draw::quadCost.commands;
     }
+    // A mark's cost is fixed by its payload (#493). Beside one, the nodes whose cost the screen also
+    // fixes are counted: fields, symbols, images and static words. A control's or a reading's is not.
+    if (std::ranges::any_of(package.nodes, [](const ms::CompiledNode& node) { return std::holds_alternative<ms::MarkSpec>(node.payload); })) {
+        const auto words = [&textPackages](std::string_view key) {
+            std::size_t glyphs = 0;
+            for (const mdux::text::TextPackage& text : textPackages) {
+                for (const mdux::text::TextRun& run : text.runs) {
+                    if (run.id == key) {
+                        glyphs = std::max(glyphs, static_cast<std::size_t>(run.byteLength / mdux::text::recordSize));
+                    }
+                }
+            }
+            return glyphs;
+        };
+        for (const ms::CompiledNode& node : package.nodes) {
+            std::size_t quads = 0;
+            if (const auto* mark = std::get_if<ms::MarkSpec>(&node.payload)) {
+                quads = mark->modules.size() + 1;
+            } else if (const auto* icon = std::get_if<ms::IconSpec>(&node.payload)) {
+                quads = icon->rects.size();
+            } else if (std::holds_alternative<ms::PanelSpec>(node.payload) || std::holds_alternative<ms::DividerSpec>(node.payload)
+                       || std::holds_alternative<ms::ImageSpec>(node.payload)) {
+                quads = 1;
+            } else if (const auto* label = std::get_if<ms::LabelSpec>(&node.payload)) {
+                quads = words(label->textKey);
+            } else if (const auto* paragraph = std::get_if<ms::ParagraphSpec>(&node.payload)) {
+                quads = words(paragraph->textKey);
+            }
+            tableVertices += quads * mdux::draw::quadCost.vertices;
+            tableIndices += quads * mdux::draw::quadCost.indices;
+            tableCommands += quads * mdux::draw::quadCost.commands;
+        }
+    }
     if (tableVertices != 0
         && (chartVertices + tableVertices > recipe.budget.maxVertices || chartIndices + tableIndices > recipe.budget.maxIndices
             || chartCommands + tableCommands > recipe.budget.maxCommands)) {
@@ -1936,7 +2014,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                Code::DeclaredBoundExceedsLimit,
                std::string{recipePath},
                0,
-               std::format("the screen's tables and charts need {} vertices, {} indices and {} commands with every page full, beyond the declared budget of {}, {} and {}",
+               std::format("the screen's tables, charts, marks and fixed content need {} vertices, {} indices and {} commands with every page full, beyond the declared budget of {}, {} and {}",
                            chartVertices + tableVertices,
                            chartIndices + tableIndices,
                            chartCommands + tableCommands,

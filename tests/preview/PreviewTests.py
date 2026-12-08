@@ -223,6 +223,14 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
             empty = {"readings": {}, "statuses": {}, "fields": {}, "signals": {}, "viewports": {}}
             status, frame = call("frame", {**icons, "locale": None, "fixture": empty, "clearColor": {"r": 0, "g": 0, "b": 0, "a": 255}})
             assert status == 200 and (frame["width"], frame["height"]) == (168, 48), frame
+        # Marks (#493): encoded by the compile, so the preview needs no binding and no locale.
+        marks = {"schemaVersion": 1, "recipe": "recipes/screen/mark-panel.toml"}
+        status, mark_screen = call("compile", marks)
+        assert status == 200 and mark_screen["requiredBindings"] == [], mark_screen
+        if mode == "pixel":
+            empty = {"readings": {}, "statuses": {}, "fields": {}, "signals": {}, "viewports": {}}
+            status, frame = call("frame", {**marks, "locale": None, "fixture": empty, "clearColor": {"r": 0, "g": 0, "b": 0, "a": 255}})
+            assert status == 200 and (frame["width"], frame["height"]) == (360, 240), frame
         # The range controls (#450): each needs its value, and one off the grid or crossed is refused.
         ranged = {"schemaVersion": 1, "recipe": "recipes/screen/range-panel.toml"}
         status, range_screen = call("compile", ranged)

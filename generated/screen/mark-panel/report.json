@@ -1,0 +1,83 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/mark-panel/MarkPanel.medui",
+      "sha256": "0a41eb0efdb407bcfc469c0703be83e51a27cc745204cc43b837c4968ce80e59"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 1024,
+      "maxIndices": 6144,
+      "maxVertices": 4096
+    },
+    "dynamicText": [],
+    "fontPackage": "",
+    "id": "mark-panel",
+    "imagePackages": [],
+    "numericTemplates": [],
+    "source": "recipes/screen/mark-panel/MarkPanel.medui",
+    "surfaceHeight": 240,
+    "surfaceWidth": 360,
+    "textPackages": [],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "verification": {
+      "locales": [
+        "(locale-free)"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "68b4aab768bf55be6938314cda1ed58c5281185e39e91117f1eb50d0855fd79e"
+    },
+    {
+      "path": "package.json",
+      "sha256": "729499ac7e7372dd553778bd043349423b393c60e610badf42a716cdf052d790"
+    },
+    {
+      "path": "states.json",
+      "sha256": "5805be760e4a4ac66599d05fbcbfddcee5856d0870d94644f8480c3091b77618"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "f0bce2077bd9387f9eb5162b3c397016a1c38d7d8e6921d5ecc2f1ae5fb7120e"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/mark-panel.toml",
+    "sha256": "09f29cdfa1c39782ffbc99c951ce418ed61826def3ee50a67e6567774d4d4afe"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

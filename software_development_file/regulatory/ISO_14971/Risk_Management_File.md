@@ -87,6 +87,9 @@ at them rather than copying them:
   `HAZ-TBL-001` to `HAZ-TBL-005`: a value read on the wrong row, a stale cell taken for current, a row
   on another page taken not to exist, no data read as an empty table, and a word index naming the wrong
   word - each with a residual part left open.
+- [ADR-048](../../../docs/adr/ADR-048-machine-readable-marks-from-build-time-encoding.md) —
+  `HAZ-MRK-001` to `HAZ-MRK-003`: a mark that encodes something else, a mark that does not scan, and a
+  static mark read as describing live state - each with a residual part left open.
 
 They are **not** `Hazard` records in a `ComplianceProgram` and carry no severity, probability or
 acceptability; a manufacturer integrating MduX assesses them in its own device context.

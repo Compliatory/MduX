@@ -141,6 +141,9 @@ as well as colour; read [ADR-046](docs/adr/ADR-046-charts-with-build-measured-ax
 `#492` has added `Table` and `List`, local extensions that are paged and never scrolled: rows above `max_rows`
 and a page past either end are refused, an unbound table draws nothing, and data quality is per cell; read
 [ADR-047](docs/adr/ADR-047-paged-tables-and-lists-with-per-cell-data-quality.md) first.
+`#493` has added `QrCode` and `Barcode`, local extensions encoded by the compiler and drawn dark on light in
+every theme; `mdux-verify-ui` decodes the rendered frame, and the device holds no encoder; read
+[ADR-048](docs/adr/ADR-048-machine-readable-marks-from-build-time-encoding.md) first.
 
 Treat any AGENTS.md section below that describes current architecture as authoritative for *today's
 code*; treat this subsection as the direction that code is moving in.

@@ -547,6 +547,19 @@ struct MeasuredContrast {
                                                                   mdux::core::ColorRgba8               beneath,
                                                                   mdux::core::ColorRgba8               tint);
 
+/**
+ * @brief Reads the mark in a rendered frame and compares it with what its node encodes (#493, ADR-048).
+ *
+ * The decoder sees the node's pixels and nothing of the node's module grid. Every pixel must be the
+ * mark's paper or its ink, and what is read must be the payload, at the authored correction level or
+ * symbology.
+ *
+ * @return nothing when the frame scans to the payload, otherwise why not
+ */
+[[nodiscard]] std::optional<std::string> scanMark(const mdux::verify::FramebufferView& frame,
+                                                  const mdux::medui::NodeRect&         node,
+                                                  const mdux::medui::MarkSpec&         mark);
+
 /// The declared minimum, in hundredths, that applies to `nodeId` in this run; 0 when none is declared.
 [[nodiscard]] std::uint32_t contrastMinimumOf(const RunResult& result, std::string_view nodeId) noexcept;
 

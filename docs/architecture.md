@@ -292,6 +292,11 @@ extensions). A gap stays a gap and each series has a marker or bar pattern of it
 [ADR-047](adr/ADR-047-paged-tables-and-lists-with-per-cell-data-quality.md); local extensions). Paging
 refuses at either end and an unbound table draws nothing. The committed `table-panel` screen carries them.
 
+`QrCode` and `Barcode` carry a payload fixed at build time (#493,
+[ADR-048](adr/ADR-048-machine-readable-marks-from-build-time-encoding.md); local extensions). The compiler
+encodes it into the screen package and `mdux-verify-ui` decodes the rendered frame; no governed module
+holds an encoder. The committed `mark-panel` screen carries them.
+
 An `Image` joins that screen to one approved `mdux.image.schema` package by id, canonical-package
 digest and intrinsic extent. The QOI decoder runs only in `mdux-imagebake`; neither compressed bytes
 nor decoder code enter `MduXCore` or `MduX`. At startup the runtime authenticates the committed RGBA8

@@ -118,6 +118,23 @@ export namespace mdux::tools::medui {
                                                          mdux::medui::NodeRect               bounds,
                                                          mdux::medui::LabelPlacement         placement) noexcept;
 
+/// A mark's module grid as a compiled screen records it: its extent and its dark runs.
+struct EncodedMark {
+    std::uint16_t                      columns{0};
+    std::uint16_t                      rows{0};
+    std::vector<mdux::medui::IconRect> modules{};
+};
+
+/**
+ * @brief Encodes a `QrCode` or `Barcode` node's payload (#493, ADR-048).
+ *
+ * `member` is the authored `error_correction` or `symbology`. Horizontal runs of dark modules, merged
+ * down while identical, as a symbol's rectangles are.
+ *
+ * @return The grid, or why the symbology cannot carry the payload.
+ */
+[[nodiscard]] std::expected<EncodedMark, std::string> encodeMark(mdux::medui::MarkKind kind, std::string_view payload, std::string_view member);
+
 /**
  * @brief What a compiled screen needs that its source does not carry.
  *

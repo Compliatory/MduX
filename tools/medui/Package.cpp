@@ -20,6 +20,7 @@ import mdux.evidence.json;
 import mdux.evidence.report;
 import mdux.medui.schema;
 import mdux.tools.cli;
+import mdux.tools.mark;
 import mdux.tools.medui.ast;
 import mdux.tools.medui.goldens;
 import mdux.tools.medui.layout;
@@ -41,6 +42,60 @@ const mdux::icon::Symbol* iconButtonSymbol(std::span<const mdux::icon::Symbol> s
         }
     }
     return best;
+}
+
+std::expected<EncodedMark, std::string> encodeMark(mdux::medui::MarkKind kind, std::string_view payload, std::string_view member) {
+    namespace mk = mdux::tools::mark;
+    const auto encode = [&]() -> std::expected<mk::Grid, std::string> {
+        if (kind == mdux::medui::MarkKind::QrCode) {
+            const auto correction = mdux::medui::qrCorrectionFromWire(member);
+            if (!correction.has_value()) {
+                return std::unexpected{std::string{"no error correction level"}};
+            }
+            // The two enumerations list L, M, Q, H in that order; the schema's leads with Unspecified.
+            return mk::encodeQr(payload, static_cast<mk::Correction>(static_cast<std::uint8_t>(*correction) - 1U));
+        }
+        const auto symbology = mdux::medui::symbologyFromWire(member);
+        if (!symbology.has_value()) {
+            return std::unexpected{std::string{"no symbology"}};
+        }
+        return *symbology == mdux::medui::Symbology::GS1_128 ? mk::encodeGs1(payload) : mk::encodeCode128(payload);
+    };
+    const auto grid = encode();
+    if (!grid.has_value()) {
+        return std::unexpected{grid.error()};
+    }
+    EncodedMark mark{.columns = static_cast<std::uint16_t>(grid->columns), .rows = static_cast<std::uint16_t>(grid->rows), .modules = {}};
+    std::vector<std::size_t> open;  // the runs of the previous row, by position in `modules`
+    for (int y = 0; y < grid->rows; ++y) {
+        std::vector<std::size_t> current;
+        for (int x = 0; x < grid->columns;) {
+            if (!grid->at(x, y)) {
+                ++x;
+                continue;
+            }
+            int end = x;
+            while (end < grid->columns && grid->at(end, y)) {
+                ++end;
+            }
+            const auto above = std::ranges::find_if(open, [&](std::size_t index) {
+                return mark.modules[index].x == x && mark.modules[index].width == end - x;
+            });
+            if (above != open.end()) {
+                ++mark.modules[*above].height;
+                current.push_back(*above);
+            } else {
+                current.push_back(mark.modules.size());
+                mark.modules.push_back({.x      = static_cast<std::uint16_t>(x),
+                                        .y      = static_cast<std::uint16_t>(y),
+                                        .width  = static_cast<std::uint16_t>(end - x),
+                                        .height = 1});
+            }
+            x = end;
+        }
+        open = std::move(current);
+    }
+    return mark;
 }
 
 namespace {
@@ -321,6 +376,32 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                .orientation = written.empty() ? ms::Orientation::Horizontal
                                                               : ms::orientationFromWire(written).value_or(ms::Orientation::Unspecified),
                                .requirement = name("requirement")};
+    }
+    if (const auto kind = ms::markKindFromWire(resolved.component); kind.has_value()) {
+        const bool             qr      = *kind == ms::MarkKind::QrCode;
+        const std::string_view payload = name("payload");
+        const std::string_view member  = textOf(source, qr ? "error_correction" : "symbology");
+        const auto             encoded = encodeMark(*kind, payload, member);
+        // The compiler refuses what cannot be encoded or does not fit (MDUX-X014) first.
+        if (!encoded.has_value()) {
+            throw std::logic_error(std::format("'{}' cannot be encoded: mark encoding is a required gate", resolved.id));
+        }
+        return ms::MarkSpec{.kind         = *kind,
+                            .correction   = qr ? ms::qrCorrectionFromWire(member).value_or(ms::QrCorrection::Unspecified) : ms::QrCorrection::Unspecified,
+                            .symbology    = qr ? ms::Symbology::Unspecified : ms::symbologyFromWire(member).value_or(ms::Symbology::Unspecified),
+                            .payload      = payload,
+                            .columns      = encoded->columns,
+                            .rows         = encoded->rows,
+                            .modulePixels = static_cast<std::uint16_t>(ms::markModulePixels(
+                                *kind,
+                                encoded->columns,
+                                encoded->rows,
+                                {.x      = 0,
+                                 .y      = 0,
+                                 .width  = static_cast<std::int32_t>(resolved.bounds.width),
+                                 .height = static_cast<std::int32_t>(resolved.bounds.height)})),
+                            .modules      = document.internIconRects(encoded->modules),
+                            .requirement  = name("requirement")};
     }
     if (resolved.component == "Icon") {
         const std::string_view id    = name("icon");
@@ -864,6 +945,16 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putName(spec, "colorToken", divider->colorToken);
         putName(spec, "orientation", ms::toWire(divider->orientation));
         putName(spec, "requirement", divider->requirement);
+    } else if (const auto* mark = std::get_if<ms::MarkSpec>(&payload)) {
+        // The node's `kind` already says which of the two this is.
+        put(spec, "columns", json::Value::unsignedInteger(mark->columns));
+        putName(spec, "correction", ms::toWire(mark->correction));
+        put(spec, "modulePixels", json::Value::unsignedInteger(mark->modulePixels));
+        put(spec, "modules", writeIconRects(mark->modules));
+        putName(spec, "payload", mark->payload);
+        putName(spec, "requirement", mark->requirement);
+        put(spec, "rows", json::Value::unsignedInteger(mark->rows));
+        putName(spec, "symbology", ms::toWire(mark->symbology));
     } else if (const auto* icon = std::get_if<ms::IconSpec>(&payload)) {
         putName(spec, "colorToken", icon->colorToken);
         put(spec, "directional", json::Value::boolean(icon->directional));
@@ -1622,10 +1713,13 @@ readChartTicks(const json::Value& object, std::string_view key, std::string_view
 
 /// A symbol's rectangles, each `[x, y, width, height]` within 16 bits. Whether they lie inside the
 /// node is `ScreenPackage::validate()`'s question.
-[[nodiscard]] std::optional<std::vector<ms::IconRect>> readIconRects(const json::Value& object, std::string_view what, const Sink& sink) {
-    const json::Value* member = object.find("rects");
+[[nodiscard]] std::optional<std::vector<ms::IconRect>> readIconRects(const json::Value& object,
+                                                                      std::string_view   what,
+                                                                      const Sink&        sink,
+                                                                      std::string_view   name = "rects") {
+    const json::Value* member = object.find(name);
     if (member == nullptr || member->kind() != json::Value::Kind::Array) {
-        sink.fail(memberWrong, std::format("{} member 'rects' is missing or is not an array", what));
+        sink.fail(memberWrong, std::format("{} member '{}' is missing or is not an array", what, name));
         return std::nullopt;
     }
     std::vector<ms::IconRect> rects;
@@ -1641,7 +1735,7 @@ readChartTicks(const json::Value& object, std::string_view key, std::string_view
             }
         }
         if (!ok) {
-            sink.fail(memberWrong, std::format("{} member 'rects' holds an entry that is not [x, y, width, height]", what));
+            sink.fail(memberWrong, std::format("{} member '{}' holds an entry that is not [x, y, width, height]", what, name));
             return std::nullopt;
         }
         rects.push_back(ms::IconRect{.x = parts[0], .y = parts[1], .width = parts[2], .height = parts[3]});
@@ -2302,6 +2396,43 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                 .sweepAngle     = *sweep,
                                 .zones          = *zones,
                                 .ticks          = *ticks};
+        return true;
+    }
+    if (const auto markKind = ms::markKindFromWire(kind); markKind.has_value()) {
+        static constexpr std::array<std::string_view, 8> markMembers{"columns",     "correction", "modulePixels", "modules",
+                                                                     "payload",     "requirement", "rows",        "symbology"};
+        if (!expectObject(*spec, where, markMembers, sink)) {
+            return false;
+        }
+        const auto payloadText = name("payload");
+        const auto requirement = name("requirement");
+        const auto correction  = name("correction");
+        const auto symbology   = name("symbology");
+        const auto modules     = readIconRects(*spec, where, sink, "modules");
+        const auto columns     = readUInt32(*spec, "columns", where, sink);
+        const auto rows        = readUInt32(*spec, "rows", where, sink);
+        const auto pixels      = readUInt32(*spec, "modulePixels", where, sink);
+        if (!payloadText || !requirement || !correction || !symbology || !modules || !columns || !rows || !pixels) {
+            return false;
+        }
+        constexpr std::uint32_t most = std::numeric_limits<std::uint16_t>::max();
+        if (*columns > most || *rows > most || *pixels > most) {
+            return sink.fail(memberWrong, std::format("{} states a mark extent past 65535", where));
+        }
+        const auto level = correction->empty() ? std::optional{ms::QrCorrection::Unspecified} : ms::qrCorrectionFromWire(*correction);
+        const auto code  = symbology->empty() ? std::optional{ms::Symbology::Unspecified} : ms::symbologyFromWire(*symbology);
+        if (!level || !code) {
+            return sink.fail(memberWrong, std::format("{} names a correction level or symbology outside its set", where));
+        }
+        payload = ms::MarkSpec{.kind         = *markKind,
+                               .correction   = *level,
+                               .symbology    = *code,
+                               .payload      = *payloadText,
+                               .columns      = static_cast<std::uint16_t>(*columns),
+                               .rows         = static_cast<std::uint16_t>(*rows),
+                               .modulePixels = static_cast<std::uint16_t>(*pixels),
+                               .modules      = document.internIconRects(*modules),
+                               .requirement  = *requirement};
         return true;
     }
     if (kind == "Icon") {
