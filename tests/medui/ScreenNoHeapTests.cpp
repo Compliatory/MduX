@@ -1251,6 +1251,58 @@ const mdux::spec::Register renderingAllocatesNothing{
             .Execute();
     }};
 
+const mdux::spec::Register theMirroredArrangementAllocatesNothing{
+    "Taking the right-to-left arrangement, drawing it and pressing it allocate nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-direction")
+            .Given("a screen carrying both arrangements", [] {})
+            .When("the host selects the right-to-left one, draws it and presses it", [] {})
+            .Then("the allocation counter does not move",
+                  [] {
+                      mdux::spec::Checks checks;
+
+                      static constexpr std::array<ms::CompiledNode, 1> across{
+                          ms::CompiledNode{.id = "mark", .bounds = {384, 112, 8, 8}, .payload = icon}
+                      };
+                      static constexpr ms::ScreenPackage both{.id                   = "noheap-direction",
+                                                              .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                                              .surfaceWidth         = 400,
+                                                              .surfaceHeight        = 300,
+                                                              .approvedTextPackages = defaultApprovals,
+                                                              .nodes                = std::span{nodes}.last(1),
+                                                              .budget               = budget,
+                                                              .approvedIconPackages = iconApprovals,
+                                                              .mirroredNodes        = across};
+                      static_assert(both.validate().has_value(), "the screen under measurement must be one a device could hold");
+
+                      static std::array<mdux::draw::UiVertex, 512>   vertices{};
+                      static std::array<mdux::draw::Index, 768>      indices{};
+                      static std::array<mdux::draw::DrawCommand, 16> commands{};
+                      auto                                           created = mdux::draw::DrawList::create(vertices, indices, commands, budget);
+                      if (!created.has_value()) {
+                          checks.expect(false, "the storage satisfies the budget");
+                          checks.raise();
+                          return;
+                      }
+                      mdux::draw::DrawList list = std::move(*created);
+
+                      const std::size_t before = allocations();
+                      for (int frame = 0; frame < 8; ++frame) {
+                          list.reset();
+                          const auto arranged = both.variant(ms::LayoutDirection::RightToLeft);
+                          checks.expect(arranged.has_value() && arranged->validate().has_value(), "the arrangement is taken");
+                          checks.expect(arranged.has_value() && ms::render(*arranged, list).has_value(), "each frame is recorded");
+                          checks.expect(arranged.has_value() && ms::resolvePress(*arranged, 388, 116).has_value(), "each press resolves");
+                      }
+                      const std::size_t after = allocations();
+
+                      checks.expect(after == before, std::format("no allocation across eight frames, counter went {} to {}", before, after));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register refusingAFrameAllocatesNothing{
     "Refusing a frame allocates nothing either",
     "noheap",

@@ -53,6 +53,12 @@
       },
       "id": "title",
       "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 464,
+        "x": 8,
+        "y": 8
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "textKey": "STR-CH-TITLE"
@@ -67,6 +73,12 @@
       },
       "id": "trend",
       "kind": "LineChart",
+      "mirroredBounds": {
+        "height": 150,
+        "width": 464,
+        "x": 8,
+        "y": 40
+      },
       "spec": {
         "axisColorToken": "Theme.Colors.Title",
         "categoryKeys": [],
@@ -227,6 +239,12 @@
       },
       "id": "counts",
       "kind": "BarChart",
+      "mirroredBounds": {
+        "height": 150,
+        "width": 228,
+        "x": 244,
+        "y": 198
+      },
       "spec": {
         "axisColorToken": "Theme.Colors.Title",
         "categoryKeys": [
@@ -324,6 +342,12 @@
       },
       "id": "spread",
       "kind": "ScatterChart",
+      "mirroredBounds": {
+        "height": 150,
+        "width": 228,
+        "x": 8,
+        "y": 198
+      },
       "spec": {
         "axisColorToken": "Theme.Colors.Title",
         "categoryKeys": [],

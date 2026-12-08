@@ -11,6 +11,7 @@
 import std;
 import mdux.evidence.json;
 import mdux.tools.cli;
+import mdux.medui.schema;
 import mdux.tools.verify.driver;
 import mdux.tools.verify.medui_evidence;
 
@@ -35,6 +36,7 @@ int main(int argc, char** argv) {
                                                                           .diffImageDirectory  = invocation.diffImageDirectory,
                                                                           .frameImageDirectory = invocation.frameImageDirectory,
                                                                           .themeId             = invocation.themeId,
+                                                                          .direction           = invocation.direction,
                                                                           .minContrast         = invocation.minContrast});
     const std::string rendered = cli::render(result.diagnostics, invocation.format, verify::toolName);
     if (!rendered.empty()) {
@@ -79,13 +81,15 @@ int main(int argc, char** argv) {
 
     if (invocation.format == cli::Format::Text && result.state == verify::RunState::Passed) {
         const std::string themeNote = result.themeId.empty() ? std::string{} : ", theme " + result.themeId;
+        const std::string_view directionNote = invocation.direction == mdux::medui::LayoutDirection::RightToLeft ? ", right-to-left layout" : "";
         std::println(std::cout,
-                     "{}: OK ({} obligations, {} render scope{}{})",
+                     "{}: OK ({} obligations, {} render scope{}{}{})",
                      verify::toolName,
                      result.outcomes.size(),
                      result.renderCount,
                      result.renderCount == 1 ? "" : "s",
-                     themeNote);
+                     themeNote,
+                     directionNote);
     }
     return verify::exitStatus(result.state);
 }

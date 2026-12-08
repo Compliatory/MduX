@@ -53,6 +53,12 @@
       },
       "id": "title",
       "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 464,
+        "x": 8,
+        "y": 8
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "textKey": "STR-KB-TITLE"
@@ -67,6 +73,12 @@
       },
       "id": "access-code",
       "kind": "TextInput",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 160,
+        "x": 312,
+        "y": 40
+      },
       "spec": {
         "charset": "CODE",
         "charsetRanges": [
@@ -98,6 +110,12 @@
       },
       "id": "note",
       "kind": "TextArea",
+      "mirroredBounds": {
+        "height": 56,
+        "width": 296,
+        "x": 176,
+        "y": 88
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "lines": 2,
@@ -115,6 +133,12 @@
       },
       "id": "code-keys",
       "kind": "NumericKeypad",
+      "mirroredBounds": {
+        "height": 130,
+        "width": 168,
+        "x": 304,
+        "y": 152
+      },
       "spec": {
         "keys": "DigitsDecimal",
         "locales": [
@@ -451,6 +475,12 @@
       },
       "id": "note-keys",
       "kind": "Keyboard",
+      "mirroredBounds": {
+        "height": 192,
+        "width": 464,
+        "x": 8,
+        "y": 290
+      },
       "spec": {
         "keys": "Layout",
         "layout": "main",

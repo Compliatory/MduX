@@ -285,6 +285,58 @@ struct HandBuilt {
     }
 };
 
+const mdux::spec::Register rightToLeftTextNeedsTheMirroredArrangement{
+    "A right-to-left text package is refused on the left-to-right arrangement (#499)",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-direction-text")
+            .Given("the labels, recorded as a right-to-left package", [] {})
+            .When("each arrangement is drawn with them", [] {})
+            .Then("only the mirrored one records a frame",
+                  [] {
+                      mdux::spec::Checks checks;
+
+                      static const Labels rtlLabels = [] {
+                          Labels labels;
+                          labels.package.locale    = "he-IL";
+                          labels.package.direction = "rtl";
+                          labels.approval.locale   = "he-IL";
+                          const auto written       = labels.package.write();
+                          Assertions::require(written.has_value(), "the right-to-left fixture serializes");
+                          labels.canonical              = *written;
+                          labels.approval.packageSha256 = mdux::evidence::sha256(labels.bytes());
+                          return labels;
+                      }();
+                      static constexpr std::array<ms::CompiledNode, 2> across{
+                          ms::CompiledNode{  .id = "halt", .bounds = {80, 30, 100, 40},   .payload = halt, .mirrored = true},
+                          ms::CompiledNode{.id = "freeze", .bounds = {80, 70, 100, 20}, .payload = freeze, .mirrored = true}
+                      };
+                      ms::ScreenPackage both    = controlScreen;
+                      both.approvedTextPackages = std::span{&rtlLabels.approval, 1};
+                      both.mirroredNodes        = across;
+                      Assertions::require(both.validate().has_value(), "the screen validates");
+
+                      const auto text = ms::TextBinding::create(both, theFont(), rtlLabels.package, rtlLabels.bytes(), rtlLabels.sidecar);
+                      Assertions::require(text.has_value(), "the right-to-left text binds");
+                      const auto mirrored = both.variant(ms::LayoutDirection::RightToLeft);
+                      Assertions::require(mirrored.has_value(), "the screen has both arrangements");
+
+                      static std::array<draw::UiVertex, 512>   vertices{};
+                      static std::array<draw::Index, 768>      indices{};
+                      static std::array<draw::DrawCommand, 16> commands{};
+                      auto                                     list = draw::DrawList::create(vertices, indices, commands, testBudget);
+                      Assertions::require(list.has_value(), "scratch");
+
+                      const auto refused = ms::render(both, *list, *text);
+                      checks.expect(!refused.has_value() && refused.error() == ms::ScreenError::LayoutDirectionMismatch,
+                                    "the compiled order is refused");
+                      checks.expect(list->vertices().empty(), "and nothing is recorded");
+                      checks.expect(ms::render(*mirrored, *list, *text).has_value(), "the mirrored arrangement draws");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 }  // namespace
 
 const mdux::spec::Register aButtonPaintsItsWholeRectangle{

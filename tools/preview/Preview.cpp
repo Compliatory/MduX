@@ -503,7 +503,7 @@ auto checked(T result) {
     return std::move(*result);
 }
 void render(V&                            out,
-            const ms::ScreenPackage&      screen,
+            const ms::ScreenPackage&      compiled,
             const md::Recipe&             recipe,
             const V&                      request,
             Inputs&                       inputs,
@@ -511,18 +511,24 @@ void render(V&                            out,
             std::vector<cli::Diagnostic>& ds) {
     const auto&                     localeValue = member(request, "locale");
     std::optional<va::LocaleAssets> locale;
-    if (screen.approvedTextPackages.empty()) {
+    if (compiled.approvedTextPackages.empty()) {
         if (localeValue.kind() != V::Kind::Null)
             fail("locale must be null for a locale-free screen");
     } else {
         auto tag      = string(localeValue);
-        auto approval = std::ranges::find(screen.approvedTextPackages, tag, &ms::TextPackageApproval::locale);
-        if (approval == screen.approvedTextPackages.end())
+        auto approval = std::ranges::find(compiled.approvedTextPackages, tag, &ms::TextPackageApproval::locale);
+        if (approval == compiled.approvedTextPackages.end())
             fail("locale is not approved");
-        locale = va::loadLocale(*approval, screen.fontSheet, inputs.root / "generated", ds, reader);
+        locale = va::loadLocale(*approval, compiled.fontSheet, inputs.root / "generated", ds, reader);
         if (!locale)
             fail("locale assets refused");
     }
+    // A right-to-left locale is drawn on the arrangement compiled for it (ADR-056).
+    const bool              rightToLeft = locale.has_value() && locale->text.direction == "rtl";
+    const auto              arranged    = compiled.variant(rightToLeft ? ms::LayoutDirection::RightToLeft : ms::LayoutDirection::LeftToRight);
+    if (!arranged)
+        fail("the screen carries no right-to-left arrangement");
+    const ms::ScreenPackage screen = *arranged;
     std::optional<va::ImageAssets> image;
     if (screen.approvedImagePackages.size() > 1)
         fail("renderer supports one image atlas per preview");

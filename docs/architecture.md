@@ -417,6 +417,9 @@ keyboard's one target, and the host applies it.
 The compiled screen carries each approved locale's first day of week and field order; `dateTimeStepped()` changes one
 field or nothing.
 
+A compiled screen holds two arrangements (#499, ADR-056): `nodes` and their surface reflection `mirroredNodes`, selected
+by the host with `ScreenPackage::variant()`. What mirrors inside a reflected slot is the closed set `mirrorsContent()`.
+
 `mdux.medui.field` (#260) is the fourth join and the one that needed ADR-010 extended a second time.
 A `TextInput`'s value is characters from an open-ended charset, so the pattern form #258 admitted
 does not describe it — no fixed string of literals describes what an operator types. What does hold

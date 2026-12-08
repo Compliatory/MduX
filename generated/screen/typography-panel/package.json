@@ -87,6 +87,12 @@
       },
       "id": "heading",
       "kind": "Label",
+      "mirroredBounds": {
+        "height": 32,
+        "width": 360,
+        "x": 0,
+        "y": 0
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "fontIndex": 2,
@@ -102,6 +108,12 @@
       },
       "id": "rate-label",
       "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 360,
+        "x": 0,
+        "y": 36
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "textKey": "STR-TY-LABEL"
@@ -116,6 +128,12 @@
       },
       "id": "rate",
       "kind": "NumericDisplay",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 360,
+        "x": 0,
+        "y": 64
+      },
       "spec": {
         "colorToken": "Theme.Colors.ScoreDigits",
         "fontIndex": 3,
@@ -133,6 +151,12 @@
       },
       "id": "rate-caption",
       "kind": "Label",
+      "mirroredBounds": {
+        "height": 16,
+        "width": 360,
+        "x": 0,
+        "y": 116
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "fontIndex": 1,
@@ -148,6 +172,12 @@
       },
       "id": "time",
       "kind": "Clock",
+      "mirroredBounds": {
+        "height": 16,
+        "width": 360,
+        "x": 0,
+        "y": 136
+      },
       "spec": {
         "fontIndex": 1,
         "format": "TimeSeconds"
@@ -162,6 +192,12 @@
       },
       "id": "fallback",
       "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 360,
+        "x": 0,
+        "y": 156
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "textKey": "STR-TY-FALLBACK"

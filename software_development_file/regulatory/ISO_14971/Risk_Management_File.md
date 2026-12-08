@@ -117,6 +117,10 @@ at them rather than copying them:
   is the host's to prevent, open), a step that silently changes another field (control: nothing carries, wraps or is
   clamped), a value defaulted to a date nobody chose (control: an unbound control shows nothing), and a reader of
   another calendar taking a Gregorian date for their own (open: only the Gregorian calendar is offered).
+- [ADR-056](../../../docs/adr/ADR-056-right-to-left-layout-variant.md) — `HAZ-MIRROR-001` to
+  `HAZ-MIRROR-005`: a waveform, time axis or anatomical image reflected, a press resolving to another control
+  after mirroring, a screen drawn in the wrong arrangement, and a setting adjusted the wrong way by a reader who
+  expects a mirrored slider.
 
 They are **not** `Hazard` records in a `ComplianceProgram` and carry no severity, probability or
 acceptability; a manufacturer integrating MduX assesses them in its own device context.

@@ -497,6 +497,13 @@ struct RunOptions {
     /// is a claim about `dark` alone; every approved theme is checked by its own run.
     std::string themeId;
 
+    /// Which of the screen's two compiled arrangements to render and check (ADR-056). A right-to-left
+    /// run reflects the committed goldens across the surface, runs the same obligations on the mirrored
+    /// nodes and then holds each node's pixels against the left-to-right frame: unchanged where it is
+    /// never mirrored, reflected where it is a directional `Icon` (`VUI017`). The text it draws is the
+    /// approved locales', so it proves layout and not a right-to-left translation.
+    mdux::medui::LayoutDirection direction{mdux::medui::LayoutDirection::LeftToRight};
+
     /// An additional least contrast ratio a text may have against the ground under it (MEDUI-DEC-016
     /// L01, #428), or 0 for none. Every run already holds each rendered text to the minima its screen
     /// declares (ADR-033); this can only raise them. Unlike every member above it adds a *claim*, and
@@ -545,7 +552,7 @@ struct MeasuredContrast {
                                                                   const mdux::medui::NodeRect&         node,
                                                                   const mdux::medui::IconSpec&         icon,
                                                                   mdux::core::ColorRgba8               beneath,
-                                                                  mdux::core::ColorRgba8               tint);
+                                                                  mdux::core::ColorRgba8               tint, bool mirrored = false);
 
 /**
  * @brief Reads the mark in a rendered frame and compares it with what its node encodes (#493, ADR-048).
@@ -590,6 +597,8 @@ struct Invocation {
     std::string themeId;
     /// `--min-contrast=<ratio>`: see `RunOptions::minContrast`. Zero means no check.
     double minContrast{0.0};
+    /// `--direction=rtl`: see `RunOptions::direction`.
+    mdux::medui::LayoutDirection direction{mdux::medui::LayoutDirection::LeftToRight};
 };
 
 [[nodiscard]] std::string usage();

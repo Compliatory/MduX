@@ -53,6 +53,12 @@
       },
       "id": "title",
       "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "textKey": "STR-LP-TITLE"
@@ -67,6 +73,12 @@
       },
       "id": "temperature",
       "kind": "NumericDisplay",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 240,
+        "x": 240,
+        "y": 28
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "requirement": "SRS-LP-TEMPERATURE",
@@ -84,6 +96,12 @@
       },
       "id": "temperature-limit",
       "kind": "Slider",
+      "mirroredBounds": {
+        "height": 56,
+        "width": 480,
+        "x": 0,
+        "y": 56
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "fractionDigits": 1,
@@ -106,6 +124,12 @@
       },
       "id": "flow-rate",
       "kind": "Stepper",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 240,
+        "x": 240,
+        "y": 116
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "fractionDigits": 1,
@@ -128,6 +152,12 @@
       },
       "id": "time",
       "kind": "Clock",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 240,
+        "x": 240,
+        "y": 160
+      },
       "spec": {
         "format": "Time12"
       }
@@ -141,6 +171,12 @@
       },
       "id": "date",
       "kind": "Clock",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 480,
+        "x": 0,
+        "y": 188
+      },
       "spec": {
         "format": "DateFull"
       }
@@ -154,6 +190,12 @@
       },
       "id": "pending",
       "kind": "Message",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 480,
+        "x": 0,
+        "y": 216
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "source": "panel.pending-messages",
@@ -169,6 +211,12 @@
       },
       "id": "infusion",
       "kind": "Message",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 480,
+        "x": 0,
+        "y": 244
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "requirement": "SRS-LP-INFUSION",

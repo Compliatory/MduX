@@ -120,6 +120,9 @@ before you write one:
   `YYYY-MM-DD`, proleptic Gregorian only. Field order and first day of week come from each locale's text package
   (`[calendar]` and the `clock.<format>` and `calendar.*` messages), never from the screen. The recipe's
   `[samples]` gives each one a value (`YYYYMMDD` or `HHMM`). A step carries, wraps and clamps nothing.
+- **Right-to-left** (#499, ADR-056): nothing is authored. Every screen also compiles a mirrored arrangement; write
+  positions as `Start`/`End`. Waveforms, readings, images, marks, ranges, entry, keypads and date controls keep their
+  orientation inside the mirrored slot; an `Icon` turns only if its symbol is `directional`.
 - **The screen displays; it does not edit.** No candidate window and no editing of its own. The host edits
   the value; the screen shows it. A value longer than the field, or a character the font package's
   restricted charset does not admit, refuses the frame rather than truncating or substituting — the

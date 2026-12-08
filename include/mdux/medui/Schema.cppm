@@ -11,6 +11,7 @@
 // Compliance: ADR-007 Evidence pipeline doctrine
 // Compliance: ADR-011 The deterministic `.medui` compile boundary
 // Compliance: ADR-012 What a compiled screen emits, and which parts are committed
+// Compliance: ADR-056 Right-to-left layout as a second compiled arrangement
 // LLM: Read ADR-012 decision 3: generated screens static_assert validate(), so everything stays constexpr and
 //      non-owning. Any owning member breaks every committed screen header at compile time.
 //
@@ -196,6 +197,7 @@ enum class SchemaError : std::uint8_t {
     KeyboardKeyTooSmall,          ///< a keyboard key smaller than a control's least extent
     KeyboardTargetNotAField,      ///< a keyboard whose target is no TextInput or TextArea of the screen
     DateTimeInconsistent,         ///< a date or time control whose format, range, step or locales disagree (#489)
+    MirroredLayoutInconsistent,   ///< the right-to-left variant is not the reflection of the left-to-right one (ADR-056)
     DateTimeTooSmall,             ///< a date or time control with a cell smaller than a control's least extent (#489)
     MarkInconsistent,             ///< a mark's kind, correction, symbology, payload or grid disagree
     MarkGeometryOutsideGrid,      ///< a mark has no dark module, too many runs, or a run outside its grid
@@ -342,6 +344,8 @@ enum class SchemaError : std::uint8_t {
             return "a keyboard key is smaller than a control's least extent";
         case SchemaError::KeyboardTargetNotAField:
             return "a keyboard's target is no TextInput or TextArea of the screen";
+        case SchemaError::MirroredLayoutInconsistent:
+            return "the right-to-left variant is not the reflection of the left-to-right layout under the never-mirror rule";
         case SchemaError::DateTimeInconsistent:
             return "a date or time control's format, range, step or locale list is inconsistent";
         case SchemaError::DateTimeTooSmall:
@@ -3959,9 +3963,57 @@ struct CompiledNode {
     std::string_view id{};
     NodeRect         bounds{};
     NodePayload      payload{PanelSpec{}};
+    /// Whether the node's own parts and text run from the right (ADR-056). True only in a screen's
+    /// right-to-left variant, and only for a kind `mirrorsContent()` admits.
+    bool mirrored{false};
 
     [[nodiscard]] constexpr bool operator==(const CompiledNode&) const noexcept = default;
 };
+
+/// The direction a compiled screen's rectangles are arranged for (ADR-056).
+enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
+
+/// The closed never-mirror rule (ADR-056): whether a node's own content follows the layout's
+/// direction. Everything absent from this list keeps its orientation while its slot mirrors: measured
+/// axes (charts, scales, indicators, range controls, waveforms), live values and clocks, images,
+/// viewports, machine-readable marks, key matrices and keyboards, typed text and date controls. A new
+/// payload kind is never mirrored until it is added here.
+[[nodiscard]] constexpr bool mirrorsContent(const NodePayload& payload) noexcept {
+    if (const auto* icon = std::get_if<IconSpec>(&payload); icon != nullptr) {
+        return icon->directional;
+    }
+    return std::holds_alternative<PanelSpec>(payload) || std::holds_alternative<DividerSpec>(payload) || std::holds_alternative<LabelSpec>(payload)
+           || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<ButtonSpec>(payload)
+           || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload)
+           || std::holds_alternative<SelectionSpec>(payload) || std::holds_alternative<TableSpec>(payload);
+}
+
+/// `rect` reflected across a surface `width` pixels wide. Computed wide and narrowed, so a rectangle
+/// read from a file and not yet validated cannot overflow it; `validate()` then refuses the result.
+[[nodiscard]] constexpr NodeRect reflectedAcross(NodeRect rect, std::int32_t width) noexcept {
+    const std::int64_t x = static_cast<std::int64_t>(width) - rect.x - rect.width;
+    return NodeRect{.x = static_cast<std::int32_t>(x), .y = rect.y, .width = rect.width, .height = rect.height};
+}
+
+/// `part` as a mirrored node draws it: the same distance from `within`'s right edge as it was from its
+/// left edge. The one reflection a device applies inside a node's already selected rectangle.
+[[nodiscard]] constexpr NodeRect facing(bool mirrored, NodeRect part, NodeRect within) noexcept {
+    return mirrored ? NodeRect{.x = within.x + (within.x + within.width - part.x - part.width), .y = part.y, .width = part.width, .height = part.height}
+                    : part;
+}
+
+[[nodiscard]] constexpr NodeRect facing(const CompiledNode& node, NodeRect part) noexcept {
+    return facing(node.mirrored, part, node.bounds);
+}
+
+/// Part `part` of a control as `node` draws it, and the area of it a pointer must hit.
+[[nodiscard]] constexpr NodeRect controlPart(const CompiledNode& node, std::size_t part) noexcept {
+    return facing(node, controlPart(node.payload, node.bounds, part));
+}
+
+[[nodiscard]] constexpr NodeRect controlPressArea(const CompiledNode& node, std::size_t part) noexcept {
+    return facing(node, controlPressArea(node.payload, node.bounds, part));
+}
 
 /// The dictionary name of a node's component, e.g. `Label`. The spelling an emitter writes and a
 /// reader recognises; see `NodePayload` for why the variant's index is not that spelling.
@@ -4350,6 +4402,28 @@ struct ScreenPackage {
     /// The fonts a screen that uses typography roles draws with, stacked into one coverage sheet (#452).
     /// Empty when every text is in the Body font, whose one `atlas.bin` is then the sheet.
     FontSheet fontSheet{};
+    /// The same nodes arranged for the other direction, compiled with the screen (ADR-056). In the
+    /// left-to-right package these are the right-to-left rectangles. Empty for a hand-built package
+    /// that carries one arrangement.
+    std::span<const CompiledNode> mirroredNodes{};
+    LayoutDirection               direction{LayoutDirection::LeftToRight};
+
+    /// The screen arranged for `wanted`: this package, or this package with its two node sets
+    /// exchanged. Selection, never layout; nullopt when the other arrangement was not compiled. A host
+    /// selects it with the active locale and binds and draws against the result.
+    [[nodiscard]] constexpr std::optional<ScreenPackage> variant(LayoutDirection wanted) const noexcept {
+        if (wanted == direction) {
+            return *this;
+        }
+        if (mirroredNodes.size() != nodes.size()) {
+            return std::nullopt;
+        }
+        ScreenPackage other = *this;
+        other.nodes         = mirroredNodes;
+        other.mirroredNodes = nodes;
+        other.direction     = wanted;
+        return other;
+    }
 
     /// Checks every invariant a consumer is entitled to assume. See the module comment for the one
     /// invariant it deliberately leaves to the compiler: whether the budget is *large enough*.
@@ -4993,6 +5067,85 @@ template <typename Member>
     return {};
 }
 
+/// Whether two payloads of one kind are equal. Written over `get_if` rather than the variant's own
+/// comparison, which can throw and so does not belong in the governed zone.
+template <std::size_t... Index>
+[[nodiscard]] constexpr bool samePayload(const NodePayload& a, const NodePayload& b, std::index_sequence<Index...>) noexcept {
+    bool same = false;
+    static_cast<void>(((a.index() == Index && b.index() == Index ? (same = *std::get_if<Index>(&a) == *std::get_if<Index>(&b), true) : false) || ...));
+    return same;
+}
+
+/// Whether `right` is `left` arranged right to left: the same node, its rectangle reflected across the
+/// surface, its content mirrored exactly when `mirrorsContent()` says so, and any absolute rectangle
+/// inside its spec moved with it - a popup reflected, a measured axis translated and never reflected.
+///
+/// The nodes are taken by value: under `-fsanitize=null` GCC does not treat `get_if` on the address of a
+/// generated screen's own node as a constant expression, and `validate()` must stay one.
+[[nodiscard]] constexpr bool isMirrorOf(const CompiledNode left, const CompiledNode right, std::int32_t surfaceWidth) noexcept {
+    if (left.id != right.id || left.mirrored || right.mirrored != mirrorsContent(left.payload) || right.bounds != reflectedAcross(left.bounds, surfaceWidth)
+        || left.payload.index() != right.payload.index()) {
+        return false;
+    }
+    const std::int32_t shift = right.bounds.x - left.bounds.x;
+    const auto         moved = [shift](NodeRect rect) noexcept {
+        if (rect != NodeRect{}) {
+            rect.x += shift;
+        }
+        return rect;
+    };
+    if (const auto* selection = std::get_if<SelectionSpec>(&left.payload); selection != nullptr) {
+        SelectionSpec expected = *selection;
+        if (selection->popup != NodeRect{}) {
+            expected.popup = reflectedAcross(selection->popup, surfaceWidth);
+        }
+        return *std::get_if<SelectionSpec>(&right.payload) == expected;
+    }
+    if (const auto* chart = std::get_if<ChartSpec>(&left.payload); chart != nullptr) {
+        ChartSpec other = *std::get_if<ChartSpec>(&right.payload);
+        if (other.plot != moved(chart->plot) || other.xTicks.size() != chart->xTicks.size() || other.yTicks.size() != chart->yTicks.size()) {
+            return false;
+        }
+        for (std::size_t index = 0; index < chart->xTicks.size(); ++index) {
+            ChartTick expected = chart->xTicks[index];
+            expected.position += shift;
+            expected.label = moved(expected.label);
+            if (other.xTicks[index] != expected) {
+                return false;
+            }
+        }
+        for (std::size_t index = 0; index < chart->yTicks.size(); ++index) {
+            ChartTick expected = chart->yTicks[index];
+            expected.label     = moved(expected.label);
+            if (other.yTicks[index] != expected) {
+                return false;
+            }
+        }
+        other.plot   = chart->plot;
+        other.xTicks = chart->xTicks;
+        other.yTicks = chart->yTicks;
+        return other == *chart;
+    }
+    if (const auto* scale = std::get_if<ScaleSpec>(&left.payload); scale != nullptr) {
+        ScaleSpec other = *std::get_if<ScaleSpec>(&right.payload);
+        if (other.ticks.size() != scale->ticks.size()) {
+            return false;
+        }
+        for (std::size_t index = 0; index < scale->ticks.size(); ++index) {
+            ScaleTick expected = scale->ticks[index];
+            expected.x0 += shift;
+            expected.x1 += shift;
+            expected.label = moved(expected.label);
+            if (other.ticks[index] != expected) {
+                return false;
+            }
+        }
+        other.ticks = scale->ticks;
+        return other == *scale;
+    }
+    return samePayload(left.payload, right.payload, std::make_index_sequence<std::variant_size_v<NodePayload>>{});
+}
+
 constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const noexcept {
     using mdux::core::err;
 
@@ -5323,6 +5476,20 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
     // first rectangle it records would be refused and the frame would silently be blank.
     if (!nodes.empty() && (budget.maxVertices == 0 || budget.maxIndices == 0 || budget.maxCommands == 0)) {
         return err(SchemaError::EmptyBudget);
+    }
+
+    if (!mirroredNodes.empty() || direction != LayoutDirection::LeftToRight) {
+        const bool forward = direction == LayoutDirection::LeftToRight;
+        if (mirroredNodes.size() != nodes.size()) {
+            return err(SchemaError::MirroredLayoutInconsistent);
+        }
+        for (std::size_t index = 0; index < nodes.size(); ++index) {
+            const CompiledNode& left  = forward ? nodes[index] : mirroredNodes[index];
+            const CompiledNode& right = forward ? mirroredNodes[index] : nodes[index];
+            if (!isMirrorOf(left, right, surfaceWidth)) {
+                return err(SchemaError::MirroredLayoutInconsistent);
+            }
+        }
     }
 
     return {};

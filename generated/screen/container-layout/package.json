@@ -25,6 +25,12 @@
       },
       "id": "panel-background",
       "kind": "Panel",
+      "mirroredBounds": {
+        "height": 384,
+        "width": 512,
+        "x": 8,
+        "y": 8
+      },
       "spec": {
         "colorToken": "Theme.Colors.TopbarBackground"
       }
@@ -38,6 +44,12 @@
       },
       "id": "tiles-background",
       "kind": "Panel",
+      "mirroredBounds": {
+        "height": 168,
+        "width": 512,
+        "x": 8,
+        "y": 8
+      },
       "spec": {
         "colorToken": "Theme.Colors.Neutral"
       }
@@ -51,6 +63,12 @@
       },
       "id": "tile-a",
       "kind": "Image",
+      "mirroredBounds": {
+        "height": 72,
+        "width": 240,
+        "x": 274,
+        "y": 8
+      },
       "spec": {
         "source": "brand-mark"
       }
@@ -64,6 +82,12 @@
       },
       "id": "tile-b",
       "kind": "Image",
+      "mirroredBounds": {
+        "height": 72,
+        "width": 240,
+        "x": 14,
+        "y": 8
+      },
       "spec": {
         "source": "brand-mark"
       }
@@ -77,6 +101,12 @@
       },
       "id": "tile-c",
       "kind": "Image",
+      "mirroredBounds": {
+        "height": 72,
+        "width": 240,
+        "x": 274,
+        "y": 96
+      },
       "spec": {
         "source": "brand-mark"
       }
@@ -90,6 +120,12 @@
       },
       "id": "badge-background",
       "kind": "Panel",
+      "mirroredBounds": {
+        "height": 100,
+        "width": 300,
+        "x": 114,
+        "y": 184
+      },
       "spec": {
         "colorToken": "Theme.Colors.Nominal"
       }
@@ -103,6 +139,12 @@
       },
       "id": "badge-back",
       "kind": "Image",
+      "mirroredBounds": {
+        "height": 72,
+        "width": 240,
+        "x": 114,
+        "y": 212
+      },
       "spec": {
         "source": "brand-mark"
       }
@@ -116,6 +158,12 @@
       },
       "id": "badge-mark",
       "kind": "Image",
+      "mirroredBounds": {
+        "height": 72,
+        "width": 240,
+        "x": 158,
+        "y": 190
+      },
       "spec": {
         "source": "brand-mark"
       }

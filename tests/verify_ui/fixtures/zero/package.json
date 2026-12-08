@@ -18,6 +18,12 @@
       },
       "id": "background",
       "kind": "Panel",
+      "mirroredBounds": {
+        "height": 16,
+        "width": 16,
+        "x": 0,
+        "y": 0
+      },
       "spec": {
         "colorToken": "Theme.Colors.TopbarBackground"
       }

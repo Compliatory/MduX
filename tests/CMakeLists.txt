@@ -892,6 +892,7 @@ mdux_emit_screen_package(
 add_executable(medui_spec
     medui/MeduiSpecMain.cpp
     medui/SchemaTests.cpp
+    medui/DirectionTests.cpp
     medui/ButtonFamilyTests.cpp
     medui/ScalarTests.cpp
     medui/ChartTests.cpp
@@ -1758,19 +1759,26 @@ add_executable(scenario_spec
     scenario/ScenarioSpecMain.cpp
     scenario/GeneratedScenarioTests.cpp
     scenario/ReplayTests.cpp
+    scenario/DirectionReplayTests.cpp
 )
+# The committed press scenarios replayed over both arrangements of their screens (#499).
+mdux_emit_screen_package(ID button-panel OUT_MODULE MDUX_BUTTON_PANEL_SCREEN_MODULE OUT_DIR MDUX_BUTTON_PANEL_SCREEN_DIR)
+mdux_emit_screen_package(ID selection-panel OUT_MODULE MDUX_SELECTION_PANEL_SCREEN_MODULE OUT_DIR MDUX_SELECTION_PANEL_SCREEN_DIR)
+mdux_emit_scenario_package(ID button-panel-repeat OUT_MODULE MDUX_BUTTON_SCENARIO_MODULE OUT_DIR MDUX_BUTTON_SCENARIO_DIR)
+mdux_emit_scenario_package(ID selection-panel-interaction OUT_MODULE MDUX_SELECTION_SCENARIO_MODULE OUT_DIR MDUX_SELECTION_SCENARIO_DIR)
 target_sources(scenario_spec
     PRIVATE
         FILE_SET generated_scenario_modules
             TYPE CXX_MODULES
             BASE_DIRS ${MDUX_GENERATED_SCENARIO_DIR}
-            FILES ${MDUX_ENDOSCOPE_SCENARIO_MODULE}
+            FILES ${MDUX_ENDOSCOPE_SCENARIO_MODULE} ${MDUX_BUTTON_SCENARIO_MODULE} ${MDUX_SELECTION_SCENARIO_MODULE}
         FILE_SET generated_screen_modules
             TYPE CXX_MODULES
             BASE_DIRS ${MDUX_GENERATED_SCREEN_DIR}
-            FILES ${MDUX_ENDOSCOPE_SCREEN_MODULE}
+            FILES ${MDUX_ENDOSCOPE_SCREEN_MODULE} ${MDUX_BUTTON_PANEL_SCREEN_MODULE} ${MDUX_SELECTION_PANEL_SCREEN_MODULE}
 )
-add_dependencies(scenario_spec emit-scenario-endoscope-monitor-basics emit-screen-endoscope-monitor)
+add_dependencies(scenario_spec emit-scenario-endoscope-monitor-basics emit-screen-endoscope-monitor
+    emit-screen-button-panel emit-screen-selection-panel emit-scenario-button-panel-repeat emit-scenario-selection-panel-interaction)
 target_link_libraries(scenario_spec PRIVATE MduX::Core speclab::speclab)
 target_include_directories(scenario_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${MDUX_GENERATED_SCENARIO_DIR} ${MDUX_GENERATED_SCREEN_DIR})
 target_compile_definitions(scenario_spec PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")

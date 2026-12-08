@@ -60,6 +60,12 @@
       },
       "id": "topbar-background",
       "kind": "Panel",
+      "mirroredBounds": {
+        "height": 72,
+        "width": 1280,
+        "x": 0,
+        "y": 0
+      },
       "spec": {
         "colorToken": "Theme.Colors.TopbarBackground"
       }
@@ -73,6 +79,12 @@
       },
       "id": "brand-mark",
       "kind": "Image",
+      "mirroredBounds": {
+        "height": 72,
+        "width": 240,
+        "x": 1040,
+        "y": 0
+      },
       "spec": {
         "source": "brand-mark"
       }
@@ -86,6 +98,12 @@
       },
       "id": "screen-title",
       "kind": "Label",
+      "mirroredBounds": {
+        "height": 72,
+        "width": 242,
+        "x": 798,
+        "y": 0
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "textKey": "STR-EM-TITLE"
@@ -100,6 +118,12 @@
       },
       "id": "freeze",
       "kind": "Button",
+      "mirroredBounds": {
+        "height": 72,
+        "width": 120,
+        "x": 678,
+        "y": 0
+      },
       "spec": {
         "colorToken": "Theme.Colors.Neutral",
         "labelKey": "STR-EM-FREEZE",
@@ -115,6 +139,12 @@
       },
       "id": "wall-clock",
       "kind": "Clock",
+      "mirroredBounds": {
+        "height": 72,
+        "width": 110,
+        "x": 568,
+        "y": 0
+      },
       "spec": {
         "format": "TimeSeconds"
       }
@@ -128,6 +158,12 @@
       },
       "id": "emergency-halt",
       "kind": "CriticalButton",
+      "mirroredBounds": {
+        "height": 72,
+        "width": 160,
+        "x": 408,
+        "y": 0
+      },
       "spec": {
         "colorToken": "Theme.Colors.Fault",
         "labelKey": "STR-EM-HALT",
@@ -144,6 +180,12 @@
       },
       "id": "classifier-state",
       "kind": "StatusIndicator",
+      "mirroredBounds": {
+        "height": 72,
+        "width": 190,
+        "x": 218,
+        "y": 0
+      },
       "spec": {
         "colorTokens": [
           "Theme.Colors.Neutral",
@@ -170,6 +212,12 @@
       },
       "id": "patient-id",
       "kind": "TextInput",
+      "mirroredBounds": {
+        "height": 72,
+        "width": 218,
+        "x": 0,
+        "y": 0
+      },
       "spec": {
         "charset": "PATIENT-ID",
         "charsetRanges": [
@@ -196,6 +244,12 @@
       },
       "id": "endoscope-view",
       "kind": "VulkanViewport",
+      "mirroredBounds": {
+        "height": 424,
+        "width": 1280,
+        "x": 0,
+        "y": 72
+      },
       "spec": {
         "streamSource": "ENDOSCOPE_PRIMARY"
       }
@@ -209,6 +263,12 @@
       },
       "id": "insufflation-pressure",
       "kind": "NumericDisplay",
+      "mirroredBounds": {
+        "height": 96,
+        "width": 1280,
+        "x": 0,
+        "y": 496
+      },
       "spec": {
         "colorToken": "Theme.Colors.ScoreDigits",
         "requirement": "REQ-EM-001",
@@ -226,6 +286,12 @@
       },
       "id": "ecg-lead-ii",
       "kind": "SignalTrace",
+      "mirroredBounds": {
+        "height": 128,
+        "width": 1280,
+        "x": 0,
+        "y": 592
+      },
       "spec": {
         "colorToken": "Theme.Colors.Nominal",
         "streamSource": "ECG_LEAD_II"

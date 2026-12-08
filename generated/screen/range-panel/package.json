@@ -53,6 +53,12 @@
       },
       "id": "title",
       "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "textKey": "STR-RP-TITLE"
@@ -67,6 +73,12 @@
       },
       "id": "pressure-limit",
       "kind": "Slider",
+      "mirroredBounds": {
+        "height": 56,
+        "width": 480,
+        "x": 0,
+        "y": 28
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "fractionDigits": 0,
@@ -89,6 +101,12 @@
       },
       "id": "flow-rate",
       "kind": "Stepper",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 240,
+        "x": 240,
+        "y": 88
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "fractionDigits": 1,
@@ -111,6 +129,12 @@
       },
       "id": "alarm-band",
       "kind": "RangeSlider",
+      "mirroredBounds": {
+        "height": 108,
+        "width": 480,
+        "x": 0,
+        "y": 132
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "fractionDigits": 0,

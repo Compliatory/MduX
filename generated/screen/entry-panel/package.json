@@ -53,6 +53,12 @@
       },
       "id": "title",
       "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 464,
+        "x": 8,
+        "y": 8
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "textKey": "STR-EN-TITLE"
@@ -67,6 +73,12 @@
       },
       "id": "operator-name",
       "kind": "TextInput",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 360,
+        "x": 112,
+        "y": 40
+      },
       "spec": {
         "charset": "NAME",
         "charsetRanges": [

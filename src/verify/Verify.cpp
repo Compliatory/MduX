@@ -552,7 +552,7 @@ Result<TextExpectation, VerifyError> TextExpectation::create(const mdux::medui::
     const auto matches = [&node](const std::optional<mdux::medui::CompiledNode>& word) noexcept {
         const auto* expected = word.has_value() ? std::get_if<mdux::medui::ButtonSpec>(&word->payload) : nullptr;
         const auto* given    = std::get_if<mdux::medui::ButtonSpec>(&node.payload);
-        return expected != nullptr && given != nullptr && word->bounds == node.bounds && *expected == *given;
+        return expected != nullptr && given != nullptr && word->bounds == node.bounds && word->mirrored == node.mirrored && *expected == *given;
     };
     if (owner != nullptr && owner != &node) {
         for (std::size_t index = 0; !isWord && choiceWord(*owner, index).has_value(); ++index) {
@@ -719,9 +719,11 @@ Result<TextExpectation, VerifyError> TextExpectation::build(const mdux::medui::C
 
     // The placement rule, restated as the arithmetic it is: the ink box's corner goes on the node's
     // corner, so the origin added to every record is the node's corner less where the ink starts.
-    const Px       originX = node.bounds.x - ink.left;
+    // A mirrored node's text keeps its distance from the right edge (ADR-056).
+    const Px       left    = node.mirrored ? node.bounds.x + node.bounds.width - (ink.right - ink.left) : node.bounds.x;
+    const Px       originX = left - ink.left;
     const Px       originY = node.bounds.y - ink.top;
-    const NodeRect placed{.x = node.bounds.x, .y = node.bounds.y, .width = ink.right - ink.left, .height = ink.bottom - ink.top};
+    const NodeRect placed{.x = left, .y = node.bounds.y, .width = ink.right - ink.left, .height = ink.bottom - ink.top};
 
     // The same box again, but only over texels a blend can be told from the ground (#420). The
     // metrics' box is exact on extent; a frame is exact on pixels, and a texel whose blend lands

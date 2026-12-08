@@ -219,6 +219,10 @@ public:
     /// The screen, as the device's own type. Views this document; valid while it lives.
     [[nodiscard]] mdux::medui::ScreenPackage package() const noexcept;
 
+    /// Compiles the right-to-left arrangement of the nodes added so far (ADR-056). Called once, after
+    /// the last `addNode()`; the compiler and the artifact reader share it, so they cannot differ.
+    void arrangeMirrored();
+
     /// Records the header. Interns `id`, so the caller's storage need not outlive the call.
     void setHeader(std::string_view                                   id,
                    std::int32_t                                       surfaceWidth,
@@ -282,6 +286,7 @@ private:
     std::deque<std::vector<mdux::medui::KeyboardLocale>> storedKeyboardLocales;
     std::deque<std::vector<mdux::medui::DateLocale>>     storedDateLocales;
     std::vector<mdux::medui::CompiledNode>            nodes_;
+    std::vector<mdux::medui::CompiledNode>            mirrored_;
     std::vector<mdux::medui::FontApproval>            storedFonts;
     std::uint32_t                                     fontPageWidth{0};
     std::uint32_t                                     fontPageHeight{0};

@@ -1047,7 +1047,8 @@ std::optional<std::uint32_t> selectionRowOption(const SelectionSpec& spec, const
     return static_cast<std::uint32_t>(option);
 }
 
-std::optional<NodeRect> selectionPartArea(const SelectionSpec& spec, NodeRect bounds, const SelectionSlot& view, std::uint32_t part) noexcept {
+std::optional<NodeRect>
+selectionPartArea(const SelectionSpec& spec, NodeRect bounds, const SelectionSlot& view, std::uint32_t part, bool mirrored) noexcept {
     const bool dropdown = spec.kind == SelectionKind::Dropdown;
     if (dropdown && part == selectionFacePart(spec)) {
         return bounds;
@@ -1059,7 +1060,7 @@ std::optional<NodeRect> selectionPartArea(const SelectionSpec& spec, NodeRect bo
         if (spec.kind != SelectionKind::WheelPicker && !selectionPaged(spec)) {
             return std::nullopt;
         }
-        return selectionButton(spec, bounds, part == selectionForwardPart(spec));
+        return facing(mirrored, selectionButton(spec, bounds, part == selectionForwardPart(spec)), dropdown ? spec.popup : bounds);
     }
     // A wheel's rows are not pressed: a press on a distant one would move several rows at once.
     if (spec.kind == SelectionKind::WheelPicker || part >= spec.keys.size() || part < view.first || part - view.first >= spec.visibleRows) {
@@ -1566,6 +1567,8 @@ std::string_view describe(ScreenError error) noexcept {
             return "a step past an end of the range, or to a date that does not exist";
         case ScreenError::DateLocaleMismatch:
             return "the date binding's locale is not the bound text's, or a control has no entry for it";
+        case ScreenError::LayoutDirectionMismatch:
+            return "a right-to-left text package needs the screen's right-to-left arrangement";
         case ScreenError::KeyboardKeyOutsideFace:
             return "the bound font cannot draw a key's legend inside its key";
         case ScreenError::UnknownTextInputNode:
@@ -1849,7 +1852,8 @@ namespace {
                                                                        std::string_view            textKey,
                                                                        const std::array<float, 4>& colour,
                                                                        const ThemeBinding&         theme,
-                                                                       FrameStats&                 stats) noexcept {
+                                                                       FrameStats&                 stats,
+                                                                       bool                        fromEnd = false) noexcept {
     std::span<const std::byte> records{};
     InkBox                     ink{};
     if (text.bound()) {
@@ -1892,7 +1896,9 @@ namespace {
         }
         // The ink box's corner on the node's corner, `measureInk()`'s placement rule and the label
         // path's arithmetic - not a second copy of a decision, the same one.
-        const auto originX = static_cast<mdux::core::Px>(bounds.x) - ink.left;
+        // A mirrored node's word keeps its distance from the right edge instead (ADR-056).
+        const auto originX = fromEnd ? static_cast<mdux::core::Px>(bounds.x + bounds.width) - ink.right
+                                     : static_cast<mdux::core::Px>(bounds.x) - ink.left;
         const auto originY = static_cast<mdux::core::Px>(bounds.y) - ink.top;
 
         const std::size_t verticesBefore = list.vertices().size();
@@ -1916,7 +1922,8 @@ namespace {
                                                                    bool                   on,
                                                                    mdux::core::ColorRgba8 ink,
                                                                    mdux::core::ColorRgba8 face,
-                                                                   FrameStats&            stats) noexcept {
+                                                                   FrameStats&            stats,
+                                                                   bool                   mirrored = false) noexcept {
     constexpr mdux::core::Px thin     = 2;  // Theme.Stroke.Thin
     constexpr mdux::core::Px hairline = 1;  // Theme.Stroke.Hairline
     constexpr mdux::core::Px rounded  = 2;  // Theme.Radius.Small
@@ -1953,8 +1960,12 @@ namespace {
         }
         case ChoiceKind::Switch: {
             const mdux::core::Px   knob = box.height - 4;
-            const mdux::core::Rect rest{box.x + 2, box.y + 2, knob, knob};
-            const mdux::core::Rect thrown{box.right() - 2 - knob, box.y + 2, knob, knob};
+            // A switch is thrown towards the reading end, so the two places exchange when mirrored. A tick
+            // or a ring is a symbol and is never reflected.
+            const mdux::core::Rect leading{box.x + 2, box.y + 2, knob, knob};
+            const mdux::core::Rect trailing{box.right() - 2 - knob, box.y + 2, knob, knob};
+            const mdux::core::Rect rest   = mirrored ? trailing : leading;
+            const mdux::core::Rect thrown = mirrored ? leading : trailing;
             if (!on) {
                 return lift(list.addBorder(box, box.height / 2, thin, ink)).and_then([&] {
                     return lift(list.addRoundedRect(rest, knob / 2, ink));
@@ -2480,10 +2491,12 @@ recordChevron(mdux::draw::DrawList& list, std::int32_t centreX, std::int32_t cen
                                                                          NodeRect               bounds,
                                                                          const SelectionSlot&   view,
                                                                          mdux::core::ColorRgba8 ink,
-                                                                         FrameStats&            stats) noexcept {
-    const bool wheel = spec.kind == SelectionKind::WheelPicker;
+                                                                         FrameStats&            stats,
+                                                                         bool                   mirrored) noexcept {
+    const bool     wheel  = spec.kind == SelectionKind::WheelPicker;
+    const NodeRect within = spec.kind == SelectionKind::Dropdown ? spec.popup : bounds;
     for (const bool forward : {false, true}) {
-        const NodeRect area  = selectionButton(spec, bounds, forward);
+        const NodeRect area  = facing(mirrored, selectionButton(spec, bounds, forward), within);
         const bool     spent = wheel ? !selectionStepped(spec, view.selected, forward).has_value() : !selectionPage(spec, view.first, forward).has_value();
         if (!spent) {
             if (const auto outline = list.addBorder({area.x + 2, area.y + 2, area.width - 4, area.height - 4}, 4, 2, ink); !outline.has_value()) {
@@ -2492,7 +2505,7 @@ recordChevron(mdux::draw::DrawList& list, std::int32_t centreX, std::int32_t cen
             ++stats.rects;
             ++stats.steps;
         }
-        const Chevron points = wheel ? (forward ? Chevron::Down : Chevron::Up) : (forward ? Chevron::Right : Chevron::Left);
+        const Chevron points = wheel ? (forward ? Chevron::Down : Chevron::Up) : (forward != mirrored ? Chevron::Right : Chevron::Left);
         if (const auto drawn = recordChevron(list, area.x + area.width / 2, area.y + area.height / 2, points, ink, stats); !drawn.has_value()) {
             return drawn;
         }
@@ -2510,7 +2523,8 @@ recordChevron(mdux::draw::DrawList& list, std::int32_t centreX, std::int32_t cen
                                                                       const std::array<float, 4>& colour,
                                                                       mdux::core::ColorRgba8      ink,
                                                                       const ThemeBinding&         theme,
-                                                                      FrameStats&                 stats) noexcept {
+                                                                      FrameStats&                 stats,
+                                                                      bool                        mirrored) noexcept {
     const bool       wheel = spec.kind == SelectionKind::WheelPicker;
     const ChoiceKind mark  = spec.mode == SelectionMode::Multiple ? ChoiceKind::Checkbox : ChoiceKind::RadioGroup;
     for (std::size_t row = 0; row < spec.visibleRows; ++row) {
@@ -2529,12 +2543,14 @@ recordChevron(mdux::draw::DrawList& list, std::int32_t centreX, std::int32_t cen
         }
         if (view.selected.has_value() && (!wheel || centred)) {
             const bool on = ((*view.selected >> *option) & 1U) != 0;
-            if (const auto marked = recordChoiceMark(list, mark, choiceMark(mark, area), on, ink, quantise(colour), stats); !marked.has_value()) {
+            if (const auto marked = recordChoiceMark(list, mark, facing(mirrored, choiceMark(mark, area), area), on, ink, quantise(colour), stats);
+                !marked.has_value()) {
                 return marked;
             }
         }
         if (text.bound()) {
-            if (const auto captioned = recordCaptionedField(list, text, selectionLabel(area, false), spec.keys[*option], colour, theme, stats);
+            if (const auto captioned =
+                    recordCaptionedField(list, text, facing(mirrored, selectionLabel(area, false), area), spec.keys[*option], colour, theme, stats, mirrored);
                 !captioned.has_value()) {
                 return captioned;
             }
@@ -2551,7 +2567,8 @@ recordChevron(mdux::draw::DrawList& list, std::int32_t centreX, std::int32_t cen
                                                                   const SelectionSlot&  view,
                                                                   const TextBinding&    text,
                                                                   const ThemeBinding&   theme,
-                                                                  FrameStats&           stats) noexcept {
+                                                                  FrameStats&           stats,
+                                                                  bool                  mirrored) noexcept {
     const auto colour = theme.resolve(spec.colorToken);
     if (!colour.has_value()) {
         return mdux::core::err(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
@@ -2572,23 +2589,24 @@ recordChevron(mdux::draw::DrawList& list, std::int32_t centreX, std::int32_t cen
             if (chosen >= spec.keys.size()) {
                 return mdux::core::err(ScreenError::SelectionOutOfRange);
             }
-            if (const auto captioned = recordCaptionedField(list, text, selectionLabel(bounds, true), spec.keys[chosen], *colour, theme, stats);
+            if (const auto captioned =
+                    recordCaptionedField(list, text, facing(mirrored, selectionLabel(bounds, true), bounds), spec.keys[chosen], *colour, theme, stats, mirrored);
                 !captioned.has_value()) {
                 return captioned;
             }
         }
         return recordChevron(list,
-                             bounds.x + bounds.width - choiceInset - choiceMarkExtent / 2,
+                             mirrored ? bounds.x + choiceInset + choiceMarkExtent / 2 : bounds.x + bounds.width - choiceInset - choiceMarkExtent / 2,
                              bounds.y + bounds.height / 2,
                              view.open ? Chevron::Up : Chevron::Down,
                              *ink,
                              stats);
     }
-    if (const auto rows = recordSelectionRows(list, spec, bounds, view, text, *colour, *ink, theme, stats); !rows.has_value()) {
+    if (const auto rows = recordSelectionRows(list, spec, bounds, view, text, *colour, *ink, theme, stats, mirrored); !rows.has_value()) {
         return rows;
     }
     if (spec.kind == SelectionKind::WheelPicker || selectionPaged(spec)) {
-        return recordSelectionButtons(list, spec, bounds, view, *ink, stats);
+        return recordSelectionButtons(list, spec, bounds, view, *ink, stats, mirrored);
     }
     return {};
 }
@@ -2600,7 +2618,8 @@ recordChevron(mdux::draw::DrawList& list, std::int32_t centreX, std::int32_t cen
                                                               const SelectionSlot&  view,
                                                               const TextBinding&    text,
                                                               const ThemeBinding&   theme,
-                                                              FrameStats&           stats) noexcept {
+                                                              FrameStats&           stats,
+                                                              bool                  mirrored) noexcept {
     const auto colour = theme.resolve(spec.colorToken);
     if (!colour.has_value()) {
         return mdux::core::err(ScreenError::UnknownColorToken);
@@ -2613,11 +2632,11 @@ recordChevron(mdux::draw::DrawList& list, std::int32_t centreX, std::int32_t cen
         return mdux::core::err(ScreenError::BudgetExhausted);
     }
     ++stats.rects;
-    if (const auto rows = recordSelectionRows(list, spec, bounds, view, text, *colour, *ink, theme, stats); !rows.has_value()) {
+    if (const auto rows = recordSelectionRows(list, spec, bounds, view, text, *colour, *ink, theme, stats, mirrored); !rows.has_value()) {
         return rows;
     }
     if (selectionPaged(spec)) {
-        if (const auto buttons = recordSelectionButtons(list, spec, bounds, view, *ink, stats); !buttons.has_value()) {
+        if (const auto buttons = recordSelectionButtons(list, spec, bounds, view, *ink, stats, mirrored); !buttons.has_value()) {
             return buttons;
         }
     }
@@ -2864,7 +2883,7 @@ private:
     }
 
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> leadingBar(std::string_view token) noexcept {
-        return bar(token, {rect_.x, rect_.y, band(heavy), rect_.height});
+        return bar(token, {node_.mirrored ? rect_.right() - band(heavy) : rect_.x, rect_.y, band(heavy), rect_.height});
     }
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> footBar(std::string_view token) noexcept {
         const auto thickness = band(heavy);
@@ -3187,8 +3206,8 @@ private:
     const std::size_t columns = tableColumns(spec);
     if (spec.kind == TableKind::Table) {
         for (std::size_t column = 0; column < columns; ++column) {
-            const NodeRect box = tableLabel(tableHeaderCell(spec, node.bounds, column));
-            if (const auto drawn = recordCaptionedField(list, text, box, spec.columnKeys[column], *colour, theme, stats); !drawn.has_value()) {
+            const NodeRect box = facing(node, tableLabel(tableHeaderCell(spec, node.bounds, column)));
+            if (const auto drawn = recordCaptionedField(list, text, box, spec.columnKeys[column], *colour, theme, stats, node.mirrored); !drawn.has_value()) {
                 return drawn;
             }
         }
@@ -3209,8 +3228,8 @@ private:
         }
         for (std::size_t column = 0; column < columns; ++column) {
             const TableCell& cell = slot.cells[static_cast<std::size_t>(shown) * columns + column];
-            const NodeRect   area = tableCell(spec, node.bounds, row, column);
-            const NodeRect   box  = tableLabel(area);
+            const NodeRect   area = facing(node, tableCell(spec, node.bounds, row, column));
+            const NodeRect   box  = facing(node, tableLabel(tableCell(spec, node.bounds, row, column)));
             if (cell.value.has_value()) {
                 const auto value = static_cast<std::uint64_t>(*cell.value);
                 if (spec.columnKinds[column] == CellKind::Numeric) {
@@ -3231,7 +3250,7 @@ private:
                     if (value >= words.size()) {
                         return mdux::core::err(ScreenError::TableCellOutOfRange);
                     }
-                    if (const auto drawn = recordCaptionedField(list, text, box, words[value], *colour, theme, stats); !drawn.has_value()) {
+                    if (const auto drawn = recordCaptionedField(list, text, box, words[value], *colour, theme, stats, node.mirrored); !drawn.has_value()) {
                         return drawn;
                     }
                 }
@@ -3255,7 +3274,7 @@ private:
     }
     // A button with nowhere to go keeps its chevron and loses its outline, as a selection's does.
     for (const bool forward : {false, true}) {
-        const NodeRect area = tableButton(node.bounds, forward);
+        const NodeRect area = facing(node, tableButton(node.bounds, forward));
         if (tablePage(spec, slot.rows, slot.first, forward).has_value()) {
             if (const auto outline = list.addBorder({area.x + 2, area.y + 2, area.width - 4, area.height - 4}, 4, 2, *ink); !outline.has_value()) {
                 return mdux::core::err(ScreenError::BudgetExhausted);
@@ -3264,7 +3283,7 @@ private:
             ++stats.steps;
         }
         if (const auto drawn =
-                recordChevron(list, area.x + area.width / 2, area.y + area.height / 2, forward ? Chevron::Right : Chevron::Left, *ink, stats);
+                recordChevron(list, area.x + area.width / 2, area.y + area.height / 2, forward != node.mirrored ? Chevron::Right : Chevron::Left, *ink, stats);
             !drawn.has_value()) {
             return drawn;
         }
@@ -3274,7 +3293,7 @@ private:
     }
     ++stats.rects;
     ++stats.steps;
-    return recordSolid(list, tableThumb(spec, node.bounds, slot.rows, slot.first), *ink, stats);
+    return recordSolid(list, facing(node, tableThumb(spec, node.bounds, slot.rows, slot.first)), *ink, stats);
 }
 
 }  // namespace
@@ -3542,6 +3561,11 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!text.approvedBy(screen)) {
         return refuse(ScreenError::PackageNotApproved);
     }
+    // A right-to-left locale is only legible on the right-to-left arrangement (ADR-056). The converse
+    // is admitted: the mirrored arrangement may be drawn with a left-to-right locale to prove layout.
+    if (text.bound() && text.text()->direction == "rtl" && screen.direction != LayoutDirection::RightToLeft) {
+        return refuse(ScreenError::LayoutDirectionMismatch);
+    }
     if (!image.approvedBy(screen)) {
         return refuse(ScreenError::ImageNotApproved);
     }
@@ -3703,7 +3727,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         const NodePayload payload    = drawnNode.payload;
         if (const auto* selection = std::get_if<SelectionSpec>(&payload); selection != nullptr && marksOneOption(slot->interaction)) {
             const SelectionSlot* held = selections.find(drawnNode.id);
-            const auto           part = selectionPartArea(*selection, drawnNode.bounds, held != nullptr ? *held : SelectionSlot{}, slot->option);
+            const auto           part =
+                selectionPartArea(*selection, drawnNode.bounds, held != nullptr ? *held : SelectionSlot{}, slot->option, drawnNode.mirrored);
             // `option` 0 with no part shown means the host marked the control as a whole.
             if (part.has_value()) {
                 area = *part;
@@ -3715,7 +3740,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             if (slot->option >= controlParts(payload)) {
                 return ScreenError::ChoiceOutOfRange;
             }
-            area = controlPart(payload, drawnNode.bounds, slot->option);
+            area = controlPart(drawnNode, slot->option);
         }
         StateMarks marks{list, screen, drawnNode, area, theme, inputIsDrawn(inputs.find(drawnNode.id), text), status.find(drawnNode.id), live};
         if (!marks.fits()) {
@@ -3833,7 +3858,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
 
             // The ink box's corner goes to the node's corner. `originX`/`originY` are added to every
             // record, so subtracting where the ink starts puts that corner exactly on the origin.
-            const auto originX = static_cast<mdux::core::Px>(node.bounds.x) - ink->left;
+            const auto originX = node.mirrored ? static_cast<mdux::core::Px>(node.bounds.x + node.bounds.width) - ink->right
+                                               : static_cast<mdux::core::Px>(node.bounds.x) - ink->left;
             const auto originY = static_cast<mdux::core::Px>(node.bounds.y) - ink->top;
 
             const std::size_t verticesBefore = list.vertices().size();
@@ -4122,7 +4148,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             // The state's tint with the state's word over it - the composition `recordCaptionedField()`
             // owns, shared with a button since #261. An unbound text binding means no word, and the
             // field is then the opaque rectangle #255 draws.
-            if (const auto captioned = recordCaptionedField(list, text, node.bounds, indicator->stateKeys[slot->state], *colour, theme, stats);
+            if (const auto captioned = recordCaptionedField(list, text, node.bounds, indicator->stateKeys[slot->state], *colour, theme, stats, node.mirrored);
                 !captioned.has_value()) {
                 return refuse(captioned.error());
             }
@@ -4159,10 +4185,11 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             ++stats.rects;
 
             for (std::size_t option = 0; option < optionCount(*choice) && option < maxChoiceOptions; ++option) {
-                const NodeRect cell = choiceCell(*choice, node.bounds, option);
+                const NodeRect cell = facing(node, choiceCell(*choice, node.bounds, option));
                 if (slot != nullptr) {
                     const bool on = isExclusive(choice->kind) ? slot->value == option : slot->value == 1;
-                    if (const auto marked = recordChoiceMark(list, choice->kind, choiceMark(choice->kind, cell), on, *ink, face, stats); !marked.has_value()) {
+                    if (const auto marked = recordChoiceMark(list, choice->kind, facing(node.mirrored, choiceMark(choice->kind, cell), cell), on, *ink, face, stats, node.mirrored);
+                        !marked.has_value()) {
                         return refuse(marked.error());
                     }
                 }
@@ -4171,7 +4198,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 const bool switched = choice->kind == ChoiceKind::Switch;
                 const auto key      = switched ? (slot != nullptr ? static_cast<std::size_t>(slot->value) : choice->keys.size()) : option;
                 if (key < choice->keys.size() && text.bound()) {
-                    if (const auto captioned = recordCaptionedField(list, text, choiceLabel(choice->kind, cell), choice->keys[key], *colour, theme, stats);
+                    if (const auto captioned = recordCaptionedField(
+                            list, text, facing(node.mirrored, choiceLabel(choice->kind, cell), cell), choice->keys[key], *colour, theme, stats, node.mirrored);
                         !captioned.has_value()) {
                         return refuse(captioned.error());
                     }
@@ -4198,7 +4226,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 }
             }
             const SelectionSlot view = slot != nullptr ? *slot : SelectionSlot{.nodeId = node.id};
-            if (const auto drawn = recordSelection(list, *selection, node.bounds, view, text, theme, stats); !drawn.has_value()) {
+            if (const auto drawn = recordSelection(list, *selection, node.bounds, view, text, theme, stats, node.mirrored); !drawn.has_value()) {
                 return refuse(drawn.error());
             }
             if (!withinScreenBudget()) {
@@ -4352,7 +4380,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             if (!colour.has_value()) {
                 return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
             }
-            if (const auto captioned = recordCaptionedField(list, text, node.bounds, face->labelKey, *colour, theme, stats); !captioned.has_value()) {
+            if (const auto captioned = recordCaptionedField(list, text, node.bounds, face->labelKey, *colour, theme, stats, node.mirrored); !captioned.has_value()) {
                 return refuse(captioned.error());
             }
             if (!withinScreenBudget()) {
@@ -4380,13 +4408,17 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             }
             ++stats.rects;
             if (const auto captioned =
-                    recordCaptionedField(list, text, iconButtonLabel(node.bounds, button->placement), button->labelKey, *colour, theme, stats);
+                    recordCaptionedField(
+                    list, text, facing(node, iconButtonLabel(node.bounds, button->placement)), button->labelKey, *colour, theme, stats, node.mirrored);
                 !captioned.has_value()) {
                 return refuse(captioned.error());
             }
-            const NodeRect symbol = iconButtonIcon(*button, node.bounds);
+            const NodeRect symbol = facing(node, iconButtonIcon(*button, node.bounds));
             for (const IconRect& rect : button->rects) {
-                const NodeRect placed{.x = symbol.x + rect.x, .y = symbol.y + rect.y, .width = rect.width, .height = rect.height};
+                // The symbol itself is reflected only when it is marked directional.
+                const NodeRect placed = facing(node.mirrored && button->directional,
+                                               NodeRect{.x = symbol.x + rect.x, .y = symbol.y + rect.y, .width = rect.width, .height = rect.height},
+                                               symbol);
                 if (const auto recorded = list.addSolidRect(toRect(placed), *ink); !recorded.has_value()) {
                     return refuse(ScreenError::BudgetExhausted);
                 }
@@ -4593,10 +4625,9 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             }
             const mdux::core::ColorRgba8 tint = quantise(*colour);
             for (const IconRect& rect : icon->rects) {
-                const NodeRect placed{.x      = node.bounds.x + rect.x,
-                                      .y      = node.bounds.y + rect.y,
-                                      .width  = rect.width,
-                                      .height = rect.height};
+                // `mirrored` is set on an `Icon` only when its symbol is directional.
+                const NodeRect placed = facing(
+                    node, NodeRect{.x = node.bounds.x + rect.x, .y = node.bounds.y + rect.y, .width = rect.width, .height = rect.height});
                 if (const auto recorded = list.addSolidRect(toRect(placed), tint); !recorded.has_value()) {
                     return refuse(ScreenError::BudgetExhausted);
                 }
@@ -4656,7 +4687,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         if (selection == nullptr) {
             return refuse(ScreenError::UnknownSelectionNode);
         }
-        if (const auto drawn = recordPopup(list, *selection, node->bounds, *openList, text, theme, stats); !drawn.has_value()) {
+        if (const auto drawn = recordPopup(list, *selection, node->bounds, *openList, text, theme, stats, node->mirrored); !drawn.has_value()) {
             return refuse(drawn.error());
         }
         if (const auto failed = drawStatesOver(*node); failed.has_value()) {
@@ -4762,7 +4793,7 @@ namespace {
         return false;
     }
     if (const auto* selection = std::get_if<SelectionSpec>(&payload); selection != nullptr) {
-        const auto part = selectionPartArea(*selection, node.bounds, viewOf(selections, node.id), static_cast<std::uint32_t>(option));
+        const auto part = selectionPartArea(*selection, node.bounds, viewOf(selections, node.id), static_cast<std::uint32_t>(option), node.mirrored);
         if (!part.has_value()) {
             return false;
         }
@@ -4770,7 +4801,7 @@ namespace {
         // can be covered.
         return (open != nullptr && open->nodeId == node.id && option != selectionFacePart(*selection)) || pointerReachable(screen, index, *part);
     }
-    return pointerReachable(screen, index, controlPressArea(payload, node.bounds, option));
+    return pointerReachable(screen, index, controlPressArea(node, option));
 }
 
 /// The index of `id`, if its `option` is a focusable stop; `screen.nodes.size()` otherwise.
@@ -4971,7 +5002,7 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
 selectionPress(const CompiledNode& node, const SelectionSpec& spec, std::int32_t x, std::int32_t y, const SelectionBinding& selections) noexcept {
     const SelectionSlot view = viewOf(selections, node.id);
     for (std::uint32_t part = 0; part <= selectionFacePart(spec); ++part) {
-        if (const auto area = selectionPartArea(spec, node.bounds, view, part); area.has_value() && covers(*area, x, y)) {
+        if (const auto area = selectionPartArea(spec, node.bounds, view, part, node.mirrored); area.has_value() && covers(*area, x, y)) {
             return actionOf(node, part, std::nullopt, selections);
         }
     }
@@ -5097,7 +5128,7 @@ resolvePress(const ScreenPackage&    screen,
         if (const auto* choice = std::get_if<ChoiceSpec>(&payload); choice != nullptr) {
             // The cells partition the node, so one of them holds a point the node holds.
             for (std::size_t option = 0; option < optionCount(*choice) && option < maxChoiceOptions; ++option) {
-                if (covers(choiceCell(*choice, node.bounds, option), x, y)) {
+                if (covers(facing(node, choiceCell(*choice, node.bounds, option)), x, y)) {
                     return actionOf(node, option, std::nullopt, selections);
                 }
             }
@@ -5122,7 +5153,7 @@ resolvePress(const ScreenPackage&    screen,
             // Only a pager button is pressed: a touch on a row asks nothing, and so does one where an
             // unbound table would have its pager, which nobody can see.
             for (std::size_t part = 0; tablePaged(*table) && tables.find(node.id) != nullptr && part < 2; ++part) {
-                if (covers(tableButton(node.bounds, part == 1), x, y)) {
+                if (covers(facing(node, tableButton(node.bounds, part == 1)), x, y)) {
                     return actionOf(node, part, std::nullopt, selections);
                 }
             }

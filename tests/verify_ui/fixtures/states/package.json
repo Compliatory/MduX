@@ -18,6 +18,12 @@
       },
       "id": "trace",
       "kind": "SignalTrace",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 48,
+        "x": 8,
+        "y": 8
+      },
       "spec": {
         "colorToken": "Theme.Colors.Nominal",
         "streamSource": "ECG_LEAD_II"

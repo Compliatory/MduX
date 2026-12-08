@@ -53,6 +53,12 @@
       },
       "id": "category",
       "kind": "Dropdown",
+      "mirroredBounds": {
+        "height": 28,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "keys": [
@@ -84,6 +90,12 @@
       },
       "id": "items",
       "kind": "OptionList",
+      "mirroredBounds": {
+        "height": 108,
+        "width": 480,
+        "x": 0,
+        "y": 36
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "keys": [
@@ -117,6 +129,12 @@
       },
       "id": "profile",
       "kind": "WheelPicker",
+      "mirroredBounds": {
+        "height": 132,
+        "width": 480,
+        "x": 0,
+        "y": 152
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "keys": [
