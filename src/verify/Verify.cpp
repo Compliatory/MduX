@@ -545,7 +545,11 @@ Result<TextExpectation, VerifyError> TextExpectation::create(const mdux::medui::
         if (!word.has_value()) {
             break;
         }
-        isWord = word->bounds == node.bounds && word->payload == node.payload;
+        // Compared alternative by alternative: the variant's own `==` instantiates `std::get`, and with it
+        // a `throw`, in a governed object at -O0 (ADR-005).
+        const auto* expected = std::get_if<mdux::medui::ButtonSpec>(&word->payload);
+        const auto* given    = std::get_if<mdux::medui::ButtonSpec>(&node.payload);
+        isWord               = word->bounds == node.bounds && expected != nullptr && given != nullptr && *expected == *given;
     }
     if (owner != &node && !isWord) {
         // Not "a node with this id exists" but "this is that node". A caller holding a node from a
