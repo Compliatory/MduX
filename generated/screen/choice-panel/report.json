@@ -105,11 +105,11 @@
     },
     {
       "path": "states.json",
-      "sha256": "c56d6f0aa9ef55960c335c5194be198e1a1e735efcf170f978411035d9ad18c0"
+      "sha256": "d8697426433d1b486c7232f3da56de2757491271480bd4457dbea577ad9eccda"
     },
     {
       "path": "verification.json",
-      "sha256": "9a022944026750f37d949674a3856b8fb7dea81892fd85c8573b0ce13a72446b"
+      "sha256": "2f5cfeb5028503883106bb1246758775c40fb4e69db691292b3c038b9639a4ce"
     }
   ],
   "recipe": {

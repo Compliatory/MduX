@@ -48,7 +48,10 @@ shows can be read as what the device is doing.
    that draw the same text in an approved locale). The five components are local extensions
    (ADR-027 D3, A2-DRAFT-B1).
 8. **States as for any actionable control, and no data quality.** The five interaction states of
-   ADR-031 apply and are rendered over every value and the unbound control by the state matrix. Data
+   ADR-031 apply and are rendered over every value and the unbound control by the state matrix. On an
+   exclusive control `Focused` and `Pressed` are of one option: `StateSlot::option` names it and the
+   mark covers that cell only, so an operator sees what `Enter` or the release will activate. The host
+   passes `KeyboardOperator::focusedOption()` or the armed option. The other states mark the node. Data
    quality does not apply, as for `TextInput`: a value whose quality is in doubt is left unbound.
 
 ## Consequences
@@ -59,6 +62,8 @@ shows can be read as what the device is doing.
 - **The verifier has no obligation about a value mark itself.** That off and on differ is held by a
   draw-list test and by a pixel test of the committed `choice-panel`, not per screen by
   `mdux-verify-ui`. A later check could close this.
+- A `.scenario` `interaction` step cannot name an option, so through one a focus or press mark lands
+  on the first.
 - The interaction scenarios (press, release outside, keyboard) are SpecLab scenarios. No committed
   `.scenario` file replays them, because the replay harness is the monitor example's.
 - No requirement or hazard record is written per component (admission criterion AC-12, #388 H4).

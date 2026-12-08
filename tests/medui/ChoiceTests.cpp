@@ -288,4 +288,59 @@ const mdux::spec::Register keyboard{"The keyboard stops on every option, in orde
                                         });
                                     }};
 
+const mdux::spec::Register focusedOption{
+    "A focus or press mark is drawn on the option it is about, and nowhere else in the group",
+    "evidence-unit",
+    [] {
+        return scenario("medui-choice-focus-mark", [](mdux::spec::Checks& checks) {
+            // The vertices a state adds to the unmarked frame, as their vertical extent.
+            const auto markedRows = [&](std::uint8_t option) {
+                const std::array<ms::StateSlot, 1> slots{
+                    ms::StateSlot{.nodeId = "mode", .interaction = static_cast<std::uint8_t>(ms::InteractionState::Focused), .option = option}
+                };
+                const auto                     states = ms::StateBinding::create(screen, slots);
+                const Frame                    plain{{}};
+                std::vector<draw::UiVertex>    vertices(budget.maxVertices);
+                std::vector<draw::Index>       indices(budget.maxIndices);
+                std::vector<draw::DrawCommand> commands(budget.maxCommands);
+                auto                           list = draw::DrawList::create(vertices, indices, commands, budget);
+                if (!states || !list || !ms::render(screen, *list, {}, {}, {}, {}, {}, {}, {}, {}, *states)) {
+                    return std::pair{0.0F, 0.0F};
+                }
+                std::multiset<std::pair<float, float>> unmarked;
+                for (const auto& [x, y] : plain.shape()) {
+                    unmarked.emplace(x, y);
+                }
+                float top    = 1000.0F;
+                float bottom = -1000.0F;
+                for (const draw::UiVertex& vertex : list->vertices()) {
+                    if (const auto found = unmarked.find({vertex.x, vertex.y}); found != unmarked.end()) {
+                        unmarked.erase(found);
+                        continue;
+                    }
+                    top    = std::min(top, vertex.y);
+                    bottom = std::max(bottom, vertex.y);
+                }
+                return std::pair{top, bottom};
+            };
+            for (std::uint8_t option = 0; option < 3; ++option) {
+                const auto  rows = markedRows(option);
+                const float from = 60.0F + 28.0F * static_cast<float>(option);
+                checks.expect(rows.first >= from && rows.second <= from + 28.0F && rows.second > rows.first,
+                              std::format("option {} is marked from {} to {}", option, rows.first, rows.second));
+            }
+
+            const auto refusal = [](std::string_view id, ms::InteractionState state, std::uint8_t option) {
+                const std::array<ms::StateSlot, 1> slots{
+                    ms::StateSlot{.nodeId = id, .interaction = static_cast<std::uint8_t>(state), .option = option}
+                };
+                const auto bound = ms::StateBinding::create(screen, slots);
+                return bound.has_value() ? std::optional<ms::ScreenError>{} : std::optional{bound.error()};
+            };
+            checks.expect(refusal("mode", ms::InteractionState::Focused, 3) == ms::ScreenError::ChoiceOutOfRange, "no fourth option");
+            checks.expect(refusal("mode", ms::InteractionState::Disabled, 1) == ms::ScreenError::StateNotApplicable, "disabled is the control's");
+            checks.expect(refusal("lock", ms::InteractionState::Focused, 1) == ms::ScreenError::StateNotApplicable, "a boolean has no options");
+        });
+    }};
+
 }  // namespace

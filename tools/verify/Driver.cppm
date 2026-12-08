@@ -241,6 +241,8 @@ struct StateCase {
     /// For a choice control, the value it shows beneath the mark, or nothing for the unbound control,
     /// which draws no value mark. Empty for every other node.
     std::optional<std::uint32_t> choice{};
+    /// The option a `Focused` or `Pressed` mark is on; `bounds` is then that option's cell.
+    std::uint8_t option{0};
 
     [[nodiscard]] bool operator==(const StateCase&) const = default;
 };

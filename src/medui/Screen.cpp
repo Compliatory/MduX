@@ -674,6 +674,15 @@ namespace {
 
 }  // namespace
 
+namespace {
+
+/// Whether `interaction` is a state of one option of an exclusive choice rather than of the control.
+[[nodiscard]] constexpr bool marksOneOption(std::uint8_t interaction) noexcept {
+    return interaction == static_cast<std::uint8_t>(InteractionState::Focused) || interaction == static_cast<std::uint8_t>(InteractionState::Pressed);
+}
+
+}  // namespace
+
 mdux::core::Result<StateBinding, ScreenError> StateBinding::create(const ScreenPackage& screen, std::span<const StateSlot> slots) noexcept {
     for (std::size_t index = 0; index < slots.size(); ++index) {
         const StateSlot& slot = slots[index];
@@ -701,6 +710,15 @@ mdux::core::Result<StateBinding, ScreenError> StateBinding::create(const ScreenP
         }
         if (!hasInteraction(payload) && !hasQuality(payload)) {
             return mdux::core::err(ScreenError::UnknownStateNode);
+        }
+        if (slot.option != 0) {
+            const auto* choice = std::get_if<ChoiceSpec>(&payload);
+            if (choice == nullptr || !isExclusive(choice->kind) || !marksOneOption(slot.interaction)) {
+                return mdux::core::err(ScreenError::StateNotApplicable);
+            }
+            if (slot.option >= choice->keys.size()) {
+                return mdux::core::err(ScreenError::ChoiceOutOfRange);
+            }
         }
     }
     return StateBinding{screen.id, slots, slotTargets(slots, [](const StateSlot& slot) noexcept {
@@ -1144,6 +1162,7 @@ stateColour(const ThemeBinding& theme, std::string_view token, std::uint8_t alph
 /// Records the mark a state is drawn with, over a node's own content. Every mark is inside `bounds`.
 class StateMarks {
 public:
+    /// `area` is what the marks are drawn over: the node, or the option a focus or press is on.
     /// `inputDrawn` is whether a `TextInput` node is drawn this frame (`inputIsDrawn()`),
     /// `shownState` the slot a `StatusIndicator` is drawn from, or null when it is deferred, and
     /// `liveContent` whether a `NumericDisplay` or `SignalTrace` is drawing its bound content; each
@@ -1151,12 +1170,20 @@ public:
     StateMarks(mdux::draw::DrawList& list,
                const ScreenPackage&  screen,
                const CompiledNode&   node,
+               const NodeRect&       area,
                const ThemeBinding&   theme,
                bool                  inputDrawn,
                const StatusSlot*     shownState,
                bool                  liveContent) noexcept
-        : list_{list}, rect_{toRect(node.bounds)}, screen_{screen}, node_{node}, payload_{node.payload}, theme_{theme}, inputDrawn_{inputDrawn},
-          shownState_{shownState}, liveContent_{liveContent} {}
+        : list_{list},
+          rect_{toRect(area)},
+          screen_{screen},
+          node_{node},
+          payload_{node.payload},
+          theme_{theme},
+          inputDrawn_{inputDrawn},
+          shownState_{shownState},
+          liveContent_{liveContent} {}
 
     /// How many primitives the marks recorded, for `FrameStats::rects`.
     [[nodiscard]] std::uint32_t recorded() const noexcept {
@@ -1675,7 +1702,16 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         const auto* signalSpec = std::get_if<SignalTraceSpec>(&drawnNode.payload);
         const bool  live       = signalSpec != nullptr ? signals.find(signalSpec->streamSource) != nullptr
                                                        : readings.find(drawnNode.id) != nullptr && text.bound();
-        StateMarks  marks{list, screen, drawnNode, theme, inputIsDrawn(inputs.find(drawnNode.id), text), status.find(drawnNode.id), live};
+        NodeRect    area       = drawnNode.bounds;
+        if (const auto* choice = std::get_if<ChoiceSpec>(&drawnNode.payload);
+            choice != nullptr && isExclusive(choice->kind) && marksOneOption(slot->interaction)) {
+            // Re-proved by `StateBinding::create()` above, and checked again because it indexes a cell.
+            if (slot->option >= choice->keys.size()) {
+                return ScreenError::ChoiceOutOfRange;
+            }
+            area = choiceCell(*choice, drawnNode.bounds, slot->option);
+        }
+        StateMarks marks{list, screen, drawnNode, area, theme, inputIsDrawn(inputs.find(drawnNode.id), text), status.find(drawnNode.id), live};
         if (!marks.fits()) {
             return ScreenError::StateNodeTooSmall;
         }

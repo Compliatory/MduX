@@ -1303,6 +1303,11 @@ struct StateSlot {
     std::string_view nodeId{};        ///< the node this state is for
     std::uint8_t     interaction{0};  ///< an `InteractionState` position
     std::uint8_t     quality{0};      ///< a `DataQuality` position
+    /// Which option of a `RadioGroup` or `SegmentedControl` a `Focused` or `Pressed` mark is drawn on
+    /// (#449): `KeyboardOperator::focusedOption()` or the armed `PressAction::option`. Those two states
+    /// are about one option; every other state is about the whole node and takes 0, as every other
+    /// node does.
+    std::uint8_t option{0};
 };
 
 /**
