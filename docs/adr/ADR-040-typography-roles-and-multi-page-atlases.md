@@ -45,7 +45,8 @@ not fit one page could not be baked.
    same at run time and verification. One key cannot be drawn in two roles.
 5. **`typography:` on `Label`, `NumericDisplay` and `Clock` only,** a local extension
    (A2-DRAFT-F2). A screen recipe lists each role's font under `[text]` `roles` and `rolePackages`; a
-   role used and not listed is `MDUX-X008`, one listed and not used is refused.
+   role used and not listed is `MDUX-X008`, one listed and not used is refused. Once a screen names any
+   role, `fontPackage` must be `Body`'s font at its size.
 6. **Budgets are measured per role,** in the role's font, in every approved locale. A role's font must
    approve every locale the `Body` font does.
 

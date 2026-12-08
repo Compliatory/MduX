@@ -1566,6 +1566,27 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
 
         // A node's role needs a font, and a listed font needs a node: an unused one would be an input
         // the report names and the compiler never measured anything in.
+        // A screen that names any role, Body included, is held to the governed table for Body too: its
+        // `fontPackage` must be that font at that size. A screen that names none keeps whatever it lists.
+        const bool                 namesARole = std::ranges::any_of(layout.nodes, [](const ResolvedNode& node) {
+            return std::ranges::any_of(node.source.fields, [](const ast::Field& field) {
+                return field.name == "typography";
+            });
+        });
+        const ms::ThemeTypography& body       = ms::themeTypography.front();
+        if ((namesARole || !roles.empty()) && (font->id != body.fontPackage || font->pixelSize != static_cast<std::uint32_t>(body.pixelSize))) {
+            report(diagnostics,
+                   Code::TypographyRoleUnserved,
+                   std::string{recipePath},
+                   0,
+                   std::format("role 'Body' is the font '{}' at {}px, and [text] 'fontPackage' is '{}' at {}px",
+                               body.fontPackage,
+                               body.pixelSize,
+                               font->id,
+                               font->pixelSize));
+            return std::nullopt;
+        }
+
         std::vector<bool> used(roles.size(), false);
         bool              unserved{false};
         for (const ResolvedNode& node : layout.nodes) {

@@ -59,7 +59,8 @@ struct Compiled {
     }
 };
 
-[[nodiscard]] Compiled compile(const std::string& source, const std::string& recipeText) {
+/// `bodyFont`, when given, is served in place of the committed Body font package.
+[[nodiscard]] Compiled compile(const std::string& source, const std::string& recipeText, const std::string& bodyFont = {}) {
     Compiled   result;
     const auto parsed = md::parseRecipe(recipeText, panelRecipe, result.diagnostics);
     if (!parsed.has_value()) {
@@ -68,6 +69,11 @@ struct Compiled {
     const mdux::tools::InputReader reader = [&](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
         if (path.generic_string().ends_with(panelSource)) {
             const auto view = std::as_bytes(std::span{source});
+            return std::vector<std::byte>{view.begin(), view.end()};
+        }
+        const std::string_view served = path.generic_string().ends_with("font/dejavu-ui/package.json") ? std::string_view{bodyFont} : std::string_view{};
+        if (!served.empty()) {
+            const auto view = std::as_bytes(std::span{served.data(), served.size()});
             return std::vector<std::byte>{view.begin(), view.end()};
         }
         return md::readFile(path);
@@ -161,6 +167,11 @@ const mdux::spec::Register refusals{
                                                          return d.message.contains("role 'Caption' is the font");
                                                      }),
                           std::format("a font that is not the role's: {}", wrongFont.first()));
+
+            // The same font id at another size: what a product that swapped its Body baking would look like.
+            std::string    resized   = replaced(committed("generated/font/dejavu-ui/package.json"), "\"pixelSize\": 16", "\"pixelSize\": 18");
+            const Compiled wrongBody = compile(source, recipe, resized);
+            checks.expect(wrongBody.refused("MDUX-X008", "role 'Body' is the font"), std::format("a Body font that is not the table's: {}", wrongBody.first()));
 
             const Compiled tooSmall = compile(replaced(source, "height: 32px;", "height: 16px;"), recipe);
             checks.expect(tooSmall.refused("MEDUI-E050", "STR-TY-HEADING"), std::format("a box that fits Body and not Heading: {}", tooSmall.first()));
