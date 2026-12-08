@@ -1,0 +1,55 @@
+# The text entry screen (#497, ADR-053), in every approved theme.
+
+[package]
+id            = "entry-panel"
+source        = "recipes/screen/entry-panel/EntryPanel.medui"
+surfaceWidth  = 480
+surfaceHeight = 120
+
+[budget]
+maxVertices = 2048
+maxIndices  = 3072
+maxCommands = 256
+
+[text]
+fontPackage = "generated/font/dejavu-entry/package.json"
+packages    = [
+    "generated/text/entry-panel-en-us/package.json",
+    "generated/text/entry-panel-fr-fr/package.json",
+    "generated/text/entry-panel-ru-ru/package.json",
+    "generated/text/entry-panel-vi-vn/package.json",
+]
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]
+
+# The same provisional minima as the other committed screens (ADR-033); neither has been clinically
+# validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455
+
+# What `charset: NAME` admits: the space and the letters of Latin, Vietnamese and Russian names. No digit
+# and no punctuation. 32 space; 65..90 and 97..122 ASCII letters; 192..255 Latin-1 letters without the two
+# signs; 258..259, 272..273, 296..297, 360..361, 416..417, 431..432 and 7840..7929 Vietnamese; 1025,
+# 1040..1103 and 1105 Russian.
+[dynamicText]
+names           = ["NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME"]
+firstCodePoints = [32, 65, 97, 192, 216, 248, 258, 272, 296, 360, 416, 431, 1025, 1040, 1105, 7840]
+lastCodePoints  = [32, 90, 122, 214, 246, 255, 259, 273, 297, 361, 417, 432, 1025, 1103, 1105, 7929]
+
+# The panel this demonstration screen declares (ADR-049), and the minima it is held to, which are
+# provisional and not clinically validated.
+[panel]
+pixelPitchMicrometres = 420
+
+[touch]
+profile = "standard"
+
+# A demonstration viewing distance (ADR-050); it describes no product, and the minima are provisional.
+[viewing]
+distanceMillimetres = 700

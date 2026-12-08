@@ -59,6 +59,7 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-050](ADR-050-minimum-text-size-at-a-declared-viewing-distance.md) | Minimum text size at a declared viewing distance | **Proposed** (maintainer acceptance) | 2026-12-08 |
 | [ADR-051](ADR-051-locale-aware-dynamic-values.md) | Locale-aware dynamic values | **Proposed** (maintainer acceptance) | 2026-12-08 |
 | [ADR-052](ADR-052-bidirectional-text-resolved-at-bake-time.md) | Bidirectional text resolved at bake time | **Proposed** (maintainer acceptance) | 2026-12-08 |
+| [ADR-053](ADR-053-governed-text-entry-across-scripts.md) | Governed text entry across scripts | **Proposed** (maintainer acceptance) | 2026-12-09 |
 
 Every number from 001 to 029 appears exactly once. A superseded decision keeps its number and its
 file — the trail is only useful if the abandoned turns are still visible.
@@ -94,7 +95,7 @@ decision record that lists only benefits documents an advertisement rather than 
 ## Writing a new ADR
 
 1. Copy [`template.md`](template.md).
-2. Take the next free number from the index above — currently **ADR-052**.
+2. Take the next free number from the index above — currently **ADR-054**.
 3. Name the file `ADR-NNN-short-description.md`, lowercase and hyphenated.
 4. Add a row to the index in this file. An ADR that is not indexed does not exist.
 5. If it supersedes an earlier decision, set that ADR's status to `Superseded by ADR-NNN`, link

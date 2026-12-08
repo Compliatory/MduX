@@ -1,0 +1,6 @@
+# Text entry in Vietnamese and Russian (#497, ADR-053): composed and decomposed input, and its refusals.
+
+[package]
+id     = "entry-panel-typing"
+source = "recipes/scenario/entry-panel-typing/typing.scenario"
+screen = "entry-panel"

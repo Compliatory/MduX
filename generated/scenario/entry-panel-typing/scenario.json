@@ -1,0 +1,584 @@
+{
+  "captureNames": [
+    "vietnamese-decomposed",
+    "russian"
+  ],
+  "id": "entry-panel-typing",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 9,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-EN-ENTRY"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "entry-panel",
+  "steps": [
+    {
+      "focus": {
+        "node": "operator-name",
+        "transition": "Enter"
+      },
+      "kind": "focus"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "caret": 0,
+        "kind": "field",
+        "value": []
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "text",
+      "scalar": 78
+    },
+    {
+      "kind": "text",
+      "scalar": 103
+    },
+    {
+      "kind": "text",
+      "scalar": 117
+    },
+    {
+      "kind": "text",
+      "scalar": 121
+    },
+    {
+      "kind": "text",
+      "scalar": 101
+    },
+    {
+      "kind": "text",
+      "scalar": 770
+    },
+    {
+      "kind": "text",
+      "scalar": 771
+    },
+    {
+      "kind": "text",
+      "scalar": 110
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "refused"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "caret": 6,
+        "kind": "field",
+        "value": [
+          78,
+          103,
+          117,
+          121,
+          7877,
+          110
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "vietnamese-decomposed"
+    },
+    {
+      "key": {
+        "code": "DeleteBack",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "DeleteBack",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "kind": "text",
+      "scalar": 7877
+    },
+    {
+      "kind": "text",
+      "scalar": 110
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "refused"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "caret": 6,
+        "kind": "field",
+        "value": [
+          78,
+          103,
+          117,
+          121,
+          7877,
+          110
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "DeleteBack",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "DeleteBack",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "DeleteBack",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "DeleteBack",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "DeleteBack",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "DeleteBack",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "kind": "text",
+      "scalar": 72
+    },
+    {
+      "kind": "text",
+      "scalar": 117
+    },
+    {
+      "kind": "text",
+      "scalar": 101
+    },
+    {
+      "kind": "text",
+      "scalar": 803
+    },
+    {
+      "kind": "text",
+      "scalar": 770
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "caret": 3,
+        "kind": "field",
+        "value": [
+          72,
+          117,
+          7879
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "DeleteBack",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "kind": "text",
+      "scalar": 101
+    },
+    {
+      "kind": "text",
+      "scalar": 770
+    },
+    {
+      "kind": "text",
+      "scalar": 803
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "refused"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "caret": 3,
+        "kind": "field",
+        "value": [
+          72,
+          117,
+          7879
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "CaretLeft",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "CaretRight",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "kind": "text",
+      "scalar": 769
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "refused"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "caret": 3,
+        "kind": "field",
+        "value": [
+          72,
+          117,
+          7879
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "text",
+      "scalar": 113
+    },
+    {
+      "kind": "text",
+      "scalar": 769
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "refused"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "caret": 4,
+        "kind": "field",
+        "value": [
+          72,
+          117,
+          7879,
+          113
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "text",
+      "scalar": 55
+    },
+    {
+      "kind": "text",
+      "scalar": 769
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 2,
+        "kind": "refused"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "caret": 4,
+        "kind": "field",
+        "value": [
+          72,
+          117,
+          7879,
+          113
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "DeleteBack",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "DeleteBack",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "DeleteBack",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "DeleteBack",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "kind": "text",
+      "scalar": 1045
+    },
+    {
+      "kind": "text",
+      "scalar": 776
+    },
+    {
+      "kind": "text",
+      "scalar": 1083
+    },
+    {
+      "kind": "text",
+      "scalar": 1082
+    },
+    {
+      "kind": "text",
+      "scalar": 1080
+    },
+    {
+      "kind": "text",
+      "scalar": 1085
+    },
+    {
+      "kind": "text",
+      "scalar": 32
+    },
+    {
+      "kind": "text",
+      "scalar": 1048
+    },
+    {
+      "kind": "text",
+      "scalar": 774
+    },
+    {
+      "kind": "text",
+      "scalar": 1086
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "refused"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "caret": 8,
+        "kind": "field",
+        "value": [
+          1025,
+          1083,
+          1082,
+          1080,
+          1085,
+          32,
+          1049,
+          1086
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "russian"
+    },
+    {
+      "key": {
+        "code": "Cancel",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "kind": "text",
+      "scalar": 122
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "refused"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "field",
+        "value": [
+          1025,
+          1083,
+          1082,
+          1080,
+          1085,
+          32,
+          1049,
+          1086
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "FocusNext",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "kind": "text",
+      "scalar": 122
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "caret": 9,
+        "kind": "field",
+        "value": [
+          1025,
+          1083,
+          1082,
+          1080,
+          1085,
+          32,
+          1049,
+          1086,
+          122
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "focus": {
+        "node": "operator-name",
+        "transition": "Leave"
+      },
+      "kind": "focus"
+    },
+    {
+      "kind": "text",
+      "scalar": 122
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "field",
+        "value": [
+          1025,
+          1083,
+          1082,
+          1080,
+          1085,
+          32,
+          1049,
+          1086,
+          122
+        ]
+      },
+      "kind": "expect"
+    }
+  ]
+}

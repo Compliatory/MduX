@@ -103,7 +103,12 @@ before you write one:
     hands your host an error; a violation that reaches `render()` refuses the whole screen instead.
   - The box is still measured against the **font's** charset, not yours, which is conservative in the
     only safe direction: a box sized for the widest glyph the font admits holds every narrower one.
-- **Display and caret only.** No composition, no candidate window, no key handling. The host edits
+- **The value is NFC, with no combining mark** (#497, ADR-053). A host that edits through
+  `FieldEditor` may type a letter precomposed or as a letter and its marks; a mark with no letter
+  just typed before it, or no precomposed form, is refused. A bound value holding a mark is refused.
+  A field for Vietnamese or Russian needs a font whose restricted charset holds those letters, as
+  `dejavu-entry` does.
+- **The screen displays; it does not edit.** No candidate window and no key handling. The host edits
   the value; the screen shows it. A value longer than the field, or a character the font package's
   restricted charset does not admit, refuses the frame rather than truncating or substituting — the
   charset is the bound, not the glyph table, which may carry more than it declares.

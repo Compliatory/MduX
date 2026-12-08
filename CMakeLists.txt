@@ -276,6 +276,7 @@ target_sources(MduXCore
             include/mdux/text/Draw.cppm
             include/mdux/text/Schema.cppm
             include/mdux/medui/Schema.cppm
+            include/mdux/medui/Compose.cppm
             include/mdux/medui/Field.cppm
             include/mdux/medui/Input.cppm
             include/mdux/medui/Reading.cppm
@@ -1060,6 +1061,61 @@ mdux_compile_screen(
         generated/font/dejavu-ui/atlas.bin
 )
 
+# Text entry in the Tier 1 scripts (#497): its own font, whose restricted charset is what may be typed.
+mdux_bake_artifact(
+    KIND font
+    ID dejavu-entry
+    TOOL mdux-textbake
+    RECIPE recipes/font/dejavu-entry.toml
+    SOURCES
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+        recipes/text/entry-panel-en-us.toml
+        recipes/text/entry-panel-fr-fr.toml
+        recipes/text/entry-panel-ru-ru.toml
+        recipes/text/entry-panel-vi-vn.toml
+    OUTPUTS
+        package.json
+        report.json
+        atlas.bin
+)
+
+foreach(locale en-us fr-fr ru-ru vi-vn)
+    mdux_bake_artifact(
+        KIND text
+        ID entry-panel-${locale}
+        TOOL mdux-textbake
+        RECIPE recipes/text/entry-panel-${locale}.toml
+        SOURCES
+            generated/font/dejavu-entry/package.json
+            generated/font/dejavu-entry/report.json
+            recipes/font/dejavu-ui/DejaVuSans.ttf
+        OUTPUTS
+            package.json
+            report.json
+            runs.bin
+    )
+endforeach()
+
+mdux_compile_screen(
+    ID entry-panel
+    RECIPE recipes/screen/entry-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-entry/package.json
+        generated/text/entry-panel-en-us/package.json
+        generated/text/entry-panel-en-us/runs.bin
+        generated/text/entry-panel-fr-fr/package.json
+        generated/text/entry-panel-fr-fr/runs.bin
+        generated/text/entry-panel-ru-ru/package.json
+        generated/text/entry-panel-ru-ru/runs.bin
+        generated/text/entry-panel-vi-vn/package.json
+        generated/text/entry-panel-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-entry/atlas.bin
+)
+
 # The paged table and list (#492), with their own words.
 foreach(locale en-us fr-fr ru-ru vi-vn)
     mdux_bake_artifact(
@@ -1594,6 +1650,42 @@ add_test(NAME "verify.scenario.table-panel-paging"
         "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
 )
 set_tests_properties("verify.scenario.table-panel-paging" PROPERTIES LABELS "verify")
+
+# Text entry in Vietnamese and Russian, composed and decomposed (#497).
+mdux_bake_artifact(
+    KIND scenario
+    ID entry-panel-typing
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/entry-panel-typing.toml
+    SOURCES
+        recipes/scenario/entry-panel-typing/typing.scenario
+        generated/screen/entry-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-entry/package.json
+        generated/font/dejavu-entry/atlas.bin
+        generated/text/entry-panel-en-us/package.json
+        generated/text/entry-panel-en-us/runs.bin
+        generated/text/entry-panel-fr-fr/package.json
+        generated/text/entry-panel-fr-fr/runs.bin
+        generated/text/entry-panel-ru-ru/package.json
+        generated/text/entry-panel-ru-ru/runs.bin
+        generated/text/entry-panel-vi-vn/package.json
+        generated/text/entry-panel-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+add_test(NAME "verify.scenario.entry-panel-typing"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/entry-panel-typing"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.entry-panel-typing" PROPERTIES LABELS "verify")
 
 # The button panel's hold-to-repeat scenario (#487), over injected time.
 mdux_bake_artifact(

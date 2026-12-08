@@ -1,0 +1,38 @@
+# The DejaVu Sans package of a screen that takes text in the Tier 1 scripts (#497, ADR-053).
+#
+# The same face, size and license as recipes/font/dejavu-ui.toml, which says where it comes from. It is
+# a package of its own because a field's cell is as wide as the widest advance of the restricted
+# charset: admitting Vietnamese and Russian letters in `dejavu-ui` would widen every field that uses it,
+# the monitor's patient identifier included.
+
+[package]
+id      = "dejavu-entry"
+source  = "recipes/font/dejavu-ui/DejaVuSans.ttf"
+sidecar = "atlas.bin"
+
+pixelSize = 16
+
+[atlas]
+pageWidth  = 256
+pageHeight = 128
+maxPages   = 6
+
+[locales]
+ids = ["en-US", "fr-FR", "vi-VN", "ru-RU"]
+
+[charset]
+names           = ["basic-latin-printable", "latin1-accented", "vietnamese-a-breve", "vietnamese-d-stroke", "vietnamese-i-tilde", "vietnamese-u-tilde", "vietnamese-o-horn", "vietnamese-u-horn", "cyrillic-io", "cyrillic-russian", "cyrillic-io-small", "latin-extended-additional"]
+firstCodePoints = [32, 192, 258, 272, 296, 360, 416, 431, 1025, 1040, 1105, 7840]
+lastCodePoints  = [126, 255, 259, 273, 297, 361, 417, 432, 1025, 1103, 1105, 7929]
+
+# Everything above is what an operator may type, so none of it is subset (#453).
+[subset]
+texts = [
+    "recipes/text/entry-panel-en-us.toml",
+    "recipes/text/entry-panel-fr-fr.toml",
+    "recipes/text/entry-panel-ru-ru.toml",
+    "recipes/text/entry-panel-vi-vn.toml",
+]
+names           = ["basic-latin-printable", "latin1-accented", "vietnamese-a-breve", "vietnamese-d-stroke", "vietnamese-i-tilde", "vietnamese-u-tilde", "vietnamese-o-horn", "vietnamese-u-horn", "cyrillic-io", "cyrillic-russian", "cyrillic-io-small", "latin-extended-additional"]
+firstCodePoints = [32, 192, 258, 272, 296, 360, 416, 431, 1025, 1040, 1105, 7840]
+lastCodePoints  = [126, 255, 259, 273, 297, 361, 417, 432, 1025, 1103, 1105, 7929]

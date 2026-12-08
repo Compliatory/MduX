@@ -29,6 +29,7 @@ import mdux.draw;
 import mdux.evidence.digest;
 import mdux.font.schema;
 import mdux.image.schema;
+import mdux.medui.field;
 import mdux.medui.input;
 import mdux.medui.reading;
 import mdux.medui.schema;
@@ -257,6 +258,11 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
     const auto driven = [&](const ms::CompiledNode& node) {
         if (isMonitor(screen)) {
             return monitorDrives(screen, node.id);
+        }
+        // `PanelHost` binds every field in every frame, and a press, a traversal key or a focus step
+        // may reach any of them, so none shows what the static gate saw.
+        if (std::holds_alternative<ms::TextInputSpec>(node.payload)) {
+            return true;
         }
         return std::ranges::any_of(scenario.steps, [&](const ms::ScenarioStep& step) {
             const bool targets = step.kind == ms::StepKind::Bind || (step.kind == ms::StepKind::Pointer && !step.part.empty());
@@ -877,6 +883,7 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
             : mx::replayPanelScenario(
                   scenario,
                   screen,
+                  locale.font,
                   outcomeStorage,
                   [&](const mx::PanelCaptureContext& ctx) {
                       captureFrame(leg, CaptureView{.name = ctx.name, .stateSlots = ctx.stateSlots, .record = panelRecord(ctx.host)});

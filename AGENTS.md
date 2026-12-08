@@ -132,6 +132,9 @@ shapes the baker measured; the device formats nothing. Read
 `#498` has since given `mdux-textbake` the Unicode Bidirectional Algorithm and left-to-right isolation of values and
 units, with the paragraph direction declared by the locale; no right-to-left locale is approved. Read
 [ADR-052](docs/adr/ADR-052-bidirectional-text-resolved-at-bake-time.md) before touching `mdux.tools.bidi`.
+`#497` has since fixed one form for entered text - NFC with no combining mark, composed on the device over generated
+tables by `mdux.medui.compose` - and designed governed entry for every script tier, implemented for Tier 1 only; read
+[ADR-053](docs/adr/ADR-053-governed-text-entry-across-scripts.md) before touching `FieldEditor` or adding a script.
 `#486` has added `Dropdown`, `WheelPicker` and `OptionList`, local extensions over a closed list shown page by
 page: an open list takes every press but a `CriticalButton`'s, and the compiler decides what it may cover; read
 [ADR-043](docs/adr/ADR-043-selection-from-a-closed-list.md) before touching them or `popupMayCover()`.
@@ -184,6 +187,7 @@ code*; treat this subsection as the direction that code is moving in.
 | `mdux.medui.screen` (governed) | `include/mdux/medui/Screen.cppm` | `src/medui/Screen.cpp` |
 | `mdux.medui.reading` (governed) | `include/mdux/medui/Reading.cppm` | `src/medui/Reading.cpp` |
 | `mdux.medui.trace` (governed) | `include/mdux/medui/Trace.cppm` | `src/medui/Trace.cpp` |
+| `mdux.medui.compose` (governed) | `include/mdux/medui/Compose.cppm` | header-only |
 | `mdux.medui.field` (governed) | `include/mdux/medui/Field.cppm` | `src/medui/Field.cpp` |
 | `mdux.verify` (governed) | `include/mdux/verify/Verify.cppm` | `src/verify/Verify.cpp` |
 | `mdux.render.vulkan`, `mdux.render.offscreen` (adapter) | `include/mdux/render/` | `src/render/` |

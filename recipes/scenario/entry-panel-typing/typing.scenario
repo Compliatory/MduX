@@ -1,0 +1,102 @@
+# Text entry on the fixed-pitch grid (#497, ADR-053, ADR-020).
+#
+# A bound value is in NFC with no combining mark. A host may send a letter precomposed, or the letter
+# and then its marks; both reach the same value, in either order of two marks that combine. A mark with
+# no letter just typed before it, or a pair with no precomposed form, is refused and changes nothing.
+# `\u{....}` names a scalar by number, so the form each line types can be read.
+
+scenario entry-panel-typing
+screen entry-panel
+version 1
+clock 2026-12-09 08:00:00
+requirement SRS-EN-ENTRY
+
+focus enter operator-name
+advance
+expect field "" caret 0
+
+# "Nguyễn", the e typed as e, circumflex, tilde.
+text "Nguy"
+text "e\u{0302}\u{0303}"
+text "n"
+advance
+expect refused 0
+expect field "Nguy\u{1EC5}n" caret 6
+capture vietnamese-decomposed
+
+# The same two scalars delivered precomposed give the same value.
+key DeleteBack
+key DeleteBack
+text "\u{1EC5}n"
+advance
+expect refused 0
+expect field "Nguy\u{1EC5}n" caret 6
+
+# "Huệ" with the dot below before the circumflex, then after it: one letter either way.
+key DeleteBack
+key DeleteBack
+key DeleteBack
+key DeleteBack
+key DeleteBack
+key DeleteBack
+text "Hu"
+text "e\u{0323}\u{0302}"
+advance
+expect field "Hu\u{1EC7}" caret 3
+key DeleteBack
+text "e\u{0302}\u{0323}"
+advance
+expect refused 0
+expect field "Hu\u{1EC7}" caret 3
+
+# A mark after the caret moved has no letter of its own, even though one is on its left.
+key CaretLeft
+key CaretRight
+text "\u{0301}"
+advance
+expect refused 1
+expect field "Hu\u{1EC7}" caret 3
+
+# No precomposed q with acute exists: the q stays and the mark is refused.
+text "q"
+text "\u{0301}"
+advance
+expect refused 1
+expect field "Hu\u{1EC7}q" caret 4
+
+# A refused digit closes the letter before it, so the mark after it is refused too.
+text "7"
+text "\u{0301}"
+advance
+expect refused 2
+expect field "Hu\u{1EC7}q" caret 4
+
+key DeleteBack
+key DeleteBack
+key DeleteBack
+key DeleteBack
+# "Ёлкин Йо", with Ё and Й typed decomposed.
+text "\u{0415}\u{0308}лкин "
+text "\u{0418}\u{0306}о"
+advance
+expect refused 0
+expect field "\u{0401}лкин \u{0419}о" caret 8
+capture russian
+
+# Escape takes the keyboard away from the field: what is typed then reaches nothing.
+key Cancel
+text "z"
+advance
+expect refused 0
+expect field "\u{0401}лкин \u{0419}о"
+
+# Traversal comes back to the only field, with the caret after its last letter.
+key FocusNext
+text "z"
+advance
+expect field "\u{0401}лкин \u{0419}оz" caret 9
+
+focus leave operator-name
+text "z"
+advance
+expect field "\u{0401}лкин \u{0419}оz"

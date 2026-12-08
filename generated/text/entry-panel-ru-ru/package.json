@@ -1,0 +1,27 @@
+{
+  "atlas": "dejavu-entry",
+  "id": "entry-panel-ru-ru",
+  "kind": "text",
+  "locale": "ru-RU",
+  "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 160,
+    "minus": 45,
+    "zeroDigit": 48
+  },
+  "runs": [
+    {
+      "byteLength": 18,
+      "byteOffset": 0,
+      "id": "STR-EN-TITLE",
+      "sha256": "6066a447d9d994c7f1ae448bddd5848193ec7b8bc3f851c90a775fff718a1fd9"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 18,
+    "path": "runs.bin",
+    "sha256": "6066a447d9d994c7f1ae448bddd5848193ec7b8bc3f851c90a775fff718a1fd9"
+  }
+}

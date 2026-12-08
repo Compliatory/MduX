@@ -101,6 +101,11 @@ at them rather than copying them:
 - [ADR-048](../../../docs/adr/ADR-048-machine-readable-marks-from-build-time-encoding.md) —
   `HAZ-MRK-001` to `HAZ-MRK-003`: a mark that encodes something else, a mark that does not scan, and a
   static mark read as describing live state - each with a residual part left open.
+- [ADR-053](../../../docs/adr/ADR-053-governed-text-entry-across-scripts.md) — `HAZ-ENTRY-001` to
+  `HAZ-ENTRY-005`: a mark attached to a letter it was not typed after, one value held in two forms, a refused
+  keystroke the operator does not notice (the host's to show; open), an unjoined or spelled-out entry read wrongly
+  (Tiers 2 and 4, designed, not implemented), and a value reordered in a right-to-left field (designed control: such a
+  field admits right-to-left letters and the space only).
 
 They are **not** `Hazard` records in a `ComplianceProgram` and carry no severity, probability or
 acceptability; a manufacturer integrating MduX assesses them in its own device context.
