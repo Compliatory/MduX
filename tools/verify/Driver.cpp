@@ -498,7 +498,8 @@ FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage&    screen,
                               const mv::FramebufferView&           frame,
                               const mdux::medui::ThemeBinding&     theme,
                               const mv::FramebufferView*           switchedOn,
-                              std::span<const mv::FramebufferView> viewFrames) {
+                              std::span<const mv::FramebufferView> viewFrames,
+                              std::span<const std::string>         skippedWords) {
     FrameEvaluation result;
     const bool      hasText = binding != nullptr;
 
@@ -536,6 +537,9 @@ FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage&    screen,
     if (hasText) {
         const TextTargets words = textTargets(screen);
         for (const TextTarget& word : words.targets) {
+            if (std::ranges::any_of(skippedWords, [&](const std::string& skipped) { return skipped == word.id; })) {
+                continue;
+            }
             const mdux::medui::CompiledNode& node = nodeOf(screen, word);
             if (word.value != 0 && switchedOn == nullptr) {
                 result.failure = "node '" + std::string{node.id} + "' needs a frame with its switch on, and none was rendered";

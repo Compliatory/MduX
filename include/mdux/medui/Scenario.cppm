@@ -36,8 +36,10 @@
 // queue one platform event; an `Advance` step consumes the events queued since the previous
 // `Advance` as **one accepted batch** and runs that many application updates (ADR-018 clause 6);
 // an `Expect` step checks one typed fact about the state settled by the preceding `Advance`; a
-// `Capture` step names a frame the replay must hand to its capture callback. Everything is
-// caller-owned and bounded.
+// `Capture` step names a frame the replay must hand to its capture callback. A `Bind` step plays the
+// host giving a control a value, a `Wait` step lets injected time pass before the next batch, and a
+// `Pointer` step may name a part of a control (a row, a key, a button) that the host locates in the
+// view it currently shows (#486). Everything is caller-owned and bounded.
 
 module;
 
@@ -77,6 +79,10 @@ inline constexpr std::size_t maxScenarioCaptures = 16;
 inline constexpr std::size_t maxScenarioRequirements = 16;
 /// Distinct nodes one scenario may give an interaction state or a data quality (#455).
 inline constexpr std::size_t maxScenarioStateNodes = 32;
+/// The most `Bind` steps one batch may hold.
+inline constexpr std::size_t maxScenarioBatchBinds = 16;
+/// The longest one `Wait` step may let pass, in milliseconds.
+inline constexpr std::uint32_t maxScenarioWaitMs = 600000;
 
 // ===========================================================================
 // The typed expectation vocabulary (ADR-020)
@@ -96,6 +102,9 @@ enum class ExpectKind : std::uint8_t {
     LatchArmed,    ///< the `PressLatch` is armed on a pinned node (empty node = disarmed)
     FrameStat,     ///< a `FrameStats` counter equals a pinned value
     Overflow,      ///< the batch overflowed (or did not)
+    Value,         ///< a control's bound value equals a pinned one, or is unbound
+    View,          ///< a selection control shows the page starting at a pinned option, open or closed
+    Activations,   ///< a control has been activated a pinned number of times since the replay began
 };
 
 [[nodiscard]] constexpr std::string_view toWire(ExpectKind kind) noexcept {
@@ -110,6 +119,9 @@ enum class ExpectKind : std::uint8_t {
         case ExpectKind::LatchArmed:   return "latch";
         case ExpectKind::FrameStat:    return "frame";
         case ExpectKind::Overflow:     return "overflow";
+        case ExpectKind::Value:        return "value";
+        case ExpectKind::View:         return "view";
+        case ExpectKind::Activations:  return "activations";
         case ExpectKind::Unspecified:  return {};
     }
     return {};
@@ -126,6 +138,9 @@ enum class ExpectKind : std::uint8_t {
     if (wire == "latch")    return ExpectKind::LatchArmed;
     if (wire == "frame")    return ExpectKind::FrameStat;
     if (wire == "overflow") return ExpectKind::Overflow;
+    if (wire == "value")       return ExpectKind::Value;
+    if (wire == "view")        return ExpectKind::View;
+    if (wire == "activations") return ExpectKind::Activations;
     return std::nullopt;
 }
 
@@ -189,14 +204,14 @@ struct Expectation {
     std::span<const char32_t> fieldValue{};     ///< Field
     bool                      fieldHasCaret{false};
     std::uint32_t             caret{0};         ///< Field (when fieldHasCaret)
-    std::uint32_t             count{0};         ///< RefusedEdits / State index / FrameStat count
-    std::string_view          nodeId{};         ///< Action / ButtonSource / Reading / State / LatchArmed
+    std::uint32_t             count{0};         ///< RefusedEdits / State index / FrameStat / Activations count, View first option
+    std::string_view          nodeId{};         ///< Action / ButtonSource / Reading / State / LatchArmed / Value / View / Activations
     mdux::medui::SystemEvent  event{mdux::medui::SystemEvent::Unspecified};  ///< Action
     std::string_view          requirement{};    ///< Action
     std::string_view          source{};         ///< ButtonSource
-    std::int64_t              value{0};         ///< Reading, in the template's fixed-point units
+    std::int64_t              value{0};         ///< Reading, in the template's fixed-point units; Value (see `ScenarioBind`)
     FrameStatField            statField{FrameStatField::Unspecified};  ///< FrameStat
-    bool                      flag{false};      ///< Overflow
+    bool                      flag{false};      ///< Overflow; Value: a value is bound; View: the list is open
 
     // No defaulted operator==: `fieldValue` is a `std::span`, which libc++ leaves without an
     // equality operator, and a pointer-identity comparison of it would be the wrong semantics
@@ -219,6 +234,8 @@ enum class StepKind : std::uint8_t {
     Capture,
     Interaction,  ///< set a node's interaction state (#455)
     Quality,      ///< set a bound value's data quality (#455)
+    Bind,         ///< the host gives a control a value, or takes it away (#486)
+    Wait,         ///< injected time passes before the next batch (#486)
 };
 
 [[nodiscard]] constexpr std::string_view toWire(StepKind kind) noexcept {
@@ -232,6 +249,8 @@ enum class StepKind : std::uint8_t {
         case StepKind::Capture:  return "capture";
         case StepKind::Interaction: return "interaction";
         case StepKind::Quality:     return "quality";
+        case StepKind::Bind:        return "bind";
+        case StepKind::Wait:        return "wait";
     }
     return {};
 }
@@ -246,6 +265,8 @@ enum class StepKind : std::uint8_t {
     if (wire == "capture")  return StepKind::Capture;
     if (wire == "interaction") return StepKind::Interaction;
     if (wire == "quality")     return StepKind::Quality;
+    if (wire == "bind")        return StepKind::Bind;
+    if (wire == "wait")        return StepKind::Wait;
     return std::nullopt;
 }
 
@@ -267,10 +288,17 @@ struct ScenarioStep {
     std::uint32_t             frames{1};   ///< Advance: how many application updates this batch drives
     Expectation               expect{};    ///< Expect
     std::string_view          capture{};   ///< Capture: the marker name
-    /// Interaction / Quality: the node the state is set on.
+    /// Interaction / Quality / Bind: the node the step names. Pointer: the node `part` belongs to.
     std::string_view          stateNode{};
     /// Interaction: an `InteractionState` position. Quality: a `DataQuality` position.
     std::uint8_t              stateValue{0};
+    /// Pointer: which part of `stateNode` is pressed - an option or key number, or `back`, `forward`,
+    /// `face`, `decrease`, `increase`, `low`, `high`. Empty means `pointer`'s own coordinates. The
+    /// host that owns the view locates it when the batch is loaded.
+    std::string_view          part{};
+    bool                      hasBound{false};  ///< Bind: false unbinds the control
+    std::int64_t              bound{0};         ///< Bind: see `ScenarioBind`
+    std::uint32_t             waitMs{0};        ///< Wait
 
     // No defaulted operator==: `expect` holds a `std::span` (see `Expectation`).
 };
@@ -309,6 +337,8 @@ enum class ScenarioError : std::uint8_t {
     ZeroFrameAdvance,          ///< an `Advance` step with `frames == 0`
     UnknownState,              ///< a state step names no node, or a member outside its closed set
     TooManyStateNodes,         ///< more than `maxScenarioStateNodes` distinct nodes are given a state
+    MalformedStep,             ///< a bind or part press naming no node, or a wait out of range
+    TooManyBinds,              ///< one batch holds more than `maxScenarioBatchBinds` bind steps
 };
 
 [[nodiscard]] constexpr std::string_view describe(ScenarioError error) noexcept {
@@ -329,6 +359,8 @@ enum class ScenarioError : std::uint8_t {
         case ScenarioError::ZeroFrameAdvance:         return "an advance step drives zero application updates";
         case ScenarioError::UnknownState:             return "a state step names no node, or a state outside its closed set";
         case ScenarioError::TooManyStateNodes:        return "the scenario gives a state to more nodes than the bound allows";
+        case ScenarioError::MalformedStep:            return "a bind or part press names no node, or a wait is out of range";
+        case ScenarioError::TooManyBinds:             return "one batch binds more values than the bound allows";
     }
     return "unknown scenario error";
 }
@@ -386,6 +418,7 @@ struct CompiledScenario {
         std::size_t expectations       = 0;
         std::size_t advances           = 0;
         bool        eventsSinceAdvance = false;
+        std::size_t binds              = 0;
         for (const ScenarioStep& step : steps) {
             switch (step.kind) {
                 case StepKind::Advance:
@@ -394,6 +427,7 @@ struct CompiledScenario {
                     }
                     ++advances;
                     eventsSinceAdvance = false;
+                    binds              = 0;
                     break;
                 case StepKind::Expect:
                     if (step.expect.kind == ExpectKind::Unspecified) {
@@ -419,9 +453,29 @@ struct CompiledScenario {
                     }
                     break;
                 case StepKind::Pointer:
+                    if (!step.part.empty() && step.stateNode.empty()) {
+                        return mdux::core::err(ScenarioError::MalformedStep);
+                    }
+                    eventsSinceAdvance = true;
+                    break;
                 case StepKind::Key:
                 case StepKind::Text:
                 case StepKind::Focus:
+                    eventsSinceAdvance = true;
+                    break;
+                case StepKind::Bind:
+                    if (step.stateNode.empty()) {
+                        return mdux::core::err(ScenarioError::MalformedStep);
+                    }
+                    if (++binds > maxScenarioBatchBinds) {
+                        return mdux::core::err(ScenarioError::TooManyBinds);
+                    }
+                    eventsSinceAdvance = true;
+                    break;
+                case StepKind::Wait:
+                    if (step.waitMs == 0 || step.waitMs > maxScenarioWaitMs) {
+                        return mdux::core::err(ScenarioError::MalformedStep);
+                    }
                     eventsSinceAdvance = true;
                     break;
                 case StepKind::Interaction:
@@ -507,6 +561,29 @@ struct NamedState {
     std::uint32_t    index{0};
 };
 
+/**
+ * @brief The value a `Bind` step gives a control, for the host to apply before the batch's events.
+ *
+ * `value` is read by the control's kind, which the scenario compiler checked: a selection control's
+ * chosen set (bit `i` is option `i`), a range control's fixed-point value, a choice control's index.
+ * `hasValue` false takes the value away: the control then shows what an unbound one shows.
+ */
+struct ScenarioBind {
+    std::string_view nodeId{};
+    bool             hasValue{false};
+    std::int64_t     value{0};
+};
+
+/// One control as the host holds it after an advance, keyed by node id.
+struct NamedControl {
+    std::string_view nodeId{};
+    bool             hasValue{false};
+    std::int64_t     value{0};         ///< as `ScenarioBind::value`
+    std::uint32_t    first{0};         ///< the first option of the page shown
+    bool             open{false};
+    std::uint32_t    activations{0};   ///< since the replay began
+};
+
 /// The `mdux.medui.screen::FrameStats` counters a scenario may expect, by value. The caller fills
 /// this from the `FrameStats` its `render()` returned.
 struct FrameCounts {
@@ -560,6 +637,7 @@ struct ScenarioObservation {
     bool                             overflowed{false};
     std::span<const NamedReading>    readings{};
     std::span<const NamedState>      states{};
+    std::span<const NamedControl>    controls{};
 };
 
 /// The outcome of one `Expect` step during a replay.
@@ -578,6 +656,7 @@ enum class ReplayFault : std::uint8_t {
     CaptureNotInvoked,   ///< a declared `captureNames` entry was never handed to the caller
     OutcomeStorageFull,  ///< more expectations reached than the caller's `StepOutcome` span holds
     MalformedScenario,   ///< `scenario->validate()` did not pass
+    UnresolvedTarget,    ///< a part press named a part the host does not show now
 };
 
 [[nodiscard]] constexpr std::string_view describe(ReplayFault fault) noexcept {
@@ -588,6 +667,7 @@ enum class ReplayFault : std::uint8_t {
         case ReplayFault::CaptureNotInvoked:  return "a declared capture was never invoked";
         case ReplayFault::OutcomeStorageFull: return "the replay produced more outcomes than the caller's storage holds";
         case ReplayFault::MalformedScenario:  return "the scenario does not satisfy mdux.medui.scenario";
+        case ReplayFault::UnresolvedTarget:   return "a part press named a part that is not shown";
     }
     return "unknown replay fault";
 }
@@ -651,11 +731,29 @@ public:
         return std::span{states_}.first(stateCount_);
     }
 
-    /// Pushes every event step from the cursor up to (not including) the next `Advance` into
-    /// `queue`, applies the batch's state steps, and leaves the cursor at that `Advance`. A batch larger than `queue` sets
-    /// `queueTooSmall` and records `QueueTooSmall`.
+    /// The binds of the batch just loaded, in script order. The span views this runner's storage.
+    [[nodiscard]] constexpr std::span<const ScenarioBind> binds() const noexcept {
+        return std::span{binds_}.first(bindCount_);
+    }
+
+    /// Injected time, in milliseconds since the replay began: the sum of the `Wait` steps loaded.
+    [[nodiscard]] constexpr std::uint64_t nowMs() const noexcept {
+        return nowMs_;
+    }
+
+    /// `loadNextBatch()` for a host that shows no pressable part: a part press then faults.
     [[nodiscard]] constexpr BatchLoad loadNextBatch(EventQueue& queue) noexcept {
+        return loadNextBatch(queue, [](std::string_view, std::string_view) { return std::optional<SurfacePoint>{}; });
+    }
+
+    /// Pushes every event step from the cursor up to (not including) the next `Advance` into
+    /// `queue`, applies the batch's state, bind and wait steps, and leaves the cursor at that `Advance`. A batch larger than `queue` sets
+    /// `queueTooSmall` and records `QueueTooSmall`. `locate(nodeId, part)` gives the surface point of a
+    /// control's part in the view the host shows before this batch; nothing records `UnresolvedTarget`.
+    template <typename Locate>
+    [[nodiscard]] constexpr BatchLoad loadNextBatch(EventQueue& queue, Locate&& locate) noexcept {
         BatchLoad load;
+        bindCount_ = 0;
         while (cursor_ < scenario_->steps.size() && scenario_->steps[cursor_].kind != StepKind::Advance) {
             const ScenarioStep& step = scenario_->steps[cursor_];
             const auto push = [&](const InputEvent& event) {
@@ -666,7 +764,31 @@ public:
                 }
             };
             switch (step.kind) {
-                case StepKind::Pointer: push(InputEvent{step.pointer}); break;
+                case StepKind::Pointer: {
+                    PointerEvent event = step.pointer;
+                    if (!step.part.empty()) {
+                        const std::optional<SurfacePoint> at = locate(step.stateNode, step.part);
+                        if (!at.has_value()) {
+                            if (fault_ == ReplayFault::None) {
+                                fault_     = ReplayFault::UnresolvedTarget;
+                                faultStep_ = cursor_;
+                            }
+                            break;
+                        }
+                        event.x = at->x;
+                        event.y = at->y;
+                    }
+                    push(InputEvent{event});
+                    break;
+                }
+                case StepKind::Bind:
+                    if (bindCount_ < binds_.size()) {
+                        binds_[bindCount_++] = ScenarioBind{.nodeId = step.stateNode, .hasValue = step.hasBound, .value = step.bound};
+                    }
+                    break;
+                case StepKind::Wait:
+                    nowMs_ += step.waitMs;
+                    break;
                 case StepKind::Key:     push(InputEvent{step.key}); break;
                 case StepKind::Text:    push(InputEvent{step.text}); break;
                 case StepKind::Focus:   push(InputEvent{step.focus}); break;
@@ -832,6 +954,23 @@ private:
                 return obs.frame.get(e.statField) == e.count;
             case ExpectKind::Overflow:
                 return obs.overflowed == e.flag;
+            case ExpectKind::Value:
+            case ExpectKind::View:
+            case ExpectKind::Activations: {
+                for (const NamedControl& control : obs.controls) {
+                    if (control.nodeId != e.nodeId) {
+                        continue;
+                    }
+                    if (e.kind == ExpectKind::Value) {
+                        return control.hasValue == e.flag && (!e.flag || control.value == e.value);
+                    }
+                    if (e.kind == ExpectKind::View) {
+                        return control.first == e.count && control.open == e.flag;
+                    }
+                    return control.activations == e.count;
+                }
+                return false;
+            }
             case ExpectKind::Unspecified:
                 return false;
         }
@@ -851,6 +990,9 @@ private:
     std::array<bool, maxScenarioCaptures>       invoked_{};
     std::array<mdux::medui::StateSlot, maxScenarioStateNodes> states_{};
     std::size_t                                 stateCount_{0};
+    std::array<ScenarioBind, maxScenarioBatchBinds> binds_{};
+    std::size_t                                 bindCount_{0};
+    std::uint64_t                               nowMs_{0};
     ReplayFault                                 fault_{ReplayFault::None};
     std::size_t                                 faultStep_{0};
 };

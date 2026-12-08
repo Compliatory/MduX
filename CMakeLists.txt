@@ -1243,6 +1243,43 @@ add_test(NAME "verify.scenario.endoscope-monitor-states"
 )
 set_tests_properties("verify.scenario.endoscope-monitor-states" PROPERTIES LABELS "verify")
 
+# The selection panel's interaction scenario (#486): the same two stages, replayed over a generic host
+# of the screen's controls rather than over the monitor's application loop.
+mdux_bake_artifact(
+    KIND scenario
+    ID selection-panel-interaction
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/selection-panel-interaction.toml
+    SOURCES
+        recipes/scenario/selection-panel-interaction/interaction.scenario
+        generated/screen/selection-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/text/selection-panel-en-us/package.json
+        generated/text/selection-panel-en-us/runs.bin
+        generated/text/selection-panel-fr-fr/package.json
+        generated/text/selection-panel-fr-fr/runs.bin
+        generated/text/selection-panel-ru-ru/package.json
+        generated/text/selection-panel-ru-ru/runs.bin
+        generated/text/selection-panel-vi-vn/package.json
+        generated/text/selection-panel-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+add_test(NAME "verify.scenario.selection-panel-interaction"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/selection-panel-interaction"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.selection-panel-interaction" PROPERTIES LABELS "verify")
+
 # The ECG model package as compile-time-validated source (issue #153). Only metadata, layer
 # descriptors and golden vectors are emitted; weights remain the separately embedded blob.
 include(cmake/MduXModelEmit.cmake)

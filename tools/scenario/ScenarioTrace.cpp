@@ -56,6 +56,9 @@ namespace {
         case ms::ExpectKind::LatchArmed:   return std::format("latch {}", e.nodeId.empty() ? "-" : e.nodeId);
         case ms::ExpectKind::FrameStat:    return std::format("frame {} {}", ms::toWire(e.statField), e.count);
         case ms::ExpectKind::Overflow:     return std::format("overflow {}", e.flag ? "true" : "false");
+        case ms::ExpectKind::Value:        return std::format("value {} {}", e.nodeId, e.flag ? std::to_string(e.value) : "none");
+        case ms::ExpectKind::View:         return std::format("view {} {} {}", e.nodeId, e.count, e.flag ? "open" : "closed");
+        case ms::ExpectKind::Activations:  return std::format("activations {} {}", e.nodeId, e.count);
         case ms::ExpectKind::Unspecified:  return "<unspecified>";
     }
     return "<unknown>";
@@ -88,7 +91,11 @@ std::string renderTraceText(const ms::CompiledScenario& scenario, const ms::Repl
                 out += std::format("  [frame {}] advance {}\n", frameGroup, step.frames);
                 break;
             case ms::StepKind::Pointer:
-                out += std::format("    queue  pointer {} ({}, {})\n", ms::toWire(step.pointer.kind), step.pointer.x, step.pointer.y);
+                if (step.part.empty()) {
+                    out += std::format("    queue  pointer {} ({}, {})\n", ms::toWire(step.pointer.kind), step.pointer.x, step.pointer.y);
+                } else {
+                    out += std::format("    queue  pointer {} {} {}\n", ms::toWire(step.pointer.kind), step.stateNode, step.part);
+                }
                 break;
             case ms::StepKind::Key:
                 out += std::format("    queue  key {} {}\n", ms::toWire(step.key.kind), ms::toWire(step.key.key));
@@ -101,6 +108,12 @@ std::string renderTraceText(const ms::CompiledScenario& scenario, const ms::Repl
                 break;
             case ms::StepKind::Capture:
                 out += std::format("    capture {}\n", step.capture);
+                break;
+            case ms::StepKind::Bind:
+                out += std::format("    set    bind {} {}\n", step.stateNode, step.hasBound ? std::to_string(step.bound) : "none");
+                break;
+            case ms::StepKind::Wait:
+                out += std::format("    wait   {} ms\n", step.waitMs);
                 break;
             case ms::StepKind::Interaction:
                 out += std::format("    set    interaction {} {}\n", step.stateNode, ms::name(static_cast<ms::InteractionState>(step.stateValue)));

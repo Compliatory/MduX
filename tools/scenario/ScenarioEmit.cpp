@@ -108,6 +108,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
         case ms::ExpectKind::LatchArmed:   return "mdux::medui::ExpectKind::LatchArmed";
         case ms::ExpectKind::FrameStat:    return "mdux::medui::ExpectKind::FrameStat";
         case ms::ExpectKind::Overflow:     return "mdux::medui::ExpectKind::Overflow";
+        case ms::ExpectKind::Value:        return "mdux::medui::ExpectKind::Value";
+        case ms::ExpectKind::View:         return "mdux::medui::ExpectKind::View";
+        case ms::ExpectKind::Activations:  return "mdux::medui::ExpectKind::Activations";
         case ms::ExpectKind::Unspecified:  return "mdux::medui::ExpectKind::Unspecified";
     }
     return "mdux::medui::ExpectKind::Unspecified";
@@ -197,6 +200,8 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                 case ms::StepKind::Capture: return "Capture";
                 case ms::StepKind::Interaction: return "Interaction";
                 case ms::StepKind::Quality: return "Quality";
+                case ms::StepKind::Bind:    return "Bind";
+                case ms::StepKind::Wait:    return "Wait";
             }
             return "Advance";
         }());
@@ -207,6 +212,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
             case ms::StepKind::Pointer:
                 out += std::format(", .pointer = {{.kind = {}, .x = {}, .y = {}}}", pointerKindEnum(s.pointer.kind),
                                    s.pointer.x, s.pointer.y);
+                if (!s.part.empty()) {
+                    out += std::format(", .stateNode = {}, .part = {}", quotedLiteral(s.stateNode), quotedLiteral(s.part));
+                }
                 break;
             case ms::StepKind::Key:
                 out += std::format(", .key = {{.kind = {}, .key = {}}}", keyKindEnum(s.key.kind), keyCodeEnum(s.key.key));
@@ -224,6 +232,12 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
             case ms::StepKind::Interaction:
             case ms::StepKind::Quality:
                 out += std::format(", .stateNode = {}, .stateValue = {}u", quotedLiteral(s.stateNode), s.stateValue);
+                break;
+            case ms::StepKind::Bind:
+                out += std::format(", .stateNode = {}, .hasBound = {}, .bound = {}", quotedLiteral(s.stateNode), s.hasBound, s.bound);
+                break;
+            case ms::StepKind::Wait:
+                out += std::format(", .waitMs = {}u", s.waitMs);
                 break;
             case ms::StepKind::Expect: {
                 const ScriptExpect& e = s.expect;
@@ -266,6 +280,15 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                         break;
                     case ms::ExpectKind::Overflow:
                         out += std::format(", .flag = {}", e.flag ? "true" : "false");
+                        break;
+                    case ms::ExpectKind::Value:
+                        out += std::format(", .nodeId = {}, .value = {}, .flag = {}", quotedLiteral(e.nodeId), e.value, e.flag);
+                        break;
+                    case ms::ExpectKind::View:
+                        out += std::format(", .count = {}u, .nodeId = {}, .flag = {}", e.count, quotedLiteral(e.nodeId), e.flag);
+                        break;
+                    case ms::ExpectKind::Activations:
+                        out += std::format(", .count = {}u, .nodeId = {}", e.count, quotedLiteral(e.nodeId));
                         break;
                     case ms::ExpectKind::Unspecified:
                         break;

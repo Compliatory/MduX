@@ -98,6 +98,10 @@ hand-written parser like the `.medui` component-body parser — TrustSC's scenar
 | `text <scalar>` / `text "<run>"` | queue one `TextEvent` per scalar |
 | `focus <enter\|leave> <node>` | queue a `FocusEvent` |
 | `interaction <node> <InteractionState>` / `quality <node> <DataQuality>` | the host marks a node ([ADR-031](ADR-031-interaction-and-data-quality-states.md), #455): takes effect with the next `advance` and persists; refused for a member outside the set or a node that cannot hold it |
+| `bind <node> <value\|none>` | the host gives a control its value or takes it away, before the batch's events (#486): option numbers separated by commas for a selection, a value on the grid for a range, an index for a choice; refused for a value the control cannot hold |
+| `pointer <down\|up\|move> <node> <part>` | a press on a part of a control (an option or key number, `back`, `forward`, `face`, `decrease`, `increase`), located by the host in the view it shows when the batch is loaded (#486); a part not shown then fails the run |
+| `wait <milliseconds>` | injected time passes before the batch (#486) |
+| `expect value <node> <value\|none>` / `expect view <node> <first> <open\|closed>` / `expect activations <node> <N>` | a control's bound value, the page a selection shows, and how often a control has been activated (#486) |
 | `advance [<N>]` | consume the queued batch as **one accepted batch**; run N application updates |
 | `expect <kind> <args>` | check one typed fact about the state the preceding `advance` settled |
 | `capture <name>` | the replay must hand this frame to its capture callback |
@@ -129,6 +133,14 @@ non-alphanumeric character to `_` to form a C++ identifier, so constraining the 
 door (`SCN002`) keeps that map injective and no two scenarios can render the same module name.
 `version <N>` must be the one the build implements — an unsupported version is refused both by the
 parser (`SCN004`) and, defensively, when the emitter reads `scenario.json` back.
+
+**Screens of controls (#486).** The endoscope monitor is replayed through its own application loop.
+Every other screen is replayed over a generic host (`examples/support/PanelReplay.hpp`) that holds
+each control's value and view and applies a press only as the governed `selection*()` and
+`steppedValue()` functions say. A capture of such a screen shows one view of each control, so the
+golden `ColorHash` of a control the scenario drives is replaced by `RegionPainted`, and the text
+checks of words that may not be on that view are listed with the capture's not-meaningful checks;
+the static gate still checks every word on the view that shows it.
 
 ### 2. A scenario compiles to a committed, byte-verified artifact and then to `constexpr` C++
 

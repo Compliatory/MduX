@@ -25,6 +25,11 @@
 // requirement <REQ-ID> [<REQ-ID> ...]         # optional, repeatable
 //
 // pointer <down|up|move|cancel> <node>        # <node> resolved to its rectangle's centre pixel
+// pointer <down|up|move> <node> <part>        # a part of a control, located at replay (#486): an option
+//                                             # or key number, back, forward, face, decrease, increase
+// bind <node> <value|none>                    # the host gives a control its value; a selection takes
+//                                             # option numbers separated by commas
+// wait <milliseconds>                         # injected time passes before the next batch
 // key <KeyCode>                               # a KeyCode wire spelling, e.g. Commit, Cancel
 // text <scalar-or-"run">                      # one Unicode scalar, or a quoted ASCII run
 // focus <enter|leave> <node>
@@ -48,6 +53,9 @@
 // expect latch <node|->                       # '-' means disarmed
 // expect frame <nodes|rects|deferred|traces|readings|states|fields|decorated> <N>
 // expect overflow <true|false>
+// expect value <node> <value|none>            # a control's bound value, spelled as `bind` spells it
+// expect view <node> <first> <open|closed>    # the page a selection control shows
+// expect activations <node> <N>               # activations of a control since the replay began
 // ```
 
 module;
@@ -74,6 +82,12 @@ struct ScreenNode {
     std::string      kind;
     mdux::core::Px   centreX{0};
     mdux::core::Px   centreY{0};
+    /// What a selection or choice control's `bind` and part press are checked against (#486).
+    std::uint32_t    entries{0};      ///< its options or keys
+    std::uint32_t    maxSelected{1};  ///< the most a selection may hold
+    std::int64_t     minimum{0};      ///< a range control's bounds and step
+    std::int64_t     maximum{0};
+    std::int64_t     step{0};
 };
 
 /// The owned mirror of `mdux::medui::Expectation` - `std::string` where the compiled form has a
@@ -107,6 +121,10 @@ struct ScriptStep {
     std::string           capture{};
     std::string           stateNode{};
     std::uint8_t          stateValue{0};
+    std::string           part{};
+    bool                  hasBound{false};
+    std::int64_t          bound{0};
+    std::uint32_t         waitMs{0};
     std::size_t           line{0};
 };
 

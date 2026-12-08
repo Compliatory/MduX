@@ -694,6 +694,36 @@
             "mdux-scenariobake",
             "mdux-verify-scenario-bake"
           ]
+        },
+        {
+          "id": "selection-panel-interaction",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/selection-panel-interaction.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/selection-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/selection-panel-en-us/package.json",
+            "generated/text/selection-panel-en-us/runs.bin",
+            "generated/text/selection-panel-fr-fr/package.json",
+            "generated/text/selection-panel-fr-fr/runs.bin",
+            "generated/text/selection-panel-ru-ru/package.json",
+            "generated/text/selection-panel-ru-ru/runs.bin",
+            "generated/text/selection-panel-vi-vn/package.json",
+            "generated/text/selection-panel-vi-vn/runs.bin",
+            "recipes/scenario/selection-panel-interaction/interaction.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
         }
       ],
       "diagnosticCodes": [
@@ -1855,6 +1885,36 @@
             "generated/text/endoscope-monitor-vi-vn/package.json",
             "generated/text/endoscope-monitor-vi-vn/runs.bin",
             "recipes/scenario/endoscope-monitor-states/states.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "selection-panel-interaction",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/selection-panel-interaction.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/selection-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/selection-panel-en-us/package.json",
+            "generated/text/selection-panel-en-us/runs.bin",
+            "generated/text/selection-panel-fr-fr/package.json",
+            "generated/text/selection-panel-fr-fr/runs.bin",
+            "generated/text/selection-panel-ru-ru/package.json",
+            "generated/text/selection-panel-ru-ru/runs.bin",
+            "generated/text/selection-panel-vi-vn/package.json",
+            "generated/text/selection-panel-vi-vn/runs.bin",
+            "recipes/scenario/selection-panel-interaction/interaction.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",

@@ -78,8 +78,9 @@ how an operator reaches the entries that are not shown.
 - Preview fixtures gain `selections`.
 - `render()`, `resolvePress()` and the keyboard operator take a `SelectionBinding`; a caller that
   passes none sees every list closed at its first page.
-- The `.scenario` language cannot bind a selection or press a part of a control, so the open, choose,
-  cancel, paging and wheel sequences are unit scenarios, not committed replays.
+- The open, choose, cancel, paging and wheel sequences are committed replays
+  (`generated/scenario/selection-panel-interaction/`): the `.scenario` language gained `bind`, `wait`,
+  a press on a part of a control and the control expectations (ADR-020).
 
 ## Alternatives considered
 

@@ -134,6 +134,21 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::si
         case ms::ExpectKind::Overflow:
             static_cast<void>(o.set("value", json::Value::boolean(e.flag)));
             break;
+        case ms::ExpectKind::Value:
+            static_cast<void>(o.set("node", json::Value::string(e.nodeId)));
+            if (e.flag) {
+                static_cast<void>(o.set("value", json::Value::integer(e.value)));  // absent = unbound
+            }
+            break;
+        case ms::ExpectKind::View:
+            static_cast<void>(o.set("node", json::Value::string(e.nodeId)));
+            static_cast<void>(o.set("first", json::Value::unsignedInteger(e.count)));
+            static_cast<void>(o.set("open", json::Value::boolean(e.flag)));
+            break;
+        case ms::ExpectKind::Activations:
+            static_cast<void>(o.set("node", json::Value::string(e.nodeId)));
+            static_cast<void>(o.set("count", json::Value::unsignedInteger(e.count)));
+            break;
         case ms::ExpectKind::Unspecified:
             break;
     }
@@ -150,8 +165,13 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::si
         case ms::StepKind::Pointer: {
             json::Value p = json::Value::emptyObject();
             static_cast<void>(p.set("transition", json::Value::string(std::string{ms::toWire(s.pointer.kind)})));
-            static_cast<void>(p.set("x", json::Value::integer(s.pointer.x)));
-            static_cast<void>(p.set("y", json::Value::integer(s.pointer.y)));
+            if (s.part.empty()) {
+                static_cast<void>(p.set("x", json::Value::integer(s.pointer.x)));
+                static_cast<void>(p.set("y", json::Value::integer(s.pointer.y)));
+            } else {
+                static_cast<void>(p.set("node", json::Value::string(s.stateNode)));
+                static_cast<void>(p.set("part", json::Value::string(s.part)));
+            }
             static_cast<void>(o.set("pointer", std::move(p)));
             break;
         }
@@ -185,6 +205,15 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::si
                                     json::Value::string(std::string{s.kind == ms::StepKind::Interaction
                                                                         ? ms::name(static_cast<ms::InteractionState>(s.stateValue))
                                                                         : ms::name(static_cast<ms::DataQuality>(s.stateValue))})));
+            break;
+        case ms::StepKind::Bind:
+            static_cast<void>(o.set("node", json::Value::string(s.stateNode)));
+            if (s.hasBound) {
+                static_cast<void>(o.set("value", json::Value::integer(s.bound)));  // absent = unbound
+            }
+            break;
+        case ms::StepKind::Wait:
+            static_cast<void>(o.set("milliseconds", json::Value::unsignedInteger(s.waitMs)));
             break;
     }
     return o;
@@ -299,10 +328,24 @@ std::optional<std::vector<ScreenNode>> readScreenNodes(const std::filesystem::pa
             report(diagnostics, reportPath(packagePath), 0, screenMalformed, "a screen node's bounds are not integers");
             return std::nullopt;
         }
-        out.push_back(ScreenNode{.id      = std::string{*idStr},
-                                 .kind    = std::string{*kindStr},
-                                 .centreX = static_cast<mdux::core::Px>(*xi + *wi / 2),
-                                 .centreY = static_cast<mdux::core::Px>(*yi + *hi / 2)});
+        ScreenNode read{.id      = std::string{*idStr},
+                        .kind    = std::string{*kindStr},
+                        .centreX = static_cast<mdux::core::Px>(*xi + *wi / 2),
+                        .centreY = static_cast<mdux::core::Px>(*yi + *hi / 2)};
+        if (const json::Value* spec = node.find("spec"); spec != nullptr) {
+            const auto integer = [&](std::string_view name) {
+                const json::Value* found = spec->find(name);
+                return found != nullptr ? found->asInt().value_or(0) : std::int64_t{0};
+            };
+            if (const json::Value* keys = spec->find("keys"); keys != nullptr && keys->kind() == json::Value::Kind::Array) {
+                read.entries = static_cast<std::uint32_t>(keys->elements().size());
+            }
+            read.maxSelected = static_cast<std::uint32_t>(std::max<std::int64_t>(integer("maxSelected"), 1));
+            read.minimum     = integer("minimum");
+            read.maximum     = integer("maximum");
+            read.step        = integer("step");
+        }
+        out.push_back(std::move(read));
     }
     return out;
 }
@@ -479,7 +522,10 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
                 const auto trans = p->find("transition");
                 const auto x     = p->find("x");
                 const auto y     = p->find("y");
-                if (trans == nullptr || !trans->asString() || x == nullptr || y == nullptr) {
+                const auto node  = p->find("node");
+                const auto part  = p->find("part");
+                const bool byPart = node != nullptr && part != nullptr && node->asString() && part->asString();
+                if (trans == nullptr || !trans->asString() || (!byPart && (x == nullptr || y == nullptr))) {
                     return badShape("a pointer step is malformed");
                 }
                 const auto pk = ms::pointerKindFromWire(*trans->asString());
@@ -487,8 +533,13 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
                     return badShape("a pointer step has an unknown transition");
                 }
                 step.pointer.kind = *pk;
-                step.pointer.x    = static_cast<mdux::core::Px>(x->asInt().value_or(0));
-                step.pointer.y    = static_cast<mdux::core::Px>(y->asInt().value_or(0));
+                if (byPart) {
+                    step.stateNode = std::string{*node->asString()};
+                    step.part      = std::string{*part->asString()};
+                } else {
+                    step.pointer.x = static_cast<mdux::core::Px>(x->asInt().value_or(0));
+                    step.pointer.y = static_cast<mdux::core::Px>(y->asInt().value_or(0));
+                }
                 break;
             }
             case ms::StepKind::Key: {
@@ -701,9 +752,70 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
                         step.expect.flag = *flag;
                         break;
                     }
+                    case ms::ExpectKind::Value: {
+                        const auto node = reqStr("node");
+                        if (!node) {
+                            return badShape("a value expectation needs a node string");
+                        }
+                        step.expect.nodeId = *node;
+                        if (ex->find("value") != nullptr) {
+                            const auto value = reqInt("value");
+                            if (!value) {
+                                return badShape("a value expectation's value is not an integer");
+                            }
+                            step.expect.flag  = true;
+                            step.expect.value = *value;
+                        }
+                        break;
+                    }
+                    case ms::ExpectKind::View: {
+                        const auto  node  = reqStr("node");
+                        const auto  first = reqUInt("first");
+                        const auto* open  = ex->find("open");
+                        if (!node || !first || open == nullptr || !open->asBool()) {
+                            return badShape("a view expectation needs a node, a first option and an open flag");
+                        }
+                        step.expect.nodeId = *node;
+                        step.expect.count  = static_cast<std::uint32_t>(*first);
+                        step.expect.flag   = *open->asBool();
+                        break;
+                    }
+                    case ms::ExpectKind::Activations: {
+                        const auto node  = reqStr("node");
+                        const auto count = reqUInt("count");
+                        if (!node || !count) {
+                            return badShape("an activations expectation needs a node and a count");
+                        }
+                        step.expect.nodeId = *node;
+                        step.expect.count  = static_cast<std::uint32_t>(*count);
+                        break;
+                    }
                     case ms::ExpectKind::Unspecified:
                         return badShape("an expect step has no kind");
                 }
+                break;
+            }
+            case ms::StepKind::Bind: {
+                const auto* node = stepValue.find("node");
+                if (node == nullptr || !node->asString()) {
+                    return badShape("a bind step needs a node");
+                }
+                step.stateNode = std::string{*node->asString()};
+                if (const auto* value = stepValue.find("value"); value != nullptr) {
+                    if (!value->asInt()) {
+                        return badShape("a bind step's value is not an integer");
+                    }
+                    step.hasBound = true;
+                    step.bound    = *value->asInt();
+                }
+                break;
+            }
+            case ms::StepKind::Wait: {
+                const auto* wait = stepValue.find("milliseconds");
+                if (wait == nullptr || !wait->asUInt()) {
+                    return badShape("a wait step needs milliseconds");
+                }
+                step.waitMs = static_cast<std::uint32_t>(*wait->asUInt());
                 break;
             }
             case ms::StepKind::Capture: {

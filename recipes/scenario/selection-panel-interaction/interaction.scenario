@@ -1,0 +1,108 @@
+# The selection controls under a host's hand (#486, ADR-043, ADR-020).
+#
+# A Dropdown is opened, cancelled, opened again and chosen from; an OptionList is paged from its first
+# page to its last and back and is asked for one choice too many; a WheelPicker moves one row at a
+# time and does not wrap. A press never changes a bound value by itself: the replay's host applies
+# what the press asks with the governed `selection*()` functions, which refuse rather than clamp.
+
+scenario selection-panel-interaction
+screen selection-panel
+version 1
+clock 2026-12-08 08:00:00
+requirement SRS-SP-CATEGORY SRS-SP-ITEMS SRS-SP-PROFILE
+
+advance
+expect value category none
+expect value items none
+expect value profile none
+expect view category 0 closed
+
+# Open, then cancel on the face: the bound value is unchanged.
+bind category 1
+pointer down category face
+pointer up category face
+advance
+expect view category 0 open
+expect value category 1
+capture list-open
+
+pointer down category face
+pointer up category face
+advance
+expect view category 0 closed
+expect value category 1
+
+# Open again, page forward and choose: choosing closes the list.
+pointer down category face
+pointer up category face
+advance
+pointer down category forward
+pointer up category forward
+advance
+expect view category 3 open
+pointer down category 3
+pointer up category 3
+advance
+expect value category 3
+expect view category 3 closed
+
+# A release outside the armed row activates nothing.
+pointer down items 0
+pointer up items 1
+advance
+expect value items none
+expect activations items 0
+
+pointer down items 0
+pointer up items 0
+advance
+expect value items 0
+capture first-page
+
+pointer down items forward
+pointer up items forward
+advance
+expect view items 3 closed
+pointer down items 4
+pointer up items 4
+advance
+expect value items 0,4
+capture middle-page
+
+pointer down items forward
+pointer up items forward
+advance
+expect view items 6 closed
+# Past `max_selected` is refused: the chosen set does not move.
+pointer down items 6
+pointer up items 6
+advance
+expect value items 0,4
+capture last-page
+
+pointer down items back
+pointer up items back
+advance
+expect view items 3 closed
+
+# From no selection a step forward chooses the first row; one row per step, and no wrap backward.
+pointer down profile forward
+pointer up profile forward
+advance
+expect value profile 0
+pointer down profile back
+pointer up profile back
+advance
+expect value profile 0
+pointer down profile forward
+pointer up profile forward
+advance
+expect value profile 1
+capture wheel-stepped
+
+bind profile 4
+bind items none
+advance
+expect value profile 4
+expect value items none
+capture host-bound

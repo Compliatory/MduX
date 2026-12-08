@@ -216,7 +216,8 @@ inline constexpr std::uint32_t rangePositions = 3;
 [[nodiscard]] std::vector<mdux::medui::RangeSlot> rangeSlots(const mdux::medui::ScreenPackage& screen);
 
 /// `switchedOn` is the same frame with every `Switch` on, needed only where the screen carries one;
-/// `viewFrames` holds one frame per `TextTargets::views`, in order (#486).
+/// `viewFrames` holds one frame per `TextTargets::views`, in order (#486). A text target named in
+/// `skippedWords` is not checked and needs no frame: a scenario capture shows one view of a control.
 [[nodiscard]] FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage&              screen,
                                             std::span<const mdux::verify::GoldenEntry>     goldens,
                                             mdux::verify::RenderScope                      scope,
@@ -225,7 +226,8 @@ inline constexpr std::uint32_t rangePositions = 3;
                                             const mdux::verify::FramebufferView&           frame,
                                             const mdux::medui::ThemeBinding&               theme      = {},
                                             const mdux::verify::FramebufferView*           switchedOn = nullptr,
-                                            std::span<const mdux::verify::FramebufferView> viewFrames = {});
+                                            std::span<const mdux::verify::FramebufferView> viewFrames   = {},
+                                            std::span<const std::string>                   skippedWords = {});
 
 /**
  * @brief One committed artifact the run bound, named by role rather than by filesystem path.
