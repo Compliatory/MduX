@@ -344,11 +344,22 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                       .onPress     = systemEvent("on_press")};
     }
     if (resolved.component == "NumericDisplay") {
+        const std::string_view templateId = name("template");
+        std::string_view       symbol;
+        if (const auto rule = std::ranges::find(numericTemplates, templateId, &NumericTemplateRule::name);
+            rule != numericTemplates.end() && !rule->unit.empty()) {
+            const auto unit = std::ranges::find(units, rule->unit, &mdux::tools::unitbake::Unit::id);
+            if (unit == units.end()) {
+                throw std::logic_error(std::format("'{}' names no unit '{}': template resolution is a required gate", resolved.id, rule->unit));
+            }
+            symbol = document.intern(unit->symbol);
+        }
         return ms::NumericDisplaySpec{.requirement = name("requirement"),
-                                      .templateId  = name("template"),
+                                      .templateId  = templateId,
                                       .source      = name("source"),
                                       .colorToken  = name("color"),
-                                      .fontIndex   = fontIndex()};
+                                      .fontIndex   = fontIndex(),
+                                      .unit        = symbol};
     }
     if (resolved.component == "StatusIndicator") {
         return ms::StatusIndicatorSpec{.requirement = name("requirement"),
@@ -923,6 +934,7 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putName(spec, "requirement", numeric->requirement);
         putName(spec, "source", numeric->source);
         putName(spec, "templateId", numeric->templateId);
+        putName(spec, "unit", numeric->unit);
         putFontIndex(spec, numeric->fontIndex);
     } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&payload)) {
         // Written even when empty, unlike a name: an empty list is the component declaring no
@@ -1779,7 +1791,7 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
     static constexpr std::array<std::string_view, 2> traceMembers{"colorToken", "streamSource"};
     static constexpr std::array<std::string_view, 6> buttonMembers{"colorToken", "labelKey", "repeatDelayMs", "repeatIntervalMs", "requirement", "source"};
     static constexpr std::array<std::string_view, 4> criticalMembers{"colorToken", "labelKey", "onPress", "requirement"};
-    static constexpr std::array<std::string_view, 5> numericMembers{"colorToken", "fontIndex", "requirement", "source", "templateId"};
+    static constexpr std::array<std::string_view, 6> numericMembers{"colorToken", "fontIndex", "requirement", "source", "templateId", "unit"};
     static constexpr std::array<std::string_view, 4> statusMembers{"colorTokens", "requirement", "source", "stateKeys"};
     static constexpr std::array<std::string_view, 6> inputMembers{"charset", "charsetRanges", "colorToken", "maxLength", "requirement", "source"};
 
@@ -2017,11 +2029,20 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         if (!fontIndex.has_value()) {
             return false;
         }
+        std::string_view unit;
+        if (spec->find("unit") != nullptr) {
+            const auto written = name("unit");
+            if (!written.has_value()) {
+                return false;
+            }
+            unit = *written;
+        }
         payload = ms::NumericDisplaySpec{.requirement = *requirement,
                                          .templateId  = *templateId,
                                          .source      = *source,
                                          .colorToken  = *colorToken,
-                                         .fontIndex   = *fontIndex};
+                                         .fontIndex   = *fontIndex,
+                                         .unit        = unit};
         return true;
     }
     if (kind == "StatusIndicator") {

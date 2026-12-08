@@ -2146,6 +2146,24 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             report(result.diagnostics, packagePath, "VUI008", "the screen's choice, range, selection, indicator, chart and table values cannot be bound");
             return result;
         }
+        // Every message shown with its values at zero, in this locale's slot count (#496): unbound, it would
+        // draw nothing and no frame check would see it.
+        static constexpr std::array<std::int64_t, mdux::text::maxMessageSlots> zeros{};
+        std::vector<mdux::medui::ReadingSlot>                                  messageSlots;
+        for (const mdux::medui::CompiledNode& node : screen.nodes) {
+            const auto* message = std::get_if<mdux::medui::MessageSpec>(&node.payload);
+            if (message == nullptr || !hasText) {
+                continue;
+            }
+            if (const auto* declared = locale->text.findMessage(message->textKey); declared != nullptr) {
+                messageSlots.push_back({.nodeId = node.id, .values = std::span{zeros}.first(std::min(declared->slots.size(), zeros.size()))});
+            }
+        }
+        const auto messages = mdux::medui::ReadingBinding::create(screen, messageSlots);
+        if (!messages.has_value()) {
+            report(result.diagnostics, packagePath, "VUI008", "the screen's message values cannot be bound");
+            return result;
+        }
         const auto renderStatic = [&](const mdux::medui::ChoiceBinding&    chosen,
                                       const mdux::medui::SelectionBinding* view  = nullptr,
                                       const mdux::medui::ScalarBinding*    gauge = nullptr,
@@ -2157,7 +2175,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                        hasText ? *binding : mdux::medui::TextBinding{},
                                        imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
                                        {},
-                                       {},
+                                       *messages,
                                        {},
                                        {},
                                        {},
@@ -2325,18 +2343,25 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 return result;
             }
         }
-        // Each numbered `Scale` (#490) and chart (#491) with only what is painted before it, which is what its
-        // numbers must still look like in the frame of the whole screen.
+        // Each numbered `Scale` (#490), chart (#491) and `Message` (#496) with only what is painted before it,
+        // which is what its text must still look like in the frame of the whole screen.
         std::vector<std::pair<const mdux::medui::CompiledNode*, std::vector<mdux::core::ColorRgba8>>> numbered;
         for (std::size_t index = 0; hasText && index < screen.nodes.size(); ++index) {
             const auto* scale = std::get_if<mdux::medui::ScaleSpec>(&screen.nodes[index].payload);
-            if ((scale == nullptr || scale->labels != mdux::medui::ScaleLabels::Major) && !std::holds_alternative<mdux::medui::ChartSpec>(screen.nodes[index].payload)) {
+            if ((scale == nullptr || scale->labels != mdux::medui::ScaleLabels::Major) && !std::holds_alternative<mdux::medui::ChartSpec>(screen.nodes[index].payload)
+                && !std::holds_alternative<mdux::medui::MessageSpec>(screen.nodes[index].payload)) {
                 continue;
             }
             mdux::medui::ScreenPackage beneath = screen;
             beneath.nodes                      = screen.nodes.first(index + 1);
+            std::vector<mdux::medui::ReadingSlot> shown;
+            std::ranges::copy_if(messageSlots, std::back_inserter(shown), [&beneath](const mdux::medui::ReadingSlot& slot) {
+                return beneath.find(slot.nodeId) != nullptr;
+            });
+            const auto readings = mdux::medui::ReadingBinding::create(beneath, shown);
             drawList->reset();
-            if (!mdux::medui::render(beneath, *drawList, *binding, imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{}, {}, {}, {}, {}, {}, theme)
+            if (!readings.has_value()
+                || !mdux::medui::render(beneath, *drawList, *binding, imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{}, {}, *readings, {}, {}, {}, theme)
                      .has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "screen runtime refused scale '" + std::string{screen.nodes[index].id} + "' on its ground");
                 return result;
@@ -2695,6 +2720,9 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 for (const mdux::medui::ScaleTick& tick : scale->ticks) {
                     numbers.emplace_back(tick.label, tick.pattern);
                 }
+            } else if (const auto* message = std::get_if<mdux::medui::MessageSpec>(&node->payload); message != nullptr) {
+                token = message->colorToken;
+                numbers.emplace_back(node->bounds, message->textKey);
             } else if (const auto* chart = std::get_if<mdux::medui::ChartSpec>(&node->payload); chart != nullptr) {
                 token = chart->axisColorToken;
                 for (const auto ticks : {chart->xTicks, chart->yTicks}) {
@@ -2733,10 +2761,10 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 report(result.diagnostics,
                        packagePath,
                        "VUI013",
-                       repainted ? std::format("node '{}', scope '{}': a number is not as the component draws it in the rendered frame, so it was painted over",
+                       repainted ? std::format("node '{}', scope '{}': its text is not as the component draws it in the rendered frame, so it was painted over",
                                                node->id,
                                                scope.name())
-                                 : std::format("node '{}', scope '{}': the numbers measure {}:1 against the ground, below the declared minimum {}:1",
+                                 : std::format("node '{}', scope '{}': its text measures {}:1 against the ground, below the declared minimum {}:1",
                                                node->id,
                                                scope.name(),
                                                hundredths(ratio),

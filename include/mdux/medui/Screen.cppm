@@ -352,6 +352,7 @@ enum class ScreenError : std::uint8_t {
     MalformedPattern,              ///< a reading slot's rendering is empty or longer than `maxPatternLength`
     ReadingRefused,                ///< a reading could not be drawn - see `ReadingError` for which way
     ReadingOverflowsNode,          ///< a drawn reading's ink is wider or taller than the node that holds it
+    ReadingUnitMismatch,           ///< a reading's rendering does not write the unit its node declares (#496)
     UnknownStatusNode,             ///< a status slot names no `StatusIndicator` on this screen
     DuplicateStatus,               ///< two status slots name the same node
     StateOutOfRange,               ///< a slot's state is not a position in that node's closed `states` list

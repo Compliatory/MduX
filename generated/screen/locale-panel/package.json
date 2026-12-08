@@ -71,7 +71,8 @@
         "colorToken": "Theme.Colors.Title",
         "requirement": "SRS-LP-TEMPERATURE",
         "source": "panel.temperature",
-        "templateId": "TPL-TEMPERATURE"
+        "templateId": "TPL-TEMPERATURE",
+        "unit": "°C"
       }
     },
     {

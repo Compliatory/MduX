@@ -133,6 +133,12 @@ const mdux::spec::Register localeSeparators{
                     const auto points = countOf(*en, english, U'.') - countOf(*fr, french, U'.');
                     checks.expect(commas > 0 && commas == points, std::format("{}: {} commas replace {} points", id, commas, points));
                 }
+                // The unit is the compiled node's, not the host table's: a rendering without it, or with
+                // another one, draws no frame.
+                for (const std::string_view rendering : {"##.#", "##.# \xC2\xB5g", "##.#\xC2\xB0" "C"}) {
+                    checks.expect(!quadsOf(english, "temperature", Slots{.readings = {{.nodeId = "temperature", .rendering = rendering, .value = 375}}}).has_value(),
+                                  std::format("'{}' is refused on a node that declares a unit", rendering));
+                }
                 checks.raise();
             })
             .Execute();

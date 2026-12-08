@@ -316,3 +316,64 @@ const mdux::spec::Register renderedScaleNumbers{
             })
             .Execute();
     }};
+
+const mdux::spec::Register renderedMessage{
+    "mdux-verify-ui renders a message and fails one that is painted over",
+    "verify",
+    [] {
+        return speclab::Test("verify-ui-rendered-message")
+            .Given("a message alone, and the same under a bar filled across it", [] {})
+            .When("the production driver verifies both", [] {})
+            .Then("the first passes and the second is refused as VUI013 naming the message", [] {
+                mdux::spec::Checks             checks;
+                mdux::test::TemporaryDirectory root{"mdux-verify-ui-message"};
+                const auto                     verified = [&](std::string_view id, std::string_view name, std::string_view over) {
+                    const std::string source = std::format(
+                        "Screen {} {{\n    layout: Vertical {{ spacing: 0px; padding: 0px; }}\n    surface: 400px, 60px;\n"
+                        "    @safety_critical(cv_check: [Bounds])\n"
+                        "    ProgressBar {{ id: anchor; width: 400px; height: 20px; source: \"A\"; requirement: \"REQ-1\"; min: 0; max: 100; color: Theme.Colors.Title; }}\n"
+                        "    Overlay {{ id: o; width: 400px; height: 40px;\n"
+                        "        Message {{ id: m; width: 400px; height: 40px; source: \"M\"; text: t(\"MSG-LP-PENDING\"); color: Theme.Colors.Title; }}\n{}    }}\n}}\n",
+                        name,
+                        over);
+                    const std::string recipeText = std::format(
+                        "[package]\nid = \"{}\"\nsource = \"virtual/Worded.medui\"\nsurfaceWidth = 400\nsurfaceHeight = 60\n\n"
+                        "[budget]\nmaxVertices = 2048\nmaxIndices = 3072\nmaxCommands = 32\n\n"
+                        "[contrast]\ntextCentiRatio = 450\nsafetyCriticalCentiRatio = 455\n\n[panel]\npixelPitchMicrometres = 2000\n\n[viewing]\ndistanceMillimetres = 100\n\n"
+                        "[text]\nfontPackage = \"generated/font/dejavu-ui/package.json\"\npackages = [\"generated/text/locale-panel-en-us/package.json\", "
+                        "\"generated/text/locale-panel-fr-fr/package.json\", \"generated/text/locale-panel-ru-ru/package.json\", "
+                        "\"generated/text/locale-panel-vi-vn/package.json\"]\n",
+                        id);
+                    std::vector<cli::Diagnostic> diagnostics;
+                    const auto                   recipe = md::parseRecipe(recipeText, "virtual/worded.toml", diagnostics);
+                    Assertions::require(recipe.has_value(), "the recipe parses");
+                    const mdux::tools::InputReader reader = [&](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
+                        if (path.generic_string().ends_with("virtual/Worded.medui")) {
+                            const auto bytes = std::as_bytes(std::span{source});
+                            return std::vector<std::byte>{bytes.begin(), bytes.end()};
+                        }
+                        return md::readFile(path);
+                    };
+                    const auto outputs = md::run(*recipe, "virtual/worded.toml", std::as_bytes(std::span{recipeText}), repoRoot(), diagnostics, nullptr, reader);
+                    Assertions::require(outputs.has_value(), "the screen compiles: {}", diagnostics.empty() ? std::string{} : diagnostics.front().message);
+                    const std::filesystem::path bundle = root.path() / "screen" / std::string{id};
+                    Assertions::require(md::write(*outputs, bundle, diagnostics), "the bundle is written");
+                    return vu::run(bundle, vu::RunOptions{.artifactRoot = repoRoot() / "generated"});
+                };
+                const vu::RunResult clear = verified("message-clear", "MessageClear", "");
+                checks.expect(clear.state == vu::RunState::Passed,
+                              std::format("the message alone passes ({})", clear.diagnostics.empty() ? std::string{} : clear.diagnostics.front().message));
+                const vu::RunResult covered = verified(
+                    "message-covered",
+                    "MessageCovered",
+                    "        ProgressBar { id: p; width: 400px; height: 40px; source: \"S\"; min: 0; max: 100; color: Theme.Colors.Title; }\n");
+                checks.expect(covered.state == vu::RunState::ChecksFailed && std::ranges::any_of(covered.diagnostics,
+                                                                                                [](const cli::Diagnostic& d) {
+                                                                                                    return d.code == "VUI013" && d.message.contains("'m'")
+                                                                                                           && d.message.contains("painted over");
+                                                                                                }),
+                              "the covered message is refused");
+                checks.raise();
+            })
+            .Execute();
+    }};

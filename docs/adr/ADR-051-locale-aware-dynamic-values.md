@@ -58,6 +58,8 @@ a comma, orders a date differently or inflects a word for a count could not be s
    range and clinical meaning are their own decision; a product that needs one is not served.
 9. **Units come from the unit table everywhere.** `[numericTemplates] units` names each template's
    unit, and its rendering is digits and separators followed by that symbol; other letters are refused.
+   The compiled node carries the symbol, and the device refuses a bound rendering that does not write
+   exactly it (`ReadingUnitMismatch`), so a host's table cannot drop or swap a unit.
 10. **One symbol per unit, in every locale.** A symbol is not translated: two spellings of one unit
     are two things to confuse. The table admits the degree sign (U+00B0) and the micro sign (U+00B5)
     beside printable ASCII. Conversion stays with the host, one unit per quantity
@@ -80,9 +82,10 @@ a comma, orders a date differently or inflects a word for a count could not be s
 - A text package grows `numberFormat` and `messages`; a package with neither keeps its bytes.
 - Numbers in `number` slots and clock fields are zero-padded (`07`, `05 December`); only a `count`
   blanks its zeros.
-- `mdux-verify-ui` renders the screen in every approved locale but binds no reading, clock or message,
-  so their glyphs are covered by the compiler's measurement and by tests over the committed screen,
-  not by a frame comparison.
+- `mdux-verify-ui` renders each `Message` with its values at zero and refuses one that is painted over
+  or below the declared contrast. It binds no reading or clock, so their glyphs, and the other values of
+  a message, are covered by the compiler's measurement and by tests over the committed screen, not by a
+  frame comparison.
 
 ## References
 

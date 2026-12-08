@@ -213,7 +213,8 @@
         "colorToken": "Theme.Colors.ScoreDigits",
         "requirement": "REQ-EM-001",
         "source": "INSUFFLATION_PRESSURE",
-        "templateId": "TPL-PRESSURE-MMHG"
+        "templateId": "TPL-PRESSURE-MMHG",
+        "unit": "mmHg"
       }
     },
     {

@@ -1111,6 +1111,9 @@ struct NumericDisplaySpec {
     std::string_view source{};
     std::string_view colorToken{};
     std::uint8_t     fontIndex{0};  ///< as `LabelSpec::fontIndex`
+    /// The unit symbol the template declares (#496, ADR-051): a bound rendering must be digits, a space and
+    /// exactly this. Empty for a template without a unit.
+    std::string_view unit{};
 
     [[nodiscard]] constexpr bool operator==(const NumericDisplaySpec&) const noexcept = default;
 };
