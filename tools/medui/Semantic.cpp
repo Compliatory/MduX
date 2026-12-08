@@ -814,7 +814,11 @@ private:
                                        fieldValue.name,
                                        members(fieldRule->domain)));
                 } else {
-                    analyzeRange(fieldValue, *fieldValue.value);
+                    // A range's quantities have their own ten-digit limit (ADR-038), which matches() held
+                    // them to; the written-integer range of MEDUI-DEC-015 is for pixels and counts.
+                    if (fieldRule->domain != Quantity) {
+                        analyzeRange(fieldValue, *fieldValue.value);
+                    }
                     analyzeResourceId(node.component, fieldValue, fieldRule->domain);
                 }
             }

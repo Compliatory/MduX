@@ -183,6 +183,17 @@ const mdux::spec::Register roundTrip{
         });
     }};
 
+const mdux::spec::Register wideQuantities{"A bound may have ten digits: the written-integer limit of a pixel does not apply", "evidence-unit", [] {
+    return scenario("medui-range-wide", [](mdux::spec::Checks& checks) {
+        const Compiled wide = compile(screenWith({.component = "Stepper", .maximum = "100000", .extra = "wrap: Stop;"}));
+        checks.expect(wide.outputs.has_value(), std::format("six digits compile, got {}", wide.first()));
+        const Compiled largest = compile(screenWith({.component = "Stepper", .maximum = "9999999999", .extra = "wrap: Stop;"}));
+        checks.expect(largest.outputs.has_value(), std::format("ten digits compile, got {}", largest.first()));
+        const Compiled beyond = compile(screenWith({.component = "Stepper", .maximum = "10000000000", .extra = "wrap: Stop;"}));
+        checks.expect(!beyond.outputs && beyond.coded("MEDUI-E033") == 1, std::format("eleven do not, got {}", beyond.first()));
+    });
+}};
+
 const mdux::spec::Register oneUnitPerQuantity{"The unit table refuses a second unit for one quantity", "evidence-unit", [] {
                                                   return scenario("medui-unit-table", [](mdux::spec::Checks& checks) {
                                                       const auto refusal = [](std::vector<unit::Unit> units) {
