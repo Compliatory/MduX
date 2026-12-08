@@ -104,11 +104,12 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 28> components{
+    constexpr std::array<std::string_view, 31> components{
         "BarChart",   "LineChart",   "ScatterChart", "Table",  "List",
         "Button",     "ButtonGroup", "Checkbox",  "Clock",        "CriticalButton", "Dropdown",       "Icon",             "IconButton", "Message",
         "Label",      "NumericDisplay",           "OptionList",   "Paragraph",      "RadioGroup",     "RangeSlider",      "SegmentedControl",
-        "Slider",     "StatusIndicator",          "Stepper",      "Switch",         "TextInput",      "ToggleButton",     "WheelPicker"};
+        "Slider",     "StatusIndicator",          "Stepper",      "Switch",         "TextInput",      "ToggleButton",     "WheelPicker",
+        "TextArea",   "Keyboard",    "NumericKeypad"};
     return std::ranges::find(components, component) != components.end();
 }
 
@@ -264,6 +265,9 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
                 }
                 pair({.colour = resolved(theme.binding, input->colorToken), .name = std::string{input->colorToken}},
                      {.colour = resolved(theme.binding, *fill), .name = std::string{*fill}});
+            } else if (std::holds_alternative<ms::KeyboardSpec>(node.payload)) {
+                // Every legend is in the ink paired with the one key face (#488).
+                face(ms::keyFaceToken);
             } else if (const auto* number = std::get_if<ms::NumericDisplaySpec>(&node.payload)) {
                 overGround(number->colorToken, true);
             }

@@ -81,6 +81,7 @@ export function valueText(value) {
         case "ImageRef": return `img(${JSON.stringify(value.text)})`;
         case "IconRef": return `icon(${JSON.stringify(value.text)})`;
         case "UnitRef": return `unit(${JSON.stringify(value.text)})`;
+        case "KeyboardRef": return `kbd(${JSON.stringify(value.text)})`;
         case "Number": return String(value.number);
         case "Duration": return `${value.number} ${value.text}`;
         case "List": return `[${value.items.map(valueText).join(", ")}]`;
@@ -158,6 +159,11 @@ export function parseValue(domain, raw) {
             if (!id) throw new Error("expected a unit id");
             return { kind: "UnitRef", text: id };
         }
+        case "KeyboardRef": {
+            const id = unwrap(text, "kbd");
+            if (!id) throw new Error("expected a keyboard layout id");
+            return { kind: "KeyboardRef", text: id };
+        }
         case "Quantity":
             if (/^\d+$/.test(text)) return { kind: "Number", number: magnitude(text, "a number") };
             if (!/^-?\d+(\.\d+)?$/.test(text)) throw new Error("expected a number");
@@ -184,6 +190,8 @@ export function parseValue(domain, raw) {
         case "CellKindName":
         case "QrCorrectionName":
         case "SymbologyName":
+        case "KeypadKeysName":
+        case "MaskName":
             if (!identifier.test(text)) throw new Error("expected an unquoted name");
             return { kind: "Identifier", text };
         case "Duration": {

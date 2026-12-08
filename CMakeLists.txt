@@ -634,6 +634,48 @@ mdux_bake_artifact(
         report.json
 )
 
+# The on-screen keyboard layouts (#488). Before the screens, which copy each approved locale's keys into
+# every `Keyboard` node.
+mdux_bake_artifact(
+    KIND keyboard
+    ID latin-en-us
+    TOOL mdux-kbdbake
+    RECIPE recipes/keyboard/latin-en-us.toml
+    OUTPUTS
+        package.json
+        report.json
+)
+
+mdux_bake_artifact(
+    KIND keyboard
+    ID latin-fr-fr
+    TOOL mdux-kbdbake
+    RECIPE recipes/keyboard/latin-fr-fr.toml
+    OUTPUTS
+        package.json
+        report.json
+)
+
+mdux_bake_artifact(
+    KIND keyboard
+    ID cyrillic-ru-ru
+    TOOL mdux-kbdbake
+    RECIPE recipes/keyboard/cyrillic-ru-ru.toml
+    OUTPUTS
+        package.json
+        report.json
+)
+
+mdux_bake_artifact(
+    KIND keyboard
+    ID latin-vi-vn
+    TOOL mdux-kbdbake
+    RECIPE recipes/keyboard/latin-vi-vn.toml
+    OUTPUTS
+        package.json
+        report.json
+)
+
 # The first committed text package (#235), and the artifact that lets a screen carry text at all.
 #
 # `SOURCES` names a file under generated/ deliberately. The input is the *committed* font package,
@@ -1073,6 +1115,10 @@ mdux_bake_artifact(
         recipes/text/entry-panel-fr-fr.toml
         recipes/text/entry-panel-ru-ru.toml
         recipes/text/entry-panel-vi-vn.toml
+        recipes/text/keyboard-panel-en-us.toml
+        recipes/text/keyboard-panel-fr-fr.toml
+        recipes/text/keyboard-panel-ru-ru.toml
+        recipes/text/keyboard-panel-vi-vn.toml
     OUTPUTS
         package.json
         report.json
@@ -1110,6 +1156,48 @@ mdux_compile_screen(
         generated/text/entry-panel-ru-ru/runs.bin
         generated/text/entry-panel-vi-vn/package.json
         generated/text/entry-panel-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-entry/atlas.bin
+)
+
+# On-screen keyboards over baked layouts (#488, ADR-054), with their own words.
+foreach(locale en-us fr-fr ru-ru vi-vn)
+    mdux_bake_artifact(
+        KIND text
+        ID keyboard-panel-${locale}
+        TOOL mdux-textbake
+        RECIPE recipes/text/keyboard-panel-${locale}.toml
+        SOURCES
+            generated/font/dejavu-entry/package.json
+            generated/font/dejavu-entry/report.json
+            recipes/font/dejavu-ui/DejaVuSans.ttf
+        OUTPUTS
+            package.json
+            report.json
+            runs.bin
+    )
+endforeach()
+
+mdux_compile_screen(
+    ID keyboard-panel
+    RECIPE recipes/screen/keyboard-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-entry/package.json
+        generated/keyboard/latin-en-us/package.json
+        generated/keyboard/latin-fr-fr/package.json
+        generated/keyboard/cyrillic-ru-ru/package.json
+        generated/keyboard/latin-vi-vn/package.json
+        generated/text/keyboard-panel-en-us/package.json
+        generated/text/keyboard-panel-en-us/runs.bin
+        generated/text/keyboard-panel-fr-fr/package.json
+        generated/text/keyboard-panel-fr-fr/runs.bin
+        generated/text/keyboard-panel-ru-ru/package.json
+        generated/text/keyboard-panel-ru-ru/runs.bin
+        generated/text/keyboard-panel-vi-vn/package.json
+        generated/text/keyboard-panel-vi-vn/runs.bin
         generated/theme/light/package.json
         generated/theme/dark/package.json
         generated/theme/high-contrast/package.json
@@ -1686,6 +1774,42 @@ add_test(NAME "verify.scenario.entry-panel-typing"
         "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
 )
 set_tests_properties("verify.scenario.entry-panel-typing" PROPERTIES LABELS "verify")
+
+# On-screen keys: one press, one scalar, into the keyboard's own field only (#488).
+mdux_bake_artifact(
+    KIND scenario
+    ID keyboard-panel-typing
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/keyboard-panel-typing.toml
+    SOURCES
+        recipes/scenario/keyboard-panel-typing/typing.scenario
+        generated/screen/keyboard-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-entry/package.json
+        generated/font/dejavu-entry/atlas.bin
+        generated/text/keyboard-panel-en-us/package.json
+        generated/text/keyboard-panel-en-us/runs.bin
+        generated/text/keyboard-panel-fr-fr/package.json
+        generated/text/keyboard-panel-fr-fr/runs.bin
+        generated/text/keyboard-panel-ru-ru/package.json
+        generated/text/keyboard-panel-ru-ru/runs.bin
+        generated/text/keyboard-panel-vi-vn/package.json
+        generated/text/keyboard-panel-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+add_test(NAME "verify.scenario.keyboard-panel-typing"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/keyboard-panel-typing"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.keyboard-panel-typing" PROPERTIES LABELS "verify")
 
 # The button panel's hold-to-repeat scenario (#487), over injected time.
 mdux_bake_artifact(

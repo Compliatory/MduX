@@ -56,6 +56,15 @@ void targetsOfNode(const ms::NodePayload& payload, ms::NodeRect bounds, std::siz
         }
         return;
     }
+    // Every key of every approved locale (#488): each locale's rows divide the node differently.
+    if (const auto* keyboard = std::get_if<ms::KeyboardSpec>(&payload)) {
+        for (const ms::KeyboardLocale& locale : keyboard->locales) {
+            for (std::size_t key = 0; key < locale.keys.size(); ++key) {
+                add(key, ms::keyboardCell(locale, bounds, key));
+            }
+        }
+        return;
+    }
     const bool choice = std::holds_alternative<ms::ChoiceSpec>(payload);
     const bool range  = std::holds_alternative<ms::RangeSpec>(payload);
     const bool group  = std::holds_alternative<ms::ButtonGroupSpec>(payload);
@@ -124,7 +133,7 @@ std::vector<mdux::tools::cli::Diagnostic> checkTouchTargets(const ms::ScreenPack
     const auto named = [&](const TouchTarget& target) {
         const ms::NodePayload payload = screen.nodes[target.node].payload;
         std::string           name    = std::format("'{}'", screen.nodes[target.node].id);
-        if (ms::controlParts(payload) > 1) {
+        if (ms::controlParts(payload) > 1 || std::holds_alternative<ms::KeyboardSpec>(payload)) {
             name += std::format(" part {}", target.part);
         }
         return target.popup ? name + " (open list)" : name;

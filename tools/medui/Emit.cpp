@@ -196,6 +196,30 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             }
             out += "};\n\n";
         }
+        if (const auto* keyboard = std::get_if<ms::KeyboardSpec>(&package.nodes[index].payload)) {
+            out += std::format("/// The keys of node '{}' in every approved locale.\n", escape(package.nodes[index].id));
+            std::string locales;
+            for (std::size_t held = 0; held < keyboard->locales.size(); ++held) {
+                const ms::KeyboardLocale& locale  = keyboard->locales[held];
+                const std::string         lengths = arrayName(std::format("rowLengths{}", held), index);
+                const std::string         keys    = arrayName(std::format("keys{}", held), index);
+                out += std::format("inline constexpr std::uint8_t {}[] = {{", lengths);
+                for (std::size_t row = 0; row < locale.rowLengths.size(); ++row) {
+                    out += std::format("{}{}", row == 0 ? "" : ", ", locale.rowLengths[row]);
+                }
+                out += "};\n";
+                out += std::format("inline constexpr mdux::medui::KeyboardKey {}[] = {{\n", keys);
+                for (const ms::KeyboardKey& key : locale.keys) {
+                    out += std::format("    {{.command = mdux::medui::KeyCommand::{}, .scalar = {}, .shifted = {}}},\n",
+                                       ms::toWire(key.command),
+                                       static_cast<std::uint32_t>(key.scalar),
+                                       static_cast<std::uint32_t>(key.shifted));
+                }
+                out += "};\n";
+                locales += std::format("    {{.locale = \"{}\", .rowLengths = {}, .keys = {}}},\n", escape(locale.locale), lengths, keys);
+            }
+            out += std::format("inline constexpr mdux::medui::KeyboardLocale {}[] = {{\n{}}};\n\n", arrayName("keyboardLocales", index), locales);
+        }
         if (const auto* mark = std::get_if<ms::MarkSpec>(&package.nodes[index].payload)) {
             out += std::format("/// The dark modules of node '{}', as encoded at build time.\n", escape(package.nodes[index].id));
             out += std::format("inline constexpr mdux::medui::IconRect {}[] = {{\n", arrayName("markModules", index));
@@ -570,6 +594,21 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         if (!input->charsetRanges.empty()) {
             appendSpan(out, first, "charsetRanges", arrayName("charsetRanges", index));
         }
+        // Designated in the declaration order of the schema.
+        if (input->lines > 0) {
+            out  += std::format("{}.lines = {}", first ? "" : ", ", input->lines);
+            first = false;
+        }
+        if (input->masked) {
+            out  += std::format("{}.masked = true", first ? "" : ", ");
+            first = false;
+        }
+    } else if (const auto* keyboard = std::get_if<ms::KeyboardSpec>(&node.payload)) {
+        out = "mdux::medui::KeyboardSpec{";
+        appendName(out, first, "target", keyboard->target);
+        appendName(out, first, "layout", keyboard->layout);
+        appendMember(out, first, "kind", "KeypadKeys", keyboard->kind);
+        appendSpan(out, first, "locales", arrayName("keyboardLocales", index));
     } else if (const auto* paragraph = std::get_if<ms::ParagraphSpec>(&node.payload)) {
         out = "mdux::medui::ParagraphSpec{";
         appendName(out, first, "textKey", paragraph->textKey);

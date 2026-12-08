@@ -1,0 +1,19 @@
+# The words of the `keyboard-panel` screen (#488) in ru-RU. No native reader has reviewed them.
+
+[package]
+id      = "keyboard-panel-ru-ru"
+atlas   = "dejavu-entry"
+locale  = "ru-RU"
+font    = "generated/font/dejavu-entry/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-KB-TITLE"]
+values = ["Ввод"]
+
+# How this locale writes a number (#496, ADR-051): the decimal key of a keypad types this separator.
+[numberFormat]
+decimal   = ","
+group     = " "
+minus     = "-"
+zeroDigit = "0"

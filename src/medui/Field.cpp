@@ -140,6 +140,10 @@ std::string_view describe(FieldError error) noexcept {
             return "every code point the font package admits is blank, so no field could show anything";
         case FieldError::ListRejected:
             return "the draw list refused a rectangle - budget, or a degenerate extent";
+        case FieldError::LineTooLong:
+            return "a line of the value has more characters than a line of the area holds";
+        case FieldError::TooManyLines:
+            return "the value has more lines than the area";
     }
     // Named rather than defaulted so that adding an enumerator without a case here is a warning at
     // this switch instead of a blank string later.
@@ -202,7 +206,8 @@ mdux::core::ResultVoid<FieldError> recordField(mdux::draw::DrawList&            
                                                std::span<const char32_t>                 text,
                                                std::optional<std::size_t>                caret,
                                                mdux::core::ColorRgba8                    color,
-                                               mdux::text::draw::SheetWindow             window) noexcept {
+                                               mdux::text::draw::SheetWindow             window,
+                                               bool                                      masked) noexcept {
     if (const auto accepted = fieldAccepts(cells, text.size(), caret); !accepted.has_value()) {
         return mdux::core::err(accepted.error());
     }
@@ -266,11 +271,23 @@ mdux::core::ResultVoid<FieldError> recordField(mdux::draw::DrawList&            
             // identifier is a different identifier.
             return refuse(FieldError::GlyphNotInPackage);
         }
+        const auto penX = static_cast<mdux::core::Px>(originX + static_cast<mdux::core::Px>(static_cast<std::int64_t>(index) * pitch));
+        if (masked) {
+            // One mark per scalar, a space included: what is shown says how many were typed and no more.
+            const auto side = static_cast<mdux::core::Px>(std::max<std::int64_t>(1, std::min(pitch, cell.bottom - cell.top) / maskDivisor));
+            const mdux::core::Rect mark{.x      = static_cast<mdux::core::Px>(penX + (pitch - side) / 2),
+                                        .y      = static_cast<mdux::core::Px>(node.y + (cell.bottom - cell.top - side) / 2),
+                                        .width  = side,
+                                        .height = side};
+            if (const auto added = list.addSolidRect(mark, color); !added.has_value()) {
+                return refuse(FieldError::ListRejected);
+            }
+            continue;
+        }
         if (glyph->isBlank()) {
             // A space occupies its cell and paints nothing, exactly as `recordRun()` treats one.
             continue;
         }
-        const auto penX = static_cast<mdux::core::Px>(originX + static_cast<mdux::core::Px>(static_cast<std::int64_t>(index) * pitch));
         if (const auto added = mdux::text::draw::addGlyphRect(list, font, *glyph, penX, baselineY, color, window); !added.has_value()) {
             return refuse(FieldError::ListRejected);
         }
@@ -293,6 +310,135 @@ mdux::core::ResultVoid<FieldError> recordField(mdux::draw::DrawList&            
     }
 
     return {};
+}
+
+mdux::core::Result<KeyEnvelope, FieldError> keyEnvelope(const mdux::font::FontPackage& font) noexcept {
+    const CellInk cell = cellInkOf(font);
+    if (!cell.inked) {
+        return mdux::core::err(FieldError::CharsetHasNoInk);
+    }
+    return KeyEnvelope{.top = cell.top, .height = cell.bottom - cell.top};
+}
+
+mdux::core::ResultVoid<FieldError> recordKeyLegend(mdux::draw::DrawList&          list,
+                                                   const mdux::font::FontPackage& font,
+                                                   const KeyEnvelope&             envelope,
+                                                   const mdux::core::Rect&        face,
+                                                   char32_t                       legend,
+                                                   mdux::core::ColorRgba8         color,
+                                                   mdux::text::draw::SheetWindow  window) noexcept {
+    if (legend == 0) {
+        const mdux::core::Rect bar{.x      = static_cast<mdux::core::Px>(face.x + face.width / 4),
+                                   .y      = static_cast<mdux::core::Px>(face.y + face.height * 2 / 3),
+                                   .width  = static_cast<mdux::core::Px>(face.width / 2),
+                                   .height = static_cast<mdux::core::Px>(2)};
+        if (!list.addSolidRect(bar, color).has_value()) {
+            return mdux::core::err(FieldError::ListRejected);
+        }
+        return {};
+    }
+    const mdux::font::GlyphRecord* glyph = font.permits(legend) ? font.find(legend) : nullptr;
+    if (glyph == nullptr || glyph->isBlank()) {
+        return mdux::core::err(FieldError::GlyphNotInPackage);
+    }
+    // The envelope of the whole charset is centred, then the glyph on its own width.
+    const std::int64_t width = glyph->width;
+    if (width > face.width || envelope.height > face.height) {
+        return mdux::core::err(FieldError::LineTooLong);
+    }
+    const auto penX      = static_cast<mdux::core::Px>(face.x + (face.width - width) / 2 - glyph->bitmapOriginX);
+    const auto baselineY = static_cast<mdux::core::Px>(face.y + (face.height - envelope.height) / 2 - envelope.top);
+    if (!mdux::text::draw::addGlyphRect(list, font, *glyph, penX, baselineY, color, window).has_value()) {
+        return mdux::core::err(FieldError::ListRejected);
+    }
+    return {};
+}
+
+mdux::core::ResultVoid<FieldError>
+textAreaAccepts(std::size_t maxLength, std::size_t columns, std::size_t lines, std::span<const char32_t> text, std::optional<std::size_t> caret) noexcept {
+    if (lines == 0) {
+        return mdux::core::err(FieldError::NoCells);
+    }
+    if (const auto counted = fieldAccepts(columns, 0, std::nullopt); !counted.has_value()) {
+        return mdux::core::err(counted.error());
+    }
+    if (text.size() > maxLength) {
+        return mdux::core::err(FieldError::TextTooLong);
+    }
+    std::size_t line   = 1;
+    std::size_t length = 0;
+    for (const char32_t scalar : text) {
+        if (scalar == U'\n') {
+            if (++line > lines) {
+                return mdux::core::err(FieldError::TooManyLines);
+            }
+            length = 0;
+        } else if (++length > columns) {
+            return mdux::core::err(FieldError::LineTooLong);
+        }
+    }
+    if (caret.has_value() && *caret > text.size()) {
+        return mdux::core::err(FieldError::CaretOutOfRange);
+    }
+    return {};
+}
+
+mdux::core::Result<FieldExtent, FieldError> measureTextArea(const mdux::font::FontPackage& font, std::size_t columns, std::size_t lines) noexcept {
+    if (lines == 0) {
+        return mdux::core::err(FieldError::NoCells);
+    }
+    auto line = measureField(font, columns);
+    if (!line.has_value()) {
+        return mdux::core::err(line.error());
+    }
+    const auto stacked = static_cast<std::int64_t>(lines);
+    line->height       = line->height * stacked + stacked - 1;
+    return *line;
+}
+
+mdux::core::ResultVoid<FieldError> recordTextArea(mdux::draw::DrawList&                     list,
+                                                  const mdux::font::FontPackage&            font,
+                                                  std::span<const mdux::font::CharsetRange> narrowed,
+                                                  const mdux::core::Rect&                   node,
+                                                  std::size_t                               maxLength,
+                                                  std::size_t                               columns,
+                                                  std::size_t                               lines,
+                                                  std::span<const char32_t>                 text,
+                                                  std::optional<std::size_t>                caret,
+                                                  mdux::core::ColorRgba8                    color,
+                                                  mdux::text::draw::SheetWindow             window) noexcept {
+    if (const auto accepted = textAreaAccepts(maxLength, columns, lines, text, caret); !accepted.has_value()) {
+        return mdux::core::err(accepted.error());
+    }
+    const auto line = measureField(font, columns);
+    if (!line.has_value()) {
+        return mdux::core::err(line.error());
+    }
+    const mdux::draw::DrawList::Marker start = list.mark();
+    std::size_t                        first = 0;
+    for (std::size_t row = 0;; ++row) {
+        std::size_t end = first;
+        while (end < text.size() && text[end] != U'\n') {
+            ++end;
+        }
+        // The caret stands on the line whose positions hold it: its start to just past its last scalar.
+        std::optional<std::size_t> here;
+        if (caret.has_value() && *caret >= first && *caret <= end) {
+            here = *caret - first;
+        }
+        mdux::core::Rect bounds = node;
+        bounds.y                = static_cast<mdux::core::Px>(node.y + static_cast<mdux::core::Px>(static_cast<std::int64_t>(row) * (line->height + 1)));
+        bounds.height           = static_cast<mdux::core::Px>(line->height);
+        if (const auto recorded = recordField(list, font, narrowed, bounds, columns, text.subspan(first, end - first), here, color, window);
+            !recorded.has_value()) {
+            static_cast<void>(list.rollback(start));
+            return mdux::core::err(recorded.error());
+        }
+        if (end == text.size()) {
+            return {};
+        }
+        first = end + 1;
+    }
 }
 
 }  // namespace mdux::medui

@@ -380,6 +380,22 @@
           "description": "The render scopes. Derived from the screen's own approval manifest rather than supplied, so a run cannot narrow what it reports on."
         }
       }
+    },
+    "keyboardNames": {
+      "type": "array",
+      "description": "`[keyboards] names`: the id `kbd(\"ID\")` names, position by position with `keyboardPackages` (#488). One id is listed once per approved locale. Absent for a screen with no `Keyboard`.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "keyboardPackages": {
+      "type": "array",
+      "description": "The committed keyboard layout packages (ADR-054), position by position with `keyboardNames`.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
     }
   },
   "examples": [

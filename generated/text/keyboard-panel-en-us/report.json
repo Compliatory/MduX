@@ -1,0 +1,39 @@
+{
+  "inputs": [
+    {
+      "path": "generated/font/dejavu-entry/package.json",
+      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+    }
+  ],
+  "options": {
+    "atlas": "dejavu-entry",
+    "font": "generated/font/dejavu-entry/package.json",
+    "id": "keyboard-panel-en-us",
+    "locale": "en-US",
+    "numberFormat": [
+      46,
+      44,
+      45,
+      48
+    ],
+    "sidecar": "runs.bin",
+    "strings": 1
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "c71bf44d8bf9141df4e9b03903b183ce3284e1d39255392d03e4ad20ad724af6"
+    },
+    {
+      "path": "runs.bin",
+      "sha256": "bd097c78a6d283bd161ea12dbb1650a50ca6d18cde41789f8a354bff4c142e42"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/text/keyboard-panel-en-us.toml",
+    "sha256": "454fb21009800fac11bc6723823ae476154e065993d4757a286474f9e604a80e"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

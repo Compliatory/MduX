@@ -1,0 +1,63 @@
+# The on-screen keyboard screen (#488, ADR-054), in every approved theme.
+
+[package]
+id            = "keyboard-panel"
+source        = "recipes/screen/keyboard-panel/KeyboardPanel.medui"
+surfaceWidth  = 480
+surfaceHeight = 520
+
+[budget]
+maxVertices = 4096
+maxIndices  = 6144
+maxCommands = 1024
+
+[text]
+fontPackage = "generated/font/dejavu-entry/package.json"
+packages    = [
+    "generated/text/keyboard-panel-en-us/package.json",
+    "generated/text/keyboard-panel-fr-fr/package.json",
+    "generated/text/keyboard-panel-ru-ru/package.json",
+    "generated/text/keyboard-panel-vi-vn/package.json",
+]
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]
+
+# The same provisional minima as the other committed screens (ADR-033); neither has been clinically
+# validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455
+
+# What `charset: CODE` admits: the digits and both decimal separators the approved locales write.
+[dynamicText]
+names           = ["CODE", "CODE", "CODE"]
+firstCodePoints = [44, 46, 48]
+lastCodePoints  = [44, 46, 57]
+
+# The layout `kbd("main")` names, one per approved locale (ADR-054). None of the four has been reviewed
+# by a native reader or by a user of that locale's keyboards.
+[keyboards]
+names    = ["main", "main", "main", "main"]
+packages = [
+    "generated/keyboard/latin-en-us/package.json",
+    "generated/keyboard/latin-fr-fr/package.json",
+    "generated/keyboard/cyrillic-ru-ru/package.json",
+    "generated/keyboard/latin-vi-vn/package.json",
+]
+
+# The panel this demonstration screen declares (ADR-049), and the minima it is held to, which are
+# provisional and not clinically validated.
+[panel]
+pixelPitchMicrometres = 420
+
+[touch]
+profile = "standard"
+
+# A demonstration viewing distance (ADR-050); it describes no product, and the minima are provisional.
+[viewing]
+distanceMillimetres = 700

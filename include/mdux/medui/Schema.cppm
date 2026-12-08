@@ -191,6 +191,10 @@ enum class SchemaError : std::uint8_t {
     ChartTicksInvalid,            ///< committed axis ticks are not the ones the axis ranges put there
     TableInconsistent,            ///< a table's columns, kinds, row bounds or cell lists do not agree
     TableTooSmall,                ///< a node too small for its header, a page of rows and its pager
+    TextAreaInconsistent,         ///< a TextArea's lines or length outside their bounds, or a mask on it
+    KeyboardInconsistent,         ///< a keyboard with no target, no locale, a repeated locale or rows that do not name its keys
+    KeyboardKeyTooSmall,          ///< a keyboard key smaller than a control's least extent
+    KeyboardTargetNotAField,      ///< a keyboard whose target is no TextInput or TextArea of the screen
     MarkInconsistent,             ///< a mark's kind, correction, symbology, payload or grid disagree
     MarkGeometryOutsideGrid,      ///< a mark has no dark module, too many runs, or a run outside its grid
     MarkTooSmall,                 ///< a node is too small for its mark's grid and quiet zone
@@ -328,6 +332,14 @@ enum class SchemaError : std::uint8_t {
             return "an IconButton is too small for its symbol and its label";
         case SchemaError::ButtonGroupShape:
             return "a ButtonGroup has no key, too many, or a count its columns do not divide";
+        case SchemaError::TextAreaInconsistent:
+            return "a TextArea's lines or length are outside their bounds, or it declares a mask";
+        case SchemaError::KeyboardInconsistent:
+            return "a keyboard has no target or locale, repeats a locale, or its rows do not name its keys";
+        case SchemaError::KeyboardKeyTooSmall:
+            return "a keyboard key is smaller than a control's least extent";
+        case SchemaError::KeyboardTargetNotAField:
+            return "a keyboard's target is no TextInput or TextArea of the screen";
         case SchemaError::ButtonGroupKeyTooSmall:
             return "a ButtonGroup key is smaller than a control's least extent";
         case SchemaError::ScalarInconsistent:
@@ -1175,15 +1187,191 @@ struct TextInputSpec {
     /// `StatusIndicatorSpec`'s parallel lists do.
     std::span<const mdux::font::CharsetRange> charsetRanges{};
 
+    /// The lines of a `TextArea` (#488, ADR-054); 0 for a `TextInput`. A line ends only at U+000A and
+    /// holds `textLineCells()` scalars: nothing wraps.
+    std::int64_t lines{0};
+    bool         masked{false};  ///< `mask: Masked`: the value is held, a mask is what is drawn
+
     [[nodiscard]] constexpr bool operator==(const TextInputSpec& other) const noexcept {
         return source == other.source && colorToken == other.colorToken && maxLength == other.maxLength && charset == other.charset
-               && requirement == other.requirement && std::ranges::equal(charsetRanges, other.charsetRanges);
+               && requirement == other.requirement && std::ranges::equal(charsetRanges, other.charsetRanges) && lines == other.lines
+               && masked == other.masked;
     }
 
     // The membership test lives in `mdux.medui.field` as `admits()`, not here as an accessor. One
     // definition: an empty set means "this node narrows nothing" rather than "this node admits
     // nothing", and a rule with two spellings is a rule two readers can disagree about.
 };
+
+/// The most lines a `TextArea` has, and the most scalars it holds, its line breaks included.
+inline constexpr std::int64_t maxTextAreaLines  = 8;
+inline constexpr std::int64_t maxTextAreaLength = 256;
+
+/// The scalars one line of a `TextArea` holds: `max_length` shared over `max_lines`, rounded up.
+[[nodiscard]] constexpr std::int64_t textLineCells(std::int64_t maxLength, std::int64_t lines) noexcept {
+    return lines <= 0 ? maxLength : (maxLength + lines - 1) / lines;
+}
+
+/// What a key of an on-screen keyboard does (#488). `Scalar` types a scalar; the others are commands.
+enum class KeyCommand : std::uint8_t { Scalar, Shift, DeleteBack, Commit, NewLine };
+
+[[nodiscard]] constexpr std::string_view toWire(KeyCommand command) noexcept {
+    switch (command) {
+        case KeyCommand::Scalar:
+            return "Scalar";
+        case KeyCommand::Shift:
+            return "Shift";
+        case KeyCommand::DeleteBack:
+            return "DeleteBack";
+        case KeyCommand::Commit:
+            return "Commit";
+        case KeyCommand::NewLine:
+            return "NewLine";
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<KeyCommand> keyCommandFromWire(std::string_view name) noexcept {
+    for (const KeyCommand command : {KeyCommand::Scalar, KeyCommand::Shift, KeyCommand::DeleteBack, KeyCommand::Commit, KeyCommand::NewLine}) {
+        if (toWire(command) == name) {
+            return command;
+        }
+    }
+    return std::nullopt;
+}
+
+/// What a `Keyboard` or a `NumericKeypad` offers: a baked layout, or one of the closed keypad sets.
+enum class KeypadKeys : std::uint8_t { Layout, Digits, DigitsDecimal, DigitsSign };
+
+[[nodiscard]] constexpr std::string_view toWire(KeypadKeys keys) noexcept {
+    switch (keys) {
+        case KeypadKeys::Layout:
+            return "Layout";
+        case KeypadKeys::Digits:
+            return "Digits";
+        case KeypadKeys::DigitsDecimal:
+            return "DigitsDecimal";
+        case KeypadKeys::DigitsSign:
+            return "DigitsSign";
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<KeypadKeys> keypadKeysFromWire(std::string_view name) noexcept {
+    for (const KeypadKeys keys : {KeypadKeys::Layout, KeypadKeys::Digits, KeypadKeys::DigitsDecimal, KeypadKeys::DigitsSign}) {
+        if (toWire(keys) == name) {
+            return keys;
+        }
+    }
+    return std::nullopt;
+}
+
+/// One key. `scalar` and `shifted` are 0 for a command key; `shifted` is 0 where Shift changes nothing.
+struct KeyboardKey {
+    KeyCommand command{KeyCommand::Scalar};
+    char32_t   scalar{0};
+    char32_t   shifted{0};
+
+    [[nodiscard]] constexpr bool operator==(const KeyboardKey&) const noexcept = default;
+};
+
+inline constexpr std::size_t maxKeyboardRows    = 8;
+inline constexpr std::size_t maxKeyboardRowKeys = 16;
+/// The gap kept between a key's face and the edge of its cell.
+inline constexpr std::int32_t keyboardGap = 1;
+/// The face of an on-screen key. Its legend is the ink the theme pairs with it.
+inline constexpr std::string_view keyFaceToken = "Theme.Colors.Neutral";
+
+/// The keys of one approved locale: `rowLengths[r]` keys on row `r`, all in reading order.
+struct KeyboardLocale {
+    std::string_view                locale{};
+    std::span<const std::uint8_t>   rowLengths{};
+    std::span<const KeyboardKey>    keys{};
+
+    [[nodiscard]] constexpr bool operator==(const KeyboardLocale& other) const noexcept {
+        return locale == other.locale && std::ranges::equal(rowLengths, other.rowLengths) && std::ranges::equal(keys, other.keys);
+    }
+};
+
+/**
+ * @brief An on-screen keyboard or numeric keypad that types into one field (#488, ADR-054).
+ *
+ * The keys of every approved locale are resolved at build time and carried here, as an `Icon`'s
+ * geometry is: the device reads no layout package, and picks the list its bound text locale names.
+ */
+struct KeyboardSpec {
+    std::string_view                target{};  ///< the `TextInput` or `TextArea` the keys type into
+    std::string_view                layout{};  ///< `kbd("ID")`; empty for a keypad
+    KeypadKeys                      kind{KeypadKeys::Layout};
+    std::span<const KeyboardLocale> locales{};
+
+    [[nodiscard]] constexpr const KeyboardLocale* find(std::string_view locale) const noexcept {
+        for (const KeyboardLocale& candidate : locales) {
+            if (candidate.locale == locale) {
+                return &candidate;
+            }
+        }
+        return nullptr;
+    }
+
+    [[nodiscard]] constexpr bool operator==(const KeyboardSpec& other) const noexcept {
+        return target == other.target && layout == other.layout && kind == other.kind && std::ranges::equal(locales, other.locales);
+    }
+};
+
+/// Whether the rows of one locale are within bounds and name exactly its keys.
+[[nodiscard]] constexpr bool keyboardShaped(const KeyboardLocale& keys) noexcept {
+    if (keys.rowLengths.empty() || keys.rowLengths.size() > maxKeyboardRows) {
+        return false;
+    }
+    std::size_t total = 0;
+    for (const std::uint8_t length : keys.rowLengths) {
+        if (length == 0 || length > maxKeyboardRowKeys) {
+            return false;
+        }
+        total += length;
+    }
+    return total == keys.keys.size();
+}
+
+/// The cell of key `key`, its press target: the rows share the height, a row's keys share its width.
+/// Empty for a key the list does not have.
+[[nodiscard]] constexpr NodeRect keyboardCell(const KeyboardLocale& keys, NodeRect bounds, std::size_t key) noexcept {
+    std::size_t first = 0;
+    const auto  rows  = static_cast<std::int64_t>(keys.rowLengths.size());
+    for (std::int64_t row = 0; row < rows; ++row) {
+        const std::size_t length = keys.rowLengths[static_cast<std::size_t>(row)];
+        if (key < first + length) {
+            const auto column  = static_cast<std::int64_t>(key - first);
+            const auto columns = static_cast<std::int64_t>(length);
+            const auto left    = static_cast<std::int32_t>(bounds.width * column / columns);
+            const auto right   = static_cast<std::int32_t>(bounds.width * (column + 1) / columns);
+            const auto top     = static_cast<std::int32_t>(bounds.height * row / rows);
+            const auto bottom  = static_cast<std::int32_t>(bounds.height * (row + 1) / rows);
+            return NodeRect{.x = bounds.x + left, .y = bounds.y + top, .width = right - left, .height = bottom - top};
+        }
+        first += length;
+    }
+    return NodeRect{};
+}
+
+/// The face a key is drawn as: its cell, pulled in from each side.
+[[nodiscard]] constexpr NodeRect keyboardFace(NodeRect cell) noexcept {
+    return NodeRect{.x      = cell.x + keyboardGap,
+                    .y      = cell.y + keyboardGap,
+                    .width  = cell.width - 2 * keyboardGap,
+                    .height = cell.height - 2 * keyboardGap};
+}
+
+/**
+ * @brief What `kindName()` calls a text field and a keyboard.
+ */
+[[nodiscard]] constexpr std::string_view textFieldName(const TextInputSpec& spec) noexcept {
+    return spec.lines > 0 ? "TextArea" : "TextInput";
+}
+[[nodiscard]] constexpr std::string_view keyboardName(const KeyboardSpec& spec) noexcept {
+    return spec.kind == KeypadKeys::Layout ? "Keyboard" : "NumericKeypad";
+}
 
 /**
  * @brief What a `Paragraph` does when a locale needs more lines than it allows (#447).
@@ -3415,7 +3603,8 @@ using NodePayload = std::variant<PanelSpec,
                                  ChartSpec,
                                  TableSpec,
                                  MarkSpec,
-                                 MessageSpec>;
+                                 MessageSpec,
+                                 KeyboardSpec>;
 
 /// Whether an open `Dropdown`'s list may be drawn over a node of this payload. Never over a critical
 /// control, a live value or a live picture. A later alarm component (#388 E1) is refused here too.
@@ -3538,8 +3727,11 @@ struct CompiledNode {
     if (std::holds_alternative<StatusIndicatorSpec>(node.payload)) {
         return "StatusIndicator";
     }
-    if (std::holds_alternative<TextInputSpec>(node.payload)) {
-        return "TextInput";
+    if (const auto* field = std::get_if<TextInputSpec>(&node.payload)) {
+        return textFieldName(*field);
+    }
+    if (const auto* keyboard = std::get_if<KeyboardSpec>(&node.payload)) {
+        return keyboardName(*keyboard);
     }
     if (std::holds_alternative<ParagraphSpec>(node.payload)) {
         return "Paragraph";
@@ -3598,7 +3790,7 @@ struct CompiledNode {
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 26, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 27, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -4383,6 +4575,33 @@ template <typename Member>
         }
         return requireColor(spec->colorToken);
     }
+    if (const auto* spec = std::get_if<KeyboardSpec>(&payload)) {
+        if (const auto named = require(spec->target); !named.has_value()) {
+            return named;
+        }
+        if (toWire(spec->kind).empty() || (spec->kind == KeypadKeys::Layout) != !spec->layout.empty() || spec->locales.empty()) {
+            return mdux::core::err(SchemaError::KeyboardInconsistent);
+        }
+        for (std::size_t index = 0; index < spec->locales.size(); ++index) {
+            const KeyboardLocale& keys = spec->locales[index];
+            if (keys.locale.empty() || !keyboardShaped(keys)) {
+                return mdux::core::err(SchemaError::KeyboardInconsistent);
+            }
+            for (std::size_t earlier = 0; earlier < index; ++earlier) {
+                if (spec->locales[earlier].locale == keys.locale) {
+                    return mdux::core::err(SchemaError::KeyboardInconsistent);
+                }
+            }
+            for (const KeyboardKey& key : keys.keys) {
+                // A scalar key types something; a command key types nothing.
+                if (toWire(key.command).empty() || (key.command == KeyCommand::Scalar) != (key.scalar != 0)
+                    || (key.command != KeyCommand::Scalar && key.shifted != 0)) {
+                    return mdux::core::err(SchemaError::KeyboardInconsistent);
+                }
+            }
+        }
+        return {};
+    }
     // Fail closed. An earlier revision returned success here, which made this a fail-open contract:
     // a payload left valueless by an exceptional emplacement, or an alternative added without
     // teaching this function about it, would have been accepted as a valid node by the one function
@@ -4398,6 +4617,9 @@ template <typename Member>
     }
     if (spec->maxLength <= 0) {
         return mdux::core::err(SchemaError::NonPositiveMaxLength);
+    }
+    if (spec->lines < 0 || spec->lines > maxTextAreaLines || (spec->lines > 0 && (spec->maxLength > maxTextAreaLength || spec->masked))) {
+        return mdux::core::err(SchemaError::TextAreaInconsistent);
     }
     // Both or neither (#297). A name with no set is a narrowing the device cannot enforce, which is
     // the state this whole member exists to leave; a set with no name is one no source asked for.
@@ -4444,7 +4666,7 @@ template <typename Member>
            || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
            || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload)
            || labelledScale(payload) || std::holds_alternative<ChartSpec>(payload) || std::holds_alternative<TableSpec>(payload)
-           || std::holds_alternative<MessageSpec>(payload);
+           || std::holds_alternative<MessageSpec>(payload) || std::holds_alternative<KeyboardSpec>(payload);
 }
 
 /// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or
@@ -4634,6 +4856,25 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
             for (const IconRect& rect : button->rects) {
                 if (rect.width == 0 || rect.height == 0 || rect.x + rect.width > button->iconWidth || rect.y + rect.height > button->iconHeight) {
                     return err(SchemaError::IconGeometryOutsideNode);
+                }
+            }
+        }
+
+        if (const auto* keyboard = std::get_if<KeyboardSpec>(&payload); keyboard != nullptr) {
+            bool aimed = false;
+            for (const CompiledNode& other : nodes) {
+                const NodePayload target = other.payload;
+                aimed                    = aimed || (other.id == keyboard->target && std::holds_alternative<TextInputSpec>(target));
+            }
+            if (!aimed) {
+                return err(SchemaError::KeyboardTargetNotAField);
+            }
+            for (const KeyboardLocale& keys : keyboard->locales) {
+                for (std::size_t key = 0; key < keys.keys.size(); ++key) {
+                    const NodeRect cell = keyboardCell(keys, node.bounds, key);
+                    if (cell.width < choiceCellHeight || cell.height < choiceCellHeight) {
+                        return err(SchemaError::KeyboardKeyTooSmall);
+                    }
                 }
             }
         }

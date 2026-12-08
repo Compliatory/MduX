@@ -1139,6 +1139,7 @@ add_executable(medui_tools_spec
     medui/ScalarCompileTests.cpp
     medui/ChartCompileTests.cpp
     medui/TableCompileTests.cpp
+    medui/TextEntryCompileTests.cpp
     medui/SelectionCompileTests.cpp
     medui/TypographyCompileTests.cpp
     medui/PackageTests.cpp

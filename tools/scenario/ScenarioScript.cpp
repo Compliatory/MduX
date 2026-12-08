@@ -34,7 +34,8 @@ namespace {
 /// a namespace-scope `std::array` in this translation unit ("recursive lazy load").
 [[nodiscard]] bool carries(std::string_view kind, bool interaction) {
     if (interaction) {
-        return kind == "Button" || kind == "CriticalButton" || kind == "TextInput";
+        return kind == "Button" || kind == "CriticalButton" || kind == "TextInput" || kind == "TextArea" || kind == "Keyboard"
+               || kind == "NumericKeypad";
     }
     return kind == "NumericDisplay" || kind == "Clock" || kind == "StatusIndicator" || kind == "SignalTrace" || kind == "VulkanViewport";
 }
@@ -263,6 +264,15 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     // A table's rows and cells are not pressed (ADR-047); its pager is.
     if (isTable(node.kind)) {
         return part == "back" || part == "forward";
+    }
+    if (node.kind == "Keyboard" || node.kind == "NumericKeypad") {
+        if (const auto key = parseU32(part); key.has_value()) {
+            return *key < node.entries;
+        }
+        if (node.kind == "NumericKeypad") {
+            return part == "delete" || part == "commit";
+        }
+        return part == "shift" || part == "delete" || part == "newline" || part == "commit" || part == "space";
     }
     if (const auto index = parseU32(part); index.has_value()) {
         // A wheel's rows are not pressed (ADR-043); its two buttons are.

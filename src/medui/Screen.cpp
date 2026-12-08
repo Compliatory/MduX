@@ -1172,7 +1172,8 @@ namespace {
 [[nodiscard]] bool hasInteraction(const NodePayload& payload) noexcept {
     return std::holds_alternative<ButtonSpec>(payload) || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
            || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
-           || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload) || pagedTable(payload);
+           || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload) || pagedTable(payload)
+           || std::holds_alternative<KeyboardSpec>(payload);
 }
 
 /// Whether a node of this kind shows a value whose quality can be qualified: the bound readings.
@@ -1265,7 +1266,13 @@ mdux::core::Result<TextInputBinding, ScreenError> TextInputBinding::create(const
         // Everything about *what fits* is `mdux.medui.field`'s to answer, and it answers it here as
         // well as per frame - the same doubling `StatusBinding` documents.
         const auto cells = input->maxLength <= 0 ? std::size_t{0} : static_cast<std::size_t>(input->maxLength);
-        if (const auto fits = fieldAccepts(cells, slot.text.size(), slot.caret); !fits.has_value()) {
+        const auto fits  = input->lines > 0 ? textAreaAccepts(cells,
+                                                             static_cast<std::size_t>(textLineCells(input->maxLength, input->lines)),
+                                                             static_cast<std::size_t>(input->lines),
+                                                             slot.text,
+                                                             slot.caret)
+                                            : fieldAccepts(cells, slot.text.size(), slot.caret);
+        if (!fits.has_value()) {
             return mdux::core::err(asScreenError(fits.error()));
         }
 
@@ -1279,6 +1286,9 @@ mdux::core::Result<TextInputBinding, ScreenError> TextInputBinding::create(const
         // glyphs are joined by `TextBinding`, and asking a caller for a second artifact to build
         // this one would couple two bindings that are independent by design. The frame asks it.
         for (const char32_t point : slot.text) {
+            if (input->lines > 0 && point == U'\n') {
+                continue;  // a line break of a TextArea, drawn as no glyph
+            }
             // One form for every bound value, whoever supplies it (ADR-053).
             if (!isNormalisedScalar(point)) {
                 return mdux::core::err(ScreenError::TextInputNotNormalised);
@@ -1398,6 +1408,12 @@ std::string_view describe(ScreenError error) noexcept {
             return "a status slot's state is not one this node's states list carries";
         case ScreenError::StatusHasNoTint:
             return "a bound StatusIndicator declares no per-state colour to tell its states apart";
+        case ScreenError::UnknownKeyboardNode:
+            return "a keyboard view names no keyboard of this screen";
+        case ScreenError::KeyboardLocaleMismatch:
+            return "a keyboard view's locale is not the bound text's, or a keyboard has no keys for it";
+        case ScreenError::KeyboardKeyOutsideFace:
+            return "the bound font cannot draw a key's legend inside its key";
         case ScreenError::UnknownTextInputNode:
             return "a text-input slot names no TextInput on this screen";
         case ScreenError::DuplicateTextInput:
@@ -2755,6 +2771,8 @@ private:
             visit(selection->colorToken);
         } else if (const auto* critical = std::get_if<CriticalButtonSpec>(&payload_)) {
             visit(critical->colorToken);
+        } else if (std::holds_alternative<KeyboardSpec>(payload_)) {
+            visit(keyFaceToken);
         } else if (const auto* input = std::get_if<TextInputSpec>(&payload_)) {
             // The fill it is drawn on since #432, not its ink - selected by the very function the
             // drawing path uses, so a mark is judged against the field that is drawn. When no field
@@ -3116,7 +3134,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const SelectionBinding& selections,
                                                    const ScalarBinding&    scalars,
                                                    const ChartBinding&     charts,
-                                                   const TableBinding&     tables) noexcept {
+                                                   const TableBinding&     tables,
+                                                   const KeyboardView&     keyboards) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -3168,6 +3187,17 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!choices.approvedBy(screen) || !ranges.approvedBy(screen) || !selections.approvedBy(screen) || !scalars.approvedBy(screen) || !charts.approvedBy(screen)
         || !tables.approvedBy(screen)) {
         return refuse(ScreenError::ScreenNotApproved);
+    }
+    // The keys a press will be resolved against are the keys of the locale being drawn (#488).
+    if (!keyboards.locale.empty() && keyboards.locale != text.locale()) {
+        return refuse(ScreenError::KeyboardLocaleMismatch);
+    }
+    if (!keyboards.shifted.empty()) {
+        const CompiledNode* named = screen.find(keyboards.shifted);
+        const NodePayload   shown = named == nullptr ? NodePayload{} : NodePayload{named->payload};
+        if (!std::holds_alternative<KeyboardSpec>(shown)) {
+            return refuse(ScreenError::UnknownKeyboardNode);
+        }
     }
 
     // What `create()` proved, proved again. These five bindings keep a *view* of slots the caller
@@ -3641,16 +3671,28 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             ++stats.rects;
 
             const std::size_t verticesBefore = list.vertices().size();
-            if (const auto recorded = recordField(list,
-                                                  *text.font(),
-                                                  input->charsetRanges,
-                                                  toRect(node.bounds),
-                                                  cells,
-                                                  slot->text,
-                                                  slot->caret,
-                                                  quantise(*colour),
-                                                  text.windowAt(0));
-                !recorded.has_value()) {
+            const auto        recorded       = input->lines > 0 ? recordTextArea(list,
+                                                                   *text.font(),
+                                                                   input->charsetRanges,
+                                                                   toRect(node.bounds),
+                                                                   cells,
+                                                                   static_cast<std::size_t>(textLineCells(input->maxLength, input->lines)),
+                                                                   static_cast<std::size_t>(input->lines),
+                                                                   slot->text,
+                                                                   slot->caret,
+                                                                   quantise(*colour),
+                                                                   text.windowAt(0))
+                                                                : recordField(list,
+                                                                *text.font(),
+                                                                input->charsetRanges,
+                                                                toRect(node.bounds),
+                                                                cells,
+                                                                slot->text,
+                                                                slot->caret,
+                                                                quantise(*colour),
+                                                                text.windowAt(0),
+                                                                input->masked);
+            if (!recorded.has_value()) {
                 // Forwarded rather than flattened, unlike the label path's: every way `recordField()`
                 // refuses is a distinct thing the caller can act on, and none of them was already
                 // refused here.
@@ -4008,6 +4050,51 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             continue;
         }
 
+        // An on-screen keyboard (#488): one face per key of the bound locale, each with its legend. With no
+        // text bound there is no locale to take keys from, so the node is deferred.
+        if (const auto* keyboard = std::get_if<KeyboardSpec>(&node.payload); keyboard != nullptr) {
+            if (!text.bound()) {
+                ++stats.deferred;
+                continue;
+            }
+            const KeyboardLocale* const keys = keyboard->find(text.locale());
+            if (keys == nullptr) {
+                return refuse(ScreenError::KeyboardLocaleMismatch);
+            }
+            const auto fill = theme.resolve(keyFaceToken);
+            if (!fill.has_value()) {
+                return refuse(fill.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+            }
+            const mdux::core::ColorRgba8 face = quantise(*fill);
+            const auto                   ink  = theme.inkOnFace(face);
+            if (!ink.has_value()) {
+                return refuse(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+            }
+            const auto envelope = keyEnvelope(*text.font());
+            if (!envelope.has_value()) {
+                return refuse(ScreenError::KeyboardKeyOutsideFace);
+            }
+            const bool shifted = keyboards.shifted == node.id;
+            for (std::size_t key = 0; key < keys->keys.size(); ++key) {
+                const mdux::core::Rect box = toRect(keyboardFace(keyboardCell(*keys, node.bounds, key)));
+                if (const auto recorded = list.addSolidRect(box, face); !recorded.has_value()) {
+                    return refuse(ScreenError::BudgetExhausted);
+                }
+                ++stats.rects;
+                const std::size_t before = list.vertices().size();
+                if (const auto recorded = recordKeyLegend(list, *text.font(), *envelope, box, keyLegend(keys->keys[key], shifted), *ink, text.windowAt(0));
+                    !recorded.has_value()) {
+                    return refuse(recorded.error() == FieldError::ListRejected ? ScreenError::BudgetExhausted : ScreenError::KeyboardKeyOutsideFace);
+                }
+                stats.rects += static_cast<std::uint32_t>((list.vertices().size() - before) / 4);
+                ++stats.steps;
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            continue;
+        }
+
         // A `SignalTrace` the caller has samples for. Everything else about the node - where it is,
         // which token it draws with - is still the artifact's; what the binding adds is the samples
         // and the scale, which no compiled screen can carry (see `SignalSlot`).
@@ -4264,7 +4351,8 @@ namespace {
                                const TableBinding&          tables) noexcept {
     const CompiledNode& node    = screen.nodes[index];
     const NodePayload   payload = node.payload;  // copied for the reason `actionOf()` records
-    const bool          control = hasInteraction(payload);
+    // On-screen keys are pointer targets only (ADR-054): a device with keys to move a focus has keys to type.
+    const bool          control = hasInteraction(payload) && !std::holds_alternative<KeyboardSpec>(payload);
     if (!control || option >= stopsOf(node) || !isEligible(node.id, ineligible)) {
         return false;
     }
@@ -4313,6 +4401,11 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
     // subobject of an external `inline` variable is refused during constant evaluation under
     // GCC 16.1 with `-fsanitize=undefined`, and a generated screen has exactly that storage.
     const NodePayload payload = node.payload;
+
+    // A key (#488): what it types is `keyStroke()`'s to say, for the view the host holds.
+    if (std::holds_alternative<KeyboardSpec>(payload)) {
+        return PressAction{.nodeId = node.id, .option = static_cast<std::uint32_t>(option)};
+    }
 
     if (const auto* button = std::get_if<ButtonSpec>(&payload); button != nullptr) {
         return PressAction{.nodeId = node.id, .requirement = button->requirement, .source = button->source, .event = std::nullopt, .repeat = button->repeat};
@@ -4456,7 +4549,12 @@ selectionPress(const CompiledNode& node, const SelectionSpec& spec, std::int32_t
 }  // namespace
 
 mdux::core::Result<std::optional<PressAction>, ScreenError>
-resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y, const SelectionBinding& selections, const TableBinding& tables) noexcept {
+resolvePress(const ScreenPackage&    screen,
+             std::int32_t            x,
+             std::int32_t            y,
+             const SelectionBinding& selections,
+             const TableBinding&     tables,
+             const KeyboardView&     keyboards) noexcept {
     if (const auto accepted = stillAccepted(screen, selections); !accepted.has_value()) {
         return mdux::core::err(accepted.error());
     }
@@ -4502,6 +4600,22 @@ resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y, const 
         // a viewport or a label drawn over a button covers it, and resolving through to the button
         // underneath would fire a control the operator cannot see.
         const NodePayload payload = node.payload;
+        if (const auto* keyboard = std::get_if<KeyboardSpec>(&payload); keyboard != nullptr) {
+            // With no locale in view no key was drawn, so none is pressed.
+            if (keyboards.locale.empty()) {
+                return std::optional<PressAction>{};
+            }
+            const KeyboardLocale* const keys = keyboard->find(keyboards.locale);
+            if (keys == nullptr) {
+                return mdux::core::err(ScreenError::KeyboardLocaleMismatch);
+            }
+            for (std::size_t key = 0; key < keys->keys.size(); ++key) {
+                if (covers(keyboardCell(*keys, node.bounds, key), x, y)) {
+                    return actionOf(node, key, std::nullopt, selections);
+                }
+            }
+            return std::optional<PressAction>{};
+        }
         if (const auto* group = std::get_if<ButtonGroupSpec>(&payload); group != nullptr) {
             // The cells partition the node, so one of them holds a point the node holds.
             for (std::size_t key = 0; key < group->keys.size() && key < maxButtonGroupKeys; ++key) {
@@ -4630,6 +4744,11 @@ void KeyboardOperator::pointerPressed(const ScreenPackage&    screen,
         if (std::holds_alternative<TextInputSpec>(payload) && isEligible(screen.nodes[index].id, ineligible)) {
             target = screen.nodes[index].id;
         }
+        // A press on a key edits the keyboard's own field, so the field takes or keeps the focus.
+        if (const auto* keyboard = std::get_if<KeyboardSpec>(&payload);
+            keyboard != nullptr && isEligible(screen.nodes[index].id, ineligible) && isEligible(keyboard->target, ineligible)) {
+            target = keyboard->target;
+        }
     }
     if (target != focused_) {
         focused_ = target;
@@ -4709,6 +4828,53 @@ KeyboardOperator::escape(const ScreenPackage& screen, const mdux::medui::KeyEven
     focused_ = node->id;
     option_  = selectionFacePart(*selection);
     return actionOf(*node, option_, std::nullopt, selections);
+}
+
+char32_t keyLegend(const KeyboardKey& key, bool shifted) noexcept {
+    switch (key.command) {
+        case KeyCommand::Shift:
+            return U'\u2191';
+        case KeyCommand::DeleteBack:
+            return U'\u2190';
+        case KeyCommand::Commit:
+            return U'\u21B5';
+        case KeyCommand::NewLine:
+            return U'\u00B6';
+        case KeyCommand::Scalar:
+            break;
+    }
+    const char32_t scalar = shifted && key.shifted != 0 ? key.shifted : key.scalar;
+    if (scalar == U' ') {
+        return 0;
+    }
+    // A mark has no glyph of its own in a restricted charset (ADR-039): it is shown on a letter it composes with.
+    if (isCombiningMark(scalar)) {
+        for (const char32_t carrier : {U'a', U'o', U'u', U'e'}) {
+            if (const auto composed = composeWithMark(carrier, scalar); composed.has_value()) {
+                return *composed;
+            }
+        }
+    }
+    return scalar;
+}
+
+std::optional<KeyStroke> keyStroke(const ScreenPackage& screen, std::string_view nodeId, const KeyboardView& view, std::uint32_t key) noexcept {
+    const CompiledNode* node = screen.find(nodeId);
+    if (node == nullptr) {
+        return std::nullopt;
+    }
+    const NodePayload payload  = node->payload;
+    const auto*       keyboard = std::get_if<KeyboardSpec>(&payload);
+    if (keyboard == nullptr) {
+        return std::nullopt;
+    }
+    const KeyboardLocale* const keys = keyboard->find(view.locale);
+    if (keys == nullptr || key >= keys->keys.size()) {
+        return std::nullopt;
+    }
+    const KeyboardKey& pressed = keys->keys[key];
+    const bool         shifted = view.shifted == node->id && pressed.shifted != 0;
+    return KeyStroke{.command = pressed.command, .scalar = shifted ? pressed.shifted : pressed.scalar, .target = keyboard->target};
 }
 
 }  // namespace mdux::medui

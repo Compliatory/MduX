@@ -638,6 +638,17 @@ private:
                 value->text = key->text;
                 return value;
             }
+            if (word == "kbd" && peekIs(TokenKind::LParen)) {
+                static_cast<void>(advance());  // 'kbd'
+                static_cast<void>(advance());  // '('
+                const Token* key = expect(TokenKind::String, "a keyboard layout reference, as kbd(\"ID\")");
+                if (key == nullptr || expect(TokenKind::RParen, "')' closing kbd(") == nullptr) {
+                    return nullptr;
+                }
+                value->kind = ast::ValueKind::KeyboardRef;
+                value->text = key->text;
+                return value;
+            }
             if (word == "unit" && peekIs(TokenKind::LParen)) {
                 static_cast<void>(advance());  // 'unit'
                 static_cast<void>(advance());  // '('

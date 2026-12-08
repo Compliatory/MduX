@@ -340,6 +340,20 @@ std::optional<std::vector<ScreenNode>> readScreenNodes(const std::filesystem::pa
             if (const json::Value* keys = spec->find("keys"); keys != nullptr && keys->kind() == json::Value::Kind::Array) {
                 read.entries = static_cast<std::uint32_t>(keys->elements().size());
             }
+            // A keyboard's keys differ between locales: a position every one of them has may be pressed.
+            if (const json::Value* locales = spec->find("locales"); locales != nullptr && locales->kind() == json::Value::Kind::Array) {
+                std::optional<std::size_t> fewest;
+                for (const json::Value& locale : locales->elements()) {
+                    std::size_t count = 0;
+                    if (const json::Value* rows = locale.find("rows"); rows != nullptr && rows->kind() == json::Value::Kind::Array) {
+                        for (const json::Value& row : rows->elements()) {
+                            count += row.kind() == json::Value::Kind::Array ? row.elements().size() : 0;
+                        }
+                    }
+                    fewest = fewest.has_value() ? std::min(*fewest, count) : count;
+                }
+                read.entries = static_cast<std::uint32_t>(fewest.value_or(0));
+            }
             read.maxSelected = static_cast<std::uint32_t>(std::max<std::int64_t>(integer("maxSelected"), 1));
             read.minimum     = integer("minimum");
             read.maximum     = integer("maximum");

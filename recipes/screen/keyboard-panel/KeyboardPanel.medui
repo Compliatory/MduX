@@ -1,0 +1,55 @@
+// Text entry from on-screen keys (#488, ADR-054): a masked field typed on a numeric keypad, and a note of
+// two lines typed on a keyboard whose layout follows the locale.
+//
+// The fields are a demonstration. They name no clinical quantity, no credential and no patient datum a
+// product holds.
+Screen KeyboardPanel {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 480px, 520px;
+
+    Label {
+        id: title;
+        width: 464px;
+        height: 24px;
+        text: t("STR-KB-TITLE");
+        color: Theme.Colors.Title;
+    }
+
+    TextInput {
+        id: access-code;
+        width: 160px;
+        height: 40px;
+        source: "panel.code";
+        max_length: 8;
+        color: Theme.Colors.Title;
+        charset: CODE;
+        mask: Masked;
+    }
+
+    TextArea {
+        id: note;
+        width: 296px;
+        height: 56px;
+        source: "panel.note";
+        max_length: 32;
+        max_lines: 2;
+        color: Theme.Colors.Title;
+        requirement: "SRS-EN-ENTRY";
+    }
+
+    NumericKeypad {
+        id: code-keys;
+        width: 168px;
+        height: 130px;
+        keys: DigitsDecimal;
+        target: access-code;
+    }
+
+    Keyboard {
+        id: note-keys;
+        width: 464px;
+        height: 192px;
+        layout: kbd("main");
+        target: note;
+    }
+}

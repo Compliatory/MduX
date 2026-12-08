@@ -2,10 +2,10 @@
   "atlas": {
     "byteLength": 65536,
     "height": 128,
-    "occupancyPercent": 62,
+    "occupancyPercent": 63,
     "pageCount": 2,
     "path": "atlas.bin",
-    "sha256": "db3fc77da64aa4292559a8e9614a57fbcc89cc6d7241dc28603f8a514d72c0f9",
+    "sha256": "97f61dc07a487a0fcc13308ba1ba13c765076a4fac9d0315e1f07fb92615b710",
     "width": 256
   },
   "glyphs": [
@@ -31,7 +31,7 @@
       "leftSideBearing": 309,
       "page": 1,
       "width": 2,
-      "x": 46,
+      "x": 55,
       "y": 54
     },
     {
@@ -44,7 +44,7 @@
       "leftSideBearing": 197,
       "page": 1,
       "width": 5,
-      "x": 72,
+      "x": 104,
       "y": 78
     },
     {
@@ -108,7 +108,7 @@
       "leftSideBearing": 197,
       "page": 1,
       "width": 2,
-      "x": 78,
+      "x": 110,
       "y": 78
     },
     {
@@ -145,7 +145,7 @@
       "leftSideBearing": 61,
       "page": 1,
       "width": 8,
-      "x": 39,
+      "x": 71,
       "y": 78
     },
     {
@@ -158,7 +158,7 @@
       "leftSideBearing": 217,
       "page": 1,
       "width": 11,
-      "x": 49,
+      "x": 58,
       "y": 54
     },
     {
@@ -171,7 +171,7 @@
       "leftSideBearing": 158,
       "page": 1,
       "width": 3,
-      "x": 99,
+      "x": 131,
       "y": 78
     },
     {
@@ -184,7 +184,7 @@
       "leftSideBearing": 100,
       "page": 1,
       "width": 5,
-      "x": 103,
+      "x": 135,
       "y": 78
     },
     {
@@ -197,7 +197,7 @@
       "leftSideBearing": 219,
       "page": 1,
       "width": 3,
-      "x": 120,
+      "x": 152,
       "y": 78
     },
     {
@@ -209,7 +209,7 @@
       "height": 14,
       "leftSideBearing": 0,
       "width": 6,
-      "x": 214,
+      "x": 223,
       "y": 104
     },
     {
@@ -352,7 +352,7 @@
       "leftSideBearing": 240,
       "page": 1,
       "width": 3,
-      "x": 23,
+      "x": 41,
       "y": 78
     },
     {
@@ -365,7 +365,7 @@
       "leftSideBearing": 158,
       "page": 1,
       "width": 3,
-      "x": 94,
+      "x": 103,
       "y": 54
     },
     {
@@ -378,7 +378,7 @@
       "leftSideBearing": 217,
       "page": 1,
       "width": 11,
-      "x": 127,
+      "x": 136,
       "y": 54
     },
     {
@@ -391,7 +391,7 @@
       "leftSideBearing": 217,
       "page": 1,
       "width": 11,
-      "x": 48,
+      "x": 80,
       "y": 78
     },
     {
@@ -404,7 +404,7 @@
       "leftSideBearing": 217,
       "page": 1,
       "width": 11,
-      "x": 139,
+      "x": 148,
       "y": 54
     },
     {
@@ -417,7 +417,7 @@
       "leftSideBearing": 147,
       "page": 1,
       "width": 7,
-      "x": 27,
+      "x": 36,
       "y": 54
     },
     {
@@ -546,7 +546,7 @@
       "leftSideBearing": 201,
       "page": 1,
       "width": 3,
-      "x": 42,
+      "x": 51,
       "y": 54
     },
     {
@@ -789,7 +789,7 @@
       "height": 14,
       "leftSideBearing": 0,
       "width": 6,
-      "x": 221,
+      "x": 230,
       "y": 104
     },
     {
@@ -814,7 +814,7 @@
       "leftSideBearing": 217,
       "page": 1,
       "width": 11,
-      "x": 60,
+      "x": 92,
       "y": 78
     },
     {
@@ -827,7 +827,7 @@
       "leftSideBearing": -20,
       "page": 1,
       "width": 10,
-      "x": 109,
+      "x": 141,
       "y": 78
     },
     {
@@ -840,7 +840,7 @@
       "leftSideBearing": 170,
       "page": 1,
       "width": 5,
-      "x": 93,
+      "x": 125,
       "y": 78
     },
     {
@@ -853,7 +853,7 @@
       "leftSideBearing": 123,
       "page": 1,
       "width": 9,
-      "x": 162,
+      "x": 183,
       "y": 54
     },
     {
@@ -878,7 +878,7 @@
       "leftSideBearing": 113,
       "page": 1,
       "width": 8,
-      "x": 222,
+      "x": 243,
       "y": 54
     },
     {
@@ -903,7 +903,7 @@
       "leftSideBearing": 113,
       "page": 1,
       "width": 9,
-      "x": 172,
+      "x": 193,
       "y": 54
     },
     {
@@ -1006,7 +1006,7 @@
       "leftSideBearing": 186,
       "page": 1,
       "width": 14,
-      "x": 26,
+      "x": 44,
       "y": 67
     },
     {
@@ -1019,7 +1019,7 @@
       "leftSideBearing": 186,
       "page": 1,
       "width": 8,
-      "x": 209,
+      "x": 227,
       "y": 67
     },
     {
@@ -1032,7 +1032,7 @@
       "leftSideBearing": 113,
       "page": 1,
       "width": 9,
-      "x": 182,
+      "x": 203,
       "y": 54
     },
     {
@@ -1071,7 +1071,7 @@
       "leftSideBearing": 186,
       "page": 1,
       "width": 6,
-      "x": 16,
+      "x": 34,
       "y": 78
     },
     {
@@ -1084,8 +1084,8 @@
       "leftSideBearing": 111,
       "page": 1,
       "width": 8,
-      "x": 231,
-      "y": 54
+      "x": 0,
+      "y": 67
     },
     {
       "advanceWidth": 803,
@@ -1097,7 +1097,7 @@
       "leftSideBearing": 55,
       "page": 1,
       "width": 6,
-      "x": 35,
+      "x": 44,
       "y": 54
     },
     {
@@ -1110,8 +1110,8 @@
       "leftSideBearing": 174,
       "page": 1,
       "width": 8,
-      "x": 240,
-      "y": 54
+      "x": 9,
+      "y": 67
     },
     {
       "advanceWidth": 1212,
@@ -1123,7 +1123,7 @@
       "leftSideBearing": 61,
       "page": 1,
       "width": 9,
-      "x": 119,
+      "x": 137,
       "y": 67
     },
     {
@@ -1136,7 +1136,7 @@
       "leftSideBearing": 86,
       "page": 1,
       "width": 13,
-      "x": 56,
+      "x": 74,
       "y": 67
     },
     {
@@ -1149,7 +1149,7 @@
       "leftSideBearing": 59,
       "page": 1,
       "width": 9,
-      "x": 129,
+      "x": 147,
       "y": 67
     },
     {
@@ -1175,7 +1175,7 @@
       "leftSideBearing": 88,
       "page": 1,
       "width": 8,
-      "x": 218,
+      "x": 236,
       "y": 67
     },
     {
@@ -1224,8 +1224,20 @@
       "leftSideBearing": 217,
       "page": 1,
       "width": 11,
-      "x": 81,
+      "x": 113,
       "y": 78
+    },
+    {
+      "advanceWidth": 1303,
+      "bitmapOriginX": 1,
+      "bitmapOriginY": 12,
+      "codePoint": 182,
+      "glyphIndex": 120,
+      "height": 14,
+      "leftSideBearing": 158,
+      "width": 8,
+      "x": 160,
+      "y": 104
     },
     {
       "advanceWidth": 1401,
@@ -1515,7 +1527,7 @@
       "leftSideBearing": 281,
       "page": 1,
       "width": 10,
-      "x": 151,
+      "x": 172,
       "y": 54
     },
     {
@@ -1697,7 +1709,7 @@
       "leftSideBearing": 123,
       "page": 1,
       "width": 15,
-      "x": 98,
+      "x": 107,
       "y": 54
     },
     {
@@ -1908,7 +1920,7 @@
       "leftSideBearing": 217,
       "page": 1,
       "width": 11,
-      "x": 27,
+      "x": 59,
       "y": 78
     },
     {
@@ -1921,7 +1933,7 @@
       "leftSideBearing": 72,
       "page": 1,
       "width": 10,
-      "x": 61,
+      "x": 70,
       "y": 54
     },
     {
@@ -1933,7 +1945,7 @@
       "height": 14,
       "leftSideBearing": 174,
       "width": 8,
-      "x": 160,
+      "x": 169,
       "y": 104
     },
     {
@@ -1945,7 +1957,7 @@
       "height": 14,
       "leftSideBearing": 174,
       "width": 8,
-      "x": 169,
+      "x": 178,
       "y": 104
     },
     {
@@ -1957,7 +1969,7 @@
       "height": 14,
       "leftSideBearing": 174,
       "width": 8,
-      "x": 178,
+      "x": 187,
       "y": 104
     },
     {
@@ -1969,7 +1981,7 @@
       "height": 14,
       "leftSideBearing": 174,
       "width": 8,
-      "x": 187,
+      "x": 196,
       "y": 104
     },
     {
@@ -2103,7 +2115,7 @@
       "height": 14,
       "leftSideBearing": 174,
       "width": 8,
-      "x": 196,
+      "x": 205,
       "y": 104
     },
     {
@@ -2128,7 +2140,7 @@
       "leftSideBearing": 118,
       "page": 1,
       "width": 10,
-      "x": 72,
+      "x": 81,
       "y": 54
     },
     {
@@ -2153,7 +2165,7 @@
       "leftSideBearing": 176,
       "page": 1,
       "width": 10,
-      "x": 83,
+      "x": 92,
       "y": 54
     },
     {
@@ -2563,7 +2575,7 @@
       "height": 13,
       "leftSideBearing": 211,
       "width": 16,
-      "x": 228,
+      "x": 237,
       "y": 104
     },
     {
@@ -2589,7 +2601,7 @@
       "leftSideBearing": 123,
       "page": 1,
       "width": 9,
-      "x": 192,
+      "x": 213,
       "y": 54
     },
     {
@@ -2614,7 +2626,7 @@
       "leftSideBearing": 186,
       "page": 1,
       "width": 8,
-      "x": 227,
+      "x": 245,
       "y": 67
     },
     {
@@ -2627,7 +2639,7 @@
       "leftSideBearing": 186,
       "page": 1,
       "width": 7,
-      "x": 0,
+      "x": 18,
       "y": 78
     },
     {
@@ -2653,7 +2665,7 @@
       "leftSideBearing": 113,
       "page": 1,
       "width": 9,
-      "x": 202,
+      "x": 223,
       "y": 54
     },
     {
@@ -2666,7 +2678,7 @@
       "leftSideBearing": 70,
       "page": 1,
       "width": 14,
-      "x": 41,
+      "x": 59,
       "y": 67
     },
     {
@@ -2679,7 +2691,7 @@
       "leftSideBearing": 133,
       "page": 1,
       "width": 7,
-      "x": 18,
+      "x": 36,
       "y": 67
     },
     {
@@ -2692,8 +2704,8 @@
       "leftSideBearing": 186,
       "page": 1,
       "width": 8,
-      "x": 236,
-      "y": 67
+      "x": 0,
+      "y": 78
     },
     {
       "advanceWidth": 1331,
@@ -2718,7 +2730,7 @@
       "leftSideBearing": 186,
       "page": 1,
       "width": 9,
-      "x": 139,
+      "x": 157,
       "y": 67
     },
     {
@@ -2731,7 +2743,7 @@
       "leftSideBearing": 76,
       "page": 1,
       "width": 9,
-      "x": 149,
+      "x": 167,
       "y": 67
     },
     {
@@ -2744,7 +2756,7 @@
       "leftSideBearing": 186,
       "page": 1,
       "width": 10,
-      "x": 108,
+      "x": 126,
       "y": 67
     },
     {
@@ -2757,7 +2769,7 @@
       "leftSideBearing": 186,
       "page": 1,
       "width": 9,
-      "x": 159,
+      "x": 177,
       "y": 67
     },
     {
@@ -2770,7 +2782,7 @@
       "leftSideBearing": 113,
       "page": 1,
       "width": 9,
-      "x": 212,
+      "x": 233,
       "y": 54
     },
     {
@@ -2783,7 +2795,7 @@
       "leftSideBearing": 186,
       "page": 1,
       "width": 9,
-      "x": 169,
+      "x": 187,
       "y": 67
     },
     {
@@ -2809,7 +2821,7 @@
       "leftSideBearing": 113,
       "page": 1,
       "width": 8,
-      "x": 0,
+      "x": 18,
       "y": 67
     },
     {
@@ -2822,7 +2834,7 @@
       "leftSideBearing": 60,
       "page": 1,
       "width": 9,
-      "x": 179,
+      "x": 197,
       "y": 67
     },
     {
@@ -2860,7 +2872,7 @@
       "leftSideBearing": 59,
       "page": 1,
       "width": 9,
-      "x": 189,
+      "x": 207,
       "y": 67
     },
     {
@@ -2886,7 +2898,7 @@
       "leftSideBearing": 150,
       "page": 1,
       "width": 7,
-      "x": 8,
+      "x": 26,
       "y": 78
     },
     {
@@ -2899,7 +2911,7 @@
       "leftSideBearing": 186,
       "page": 1,
       "width": 13,
-      "x": 70,
+      "x": 88,
       "y": 67
     },
     {
@@ -2925,7 +2937,7 @@
       "leftSideBearing": 62,
       "page": 1,
       "width": 11,
-      "x": 84,
+      "x": 102,
       "y": 67
     },
     {
@@ -2938,7 +2950,7 @@
       "leftSideBearing": 186,
       "page": 1,
       "width": 11,
-      "x": 96,
+      "x": 114,
       "y": 67
     },
     {
@@ -2951,8 +2963,8 @@
       "leftSideBearing": 186,
       "page": 1,
       "width": 8,
-      "x": 245,
-      "y": 67
+      "x": 9,
+      "y": 78
     },
     {
       "advanceWidth": 1124,
@@ -2964,7 +2976,7 @@
       "leftSideBearing": 113,
       "page": 1,
       "width": 8,
-      "x": 9,
+      "x": 27,
       "y": 67
     },
     {
@@ -2977,7 +2989,7 @@
       "leftSideBearing": 193,
       "page": 1,
       "width": 12,
-      "x": 114,
+      "x": 123,
       "y": 54
     },
     {
@@ -2990,7 +3002,7 @@
       "leftSideBearing": 116,
       "page": 1,
       "width": 9,
-      "x": 199,
+      "x": 217,
       "y": 67
     },
     {
@@ -3872,7 +3884,7 @@
       "height": 14,
       "leftSideBearing": 174,
       "width": 8,
-      "x": 205,
+      "x": 214,
       "y": 104
     },
     {
@@ -4092,6 +4104,45 @@
       "width": 9,
       "x": 81,
       "y": 20
+    },
+    {
+      "advanceWidth": 1716,
+      "bitmapOriginX": 0,
+      "bitmapOriginY": 9,
+      "codePoint": 8592,
+      "glyphIndex": 3099,
+      "height": 8,
+      "leftSideBearing": 100,
+      "page": 1,
+      "width": 13,
+      "x": 45,
+      "y": 78
+    },
+    {
+      "advanceWidth": 1716,
+      "bitmapOriginX": 3,
+      "bitmapOriginY": 12,
+      "codePoint": 8593,
+      "glyphIndex": 3100,
+      "height": 12,
+      "leftSideBearing": 419,
+      "page": 1,
+      "width": 8,
+      "x": 27,
+      "y": 54
+    },
+    {
+      "advanceWidth": 1716,
+      "bitmapOriginX": 0,
+      "bitmapOriginY": 11,
+      "codePoint": 8629,
+      "glyphIndex": 3136,
+      "height": 10,
+      "leftSideBearing": 100,
+      "page": 1,
+      "width": 11,
+      "x": 160,
+      "y": 54
     }
   ],
   "id": "dejavu-entry",
@@ -4108,6 +4159,10 @@
     {
       "first": 32,
       "last": 126
+    },
+    {
+      "first": 182,
+      "last": 182
     },
     {
       "first": 192,
@@ -4152,6 +4207,14 @@
     {
       "first": 7840,
       "last": 7929
+    },
+    {
+      "first": 8592,
+      "last": 8593
+    },
+    {
+      "first": 8629,
+      "last": 8629
     }
   ],
   "schemaVersion": 1,

@@ -1,0 +1,54 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/keyboard-panel-typing/typing.scenario",
+      "sha256": "02fec64e8ffe6bcc80959355e4b26e7712fc13fd5447c03cd2a6e76902829bf3"
+    },
+    {
+      "path": "generated/screen/keyboard-panel/package.json",
+      "sha256": "f1b25c0cc96a3b78085ae7a50b2493ad801d9bda50ebea643f271d1c48b7537f"
+    }
+  ],
+  "options": {
+    "id": "keyboard-panel-typing",
+    "screen": "keyboard-panel",
+    "source": "recipes/scenario/keyboard-panel-typing/typing.scenario",
+    "verification": {
+      "captures": [
+        "masked-code",
+        "two-lines",
+        "full-code"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "8d8c04d4de4345c75ea2b627c6e700c0a601b1ad222f50ccebb127c87efe23de"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "d4f3b0c6b85142266bd24121fb9f5e8d4e7685b5ded37a28ec69b2a6528df908"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/keyboard-panel-typing.toml",
+    "sha256": "2b4a4c8fce8d2dbb1997e815d2aefd57093157fd8dc10a9b890bc409822490c0"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

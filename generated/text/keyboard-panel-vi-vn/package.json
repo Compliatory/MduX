@@ -1,0 +1,27 @@
+{
+  "atlas": "dejavu-entry",
+  "id": "keyboard-panel-vi-vn",
+  "kind": "text",
+  "locale": "vi-VN",
+  "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 46,
+    "minus": 45,
+    "zeroDigit": 48
+  },
+  "runs": [
+    {
+      "byteLength": 54,
+      "byteOffset": 0,
+      "id": "STR-KB-TITLE",
+      "sha256": "eb9246d5e7083af415ba60fdac94cd271da8d7b7a9bfebca584baa5e67971e8a"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 54,
+    "path": "runs.bin",
+    "sha256": "eb9246d5e7083af415ba60fdac94cd271da8d7b7a9bfebca584baa5e67971e8a"
+  }
+}

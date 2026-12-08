@@ -49,7 +49,8 @@ struct DynamicField {
 // product-supplied table. `TextInput`'s `charset:` stays here because a glyph set is still an open
 // name, resolved against the packages a build bakes.
 constexpr std::array dynamicFields{
-    DynamicField{.component = "TextInput", .field = "charset"}
+    DynamicField{.component = "TextInput", .field = "charset"},
+    DynamicField{.component = "TextArea", .field = "charset"}
 };
 
 [[nodiscard]] bool namesDynamicText(std::string_view component, std::string_view field) noexcept {
@@ -79,7 +80,7 @@ constexpr std::array dynamicFields{
 /// a charset nor a rendering, but a *count* - and what that count costs in pixels is the font
 /// package's answer rather than any product table's.
 [[nodiscard]] bool namesFieldLength(std::string_view component, std::string_view field) noexcept {
-    return component == "TextInput" && field == "max_length";
+    return (component == "TextInput" || component == "TextArea") && field == "max_length";
 }
 
 // The slot model, the pen arithmetic and the worst-case envelope used to live here as
@@ -1370,7 +1371,31 @@ private:
             return;  // MEDUI-E035, already reported by analyze(): a non-positive length is not a field.
         }
 
-        const auto measured = mdux::medui::measureField(*font_, static_cast<std::size_t>(value.number));
+        // A TextArea (#488) is the same grid, its cells split over `max_lines` lines.
+        std::int64_t lines = 0;
+        if (node.component == "TextArea") {
+            const auto declared = std::ranges::find(node.source.fields, std::string_view{"max_lines"}, &ast::Field::name);
+            if (declared == node.source.fields.end() || declared->value == nullptr || declared->value->kind != ast::ValueKind::Number
+                || declared->value->number <= 0) {
+                return;  // already reported by analyze()
+            }
+            lines = declared->value->number;
+            if (lines > static_cast<std::int64_t>(mdux::medui::maxTextAreaLines) || value.number > static_cast<std::int64_t>(mdux::medui::maxTextAreaLength)
+                || lines > value.number) {
+                report(Code::DeclaredBoundExceedsLimit,
+                       value.position,
+                       std::format("'{}' declares max_length {} over {} lines; a TextArea holds at most {} characters over {} lines, each line at least one",
+                                   node.id,
+                                   value.number,
+                                   lines,
+                                   mdux::medui::maxTextAreaLength,
+                                   mdux::medui::maxTextAreaLines));
+                return;
+            }
+        }
+        const std::int64_t columns = mdux::medui::textLineCells(value.number, lines);
+        const auto measured = lines > 0 ? mdux::medui::measureTextArea(*font_, static_cast<std::size_t>(columns), static_cast<std::size_t>(lines))
+                                        : mdux::medui::measureField(*font_, static_cast<std::size_t>(value.number));
         if (!measured.has_value()) {
             // Structure rather than geometry, and both are refusals the device would make on every
             // frame - so a compiler that signed them would be signing a screen that can never draw.

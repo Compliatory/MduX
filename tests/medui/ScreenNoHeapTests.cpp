@@ -941,6 +941,163 @@ const mdux::spec::Register marksAllocateNothing{
             .Execute();
     }};
 
+const mdux::spec::Register textEntryAllocatesNothing{
+    "Drawing, editing and pressing text areas, masked fields and keyboards allocates nothing (#488)", "noheap", [] {
+        return speclab::Test("screen-text-entry-no-allocation")
+            .Given("a masked field, a two-line area and a keyboard typing into the area", [] {})
+            .When("keys are pressed, their strokes applied and the frame drawn", [] {})
+            .Then("each stroke names the area alone, the frame is drawn and the allocation counter does not move", [] {
+                mdux::spec::Checks checks;
+                // Printable ASCII and the four signs the command keys show.
+                static const mdux::font::FontPackage font = [] {
+                    mdux::font::FontPackage built;
+                    built.id                     = "noheap-entry";
+                    built.unitsPerEm             = 1000;
+                    built.pixelSize              = 10;
+                    built.locales                = {"en-US"};
+                    built.atlas.path             = "atlas.bin";
+                    built.atlas.width            = 64;
+                    built.atlas.height           = 64;
+                    built.atlas.byteLength       = 64 * 64;
+                    built.atlas.sha256           = std::string(64, 'a');
+                    built.atlas.occupancyPercent = 25;
+                    const auto add = [&](char32_t point) {
+                        const auto slot  = static_cast<std::uint32_t>(built.glyphs.size());
+                        const bool blank = point == U' ';
+                        built.glyphs.push_back(mdux::font::GlyphRecord{.codePoint       = point,
+                                                                       .glyphIndex      = static_cast<std::uint16_t>(slot + 1),
+                                                                       .advanceWidth    = 600,
+                                                                       .leftSideBearing = 0,
+                                                                       .x               = blank ? 0 : (slot % 16) * 4,
+                                                                       .y               = blank ? 0 : (slot / 16) * 6,
+                                                                       .width           = static_cast<std::uint16_t>(blank ? 0 : 4),
+                                                                       .height          = static_cast<std::uint16_t>(blank ? 0 : 6),
+                                                                       .bitmapOriginX   = 0,
+                                                                       .bitmapOriginY   = static_cast<std::int16_t>(blank ? 0 : 6)});
+                    };
+                    for (char32_t point = U' '; point <= U'z'; ++point) {
+                        add(point);
+                    }
+                    add(char32_t{0x00B6});
+                    add(char32_t{0x2190});
+                    add(char32_t{0x2191});
+                    add(char32_t{0x21B5});
+                    built.restrictedCharset = {{.first = U' ', .last = U'z'}, {.first = 0x00B6, .last = 0x00B6}, {.first = 0x2190, .last = 0x2191}, {.first = 0x21B5, .last = 0x21B5}};
+                    return built;
+                }();
+                static const std::array<std::byte, 6> records{};
+                static const mdux::text::TextPackage  text = [] {
+                    mdux::text::TextPackage built;
+                    built.header.id         = "noheap-entry-text";
+                    built.header.kind       = std::string{mdux::text::packageKind};
+                    built.atlasId           = "noheap-entry";
+                    built.locale            = "en-US";
+                    built.sidecarPath       = "runs.bin";
+                    built.sidecarByteLength = records.size();
+                    built.sidecarSha256     = mdux::evidence::sha256(records);
+                    built.runs.push_back(
+                        mdux::text::TextRun{.id = "STR-UNUSED", .byteOffset = 0, .byteLength = records.size(), .sha256 = mdux::evidence::sha256(records)});
+                    return built;
+                }();
+                const auto canonical = text.write();
+                speclab::core::Assertions::require(canonical.has_value(), "the fixture package serializes");
+                const std::array approvals{ms::TextPackageApproval{
+                    .locale        = text.locale,
+                    .packageId     = text.header.id,
+                    .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{canonical->data(), canonical->size()}))}};
+
+                static constexpr std::array<std::uint8_t, 2>    rowLengths{3, 4};
+                static constexpr std::array<ms::KeyboardKey, 7> held{
+                    ms::KeyboardKey{.command = ms::KeyCommand::Scalar, .scalar = U'a', .shifted = U'A'},
+                    ms::KeyboardKey{.command = ms::KeyCommand::Scalar, .scalar = U'1'},
+                    ms::KeyboardKey{.command = ms::KeyCommand::Scalar, .scalar = U' '},
+                    ms::KeyboardKey{.command = ms::KeyCommand::Shift},
+                    ms::KeyboardKey{.command = ms::KeyCommand::DeleteBack},
+                    ms::KeyboardKey{.command = ms::KeyCommand::NewLine},
+                    ms::KeyboardKey{.command = ms::KeyCommand::Commit}};
+                static constexpr std::array<ms::KeyboardLocale, 1> locales{
+                    ms::KeyboardLocale{.locale = "en-US", .rowLengths = rowLengths, .keys = held}};
+                static constexpr std::array<ms::CompiledNode, 3> entryNodes{
+                    ms::CompiledNode{.id      = "code",
+                                     .bounds  = {0, 0, 100, 20},
+                                     .payload = ms::TextInputSpec{.source = "CODE", .colorToken = "Theme.Colors.Title", .maxLength = 8, .masked = true}},
+                    ms::CompiledNode{.id      = "note",
+                                     .bounds  = {0, 22, 100, 30},
+                                     .payload = ms::TextInputSpec{.source = "NOTE", .colorToken = "Theme.Colors.Title", .maxLength = 12, .requirement = "REQ-NH-TE", .lines = 2}},
+                    ms::CompiledNode{.id      = "keys",
+                                     .bounds  = {0, 60, 200, 100},
+                                     .payload = ms::KeyboardSpec{.target = "note", .layout = "probe", .kind = ms::KeypadKeys::Layout, .locales = locales}}};
+                static constexpr mdux::draw::DrawBudget roomy{.maxVertices = 2048, .maxIndices = 3072, .maxCommands = 64};
+                const ms::ScreenPackage screen{.id                   = "noheap-entry",
+                                               .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                               .surfaceWidth         = 200,
+                                               .surfaceHeight        = 160,
+                                               .approvedTextPackages = approvals,
+                                               .nodes                = entryNodes,
+                                               .budget               = roomy};
+                const auto textBound = ms::TextBinding::create(screen, font, text, std::as_bytes(std::span{canonical->data(), canonical->size()}), records);
+                static std::array<mdux::draw::UiVertex, 2048>  vertices{};
+                static std::array<mdux::draw::Index, 3072>     indices{};
+                static std::array<mdux::draw::DrawCommand, 64> commands{};
+                auto created = mdux::draw::DrawList::create(vertices, indices, commands, roomy);
+                speclab::core::Assertions::require(screen.validate().has_value() && textBound.has_value() && created.has_value(), "the fixture binds");
+                mdux::draw::DrawList list = std::move(*created);
+
+                std::array<char32_t, 12> storage{};
+                auto editor = ms::FieldEditor::create("note", storage, {}, font.restrictedCharset, {}, 12, 2);
+                speclab::core::Assertions::require(editor.has_value(), "the area's editor is made");
+                (void)editor->focus({.kind = ms::FocusKind::Enter, .nodeId = "note"});
+                const std::array<char32_t, 4> secret{U'1', U'2', U'3', U'4'};
+
+                const ms::KeyboardView shown{.locale = "en-US", .shifted = "keys"};
+                std::size_t            strokes = 0;
+                std::size_t            astray  = 0;
+                std::size_t            drawn   = 0;
+                const std::size_t      before  = allocations();
+                for (std::uint32_t key = 0; key < held.size(); ++key) {
+                    const ms::NodeRect cell  = ms::keyboardCell(locales[0], entryNodes[2].bounds, key);
+                    const auto         press = ms::resolvePress(screen, cell.x + cell.width / 2, cell.y + cell.height / 2, {}, {}, shown);
+                    if (!press.has_value() || !press->has_value() || (*press)->option != key) {
+                        ++astray;
+                        continue;
+                    }
+                    const auto stroke = ms::keyStroke(screen, (*press)->nodeId, shown, (*press)->option);
+                    if (!stroke.has_value() || stroke->target != "note") {
+                        ++astray;
+                        continue;
+                    }
+                    ++strokes;
+                    if (stroke->command == ms::KeyCommand::Scalar) {
+                        (void)editor->handleText({.scalar = stroke->scalar});
+                    } else if (stroke->command == ms::KeyCommand::NewLine) {
+                        (void)editor->handleText({.scalar = U'\n'});
+                    }
+                    const std::array<ms::TextInputSlot, 2> slots{ms::TextInputSlot{.nodeId = "code", .text = secret, .caret = 4},
+                                                                 ms::TextInputSlot{.nodeId = "note", .text = editor->value(), .caret = editor->caret()}};
+                    const auto inputs = ms::TextInputBinding::create(screen, slots);
+                    list.reset();
+                    if (inputs.has_value()
+                        && ms::render(screen, list, *textBound, {}, {}, {}, {}, *inputs, {}, {}, {}, {}, {}, {}, {}, {}, {}, shown).has_value()) {
+                        ++drawn;
+                    }
+                }
+                const bool otherLocale = ms::render(screen, list, *textBound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {.locale = "fr-FR"}).has_value();
+                const bool unbound     = ms::resolvePress(screen, 10, 70).value_or(std::nullopt).has_value();
+                const std::size_t after = allocations();
+
+                checks.expect(astray == 0 && strokes == held.size(), std::format("every key names the area alone, {} strokes", strokes));
+                checks.expect(drawn == held.size(), std::format("every frame is drawn, got {}", drawn));
+                // Shift shows capitals: "A", then "1", the space and the break.
+                const std::u32string_view typed{editor->value().data(), editor->value().size()};
+                checks.expect(typed == U"A1 \n", "the shifted letters and the break are what was typed");
+                checks.expect(!otherLocale, "a keyboard view of another locale than the words is refused");
+                checks.expect(!unbound, "a keyboard whose locale nobody named resolves no press");
+                checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
+                checks.raise();
+            })
+            .Execute();
+    }};
+
 const mdux::spec::Register theCounterMoves{"The allocation counter moves when something allocates", "noheap", [] {
                                                return speclab::Test("medui-screen-noheap-selftest")
                                                    .Given("the interposed operator new", [] {})

@@ -162,8 +162,9 @@ RECIPE_SCHEMAS = (
     ("image", "docs/recipes/image.schema.json", ()),
     ("theme", "docs/recipes/theme.schema.json", ()),
     ("unit", "docs/recipes/unit.schema.json", ()),
+    ("keyboard", "docs/recipes/keyboard.schema.json", ()),
     ("model", "docs/recipes/model.schema.json", ()),
-    ("screen", "docs/recipes/screen.schema.json", ("contrast", "iconPackages", "unitTable", "fontRoles", "panel", "samples", "touch", "viewing")),
+    ("screen", "docs/recipes/screen.schema.json", ("contrast", "iconPackages", "keyboardNames", "keyboardPackages", "unitTable", "fontRoles", "panel", "samples", "touch", "viewing")),
     ("scenario", "docs/recipes/scenario.schema.json", ()),
 )
 

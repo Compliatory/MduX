@@ -1,0 +1,27 @@
+{
+  "atlas": "dejavu-entry",
+  "id": "keyboard-panel-ru-ru",
+  "kind": "text",
+  "locale": "ru-RU",
+  "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 32,
+    "minus": 45,
+    "zeroDigit": 48
+  },
+  "runs": [
+    {
+      "byteLength": 24,
+      "byteOffset": 0,
+      "id": "STR-KB-TITLE",
+      "sha256": "4f04568a584aca45f65a2487b9570dcb839742e55a004ad4d8abcaf7ff72461b"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 24,
+    "path": "runs.bin",
+    "sha256": "4f04568a584aca45f65a2487b9570dcb839742e55a004ad4d8abcaf7ff72461b"
+  }
+}

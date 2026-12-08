@@ -1,0 +1,486 @@
+{
+  "captureNames": [
+    "masked-code",
+    "two-lines",
+    "full-code"
+  ],
+  "id": "keyboard-panel-typing",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 9,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-EN-ENTRY"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "keyboard-panel",
+  "steps": [
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "0",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "0",
+        "transition": "Up"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "1",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "1",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "refused"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "caret": 2,
+        "kind": "field",
+        "value": [
+          49,
+          50
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "masked-code"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "note-keys",
+        "part": "2",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "note-keys",
+        "part": "2",
+        "transition": "Up"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "note-keys",
+        "part": "newline",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "note-keys",
+        "part": "newline",
+        "transition": "Up"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "note-keys",
+        "part": "3",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "note-keys",
+        "part": "3",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "refused"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "caret": 3,
+        "kind": "field",
+        "value": [
+          51,
+          10,
+          52
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "note-keys",
+        "part": "newline",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "note-keys",
+        "part": "newline",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "refused"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "caret": 3,
+        "kind": "field",
+        "value": [
+          51,
+          10,
+          52
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "two-lines"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "note-keys",
+        "part": "delete",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "note-keys",
+        "part": "delete",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "caret": 2,
+        "kind": "field",
+        "value": [
+          51,
+          10
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "2",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "2",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "caret": 3,
+        "kind": "field",
+        "value": [
+          49,
+          50,
+          51
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "3",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "4",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "caret": 3,
+        "kind": "field",
+        "value": [
+          49,
+          50,
+          51
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "commit",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "commit",
+        "transition": "Up"
+      }
+    },
+    {
+      "kind": "text",
+      "scalar": 57
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "refused"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "field",
+        "value": [
+          49,
+          50,
+          51
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "3",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "3",
+        "transition": "Up"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "4",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "4",
+        "transition": "Up"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "5",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "5",
+        "transition": "Up"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "6",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "6",
+        "transition": "Up"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "7",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "7",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "caret": 8,
+        "kind": "field",
+        "value": [
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "8",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "code-keys",
+        "part": "8",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "refused"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "caret": 8,
+        "kind": "field",
+        "value": [
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "full-code"
+    }
+  ]
+}

@@ -187,6 +187,11 @@ Hold-to-repeat is added as an **explicit per-control property** to `Button`, `Ic
 Needs F10's locale-aware templates and F11's decision on which scripts admit governed entry. Until
 F11 decides, this record covers the scripts the fixed-pitch field grid already admits.
 
+**Implemented locally by #488** ([ADR-054](../../adr/ADR-054-text-entry-components.md)): **reference-kind-mismatch**
+is `MDUX-X018`, **keyboard-escapes-charset** is `MDUX-X019` (which also refuses a line-break key over a single
+line), and a layout's commands are `Scalar`, `Shift`, `DeleteBack`, `Commit` and `NewLine`. `TextArea` does not
+wrap, has no `mask`, and no selection within text is offered.
+
 ### Grammar
 
 | Component | Required fields | Optional fields |

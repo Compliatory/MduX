@@ -19,6 +19,22 @@
     {
       "path": "recipes/text/entry-panel-vi-vn.toml",
       "sha256": "4db67bd4cf9fc687fbb979e68d9cd7b80661e07d843ca62d5ebbfe244d6a0043"
+    },
+    {
+      "path": "recipes/text/keyboard-panel-en-us.toml",
+      "sha256": "454fb21009800fac11bc6723823ae476154e065993d4757a286474f9e604a80e"
+    },
+    {
+      "path": "recipes/text/keyboard-panel-fr-fr.toml",
+      "sha256": "91ea8920d189584f3552961315c8df55de935cd0a73c56f30036e3c130331047"
+    },
+    {
+      "path": "recipes/text/keyboard-panel-ru-ru.toml",
+      "sha256": "af76f2677d0fbeeaada3263909c3c331022209a31ce4cdc5dfcef34d7c5fcf82"
+    },
+    {
+      "path": "recipes/text/keyboard-panel-vi-vn.toml",
+      "sha256": "cd5ea9ad487cc888639c143b368cc59c8e4d67d9225ec5d095d3eac5041e48af"
     }
   ],
   "options": {
@@ -30,6 +46,11 @@
         "name": "basic-latin-printable"
       },
       {
+        "first": 182,
+        "last": 182,
+        "name": "pilcrow-sign"
+      },
+      {
         "first": 192,
         "last": 255,
         "name": "latin1-accented"
@@ -83,6 +104,16 @@
         "first": 7840,
         "last": 7929,
         "name": "latin-extended-additional"
+      },
+      {
+        "first": 8592,
+        "last": 8593,
+        "name": "arrows-left-up"
+      },
+      {
+        "first": 8629,
+        "last": 8629,
+        "name": "arrow-return"
       }
     ],
     "dynamic": [
@@ -92,6 +123,11 @@
         "name": "basic-latin-printable"
       },
       {
+        "first": 182,
+        "last": 182,
+        "name": "pilcrow-sign"
+      },
+      {
         "first": 192,
         "last": 255,
         "name": "latin1-accented"
@@ -145,6 +181,16 @@
         "first": 7840,
         "last": 7929,
         "name": "latin-extended-additional"
+      },
+      {
+        "first": 8592,
+        "last": 8593,
+        "name": "arrows-left-up"
+      },
+      {
+        "first": 8629,
+        "last": 8629,
+        "name": "arrow-return"
       }
     ],
     "glyphs": [
@@ -716,6 +762,12 @@
         "codePoint": 126,
         "requiredBy": [
           "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 182,
+        "requiredBy": [
+          "dynamic:pilcrow-sign"
         ]
       },
       {
@@ -2109,6 +2161,24 @@
         "requiredBy": [
           "dynamic:latin-extended-additional"
         ]
+      },
+      {
+        "codePoint": 8592,
+        "requiredBy": [
+          "dynamic:arrows-left-up"
+        ]
+      },
+      {
+        "codePoint": 8593,
+        "requiredBy": [
+          "dynamic:arrows-left-up"
+        ]
+      },
+      {
+        "codePoint": 8629,
+        "requiredBy": [
+          "dynamic:arrow-return"
+        ]
       }
     ],
     "id": "dejavu-entry",
@@ -2129,22 +2199,26 @@
       "recipes/text/entry-panel-en-us.toml",
       "recipes/text/entry-panel-fr-fr.toml",
       "recipes/text/entry-panel-ru-ru.toml",
-      "recipes/text/entry-panel-vi-vn.toml"
+      "recipes/text/entry-panel-vi-vn.toml",
+      "recipes/text/keyboard-panel-en-us.toml",
+      "recipes/text/keyboard-panel-fr-fr.toml",
+      "recipes/text/keyboard-panel-ru-ru.toml",
+      "recipes/text/keyboard-panel-vi-vn.toml"
     ]
   },
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "be5437a00a65eb6562201e2c29ad7dee612b6ca7b7ddd12331514ccb566c3bdd"
+      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
     },
     {
       "path": "atlas.bin",
-      "sha256": "db3fc77da64aa4292559a8e9614a57fbcc89cc6d7241dc28603f8a514d72c0f9"
+      "sha256": "97f61dc07a487a0fcc13308ba1ba13c765076a4fac9d0315e1f07fb92615b710"
     }
   ],
   "recipe": {
     "path": "recipes/font/dejavu-entry.toml",
-    "sha256": "bb7e6a92a6146124b50c99ff488481d28a6999e5fdaf028dc8877a0dff397213"
+    "sha256": "5dd477da6b6799bc7f59ad375648543900ee1d500496b01f5c34f99094b60f59"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

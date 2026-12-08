@@ -184,6 +184,12 @@ template <typename Enum, typename Name>
             return "QrCorrectionName";
         case FieldDomain::SymbologyName:
             return "SymbologyName";
+        case FieldDomain::KeyboardRef:
+            return "KeyboardRef";
+        case FieldDomain::KeypadKeysName:
+            return "KeypadKeysName";
+        case FieldDomain::MaskName:
+            return "MaskName";
     }
     return {};
 }
@@ -245,6 +251,12 @@ template <typename Enum, typename Name>
             return "a member of namedValues.error_correction";
         case FieldDomain::SymbologyName:
             return "a member of namedValues.symbology";
+        case FieldDomain::KeyboardRef:
+            return "kbd(\"ID\"), a layout the recipe lists for every approved locale";
+        case FieldDomain::KeypadKeysName:
+            return "a member of namedValues.keys";
+        case FieldDomain::MaskName:
+            return "a member of namedValues.mask";
         case FieldDomain::LabelPlacementName:
             return "a member of namedValues.label_placement";
         case FieldDomain::RepeatName:
@@ -834,7 +846,7 @@ constexpr std::string_view rangeMark = "the governed runtime writes the value wi
 
 constexpr std::string_view scalarMarkText = "the governed runtime draws a fill and a marker at the value, in the node's one colour (ADR-045); not a source check";
 
-constexpr std::array<StateCarrier, 50> stateCarriers{
+constexpr std::array<StateCarrier, 53> stateCarriers{
     {
      {"Table", ownStates, "keyed-text", "MDUX-X006: no two states draw the same text in any approved locale (ADR-047)"},
      {"Table", dataQuality, "shape", markCheck},
@@ -879,6 +891,9 @@ constexpr std::array<StateCarrier, 50> stateCarriers{
      {"CriticalButton", interaction, "shape", markCheck},
      {"Button", interaction, "shape", markCheck},
      {"TextInput", interaction, "shape", markCheck},
+     {"TextArea", interaction, "shape", markCheck},
+     {"Keyboard", interaction, "shape", markCheck},
+     {"NumericKeypad", interaction, "shape", markCheck},
      {"VulkanViewport", dataQuality, "shape", markCheck},
      {"SignalTrace", dataQuality, "shape", markCheck},
      {"NumericDisplay", dataQuality, "shape", markCheck},
@@ -922,7 +937,8 @@ constexpr std::array<StateCarrier, 50> stateCarriers{
             || mdux::medui::selectionKindFromWire(component.name) || mdux::medui::rangeKindFromWire(component.name) || component.name == "IconButton"
             || component.name == "ButtonGroup" || mdux::medui::scalarKindFromWire(component.name) || component.name == "Scale"
             || component.name == "ActivityIndicator" || mdux::medui::chartKindFromWire(component.name) || mdux::medui::tableKindFromWire(component.name)
-            || mdux::medui::markKindFromWire(component.name) || component.name == "Message") {
+            || mdux::medui::markKindFromWire(component.name) || component.name == "Message" || component.name == "TextArea"
+            || component.name == "Keyboard" || component.name == "NumericKeypad") {
             put(row, "contract", text("local-extension"));
         }
         rows.push_back(std::move(row));
@@ -987,6 +1003,9 @@ constexpr std::array<StateCarrier, 50> stateCarriers{
     put(section, "symbology", spellings(members<mdux::medui::Symbology>(wire)));
     // Local extension (A2-DRAFT-C5): `column_kinds` and `item_kind`.
     put(section, "cell_kind", spellings(members<mdux::medui::CellKind>(wire)));
+    // Local extensions (A2-DRAFT-B5): `keys` on a NumericKeypad; `mask` is `Plain` when omitted.
+    put(section, "keys", literals({"Digits", "DigitsDecimal", "DigitsSign"}));
+    put(section, "mask", literals({"Plain", "Masked"}));
     return section;
 }
 

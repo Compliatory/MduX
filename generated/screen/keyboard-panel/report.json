@@ -1,0 +1,193 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/keyboard-panel/KeyboardPanel.medui",
+      "sha256": "f10b2136cdc16f12b12b362e9dd0908a68972609f194f63841deaa9e6ae1feb2"
+    },
+    {
+      "path": "generated/font/dejavu-entry/package.json",
+      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+    },
+    {
+      "path": "generated/text/keyboard-panel-en-us/package.json",
+      "sha256": "c71bf44d8bf9141df4e9b03903b183ce3284e1d39255392d03e4ad20ad724af6"
+    },
+    {
+      "path": "generated/text/keyboard-panel-en-us/runs.bin",
+      "sha256": "bd097c78a6d283bd161ea12dbb1650a50ca6d18cde41789f8a354bff4c142e42"
+    },
+    {
+      "path": "generated/text/keyboard-panel-fr-fr/package.json",
+      "sha256": "6efe83a29ca95cb937a780b864cd576a1846202b70ca0debff196a5f488aa272"
+    },
+    {
+      "path": "generated/text/keyboard-panel-fr-fr/runs.bin",
+      "sha256": "23deca2fb97d5c9a886b33b922a5c1b9d318c1ab243d1b196e252549bc5e3b34"
+    },
+    {
+      "path": "generated/text/keyboard-panel-ru-ru/package.json",
+      "sha256": "a413b65bf6746b6019fbb25be8b44422bc9f407449626e465336f199dda51a59"
+    },
+    {
+      "path": "generated/text/keyboard-panel-ru-ru/runs.bin",
+      "sha256": "4f04568a584aca45f65a2487b9570dcb839742e55a004ad4d8abcaf7ff72461b"
+    },
+    {
+      "path": "generated/text/keyboard-panel-vi-vn/package.json",
+      "sha256": "fbead5f414768dec0613c17699194ab674a2bfa4dc6372d69581f2c0ef2d0445"
+    },
+    {
+      "path": "generated/text/keyboard-panel-vi-vn/runs.bin",
+      "sha256": "eb9246d5e7083af415ba60fdac94cd271da8d7b7a9bfebca584baa5e67971e8a"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    },
+    {
+      "path": "generated/keyboard/latin-en-us/package.json",
+      "sha256": "592e74b583dc46ea5005b7f26b08635381e8e0c98ad55aaf96759c13f0270fcf"
+    },
+    {
+      "path": "generated/keyboard/latin-fr-fr/package.json",
+      "sha256": "89b95f6a87ae7363d276958aa75f3bd584076e1a7279adb5f0d295fe66e39a0c"
+    },
+    {
+      "path": "generated/keyboard/cyrillic-ru-ru/package.json",
+      "sha256": "d9a3b79925e2ddc50a5d77ae77ddf5f3f7f03a861b44165ae072413d1a7e49a2"
+    },
+    {
+      "path": "generated/keyboard/latin-vi-vn/package.json",
+      "sha256": "4f8c03f7292f11904f89e2c5444e1f4a5b2291d9d09865cd7504eca29cc473e8"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 1024,
+      "maxIndices": 6144,
+      "maxVertices": 4096
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [
+      {
+        "name": "CODE",
+        "produces": [
+          {
+            "first": 44,
+            "last": 44
+          },
+          {
+            "first": 46,
+            "last": 46
+          },
+          {
+            "first": 48,
+            "last": 57
+          }
+        ]
+      }
+    ],
+    "fontPackage": "generated/font/dejavu-entry/package.json",
+    "id": "keyboard-panel",
+    "imagePackages": [],
+    "keyboardNames": [
+      "main",
+      "main",
+      "main",
+      "main"
+    ],
+    "keyboardPackages": [
+      "generated/keyboard/latin-en-us/package.json",
+      "generated/keyboard/latin-fr-fr/package.json",
+      "generated/keyboard/cyrillic-ru-ru/package.json",
+      "generated/keyboard/latin-vi-vn/package.json"
+    ],
+    "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
+    "source": "recipes/screen/keyboard-panel/KeyboardPanel.medui",
+    "surfaceHeight": 520,
+    "surfaceWidth": 480,
+    "textPackages": [
+      "generated/text/keyboard-panel-en-us/package.json",
+      "generated/text/keyboard-panel-fr-fr/package.json",
+      "generated/text/keyboard-panel-ru-ru/package.json",
+      "generated/text/keyboard-panel-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "touch": {
+      "criticalMinSizeMicrometres": 10000,
+      "criticalMinSpacingMicrometres": 2000,
+      "minSizeMicrometres": 9000,
+      "minSpacingMicrometres": 1000,
+      "profile": "standard"
+    },
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "path": "package.json",
+      "sha256": "f1b25c0cc96a3b78085ae7a50b2493ad801d9bda50ebea643f271d1c48b7537f"
+    },
+    {
+      "path": "states.json",
+      "sha256": "453bd80d2775453458b3402e52ed5361f91789462c54b2af34ff101cab4b703e"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "f953499e0a44568cc41af8e544c516743ae3cd11053a055b063e02e9b9e609d3"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/keyboard-panel.toml",
+    "sha256": "079562d6904f0e75f36680a1bab1f58ce69e9518b22371caf0a17862a29e387e"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

@@ -151,6 +151,12 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `List` | [A2-DRAFT-C5](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C5 #492 |
 | `QrCode` | [A2-DRAFT-C6](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C6 #493 |
 | `Barcode` | [A2-DRAFT-C6](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C6 #493 |
+| `TextArea` | [A2-DRAFT-B5](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B5 #488 |
+| `Keyboard` | [A2-DRAFT-B5](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B5 #488 |
+| `NumericKeypad` | [A2-DRAFT-B5](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B5 #488 |
+| `TextInput.mask` | [A2-DRAFT-B5](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B5 #488 |
+| `MDUX-X018` | [A2-DRAFT-B5](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B5 #488 |
+| `MDUX-X019` | [A2-DRAFT-B5](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B5 #488 |
 | `Label.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |
 | `NumericDisplay.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |
 | `Clock.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |

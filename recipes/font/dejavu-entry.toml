@@ -21,18 +21,23 @@ maxPages   = 6
 ids = ["en-US", "fr-FR", "vi-VN", "ru-RU"]
 
 [charset]
-names           = ["basic-latin-printable", "latin1-accented", "vietnamese-a-breve", "vietnamese-d-stroke", "vietnamese-i-tilde", "vietnamese-u-tilde", "vietnamese-o-horn", "vietnamese-u-horn", "cyrillic-io", "cyrillic-russian", "cyrillic-io-small", "latin-extended-additional"]
-firstCodePoints = [32, 192, 258, 272, 296, 360, 416, 431, 1025, 1040, 1105, 7840]
-lastCodePoints  = [126, 255, 259, 273, 297, 361, 417, 432, 1025, 1103, 1105, 7929]
+names           = ["basic-latin-printable", "pilcrow-sign", "latin1-accented", "vietnamese-a-breve", "vietnamese-d-stroke", "vietnamese-i-tilde", "vietnamese-u-tilde", "vietnamese-o-horn", "vietnamese-u-horn", "cyrillic-io", "cyrillic-russian", "cyrillic-io-small", "latin-extended-additional", "arrows-left-up", "arrow-return"]
+firstCodePoints = [32, 182, 192, 258, 272, 296, 360, 416, 431, 1025, 1040, 1105, 7840, 8592, 8629]
+lastCodePoints  = [126, 182, 255, 259, 273, 297, 361, 417, 432, 1025, 1103, 1105, 7929, 8593, 8629]
 
-# Everything above is what an operator may type, so none of it is subset (#453).
+# Everything above is what an operator may type or reads on a key (the pilcrow and the arrows of
+# #488's command keys), so none of it is subset (#453).
 [subset]
 texts = [
     "recipes/text/entry-panel-en-us.toml",
     "recipes/text/entry-panel-fr-fr.toml",
     "recipes/text/entry-panel-ru-ru.toml",
     "recipes/text/entry-panel-vi-vn.toml",
+    "recipes/text/keyboard-panel-en-us.toml",
+    "recipes/text/keyboard-panel-fr-fr.toml",
+    "recipes/text/keyboard-panel-ru-ru.toml",
+    "recipes/text/keyboard-panel-vi-vn.toml",
 ]
-names           = ["basic-latin-printable", "latin1-accented", "vietnamese-a-breve", "vietnamese-d-stroke", "vietnamese-i-tilde", "vietnamese-u-tilde", "vietnamese-o-horn", "vietnamese-u-horn", "cyrillic-io", "cyrillic-russian", "cyrillic-io-small", "latin-extended-additional"]
-firstCodePoints = [32, 192, 258, 272, 296, 360, 416, 431, 1025, 1040, 1105, 7840]
-lastCodePoints  = [126, 255, 259, 273, 297, 361, 417, 432, 1025, 1103, 1105, 7929]
+names           = ["basic-latin-printable", "pilcrow-sign", "latin1-accented", "vietnamese-a-breve", "vietnamese-d-stroke", "vietnamese-i-tilde", "vietnamese-u-tilde", "vietnamese-o-horn", "vietnamese-u-horn", "cyrillic-io", "cyrillic-russian", "cyrillic-io-small", "latin-extended-additional", "arrows-left-up", "arrow-return"]
+firstCodePoints = [32, 182, 192, 258, 272, 296, 360, 416, 431, 1025, 1040, 1105, 7840, 8592, 8629]
+lastCodePoints  = [126, 182, 255, 259, 273, 297, 361, 417, 432, 1025, 1103, 1105, 7929, 8593, 8629]

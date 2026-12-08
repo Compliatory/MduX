@@ -144,8 +144,32 @@ constexpr std::array textInputFields{field("id", true, Identifier),
                                      field("color", true, ColorToken),
                                      field("position", false, Point),
                                      field("charset", false, Identifier),
+                                     field("mask", false, MaskName),
                                      field("requirement", false, String)};
 
+// Text entry (#488, A2-DRAFT-B5). A `TextArea` writes device state; the keyboards only type into a field.
+constexpr std::array textAreaFields{field("id", true, Identifier),
+                                    field("width", true, Size),
+                                    field("height", true, Size),
+                                    field("source", true, String),
+                                    field("max_length", true, Number),
+                                    field("max_lines", true, Number),
+                                    field("color", true, ColorToken),
+                                    field("requirement", true, String),
+                                    field("position", false, Point),
+                                    field("charset", false, Identifier)};
+constexpr std::array keyboardFields{field("id", true, Identifier),
+                                    field("width", true, Size),
+                                    field("height", true, Size),
+                                    field("layout", true, KeyboardRef),
+                                    field("target", true, Identifier),
+                                    field("position", false, Point)};
+constexpr std::array keypadFields{field("id", true, Identifier),
+                                  field("width", true, Size),
+                                  field("height", true, Size),
+                                  field("keys", true, KeypadKeysName),
+                                  field("target", true, Identifier),
+                                  field("position", false, Point)};
 constexpr std::array paragraphFields{field("id", true, Identifier),
                                      field("width", true, Size),
                                      field("height", true, Size),
@@ -443,7 +467,7 @@ constexpr std::array listFields{field("id", true, Identifier),
                                 field("states", false, TextKeyList),
                                 field("templates", false, StringList)};
 
-constexpr std::array<ComponentRule, 43> componentRules{
+constexpr std::array<ComponentRule, 46> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -463,6 +487,9 @@ constexpr std::array<ComponentRule, 43> componentRules{
      {"WheelPicker", dropdownFields},
      {"OptionList", optionListFields},
      {"TextInput", textInputFields},
+     {"TextArea", textAreaFields},
+     {"Keyboard", keyboardFields},
+     {"NumericKeypad", keypadFields},
      {"Paragraph", paragraphFields},
      {"Divider", dividerFields},
      {"Icon", iconFields},
@@ -545,6 +572,8 @@ constexpr std::int64_t maxWritten = 65535;
             return value.kind == ast::ValueKind::IconRef;
         case UnitRef:
             return value.kind == ast::ValueKind::UnitRef;
+        case KeyboardRef:
+            return value.kind == ast::ValueKind::KeyboardRef;
         case Quantity:
             return ast::quantityOf(value).has_value();
         case Number:
@@ -580,6 +609,8 @@ constexpr std::int64_t maxWritten = 65535;
         case SelectionName:
         case QrCorrectionName:
         case SymbologyName:
+        case KeypadKeysName:
+        case MaskName:
             // Kind only. Membership is a separate check, so that a non-member is reported as one
             // rather than as a value of the wrong kind.
             return value.kind == ast::ValueKind::Identifier;
@@ -612,6 +643,10 @@ constexpr std::int64_t maxWritten = 65535;
             return mdux::medui::qrCorrectionFromWire(text).has_value();
         case SymbologyName:
             return mdux::medui::symbologyFromWire(text).has_value();
+        case KeypadKeysName:
+            return text != "Layout" && mdux::medui::keypadKeysFromWire(text).has_value();
+        case MaskName:
+            return text == "Plain" || text == "Masked";
         case LabelPlacementName:
             return mdux::medui::labelPlacementFromWire(text).has_value();
         case RepeatName:
@@ -658,6 +693,10 @@ constexpr std::int64_t maxWritten = 65535;
             return "L, M, Q, H";
         case SymbologyName:
             return "Code128, GS1_128";
+        case KeypadKeysName:
+            return "Digits, DigitsDecimal, DigitsSign";
+        case MaskName:
+            return "Plain, Masked";
         case LabelPlacementName:
             return "Below, End";
         case RepeatName:
@@ -702,6 +741,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "icon(\"ID\")";
         case UnitRef:
             return "unit(\"ID\")";
+        case KeyboardRef:
+            return "kbd(\"ID\")";
         case Quantity:
             return "an integer or decimal number of at most ten digits";
         case Number:
@@ -733,6 +774,8 @@ constexpr std::int64_t maxWritten = 65535;
         case SelectionName:
         case QrCorrectionName:
         case SymbologyName:
+        case KeypadKeysName:
+        case MaskName:
             return "a named value";
         case TypographyToken:
             return "Theme.Typography.<Role>";
@@ -905,9 +948,15 @@ private:
             report(Code::UnknownResourceId, field.value->position, std::format("unit identifier '{}' does not resolve to the baked unit table", field.value->text));
             return;
         }
-        if (component == "TextInput" && field.name == "charset" && field.value->kind == ast::ValueKind::Identifier
+        if ((component == "TextInput" || component == "TextArea") && field.name == "charset" && field.value->kind == ast::ValueKind::Identifier
             && unresolved(inputs_.charsets, field.value->text)) {
             report(Code::UnknownResourceId, field.value->position, std::format("charset '{}' does not resolve to a declared character set", field.value->text));
+            return;
+        }
+        if (domain == KeyboardRef && field.value->kind == ast::ValueKind::KeyboardRef && unresolved(inputs_.keyboardIds, field.value->text)) {
+            report(Code::UnknownResourceId,
+                   field.value->position,
+                   std::format("keyboard layout '{}' is not one the recipe lists", field.value->text));
             return;
         }
         if (domain == StringList && field.name == "templates" && field.value->kind == ast::ValueKind::List) {

@@ -137,6 +137,7 @@ constexpr std::string_view schemaRefused = "SCP005";
         case ast::ValueKind::ImageRef:
         case ast::ValueKind::IconRef:
         case ast::ValueKind::UnitRef:
+        case ast::ValueKind::KeyboardRef:
         case ast::ValueKind::ColorToken:
         case ast::ValueKind::Identifier:
             return field->value->text;
@@ -233,7 +234,8 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                          std::span<const std::string_view>            fontRoles,
                                          std::int32_t                                 surfaceHeight,
                                          const mdux::font::FontPackage*               labelFont,
-                                         std::span<const NumericTemplateRule>         numericTemplates) {
+                                         std::span<const NumericTemplateRule>         numericTemplates,
+                                         std::span<const ResolvedKeyboard>            keyboards) {
     const ast::Node& source = resolved.source;
     const auto       name   = [&](std::string_view field) {
         return document.intern(textOf(source, field));
@@ -367,14 +369,33 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                        .stateKeys   = document.internList(listOf(source, "states")),
                                        .colorTokens = document.internList(listOf(source, "colors"))};
     }
-    if (resolved.component == "TextInput") {
+    if (resolved.component == "Keyboard" || resolved.component == "NumericKeypad") {
+        const auto keyboard = std::ranges::find(keyboards, resolved.id, &ResolvedKeyboard::nodeId);
+        if (keyboard == keyboards.end()) {
+            throw std::logic_error(std::format("{} '{}' reached packaging without its keys", resolved.component, resolved.id));
+        }
+        std::vector<ms::KeyboardLocale> locales;
+        for (const ResolvedKeys& keys : keyboard->locales) {
+            locales.push_back({.locale     = document.intern(keys.locale),
+                               .rowLengths = document.internRowLengths(keys.rowLengths),
+                               .keys       = document.internKeys(keys.keys)});
+        }
+        return ms::KeyboardSpec{.target  = document.intern(keyboard->target),
+                                .layout  = document.intern(keyboard->layout),
+                                .kind    = keyboard->kind,
+                                .locales = document.internKeyboardLocales(locales)};
+    }
+    if (resolved.component == "TextInput" || resolved.component == "TextArea") {
         const std::string_view declared = name("charset");
+        const bool             area     = resolved.component == "TextArea";
         return ms::TextInputSpec{.source        = name("source"),
                                  .colorToken    = name("color"),
                                  .maxLength     = numberOf(source, "max_length"),
                                  .charset       = declared,
                                  .requirement   = name("requirement"),
-                                 .charsetRanges = document.internRanges(resolveCharset(declared, charsets, resolved.id))};
+                                 .charsetRanges = document.internRanges(resolveCharset(declared, charsets, resolved.id)),
+                                 .lines         = area ? numberOf(source, "max_lines") : 0,
+                                 .masked        = !area && textOf(source, "mask") == "Masked"};
     }
     if (resolved.component == "Paragraph") {
         return ms::ParagraphSpec{.textKey     = name("text"),
@@ -952,9 +973,42 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
             put(spec, "charsetRanges", writeRanges(input->charsetRanges));
         }
         putName(spec, "colorToken", input->colorToken);
+        // Both are written only when they are not the default, so a screen without them keeps its bytes.
+        if (input->lines > 0) {
+            put(spec, "lines", json::Value::integer(input->lines));
+        }
+        if (input->masked) {
+            put(spec, "masked", json::Value::boolean(true));
+        }
         put(spec, "maxLength", json::Value::integer(input->maxLength));
         putName(spec, "requirement", input->requirement);
         putName(spec, "source", input->source);
+    } else if (const auto* keyboard = std::get_if<ms::KeyboardSpec>(&payload)) {
+        std::vector<json::Value> locales;
+        for (const ms::KeyboardLocale& locale : keyboard->locales) {
+            std::vector<json::Value> rows;
+            std::size_t              first = 0;
+            for (const std::uint8_t length : locale.rowLengths) {
+                std::vector<json::Value> row;
+                for (const ms::KeyboardKey& key : locale.keys.subspan(first, length)) {
+                    json::Value entry = json::Value::emptyObject();
+                    put(entry, "command", json::Value::string(std::string{ms::toWire(key.command)}));
+                    put(entry, "scalar", json::Value::unsignedInteger(key.scalar));
+                    put(entry, "shifted", json::Value::unsignedInteger(key.shifted));
+                    row.push_back(std::move(entry));
+                }
+                first += length;
+                rows.push_back(json::Value::array(std::move(row)));
+            }
+            json::Value entry = json::Value::emptyObject();
+            putName(entry, "locale", locale.locale);
+            put(entry, "rows", json::Value::array(std::move(rows)));
+            locales.push_back(std::move(entry));
+        }
+        putName(spec, "keys", ms::toWire(keyboard->kind));
+        putName(spec, "layout", keyboard->layout);
+        put(spec, "locales", json::Value::array(std::move(locales)));
+        putName(spec, "target", keyboard->target);
     } else if (const auto* paragraph = std::get_if<ms::ParagraphSpec>(&payload)) {
         putName(spec, "colorToken", paragraph->colorToken);
         put(spec, "maxLines", json::Value::integer(paragraph->maxLines));
@@ -1118,6 +1172,18 @@ std::span<const ms::ChartTick> ScreenDocument::internChartTicks(std::span<const 
     return storedChartTicks.emplace_back(ticks.begin(), ticks.end());
 }
 
+std::span<const std::uint8_t> ScreenDocument::internRowLengths(std::span<const std::uint8_t> lengths) {
+    return storedRowLengths.emplace_back(lengths.begin(), lengths.end());
+}
+
+std::span<const ms::KeyboardKey> ScreenDocument::internKeys(std::span<const ms::KeyboardKey> keys) {
+    return storedKeys.emplace_back(keys.begin(), keys.end());
+}
+
+std::span<const ms::KeyboardLocale> ScreenDocument::internKeyboardLocales(std::span<const ms::KeyboardLocale> locales) {
+    return storedKeyboardLocales.emplace_back(locales.begin(), locales.end());
+}
+
 std::span<const ms::CellKind> ScreenDocument::internCellKinds(std::span<const ms::CellKind> kinds) {
     return storedCellKinds.emplace_back(kinds.begin(), kinds.end());
 }
@@ -1255,7 +1321,8 @@ ScreenDocument buildPackage(const LayoutResult& layout, PackageInputs inputs) {
                                   inputs.fontRoles,
                                   narrow(layout.surfaceHeight, "surface height"),
                                   inputs.labelFont,
-                                  inputs.numericTemplates)
+                                  inputs.numericTemplates,
+                                  inputs.keyboards)
         });
     }
 
@@ -1793,7 +1860,7 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
     static constexpr std::array<std::string_view, 4> criticalMembers{"colorToken", "labelKey", "onPress", "requirement"};
     static constexpr std::array<std::string_view, 6> numericMembers{"colorToken", "fontIndex", "requirement", "source", "templateId", "unit"};
     static constexpr std::array<std::string_view, 4> statusMembers{"colorTokens", "requirement", "source", "stateKeys"};
-    static constexpr std::array<std::string_view, 6> inputMembers{"charset", "charsetRanges", "colorToken", "maxLength", "requirement", "source"};
+    static constexpr std::array<std::string_view, 8> inputMembers{"charset", "charsetRanges", "colorToken", "maxLength", "requirement", "source", "lines", "masked"};
 
     static constexpr std::array<std::string_view, 5> paragraphMembers{"colorToken", "maxLines", "overflow", "requirement", "textKey"};
     static constexpr std::array<std::string_view, 3> dividerMembers{"colorToken", "orientation", "requirement"};
@@ -2062,7 +2129,71 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                           .colorTokens = document.internList(*colorTokens)};
         return true;
     }
-    if (kind == "TextInput") {
+    if (kind == "Keyboard" || kind == "NumericKeypad") {
+        static constexpr std::array<std::string_view, 4> keyboardMembers{"keys", "layout", "locales", "target"};
+        if (!expectObject(*spec, where, keyboardMembers, sink)) {
+            return false;
+        }
+        const auto         keys    = name("keys");
+        const auto         layout  = name("layout");
+        const auto         target  = name("target");
+        const json::Value* written = spec->find("locales");
+        if (!keys.has_value() || !layout.has_value() || !target.has_value()) {
+            return false;
+        }
+        const auto set = ms::keypadKeysFromWire(*keys);
+        if (!set.has_value() || (*set == ms::KeypadKeys::Layout) != (kind == "Keyboard") || written == nullptr || written->kind() != json::Value::Kind::Array) {
+            return sink.fail(memberWrong, std::format("{} is not a {}: its 'keys' or 'locales' do not fit the kind", where, kind));
+        }
+        std::vector<ms::KeyboardLocale> locales;
+        for (const json::Value& element : written->elements()) {
+            static constexpr std::array<std::string_view, 2> localeMembers{"locale", "rows"};
+            static constexpr std::array<std::string_view, 3> keyMembers{"command", "scalar", "shifted"};
+            if (!expectObject(element, where, localeMembers, sink)) {
+                return false;
+            }
+            const auto         locale = readName(element, "locale", where, sink);
+            const json::Value* rows   = element.find("rows");
+            if (!locale.has_value() || rows == nullptr || rows->kind() != json::Value::Kind::Array) {
+                return sink.fail(memberWrong, std::format("{} holds a locale without its rows", where));
+            }
+            std::vector<std::uint8_t>    lengths;
+            std::vector<ms::KeyboardKey> held;
+            for (const json::Value& row : rows->elements()) {
+                if (row.kind() != json::Value::Kind::Array || row.elements().size() > ms::maxKeyboardRowKeys) {
+                    return sink.fail(memberWrong, std::format("{} holds a row that is no list of at most {} keys", where, ms::maxKeyboardRowKeys));
+                }
+                lengths.push_back(static_cast<std::uint8_t>(row.elements().size()));
+                for (const json::Value& entry : row.elements()) {
+                    if (!expectObject(entry, where, keyMembers, sink)) {
+                        return false;
+                    }
+                    const auto         word    = readName(entry, "command", where, sink);
+                    const json::Value* scalar  = entry.find("scalar");
+                    const json::Value* shifted = entry.find("shifted");
+                    const auto         command = word.has_value() ? ms::keyCommandFromWire(*word) : std::nullopt;
+                    const auto point = [](const json::Value* value) -> std::optional<char32_t> {
+                        const auto number = value == nullptr ? std::nullopt : std::optional{value->asUInt()};
+                        if (!number.has_value() || !number->has_value() || **number > 0x10FFFF) {
+                            return std::nullopt;
+                        }
+                        return static_cast<char32_t>(**number);
+                    };
+                    if (!command.has_value() || !point(scalar).has_value() || !point(shifted).has_value()) {
+                        return sink.fail(memberWrong, std::format("{} holds a key that is not a command and two code points", where));
+                    }
+                    held.push_back({.command = *command, .scalar = *point(scalar), .shifted = *point(shifted)});
+                }
+            }
+            locales.push_back({.locale = document.intern(*locale), .rowLengths = document.internRowLengths(lengths), .keys = document.internKeys(held)});
+        }
+        payload = ms::KeyboardSpec{.target  = document.intern(*target),
+                                   .layout  = document.intern(*layout),
+                                   .kind    = *set,
+                                   .locales = document.internKeyboardLocales(locales)};
+        return true;
+    }
+    if (kind == "TextInput" || kind == "TextArea") {
         if (!expectObject(*spec, where, inputMembers, sink)) {
             return false;
         }
@@ -2076,12 +2207,35 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
             || !ranges.has_value()) {
             return false;
         }
+        std::int64_t lines = 0;
+        if (spec->find("lines") != nullptr) {
+            const auto written = readInteger(*spec, "lines", where, sink);
+            if (!written.has_value()) {
+                return false;
+            }
+            lines = *written;
+        }
+        const json::Value* mask     = spec->find("masked");
+        bool               isMasked = false;
+        if (mask != nullptr) {
+            const auto written = mask->asBool();
+            // Written only when true.
+            if (!written.has_value() || !*written) {
+                return sink.fail(memberWrong, std::format("{} member 'masked' is written only as true", where));
+            }
+            isMasked = true;
+        }
+        if ((lines > 0) != (kind == "TextArea") || (spec->find("lines") != nullptr && lines <= 0)) {
+            return sink.fail(memberWrong, std::format("{} is a {}, and its 'lines' do not fit that", where, kind));
+        }
         payload = ms::TextInputSpec{.source        = *source,
                                     .colorToken    = *colorToken,
                                     .maxLength     = *maxLength,
                                     .charset       = *charset,
                                     .requirement   = *requirement,
-                                    .charsetRanges = document.internRanges(*ranges)};
+                                    .charsetRanges = document.internRanges(*ranges),
+                                    .lines         = lines,
+                                    .masked        = isMasked};
         return true;
     }
     if (kind == "Paragraph") {

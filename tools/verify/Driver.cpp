@@ -1987,7 +1987,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                          || std::holds_alternative<mdux::medui::RangeSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::SelectionSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::TableSpec>(node.payload)
-                                         || std::holds_alternative<mdux::medui::MessageSpec>(node.payload);
+                                         || std::holds_alternative<mdux::medui::MessageSpec>(node.payload)
+                                         || std::holds_alternative<mdux::medui::KeyboardSpec>(node.payload);
                               });
     if (drawsAnyText && result.textCentiRatio == 0) {
         report(result.diagnostics,

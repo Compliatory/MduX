@@ -674,8 +674,11 @@ public:
     [[nodiscard]] static mdux::core::Result<FieldEditor, InputError>
     create(std::string_view nodeId, std::span<char32_t> storage, std::span<const char32_t> initial,
            std::span<const mdux::font::CharsetRange> fontCharset,
-           std::span<const mdux::font::CharsetRange> nodeCharset, std::size_t maxLength) noexcept {
-        if (maxLength > storage.size() || maxLength > maxFieldCells) {
+           std::span<const mdux::font::CharsetRange> nodeCharset, std::size_t maxLength, std::size_t lines = 0) noexcept {
+        // `lines` is 0 for a TextInput. A TextArea holds `max_length` scalars over `lines` lines, each of
+        // `max_length / lines` rounded up, and a line ends only at U+000A (#488).
+        const std::size_t columns = lines == 0 ? maxLength : (maxLength + lines - 1) / lines;
+        if (maxLength > storage.size() || columns > maxFieldCells) {
             return mdux::core::err(InputError::FieldAtCapacity);
         }
         if (initial.size() > maxLength) {
@@ -683,7 +686,13 @@ public:
         }
         // Validate the whole value first, writing nothing: a rejected create() must leave the
         // caller's buffer exactly as it found it.
+        if (lines > 0 && !textAreaAccepts(maxLength, columns, lines, initial, std::nullopt).has_value()) {
+            return mdux::core::err(InputError::FieldAtCapacity);
+        }
         for (const char32_t scalar : initial) {
+            if (lines > 0 && scalar == U'\n') {
+                continue;
+            }
             if (!isNormalisedScalar(scalar)) {
                 return mdux::core::err(InputError::NotNormalised);
             }
@@ -699,7 +708,7 @@ public:
         if (!initial.empty()) {
             std::memmove(storage.data(), initial.data(), initial.size() * sizeof(char32_t));
         }
-        return FieldEditor{nodeId, storage, initial.size(), fontCharset, nodeCharset, maxLength};
+        return FieldEditor{nodeId, storage, initial.size(), fontCharset, nodeCharset, maxLength, lines, columns};
     }
 
     [[nodiscard]] constexpr std::string_view           nodeId() const noexcept { return nodeId_; }
@@ -759,6 +768,17 @@ public:
         const bool open = std::exchange(baseOpen_, false);
         switch (op.kind) {
             case EditKind::InsertScalar: {
+                if (lines_ > 0 && op.scalar == U'\n') {
+                    std::size_t breaks = 0;
+                    for (std::size_t i = 0; i < length_; ++i) {
+                        breaks += storage_[i] == U'\n' ? 1U : 0U;
+                    }
+                    if (length_ >= maxLength_ || breaks + 1 >= lines_) {
+                        return mdux::core::err(InputError::FieldAtCapacity);
+                    }
+                    insertAt(caret, U'\n');
+                    return {};
+                }
                 if (isCombiningMark(op.scalar)) {
                     if (!open || caret == 0) {
                         return mdux::core::err(InputError::MarkWithoutBase);
@@ -782,18 +802,20 @@ public:
                 if (auto ok = editWouldBeAccepted(scalar, fontCharset_, nodeCharset_, length_, maxLength_); !ok) {
                     return mdux::core::err(ok.error());
                 }
-                for (std::size_t i = length_; i > caret; --i) {
-                    storage_[i] = storage_[i - 1];
+                // A full line takes no more, however much room the others have: nothing wraps.
+                if (lines_ > 0 && lineStartAfter(caret) - lineStartBefore(caret) >= columns_) {
+                    return mdux::core::err(InputError::FieldAtCapacity);
                 }
-                storage_[caret] = scalar;
-                ++length_;
-                caret_    = caret + 1;
+                insertAt(caret, scalar);
                 baseOpen_ = true;
                 return {};
             }
             case EditKind::DeleteBack: {
                 if (caret == 0) {
                     return mdux::core::err(InputError::EmptyEdit);
+                }
+                if (!joinFits(caret - 1)) {
+                    return mdux::core::err(InputError::FieldAtCapacity);
                 }
                 for (std::size_t i = caret - 1; i + 1 < length_; ++i) {
                     storage_[i] = storage_[i + 1];
@@ -805,6 +827,9 @@ public:
             case EditKind::DeleteForward: {
                 if (caret >= length_) {
                     return mdux::core::err(InputError::EmptyEdit);
+                }
+                if (!joinFits(caret)) {
+                    return mdux::core::err(InputError::FieldAtCapacity);
                 }
                 for (std::size_t i = caret; i + 1 < length_; ++i) {
                     storage_[i] = storage_[i + 1];
@@ -874,9 +899,41 @@ public:
 private:
     constexpr FieldEditor(std::string_view nodeId, std::span<char32_t> storage, std::size_t length,
                           std::span<const mdux::font::CharsetRange> fontCharset,
-                          std::span<const mdux::font::CharsetRange> nodeCharset, std::size_t maxLength) noexcept
+                          std::span<const mdux::font::CharsetRange> nodeCharset, std::size_t maxLength,
+                          std::size_t lines, std::size_t columns) noexcept
         : nodeId_{nodeId}, storage_{storage}, fontCharset_{fontCharset}, nodeCharset_{nodeCharset},
-          length_{length}, maxLength_{maxLength} {}
+          length_{length}, maxLength_{maxLength}, lines_{lines}, columns_{columns} {}
+
+    constexpr void insertAt(std::size_t at, char32_t scalar) noexcept {
+        for (std::size_t i = length_; i > at; --i) {
+            storage_[i] = storage_[i - 1];
+        }
+        storage_[at] = scalar;
+        ++length_;
+        caret_ = at + 1;
+    }
+
+    /// The first position of the line holding position `at`.
+    [[nodiscard]] constexpr std::size_t lineStartBefore(std::size_t at) const noexcept {
+        while (at > 0 && storage_[at - 1] != U'\n') {
+            --at;
+        }
+        return at;
+    }
+    /// The position of the line break ending the line holding position `at`, or the length.
+    [[nodiscard]] constexpr std::size_t lineStartAfter(std::size_t at) const noexcept {
+        while (at < length_ && storage_[at] != U'\n') {
+            ++at;
+        }
+        return at;
+    }
+    /// Whether removing the scalar at `at` leaves no line too long: only a line break joins two lines.
+    [[nodiscard]] constexpr bool joinFits(std::size_t at) const noexcept {
+        if (lines_ == 0 || storage_[at] != U'\n') {
+            return true;
+        }
+        return (at - lineStartBefore(at)) + (lineStartAfter(at + 1) - (at + 1)) <= columns_;
+    }
 
     std::string_view                         nodeId_{};
     std::span<char32_t>                       storage_{};
@@ -884,6 +941,8 @@ private:
     std::span<const mdux::font::CharsetRange> nodeCharset_{};
     std::size_t                              length_{0};
     std::size_t                              maxLength_{0};
+    std::size_t                              lines_{0};
+    std::size_t                              columns_{0};
     std::optional<std::size_t>               caret_{};
     bool                                     baseOpen_{false};  ///< the last edit entered the letter before the caret
 };

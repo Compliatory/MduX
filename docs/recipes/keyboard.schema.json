@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdux.dev/schemas/recipes/keyboard.schema.json",
+  "title": "Resolved keyboard recipe options",
+  "description": "What `mdux-kbdbake` was asked to do: one locale's on-screen keyboard layout (ADR-054). Describes the **resolved** option set a baker records in `report.json`'s `options`: the recipe's positional arrays are recorded as rows of keys. Checked against every committed report by tools/docs-lint/check_schema_type_drift.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "locale",
+    "rows"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "The artifact id, which names the directory under `generated/keyboard/`. A lowercase slug.",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "locale": {
+      "type": "string",
+      "description": "The BCP 47 tag of the one locale the layout serves.",
+      "minLength": 1
+    },
+    "rows": {
+      "type": "array",
+      "description": "The rows in reading order, at most 8.",
+      "items": {
+        "type": "array",
+        "description": "The keys of one row, at most 16.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "command",
+            "scalar",
+            "shifted"
+          ],
+          "properties": {
+            "command": {
+              "type": "string",
+              "description": "What the key asks.",
+              "enum": [
+                "Scalar",
+                "Shift",
+                "DeleteBack",
+                "Commit",
+                "NewLine"
+              ]
+            },
+            "scalar": {
+              "type": "integer",
+              "description": "The code point typed; 0 for a command key.",
+              "minimum": 0,
+              "maximum": 1114111
+            },
+            "shifted": {
+              "type": "integer",
+              "description": "The code point typed under Shift; 0 for none and for a command key.",
+              "minimum": 0,
+              "maximum": 1114111
+            }
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "latin-en-us",
+      "locale": "en-US",
+      "rows": [
+        [
+          {
+            "command": "Scalar",
+            "scalar": 49,
+            "shifted": 0
+          },
+          {
+            "command": "Scalar",
+            "scalar": 50,
+            "shifted": 0
+          }
+        ]
+      ]
+    }
+  ]
+}

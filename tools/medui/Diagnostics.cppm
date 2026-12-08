@@ -130,6 +130,8 @@ enum class Code : std::uint8_t {
     TouchTargetBelowMinimum,
     TextBelowLegibleSize,
     LocaleRenderingMissing,  ///< MDUX-X017 (#496)
+    ReferenceKindMismatch,   ///< MDUX-X018 (#488)
+    KeyboardEscapesCharset,  ///< MDUX-X019 (#488)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.
