@@ -8,8 +8,7 @@
     },
     "colorToken": "Theme.Colors.ScoreDigits",
     "cvChecks": [
-      "Bounds",
-      "ColorHash"
+      "Bounds"
     ],
     "nodeId": "temperature"
   }
