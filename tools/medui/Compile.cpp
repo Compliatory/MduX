@@ -204,6 +204,9 @@ evidence::json::Value Recipe::toOptions() const {
         Value named = Value::emptyObject();
         put(named, "name", Value::string(rule.name));
         put(named, "rendering", Value::string(rule.rendering));
+        if (!rule.unit.empty()) {
+            put(named, "unit", Value::string(rule.unit));
+        }
         templates.push_back(std::move(named));
     }
 
@@ -704,19 +707,33 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
     if (const toml::Table* templateTable = document.table("numericTemplates"); templateTable != nullptr) {
         std::vector<std::string> names;
         std::vector<std::string> renderings;
+        std::vector<std::string> templateUnits;
         std::size_t              namesLine = 0;
         try {
             const toml::Value& namesValue = templateTable->require("names");
             namesLine                     = namesValue.line();
             names                         = namesValue.asStringArray();
             renderings                    = templateTable->require("renderings").asStringArray();
+            if (const toml::Value* written = templateTable->find("units"); written != nullptr) {
+                templateUnits = written->asStringArray();
+            }
         } catch (const toml::TomlError& error) {
             report(diagnostics,
                    Code::RecipeMissingMember,
                    std::string{recipePath},
                    error.line(),
                    error.what(),
-                   "[numericTemplates] needs parallel 'names' and 'renderings' arrays");
+                   "[numericTemplates] needs parallel 'names' and 'renderings' arrays, and optionally 'units'");
+            return std::nullopt;
+        }
+
+        if (!templateUnits.empty() && templateUnits.size() != names.size()) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   std::string{recipePath},
+                   namesLine,
+                   std::format("[numericTemplates] names has {} entries and units {}", names.size(), templateUnits.size()),
+                   "the arrays are positional: write \"\" for a template without a unit");
             return std::nullopt;
         }
 
@@ -770,7 +787,8 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
                        "a template name is a lookup key, so only the first entry would ever be measured");
                 return std::nullopt;
             }
-            recipe.numericTemplates.push_back(NumericTemplate{.name = names[index], .rendering = renderings[index]});
+            recipe.numericTemplates.push_back(NumericTemplate{
+                .name = names[index], .rendering = renderings[index], .unit = templateUnits.empty() ? std::string{} : templateUnits[index]});
         }
     }
 
@@ -1811,12 +1829,15 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     const bool hasRange = std::ranges::any_of(layout.nodes, [](const ResolvedNode& node) {
         return ms::rangeKindFromWire(node.component).has_value();
     });
-    if (!hasRange && !recipe.unitTable.empty()) {
+    const bool templateHasUnit = std::ranges::any_of(recipe.numericTemplates, [](const NumericTemplate& rule) {
+        return !rule.unit.empty();
+    });
+    if (!hasRange && !templateHasUnit && !recipe.unitTable.empty()) {
         report(diagnostics,
                Code::RecipeMissingMember,
                std::string{recipePath},
                0,
-               "this screen carries no range control, so its recipe must not declare a [units] table");
+               "this screen carries no range control and no template with a unit, so its recipe must not declare a [units] table");
         return std::nullopt;
     }
 
@@ -1865,7 +1886,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         std::vector<NumericTemplateRule> templateRules;
         templateRules.reserve(recipe.numericTemplates.size());
         for (const NumericTemplate& rule : recipe.numericTemplates) {
-            templateRules.push_back(NumericTemplateRule{.name = rule.name, .rendering = rule.rendering});
+            templateRules.push_back(NumericTemplateRule{.name = rule.name, .rendering = rule.rendering, .unit = rule.unit});
         }
 
         // A node's role needs a font, and a listed font needs a node: an unused one would be an input
@@ -1997,7 +2018,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     std::vector<NumericTemplateRule> compiledTemplates;
     compiledTemplates.reserve(recipe.numericTemplates.size());
     for (const NumericTemplate& rule : recipe.numericTemplates) {
-        compiledTemplates.push_back(NumericTemplateRule{.name = rule.name, .rendering = rule.rendering});
+        compiledTemplates.push_back(NumericTemplateRule{.name = rule.name, .rendering = rule.rendering, .unit = rule.unit});
     }
     const ScreenDocument    document = buildPackage(layout,
                                                     {.id                    = recipe.id,

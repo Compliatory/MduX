@@ -213,6 +213,12 @@ runFor(const TextBinding& binding, std::string_view textKey, std::uint8_t fontIn
     return ScreenError::FieldRefused;
 }
 
+/// How the bound locale writes a number. The compiler requires a screen that draws one to be given a format in
+/// every approved locale (#496), and `TextBinding` admits no other package.
+[[nodiscard]] mdux::text::NumberFormat numberFormatOf(const TextBinding& binding) noexcept {
+    return binding.text() == nullptr ? mdux::text::NumberFormat{} : binding.text()->numberFormat.value_or(mdux::text::NumberFormat{});
+}
+
 }  // namespace
 
 mdux::core::Result<TextBinding, ScreenError> TextBinding::create(const ScreenPackage&                            screen,
@@ -546,10 +552,6 @@ ReadingBinding::create(const ScreenPackage& screen, std::span<const ReadingSlot>
     for (std::size_t index = 0; index < readings.size(); ++index) {
         const ReadingSlot& slot = readings[index];
 
-        if (slot.rendering.empty() || slot.rendering.size() > maxPatternLength) {
-            return mdux::core::err(ScreenError::MalformedPattern);
-        }
-
         // Quadratic in the slot count, which is a handful - `ScreenPackage::find()` makes the same
         // trade, and a set would allocate.
         for (std::size_t earlier = 0; earlier < index; ++earlier) {
@@ -563,6 +565,16 @@ ReadingBinding::create(const ScreenPackage& screen, std::span<const ReadingSlot>
             return mdux::core::err(ScreenError::UnknownReadingNode);
         }
         const NodePayload payload = node->payload;
+        if (std::holds_alternative<MessageSpec>(payload)) {
+            // The values are held to the locale's slot declarations when the frame is drawn.
+            if (!slot.rendering.empty() || slot.values.size() > mdux::text::maxMessageSlots) {
+                return mdux::core::err(ScreenError::MalformedPattern);
+            }
+            continue;
+        }
+        if (slot.rendering.empty() || slot.rendering.size() > maxPatternLength || !slot.values.empty()) {
+            return mdux::core::err(ScreenError::MalformedPattern);
+        }
         if (!std::holds_alternative<NumericDisplaySpec>(payload)) {
             // A node that exists and is something else. The same refusal as one that does not
             // exist, because from the caller's side both are "this slot will never be drawn", and
@@ -1150,7 +1162,7 @@ namespace {
     return std::holds_alternative<NumericDisplaySpec>(payload) || std::holds_alternative<ClockSpec>(payload)
            || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<SignalTraceSpec>(payload)
            || std::holds_alternative<VulkanViewportSpec>(payload) || std::holds_alternative<ScalarSpec>(payload)
-           || std::holds_alternative<ChartSpec>(payload);
+           || std::holds_alternative<ChartSpec>(payload) || std::holds_alternative<MessageSpec>(payload);
 }
 
 }  // namespace
@@ -1485,6 +1497,85 @@ namespace {
     return ScreenError::ReadingRefused;
 }
 
+/**
+ * @brief Draws one message of the bound locale at `node` (#496, ADR-051).
+ *
+ * Selection only: the plural form from the baked table, a word's run by its index, digits into slots whose
+ * positions the baker fixed. A value a slot does not admit refuses the frame.
+ */
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordMessage(mdux::draw::DrawList&             list,
+                                                                const TextBinding&                text,
+                                                                const mdux::text::TextMessage&    message,
+                                                                std::span<const std::int64_t>     values,
+                                                                const NodeRect&                   node,
+                                                                mdux::core::ColorRgba8            colour,
+                                                                FrameStats&                       stats) noexcept {
+    if (values.size() != message.slots.size()) {
+        return mdux::core::err(ScreenError::ReadingRefused);
+    }
+    if (std::cmp_greater(message.width, node.width) || std::cmp_greater(message.height, node.height)) {
+        return mdux::core::err(ScreenError::TextOverflowsNode);
+    }
+    std::size_t form = 0;
+    for (std::size_t index = 0; index < values.size(); ++index) {
+        const mdux::text::MessageSlot& slot  = message.slots[index];
+        const std::int64_t             value = values[index];
+        if (value < 0 || (slot.kind == mdux::text::SlotKind::Variant && std::cmp_greater_equal(value, slot.variants))
+            || (slot.kind == mdux::text::SlotKind::Count && std::cmp_greater(value, mdux::text::maxPluralCount))) {
+            return mdux::core::err(ScreenError::ReadingRefused);
+        }
+        if (slot.kind == mdux::text::SlotKind::Count) {
+            for (const mdux::text::PluralRange& range : message.selection) {
+                if (std::cmp_greater_equal(value, range.first)) {
+                    form = range.form;
+                }
+            }
+        }
+    }
+
+    const mdux::font::FontPackage& face     = *text.fontAt(0);
+    const auto                     format   = numberFormatOf(text);
+    const auto                     originX  = static_cast<mdux::core::Px>(node.x);
+    const auto                     baseline = static_cast<mdux::core::Px>(node.y) + static_cast<mdux::core::Px>(message.baseline);
+    const std::size_t              before   = list.vertices().size();
+    for (const mdux::text::MessageSegment& segment : message.forms[form]) {
+        const std::size_t index = segment.slot < 0 ? 0 : static_cast<std::size_t>(segment.slot);
+        if (segment.slot >= 0 && message.slots[index].kind != mdux::text::SlotKind::Variant) {
+            const mdux::text::MessageSlot& slot = message.slots[index];
+            if (const auto recorded = recordSlot(list,
+                                                 face,
+                                                 originX + static_cast<mdux::core::Px>(segment.x),
+                                                 baseline,
+                                                 slot.pattern,
+                                                 values[index],
+                                                 slot.kind == mdux::text::SlotKind::Count,
+                                                 colour,
+                                                 text.windowAt(0),
+                                                 format);
+                !recorded.has_value()) {
+                return mdux::core::err(asScreenError(recorded.error()));
+            }
+            stats.steps += static_cast<std::uint32_t>(slot.pattern.size());
+            continue;
+        }
+        const std::string_view key     = segment.slot < 0 ? std::string_view{segment.run}
+                                                          : std::string_view{segment.variantRuns[static_cast<std::size_t>(values[index])]};
+        const auto             records = runFor(text, key);
+        if (!records.has_value()) {
+            return mdux::core::err(records.error());
+        }
+        if (const auto recorded = mdux::text::draw::recordRun(list, face, *records, originX, baseline, colour, text.windowAt(0)); !recorded.has_value()) {
+            return mdux::core::err(ScreenError::BudgetExhausted);
+        }
+        stats.steps += static_cast<std::uint32_t>(records->size() / mdux::text::draw::recordSize);
+    }
+    if (!readingFitsNode(list, before, node)) {
+        return mdux::core::err(ScreenError::ReadingOverflowsNode);
+    }
+    stats.rects += static_cast<std::uint32_t>((list.vertices().size() - before) / 4);
+    return {};
+}
+
 [[nodiscard]] ScreenError asScreenError(mdux::medui::TraceError error) noexcept {
     switch (error) {
         case TraceError::MalformedRing:
@@ -1694,8 +1785,9 @@ namespace {
                                                                    const NodeRect&                box,
                                                                    std::int64_t                   value,
                                                                    mdux::core::ColorRgba8         ink,
-                                                                   mdux::text::draw::SheetWindow  window,
-                                                                   FrameStats&                    stats) noexcept {
+                                                                   mdux::text::draw::SheetWindow   window,
+                                                                   const mdux::text::NumberFormat& format,
+                                                                   FrameStats&                     stats) noexcept {
     std::array<char, maxRangePattern> rendering{};
     if (spec.pattern.empty() || spec.pattern.size() > rendering.size()) {
         return mdux::core::err(ScreenError::ReadingOverflowsNode);
@@ -1706,7 +1798,7 @@ namespace {
     }
     const std::size_t before = list.vertices().size();
     if (const auto recorded =
-            recordNumeric(list, font, toRect(box), std::string_view{rendering.data(), spec.pattern.size()}, value < 0 ? -value : value, ink, window);
+            recordNumeric(list, font, toRect(box), std::string_view{rendering.data(), spec.pattern.size()}, value < 0 ? -value : value, ink, window, format);
         !recorded.has_value()) {
         return mdux::core::err(asScreenError(recorded.error()));
     }
@@ -1892,8 +1984,9 @@ namespace {
                                                               const ThemeBinding&            theme,
                                                               mdux::core::ColorRgba8         colour,
                                                               const mdux::font::FontPackage* font,
-                                                              mdux::text::draw::SheetWindow  window,
-                                                              FrameStats&                    stats) noexcept {
+                                                              mdux::text::draw::SheetWindow   window,
+                                                              const mdux::text::NumberFormat& format,
+                                                              FrameStats&                     stats) noexcept {
     if (const auto framed = recordScalarFrame(list, bounds, colour, stats); !framed.has_value()) {
         return framed;
     }
@@ -1975,7 +2068,7 @@ namespace {
             continue;
         }
         const std::size_t before = list.vertices().size();
-        if (const auto recorded = recordNumeric(list, *font, toRect(tick.label), tick.pattern, tick.value < 0 ? -tick.value : tick.value, colour, window);
+        if (const auto recorded = recordNumeric(list, *font, toRect(tick.label), tick.pattern, tick.value < 0 ? -tick.value : tick.value, colour, window, format);
             !recorded.has_value()) {
             return mdux::core::err(asScreenError(recorded.error()));
         }
@@ -2058,7 +2151,7 @@ namespace {
         }
         const std::size_t before = list.vertices().size();
         if (const auto recorded = recordNumeric(list, *text.font(), toRect(tick.label), tick.pattern, tick.value < 0 ? -tick.value : tick.value, colour,
-                                                text.windowAt(0));
+                                                text.windowAt(0), numberFormatOf(text));
             !recorded.has_value()) {
             return mdux::core::err(asScreenError(recorded.error()));
         }
@@ -2348,8 +2441,9 @@ recordChevron(mdux::draw::DrawList& list, std::int32_t centreX, std::int32_t cen
                                                               const RangeSlot*               slot,
                                                               const mdux::font::FontPackage* font,
                                                               mdux::core::ColorRgba8         ink,
-                                                              mdux::text::draw::SheetWindow  window,
-                                                              FrameStats&                    stats) noexcept {
+                                                              mdux::text::draw::SheetWindow   window,
+                                                              const mdux::text::NumberFormat& format,
+                                                              FrameStats&                     stats) noexcept {
     constexpr mdux::core::Px thin    = 2;  // Theme.Stroke.Thin
     constexpr mdux::core::Px rounded = 4;  // Theme.Radius.Medium
     constexpr std::int32_t   rail    = 4;
@@ -2388,7 +2482,7 @@ recordChevron(mdux::draw::DrawList& list, std::int32_t centreX, std::int32_t cen
             }
         }
         if (slot != nullptr && font != nullptr) {
-            return recordRangeValue(list, spec, *font, rangeReadout(spec, bounds, 0), slot->value, ink, window, stats);
+            return recordRangeValue(list, spec, *font, rangeReadout(spec, bounds, 0), slot->value, ink, window, format, stats);
         }
         return {};
     }
@@ -2409,7 +2503,7 @@ recordChevron(mdux::draw::DrawList& list, std::int32_t centreX, std::int32_t cen
         if (const auto drawn = lift(list.addRoundedRect(toRect(thumb), rounded, ink)); !drawn.has_value()) {
             return drawn;
         }
-        if (const auto written = recordRangeValue(list, spec, *font, rangeReadout(spec, bounds, part), value, ink, window, stats); !written.has_value()) {
+        if (const auto written = recordRangeValue(list, spec, *font, rangeReadout(spec, bounds, part), value, ink, window, format, stats); !written.has_value()) {
             return written;
         }
     }
@@ -2918,7 +3012,7 @@ private:
                     const std::string_view rendering = spec.templatePatterns[tableNumericIndex(spec, column)];
                     const std::size_t      before    = list.vertices().size();
                     if (const auto recorded =
-                            recordNumeric(list, *text.font(), toRect(box), rendering, *cell.value, *ink, text.windowAt(0));
+                            recordNumeric(list, *text.font(), toRect(box), rendering, *cell.value, *ink, text.windowAt(0), numberFormatOf(text));
                         !recorded.has_value()) {
                         return mdux::core::err(asScreenError(recorded.error()));
                     }
@@ -3328,6 +3422,53 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
             }
 
+            if (localeResolved(clock->format)) {
+                // The locale's own layout of this format; a package without it cannot show this clock.
+                const mdux::text::TextMessage* message = text.text()->findMessage(clockMessageId(clock->format));
+                if (message == nullptr || message->slots.size() > mdux::text::maxMessageSlots || clock->fontIndex != 0) {
+                    return refuse(ScreenError::UnknownTextKey);
+                }
+                const CivilTime&   now  = *readings.now();
+                const bool         date = clock->format != ClockFormat::Time12;
+                if (!civilTimeValid(now, date, !date)) {
+                    return refuse(ScreenError::ReadingRefused);
+                }
+                std::array<std::int64_t, mdux::text::maxMessageSlots> values{};
+                for (std::size_t index = 0; index < message->slots.size(); ++index) {
+                    const std::string_view name = message->slots[index].name;
+                    if (name == "hour12") {
+                        values[index] = ((now.hour + 11) % 12) + 1;
+                    } else if (name == "minute") {
+                        values[index] = now.minute;
+                    } else if (name == "second") {
+                        values[index] = now.second;
+                    } else if (name == "period") {
+                        values[index] = now.hour >= 12 ? 1 : 0;
+                    } else if (name == "day") {
+                        values[index] = now.day;
+                    } else if (name == "month") {
+                        values[index] = now.month;
+                    } else if (name == "year") {
+                        values[index] = now.year;
+                    } else if (name == "monthName" || name == "monthShort") {
+                        values[index] = now.month - 1;
+                    } else if (name == "weekday" || name == "weekdayShort") {
+                        values[index] = weekdayOf(now.year, now.month, now.day);
+                    } else {
+                        return refuse(ScreenError::ReadingRefused);
+                    }
+                }
+                if (const auto drawn = recordMessage(list, text, *message, std::span{values}.first(message->slots.size()), node.bounds, quantise(*colour), stats);
+                    !drawn.has_value()) {
+                    return refuse(drawn.error());
+                }
+                if (!withinScreenBudget()) {
+                    return refuse(ScreenError::BudgetExhausted);
+                }
+                ++stats.readings;
+                continue;
+            }
+
             const std::size_t verticesBefore = list.vertices().size();
             if (const auto recorded = recordClock(list,
                                                   *text.fontAt(clock->fontIndex),
@@ -3335,7 +3476,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                   clock->format,
                                                   *readings.now(),
                                                   quantise(*colour),
-                                                  text.windowAt(clock->fontIndex));
+                                                  text.windowAt(clock->fontIndex),
+                                                  numberFormatOf(text));
                 !recorded.has_value()) {
                 return refuse(asScreenError(recorded.error()));
             }
@@ -3348,6 +3490,31 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
 
             stats.rects += static_cast<std::uint32_t>((list.vertices().size() - verticesBefore) / 4);
             stats.steps += static_cast<std::uint32_t>(rendering(clock->format).size());
+            ++stats.readings;
+            continue;
+        }
+
+        // A `Message` the caller has values for. Unbound, or with no locale, it draws nothing.
+        if (const auto* message = std::get_if<MessageSpec>(&node.payload); message != nullptr) {
+            const ReadingSlot* slot = readings.find(node.id);
+            if (slot == nullptr || !text.bound()) {
+                ++stats.deferred;
+                continue;
+            }
+            const auto colour = theme.resolve(message->colorToken);
+            if (!colour.has_value()) {
+                return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+            }
+            const mdux::text::TextMessage* laid = text.text()->findMessage(message->textKey);
+            if (laid == nullptr) {
+                return refuse(ScreenError::UnknownTextKey);
+            }
+            if (const auto drawn = recordMessage(list, text, *laid, slot->values, node.bounds, quantise(*colour), stats); !drawn.has_value()) {
+                return refuse(drawn.error());
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
             ++stats.readings;
             continue;
         }
@@ -3380,7 +3547,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                         slot->rendering,
                                                         slot->value,
                                                         quantise(*colour),
-                                                        text.windowAt(numeric->fontIndex));
+                                                        text.windowAt(numeric->fontIndex),
+                                                        numberFormatOf(text));
                     !recorded.has_value()) {
                     return refuse(asScreenError(recorded.error()));
                 }
@@ -3657,7 +3825,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
             }
             if (const auto drawn = recordScale(list, *scale, node.bounds, theme, quantise(*colour), text.bound() ? text.font() : nullptr,
-                                               text.bound() ? text.windowAt(0) : mdux::text::draw::SheetWindow{}, stats);
+                                               text.bound() ? text.windowAt(0) : mdux::text::draw::SheetWindow{}, numberFormatOf(text), stats);
                 !drawn.has_value()) {
                 return refuse(drawn.error());
             }
@@ -3706,7 +3874,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 return refuse(ScreenError::BudgetExhausted);
             }
             ++stats.rects;
-            const auto drawn = recordRange(list, *range, node.bounds, slot, slot != nullptr ? text.font() : nullptr, *ink, text.windowAt(0), stats);
+            const auto drawn = recordRange(list, *range, node.bounds, slot, slot != nullptr ? text.font() : nullptr, *ink, text.windowAt(0), numberFormatOf(text), stats);
             if (!drawn.has_value()) {
                 return refuse(drawn.error());
             }

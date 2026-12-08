@@ -834,7 +834,7 @@ constexpr std::string_view rangeMark = "the governed runtime writes the value wi
 
 constexpr std::string_view scalarMarkText = "the governed runtime draws a fill and a marker at the value, in the node's one colour (ADR-045); not a source check";
 
-constexpr std::array<StateCarrier, 49> stateCarriers{
+constexpr std::array<StateCarrier, 50> stateCarriers{
     {
      {"Table", ownStates, "keyed-text", "MDUX-X006: no two states draw the same text in any approved locale (ADR-047)"},
      {"Table", dataQuality, "shape", markCheck},
@@ -885,6 +885,7 @@ constexpr std::array<StateCarrier, 49> stateCarriers{
      {"StatusIndicator", ownStates, "keyed-text", textCheck},
      {"StatusIndicator", dataQuality, "shape", markCheck},
      {"Clock", dataQuality, "shape", markCheck},
+     {"Message", dataQuality, "shape", markCheck},
      }
 };
 
@@ -921,7 +922,7 @@ constexpr std::array<StateCarrier, 49> stateCarriers{
             || mdux::medui::selectionKindFromWire(component.name) || mdux::medui::rangeKindFromWire(component.name) || component.name == "IconButton"
             || component.name == "ButtonGroup" || mdux::medui::scalarKindFromWire(component.name) || component.name == "Scale"
             || component.name == "ActivityIndicator" || mdux::medui::chartKindFromWire(component.name) || mdux::medui::tableKindFromWire(component.name)
-            || mdux::medui::markKindFromWire(component.name)) {
+            || mdux::medui::markKindFromWire(component.name) || component.name == "Message") {
             put(row, "contract", text("local-extension"));
         }
         rows.push_back(std::move(row));

@@ -102,10 +102,24 @@ compare(std::string_view label, std::span<const std::byte> produced, const std::
 }
 
 [[nodiscard]] bool isSymbol(std::string_view text) noexcept {
-    // Printable ASCII without a space, and no '#', which a numeric pattern reads as a digit slot.
-    return !text.empty() && text.size() <= maxSymbolSize && std::ranges::all_of(text, [](char c) {
-        return c > ' ' && c <= '~' && c != '#';
-    });
+    // Printable ASCII without a space or '#' (which a numeric pattern reads as a digit slot), and the two signs
+    // clinical units need (#496): U+00B0 DEGREE SIGN and U+00B5 MICRO SIGN, as their UTF-8 pairs. The Greek mu
+    // is refused: it draws the same and is another character.
+    if (text.empty() || text.size() > maxSymbolSize) {
+        return false;
+    }
+    for (std::size_t at = 0; at < text.size(); ++at) {
+        const char c = text[at];
+        if (c > ' ' && c <= '~' && c != '#') {
+            continue;
+        }
+        if (c == '\xC2' && at + 1 < text.size() && (text[at + 1] == '\xB0' || text[at + 1] == '\xB5')) {
+            ++at;
+            continue;
+        }
+        return false;
+    }
+    return true;
 }
 
 [[nodiscard]] json::Value rowsOf(const Table& table) {
@@ -144,7 +158,7 @@ std::string refusalOf(const Table& table) {
             return std::format("quantity '{}' of unit '{}' is not a lowercase slug", unit.quantity, unit.id);
         }
         if (!isSymbol(unit.symbol)) {
-            return std::format("symbol of unit '{}' is not 1 to {} printable ASCII characters without a space or '#'", unit.id, maxSymbolSize);
+            return std::format("symbol of unit '{}' is not 1 to {} bytes of printable ASCII (no space, no '#'), the degree sign or the micro sign", unit.id, maxSymbolSize);
         }
         if (index > 0 && table.units[index - 1].id >= unit.id) {
             return std::format("unit '{}' is repeated or out of order", unit.id);

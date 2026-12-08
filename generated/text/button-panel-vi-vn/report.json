@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "cb725cb849316d2f0eddadb8285afccc8564d55bd7655dc6f892257c2ea39eb9"
+      "sha256": "5d4644342f4965b2686528c05f75a256d346892d815a42455953c61ef2420692"
     }
   ],
   "options": {
@@ -10,22 +10,28 @@
     "font": "generated/font/dejavu-ui/package.json",
     "id": "button-panel-vi-vn",
     "locale": "vi-VN",
+    "numberFormat": [
+      44,
+      46,
+      45,
+      48
+    ],
     "sidecar": "runs.bin",
     "strings": 9
   },
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "efd1a3c745bf8afccf2a9683289dd396031f7c1a70e0c857dd77eb5616987413"
+      "sha256": "9ab603383e0152decb23f88820deae6356b71e7ed95d15d2c4586b054bb68a4b"
     },
     {
       "path": "runs.bin",
-      "sha256": "0f7ad27d61b9ecc4952a5b3fa93efc7833bf982af2781961feabfa42d99e8686"
+      "sha256": "b3b712fbd34385dba6404a613a382a847ee7fea19844b00765c7af37af3aba8f"
     }
   ],
   "recipe": {
     "path": "recipes/text/button-panel-vi-vn.toml",
-    "sha256": "a4ad2a57aa283b1c27f3cbbbc41471aa247037f5ce0b31efdf2e101692c4caa6"
+    "sha256": "ec9278b60235925938db5bbd47cde237c7f5bc5cd8c2300ea9c6f76565a9ff04"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

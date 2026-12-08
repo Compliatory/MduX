@@ -66,6 +66,12 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # local-extension: MDUX-X014 A2-DRAFT-C6
 # local-extension: MDUX-X015 A2-DRAFT-G3
 # local-extension: MDUX-X016 A2-DRAFT-G4
+# local-extension: Message A2-DRAFT-F10
+# local-extension: Clock.format=Time12 A2-DRAFT-F10
+# local-extension: Clock.format=DateNumeric A2-DRAFT-F10
+# local-extension: Clock.format=DateAbbreviated A2-DRAFT-F10
+# local-extension: Clock.format=DateFull A2-DRAFT-F10
+# local-extension: MDUX-X017 A2-DRAFT-F10
 # local-extension: LineChart A2-DRAFT-C4
 # local-extension: BarChart A2-DRAFT-C4
 # local-extension: ScatterChart A2-DRAFT-C4

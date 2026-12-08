@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 47> table{
+constexpr std::array<CodeInfo, 48> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -292,6 +292,13 @@ constexpr std::array<CodeInfo, 47> table{
          "draw it in a larger typography role; the minimum is a cap height, as a visual angle at the distance [viewing] declares on the "
          "pixel pitch [panel] declares, stricter for safety-critical text. The figures are provisional and not clinically validated, and a "
          "script with none is refused. A local extension of this compiler (ADR-050), not part of the shared contract"},
+     {Code::LocaleRenderingMissing,
+         "MDUX-X017",
+         Severity::Error,
+         "an approved locale lacks, or disagrees on, a rendering the screen needs",
+         "give every approved locale's text package a [numberFormat], and the message or [calendar] format the screen draws, with the "
+         "same slots in each; the device formats nothing and falls back to no other locale. A local extension of this compiler "
+         "(ADR-051), not part of the shared contract"}
      }
 };
 

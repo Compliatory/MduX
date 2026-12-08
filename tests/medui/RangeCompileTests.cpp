@@ -225,10 +225,16 @@ const mdux::spec::Register oneUnitPerQuantity{"The unit table refuses a second u
                                                                          .empty(),
                                                                     "a symbol that is a digit slot");
                                                       checks.expect(!refusal({
-                                                                                 {.id = "a", .quantity = "q", .symbol = "\xC2\xB5g"}
+                                                                                 {.id = "a", .quantity = "q", .symbol = "\xCE\xBCg"}
                                                       })
                                                                          .empty(),
-                                                                    "a symbol outside printable ASCII");
+                                                                    "a Greek mu, which is not the micro sign");
+                                                      checks.expect(refusal({
+                                                                        {.id = "a", .quantity = "q", .symbol = "\xC2\xB5g"},
+                                                                        {.id = "b", .quantity = "r", .symbol = "\xC2\xB0" "C"}
+                                                      })
+                                                                        .empty(),
+                                                                    "the micro and degree signs are admitted");
                                                       checks.expect(!refusal({}).empty(), "an empty table");
                                                   });
                                               }};

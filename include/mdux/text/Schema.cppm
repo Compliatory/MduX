@@ -10,6 +10,7 @@
 // Compliance: ADR-005 Error handling and exceptions policy (Result-returning, noexcept)
 // Compliance: ADR-007 Evidence pipeline doctrine
 // Compliance: ADR-010 No on-device text shaping (the runtime consumes runs; it does not produce them)
+// Compliance: ADR-051 Locale-aware dynamic values
 // LLM: Read ADR-010 and tests/text/SchemaTests.cpp. The runtime only consumes positioned runs; Runs stay opaque bytes
 //      here; only mdux.text.draw interprets the 6-byte record, so do not add layout logic.
 //
@@ -121,10 +122,79 @@ enum class SchemaError : std::uint8_t {
     UnsupportedSchemaVersion,
     UnsupportedNormalization,   ///< `normalization` is not "NFC", the one form the baker composes strings to
     MalformedPackage,           ///< parsed JSON did not have the expected shape
+    BadNumberFormat,            ///< a `numberFormat` member is not a usable code point, or two coincide
+    BadMessage,                 ///< a message's slots, segments or plural table are inconsistent (ADR-051)
     ReportRejected,             ///< the embedded PackageHeader failed its own validate()
 };
 
 [[nodiscard]] std::string_view describe(SchemaError error) noexcept;
+
+/**
+ * @brief How one locale writes the numbers a device composes (#496, ADR-051).
+ *
+ * Four code points and nothing else. A numeric pattern is measured at build time; what a locale changes is which
+ * glyph stands at a position the build already fixed, never where or how many.
+ */
+struct NumberFormat {
+    char32_t decimal{U'.'};    ///< drawn for a `.` between two digit slots
+    char32_t group{U','};      ///< drawn for a `,` between two digit slots
+    char32_t minus{U'-'};      ///< drawn for a `-` before a digit slot
+    char32_t zeroDigit{U'0'};  ///< the first of the ten consecutive digits
+
+    [[nodiscard]] constexpr bool operator==(const NumberFormat&) const noexcept = default;
+};
+
+/// Most slots one message declares, forms it has, and the largest count a plural table covers.
+inline constexpr std::size_t   maxMessageSlots = 8;
+inline constexpr std::size_t   maxMessageForms = 6;
+inline constexpr std::uint32_t maxPluralCount  = 999;
+
+/// What the host binds to a slot: a fixed-point number, a count that selects the message's form, or an index
+/// into a closed list of baked words.
+enum class SlotKind : std::uint8_t { Number, Count, Variant };
+
+[[nodiscard]] std::string_view toWire(SlotKind kind) noexcept;
+
+struct MessageSlot {
+    std::string   name;
+    SlotKind      kind{SlotKind::Number};
+    std::string   pattern{};    ///< `Number` and `Count`: the `#` pattern, unit included
+    std::uint32_t variants{0};  ///< `Variant`: how many words the list holds
+
+    [[nodiscard]] bool operator==(const MessageSlot&) const noexcept = default;
+};
+
+/// One piece of a message line. `slot` negative: the static run `run`. Otherwise a number or count written at
+/// `x`, or the run `variantRuns[value]`, which already carries its position.
+struct MessageSegment {
+    std::int32_t             slot{-1};
+    std::string              run{};
+    std::uint32_t            x{0};
+    std::vector<std::string> variantRuns{};
+};
+
+/// From the count `first` upward, until the next entry, the message is written in form `form`.
+struct PluralRange {
+    std::uint32_t first{0};
+    std::uint32_t form{0};
+};
+
+/**
+ * @brief A translated line with typed slots, laid out by the baker (#496, ADR-051).
+ *
+ * Every position is a build-time constant: a slot's box is as wide as the widest thing it can show, so the
+ * device selects glyphs and never moves one. Plural selection is a table the baker evaluated; no rule is
+ * evaluated on a device. `width`, `height` and `baseline` are the envelope of every line it can produce.
+ */
+struct TextMessage {
+    std::string                              id;
+    std::uint32_t                            width{0};
+    std::uint32_t                            height{0};
+    std::uint32_t                            baseline{0};  ///< pixels from the envelope's top to the baseline
+    std::vector<MessageSlot>                 slots{};
+    std::vector<std::vector<MessageSegment>> forms{};
+    std::vector<PluralRange>                 selection{};  ///< present exactly with a `Count` slot
+};
 
 /// One positioned glyph run, addressed as a range of the package's binary sidecar.
 struct TextRun {
@@ -169,6 +239,12 @@ struct TextPackage {
     std::uint64_t sidecarByteLength{0};
     evidence::Digest sidecarSha256{};
     std::vector<TextRun> runs;
+    /// How this locale writes numbers (#496). Absent in a package whose recipe declares none, which a screen
+    /// drawing a number refuses.
+    std::optional<NumberFormat> numberFormat{};
+    std::vector<TextMessage>    messages{};
+
+    [[nodiscard]] const TextMessage* findMessage(std::string_view id) const noexcept;
 
     /// Checks every invariant a consumer is entitled to assume. See the module comment for why
     /// the range checks in particular are worth their cost.

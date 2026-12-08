@@ -495,6 +495,10 @@ mdux_bake_artifact(
         recipes/text/endoscope-monitor-fr-fr.toml
         recipes/text/endoscope-monitor-ru-ru.toml
         recipes/text/endoscope-monitor-vi-vn.toml
+        recipes/text/locale-panel-en-us.toml
+        recipes/text/locale-panel-fr-fr.toml
+        recipes/text/locale-panel-ru-ru.toml
+        recipes/text/locale-panel-vi-vn.toml
         recipes/text/range-panel-en-us.toml
         recipes/text/selection-panel-en-us.toml
         recipes/text/button-panel-en-us.toml
@@ -757,6 +761,8 @@ mdux_compile_screen(
         generated/text/endoscope-monitor-vi-vn/runs.bin
         generated/image/brand-mark/package.json
         generated/image/brand-mark/pixels.rgba
+        # The unit its numeric template names (#496).
+        generated/unit/ui-units/package.json
         # The themes the screen approves by digest, in selector order (#398): a change to any of
         # them must re-bake the screen, or its approval manifest would name a theme that moved.
         generated/theme/light/package.json
@@ -1201,6 +1207,68 @@ mdux_compile_screen(
 )
 
 # The three range controls (#450), in every approved theme, over the baked unit table.
+# Locale-aware numbers, clocks and messages (#496). Their unit symbols are the unit table's.
+mdux_bake_artifact(
+    KIND text
+    ID locale-panel-en-us
+    TOOL mdux-textbake
+    RECIPE recipes/text/locale-panel-en-us.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+        generated/unit/ui-units/package.json
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID locale-panel-fr-fr
+    TOOL mdux-textbake
+    RECIPE recipes/text/locale-panel-fr-fr.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+        generated/unit/ui-units/package.json
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID locale-panel-ru-ru
+    TOOL mdux-textbake
+    RECIPE recipes/text/locale-panel-ru-ru.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+        generated/unit/ui-units/package.json
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID locale-panel-vi-vn
+    TOOL mdux-textbake
+    RECIPE recipes/text/locale-panel-vi-vn.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+        generated/unit/ui-units/package.json
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+
 mdux_bake_artifact(
     KIND text
     ID range-panel-en-us
@@ -1272,6 +1340,28 @@ mdux_compile_screen(
         generated/text/range-panel-ru-ru/runs.bin
         generated/text/range-panel-vi-vn/package.json
         generated/text/range-panel-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/unit/ui-units/package.json
+)
+
+# One screen drawn four ways by its text packages (#496, ADR-051).
+mdux_compile_screen(
+    ID locale-panel
+    RECIPE recipes/screen/locale-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/text/locale-panel-en-us/package.json
+        generated/text/locale-panel-en-us/runs.bin
+        generated/text/locale-panel-fr-fr/package.json
+        generated/text/locale-panel-fr-fr/runs.bin
+        generated/text/locale-panel-ru-ru/package.json
+        generated/text/locale-panel-ru-ru/runs.bin
+        generated/text/locale-panel-vi-vn/package.json
+        generated/text/locale-panel-vi-vn/runs.bin
         generated/theme/light/package.json
         generated/theme/dark/package.json
         generated/theme/high-contrast/package.json

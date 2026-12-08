@@ -4,6 +4,11 @@
     "id": "ui-units",
     "units": [
       {
+        "id": "degC",
+        "quantity": "temperature",
+        "symbol": "°C"
+      },
+      {
         "id": "mL-per-h",
         "quantity": "volume-rate",
         "symbol": "mL/h"
@@ -17,18 +22,23 @@
         "id": "percent",
         "quantity": "fraction",
         "symbol": "%"
+      },
+      {
+        "id": "ug",
+        "quantity": "mass",
+        "symbol": "µg"
       }
     ]
   },
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "ece790616961b6f1c52061c1d3df12ddf9ddfce3770251e556c4413248073db0"
+      "sha256": "7f81b5be4d6016c96c56a4ef2c71b147e199f238c87683fb4e35b5d10c2ebef9"
     }
   ],
   "recipe": {
     "path": "recipes/unit/ui-units.toml",
-    "sha256": "0511d3fde303992552b5868ed1148b17cade54ffcf257b50e2ed3386fa55181a"
+    "sha256": "84afa9dff67076e1a7d6f4da2659510656c78f9b0a3b800662e8f65d78bb9e8d"
   },
   "schemaVersion": 1,
   "tool": "mdux-unitbake",

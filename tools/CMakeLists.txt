@@ -468,6 +468,8 @@ target_sources(MduXTextBakeLib
 
 target_compile_features(MduXTextBakeLib PUBLIC cxx_std_23)
 target_link_libraries(MduXTextBakeLib PUBLIC MduX::ToolsCommon)
+# The unit table a message slot resolves its symbol against (#496).
+target_link_libraries(MduXTextBakeLib PRIVATE MduX::UnitBakeLib)
 target_link_libraries(MduXTextBakeLib PRIVATE MduX_warnings)
 
 set_target_properties(MduXTextBakeLib

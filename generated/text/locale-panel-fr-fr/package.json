@@ -1,0 +1,447 @@
+{
+  "atlas": "dejavu-ui",
+  "id": "locale-panel-fr-fr",
+  "kind": "text",
+  "locale": "fr-FR",
+  "messages": [
+    {
+      "baseline": 12,
+      "forms": [
+        [
+          {
+            "slot": 0,
+            "x": 0
+          },
+          {
+            "run": "MSG-LP-PENDING.0.1"
+          }
+        ],
+        [
+          {
+            "slot": 0,
+            "x": 0
+          },
+          {
+            "run": "MSG-LP-PENDING.1.1"
+          }
+        ]
+      ],
+      "height": 16,
+      "id": "MSG-LP-PENDING",
+      "selection": [
+        {
+          "first": 0,
+          "form": 0
+        },
+        {
+          "first": 2,
+          "form": 1
+        }
+      ],
+      "slots": [
+        {
+          "kind": "count",
+          "name": "count",
+          "pattern": "##"
+        }
+      ],
+      "width": 193
+    },
+    {
+      "baseline": 13,
+      "forms": [
+        [
+          {
+            "run": "MSG-LP-INFUSION.0.0"
+          },
+          {
+            "slot": 0,
+            "x": 73
+          },
+          {
+            "run": "MSG-LP-INFUSION.0.2"
+          },
+          {
+            "runs": [
+              "MSG-LP-INFUSION.0.3.0",
+              "MSG-LP-INFUSION.0.3.1"
+            ],
+            "slot": 1
+          }
+        ]
+      ],
+      "height": 17,
+      "id": "MSG-LP-INFUSION",
+      "slots": [
+        {
+          "kind": "number",
+          "name": "rate",
+          "pattern": "##.# mL/h"
+        },
+        {
+          "kind": "variant",
+          "name": "fluid",
+          "variants": 2
+        }
+      ],
+      "width": 258
+    },
+    {
+      "baseline": 13,
+      "forms": [
+        [
+          {
+            "slot": 0,
+            "x": 0
+          },
+          {
+            "run": "clock.Time12.0.1"
+          },
+          {
+            "slot": 1,
+            "x": 40
+          },
+          {
+            "run": "clock.Time12.0.3"
+          },
+          {
+            "slot": 2,
+            "x": 100
+          },
+          {
+            "run": "clock.Time12.0.5"
+          },
+          {
+            "runs": [
+              "clock.Time12.0.6.0",
+              "clock.Time12.0.6.1"
+            ],
+            "slot": 3
+          }
+        ]
+      ],
+      "height": 14,
+      "id": "clock.Time12",
+      "slots": [
+        {
+          "kind": "number",
+          "name": "hour12",
+          "pattern": "##"
+        },
+        {
+          "kind": "number",
+          "name": "minute",
+          "pattern": "##"
+        },
+        {
+          "kind": "number",
+          "name": "second",
+          "pattern": "##"
+        },
+        {
+          "kind": "variant",
+          "name": "period",
+          "variants": 2
+        }
+      ],
+      "width": 164
+    },
+    {
+      "baseline": 13,
+      "forms": [
+        [
+          {
+            "runs": [
+              "clock.DateFull.0.0.0",
+              "clock.DateFull.0.0.1",
+              "clock.DateFull.0.0.2",
+              "clock.DateFull.0.0.3",
+              "clock.DateFull.0.0.4",
+              "clock.DateFull.0.0.5",
+              "clock.DateFull.0.0.6"
+            ],
+            "slot": 0
+          },
+          {
+            "run": "clock.DateFull.0.1"
+          },
+          {
+            "slot": 1,
+            "x": 85
+          },
+          {
+            "run": "clock.DateFull.0.3"
+          },
+          {
+            "runs": [
+              "clock.DateFull.0.4.0",
+              "clock.DateFull.0.4.1",
+              "clock.DateFull.0.4.2",
+              "clock.DateFull.0.4.3",
+              "clock.DateFull.0.4.4",
+              "clock.DateFull.0.4.5",
+              "clock.DateFull.0.4.6",
+              "clock.DateFull.0.4.7",
+              "clock.DateFull.0.4.8",
+              "clock.DateFull.0.4.9",
+              "clock.DateFull.0.4.10",
+              "clock.DateFull.0.4.11"
+            ],
+            "slot": 2
+          },
+          {
+            "run": "clock.DateFull.0.5"
+          },
+          {
+            "slot": 3,
+            "x": 202
+          }
+        ]
+      ],
+      "height": 17,
+      "id": "clock.DateFull",
+      "slots": [
+        {
+          "kind": "variant",
+          "name": "weekday",
+          "variants": 7
+        },
+        {
+          "kind": "number",
+          "name": "day",
+          "pattern": "##"
+        },
+        {
+          "kind": "variant",
+          "name": "monthName",
+          "variants": 12
+        },
+        {
+          "kind": "number",
+          "name": "year",
+          "pattern": "####"
+        }
+      ],
+      "width": 244
+    }
+  ],
+  "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 160,
+    "minus": 45,
+    "zeroDigit": 48
+  },
+  "runs": [
+    {
+      "byteLength": 102,
+      "byteOffset": 0,
+      "id": "STR-LP-TITLE",
+      "sha256": "cc02eac11e245ca403fa0828804682beb015bf6e9c2a67f4d2efba3190c5b4e1"
+    },
+    {
+      "byteLength": 114,
+      "byteOffset": 102,
+      "id": "MSG-LP-PENDING.0.1",
+      "sha256": "d8c3ba26995c38f6940c5b682735f8b932740d8afb89075a45394e266b4a3838"
+    },
+    {
+      "byteLength": 120,
+      "byteOffset": 216,
+      "id": "MSG-LP-PENDING.1.1",
+      "sha256": "ed0faedfc1885749c6b62a32867f66d23da1b2a41d86c72aa2f081c73220f93a"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 336,
+      "id": "MSG-LP-INFUSION.0.0",
+      "sha256": "9d476fa396be7b683a018aa73556400949bf4458fcce9f2d1a519da995bb1579"
+    },
+    {
+      "byteLength": 18,
+      "byteOffset": 390,
+      "id": "MSG-LP-INFUSION.0.2",
+      "sha256": "1e9ddec02ee4db8705f0cfac78e390fa2ba9519519894ed247e55a26fffe935a"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 408,
+      "id": "MSG-LP-INFUSION.0.3.0",
+      "sha256": "08c77938dee88a9300a1f8f198463cbd3e6e7e14c7502a8ff4c904e7c3be19db"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 468,
+      "id": "MSG-LP-INFUSION.0.3.1",
+      "sha256": "9f5d451d34f75f77d3a3ab47771755209dd5313095c9f43b554036f2305473e0"
+    },
+    {
+      "byteLength": 18,
+      "byteOffset": 510,
+      "id": "clock.Time12.0.1",
+      "sha256": "ddc3450f511808ff5ff0e395f57051922438fe6b921aa3f9f22b928ad48a88c2"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 528,
+      "id": "clock.Time12.0.3",
+      "sha256": "76c2087e1bceb06a50678bb0620fd2e5eee92955bb96d20e3292cde640c79eb0"
+    },
+    {
+      "byteLength": 18,
+      "byteOffset": 558,
+      "id": "clock.Time12.0.5",
+      "sha256": "43f80cb34283cdc6c673c6add2886ff1e46360ccffc96ad14bedcd2d75fcccd8"
+    },
+    {
+      "byteLength": 12,
+      "byteOffset": 576,
+      "id": "clock.Time12.0.6.0",
+      "sha256": "8e899b46791e75ab23f08faa30abfe4bf043209a5c4f421e50ae3a0fd7dfb9bb"
+    },
+    {
+      "byteLength": 12,
+      "byteOffset": 588,
+      "id": "clock.Time12.0.6.1",
+      "sha256": "10eb31b5300e04100f415f81dbe3e5c3edcd517316e40e99b6acc99373af19e8"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 600,
+      "id": "clock.DateFull.0.0.0",
+      "sha256": "7882a9b2b015fecc4b965ca6d3c2c2dfa0bda30d832854ccbe064815976b9502"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 630,
+      "id": "clock.DateFull.0.0.1",
+      "sha256": "ef565a50be828ed75176166db698f8f8f201e903dc2bda1ed890142ccf16409f"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 660,
+      "id": "clock.DateFull.0.0.2",
+      "sha256": "deca4ba60f63955d7f866929cf967bd762c6167140c2e8bf7f44b0cc1400f5fa"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 708,
+      "id": "clock.DateFull.0.0.3",
+      "sha256": "14671bac230f7f6b4cfd1ea5559b1c9f3bd6b7e23e02751a6f175b6da94f4239"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 738,
+      "id": "clock.DateFull.0.0.4",
+      "sha256": "dbadbba5f7f68b73c44c82623292cbe979c0e507231f353c677056ed9193c675"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 786,
+      "id": "clock.DateFull.0.0.5",
+      "sha256": "1997f40ed1a789afcc048f0cb6d0df3332bfb5d1ab1e72560bf6f5971b19a00b"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 822,
+      "id": "clock.DateFull.0.0.6",
+      "sha256": "4a57509b86108dc31be77b4a8f72d3ae1ef1c4961309b5518fa6eef624f6b05d"
+    },
+    {
+      "byteLength": 6,
+      "byteOffset": 870,
+      "id": "clock.DateFull.0.1",
+      "sha256": "b40c256d1db831bf99ad7aff85e3b1209c10a894cd4924b1785a736af6338b55"
+    },
+    {
+      "byteLength": 6,
+      "byteOffset": 876,
+      "id": "clock.DateFull.0.3",
+      "sha256": "212d8116c4fe253c8cb3247096850c29849a13ca0355a513171bd37e0b2f0595"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 882,
+      "id": "clock.DateFull.0.4.0",
+      "sha256": "36e64579c8b753bce300d75511f58d4696845879497a70f5a1612770aa293394"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 924,
+      "id": "clock.DateFull.0.4.1",
+      "sha256": "f3a0bd3f67481897ccf4e8216f42e57dbbadc2d83acfdfc4b45cb051905b4f86"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 966,
+      "id": "clock.DateFull.0.4.2",
+      "sha256": "3ea7939f56af9d2b4fcba6c3afbc04ae09ecad30a351a1c8d9dbcc755fdcb57e"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 990,
+      "id": "clock.DateFull.0.4.3",
+      "sha256": "a47a0aca9b17728e1e9e6cd1a0f03e0784265c91043bd12990f6cecb4b70dc85"
+    },
+    {
+      "byteLength": 18,
+      "byteOffset": 1020,
+      "id": "clock.DateFull.0.4.4",
+      "sha256": "ef9813b497c32c99f06ebcb6caa5e34346901b4ff45d94bb148fdb9894ca8efd"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 1038,
+      "id": "clock.DateFull.0.4.5",
+      "sha256": "f169a80a0a26e8c0d13ca107d591fa7cd46a7c68865fc9fd97568d1309af0b70"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 1062,
+      "id": "clock.DateFull.0.4.6",
+      "sha256": "a2607323f762acfebf64f4a4096d8c728ff38fcb86079db88ad22725ba915928"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 1104,
+      "id": "clock.DateFull.0.4.7",
+      "sha256": "28f4afc206a923ff40ee97aebc41ee8d6692a79d9669817855fcfa50e350df81"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 1128,
+      "id": "clock.DateFull.0.4.8",
+      "sha256": "bf7ec5219cc18290ae620eedb4966ea79b521d85714ea3d3eb937d2612e89bed"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 1182,
+      "id": "clock.DateFull.0.4.9",
+      "sha256": "8117cd1dd45f0e76cbbef4e27b12369be35f11113158a8a99526cb3b22609aa4"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 1224,
+      "id": "clock.DateFull.0.4.10",
+      "sha256": "e4a6ea397290b5ae3fe4bc86e54a945c096497b84e2e20c1becd3859005e2daf"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 1272,
+      "id": "clock.DateFull.0.4.11",
+      "sha256": "2e738a18dc45830a8365d17b44d81564dddcd22fe064ef9c7c0e7366b3302218"
+    },
+    {
+      "byteLength": 6,
+      "byteOffset": 1320,
+      "id": "clock.DateFull.0.5",
+      "sha256": "b6760bdaa4774b57e6e802800a2e1c37664199464814c0da9d15fc997bba9fba"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 1326,
+    "path": "runs.bin",
+    "sha256": "1ff838fd1cf1b1328891f78b48e64db45fcfe9d118056d3ba5d74422c1bc0c2d"
+  }
+}

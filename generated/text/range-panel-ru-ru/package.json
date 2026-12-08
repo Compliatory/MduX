@@ -4,18 +4,24 @@
   "kind": "text",
   "locale": "ru-RU",
   "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 160,
+    "minus": 45,
+    "zeroDigit": 48
+  },
   "runs": [
     {
       "byteLength": 108,
       "byteOffset": 0,
       "id": "STR-RP-TITLE",
-      "sha256": "d685e4ae6cc9e2e4e593682b3a543f39f1e46df2105b5157e777801d673397d7"
+      "sha256": "1b0796775fe222c4c3a5ce39301a38edf265de27ed75580fa3bf6e9fdcc59e0f"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 108,
     "path": "runs.bin",
-    "sha256": "d685e4ae6cc9e2e4e593682b3a543f39f1e46df2105b5157e777801d673397d7"
+    "sha256": "1b0796775fe222c4c3a5ce39301a38edf265de27ed75580fa3bf6e9fdcc59e0f"
   }
 }

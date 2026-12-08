@@ -271,6 +271,9 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
     if (resolved.component == "Clock") {
         return ms::ClockSpec{.format = clockFormat("format"), .fontIndex = fontIndex()};
     }
+    if (resolved.component == "Message") {
+        return ms::MessageSpec{.textKey = name("text"), .source = name("source"), .colorToken = name("color"), .requirement = name("requirement")};
+    }
     if (resolved.component == "Image") {
         return ms::ImageSpec{.source = name("source")};
     }
@@ -874,6 +877,11 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
     } else if (const auto* clock = std::get_if<ms::ClockSpec>(&payload)) {
         putName(spec, "format", ms::toWire(clock->format));
         putFontIndex(spec, clock->fontIndex);
+    } else if (const auto* message = std::get_if<ms::MessageSpec>(&payload)) {
+        putName(spec, "colorToken", message->colorToken);
+        putName(spec, "requirement", message->requirement);
+        putName(spec, "source", message->source);
+        putName(spec, "textKey", message->textKey);
     } else if (const auto* image = std::get_if<ms::ImageSpec>(&payload)) {
         putName(spec, "source", image->source);
     } else if (const auto* viewport = std::get_if<ms::VulkanViewportSpec>(&payload)) {
@@ -1766,6 +1774,7 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
     static constexpr std::array<std::string_view, 3> labelMembers{"colorToken", "fontIndex", "textKey"};
     static constexpr std::array<std::string_view, 2> clockMembers{"fontIndex", "format"};
     static constexpr std::array<std::string_view, 1> imageMembers{"source"};
+    static constexpr std::array<std::string_view, 4> messageMembers{"colorToken", "requirement", "source", "textKey"};
     static constexpr std::array<std::string_view, 1> viewportMembers{"streamSource"};
     static constexpr std::array<std::string_view, 2> traceMembers{"colorToken", "streamSource"};
     static constexpr std::array<std::string_view, 6> buttonMembers{"colorToken", "labelKey", "repeatDelayMs", "repeatIntervalMs", "requirement", "source"};
@@ -1836,6 +1845,20 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
             return false;
         }
         payload = ms::ClockSpec{.format = *clockFormat, .fontIndex = *fontIndex};
+        return true;
+    }
+    if (kind == "Message") {
+        if (!expectObject(*spec, where, messageMembers, sink)) {
+            return false;
+        }
+        const auto textKey     = name("textKey");
+        const auto source      = name("source");
+        const auto colorToken  = name("colorToken");
+        const auto requirement = name("requirement");
+        if (!textKey.has_value() || !source.has_value() || !colorToken.has_value() || !requirement.has_value()) {
+            return false;
+        }
+        payload = ms::MessageSpec{.textKey = *textKey, .source = *source, .colorToken = *colorToken, .requirement = *requirement};
         return true;
     }
     if (kind == "Image") {

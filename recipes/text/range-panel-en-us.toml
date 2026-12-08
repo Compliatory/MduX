@@ -11,3 +11,10 @@ sidecar = "runs.bin"
 [strings]
 keys   = ["STR-RP-TITLE"]
 values = ["Set limits"]
+
+# How this locale writes a number (#496, ADR-051).
+[numberFormat]
+decimal   = "."
+group     = ","
+minus     = "-"
+zeroDigit = "0"

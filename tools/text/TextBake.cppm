@@ -9,6 +9,7 @@
 // Compliance: ADR-005 Error handling and exceptions policy (host tools may throw)
 // Compliance: ADR-007 Evidence pipeline doctrine
 // Compliance: ADR-010 No on-device text shaping (the baker is one of the host-side enforcement points)
+// Compliance: ADR-051 Locale-aware dynamic values
 // LLM: Read ADR-010 and its decision 4 amendments first. A recipe with [charset] is a font recipe, without it a text
 //      recipe; shaping stays here at bake time and must never leak into the governed runtime.
 //
@@ -110,7 +111,6 @@ import mdux.core.result;
 import mdux.evidence.digest;
 import mdux.evidence.json;
 import mdux.evidence.report;
-import mdux.text.schema;
 import mdux.tools.cli;
 import mdux.tools.toml;
 
@@ -186,6 +186,26 @@ struct FontOverride {
     std::string fontPackage;  ///< repository-relative path to that package.json
 };
 
+/// One message of a text recipe (#496, ADR-051): a translated line, one value per plural form.
+struct MessageForm {
+    std::string category{};  ///< `one`, `few`, `many` or `other`
+    std::string value{};     ///< literal text with `{slot}` placeholders
+};
+
+struct MessageSlotSpec {
+    std::string              name{};
+    std::string              kind{};     ///< `number`, `count` or `variant`
+    std::string              pattern{};  ///< `#` slots with `.` / `,` between them; empty for a variant
+    std::string              unit{};     ///< a unit id of the recipe's unit table, or empty
+    std::vector<std::string> words{};    ///< a variant's closed list
+};
+
+struct MessageSpec {
+    std::string                  key{};
+    std::vector<MessageForm>     forms{};
+    std::vector<MessageSlotSpec> slots{};
+};
+
 /// How the recipe asks for build-time line breaking (#402, F9).
 ///
 /// `keys[i]` is wrapped to at most `maxWidths[i]` pixels, one line `lineAdvance` pixels below the
@@ -224,6 +244,16 @@ struct Recipe {
     std::optional<WrapSpec> wrap{};
 
     std::vector<FontOverride> fontOverrides{};
+
+    /// `[numberFormat]` (#496): how this locale writes the numbers a device composes.
+    /// `decimal`, `group`, `minus` and `zeroDigit`, in that order; empty without the table.
+    /// Held as code points rather than as `mdux::text::NumberFormat`: this interface imports no text schema, which
+    /// GCC 16 cannot read back in an importer.
+    std::u32string numberFormat{};
+    /// `[messages]` with `[slots]`, and the clock formats of `[calendar]`, which are messages too.
+    std::vector<MessageSpec> messages{};
+    /// The committed unit table a `[slots]` unit id resolves against.
+    std::string unitTable{};
 
     /// Set when this recipe carries a `[charset]` table, which is what makes it a font recipe.
     /// `run()` dispatches on it.

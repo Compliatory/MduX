@@ -4,22 +4,22 @@
     {
       "locale": "en-US",
       "packageId": "table-panel-en-us",
-      "packageSha256": "da20f78f2b5d9c0c153609876970f6d9c397b06fc9b4cadcbcc873e8682cc3fc"
+      "packageSha256": "eab082d31905ad95270fe07c4c65abec72c15948402f3a7abac0c5a385167190"
     },
     {
       "locale": "fr-FR",
       "packageId": "table-panel-fr-fr",
-      "packageSha256": "d61a5ba073e77f469010a95e361426594aa3ce78a027ce39a3866f9acec0f268"
+      "packageSha256": "7057d8c2f80fc7a95b2a69b53fa6f561addc58f89f229b02796d523f2cb344ed"
     },
     {
       "locale": "ru-RU",
       "packageId": "table-panel-ru-ru",
-      "packageSha256": "a88c6421bef0c93bd522b78cd33f925e13e56a4b6d1c2297ee8b37935d45aeac"
+      "packageSha256": "2cf6b483f4c6af4fc91d697bbdbb20041f17e86e7cc90d45afa49095ebae790f"
     },
     {
       "locale": "vi-VN",
       "packageId": "table-panel-vi-vn",
-      "packageSha256": "f94c4ed20de3d984ebcc951ca2007b6ed1f14fae50d789991527a7d919b02488"
+      "packageSha256": "cb7b3284af71f37e56bbf0f4725775dd211d58554145a7a4d84eef31d7daab20"
     }
   ],
   "approvedThemes": [

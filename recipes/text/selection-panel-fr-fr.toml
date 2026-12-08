@@ -13,3 +13,10 @@ sidecar = "runs.bin"
 [strings]
 keys   = ["STR-SP-CAT-1", "STR-SP-CAT-2", "STR-SP-CAT-3", "STR-SP-CAT-4", "STR-SP-CAT-5", "STR-SP-ITEM-1", "STR-SP-ITEM-2", "STR-SP-ITEM-3", "STR-SP-ITEM-4", "STR-SP-ITEM-5", "STR-SP-ITEM-6", "STR-SP-ITEM-7", "STR-SP-PROFILE-1", "STR-SP-PROFILE-2", "STR-SP-PROFILE-3", "STR-SP-PROFILE-4", "STR-SP-PROFILE-5"]
 values = ["Catégorie 1", "Catégorie 2", "Catégorie 3", "Catégorie 4", "Catégorie 5", "Élément 1", "Élément 2", "Élément 3", "Élément 4", "Élément 5", "Élément 6", "Élément 7", "Profil 1", "Profil 2", "Profil 3", "Profil 4", "Profil 5"]
+
+# How this locale writes a number (#496, ADR-051).
+[numberFormat]
+decimal   = ","
+group     = " "
+minus     = "-"
+zeroDigit = "0"

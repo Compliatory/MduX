@@ -4,30 +4,36 @@
   "kind": "text",
   "locale": "vi-VN",
   "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 46,
+    "minus": 45,
+    "zeroDigit": 48
+  },
   "runs": [
     {
       "byteLength": 42,
       "byteOffset": 0,
       "id": "STR-TB-TITLE",
-      "sha256": "e08a9672651fd47fa1d1a56e15da9fa897cf4c57c597ac5ecdee9d4f75e59919"
+      "sha256": "fbdf7b2a51ba104446a7f8b42386eaee4149be39703adb30b73cd602f6024d19"
     },
     {
       "byteLength": 24,
       "byteOffset": 42,
       "id": "STR-TB-TYPE",
-      "sha256": "9234dc2efa5146fbaefc7b69489c67524f567c19efbaf8880c4171b297748485"
+      "sha256": "1082e4ac2b3e0b1ddf407e203a897c143f3d487a1c6da711905fec55fad33231"
     },
     {
       "byteLength": 42,
       "byteOffset": 66,
       "id": "STR-TB-VALUE",
-      "sha256": "76bda0462846343953046aa714b6917c4073528381aa3d1c20a8dc5e3ddcac71"
+      "sha256": "0523abd6e8a051f42853d336734257eee88435b933188b9ce61cd0992811c592"
     },
     {
       "byteLength": 60,
       "byteOffset": 108,
       "id": "STR-TB-STATE",
-      "sha256": "7a9c962313f31975023aeeafb0971fe963e0b57250b53174c1c2b287ffa27e64"
+      "sha256": "9a5db141f8468a649f84acd09c3cbb1b43e68bfcd0fc3bbcd99540267e19725a"
     },
     {
       "byteLength": 6,
@@ -51,19 +57,19 @@
       "byteLength": 18,
       "byteOffset": 186,
       "id": "STR-TB-ON",
-      "sha256": "43e408b543a79dede6e4ce144a5fccb3d2cc12282c0c3802f90ac4116cc2830d"
+      "sha256": "de5836f2d3bb83ed34c1b35867eca8dc21a6c1abf2594e19226f0579671c6acc"
     },
     {
       "byteLength": 18,
       "byteOffset": 204,
       "id": "STR-TB-OFF",
-      "sha256": "bb10ab63e7f845a74ae1949e50fdb30024e1981bc6a1dd1201b015a8663b867b"
+      "sha256": "af3a5116790e7feb8da76be49b1b207705a089d630e943586bed9e8fa606f9d1"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 222,
     "path": "runs.bin",
-    "sha256": "119a6962e4fa63e1eee889d7db39bd4d1f45cb77974ec23d44f37f75b2fc61b0"
+    "sha256": "41c7c6944c787407ae6b36122d8bf577ec79d690861324637809e714bf9798fd"
   }
 }

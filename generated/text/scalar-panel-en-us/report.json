@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "cb725cb849316d2f0eddadb8285afccc8564d55bd7655dc6f892257c2ea39eb9"
+      "sha256": "5d4644342f4965b2686528c05f75a256d346892d815a42455953c61ef2420692"
     }
   ],
   "options": {
@@ -10,13 +10,19 @@
     "font": "generated/font/dejavu-ui/package.json",
     "id": "scalar-panel-en-us",
     "locale": "en-US",
+    "numberFormat": [
+      46,
+      44,
+      45,
+      48
+    ],
     "sidecar": "runs.bin",
     "strings": 1
   },
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "cfd3830d10a36d19c5ada1ff1aa7633a40327eb9db342ba7ced2b6dbdf47c969"
+      "sha256": "59bfaeda77e8d3c7e714d0c372c6f5322594e1365d4e61c1ce4cb3fbc02e201b"
     },
     {
       "path": "runs.bin",
@@ -25,7 +31,7 @@
   ],
   "recipe": {
     "path": "recipes/text/scalar-panel-en-us.toml",
-    "sha256": "80796889d5be5677e73e1e4d68a9798c9749062218667789b6f0ccc3c219b515"
+    "sha256": "141485aef69a7bcec7d7564280003a90c641df57c91c8e812203d8f0db8497f7"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

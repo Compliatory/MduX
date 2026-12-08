@@ -209,3 +209,50 @@ const mdux::spec::Register committedRecipesAreListed{
     }};
 
 }  // namespace
+
+namespace {
+
+/// A committed message recipe with one passage replaced, baked in memory against the repository.
+[[nodiscard]] std::vector<cli::Diagnostic> bakeAltered(std::string_view recipe, std::string_view from, std::string_view to) {
+    const std::filesystem::path repo{MDUX_REPO_ROOT};
+    std::ifstream               in{repo / recipe, std::ios::binary};
+    std::string                 text{std::istreambuf_iterator<char>{in}, std::istreambuf_iterator<char>{}};
+    const auto                  at = text.find(from);
+    Assertions::require(at != std::string::npos, "the committed recipe holds '{}'", from);
+    text.replace(at, from.size(), to);
+    std::vector<cli::Diagnostic> diagnostics;
+    if (const auto parsed = bake::parseRecipe(text, recipe, diagnostics); parsed.has_value()) {
+        const auto outputs = bake::run(*parsed, recipe, std::as_bytes(std::span{text.data(), text.size()}), repo, diagnostics);
+        Assertions::require(outputs.has_value() == diagnostics.empty(), "a bake either succeeds or says why not");
+    }
+    return diagnostics;
+}
+
+const mdux::spec::Register messagesAreCompleteOrRefused{
+    "A message missing a plural form, a slot or a clock field is not baked",
+    "evidence-unit",
+    [] {
+        return speclab::Test("textbake-message-refusals")
+            .Given("the committed locale panel recipes", [] {})
+            .When("a form, a slot or a field is taken away", [] {})
+            .Then("each bake is refused with its code", [] {
+                mdux::spec::Checks checks;
+                const auto         expect = [&checks](std::string_view recipe, std::string_view from, std::string_view to, std::string_view code) {
+                    const auto diagnostics = bakeAltered(recipe, from, to);
+                    checks.expect(!diagnostics.empty() && diagnostics.front().code == code,
+                                  std::format("'{}' -> '{}' is {}, got {}", from, to, code, diagnostics.empty() ? "nothing" : diagnostics.front().code));
+                };
+                constexpr std::string_view russian = "recipes/text/locale-panel-ru-ru.toml";
+                constexpr std::string_view english = "recipes/text/locale-panel-en-us.toml";
+                expect(russian, R"("one", "few", "many", "other")", R"("one", "one2", "many", "other")", "TXT046");
+                expect(english, R"("one", "other", "other")", R"("one", "few", "other")", "TXT046");
+                expect(english, "Infuse {fluid} at {rate}", "Infuse at {rate}", "TXT047");
+                expect(english, "Infuse {fluid} at {rate}", "Infuse {fluid} at {rate} {dose}", "TXT047");
+                expect(english, "{hour12}:{minute}:{second} {period}", "{hour12}:{minute}:{second}", "TXT045");
+                expect(english, R"("mL-per-h", ""])", R"("litres", ""])", "TXT045");
+                checks.raise();
+            })
+            .Execute();
+    }};
+
+}  // namespace

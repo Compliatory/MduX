@@ -4,12 +4,18 @@
   "kind": "text",
   "locale": "fr-FR",
   "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 160,
+    "minus": 45,
+    "zeroDigit": 48
+  },
   "runs": [
     {
       "byteLength": 42,
       "byteOffset": 0,
       "id": "STR-TB-TITLE",
-      "sha256": "55b0be8bd5bbb0d8de2a3746bd72baa9c62b91d2e2ced57a7747f6da5407de79"
+      "sha256": "ebdca5257c6adb229f75f900ea438cebbb3b4059308edb6fbb49f734e36898be"
     },
     {
       "byteLength": 24,
@@ -27,7 +33,7 @@
       "byteLength": 24,
       "byteOffset": 102,
       "id": "STR-TB-STATE",
-      "sha256": "03fb31aa82876fa81d18e8e24550d5ef34fa77e427899a4402dae01c4c3e46ef"
+      "sha256": "22ab8905ca564ac55c4e59fc26783933720717127a4ba458d5a67b929fac7b5c"
     },
     {
       "byteLength": 6,
@@ -64,6 +70,6 @@
   "sidecar": {
     "byteLength": 216,
     "path": "runs.bin",
-    "sha256": "ae288bc1745ce2d0ed29f2fc35a535c77443517fd7ab857ded34b133a675e508"
+    "sha256": "1ab72e7e8a75fa48b904a46943cdb4f3f59564e9eac5d8c0b80131c77348ffde"
   }
 }

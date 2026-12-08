@@ -490,6 +490,12 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         out = "mdux::medui::ClockSpec{";
         appendMember(out, first, "format", "ClockFormat", clock->format);
         appendFontIndex(out, first, clock->fontIndex);
+    } else if (const auto* message = std::get_if<ms::MessageSpec>(&node.payload)) {
+        out = "mdux::medui::MessageSpec{";
+        appendName(out, first, "textKey", message->textKey);
+        appendName(out, first, "source", message->source);
+        appendName(out, first, "colorToken", message->colorToken);
+        appendName(out, first, "requirement", message->requirement);
     } else if (const auto* image = std::get_if<ms::ImageSpec>(&node.payload)) {
         out = "mdux::medui::ImageSpec{";
         appendName(out, first, "source", image->source);

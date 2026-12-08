@@ -66,3 +66,10 @@ maxWidths   = [440, 440]
 [elide]
 keys     = ["STR-EM-ADVICE"]
 maxLines = [2]
+
+# How this locale writes a number (#496, ADR-051).
+[numberFormat]
+decimal   = ","
+group     = " "
+minus     = "-"
+zeroDigit = "0"

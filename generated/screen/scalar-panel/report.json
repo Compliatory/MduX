@@ -6,11 +6,11 @@
     },
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "cb725cb849316d2f0eddadb8285afccc8564d55bd7655dc6f892257c2ea39eb9"
+      "sha256": "5d4644342f4965b2686528c05f75a256d346892d815a42455953c61ef2420692"
     },
     {
       "path": "generated/text/scalar-panel-en-us/package.json",
-      "sha256": "cfd3830d10a36d19c5ada1ff1aa7633a40327eb9db342ba7ced2b6dbdf47c969"
+      "sha256": "59bfaeda77e8d3c7e714d0c372c6f5322594e1365d4e61c1ce4cb3fbc02e201b"
     },
     {
       "path": "generated/text/scalar-panel-en-us/runs.bin",
@@ -18,7 +18,7 @@
     },
     {
       "path": "generated/text/scalar-panel-fr-fr/package.json",
-      "sha256": "d2627d648a37f9653e53f8a33b85e06354e29d5d71f40664d9f9461d77ac2c00"
+      "sha256": "edc589bb0710699ee59819ef61a8ab5968c3a232daf0cd38ebabbad6fcdec2aa"
     },
     {
       "path": "generated/text/scalar-panel-fr-fr/runs.bin",
@@ -26,19 +26,19 @@
     },
     {
       "path": "generated/text/scalar-panel-ru-ru/package.json",
-      "sha256": "bbd0af93cbcea7271b0d5f24dd5502305de4930550c5716dc5135bd89c968820"
+      "sha256": "5ac77092482c553fb2a9ffba2b7f143d2e6a9b5aa0e3329221e562eaced2f027"
     },
     {
       "path": "generated/text/scalar-panel-ru-ru/runs.bin",
-      "sha256": "60e9aa4d021eb936ebccbbf61366eaaaa0f1ea7fcbbabfc34e35de1979b14de0"
+      "sha256": "524f9b4cf5f5e95758b17208d97f05a6b899100b0e2004b4619153e464dca2a5"
     },
     {
       "path": "generated/text/scalar-panel-vi-vn/package.json",
-      "sha256": "8b3e1afcf09b55c3720e5a3c08c7de3746f0592bd00317f77c73cfc1edf8e827"
+      "sha256": "c328e2525f95d27b747254892565fc2e2262b33407bc0a30b9ae8a17c1bde0a6"
     },
     {
       "path": "generated/text/scalar-panel-vi-vn/runs.bin",
-      "sha256": "c3658aeba1fc8fb82a2d2576b4f7f830e8c4c41863a2e9d04c3da6e17818e178"
+      "sha256": "cb03ff2183b155efdaf33bbbc7823890c14527ce4493c5abcd6798d774c86207"
     },
     {
       "path": "generated/theme/light/package.json",
@@ -112,7 +112,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "c1e73f415b4d791f5b27668cd2a02ffeda9575969a6b87d054c5a52c3eef4a7a"
+      "sha256": "e8f8b22670ad5d1274b5d6250fcbad96b09f4ec48c59ca81902ee8b429400f54"
     },
     {
       "path": "states.json",
@@ -120,7 +120,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "6413506509e3cb46e3e1e0521ad76681103e7a480c0adb19fb0440d10d800267"
+      "sha256": "1269e20a0c2baa87bee03c35a463f8c56807185a6039e6e669f97ad75677f1be"
     }
   ],
   "recipe": {

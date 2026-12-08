@@ -4,6 +4,12 @@
   "kind": "text",
   "locale": "fr-FR",
   "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 160,
+    "minus": 45,
+    "zeroDigit": 48
+  },
   "runs": [
     {
       "byteLength": 150,
@@ -15,13 +21,13 @@
       "byteLength": 78,
       "byteOffset": 150,
       "id": "STR-CP-LAMP-OFF",
-      "sha256": "c9315e8c24f6b95b8e0df817785de3b40505632f34c53cd54774100854b6187f"
+      "sha256": "8b4e70abc9ff69da561a157122251b854c303dd02e0656d6ff9ef35e6d114897"
     },
     {
       "byteLength": 78,
       "byteOffset": 228,
       "id": "STR-CP-LAMP-ON",
-      "sha256": "073757ed25709b0e62c1e8e3d920cd6e3b97ed3cbd0387e1f51643736d31b024"
+      "sha256": "401b2f2e6c6d7a069d9b2f7b92ad933027f8a6d3bad38db47b49b0c744eb191b"
     },
     {
       "byteLength": 36,
@@ -70,6 +76,6 @@
   "sidecar": {
     "byteLength": 534,
     "path": "runs.bin",
-    "sha256": "103ca4d4e1c3cbffbe8dd32b28780bbe131363c3bde4626274c6f5c1c30f6deb"
+    "sha256": "f0cbec9cb57040b10541e3a49089314a57d8106d45a1e80e303594b93cc80af2"
   }
 }

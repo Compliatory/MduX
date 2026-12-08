@@ -1,0 +1,182 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "locale-panel-en-us",
+      "packageSha256": "1ed49854b78818d9982c05176a3931b223c61ecd94556bbaa52c1310aad10933"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "locale-panel-fr-fr",
+      "packageSha256": "ee52676242ed38f12abf6c53a4f8baad375b4e0bac44d5bdf533257ca4d9658c"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "locale-panel-ru-ru",
+      "packageSha256": "f03b3271ede34edee34a5e7a46f6f1f5a09bd6bb6c33f464a36be56efacf5b77"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "locale-panel-vi-vn",
+      "packageSha256": "97324765afaa1a459e82f7571e294b89b8793c92a25c213c6205dfd7c359f8cc"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 32,
+    "maxIndices": 6144,
+    "maxVertices": 4096
+  },
+  "id": "locale-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
+      "id": "title",
+      "kind": "Label",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-LP-TITLE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 240,
+        "x": 0,
+        "y": 28
+      },
+      "id": "temperature",
+      "kind": "NumericDisplay",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "requirement": "SRS-LP-TEMPERATURE",
+        "source": "panel.temperature",
+        "templateId": "TPL-TEMPERATURE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 56,
+        "width": 480,
+        "x": 0,
+        "y": 56
+      },
+      "id": "temperature-limit",
+      "kind": "Slider",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "fractionDigits": 1,
+        "maximum": 420,
+        "minimum": 350,
+        "orientation": "Horizontal",
+        "pattern": "##.# °C",
+        "requirement": "SRS-LP-LIMIT",
+        "source": "panel.temperature-limit",
+        "step": 5,
+        "unitId": "degC"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 240,
+        "x": 0,
+        "y": 116
+      },
+      "id": "flow-rate",
+      "kind": "Stepper",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "fractionDigits": 1,
+        "maximum": 999,
+        "minimum": 0,
+        "pattern": "##.# mL/h",
+        "requirement": "SRS-LP-RATE",
+        "source": "panel.flow-rate",
+        "step": 1,
+        "unitId": "mL-per-h",
+        "wrap": "Stop"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 240,
+        "x": 0,
+        "y": 160
+      },
+      "id": "time",
+      "kind": "Clock",
+      "spec": {
+        "format": "Time12"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 480,
+        "x": 0,
+        "y": 188
+      },
+      "id": "date",
+      "kind": "Clock",
+      "spec": {
+        "format": "DateFull"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 480,
+        "x": 0,
+        "y": 216
+      },
+      "id": "pending",
+      "kind": "Message",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "source": "panel.pending-messages",
+        "textKey": "MSG-LP-PENDING"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 480,
+        "x": 0,
+        "y": 244
+      },
+      "id": "infusion",
+      "kind": "Message",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "requirement": "SRS-LP-INFUSION",
+        "source": "panel.infusion",
+        "textKey": "MSG-LP-INFUSION"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 268,
+  "surfaceWidth": 480
+}

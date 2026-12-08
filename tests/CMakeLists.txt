@@ -1010,6 +1010,7 @@ add_executable(verify_ui_spec
     verify_ui/MeduiEvidenceTests.cpp
     verify_ui/ContrastTests.cpp
     verify_ui/IndicatorTests.cpp
+    verify_ui/LocaleTests.cpp
     verify_ui/MarkTests.cpp
 )
 target_link_libraries(verify_ui_spec PRIVATE MduX::VerifyUiLib speclab::speclab)

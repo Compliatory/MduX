@@ -4,6 +4,12 @@
   "kind": "text",
   "locale": "en-US",
   "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 46,
+    "group": 44,
+    "minus": 45,
+    "zeroDigit": 48
+  },
   "runs": [
     {
       "byteLength": 102,

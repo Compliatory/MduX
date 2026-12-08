@@ -893,7 +893,36 @@ enum class ClockFormat : std::uint8_t {
     Unspecified,      ///< never valid in a compiled screen; the aggregate default
     TimeSeconds,      ///< `HH:MM:SS`
     DateTimeSeconds,  ///< `YYYY-MM-DD HH:MM:SS`
+    // Local extensions (#496, ADR-051): the field order and the words are the locale's, laid out by the baker.
+    Time12,           ///< hour 1-12, minute, second and the day period
+    DateNumeric,      ///< day, month and year as numbers, in the locale's order
+    DateAbbreviated,  ///< weekday, day, month and year, with abbreviated names
+    DateFull,         ///< weekday, day, month and year, with full names
 };
+
+/// Whether a format is laid out per locale rather than being one fixed rendering.
+[[nodiscard]] constexpr bool localeResolved(ClockFormat format) noexcept {
+    return format == ClockFormat::Time12 || format == ClockFormat::DateNumeric || format == ClockFormat::DateAbbreviated || format == ClockFormat::DateFull;
+}
+
+/// The id under which a text package carries the layout of a locale-resolved format; empty for any other.
+[[nodiscard]] constexpr std::string_view clockMessageId(ClockFormat format) noexcept {
+    switch (format) {
+        case ClockFormat::Time12:
+            return "clock.Time12";
+        case ClockFormat::DateNumeric:
+            return "clock.DateNumeric";
+        case ClockFormat::DateAbbreviated:
+            return "clock.DateAbbreviated";
+        case ClockFormat::DateFull:
+            return "clock.DateFull";
+        case ClockFormat::Unspecified:
+        case ClockFormat::TimeSeconds:
+        case ClockFormat::DateTimeSeconds:
+            return {};
+    }
+    return {};
+}
 
 /// The widest rendering each format produces, which is what a text budget measures.
 [[nodiscard]] constexpr std::string_view rendering(ClockFormat format) noexcept {
@@ -903,6 +932,10 @@ enum class ClockFormat : std::uint8_t {
         case ClockFormat::DateTimeSeconds:
             return "YYYY-MM-DD HH:MM:SS";
         case ClockFormat::Unspecified:
+        case ClockFormat::Time12:
+        case ClockFormat::DateNumeric:
+        case ClockFormat::DateAbbreviated:
+        case ClockFormat::DateFull:
             return {};
     }
     // Named rather than defaulted so that a new enumerator is a warning at this switch instead of a
@@ -915,6 +948,21 @@ struct ClockSpec {
     std::uint8_t fontIndex{0};  ///< as `LabelSpec::fontIndex`
 
     [[nodiscard]] constexpr bool operator==(const ClockSpec&) const noexcept = default;
+};
+
+/**
+ * @brief A translated line with host-bound slots (#496, ADR-051): a plural, or a sentence with values in it.
+ *
+ * `textKey` names a message of the locale's text package, which owns the slots and where each stands; the host
+ * binds one integer per slot. Unbound, nothing is drawn: not a zero and not a first word.
+ */
+struct MessageSpec {
+    std::string_view textKey{};
+    std::string_view source{};
+    std::string_view colorToken{};
+    std::string_view requirement{};  ///< optional; empty when it declares none
+
+    [[nodiscard]] constexpr bool operator==(const MessageSpec&) const noexcept = default;
 };
 
 struct ImageSpec {
@@ -993,6 +1041,14 @@ enum class SystemEvent : std::uint8_t {
             return "TimeSeconds";
         case ClockFormat::DateTimeSeconds:
             return "DateTimeSeconds";
+        case ClockFormat::Time12:
+            return "Time12";
+        case ClockFormat::DateNumeric:
+            return "DateNumeric";
+        case ClockFormat::DateAbbreviated:
+            return "DateAbbreviated";
+        case ClockFormat::DateFull:
+            return "DateFull";
         case ClockFormat::Unspecified:
             return {};
     }
@@ -1020,6 +1076,11 @@ enum class SystemEvent : std::uint8_t {
     }
     if (wire == "DateTimeSeconds") {
         return ClockFormat::DateTimeSeconds;
+    }
+    for (const ClockFormat format : {ClockFormat::Time12, ClockFormat::DateNumeric, ClockFormat::DateAbbreviated, ClockFormat::DateFull}) {
+        if (wire == toWire(format)) {
+            return format;
+        }
     }
     return std::nullopt;
 }
@@ -3350,7 +3411,8 @@ using NodePayload = std::variant<PanelSpec,
                                  ActivityIndicatorSpec,
                                  ChartSpec,
                                  TableSpec,
-                                 MarkSpec>;
+                                 MarkSpec,
+                                 MessageSpec>;
 
 /// Whether an open `Dropdown`'s list may be drawn over a node of this payload. Never over a critical
 /// control, a live value or a live picture. A later alarm component (#388 E1) is refused here too.
@@ -3359,7 +3421,8 @@ using NodePayload = std::variant<PanelSpec,
            && !std::holds_alternative<VulkanViewportSpec>(payload) && !std::holds_alternative<NumericDisplaySpec>(payload)
            && !std::holds_alternative<ClockSpec>(payload) && !std::holds_alternative<StatusIndicatorSpec>(payload)
            && !std::holds_alternative<ScalarSpec>(payload) && !std::holds_alternative<ActivityIndicatorSpec>(payload)
-           && !std::holds_alternative<ChartSpec>(payload) && !std::holds_alternative<TableSpec>(payload) && !std::holds_alternative<MarkSpec>(payload);
+           && !std::holds_alternative<ChartSpec>(payload) && !std::holds_alternative<TableSpec>(payload) && !std::holds_alternative<MarkSpec>(payload)
+           && !std::holds_alternative<MessageSpec>(payload);
 }
 
 /// Whether two rectangles share at least one pixel.
@@ -3481,6 +3544,9 @@ struct CompiledNode {
     if (std::holds_alternative<DividerSpec>(node.payload)) {
         return "Divider";
     }
+    if (std::holds_alternative<MessageSpec>(node.payload)) {
+        return "Message";
+    }
     if (std::holds_alternative<IconSpec>(node.payload)) {
         return "Icon";
     }
@@ -3529,7 +3595,7 @@ struct CompiledNode {
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 25, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 26, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -3564,6 +3630,9 @@ static_assert(std::variant_size_v<NodePayload> == 25, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<MarkSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<MessageSpec>(&payload)) {
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<IconSpec>(&payload)) {
@@ -3940,6 +4009,14 @@ template <typename Member>
     }
     if (const auto* spec = std::get_if<ClockSpec>(&payload)) {
         return requireMember(spec->format);
+    }
+    if (const auto* spec = std::get_if<MessageSpec>(&payload)) {
+        for (const std::string_view name : {spec->textKey, spec->source}) {
+            if (const auto named = require(name); !named.has_value()) {
+                return named;
+            }
+        }
+        return requireColor(spec->colorToken);
     }
     if (const auto* spec = std::get_if<ImageSpec>(&payload)) {
         return require(spec->source);
@@ -4363,7 +4440,8 @@ template <typename Member>
            || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
            || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
            || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload)
-           || labelledScale(payload) || std::holds_alternative<ChartSpec>(payload) || std::holds_alternative<TableSpec>(payload);
+           || labelledScale(payload) || std::holds_alternative<ChartSpec>(payload) || std::holds_alternative<TableSpec>(payload)
+           || std::holds_alternative<MessageSpec>(payload);
 }
 
 /// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or

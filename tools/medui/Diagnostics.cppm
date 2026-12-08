@@ -129,6 +129,7 @@ enum class Code : std::uint8_t {
     PayloadNotEncodable,
     TouchTargetBelowMinimum,
     TextBelowLegibleSize,
+    LocaleRenderingMissing,  ///< MDUX-X017 (#496)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

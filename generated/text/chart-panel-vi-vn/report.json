@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "cb725cb849316d2f0eddadb8285afccc8564d55bd7655dc6f892257c2ea39eb9"
+      "sha256": "5d4644342f4965b2686528c05f75a256d346892d815a42455953c61ef2420692"
     }
   ],
   "options": {
@@ -10,22 +10,28 @@
     "font": "generated/font/dejavu-ui/package.json",
     "id": "chart-panel-vi-vn",
     "locale": "vi-VN",
+    "numberFormat": [
+      44,
+      46,
+      45,
+      48
+    ],
     "sidecar": "runs.bin",
     "strings": 4
   },
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "fddc03d53ac88d83f6dfe52f33b6c5b98b5c72a76afa82870acc9c566e367f5c"
+      "sha256": "65f53d7ca6ffc8de575f6ce7ff1a6f8dd4ddcec66c370a411076c70f3d77a32c"
     },
     {
       "path": "runs.bin",
-      "sha256": "dac736aa834b79865352395a883a564a359f3e922129ffa01b5780f7dfb6282f"
+      "sha256": "356133bd7e3e8a39697dfe256b763197aa13edfc56cf5a2ef1555a8e7ae00158"
     }
   ],
   "recipe": {
     "path": "recipes/text/chart-panel-vi-vn.toml",
-    "sha256": "730ce065ba135f5336c93bb20c5687d98a31543477f78248245894f2b08c7f26"
+    "sha256": "b31cc9daacea5b6a6fcfe509ff6cb4af895c95f057df0a68b0a9c97973aeec40"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

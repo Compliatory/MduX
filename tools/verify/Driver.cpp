@@ -762,6 +762,10 @@ namespace {
 [[nodiscard]] bool needsFont(const mdux::medui::ScreenPackage& screen, const TextTargets& words) {
     return !words.targets.empty() || std::ranges::any_of(screen.nodes, [](const mdux::medui::CompiledNode& node) {
                const auto* scale = std::get_if<mdux::medui::ScaleSpec>(&node.payload);
+               const auto* clock = std::get_if<mdux::medui::ClockSpec>(&node.payload);
+               if (std::holds_alternative<mdux::medui::MessageSpec>(node.payload) || (clock != nullptr && mdux::medui::localeResolved(clock->format))) {
+                   return true;
+               }
                return std::holds_alternative<mdux::medui::ChartSpec>(node.payload) || std::holds_alternative<mdux::medui::RangeSpec>(node.payload)
                       || std::holds_alternative<mdux::medui::TableSpec>(node.payload) || (scale != nullptr && scale->labels == mdux::medui::ScaleLabels::Major);
            });
@@ -1868,7 +1872,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                          || std::holds_alternative<mdux::medui::ChoiceSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::RangeSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::SelectionSpec>(node.payload)
-                                         || std::holds_alternative<mdux::medui::TableSpec>(node.payload);
+                                         || std::holds_alternative<mdux::medui::TableSpec>(node.payload)
+                                         || std::holds_alternative<mdux::medui::MessageSpec>(node.payload);
                               });
     if (drawsAnyText && result.textCentiRatio == 0) {
         report(result.diagnostics,

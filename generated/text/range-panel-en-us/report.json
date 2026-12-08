@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "cb725cb849316d2f0eddadb8285afccc8564d55bd7655dc6f892257c2ea39eb9"
+      "sha256": "5d4644342f4965b2686528c05f75a256d346892d815a42455953c61ef2420692"
     }
   ],
   "options": {
@@ -10,13 +10,19 @@
     "font": "generated/font/dejavu-ui/package.json",
     "id": "range-panel-en-us",
     "locale": "en-US",
+    "numberFormat": [
+      46,
+      44,
+      45,
+      48
+    ],
     "sidecar": "runs.bin",
     "strings": 1
   },
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "2d1c59bf64f0125c9158250da644f5493ce5c28721e2c2a060ed40237106f5c5"
+      "sha256": "6fc662c2e49b30e11b7b7256bcae41dd68b76c8ffc4b927d7ef6bb8026536e52"
     },
     {
       "path": "runs.bin",
@@ -25,7 +31,7 @@
   ],
   "recipe": {
     "path": "recipes/text/range-panel-en-us.toml",
-    "sha256": "8927c1a62bd621e3c93597175617139875f4c5e59f7d228f0b34d7116f247233"
+    "sha256": "5aa206afd0ad89a151c546b784236575afcf18071b667b951d557366124535db"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

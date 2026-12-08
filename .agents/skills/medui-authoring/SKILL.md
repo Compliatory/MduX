@@ -48,12 +48,14 @@ A `NumericDisplay` draws its **digits** and a `Clock` its **time**, given a `Rea
 Three things to know before writing either:
 
 - **A `template:` needs a `[numericTemplates]` entry in the screen recipe**, naming what it renders
-  as — `##.# mmHg`, where `#` is a digit slot and every other character is a literal. Without one
-  the compile fails with `MEDUI-E053`, because a template the compiler cannot expand is one whose
-  widest reading it cannot measure against your box. The slot character is `#` rather than a letter
-  precisely so a unit like `mmHg` stays a unit.
+  as — `##.# mmHg`, where `#` is a digit slot. Without one the compile fails with `MEDUI-E053`,
+  because a template the compiler cannot expand is one whose widest reading it cannot measure against
+  your box. A unit is not typed by hand: `units` names it in the unit table (`[units]`), and the
+  rendering is digits, `.` and `,`, then a space and that unit's symbol (#496).
 - **The value is a fixed-point integer**, in the template's own units: `1234` under `###.#` is
-  `123.4`. A value with more digits than its slots is refused, never truncated.
+  `123.4`. A value with more digits than its slots is refused, never truncated. The decimal and
+  grouping separators written are the locale's, from its text package's `[numberFormat]`; every
+  approved locale declares one or the screen is refused (`MDUX-X017`).
 - **A `Clock` has no `color:` field**, so its tint comes from the binding rather than from your
   screen. That is the one appearance decision the runtime leaves to the host, and it is why a golden
   never pins a clock's colour.
@@ -231,9 +233,19 @@ Screen NeuroSense500 {
 | `Clock` | `id`, `width`, `height`, `format` | `position` |
 | `Image` | `id`, `width`, `height`, `source` | `position` |
 | `TextInput` | `id`, `width`, `height`, `source`, `max_length`, `color` | `position`, `charset`, `requirement` |
+| `Message` *(local extension)* | `id`, `width`, `height`, `source`, `text`, `color` | `position`, `requirement` |
 | `Paragraph` *(local extension)* | `id`, `width`, `height`, `text`, `color`, `max_lines`, `overflow` | `position`, `requirement` |
 | `Divider` *(local extension)* | `id`, `width`, `height`, `color` | `position`, `orientation`, `requirement` |
 | `Icon` *(local extension)* | `id`, `width`, `height`, `icon`, `color` | `position`, `requirement` |
+
+### `Message` and locale clocks
+
+A `Message`'s `text:` names a key of the text recipes' `[messages]` (one value per plural form, with
+`{slot}` placeholders) described by `[slots]` (`number`, `count` or `variant`). Every locale declares
+the same slots in the same order and places them as its grammar needs; the host binds one integer per
+slot through a `ReadingSlot`'s `values`. Locale clocks come from `[calendar]`. Both are drawn in the
+Body font only, and the device formats nothing. See ADR-051; `recipes/screen/locale-panel/` is the
+example.
 
 ### `Paragraph` and `Divider`
 
@@ -393,6 +405,7 @@ implementation.
 |---|---|---|---|
 | `format` | `Clock` | `TimeSeconds` | `HH:MM:SS` |
 | | | `DateTimeSeconds` | `YYYY-MM-DD HH:MM:SS` |
+| | | `Time12`, `DateNumeric`, `DateAbbreviated`, `DateFull` *(local extension)* | each locale's `[calendar]` |
 | `on_press` | `CriticalButton` | `NoOp` | nothing |
 | | | `TriggerHalt` | the host's halt path |
 

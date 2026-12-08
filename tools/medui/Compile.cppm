@@ -110,6 +110,7 @@ struct DynamicText {
 struct NumericTemplate {
     std::string name;
     std::string rendering;
+    std::string unit{};  ///< the unit-table id whose symbol ends `rendering` (#496); empty for a bare number
 };
 
 /**

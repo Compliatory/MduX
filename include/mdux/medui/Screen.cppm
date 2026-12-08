@@ -996,9 +996,12 @@ static_assert(!std::is_aggregate_v<ViewportBinding>, "a ViewportBinding must onl
  * made that decision once.
  */
 struct ReadingSlot {
-    std::string_view nodeId{};     ///< the `NumericDisplay` node this reading is for
-    std::string_view rendering{};  ///< what its `templateId` stands for, e.g. `###.# mmHg`
+    std::string_view nodeId{};     ///< the `NumericDisplay` or `Message` node this reading is for
+    std::string_view rendering{};  ///< what its `templateId` stands for, e.g. `###.# mmHg`; empty for a `Message`
     std::int64_t     value{0};     ///< the reading, in the template's own fixed-point units
+    /// A `Message`'s slot values, in the order the message declares its slots (#496): a number in fixed-point
+    /// units, a count, or the index of a word. Empty for a `NumericDisplay`.
+    std::span<const std::int64_t> values{};
 };
 
 /**
