@@ -413,6 +413,36 @@ const mdux::spec::Register pointer{
         });
     }};
 
+const mdux::spec::Register mutatedViews{"A view changed after it was bound is refused by every input path, not read as something else", "evidence-unit", [] {
+                                            return scenario("medui-selection-mutated-input", [](mdux::spec::Checks& checks) {
+                                                constexpr ms::KeyEvent           down{.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit};
+                                                constexpr ms::KeyEvent           up{.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit};
+                                                std::array<ms::SelectionSlot, 2> slots{
+                                                    ms::SelectionSlot{.nodeId = "items"},
+                                                    ms::SelectionSlot{.nodeId = "category", .open = true}
+                                                };
+                                                const auto binding = ms::SelectionBinding::create(screen, slots);
+                                                checks.expect(binding.has_value(), "binds");
+                                                if (!binding) {
+                                                    return;
+                                                }
+                                                slots[0].first   = 1;  // no page starts there
+                                                const auto press = ms::resolvePress(screen, 100, 60, *binding);
+                                                checks.expect(!press && press.error() == ms::ScreenError::SelectionPageInvalid, "the pointer is refused");
+                                                ms::KeyboardOperator keys;
+                                                keys.focusNext(screen, {}, *binding);
+                                                (void)keys.enterDown(screen, down, {}, *binding);
+                                                const auto enter = keys.enterUp(screen, up, {}, *binding);
+                                                checks.expect(!enter && enter.error() == ms::ScreenError::SelectionPageInvalid, "Enter is refused");
+                                                const auto escape = keys.escape(screen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel}, *binding);
+                                                checks.expect(!escape && escape.error() == ms::ScreenError::SelectionPageInvalid, "Escape is refused");
+                                                slots[0].first = 0;
+                                                slots[0].open  = true;
+                                                const auto two = ms::resolvePress(screen, 100, 60, *binding);
+                                                checks.expect(!two && two.error() == ms::ScreenError::SelectionOpenInvalid, "a list that cannot open");
+                                            });
+                                        }};
+
 const mdux::spec::Register keyboard{"The keyboard stops on the parts shown, stays in an open list, and Escape cancels it", "evidence-unit", [] {
                                         return scenario("medui-selection-keyboard", [](mdux::spec::Checks& checks) {
                                             constexpr ms::KeyEvent down{.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit};

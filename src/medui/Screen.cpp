@@ -3169,6 +3169,18 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
     return std::optional<PressAction>{};
 }
 
+/// The slots are the caller's storage and may have changed since `create()`: input is resolved only
+/// from views `render()` would accept, so a press never chooses from a page that cannot be drawn.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> stillAccepted(const ScreenPackage& screen, const SelectionBinding& selections) noexcept {
+    if (!selections.approvedBy(screen)) {
+        return mdux::core::err(ScreenError::ScreenNotApproved);
+    }
+    if (const auto again = SelectionBinding::create(screen, selections.slots()); !again.has_value()) {
+        return mdux::core::err(again.error());
+    }
+    return {};
+}
+
 /// The press on the part of a selection control under a coordinate, or nothing.
 [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
 selectionPress(const CompiledNode& node, const SelectionSpec& spec, std::int32_t x, std::int32_t y, const SelectionBinding& selections) noexcept {
@@ -3185,8 +3197,8 @@ selectionPress(const CompiledNode& node, const SelectionSpec& spec, std::int32_t
 
 mdux::core::Result<std::optional<PressAction>, ScreenError>
 resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y, const SelectionBinding& selections) noexcept {
-    if (!selections.approvedBy(screen)) {
-        return mdux::core::err(ScreenError::ScreenNotApproved);
+    if (const auto accepted = stillAccepted(screen, selections); !accepted.has_value()) {
+        return mdux::core::err(accepted.error());
     }
     // An open list lies over every node. A press outside it asks to cancel and reaches nothing
     // beneath, except a critical control, which an open list never covers and never swallows.
@@ -3375,6 +3387,10 @@ KeyboardOperator::enterUp(const ScreenPackage& screen, const mdux::medui::KeyEve
     if (event.key != KeyCode::Commit || event.kind != KeyKind::Up) {
         return std::optional<PressAction>{};
     }
+    if (const auto accepted = stillAccepted(screen, selections); !accepted.has_value()) {
+        armed_ = {};
+        return mdux::core::err(accepted.error());
+    }
     revalidate(screen, ineligible, selections);
     const std::string_view armed = std::exchange(armed_, {});
     const std::size_t      index = focusableIndex(screen, focused_, option_, ineligible, selections);
@@ -3390,8 +3406,11 @@ KeyboardOperator::escape(const ScreenPackage& screen, const mdux::medui::KeyEven
     if (event.key != KeyCode::Cancel || event.kind != KeyKind::Down || event.repeat || event.modified || open == nullptr) {
         return std::optional<PressAction>{};
     }
+    if (const auto accepted = stillAccepted(screen, selections); !accepted.has_value()) {
+        return mdux::core::err(accepted.error());
+    }
     const CompiledNode* node = screen.find(open->nodeId);
-    if (node == nullptr || !selections.approvedBy(screen)) {
+    if (node == nullptr) {
         return mdux::core::err(ScreenError::UnknownSelectionNode);
     }
     const NodePayload payload   = node->payload;
