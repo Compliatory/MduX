@@ -297,6 +297,10 @@ refuses at either end and an unbound table draws nothing. The committed `table-p
 encodes it into the screen package and `mdux-verify-ui` decodes the rendered frame; no governed module
 holds an encoder. The committed `mark-panel` screen carries them.
 
+A screen with anything to press declares its panel's pixel pitch and a touch profile, and the compiler
+refuses a pressable rectangle below the profile's size or spacing in millimetres (#494,
+[ADR-049](adr/ADR-049-touch-target-minima-in-physical-units.md); `mdux.tools.medui.touch`, host-side).
+
 An `Image` joins that screen to one approved `mdux.image.schema` package by id, canonical-package
 digest and intrinsic extent. The QOI decoder runs only in `mdux-imagebake`; neither compressed bytes
 nor decoder code enter `MduXCore` or `MduX`. At startup the runtime authenticates the committed RGBA8

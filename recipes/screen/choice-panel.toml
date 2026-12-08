@@ -4,7 +4,7 @@
 id            = "choice-panel"
 source        = "recipes/screen/choice-panel/ChoicePanel.medui"
 surfaceWidth  = 480
-surfaceHeight = 236
+surfaceHeight = 258
 
 [budget]
 maxVertices = 4096
@@ -32,3 +32,12 @@ packages = [
 [contrast]
 textCentiRatio           = 450
 safetyCriticalCentiRatio = 455
+
+# The panel this demonstration screen declares (ADR-049): a coarse pitch, so that the fixed 24 px parts of
+# a paged or stepped control measure 10 mm. A product states its own panel's figure. The touch minima it is
+# held to are provisional and not clinically validated.
+[panel]
+pixelPitchMicrometres = 420
+
+[touch]
+profile = "standard"

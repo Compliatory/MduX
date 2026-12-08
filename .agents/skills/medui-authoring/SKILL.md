@@ -539,3 +539,21 @@ For the three it cannot cover, compile the screen through `mdux-meduic` with a r
 `[text]` table and the image/template approvals it references: that checks every key against every
 approved locale, every box against the widest translation of the text it holds, and every resource
 identifier against what the product baked.
+
+## Touch targets (local extension, ADR-049)
+
+A screen with anything to press needs two recipe tables, with no defaults:
+
+```toml
+[panel]
+pixelPitchMicrometres = 420   # from the panel's data sheet
+
+[touch]
+profile = "standard"          # or "gloved"
+```
+
+`MDUX-X015` refuses a pressable rectangle below the profile's size, two controls closer than its spacing,
+options of one control whose centres are closer than size plus spacing, and a target partly under a later
+node. `@safety_critical` and `CriticalButton` get the stricter figures. Paging and step buttons are 24 px
+high and fixed, so a fine-pitch panel cannot use the paged controls.
+

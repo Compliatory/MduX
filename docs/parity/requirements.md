@@ -136,6 +136,7 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `MDUX-X012` | [A2-DRAFT-C3](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C3 #490 |
 | `MDUX-X013` | [A2-DRAFT-C3](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C3 #490 |
 | `MDUX-X014` | [A2-DRAFT-C6](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C6 #493 |
+| `MDUX-X015` | [A2-DRAFT-G3](dictionary-extension/A2-DRAFT-G-accessibility.md) | not filed | G3 #494 |
 | `LineChart` | [A2-DRAFT-C4](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C4 #491 |
 | `BarChart` | [A2-DRAFT-C4](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C4 #491 |
 | `ScatterChart` | [A2-DRAFT-C4](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C4 #491 |

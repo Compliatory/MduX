@@ -43,6 +43,24 @@ Screen EndoscopeMonitor {
             color: Theme.Colors.Title;
         }
 
+        // An ordinary Button (#318), and deliberately the counterpart to `emergency-halt`: its
+        // `on_press` is an open `source:` string a product chose for its own action table,
+        // not a member of the closed `SystemEvent` set. Nothing outside the host knows what
+        // "FREEZE" does; `resolvePress()` hands the host the name and the host owns the rest. The
+        // assembled loop logs the resolved `source` and executes nothing, exactly as it does for
+        // the critical control (ADR-018 clause 7).
+        //
+        // The clock stands between it and the halt control (#494): two touch targets that abut would
+        // fail the build, and a mis-press next to a halt control is the one to keep out (ADR-049).
+        Button {
+            id: freeze;
+            width: 120px;
+            height: 72px;
+            label: t("STR-EM-FREEZE");
+            color: Theme.Colors.Neutral;
+            source: "FREEZE";
+        }
+
         // The deterministic clock (#318). `Clock` carries no `color:` - the shared component model
         // gives it none, so a golden can never pin a clock's tint - and no `source:`: the one time
         // for the whole screen is a `ReadingBinding` argument the host supplies, and the assembled
@@ -54,21 +72,6 @@ Screen EndoscopeMonitor {
             width: 110px;
             height: 72px;
             format: TimeSeconds;
-        }
-
-        // An ordinary Button (#318), and deliberately the counterpart to `emergency-halt` beside
-        // it: its `on_press` is an open `source:` string a product chose for its own action table,
-        // not a member of the closed `SystemEvent` set. Nothing outside the host knows what
-        // "FREEZE" does; `resolvePress()` hands the host the name and the host owns the rest. The
-        // assembled loop logs the resolved `source` and executes nothing, exactly as it does for
-        // the critical control (ADR-018 clause 7).
-        Button {
-            id: freeze;
-            width: 120px;
-            height: 72px;
-            label: t("STR-EM-FREEZE");
-            color: Theme.Colors.Neutral;
-            source: "FREEZE";
         }
 
         // The screen's safety-critical control (#261), and the second node here carrying a golden

@@ -61,7 +61,7 @@ constexpr std::string_view axes    = "x_min: 0; x_max: 60; y_min: 0; y_max: 100;
 [[nodiscard]] std::string recipe(std::uint32_t commands) {
     return std::format(
         "[package]\nid = \"chart-probe\"\nsource = \"{}\"\nsurfaceWidth = 480\nsurfaceHeight = 300\n\n"
-        "[budget]\nmaxVertices = 16384\nmaxIndices = 24576\nmaxCommands = {}\n\n"
+        "[panel]\npixelPitchMicrometres = 2000\n\n[touch]\nprofile = \"standard\"\n\n[budget]\nmaxVertices = 16384\nmaxIndices = 24576\nmaxCommands = {}\n\n"
         "[contrast]\ntextCentiRatio = 450\nsafetyCriticalCentiRatio = 455\n\n"
         "[text]\nfontPackage = \"generated/font/dejavu-ui/package.json\"\npackages = [\"generated/text/chart-panel-en-us/package.json\", "
         "\"generated/text/chart-panel-fr-fr/package.json\", \"generated/text/chart-panel-ru-ru/package.json\", "

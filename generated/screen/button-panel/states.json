@@ -94,13 +94,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 12,
       "nodeId": "confirm",
-      "sha256": "cf0b64f72046f371b61f58f750a9122d0e96816cac529ebf6290d4cbd5036c51",
+      "sha256": "10a722a4eb9a5afb7fd50eb9784d57e0cf50bb1a69377cd72229bd14e83cebc8",
       "state": "interaction:Disabled",
       "theme": "",
       "vertices": 8
@@ -111,13 +111,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 216,
       "nodeId": "confirm",
-      "sha256": "539b0b3e390877974acf3115f14d32b97debd11d0f94726b69d369112d689003",
+      "sha256": "020392fba4f9579fc4b8e18d1f9b31b9f71cbfb0577985f22faa1b56992eab48",
       "state": "interaction:Focused",
       "theme": "",
       "vertices": 72
@@ -129,13 +129,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 222,
       "nodeId": "confirm",
-      "sha256": "3b1a3ecead94ec41daca385cb2b37fe808a84869672d8be4ddc5e9a30eda0ac6",
+      "sha256": "317a6800b3b96904940c285eda84a3a6b744cae3d9ba60c08d4fb2a3478e50e9",
       "state": "interaction:Pressed",
       "theme": "",
       "vertices": 76
@@ -146,13 +146,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 222,
       "nodeId": "confirm",
-      "sha256": "cce5f81da8e3495da79b900e2b181c676e362add5897e3777dcb15e946553290",
+      "sha256": "5d929e0119cda51e0d2b991750d4c28c2aee97cc7314954bfd84156a538e3422",
       "state": "interaction:Selected",
       "theme": "",
       "vertices": 76
@@ -163,13 +163,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 222,
       "nodeId": "confirm",
-      "sha256": "869d7cdfef6bae67a10d5e6c2dc82ac65e66af6e74bc446d6d99e353cf2c88c8",
+      "sha256": "525dacf1095873986b62adf00c7046423e3238d14401f46d7e93e3fc9bc4f654",
       "state": "interaction:Invalid",
       "theme": "",
       "vertices": 76
@@ -181,13 +181,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         1920,
-        704
+        736
       ],
       "indices": 12,
       "nodeId": "modes",
-      "sha256": "7d5b547f08aaf35ecf0decceb6749158865b06b1790f1f4e64818e73cc144781",
+      "sha256": "e115001fb38e12ca8282ae976378607edb63f7fb61b368017643a86d9a2dc493",
       "state": "interaction:Disabled",
       "theme": "",
       "vertices": 8
@@ -198,13 +198,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         640,
-        576
+        608
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "2715ddc8f316eaeb8748d4d12c5559b215bd7f00bbafe31b8e06b4466fd61c42",
+      "sha256": "8d771138e7187316220de6fd168ed113186b196c911dce3b8a2d8cf39a219602",
       "state": "interaction:Focused",
       "theme": "",
       "vertices": 72
@@ -215,13 +215,13 @@
       ],
       "extentQuarterPixels": [
         640,
-        448,
+        480,
         1280,
-        576
+        608
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "a57c40d13ff2d7173e9b9be759ffd611a93711419495736f0f754012a431139c",
+      "sha256": "0a0bbe978799fec6016fa9f9c738776a1d9f065e7ce1f92fb487e25f5db85b17",
       "state": "interaction:Focused@option:1",
       "theme": "",
       "vertices": 72
@@ -232,13 +232,13 @@
       ],
       "extentQuarterPixels": [
         1280,
-        448,
+        480,
         1920,
-        576
+        608
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "15c6395e33db910b28d55426c5158fc3f3cd557b04f5f2075413ae0571a9c214",
+      "sha256": "92ce93e5a50283a16192b4d1a4b590cae99b6d21e775a703c6d5ced75002f300",
       "state": "interaction:Focused@option:2",
       "theme": "",
       "vertices": 72
@@ -249,13 +249,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        576,
+        608,
         640,
-        704
+        736
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "ccc5a4ad762844eff92ee2ac7f5534577dd7e07ded7f2f396db45c74295e4e39",
+      "sha256": "f4683e151070be0e7b3fbf0334cfdd5b54127cb27ee6a44c4e77dc579d616135",
       "state": "interaction:Focused@option:3",
       "theme": "",
       "vertices": 72
@@ -266,13 +266,13 @@
       ],
       "extentQuarterPixels": [
         640,
-        576,
+        608,
         1280,
-        704
+        736
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "402fde0af8bb804cb2939eaa83f37f710d74a907e5ce98b5cc9fc964c1c62a82",
+      "sha256": "503a03f1ae6d731a6e6ab771b6da06366838ac243ca0e9e5575dc93b8332cf12",
       "state": "interaction:Focused@option:4",
       "theme": "",
       "vertices": 72
@@ -283,13 +283,13 @@
       ],
       "extentQuarterPixels": [
         1280,
-        576,
+        608,
         1920,
-        704
+        736
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "7dc0481b1f0f97c3c5bc3ee934dd3e824d1f77157d4c65d5ebedb38a6bbafd95",
+      "sha256": "50367d3b308c9ca0304fc41a067c5b6085286e2bfa79b826357f9ed0df6c2a3b",
       "state": "interaction:Focused@option:5",
       "theme": "",
       "vertices": 72
@@ -301,13 +301,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         640,
-        576
+        608
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "975469bed7c380b3e81abbf03fd0b1f09111a21fd8c049c140d58dcbdc8da5a4",
+      "sha256": "b4c18580c20519259d1a6049ec389a3735493261e853b0e514f158c4c0d73e7e",
       "state": "interaction:Pressed",
       "theme": "",
       "vertices": 76
@@ -319,13 +319,13 @@
       ],
       "extentQuarterPixels": [
         640,
-        448,
+        480,
         1280,
-        576
+        608
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "34af1238762d8b0d88423015aaed0ec14d33d0617ee0d48929f103cab1f2ab34",
+      "sha256": "789048e3add2424cf55e90bbd7d44bb3ff4f809d3646706351a76844a12b65d6",
       "state": "interaction:Pressed@option:1",
       "theme": "",
       "vertices": 76
@@ -337,13 +337,13 @@
       ],
       "extentQuarterPixels": [
         1280,
-        448,
+        480,
         1920,
-        576
+        608
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "31ddd99de6b83d1077f1f33697c9f454736eef8325276e3180a22ba1fe4f5d9a",
+      "sha256": "e676c927d91fc9f307bdd757e6466a001edc9afc0436938d998ab33d7aa7c13a",
       "state": "interaction:Pressed@option:2",
       "theme": "",
       "vertices": 76
@@ -355,13 +355,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        576,
+        608,
         640,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "8b7342473102d4d8afd56bc3118d08ee8c9537dc7662b8e04f0b701237703a23",
+      "sha256": "242000dbaf80a7b0f0b68bcd8c61dcabe82df81d0c90ad8dffec326b97370d8a",
       "state": "interaction:Pressed@option:3",
       "theme": "",
       "vertices": 76
@@ -373,13 +373,13 @@
       ],
       "extentQuarterPixels": [
         640,
-        576,
+        608,
         1280,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "bf39168bdc8574de010559bfc41753eaaf2a2356d431caa6fdc6a241a7641bf8",
+      "sha256": "b17dc8bf9d02d3b193c6f79acdd849e85d112de56003bf4c4a5ca8696aae18ec",
       "state": "interaction:Pressed@option:4",
       "theme": "",
       "vertices": 76
@@ -391,13 +391,13 @@
       ],
       "extentQuarterPixels": [
         1280,
-        576,
+        608,
         1920,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "b67498a41b13aed32d16fc6992672faa76776a7b3b215e94787b2a3b05837ed0",
+      "sha256": "1a3a7df4d6b583ce070894a82cb2770ab0a830580b309edee3d4ff778bbef806",
       "state": "interaction:Pressed@option:5",
       "theme": "",
       "vertices": 76
@@ -408,13 +408,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         1920,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "4907bf5dd7a8aeb2afa7111da2f94614374adaf154a7c5c2523a70bbe118b93c",
+      "sha256": "9419803f8eec9f48d6ecf3e56a538bf8bec937912ba3a763ea3dad57f5e8dd34",
       "state": "interaction:Selected",
       "theme": "",
       "vertices": 76
@@ -425,13 +425,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         1920,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "3d5adcc0f63a7e12a65b4a5a8a2e708e8f4c7538f373854bd4aec3ce2c9f8e1c",
+      "sha256": "28823e00c67b1d97a33cbb7c0951a473fcccfd30dd4f3afd732ca9773e50d920",
       "state": "interaction:Invalid",
       "theme": "",
       "vertices": 76
@@ -443,13 +443,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 12,
       "nodeId": "scroll",
-      "sha256": "403198cde3aaed00107e4046eec464e91855e50cad3121cbcf58f00b6b603759",
+      "sha256": "12185cc211dd854bfad34697d03820534fbc6f33956432d36a040534e5df7364",
       "state": "interaction:Disabled",
       "theme": "",
       "vertices": 8
@@ -460,13 +460,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 216,
       "nodeId": "scroll",
-      "sha256": "88455f86ac4896730f6a09e482585f530d8a46420b9765521775abc1eaf6058b",
+      "sha256": "104179e96b98923c19ba678b06e9dd36b620145e3a6483e36a9e89dfd0043fa6",
       "state": "interaction:Focused",
       "theme": "",
       "vertices": 72
@@ -478,13 +478,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 222,
       "nodeId": "scroll",
-      "sha256": "ad7628e576a465b209413f88e1ea1e8f44f46b68e8c2e60dcd5b20bb7654c502",
+      "sha256": "e9a2e1856d159c4a4c84c29cd7b4ac2946f4ab36758e80d48747a647ee44cb6d",
       "state": "interaction:Pressed",
       "theme": "",
       "vertices": 76
@@ -495,13 +495,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 222,
       "nodeId": "scroll",
-      "sha256": "919acfe9eb28f37638240eef48c96cfc99d51fd220f2e0ba9b17958d8d8af8ba",
+      "sha256": "0136ab48813464879657820ea37fa9d6099f4128bda97be821474dc4877aee4c",
       "state": "interaction:Selected",
       "theme": "",
       "vertices": 76
@@ -512,13 +512,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 222,
       "nodeId": "scroll",
-      "sha256": "b3ebf6fcb2eca7aee38f8b7bf3596c8f3323b1988912d5218d0e42197a103fa3",
+      "sha256": "cd6a521be79feaea93a1b7bdf3f2fe2f03246c1d67779e358ddeb65ed1d8a195",
       "state": "interaction:Invalid",
       "theme": "",
       "vertices": 76
@@ -530,13 +530,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 12,
       "nodeId": "level",
-      "sha256": "a03a28613de5e9e5a1afb09b7c3d610eca0b5da0980eff2315ba7e87921d1873",
+      "sha256": "6ac421f79d24dda153d87e1dfb163e392b6c70e12fbcceebf71ad6b765a2eeae",
       "state": "interaction:Disabled",
       "theme": "",
       "vertices": 8
@@ -547,13 +547,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "6b06d938d10ead9397357a2c4425650d8093bdc84dfc5af6eca06cd85d96af3a",
+      "sha256": "a823a5a6f029b1b480b878b66cfee7c7b23eb91d10bb30d852b63f8802cbeb21",
       "state": "interaction:Focused",
       "theme": "",
       "vertices": 72
@@ -564,13 +564,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "ab6245fee3d17622ab8406d89f9fdd82d71be8092d35e1a94d7c680a32dd8816",
+      "sha256": "cf2c0b48bc338a2df2a1ff0fd8824f5d5e4893a8a65d56ee3331fe47a5656be3",
       "state": "interaction:Focused@option:1",
       "theme": "",
       "vertices": 72
@@ -582,13 +582,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "e96934a2f37ffddf921e8dfcd2e6ad4c21ef999fa0ffa237bd409d386e1636e9",
+      "sha256": "945ba8308647bf613145cd166f3759c3653825987cf74a2c9e780d56d7f9a7de",
       "state": "interaction:Pressed",
       "theme": "",
       "vertices": 76
@@ -600,13 +600,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "a1cc6f0c59259d279fb1f44ac398d1ee5be144cf2cb75fa40da20ae29d0a375e",
+      "sha256": "6d5fe33cfc2108f6432adf2f3865904715b1701bb3725749ea27036c076a6048",
       "state": "interaction:Pressed@option:1",
       "theme": "",
       "vertices": 76
@@ -617,13 +617,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "db5720c6ce33dd7e61956de7fe2dc3b8a48788aecb6ca23f5252111d8f16c96a",
+      "sha256": "779ae87e8c96ca742ea31e4b68653f1295b2769fa7b49440e3a3a4e0439fb861",
       "state": "interaction:Selected",
       "theme": "",
       "vertices": 76
@@ -634,13 +634,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "6895503032a163a5a5c7c5c811b076b3cfe937ad2f8a8860cc79ed34d320d5d7",
+      "sha256": "6ec0a6ac40a6fe54351813ea7e61831542953dcc3f71bccb5fd96ad2efabb637",
       "state": "interaction:Invalid",
       "theme": "",
       "vertices": 76
@@ -652,13 +652,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 12,
       "nodeId": "level",
-      "sha256": "a03a28613de5e9e5a1afb09b7c3d610eca0b5da0980eff2315ba7e87921d1873",
+      "sha256": "6ac421f79d24dda153d87e1dfb163e392b6c70e12fbcceebf71ad6b765a2eeae",
       "state": "interaction:Disabled@value:0",
       "theme": "",
       "vertices": 8
@@ -669,13 +669,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "6b06d938d10ead9397357a2c4425650d8093bdc84dfc5af6eca06cd85d96af3a",
+      "sha256": "a823a5a6f029b1b480b878b66cfee7c7b23eb91d10bb30d852b63f8802cbeb21",
       "state": "interaction:Focused@value:0",
       "theme": "",
       "vertices": 72
@@ -686,13 +686,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "ab6245fee3d17622ab8406d89f9fdd82d71be8092d35e1a94d7c680a32dd8816",
+      "sha256": "cf2c0b48bc338a2df2a1ff0fd8824f5d5e4893a8a65d56ee3331fe47a5656be3",
       "state": "interaction:Focused@option:1@value:0",
       "theme": "",
       "vertices": 72
@@ -704,13 +704,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "e96934a2f37ffddf921e8dfcd2e6ad4c21ef999fa0ffa237bd409d386e1636e9",
+      "sha256": "945ba8308647bf613145cd166f3759c3653825987cf74a2c9e780d56d7f9a7de",
       "state": "interaction:Pressed@value:0",
       "theme": "",
       "vertices": 76
@@ -722,13 +722,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "a1cc6f0c59259d279fb1f44ac398d1ee5be144cf2cb75fa40da20ae29d0a375e",
+      "sha256": "6d5fe33cfc2108f6432adf2f3865904715b1701bb3725749ea27036c076a6048",
       "state": "interaction:Pressed@option:1@value:0",
       "theme": "",
       "vertices": 76
@@ -739,13 +739,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "db5720c6ce33dd7e61956de7fe2dc3b8a48788aecb6ca23f5252111d8f16c96a",
+      "sha256": "779ae87e8c96ca742ea31e4b68653f1295b2769fa7b49440e3a3a4e0439fb861",
       "state": "interaction:Selected@value:0",
       "theme": "",
       "vertices": 76
@@ -756,13 +756,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "6895503032a163a5a5c7c5c811b076b3cfe937ad2f8a8860cc79ed34d320d5d7",
+      "sha256": "6ec0a6ac40a6fe54351813ea7e61831542953dcc3f71bccb5fd96ad2efabb637",
       "state": "interaction:Invalid@value:0",
       "theme": "",
       "vertices": 76
@@ -774,13 +774,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 12,
       "nodeId": "level",
-      "sha256": "a03a28613de5e9e5a1afb09b7c3d610eca0b5da0980eff2315ba7e87921d1873",
+      "sha256": "6ac421f79d24dda153d87e1dfb163e392b6c70e12fbcceebf71ad6b765a2eeae",
       "state": "interaction:Disabled@value:1",
       "theme": "",
       "vertices": 8
@@ -791,13 +791,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "6b06d938d10ead9397357a2c4425650d8093bdc84dfc5af6eca06cd85d96af3a",
+      "sha256": "a823a5a6f029b1b480b878b66cfee7c7b23eb91d10bb30d852b63f8802cbeb21",
       "state": "interaction:Focused@value:1",
       "theme": "",
       "vertices": 72
@@ -808,13 +808,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "ab6245fee3d17622ab8406d89f9fdd82d71be8092d35e1a94d7c680a32dd8816",
+      "sha256": "cf2c0b48bc338a2df2a1ff0fd8824f5d5e4893a8a65d56ee3331fe47a5656be3",
       "state": "interaction:Focused@option:1@value:1",
       "theme": "",
       "vertices": 72
@@ -826,13 +826,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "e96934a2f37ffddf921e8dfcd2e6ad4c21ef999fa0ffa237bd409d386e1636e9",
+      "sha256": "945ba8308647bf613145cd166f3759c3653825987cf74a2c9e780d56d7f9a7de",
       "state": "interaction:Pressed@value:1",
       "theme": "",
       "vertices": 76
@@ -844,13 +844,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "a1cc6f0c59259d279fb1f44ac398d1ee5be144cf2cb75fa40da20ae29d0a375e",
+      "sha256": "6d5fe33cfc2108f6432adf2f3865904715b1701bb3725749ea27036c076a6048",
       "state": "interaction:Pressed@option:1@value:1",
       "theme": "",
       "vertices": 76
@@ -861,13 +861,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "db5720c6ce33dd7e61956de7fe2dc3b8a48788aecb6ca23f5252111d8f16c96a",
+      "sha256": "779ae87e8c96ca742ea31e4b68653f1295b2769fa7b49440e3a3a4e0439fb861",
       "state": "interaction:Selected@value:1",
       "theme": "",
       "vertices": 76
@@ -878,13 +878,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "6895503032a163a5a5c7c5c811b076b3cfe937ad2f8a8860cc79ed34d320d5d7",
+      "sha256": "6ec0a6ac40a6fe54351813ea7e61831542953dcc3f71bccb5fd96ad2efabb637",
       "state": "interaction:Invalid@value:1",
       "theme": "",
       "vertices": 76
@@ -896,13 +896,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 12,
       "nodeId": "level",
-      "sha256": "a03a28613de5e9e5a1afb09b7c3d610eca0b5da0980eff2315ba7e87921d1873",
+      "sha256": "6ac421f79d24dda153d87e1dfb163e392b6c70e12fbcceebf71ad6b765a2eeae",
       "state": "interaction:Disabled@value:2",
       "theme": "",
       "vertices": 8
@@ -913,13 +913,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "6b06d938d10ead9397357a2c4425650d8093bdc84dfc5af6eca06cd85d96af3a",
+      "sha256": "a823a5a6f029b1b480b878b66cfee7c7b23eb91d10bb30d852b63f8802cbeb21",
       "state": "interaction:Focused@value:2",
       "theme": "",
       "vertices": 72
@@ -930,13 +930,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "ab6245fee3d17622ab8406d89f9fdd82d71be8092d35e1a94d7c680a32dd8816",
+      "sha256": "cf2c0b48bc338a2df2a1ff0fd8824f5d5e4893a8a65d56ee3331fe47a5656be3",
       "state": "interaction:Focused@option:1@value:2",
       "theme": "",
       "vertices": 72
@@ -948,13 +948,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "e96934a2f37ffddf921e8dfcd2e6ad4c21ef999fa0ffa237bd409d386e1636e9",
+      "sha256": "945ba8308647bf613145cd166f3759c3653825987cf74a2c9e780d56d7f9a7de",
       "state": "interaction:Pressed@value:2",
       "theme": "",
       "vertices": 76
@@ -966,13 +966,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "a1cc6f0c59259d279fb1f44ac398d1ee5be144cf2cb75fa40da20ae29d0a375e",
+      "sha256": "6d5fe33cfc2108f6432adf2f3865904715b1701bb3725749ea27036c076a6048",
       "state": "interaction:Pressed@option:1@value:2",
       "theme": "",
       "vertices": 76
@@ -983,13 +983,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "db5720c6ce33dd7e61956de7fe2dc3b8a48788aecb6ca23f5252111d8f16c96a",
+      "sha256": "779ae87e8c96ca742ea31e4b68653f1295b2769fa7b49440e3a3a4e0439fb861",
       "state": "interaction:Selected@value:2",
       "theme": "",
       "vertices": 76
@@ -1000,13 +1000,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "6895503032a163a5a5c7c5c811b076b3cfe937ad2f8a8860cc79ed34d320d5d7",
+      "sha256": "6ec0a6ac40a6fe54351813ea7e61831542953dcc3f71bccb5fd96ad2efabb637",
       "state": "interaction:Invalid@value:2",
       "theme": "",
       "vertices": 76
@@ -1105,13 +1105,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 12,
       "nodeId": "confirm",
-      "sha256": "cf0b64f72046f371b61f58f750a9122d0e96816cac529ebf6290d4cbd5036c51",
+      "sha256": "10a722a4eb9a5afb7fd50eb9784d57e0cf50bb1a69377cd72229bd14e83cebc8",
       "state": "interaction:Disabled",
       "theme": "light",
       "vertices": 8
@@ -1122,13 +1122,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 216,
       "nodeId": "confirm",
-      "sha256": "539b0b3e390877974acf3115f14d32b97debd11d0f94726b69d369112d689003",
+      "sha256": "020392fba4f9579fc4b8e18d1f9b31b9f71cbfb0577985f22faa1b56992eab48",
       "state": "interaction:Focused",
       "theme": "light",
       "vertices": 72
@@ -1140,13 +1140,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 222,
       "nodeId": "confirm",
-      "sha256": "3b1a3ecead94ec41daca385cb2b37fe808a84869672d8be4ddc5e9a30eda0ac6",
+      "sha256": "317a6800b3b96904940c285eda84a3a6b744cae3d9ba60c08d4fb2a3478e50e9",
       "state": "interaction:Pressed",
       "theme": "light",
       "vertices": 76
@@ -1157,13 +1157,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 222,
       "nodeId": "confirm",
-      "sha256": "cce5f81da8e3495da79b900e2b181c676e362add5897e3777dcb15e946553290",
+      "sha256": "5d929e0119cda51e0d2b991750d4c28c2aee97cc7314954bfd84156a538e3422",
       "state": "interaction:Selected",
       "theme": "light",
       "vertices": 76
@@ -1174,13 +1174,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 222,
       "nodeId": "confirm",
-      "sha256": "869d7cdfef6bae67a10d5e6c2dc82ac65e66af6e74bc446d6d99e353cf2c88c8",
+      "sha256": "525dacf1095873986b62adf00c7046423e3238d14401f46d7e93e3fc9bc4f654",
       "state": "interaction:Invalid",
       "theme": "light",
       "vertices": 76
@@ -1192,13 +1192,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         1920,
-        704
+        736
       ],
       "indices": 12,
       "nodeId": "modes",
-      "sha256": "7d5b547f08aaf35ecf0decceb6749158865b06b1790f1f4e64818e73cc144781",
+      "sha256": "e115001fb38e12ca8282ae976378607edb63f7fb61b368017643a86d9a2dc493",
       "state": "interaction:Disabled",
       "theme": "light",
       "vertices": 8
@@ -1209,13 +1209,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         640,
-        576
+        608
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "2715ddc8f316eaeb8748d4d12c5559b215bd7f00bbafe31b8e06b4466fd61c42",
+      "sha256": "8d771138e7187316220de6fd168ed113186b196c911dce3b8a2d8cf39a219602",
       "state": "interaction:Focused",
       "theme": "light",
       "vertices": 72
@@ -1226,13 +1226,13 @@
       ],
       "extentQuarterPixels": [
         640,
-        448,
+        480,
         1280,
-        576
+        608
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "a57c40d13ff2d7173e9b9be759ffd611a93711419495736f0f754012a431139c",
+      "sha256": "0a0bbe978799fec6016fa9f9c738776a1d9f065e7ce1f92fb487e25f5db85b17",
       "state": "interaction:Focused@option:1",
       "theme": "light",
       "vertices": 72
@@ -1243,13 +1243,13 @@
       ],
       "extentQuarterPixels": [
         1280,
-        448,
+        480,
         1920,
-        576
+        608
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "15c6395e33db910b28d55426c5158fc3f3cd557b04f5f2075413ae0571a9c214",
+      "sha256": "92ce93e5a50283a16192b4d1a4b590cae99b6d21e775a703c6d5ced75002f300",
       "state": "interaction:Focused@option:2",
       "theme": "light",
       "vertices": 72
@@ -1260,13 +1260,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        576,
+        608,
         640,
-        704
+        736
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "ccc5a4ad762844eff92ee2ac7f5534577dd7e07ded7f2f396db45c74295e4e39",
+      "sha256": "f4683e151070be0e7b3fbf0334cfdd5b54127cb27ee6a44c4e77dc579d616135",
       "state": "interaction:Focused@option:3",
       "theme": "light",
       "vertices": 72
@@ -1277,13 +1277,13 @@
       ],
       "extentQuarterPixels": [
         640,
-        576,
+        608,
         1280,
-        704
+        736
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "402fde0af8bb804cb2939eaa83f37f710d74a907e5ce98b5cc9fc964c1c62a82",
+      "sha256": "503a03f1ae6d731a6e6ab771b6da06366838ac243ca0e9e5575dc93b8332cf12",
       "state": "interaction:Focused@option:4",
       "theme": "light",
       "vertices": 72
@@ -1294,13 +1294,13 @@
       ],
       "extentQuarterPixels": [
         1280,
-        576,
+        608,
         1920,
-        704
+        736
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "7dc0481b1f0f97c3c5bc3ee934dd3e824d1f77157d4c65d5ebedb38a6bbafd95",
+      "sha256": "50367d3b308c9ca0304fc41a067c5b6085286e2bfa79b826357f9ed0df6c2a3b",
       "state": "interaction:Focused@option:5",
       "theme": "light",
       "vertices": 72
@@ -1312,13 +1312,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         640,
-        576
+        608
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "975469bed7c380b3e81abbf03fd0b1f09111a21fd8c049c140d58dcbdc8da5a4",
+      "sha256": "b4c18580c20519259d1a6049ec389a3735493261e853b0e514f158c4c0d73e7e",
       "state": "interaction:Pressed",
       "theme": "light",
       "vertices": 76
@@ -1330,13 +1330,13 @@
       ],
       "extentQuarterPixels": [
         640,
-        448,
+        480,
         1280,
-        576
+        608
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "34af1238762d8b0d88423015aaed0ec14d33d0617ee0d48929f103cab1f2ab34",
+      "sha256": "789048e3add2424cf55e90bbd7d44bb3ff4f809d3646706351a76844a12b65d6",
       "state": "interaction:Pressed@option:1",
       "theme": "light",
       "vertices": 76
@@ -1348,13 +1348,13 @@
       ],
       "extentQuarterPixels": [
         1280,
-        448,
+        480,
         1920,
-        576
+        608
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "31ddd99de6b83d1077f1f33697c9f454736eef8325276e3180a22ba1fe4f5d9a",
+      "sha256": "e676c927d91fc9f307bdd757e6466a001edc9afc0436938d998ab33d7aa7c13a",
       "state": "interaction:Pressed@option:2",
       "theme": "light",
       "vertices": 76
@@ -1366,13 +1366,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        576,
+        608,
         640,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "8b7342473102d4d8afd56bc3118d08ee8c9537dc7662b8e04f0b701237703a23",
+      "sha256": "242000dbaf80a7b0f0b68bcd8c61dcabe82df81d0c90ad8dffec326b97370d8a",
       "state": "interaction:Pressed@option:3",
       "theme": "light",
       "vertices": 76
@@ -1384,13 +1384,13 @@
       ],
       "extentQuarterPixels": [
         640,
-        576,
+        608,
         1280,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "bf39168bdc8574de010559bfc41753eaaf2a2356d431caa6fdc6a241a7641bf8",
+      "sha256": "b17dc8bf9d02d3b193c6f79acdd849e85d112de56003bf4c4a5ca8696aae18ec",
       "state": "interaction:Pressed@option:4",
       "theme": "light",
       "vertices": 76
@@ -1402,13 +1402,13 @@
       ],
       "extentQuarterPixels": [
         1280,
-        576,
+        608,
         1920,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "b67498a41b13aed32d16fc6992672faa76776a7b3b215e94787b2a3b05837ed0",
+      "sha256": "1a3a7df4d6b583ce070894a82cb2770ab0a830580b309edee3d4ff778bbef806",
       "state": "interaction:Pressed@option:5",
       "theme": "light",
       "vertices": 76
@@ -1419,13 +1419,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         1920,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "4907bf5dd7a8aeb2afa7111da2f94614374adaf154a7c5c2523a70bbe118b93c",
+      "sha256": "9419803f8eec9f48d6ecf3e56a538bf8bec937912ba3a763ea3dad57f5e8dd34",
       "state": "interaction:Selected",
       "theme": "light",
       "vertices": 76
@@ -1436,13 +1436,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         1920,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "3d5adcc0f63a7e12a65b4a5a8a2e708e8f4c7538f373854bd4aec3ce2c9f8e1c",
+      "sha256": "28823e00c67b1d97a33cbb7c0951a473fcccfd30dd4f3afd732ca9773e50d920",
       "state": "interaction:Invalid",
       "theme": "light",
       "vertices": 76
@@ -1454,13 +1454,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 12,
       "nodeId": "scroll",
-      "sha256": "403198cde3aaed00107e4046eec464e91855e50cad3121cbcf58f00b6b603759",
+      "sha256": "12185cc211dd854bfad34697d03820534fbc6f33956432d36a040534e5df7364",
       "state": "interaction:Disabled",
       "theme": "light",
       "vertices": 8
@@ -1471,13 +1471,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 216,
       "nodeId": "scroll",
-      "sha256": "88455f86ac4896730f6a09e482585f530d8a46420b9765521775abc1eaf6058b",
+      "sha256": "104179e96b98923c19ba678b06e9dd36b620145e3a6483e36a9e89dfd0043fa6",
       "state": "interaction:Focused",
       "theme": "light",
       "vertices": 72
@@ -1489,13 +1489,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 222,
       "nodeId": "scroll",
-      "sha256": "ad7628e576a465b209413f88e1ea1e8f44f46b68e8c2e60dcd5b20bb7654c502",
+      "sha256": "e9a2e1856d159c4a4c84c29cd7b4ac2946f4ab36758e80d48747a647ee44cb6d",
       "state": "interaction:Pressed",
       "theme": "light",
       "vertices": 76
@@ -1506,13 +1506,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 222,
       "nodeId": "scroll",
-      "sha256": "919acfe9eb28f37638240eef48c96cfc99d51fd220f2e0ba9b17958d8d8af8ba",
+      "sha256": "0136ab48813464879657820ea37fa9d6099f4128bda97be821474dc4877aee4c",
       "state": "interaction:Selected",
       "theme": "light",
       "vertices": 76
@@ -1523,13 +1523,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 222,
       "nodeId": "scroll",
-      "sha256": "b3ebf6fcb2eca7aee38f8b7bf3596c8f3323b1988912d5218d0e42197a103fa3",
+      "sha256": "cd6a521be79feaea93a1b7bdf3f2fe2f03246c1d67779e358ddeb65ed1d8a195",
       "state": "interaction:Invalid",
       "theme": "light",
       "vertices": 76
@@ -1541,13 +1541,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 12,
       "nodeId": "level",
-      "sha256": "a03a28613de5e9e5a1afb09b7c3d610eca0b5da0980eff2315ba7e87921d1873",
+      "sha256": "6ac421f79d24dda153d87e1dfb163e392b6c70e12fbcceebf71ad6b765a2eeae",
       "state": "interaction:Disabled",
       "theme": "light",
       "vertices": 8
@@ -1558,13 +1558,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "6b06d938d10ead9397357a2c4425650d8093bdc84dfc5af6eca06cd85d96af3a",
+      "sha256": "a823a5a6f029b1b480b878b66cfee7c7b23eb91d10bb30d852b63f8802cbeb21",
       "state": "interaction:Focused",
       "theme": "light",
       "vertices": 72
@@ -1575,13 +1575,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "ab6245fee3d17622ab8406d89f9fdd82d71be8092d35e1a94d7c680a32dd8816",
+      "sha256": "cf2c0b48bc338a2df2a1ff0fd8824f5d5e4893a8a65d56ee3331fe47a5656be3",
       "state": "interaction:Focused@option:1",
       "theme": "light",
       "vertices": 72
@@ -1593,13 +1593,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "e96934a2f37ffddf921e8dfcd2e6ad4c21ef999fa0ffa237bd409d386e1636e9",
+      "sha256": "945ba8308647bf613145cd166f3759c3653825987cf74a2c9e780d56d7f9a7de",
       "state": "interaction:Pressed",
       "theme": "light",
       "vertices": 76
@@ -1611,13 +1611,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "a1cc6f0c59259d279fb1f44ac398d1ee5be144cf2cb75fa40da20ae29d0a375e",
+      "sha256": "6d5fe33cfc2108f6432adf2f3865904715b1701bb3725749ea27036c076a6048",
       "state": "interaction:Pressed@option:1",
       "theme": "light",
       "vertices": 76
@@ -1628,13 +1628,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "db5720c6ce33dd7e61956de7fe2dc3b8a48788aecb6ca23f5252111d8f16c96a",
+      "sha256": "779ae87e8c96ca742ea31e4b68653f1295b2769fa7b49440e3a3a4e0439fb861",
       "state": "interaction:Selected",
       "theme": "light",
       "vertices": 76
@@ -1645,13 +1645,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "6895503032a163a5a5c7c5c811b076b3cfe937ad2f8a8860cc79ed34d320d5d7",
+      "sha256": "6ec0a6ac40a6fe54351813ea7e61831542953dcc3f71bccb5fd96ad2efabb637",
       "state": "interaction:Invalid",
       "theme": "light",
       "vertices": 76
@@ -1663,13 +1663,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 12,
       "nodeId": "level",
-      "sha256": "a03a28613de5e9e5a1afb09b7c3d610eca0b5da0980eff2315ba7e87921d1873",
+      "sha256": "6ac421f79d24dda153d87e1dfb163e392b6c70e12fbcceebf71ad6b765a2eeae",
       "state": "interaction:Disabled@value:0",
       "theme": "light",
       "vertices": 8
@@ -1680,13 +1680,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "6b06d938d10ead9397357a2c4425650d8093bdc84dfc5af6eca06cd85d96af3a",
+      "sha256": "a823a5a6f029b1b480b878b66cfee7c7b23eb91d10bb30d852b63f8802cbeb21",
       "state": "interaction:Focused@value:0",
       "theme": "light",
       "vertices": 72
@@ -1697,13 +1697,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "ab6245fee3d17622ab8406d89f9fdd82d71be8092d35e1a94d7c680a32dd8816",
+      "sha256": "cf2c0b48bc338a2df2a1ff0fd8824f5d5e4893a8a65d56ee3331fe47a5656be3",
       "state": "interaction:Focused@option:1@value:0",
       "theme": "light",
       "vertices": 72
@@ -1715,13 +1715,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "e96934a2f37ffddf921e8dfcd2e6ad4c21ef999fa0ffa237bd409d386e1636e9",
+      "sha256": "945ba8308647bf613145cd166f3759c3653825987cf74a2c9e780d56d7f9a7de",
       "state": "interaction:Pressed@value:0",
       "theme": "light",
       "vertices": 76
@@ -1733,13 +1733,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "a1cc6f0c59259d279fb1f44ac398d1ee5be144cf2cb75fa40da20ae29d0a375e",
+      "sha256": "6d5fe33cfc2108f6432adf2f3865904715b1701bb3725749ea27036c076a6048",
       "state": "interaction:Pressed@option:1@value:0",
       "theme": "light",
       "vertices": 76
@@ -1750,13 +1750,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "db5720c6ce33dd7e61956de7fe2dc3b8a48788aecb6ca23f5252111d8f16c96a",
+      "sha256": "779ae87e8c96ca742ea31e4b68653f1295b2769fa7b49440e3a3a4e0439fb861",
       "state": "interaction:Selected@value:0",
       "theme": "light",
       "vertices": 76
@@ -1767,13 +1767,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "6895503032a163a5a5c7c5c811b076b3cfe937ad2f8a8860cc79ed34d320d5d7",
+      "sha256": "6ec0a6ac40a6fe54351813ea7e61831542953dcc3f71bccb5fd96ad2efabb637",
       "state": "interaction:Invalid@value:0",
       "theme": "light",
       "vertices": 76
@@ -1785,13 +1785,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 12,
       "nodeId": "level",
-      "sha256": "a03a28613de5e9e5a1afb09b7c3d610eca0b5da0980eff2315ba7e87921d1873",
+      "sha256": "6ac421f79d24dda153d87e1dfb163e392b6c70e12fbcceebf71ad6b765a2eeae",
       "state": "interaction:Disabled@value:1",
       "theme": "light",
       "vertices": 8
@@ -1802,13 +1802,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "6b06d938d10ead9397357a2c4425650d8093bdc84dfc5af6eca06cd85d96af3a",
+      "sha256": "a823a5a6f029b1b480b878b66cfee7c7b23eb91d10bb30d852b63f8802cbeb21",
       "state": "interaction:Focused@value:1",
       "theme": "light",
       "vertices": 72
@@ -1819,13 +1819,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "ab6245fee3d17622ab8406d89f9fdd82d71be8092d35e1a94d7c680a32dd8816",
+      "sha256": "cf2c0b48bc338a2df2a1ff0fd8824f5d5e4893a8a65d56ee3331fe47a5656be3",
       "state": "interaction:Focused@option:1@value:1",
       "theme": "light",
       "vertices": 72
@@ -1837,13 +1837,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "e96934a2f37ffddf921e8dfcd2e6ad4c21ef999fa0ffa237bd409d386e1636e9",
+      "sha256": "945ba8308647bf613145cd166f3759c3653825987cf74a2c9e780d56d7f9a7de",
       "state": "interaction:Pressed@value:1",
       "theme": "light",
       "vertices": 76
@@ -1855,13 +1855,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "a1cc6f0c59259d279fb1f44ac398d1ee5be144cf2cb75fa40da20ae29d0a375e",
+      "sha256": "6d5fe33cfc2108f6432adf2f3865904715b1701bb3725749ea27036c076a6048",
       "state": "interaction:Pressed@option:1@value:1",
       "theme": "light",
       "vertices": 76
@@ -1872,13 +1872,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "db5720c6ce33dd7e61956de7fe2dc3b8a48788aecb6ca23f5252111d8f16c96a",
+      "sha256": "779ae87e8c96ca742ea31e4b68653f1295b2769fa7b49440e3a3a4e0439fb861",
       "state": "interaction:Selected@value:1",
       "theme": "light",
       "vertices": 76
@@ -1889,13 +1889,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "6895503032a163a5a5c7c5c811b076b3cfe937ad2f8a8860cc79ed34d320d5d7",
+      "sha256": "6ec0a6ac40a6fe54351813ea7e61831542953dcc3f71bccb5fd96ad2efabb637",
       "state": "interaction:Invalid@value:1",
       "theme": "light",
       "vertices": 76
@@ -1907,13 +1907,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 12,
       "nodeId": "level",
-      "sha256": "a03a28613de5e9e5a1afb09b7c3d610eca0b5da0980eff2315ba7e87921d1873",
+      "sha256": "6ac421f79d24dda153d87e1dfb163e392b6c70e12fbcceebf71ad6b765a2eeae",
       "state": "interaction:Disabled@value:2",
       "theme": "light",
       "vertices": 8
@@ -1924,13 +1924,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "6b06d938d10ead9397357a2c4425650d8093bdc84dfc5af6eca06cd85d96af3a",
+      "sha256": "a823a5a6f029b1b480b878b66cfee7c7b23eb91d10bb30d852b63f8802cbeb21",
       "state": "interaction:Focused@value:2",
       "theme": "light",
       "vertices": 72
@@ -1941,13 +1941,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "ab6245fee3d17622ab8406d89f9fdd82d71be8092d35e1a94d7c680a32dd8816",
+      "sha256": "cf2c0b48bc338a2df2a1ff0fd8824f5d5e4893a8a65d56ee3331fe47a5656be3",
       "state": "interaction:Focused@option:1@value:2",
       "theme": "light",
       "vertices": 72
@@ -1959,13 +1959,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "e96934a2f37ffddf921e8dfcd2e6ad4c21ef999fa0ffa237bd409d386e1636e9",
+      "sha256": "945ba8308647bf613145cd166f3759c3653825987cf74a2c9e780d56d7f9a7de",
       "state": "interaction:Pressed@value:2",
       "theme": "light",
       "vertices": 76
@@ -1977,13 +1977,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "a1cc6f0c59259d279fb1f44ac398d1ee5be144cf2cb75fa40da20ae29d0a375e",
+      "sha256": "6d5fe33cfc2108f6432adf2f3865904715b1701bb3725749ea27036c076a6048",
       "state": "interaction:Pressed@option:1@value:2",
       "theme": "light",
       "vertices": 76
@@ -1994,13 +1994,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "db5720c6ce33dd7e61956de7fe2dc3b8a48788aecb6ca23f5252111d8f16c96a",
+      "sha256": "779ae87e8c96ca742ea31e4b68653f1295b2769fa7b49440e3a3a4e0439fb861",
       "state": "interaction:Selected@value:2",
       "theme": "light",
       "vertices": 76
@@ -2011,13 +2011,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "6895503032a163a5a5c7c5c811b076b3cfe937ad2f8a8860cc79ed34d320d5d7",
+      "sha256": "6ec0a6ac40a6fe54351813ea7e61831542953dcc3f71bccb5fd96ad2efabb637",
       "state": "interaction:Invalid@value:2",
       "theme": "light",
       "vertices": 76
@@ -2116,13 +2116,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 12,
       "nodeId": "confirm",
-      "sha256": "0870dff9433def4f89f5bf60c5f0680ba27ff98facc49cfea91c0e8947bf6dde",
+      "sha256": "7d44aba74c0c0b86e211a157e5d7d95ce4de39449554d63aeb6ef774d5dac495",
       "state": "interaction:Disabled",
       "theme": "dark",
       "vertices": 8
@@ -2133,13 +2133,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 216,
       "nodeId": "confirm",
-      "sha256": "0c7c9656dfe09b84d75a441ac6991ffa92325c98a51a593d87211a6a2efa9dfb",
+      "sha256": "cf02e1e02bb8c9dc4a43b6971a30276d5b3916f7b973c0fcc17f8a2f12a5d0c4",
       "state": "interaction:Focused",
       "theme": "dark",
       "vertices": 72
@@ -2151,13 +2151,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 222,
       "nodeId": "confirm",
-      "sha256": "684837adaf660849a77b829f3aa7aeaf62367c1a87da56fd93b688587d52f506",
+      "sha256": "d5019d2d47ab9e1c7ad9c98101b1d12781daf879b240a606478fc3ee72c1dcdf",
       "state": "interaction:Pressed",
       "theme": "dark",
       "vertices": 76
@@ -2168,13 +2168,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 222,
       "nodeId": "confirm",
-      "sha256": "3cb2e3d808f32a1b9f1abac333ba94054ee55daae6d0ae63e0c9e71724cb74eb",
+      "sha256": "a14e4b716440d091bf896d7d11d130feb34a0a6c12ee5534a468cbe1f9a8713b",
       "state": "interaction:Selected",
       "theme": "dark",
       "vertices": 76
@@ -2185,13 +2185,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 222,
       "nodeId": "confirm",
-      "sha256": "64475b05b997a179733b416907ce697e32abf450416b1972746c9d632b0cf60d",
+      "sha256": "fda4e90394144be086fc7e4f8a818e52ca7242227a6d1d60374ce8ea6204265b",
       "state": "interaction:Invalid",
       "theme": "dark",
       "vertices": 76
@@ -2203,13 +2203,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         1920,
-        704
+        736
       ],
       "indices": 12,
       "nodeId": "modes",
-      "sha256": "bc09ec57db255bc89d4d8ec42b6ce598774e9a97415e58932364afc2938e061a",
+      "sha256": "2d46c4555f13e54f18c77ad02c00ab9c9546ac231486d49f7996af1203aef106",
       "state": "interaction:Disabled",
       "theme": "dark",
       "vertices": 8
@@ -2220,13 +2220,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         640,
-        576
+        608
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "9a1f66746a09be3a9986f5068752b3bec307eaa7ea61447f22653e687f5054ff",
+      "sha256": "f1166ee7fe38521059f7daf52a6121f549bb353085c6595f72ecbe3497406d79",
       "state": "interaction:Focused",
       "theme": "dark",
       "vertices": 72
@@ -2237,13 +2237,13 @@
       ],
       "extentQuarterPixels": [
         640,
-        448,
+        480,
         1280,
-        576
+        608
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "32ebd0dc175fc5b0127e2618451da0b3bb3cac37261e86c9aa39d63550f1ffca",
+      "sha256": "8e731d92889afe62c9a00997b7022c2f2cd3c7ac89831acea8a89ba747a635f4",
       "state": "interaction:Focused@option:1",
       "theme": "dark",
       "vertices": 72
@@ -2254,13 +2254,13 @@
       ],
       "extentQuarterPixels": [
         1280,
-        448,
+        480,
         1920,
-        576
+        608
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "a6224793bd8bd151920a377361d521c9f12ca1da1c25a2688256db18128a7fd7",
+      "sha256": "535c0b615d9a555057db67c80cedb1b2f2f2b09d73f1d27d3f394f7746d63872",
       "state": "interaction:Focused@option:2",
       "theme": "dark",
       "vertices": 72
@@ -2271,13 +2271,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        576,
+        608,
         640,
-        704
+        736
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "5b58334b776c0177e3cfcd657d3a5b6e8eee2b43806912fa513edfa329f01dec",
+      "sha256": "108e455c2d5926a66fdecd6691215910542d24eb0ec62b1e97f13dd1ece08111",
       "state": "interaction:Focused@option:3",
       "theme": "dark",
       "vertices": 72
@@ -2288,13 +2288,13 @@
       ],
       "extentQuarterPixels": [
         640,
-        576,
+        608,
         1280,
-        704
+        736
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "e9ba49c450ce616ab8822c88461ec2c57356afa8db8217744ec115204705b8f9",
+      "sha256": "41df5b39d2da0f0ee5feb4151a5bd41c74bc5b21756df8438977cae8cd77ddad",
       "state": "interaction:Focused@option:4",
       "theme": "dark",
       "vertices": 72
@@ -2305,13 +2305,13 @@
       ],
       "extentQuarterPixels": [
         1280,
-        576,
+        608,
         1920,
-        704
+        736
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "5e7ceb248bc83bacc5e18aadc7596aee311d59f8f1791a140b17d00a253b5346",
+      "sha256": "04c33f7d8b783bad60f53bb79d8c242687cf9ed751c794cc6a84353f511093d7",
       "state": "interaction:Focused@option:5",
       "theme": "dark",
       "vertices": 72
@@ -2323,13 +2323,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         640,
-        576
+        608
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "6c977f8f92eedcb992e12ecb10515ab939d4e08ddcc112a941efdda69bf8f530",
+      "sha256": "1cd65e5c5bf206ce372ef74382bce46e390cd082d677ab0ef19009e70784431d",
       "state": "interaction:Pressed",
       "theme": "dark",
       "vertices": 76
@@ -2341,13 +2341,13 @@
       ],
       "extentQuarterPixels": [
         640,
-        448,
+        480,
         1280,
-        576
+        608
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "47053de47363f59f5ae2c8e620a963c16116bba3e112b6cbeb830aa5f26c282a",
+      "sha256": "34ab9e646a24c7cd51da1bf9c09d925e8849432b13c6d6dc0e890c7a95e20880",
       "state": "interaction:Pressed@option:1",
       "theme": "dark",
       "vertices": 76
@@ -2359,13 +2359,13 @@
       ],
       "extentQuarterPixels": [
         1280,
-        448,
+        480,
         1920,
-        576
+        608
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "c3f7e07eddeea69d9d92b23bb1aacb70e42cbcbf958f3011daeff2197544fcc7",
+      "sha256": "7f68b7e0b6f12b3ad140935b37073bce726b5f41f047f6ec4c2c36477cf76768",
       "state": "interaction:Pressed@option:2",
       "theme": "dark",
       "vertices": 76
@@ -2377,13 +2377,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        576,
+        608,
         640,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "f4c222184b77ac6a6332d05a99cb4b1fa119feec143608cd1a06a783ef7e5877",
+      "sha256": "14924d157d0851005b89f82701de0f8d55c3521015af8b4dd339171c29b5bb6a",
       "state": "interaction:Pressed@option:3",
       "theme": "dark",
       "vertices": 76
@@ -2395,13 +2395,13 @@
       ],
       "extentQuarterPixels": [
         640,
-        576,
+        608,
         1280,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "e342d6edaa5d1add7d3d80bd30ed781f25a2de9b12c147e2a22307757c122340",
+      "sha256": "19fbe0e6e2199b5985f4f5e19b2e7c0d1b918b7e696c515339f5912e84de7830",
       "state": "interaction:Pressed@option:4",
       "theme": "dark",
       "vertices": 76
@@ -2413,13 +2413,13 @@
       ],
       "extentQuarterPixels": [
         1280,
-        576,
+        608,
         1920,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "b60229f17da39fc5aeb64de53a0bc29473126cab32a290e5674778ce09a439d1",
+      "sha256": "1d5bcc893dfd85e51e00c195716999b9f73e730461fce0e66d9fba53e4af35fb",
       "state": "interaction:Pressed@option:5",
       "theme": "dark",
       "vertices": 76
@@ -2430,13 +2430,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         1920,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "5ce6004c89851405f5d79a37cc66ad4b08d9e720a451b77790f89fa28042cc4e",
+      "sha256": "32a9cfa6ee47543a8b0cac3d4211f0964a1ffb0ec9253ecd93405c750df31f4a",
       "state": "interaction:Selected",
       "theme": "dark",
       "vertices": 76
@@ -2447,13 +2447,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         1920,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "3e6e79eb7b64983fa4567a945bec1db6189197acf5cd069f58b275b0dc7e7b14",
+      "sha256": "a7e3c2cc258aedf9eb3be728f17cedd86413eb2bbe445241b2b9e26e537ee685",
       "state": "interaction:Invalid",
       "theme": "dark",
       "vertices": 76
@@ -2465,13 +2465,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 12,
       "nodeId": "scroll",
-      "sha256": "974e68cfbdc23309468f6ebe330ed885645c57a78c0f22972529ac46f7d7ba78",
+      "sha256": "b9b7b487a3328aeaba09a9c31981e2e74b5e4497c03874706dad594fc2925e54",
       "state": "interaction:Disabled",
       "theme": "dark",
       "vertices": 8
@@ -2482,13 +2482,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 216,
       "nodeId": "scroll",
-      "sha256": "04cac65f87d45c4a437fbbfea8df0fc7965338194130389a71e110ad788e636a",
+      "sha256": "3bd476d383caff7bd267c30cf1e1cc8237735f9b6118eee7859ab764fa9b5cfd",
       "state": "interaction:Focused",
       "theme": "dark",
       "vertices": 72
@@ -2500,13 +2500,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 222,
       "nodeId": "scroll",
-      "sha256": "c10c11d696a3f4b14e7909b2fabef71ec550444efe94e931198677fd43cea2b9",
+      "sha256": "975f1699a6786a596156af7da1678006ca6fd348cc8bd777268438768c6456e5",
       "state": "interaction:Pressed",
       "theme": "dark",
       "vertices": 76
@@ -2517,13 +2517,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 222,
       "nodeId": "scroll",
-      "sha256": "8aa7afea5446094254edc03808882e53b07a907cafb4bc6f7c031017c06c45bd",
+      "sha256": "f1a9148274ead12904fbde8b3b481df3076a5917bc1dc9897c37fadc01109229",
       "state": "interaction:Selected",
       "theme": "dark",
       "vertices": 76
@@ -2534,13 +2534,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 222,
       "nodeId": "scroll",
-      "sha256": "cf10e214c123b97f78a06aa9adc584e6a091401defdbbd608f59ac732d865c21",
+      "sha256": "34d69ef69681f4f29415d76a068ba94c05335069d9f9f9dcf129d78189817a03",
       "state": "interaction:Invalid",
       "theme": "dark",
       "vertices": 76
@@ -2552,13 +2552,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 12,
       "nodeId": "level",
-      "sha256": "0140cdd46a2d623922e2aad9fb59aa0666fd85838d5e152ab1386fe95bef1d5b",
+      "sha256": "0bf61ded61594ca5b4247044bc0e9ff059a805268b82608cf91e3eb059fee16c",
       "state": "interaction:Disabled",
       "theme": "dark",
       "vertices": 8
@@ -2569,13 +2569,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "e5aa129ae96a7348a00460764248d5ec9374b72b0a7be5870ea53d20ceeecb34",
+      "sha256": "5416383d148e07a3af22e5fba35d4d42655f0214f0d5a6ad0b8b5af8fb5b8a01",
       "state": "interaction:Focused",
       "theme": "dark",
       "vertices": 72
@@ -2586,13 +2586,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "b27a1e55cb94bb4664f51403e4cb2f4d27a38cf5a62a44e59bc32c0fdc1039d1",
+      "sha256": "8a7318757fa5958a9404951d31631afdbe2b707fc7cb4dacdbf9e4802514f96b",
       "state": "interaction:Focused@option:1",
       "theme": "dark",
       "vertices": 72
@@ -2604,13 +2604,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "3bc768e83d4e886cb240bc6cebd8920501faac479dc17d9dbe591ffa9bd98d1b",
+      "sha256": "45cc12f04464d2d10102f4346fe4dc91fd488513aa4a23deba1c812ab2df84c3",
       "state": "interaction:Pressed",
       "theme": "dark",
       "vertices": 76
@@ -2622,13 +2622,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "ef1adac697660ed00413b6b21b36a000df3343664fe46855594b8ea07684bc3b",
+      "sha256": "8ecdbb3645df38f950c41b7737ffc8ead5ae58aa0a668013b1f594dfe3681697",
       "state": "interaction:Pressed@option:1",
       "theme": "dark",
       "vertices": 76
@@ -2639,13 +2639,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "0c80e2a9d609b33010e55eb02b660347b10e1c09ed9b600c3be57fec49e5907a",
+      "sha256": "e80156d5b3b0eee25785f610b7b7ae0218f6988f1ed2d2d7c5559ed11d323007",
       "state": "interaction:Selected",
       "theme": "dark",
       "vertices": 76
@@ -2656,13 +2656,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "7f2eb5b5fed9ce296f161e11a4fba962941a1815fca2cae4afebde96edf44040",
+      "sha256": "2b5bf87d076de7386ef445e3041a7876f1e8fbb83dc144947dfd99a84a61c0d9",
       "state": "interaction:Invalid",
       "theme": "dark",
       "vertices": 76
@@ -2674,13 +2674,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 12,
       "nodeId": "level",
-      "sha256": "0140cdd46a2d623922e2aad9fb59aa0666fd85838d5e152ab1386fe95bef1d5b",
+      "sha256": "0bf61ded61594ca5b4247044bc0e9ff059a805268b82608cf91e3eb059fee16c",
       "state": "interaction:Disabled@value:0",
       "theme": "dark",
       "vertices": 8
@@ -2691,13 +2691,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "e5aa129ae96a7348a00460764248d5ec9374b72b0a7be5870ea53d20ceeecb34",
+      "sha256": "5416383d148e07a3af22e5fba35d4d42655f0214f0d5a6ad0b8b5af8fb5b8a01",
       "state": "interaction:Focused@value:0",
       "theme": "dark",
       "vertices": 72
@@ -2708,13 +2708,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "b27a1e55cb94bb4664f51403e4cb2f4d27a38cf5a62a44e59bc32c0fdc1039d1",
+      "sha256": "8a7318757fa5958a9404951d31631afdbe2b707fc7cb4dacdbf9e4802514f96b",
       "state": "interaction:Focused@option:1@value:0",
       "theme": "dark",
       "vertices": 72
@@ -2726,13 +2726,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "3bc768e83d4e886cb240bc6cebd8920501faac479dc17d9dbe591ffa9bd98d1b",
+      "sha256": "45cc12f04464d2d10102f4346fe4dc91fd488513aa4a23deba1c812ab2df84c3",
       "state": "interaction:Pressed@value:0",
       "theme": "dark",
       "vertices": 76
@@ -2744,13 +2744,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "ef1adac697660ed00413b6b21b36a000df3343664fe46855594b8ea07684bc3b",
+      "sha256": "8ecdbb3645df38f950c41b7737ffc8ead5ae58aa0a668013b1f594dfe3681697",
       "state": "interaction:Pressed@option:1@value:0",
       "theme": "dark",
       "vertices": 76
@@ -2761,13 +2761,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "0c80e2a9d609b33010e55eb02b660347b10e1c09ed9b600c3be57fec49e5907a",
+      "sha256": "e80156d5b3b0eee25785f610b7b7ae0218f6988f1ed2d2d7c5559ed11d323007",
       "state": "interaction:Selected@value:0",
       "theme": "dark",
       "vertices": 76
@@ -2778,13 +2778,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "7f2eb5b5fed9ce296f161e11a4fba962941a1815fca2cae4afebde96edf44040",
+      "sha256": "2b5bf87d076de7386ef445e3041a7876f1e8fbb83dc144947dfd99a84a61c0d9",
       "state": "interaction:Invalid@value:0",
       "theme": "dark",
       "vertices": 76
@@ -2796,13 +2796,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 12,
       "nodeId": "level",
-      "sha256": "0140cdd46a2d623922e2aad9fb59aa0666fd85838d5e152ab1386fe95bef1d5b",
+      "sha256": "0bf61ded61594ca5b4247044bc0e9ff059a805268b82608cf91e3eb059fee16c",
       "state": "interaction:Disabled@value:1",
       "theme": "dark",
       "vertices": 8
@@ -2813,13 +2813,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "e5aa129ae96a7348a00460764248d5ec9374b72b0a7be5870ea53d20ceeecb34",
+      "sha256": "5416383d148e07a3af22e5fba35d4d42655f0214f0d5a6ad0b8b5af8fb5b8a01",
       "state": "interaction:Focused@value:1",
       "theme": "dark",
       "vertices": 72
@@ -2830,13 +2830,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "b27a1e55cb94bb4664f51403e4cb2f4d27a38cf5a62a44e59bc32c0fdc1039d1",
+      "sha256": "8a7318757fa5958a9404951d31631afdbe2b707fc7cb4dacdbf9e4802514f96b",
       "state": "interaction:Focused@option:1@value:1",
       "theme": "dark",
       "vertices": 72
@@ -2848,13 +2848,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "3bc768e83d4e886cb240bc6cebd8920501faac479dc17d9dbe591ffa9bd98d1b",
+      "sha256": "45cc12f04464d2d10102f4346fe4dc91fd488513aa4a23deba1c812ab2df84c3",
       "state": "interaction:Pressed@value:1",
       "theme": "dark",
       "vertices": 76
@@ -2866,13 +2866,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "ef1adac697660ed00413b6b21b36a000df3343664fe46855594b8ea07684bc3b",
+      "sha256": "8ecdbb3645df38f950c41b7737ffc8ead5ae58aa0a668013b1f594dfe3681697",
       "state": "interaction:Pressed@option:1@value:1",
       "theme": "dark",
       "vertices": 76
@@ -2883,13 +2883,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "0c80e2a9d609b33010e55eb02b660347b10e1c09ed9b600c3be57fec49e5907a",
+      "sha256": "e80156d5b3b0eee25785f610b7b7ae0218f6988f1ed2d2d7c5559ed11d323007",
       "state": "interaction:Selected@value:1",
       "theme": "dark",
       "vertices": 76
@@ -2900,13 +2900,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "7f2eb5b5fed9ce296f161e11a4fba962941a1815fca2cae4afebde96edf44040",
+      "sha256": "2b5bf87d076de7386ef445e3041a7876f1e8fbb83dc144947dfd99a84a61c0d9",
       "state": "interaction:Invalid@value:1",
       "theme": "dark",
       "vertices": 76
@@ -2918,13 +2918,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 12,
       "nodeId": "level",
-      "sha256": "0140cdd46a2d623922e2aad9fb59aa0666fd85838d5e152ab1386fe95bef1d5b",
+      "sha256": "0bf61ded61594ca5b4247044bc0e9ff059a805268b82608cf91e3eb059fee16c",
       "state": "interaction:Disabled@value:2",
       "theme": "dark",
       "vertices": 8
@@ -2935,13 +2935,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "e5aa129ae96a7348a00460764248d5ec9374b72b0a7be5870ea53d20ceeecb34",
+      "sha256": "5416383d148e07a3af22e5fba35d4d42655f0214f0d5a6ad0b8b5af8fb5b8a01",
       "state": "interaction:Focused@value:2",
       "theme": "dark",
       "vertices": 72
@@ -2952,13 +2952,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "b27a1e55cb94bb4664f51403e4cb2f4d27a38cf5a62a44e59bc32c0fdc1039d1",
+      "sha256": "8a7318757fa5958a9404951d31631afdbe2b707fc7cb4dacdbf9e4802514f96b",
       "state": "interaction:Focused@option:1@value:2",
       "theme": "dark",
       "vertices": 72
@@ -2970,13 +2970,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "3bc768e83d4e886cb240bc6cebd8920501faac479dc17d9dbe591ffa9bd98d1b",
+      "sha256": "45cc12f04464d2d10102f4346fe4dc91fd488513aa4a23deba1c812ab2df84c3",
       "state": "interaction:Pressed@value:2",
       "theme": "dark",
       "vertices": 76
@@ -2988,13 +2988,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "ef1adac697660ed00413b6b21b36a000df3343664fe46855594b8ea07684bc3b",
+      "sha256": "8ecdbb3645df38f950c41b7737ffc8ead5ae58aa0a668013b1f594dfe3681697",
       "state": "interaction:Pressed@option:1@value:2",
       "theme": "dark",
       "vertices": 76
@@ -3005,13 +3005,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "0c80e2a9d609b33010e55eb02b660347b10e1c09ed9b600c3be57fec49e5907a",
+      "sha256": "e80156d5b3b0eee25785f610b7b7ae0218f6988f1ed2d2d7c5559ed11d323007",
       "state": "interaction:Selected@value:2",
       "theme": "dark",
       "vertices": 76
@@ -3022,13 +3022,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "7f2eb5b5fed9ce296f161e11a4fba962941a1815fca2cae4afebde96edf44040",
+      "sha256": "2b5bf87d076de7386ef445e3041a7876f1e8fbb83dc144947dfd99a84a61c0d9",
       "state": "interaction:Invalid@value:2",
       "theme": "dark",
       "vertices": 76
@@ -3127,13 +3127,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 12,
       "nodeId": "confirm",
-      "sha256": "e7ad1bfd1322f44919683857fa27306c99cbeb769c23e3af279cbf4aff5321ef",
+      "sha256": "892b6dbcdfcd65ff75c9d025b856f678fe6867a81f268b95f2e2238f33e9627a",
       "state": "interaction:Disabled",
       "theme": "high-contrast",
       "vertices": 8
@@ -3144,13 +3144,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 216,
       "nodeId": "confirm",
-      "sha256": "c6e47d51c6c6d4a3b6516c66022945a49e3a7f46de02650f37caa25935c63130",
+      "sha256": "27d796f8a8a230dfa3cc7761f952eaee698edf793b8c8400cd141cea3036843c",
       "state": "interaction:Focused",
       "theme": "high-contrast",
       "vertices": 72
@@ -3162,13 +3162,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 222,
       "nodeId": "confirm",
-      "sha256": "ccfc6bd683c1e5be281ec23b17442a779201fd2d52859b5f51f58cfdbef8827d",
+      "sha256": "c010a83cecd36bca58e484b79a620ad50abda85514d72ef6aac85fa2a3360226",
       "state": "interaction:Pressed",
       "theme": "high-contrast",
       "vertices": 76
@@ -3179,13 +3179,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 222,
       "nodeId": "confirm",
-      "sha256": "b4b4c0e349c6f55fcc776a746db30e75e6a71635f844a2a11fa90272f4b25895",
+      "sha256": "2e08cfdf5a9e687c1e5c47d4198e908662b4a03741a288bc1a4be5d53c21ca4a",
       "state": "interaction:Selected",
       "theme": "high-contrast",
       "vertices": 76
@@ -3196,13 +3196,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        272,
+        288,
         1920,
-        432
+        448
       ],
       "indices": 222,
       "nodeId": "confirm",
-      "sha256": "ef692c8ea590952cc42f73c9168ddc39789f2a3b646e8442229131782b5264de",
+      "sha256": "8d12f0e0bfae46f7f5898a9f3779e8bb724847fa286f93b39ce905144adc6e84",
       "state": "interaction:Invalid",
       "theme": "high-contrast",
       "vertices": 76
@@ -3214,13 +3214,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         1920,
-        704
+        736
       ],
       "indices": 12,
       "nodeId": "modes",
-      "sha256": "c8a633fecb07296d5b4595a4fec0ffaaa989ae0230027aa198fc2e4aab749e29",
+      "sha256": "578abb32003331a6acdff0cfb1ed9bc1f07960fcf8d6c3c607b3becc8c2e180a",
       "state": "interaction:Disabled",
       "theme": "high-contrast",
       "vertices": 8
@@ -3231,13 +3231,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         640,
-        576
+        608
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "104f31819e9266f9c5095f137d27de5664addeb0e91b26a488645a3e818a2d3f",
+      "sha256": "9560e5097c3ad80d30a98094b2080ccd135d6c679274576e449ea352a9c71b01",
       "state": "interaction:Focused",
       "theme": "high-contrast",
       "vertices": 72
@@ -3248,13 +3248,13 @@
       ],
       "extentQuarterPixels": [
         640,
-        448,
+        480,
         1280,
-        576
+        608
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "a8cb8f7a656a19eb70c70d82b601f000838670e3d977b3ee8eec989297ee0662",
+      "sha256": "2183c153f991a4a40b842814ecdd6c45be3e89f7186b5bca96da45f4b75da02d",
       "state": "interaction:Focused@option:1",
       "theme": "high-contrast",
       "vertices": 72
@@ -3265,13 +3265,13 @@
       ],
       "extentQuarterPixels": [
         1280,
-        448,
+        480,
         1920,
-        576
+        608
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "8f282e49aca737c57a16ef3d80783c61215f260c3982da0ec604a183171313c6",
+      "sha256": "4b32170bd7562d4759a011e69d4a25b09c848fa5eefa6e1c9887c78a031885c5",
       "state": "interaction:Focused@option:2",
       "theme": "high-contrast",
       "vertices": 72
@@ -3282,13 +3282,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        576,
+        608,
         640,
-        704
+        736
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "7629672b89f1363f7ab8a803848e468df75c01d9e36a5de3f62e5d83ac305847",
+      "sha256": "a34107ecbcd151a9b1f4a5fa9d9dceb80f22f802eac3266e963b8d79318f819b",
       "state": "interaction:Focused@option:3",
       "theme": "high-contrast",
       "vertices": 72
@@ -3299,13 +3299,13 @@
       ],
       "extentQuarterPixels": [
         640,
-        576,
+        608,
         1280,
-        704
+        736
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "a0061abf88c10ba028172b21082ebc07c6981bb9fd5263d6f67a1a06a73cd418",
+      "sha256": "e64717cb734ec1889251252619a8f86c654196381bb44125f7f447e462222cb2",
       "state": "interaction:Focused@option:4",
       "theme": "high-contrast",
       "vertices": 72
@@ -3316,13 +3316,13 @@
       ],
       "extentQuarterPixels": [
         1280,
-        576,
+        608,
         1920,
-        704
+        736
       ],
       "indices": 216,
       "nodeId": "modes",
-      "sha256": "41a8a8d5405836779c4ad1fad96d483b9be9bbf47588b83657727e99881af77d",
+      "sha256": "9ea7f11bf1f394e63ab063fa0adf3e75c677f7a6d93872e72863b63fb5f7e051",
       "state": "interaction:Focused@option:5",
       "theme": "high-contrast",
       "vertices": 72
@@ -3334,13 +3334,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         640,
-        576
+        608
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "4598af153b38d9e01e14764fa36a8c7bee42aa9505238c3291caf91c993ae47d",
+      "sha256": "6872d9934ed4a0047e3450e031cab979ee6dc7b3c412836b5d6d42da57e9c3c7",
       "state": "interaction:Pressed",
       "theme": "high-contrast",
       "vertices": 76
@@ -3352,13 +3352,13 @@
       ],
       "extentQuarterPixels": [
         640,
-        448,
+        480,
         1280,
-        576
+        608
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "e3b5e7f79d54dbfe5794b0f5eff05be284acb7149eadf355aff54a0b3be6644a",
+      "sha256": "2a1a8138cecdf688ccbbb30afa951d6a2bc510f57c44ed46b4e79ae0a184f51f",
       "state": "interaction:Pressed@option:1",
       "theme": "high-contrast",
       "vertices": 76
@@ -3370,13 +3370,13 @@
       ],
       "extentQuarterPixels": [
         1280,
-        448,
+        480,
         1920,
-        576
+        608
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "0204c24733e19bea2b48750a346626ad0d8758cbc8162cca9164f107cd7ddbd4",
+      "sha256": "93ed2b2fa7f8747d4c711a4826a4ab8c2f607f0550e79a7948981b4630a26a8c",
       "state": "interaction:Pressed@option:2",
       "theme": "high-contrast",
       "vertices": 76
@@ -3388,13 +3388,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        576,
+        608,
         640,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "dab8c9af7f6a2f6f608aea134f64e94e0ed5bbeef8511bfd67309cb290e5ce7c",
+      "sha256": "05c389b8aa0f60d5739e282e8777d69cb6c2662a26a1b9f7e529b60655ad0ab0",
       "state": "interaction:Pressed@option:3",
       "theme": "high-contrast",
       "vertices": 76
@@ -3406,13 +3406,13 @@
       ],
       "extentQuarterPixels": [
         640,
-        576,
+        608,
         1280,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "44b2c736be851e25f7d28a20533ca5eb0763d705d31d3d5b79bb785929b887e4",
+      "sha256": "8a1ddb8193b3ce2442a26a15c954a0198636c29eb91da91e6aa91962f0559d46",
       "state": "interaction:Pressed@option:4",
       "theme": "high-contrast",
       "vertices": 76
@@ -3424,13 +3424,13 @@
       ],
       "extentQuarterPixels": [
         1280,
-        576,
+        608,
         1920,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "b0636276ce4f1e5cf05a4bffd263fb2e8fe4b24d9d76104ba4d41ddf4690d2ef",
+      "sha256": "8492004111a50c22853b66166c0f33d039c236d4594562340c005c232e7717b2",
       "state": "interaction:Pressed@option:5",
       "theme": "high-contrast",
       "vertices": 76
@@ -3441,13 +3441,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         1920,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "47ad21dc203f7d626bf58d3da1eb2e03aa63db08991e094f1b15b889b7508932",
+      "sha256": "273cbb2837ad54f68d6f0bcc4f6f9eee987ac320bb24792b03ec93b975456b6f",
       "state": "interaction:Selected",
       "theme": "high-contrast",
       "vertices": 76
@@ -3458,13 +3458,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        448,
+        480,
         1920,
-        704
+        736
       ],
       "indices": 222,
       "nodeId": "modes",
-      "sha256": "3903222cf50211c416901b83eeda4fc3306aeda7d357e504af63c2d8194adee6",
+      "sha256": "785db42d203200e5a8c8364cb46ea8c21ad87f9767b2845c7e5cdd71b49088be",
       "state": "interaction:Invalid",
       "theme": "high-contrast",
       "vertices": 76
@@ -3476,13 +3476,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 12,
       "nodeId": "scroll",
-      "sha256": "c4d2511294514cb63419b32d308ce68695c357cade88d086f6ced1b68fe22139",
+      "sha256": "f7ff13c1be5df5889d559f311d51206fcf0afd826a83dfc693332d1d6dda14b8",
       "state": "interaction:Disabled",
       "theme": "high-contrast",
       "vertices": 8
@@ -3493,13 +3493,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 216,
       "nodeId": "scroll",
-      "sha256": "b5cba0b8fba8a1eca75af396070de450d253c7e4a6be9c3c4ba62a335d3b10e2",
+      "sha256": "ffe5d6cdba289da9bfd8ea4824af6164ee979e1bb0dba746a65b3508a7b7883e",
       "state": "interaction:Focused",
       "theme": "high-contrast",
       "vertices": 72
@@ -3511,13 +3511,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 222,
       "nodeId": "scroll",
-      "sha256": "4c977f13a5981b07c31866f5abcf41a01b684737afee90b7283eabfc854d5ec6",
+      "sha256": "1dff633a2dc98944346e655c502f01c1596796d87b7983d6a588189f2fe3cce4",
       "state": "interaction:Pressed",
       "theme": "high-contrast",
       "vertices": 76
@@ -3528,13 +3528,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 222,
       "nodeId": "scroll",
-      "sha256": "bc8ac59d8fd78abab388c56d2d74833681209f51bc9bc60204e99be30785f1a7",
+      "sha256": "d3fa94a2a3b464c34d62e550e2a2e77e9a8593bc55ddc0ef99152860fb62176e",
       "state": "interaction:Selected",
       "theme": "high-contrast",
       "vertices": 76
@@ -3545,13 +3545,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        720,
+        768,
         1920,
-        848
+        896
       ],
       "indices": 222,
       "nodeId": "scroll",
-      "sha256": "2505f1fa7a2aea41bd56385afb771ee7c7483d7a0e6d0471a6b81d5988fc5ff9",
+      "sha256": "43392b32b0f04c773589f04ae382af4bbcdc0d9241d99d9d2dfa5733d6b771b6",
       "state": "interaction:Invalid",
       "theme": "high-contrast",
       "vertices": 76
@@ -3563,13 +3563,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 12,
       "nodeId": "level",
-      "sha256": "52beb5fbced0b2398c1729157d0e0df2e53d1d7c5c2f0365dbccdc3c8310e38a",
+      "sha256": "637b1f2bb77faffbaba20732d51960d03c7f35d8d0c4465631c96c92839cb319",
       "state": "interaction:Disabled",
       "theme": "high-contrast",
       "vertices": 8
@@ -3580,13 +3580,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "7ff951c6bf1578482b3b2cef1accc9c7c4fdbcc7fbe300c4fed625bcce169009",
+      "sha256": "fad56dd2ee5b65e896221043c64bfee27c2458b1373531d14625b96253e9a870",
       "state": "interaction:Focused",
       "theme": "high-contrast",
       "vertices": 72
@@ -3597,13 +3597,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "3fc2b3014f5a1375656de5c991dfa008c8b250521c75ff3afee78de534091e45",
+      "sha256": "ddc08192f609ed003ab5ab73309f3df407dabfea08071980af3a8e2f0975535e",
       "state": "interaction:Focused@option:1",
       "theme": "high-contrast",
       "vertices": 72
@@ -3615,13 +3615,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "2ea61204c7447cd1feb91a9f7a0ccff17f4d8a1fe3979e6ba69cc20ae637c4cd",
+      "sha256": "8c2a99848e772a17fbeedae59933ae55ca02ecbdecead60e3791b2b79e65e991",
       "state": "interaction:Pressed",
       "theme": "high-contrast",
       "vertices": 76
@@ -3633,13 +3633,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "ad2e7a53eba845cb9a0944e310a3850f5d64a130502a8c425cc41c1b182c18b5",
+      "sha256": "0a12f1bd060ea3250dc22a0967e489da4679d6dc6118eec00d5a33454ac70ae9",
       "state": "interaction:Pressed@option:1",
       "theme": "high-contrast",
       "vertices": 76
@@ -3650,13 +3650,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "4a4875b12eb7ba582834227241e88c04e41032ee1abc3618bb90571e84ae5e37",
+      "sha256": "900217d03e82907e1fdd30f1687504bb7f7ea566dfddb73974b58b3b73aabcb1",
       "state": "interaction:Selected",
       "theme": "high-contrast",
       "vertices": 76
@@ -3667,13 +3667,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "90c644f5301de04df31032ad853feda756c27b9067496fc15bd32ac571364c8e",
+      "sha256": "a2439523827f478b6e2a270f356088d10f629280ad04e3adeb824bdec7947355",
       "state": "interaction:Invalid",
       "theme": "high-contrast",
       "vertices": 76
@@ -3685,13 +3685,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 12,
       "nodeId": "level",
-      "sha256": "52beb5fbced0b2398c1729157d0e0df2e53d1d7c5c2f0365dbccdc3c8310e38a",
+      "sha256": "637b1f2bb77faffbaba20732d51960d03c7f35d8d0c4465631c96c92839cb319",
       "state": "interaction:Disabled@value:0",
       "theme": "high-contrast",
       "vertices": 8
@@ -3702,13 +3702,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "7ff951c6bf1578482b3b2cef1accc9c7c4fdbcc7fbe300c4fed625bcce169009",
+      "sha256": "fad56dd2ee5b65e896221043c64bfee27c2458b1373531d14625b96253e9a870",
       "state": "interaction:Focused@value:0",
       "theme": "high-contrast",
       "vertices": 72
@@ -3719,13 +3719,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "3fc2b3014f5a1375656de5c991dfa008c8b250521c75ff3afee78de534091e45",
+      "sha256": "ddc08192f609ed003ab5ab73309f3df407dabfea08071980af3a8e2f0975535e",
       "state": "interaction:Focused@option:1@value:0",
       "theme": "high-contrast",
       "vertices": 72
@@ -3737,13 +3737,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "2ea61204c7447cd1feb91a9f7a0ccff17f4d8a1fe3979e6ba69cc20ae637c4cd",
+      "sha256": "8c2a99848e772a17fbeedae59933ae55ca02ecbdecead60e3791b2b79e65e991",
       "state": "interaction:Pressed@value:0",
       "theme": "high-contrast",
       "vertices": 76
@@ -3755,13 +3755,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "ad2e7a53eba845cb9a0944e310a3850f5d64a130502a8c425cc41c1b182c18b5",
+      "sha256": "0a12f1bd060ea3250dc22a0967e489da4679d6dc6118eec00d5a33454ac70ae9",
       "state": "interaction:Pressed@option:1@value:0",
       "theme": "high-contrast",
       "vertices": 76
@@ -3772,13 +3772,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "4a4875b12eb7ba582834227241e88c04e41032ee1abc3618bb90571e84ae5e37",
+      "sha256": "900217d03e82907e1fdd30f1687504bb7f7ea566dfddb73974b58b3b73aabcb1",
       "state": "interaction:Selected@value:0",
       "theme": "high-contrast",
       "vertices": 76
@@ -3789,13 +3789,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "90c644f5301de04df31032ad853feda756c27b9067496fc15bd32ac571364c8e",
+      "sha256": "a2439523827f478b6e2a270f356088d10f629280ad04e3adeb824bdec7947355",
       "state": "interaction:Invalid@value:0",
       "theme": "high-contrast",
       "vertices": 76
@@ -3807,13 +3807,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 12,
       "nodeId": "level",
-      "sha256": "52beb5fbced0b2398c1729157d0e0df2e53d1d7c5c2f0365dbccdc3c8310e38a",
+      "sha256": "637b1f2bb77faffbaba20732d51960d03c7f35d8d0c4465631c96c92839cb319",
       "state": "interaction:Disabled@value:1",
       "theme": "high-contrast",
       "vertices": 8
@@ -3824,13 +3824,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "7ff951c6bf1578482b3b2cef1accc9c7c4fdbcc7fbe300c4fed625bcce169009",
+      "sha256": "fad56dd2ee5b65e896221043c64bfee27c2458b1373531d14625b96253e9a870",
       "state": "interaction:Focused@value:1",
       "theme": "high-contrast",
       "vertices": 72
@@ -3841,13 +3841,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "3fc2b3014f5a1375656de5c991dfa008c8b250521c75ff3afee78de534091e45",
+      "sha256": "ddc08192f609ed003ab5ab73309f3df407dabfea08071980af3a8e2f0975535e",
       "state": "interaction:Focused@option:1@value:1",
       "theme": "high-contrast",
       "vertices": 72
@@ -3859,13 +3859,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "2ea61204c7447cd1feb91a9f7a0ccff17f4d8a1fe3979e6ba69cc20ae637c4cd",
+      "sha256": "8c2a99848e772a17fbeedae59933ae55ca02ecbdecead60e3791b2b79e65e991",
       "state": "interaction:Pressed@value:1",
       "theme": "high-contrast",
       "vertices": 76
@@ -3877,13 +3877,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "ad2e7a53eba845cb9a0944e310a3850f5d64a130502a8c425cc41c1b182c18b5",
+      "sha256": "0a12f1bd060ea3250dc22a0967e489da4679d6dc6118eec00d5a33454ac70ae9",
       "state": "interaction:Pressed@option:1@value:1",
       "theme": "high-contrast",
       "vertices": 76
@@ -3894,13 +3894,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "4a4875b12eb7ba582834227241e88c04e41032ee1abc3618bb90571e84ae5e37",
+      "sha256": "900217d03e82907e1fdd30f1687504bb7f7ea566dfddb73974b58b3b73aabcb1",
       "state": "interaction:Selected@value:1",
       "theme": "high-contrast",
       "vertices": 76
@@ -3911,13 +3911,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "90c644f5301de04df31032ad853feda756c27b9067496fc15bd32ac571364c8e",
+      "sha256": "a2439523827f478b6e2a270f356088d10f629280ad04e3adeb824bdec7947355",
       "state": "interaction:Invalid@value:1",
       "theme": "high-contrast",
       "vertices": 76
@@ -3929,13 +3929,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 12,
       "nodeId": "level",
-      "sha256": "52beb5fbced0b2398c1729157d0e0df2e53d1d7c5c2f0365dbccdc3c8310e38a",
+      "sha256": "637b1f2bb77faffbaba20732d51960d03c7f35d8d0c4465631c96c92839cb319",
       "state": "interaction:Disabled@value:2",
       "theme": "high-contrast",
       "vertices": 8
@@ -3946,13 +3946,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "7ff951c6bf1578482b3b2cef1accc9c7c4fdbcc7fbe300c4fed625bcce169009",
+      "sha256": "fad56dd2ee5b65e896221043c64bfee27c2458b1373531d14625b96253e9a870",
       "state": "interaction:Focused@value:2",
       "theme": "high-contrast",
       "vertices": 72
@@ -3963,13 +3963,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 216,
       "nodeId": "level",
-      "sha256": "3fc2b3014f5a1375656de5c991dfa008c8b250521c75ff3afee78de534091e45",
+      "sha256": "ddc08192f609ed003ab5ab73309f3df407dabfea08071980af3a8e2f0975535e",
       "state": "interaction:Focused@option:1@value:2",
       "theme": "high-contrast",
       "vertices": 72
@@ -3981,13 +3981,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         128,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "2ea61204c7447cd1feb91a9f7a0ccff17f4d8a1fe3979e6ba69cc20ae637c4cd",
+      "sha256": "8c2a99848e772a17fbeedae59933ae55ca02ecbdecead60e3791b2b79e65e991",
       "state": "interaction:Pressed@value:2",
       "theme": "high-contrast",
       "vertices": 76
@@ -3999,13 +3999,13 @@
       ],
       "extentQuarterPixels": [
         1792,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "ad2e7a53eba845cb9a0944e310a3850f5d64a130502a8c425cc41c1b182c18b5",
+      "sha256": "0a12f1bd060ea3250dc22a0967e489da4679d6dc6118eec00d5a33454ac70ae9",
       "state": "interaction:Pressed@option:1@value:2",
       "theme": "high-contrast",
       "vertices": 76
@@ -4016,13 +4016,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "4a4875b12eb7ba582834227241e88c04e41032ee1abc3618bb90571e84ae5e37",
+      "sha256": "900217d03e82907e1fdd30f1687504bb7f7ea566dfddb73974b58b3b73aabcb1",
       "state": "interaction:Selected@value:2",
       "theme": "high-contrast",
       "vertices": 76
@@ -4033,13 +4033,13 @@
       ],
       "extentQuarterPixels": [
         0,
-        864,
+        928,
         1920,
-        1104
+        1168
       ],
       "indices": 222,
       "nodeId": "level",
-      "sha256": "90c644f5301de04df31032ad853feda756c27b9067496fc15bd32ac571364c8e",
+      "sha256": "a2439523827f478b6e2a270f356088d10f629280ad04e3adeb824bdec7947355",
       "state": "interaction:Invalid@value:2",
       "theme": "high-contrast",
       "vertices": 76

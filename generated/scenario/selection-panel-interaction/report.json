@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/screen/selection-panel/package.json",
-      "sha256": "5600bf263da96b0f5b76929d232ac4e9fc79b3b21c686f5f86bdbf3aee896e3a"
+      "sha256": "3ce6157e9051267205262eefc5d46e8264628f1f429267cc6c85bea66f2488a1"
     }
   ],
   "options": {
@@ -37,7 +37,7 @@
     },
     {
       "path": "scenario-verification.json",
-      "sha256": "8c13c66db4bb54013368ef3b9110cb24094e7952aa63d90da6a109f846b762d6"
+      "sha256": "2f4df57397850bca7b9be1771916e200da847d9d8dbeb23aff17138b92bb2b20"
     }
   ],
   "recipe": {

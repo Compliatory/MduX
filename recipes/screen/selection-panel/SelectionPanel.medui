@@ -5,8 +5,8 @@
 // Dropdown's list opens over the OptionList, which the compiler allows: it covers no verified node,
 // no critical control and no live value.
 Screen SelectionPanel {
-    layout: Vertical { spacing: 4px; padding: 0px; }
-    surface: 480px, 276px;
+    layout: Vertical { spacing: 8px; padding: 0px; }
+    surface: 480px, 284px;
 
     Dropdown {
         id: category;

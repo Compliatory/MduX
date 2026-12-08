@@ -56,7 +56,7 @@ struct Fields {
 
 [[nodiscard]] std::string recipe() {
     std::string text = std::format("[package]\nid = \"selection-probe\"\nsource = \"{}\"\nsurfaceWidth = 400\nsurfaceHeight = 300\n\n", probeSource);
-    text            += "[budget]\nmaxVertices = 4096\nmaxIndices = 6144\nmaxCommands = 32\n\n";
+    text            += "[panel]\npixelPitchMicrometres = 2000\n\n[touch]\nprofile = \"standard\"\n\n[budget]\nmaxVertices = 4096\nmaxIndices = 6144\nmaxCommands = 32\n\n";
     text            += "[contrast]\ntextCentiRatio = 450\nsafetyCriticalCentiRatio = 455\n\n";
     text            += "[text]\nfontPackage = \"generated/font/dejavu-ui/package.json\"\npackages = [\"generated/text/selection-panel-en-us/package.json\", "
                        "\"generated/text/selection-panel-fr-fr/package.json\", \"generated/text/selection-panel-ru-ru/package.json\", "

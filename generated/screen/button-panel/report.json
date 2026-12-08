@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "recipes/screen/button-panel/ButtonPanel.medui",
-      "sha256": "76cce534dafdafae9d0ebcd8c727bbeca7e620c554abae24b074988fee8f2f7a"
+      "sha256": "09f731dcd70ba164c8a486ffd278b85b3fb9324049b312a39b566eb0b2ef2738"
     },
     {
       "path": "generated/font/dejavu-ui/package.json",
@@ -83,8 +83,11 @@
     "id": "button-panel",
     "imagePackages": [],
     "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
     "source": "recipes/screen/button-panel/ButtonPanel.medui",
-    "surfaceHeight": 276,
+    "surfaceHeight": 292,
     "surfaceWidth": 480,
     "textPackages": [
       "generated/text/button-panel-en-us/package.json",
@@ -97,6 +100,13 @@
       "generated/theme/dark/package.json",
       "generated/theme/high-contrast/package.json"
     ],
+    "touch": {
+      "criticalMinSizeMicrometres": 10000,
+      "criticalMinSpacingMicrometres": 2000,
+      "minSizeMicrometres": 9000,
+      "minSpacingMicrometres": 1000,
+      "profile": "standard"
+    },
     "unitTable": "generated/unit/ui-units/package.json",
     "verification": {
       "locales": [
@@ -110,24 +120,24 @@
   "outputs": [
     {
       "path": "goldens.json",
-      "sha256": "4b004f13f05905abe49716ed912d6fbc7ad16aed4a79afb1d0b199341e5c8966"
+      "sha256": "a30a6e62b633ee286f79272b49f68efe09bf9ca9d42192a8c37e80a6dcc4bee7"
     },
     {
       "path": "package.json",
-      "sha256": "47bfa2957d580a2ae8223d51f7d60de1efa0ec55fc38776c185ec302086deb7f"
+      "sha256": "562ee1d6b287d7d9a1bcf09eddeecc2ef15c6e0b1a28b4994bb663c87974ead8"
     },
     {
       "path": "states.json",
-      "sha256": "a5bfe8daa0643f00e9f9192210aa82c2272cb0093cd02380ff1a233d6c1283fd"
+      "sha256": "3a25639c23736c9f51c589522bb6799a03ef0037d56801f0dd43f36c6b6bdc11"
     },
     {
       "path": "verification.json",
-      "sha256": "1b945a340322c4870d6a5b77ddd44123044334a321daf0cd9fe2248b30bc833d"
+      "sha256": "5cae2af1e80395e4b14ea9a7199fd5074752a266ea80abd89e65e5c8ab5a15db"
     }
   ],
   "recipe": {
     "path": "recipes/screen/button-panel.toml",
-    "sha256": "9e5302cf088f1a2a5d43f71a71287d122ad36f8c494e2f93ad5c5efc50c989d5"
+    "sha256": "60976b9e3eeec0aace65c1bf811d013f6ce9caa99cf131112e55a1981bcea1f7"
   },
   "schemaVersion": 1,
   "stages": [

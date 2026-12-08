@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "recipes/screen/selection-panel/SelectionPanel.medui",
-      "sha256": "e3c368f4b98bc940c16068d41d9d6eb8948b4de8bb54e1fe635e05ee52b159e3"
+      "sha256": "947d9c2862a5e9067cecfc1bc81fc0395f55fc30bfa31528ec5921d878ff8581"
     },
     {
       "path": "generated/font/dejavu-ui/package.json",
@@ -71,8 +71,11 @@
     "id": "selection-panel",
     "imagePackages": [],
     "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
     "source": "recipes/screen/selection-panel/SelectionPanel.medui",
-    "surfaceHeight": 276,
+    "surfaceHeight": 284,
     "surfaceWidth": 480,
     "textPackages": [
       "generated/text/selection-panel-en-us/package.json",
@@ -85,6 +88,13 @@
       "generated/theme/dark/package.json",
       "generated/theme/high-contrast/package.json"
     ],
+    "touch": {
+      "criticalMinSizeMicrometres": 10000,
+      "criticalMinSpacingMicrometres": 2000,
+      "minSizeMicrometres": 9000,
+      "minSpacingMicrometres": 1000,
+      "profile": "standard"
+    },
     "verification": {
       "locales": [
         "en-US",
@@ -97,24 +107,24 @@
   "outputs": [
     {
       "path": "goldens.json",
-      "sha256": "61b17187434f7c6f9220b7f4eb69276f766e9f9811f78ce77d648cc9e2a0f72e"
+      "sha256": "867527318cdf39ab9b1b77548213e632e3dc372d6c6ca61e0fb51f65a45239ee"
     },
     {
       "path": "package.json",
-      "sha256": "5600bf263da96b0f5b76929d232ac4e9fc79b3b21c686f5f86bdbf3aee896e3a"
+      "sha256": "3ce6157e9051267205262eefc5d46e8264628f1f429267cc6c85bea66f2488a1"
     },
     {
       "path": "states.json",
-      "sha256": "f3f51c9c8cb2a529a73ba73473c0f7b37ed82924aed663faee4f20c8b685ffe7"
+      "sha256": "aee642f4865efd404d71c98f90dc91310f371ebc659377d941aa3e1e9a776a5a"
     },
     {
       "path": "verification.json",
-      "sha256": "bcb5ceaa9f703be96946f76cfb45fe66a06a492a7ca7ce6ac80ea76ef29a53f3"
+      "sha256": "d7367e7c8157dd84f4bc5e7cb9facfab222ea1f08f226e859fca01cd100bc5d5"
     }
   ],
   "recipe": {
     "path": "recipes/screen/selection-panel.toml",
-    "sha256": "56925eede41e34ad3299c90fd65940eae8fc46142fd81da673c9637b09e0b3ad"
+    "sha256": "935b076661b5e303361e0fa5a75aef5527a8b7141e2ba8c8368fd1887937041e"
   },
   "schemaVersion": 1,
   "stages": [

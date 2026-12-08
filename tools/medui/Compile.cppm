@@ -65,6 +65,7 @@ import mdux.image.schema;
 import mdux.theme.schema;
 import mdux.tools.cli;
 import mdux.tools.medui.contrast;
+import mdux.tools.medui.touch;
 
 export namespace mdux::tools::medui {
 
@@ -140,6 +141,9 @@ struct Recipe {
     std::vector<DynamicText>     dynamicText;       ///< the product's governed dynamic-text table
     std::vector<NumericTemplate> numericTemplates;  ///< the product's numeric-template table (#258)
     std::optional<ContrastMinimum> contrast;        ///< `[contrast]`; required by a screen that draws text (ADR-033)
+
+    std::optional<std::uint32_t> pixelPitchMicrometres;  ///< `[panel]`; required by a screen with a touch target (ADR-049)
+    std::optional<TouchProfile>  touchProfile;           ///< `[touch]`; required with it
 
     /// The fully resolved options, as `report.json` records them.
     [[nodiscard]] evidence::json::Value toOptions() const;

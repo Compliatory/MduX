@@ -2809,6 +2809,13 @@
       "fixHint": "a QrCode carries printable ASCII up to version 10; a Barcode at most 48 characters, and a GS1_128 payload is written (AI)data with its check digits correct. Shorten the payload or widen the node: a module is at least one device pixel and the quiet zone is inside the node. A local extension of this compiler (ADR-048), not part of the shared contract",
       "severity": "error",
       "summary": "a mark's payload cannot be encoded, or its module grid does not fit its node"
+    },
+    {
+      "code": "MDUX-X015",
+      "contract": "local-extension",
+      "fixHint": "enlarge the control or move it away from its neighbour; the minima are in millimetres at the pixel pitch [panel] declares, for the profile [touch] selects, and stricter for a safety-critical control. They are provisional and not clinically validated. A local extension of this compiler (ADR-049), not part of the shared contract",
+      "severity": "error",
+      "summary": "a touch target is smaller, or nearer its neighbour, than the product's profile allows"
     }
   ],
   "fieldDomains": [
