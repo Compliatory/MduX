@@ -17,7 +17,7 @@ import check_gallery_coverage as gallery  # noqa: E402
 
 
 class GalleryCoverageTests(unittest.TestCase):
-    def tree(self, components: list[str], pages: dict[str, str], recipes: list[str] | None = None) -> Path:
+    def tree(self, components: list[str], pages: dict[str, str], registered: list[str] | None = None) -> Path:
         root = Path(tempfile.mkdtemp())
         (root / "docs/medui").mkdir(parents=True)
         (root / "docs/medui/grammar.json").write_text(
@@ -25,8 +25,11 @@ class GalleryCoverageTests(unittest.TestCase):
         for name, source in pages.items():
             (root / "recipes/screen" / name).mkdir(parents=True)
             (root / "recipes/screen" / name / "Page.medui").write_text(source, encoding="utf-8")
-        for name in pages if recipes is None else recipes:
-            (root / "recipes/screen" / f"{name}.toml").write_text("", encoding="utf-8")
+            (root / "recipes/screen" / f"{name}.toml").write_text(
+                f'[package]\nsource = "recipes/screen/{name}/Page.medui"\n', encoding="utf-8")
+        (root / "CMakeLists.txt").write_text("".join(
+            f"mdux_compile_screen(\n    ID {name}\n    RECIPE recipes/screen/{name}.toml\n)\n"
+            for name in (pages if registered is None else registered)), encoding="utf-8")
         return root
 
     def test_a_component_on_a_page_is_covered(self):
@@ -41,9 +44,17 @@ class GalleryCoverageTests(unittest.TestCase):
         root = self.tree(["Button"], {"gallery-a": "// Button {\n"})
         self.assertEqual(len(gallery.check(root)), 1)
 
-    def test_the_shell_and_an_uncompiled_page_do_not_count(self):
-        root = self.tree(["Button"], {"gallery-shell": "Button {\n}\n", "gallery-b": "Button {\n}\n"},
-                         recipes=["gallery-shell"])
+    def test_the_shell_does_not_count(self):
+        root = self.tree(["Button"], {"gallery-shell": "Button {\n}\n"})
+        self.assertEqual(len(gallery.check(root)), 1)
+
+    def test_a_page_the_build_does_not_compile_does_not_count(self):
+        root = self.tree(["Button"], {"gallery-b": "Button {\n}\n"}, registered=[])
+        self.assertEqual(len(gallery.check(root)), 1)
+
+    def test_a_source_no_recipe_names_does_not_count(self):
+        root = self.tree(["Button"], {"gallery-a": "Row {\n}\n"})
+        (root / "recipes/screen/gallery-a/Unused.medui").write_text("Button {\n}\n", encoding="utf-8")
         self.assertEqual(len(gallery.check(root)), 1)
 
     def test_this_repository_is_covered(self):

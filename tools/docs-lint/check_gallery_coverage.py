@@ -4,7 +4,8 @@
 """Every component of the `.medui` dictionary appears on a page of the component gallery (#516).
 
 The dictionary is `docs/medui/grammar.json`, which the compiler emits from its own tables. The pages are
-the `recipes/screen/gallery-*` sources, which the build compiles. A component added to the dictionary
+the screens the build compiles: each `mdux_compile_screen()` call of the root `CMakeLists.txt` naming a
+`gallery-*` recipe, and the one `.medui` source that recipe states. A component added to the dictionary
 and shown on no page fails here, which is what keeps the gallery a complete review aid.
 
 A component counts as shown when it opens a block in a page's source. The shell screen does not count:
@@ -17,12 +18,16 @@ import argparse
 import json
 import re
 import sys
+import tomllib
 from pathlib import Path
 
-SHELL = "gallery-shell"
+SHELL = "recipes/screen/gallery-shell.toml"
 # A component is a name opening a block at the start of a line. `layout: Vertical {` is a property.
 BLOCK_RE = re.compile(r"^\s*([A-Z][A-Za-z0-9]*)\s*\{", re.MULTILINE)
 COMMENT_RE = re.compile(r"//[^\n]*")
+# One screen registration, and the gallery recipe it compiles.
+COMPILE_RE = re.compile(r"^mdux_compile_screen\((.*?)^\)", re.DOTALL | re.MULTILINE)
+RECIPE_RE = re.compile(r"^\s*RECIPE\s+(recipes/screen/gallery-[A-Za-z0-9-]+\.toml)\s*$", re.MULTILINE)
 
 
 def dictionary(root: Path) -> set[str]:
@@ -30,16 +35,17 @@ def dictionary(root: Path) -> set[str]:
     return {component["name"] for component in grammar["components"]}
 
 
+def compiled_pages(root: Path) -> list[str]:
+    cmake = (root / "CMakeLists.txt").read_text(encoding="utf-8")
+    recipes = [found.group(1) for call in COMPILE_RE.findall(cmake) if (found := RECIPE_RE.search(call))]
+    return [recipe for recipe in recipes if recipe != SHELL]
+
+
 def shown(root: Path) -> set[str]:
     found: set[str] = set()
-    for folder in sorted((root / "recipes/screen").glob("gallery-*")):
-        if not folder.is_dir() or folder.name == SHELL:
-            continue
-        # A page the build does not compile shows nothing.
-        if not (root / "recipes/screen" / f"{folder.name}.toml").is_file():
-            continue
-        for source in sorted(folder.glob("*.medui")):
-            found.update(BLOCK_RE.findall(COMMENT_RE.sub("", source.read_text(encoding="utf-8"))))
+    for recipe in compiled_pages(root):
+        source = tomllib.loads((root / recipe).read_text(encoding="utf-8"))["package"]["source"]
+        found.update(BLOCK_RE.findall(COMMENT_RE.sub("", (root / source).read_text(encoding="utf-8"))))
     return found
 
 
