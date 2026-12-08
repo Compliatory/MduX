@@ -47,3 +47,41 @@ the theme and the ratio. MduX emits it as `MDUX-X001`; the `MEDUI-E` code is all
 Whether the minimum belongs in the source rather than the build configuration; whether a
 non-text mark (a trace, a state mark) owes a second, lower figure; and what a consumer does with a
 host-chosen colour.
+
+---
+
+## A2-DRAFT-G2 — Colour is never the only carrier of a state (R2)
+
+Implemented by MduX ahead of the pin ([#446](https://github.com/Compliatory/MduX/issues/446),
+[ADR-034](../../adr/ADR-034-colour-is-never-the-only-carrier-of-a-state.md)), so a local extension
+under ADR-027 D3. It is the colour-only distinction diagnostic [A2-DRAFT-C2](A2-DRAFT-C-display.md)
+refers to.
+
+### Grammar
+
+No component, field or named value changes. Each component that shows a closed set of states states,
+in its dictionary entry, which non-colour carrier tells the members apart: keyed text, shape, position
+or an icon.
+
+### Rule
+
+No two members of a state set may differ only in colour. For a `StatusIndicator`, two states whose
+colour tokens differ must draw different text in every approved locale. Text is compared as drawn, so
+differences that ink nothing (surrounding spaces) do not count. Two states sharing one colour are
+outside this rule: colour carries nothing between them.
+
+### Diagnostics
+
+One new **state-carried-by-colour-alone** diagnostic (safety capability), naming the node, the two
+states, their colours and, where it is a translation that coincides, the locale. MduX emits it as
+`MDUX-X002`; the `MEDUI-E` code is allocated on filing.
+
+### Conformance cases
+
+- semantics: `status-same-key-two-colors` (rejected), `status-same-key-one-color` (not by this rule).
+- safety: `status-keys-read-alike-in-one-locale` (rejected).
+
+### Open for review
+
+Whether two states that cannot be told apart at all (same text, same colour) should be refused; whether
+look-alike glyphs count as the same text; and how a component with no text names its carrier.

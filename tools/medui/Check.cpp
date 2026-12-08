@@ -130,7 +130,8 @@ CheckResult checkScreen(std::string_view source, std::string file) {
     note(result.diagnostics,
          file,
          textNotChecked,
-         "text keys, text budgets and text contrast were not checked: a single file names no approved locale, theme or minimum",
+         "text keys, text budgets, text contrast and whether two state keys read alike were not checked: a single file names no approved "
+         "locale, theme or minimum",
          "compile through a recipe with a [text] table to check keys against every approved locale and "
          "boxes against the widest translation");
 

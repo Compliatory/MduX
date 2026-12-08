@@ -434,12 +434,32 @@ def check(root: Path) -> list[str]:
             findings.append(f"{name}: workstream {component.get('workstream')!r} is not a declared child")
         if status == "declined" and not component.get("reason"):
             findings.append(f"{name}: 'declined' records no reason")
+    findings.extend(check_state_carriers(components, grammar))
     findings.extend(
         check_contracts(
             components, inventory.get("criteria", []), inventory.get("localEntries", []), grammar, manifest, register,
             root,
         )
     )
+    return findings
+
+
+def check_state_carriers(components: list[dict], grammar: dict) -> list[str]:
+    """ADR-034: each dictionary entry records the non-colour carriers the compiler's grammar states for it."""
+    stated = {
+        component["name"]: sorted({entry.get("carrier") for entry in component.get("stateCarriers", [])})
+        for component in grammar.get("components", [])
+    }
+    findings: list[str] = []
+    for component in components:
+        name = component.get("name")
+        if component.get("status") not in IN_DICTIONARY or name not in stated:
+            continue
+        recorded = component.get("stateCarriers")
+        if not isinstance(recorded, list) or not all(isinstance(item, str) for item in recorded):
+            findings.append(f"{name}: must record stateCarriers, a list that is empty for a component with no state")
+        elif sorted(recorded) != stated[name]:
+            findings.append(f"{name}: records stateCarriers {sorted(recorded)}, but {GRAMMAR} states {stated[name]}")
     return findings
 
 

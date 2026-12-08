@@ -64,6 +64,10 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
         assert call("catalog", headers={"Origin": "https://example.invalid"})[0] == 403
         assert call("catalog", headers={"Host": "example.invalid"})[0] == 403
         assert call("catalog")[0] == 200
+        # The embedded Studio refuses a grammar version it was not written against. Only the browser
+        # test would otherwise notice the two drifting, and it is registered only where Chrome is found.
+        studio = (Path(__file__).resolve().parents[2] / "tools/preview/studio/studio.js").read_text(encoding="utf-8")
+        assert f"grammar?.schemaVersion !== {call('catalog')[1]['grammar']['schemaVersion']} " in studio
         assert recipe in call("screens")[1]["screens"]
         request = {"schemaVersion": 1, "recipe": recipe}
         status, compiled = call("compile", request)

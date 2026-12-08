@@ -23,7 +23,8 @@
           "required": false
         }
       ],
-      "name": "Row"
+      "name": "Row",
+      "stateCarriers": []
     },
     {
       "fields": [
@@ -68,7 +69,8 @@
           "required": false
         }
       ],
-      "name": "Column"
+      "name": "Column",
+      "stateCarriers": []
     },
     {
       "fields": [
@@ -113,7 +115,8 @@
           "required": false
         }
       ],
-      "name": "Grid"
+      "name": "Grid",
+      "stateCarriers": []
     },
     {
       "fields": [
@@ -153,7 +156,8 @@
           "required": false
         }
       ],
-      "name": "Overlay"
+      "name": "Overlay",
+      "stateCarriers": []
     },
     {
       "fields": [
@@ -198,7 +202,14 @@
           "required": false
         }
       ],
-      "name": "CriticalButton"
+      "name": "CriticalButton",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
     },
     {
       "fields": [
@@ -243,7 +254,14 @@
           "required": false
         }
       ],
-      "name": "Button"
+      "name": "Button",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
     },
     {
       "fields": [
@@ -273,7 +291,14 @@
           "required": false
         }
       ],
-      "name": "VulkanViewport"
+      "name": "VulkanViewport",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        }
+      ]
     },
     {
       "fields": [
@@ -308,7 +333,14 @@
           "required": false
         }
       ],
-      "name": "SignalTrace"
+      "name": "SignalTrace",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        }
+      ]
     },
     {
       "fields": [
@@ -353,7 +385,14 @@
           "required": false
         }
       ],
-      "name": "NumericDisplay"
+      "name": "NumericDisplay",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        }
+      ]
     },
     {
       "fields": [
@@ -398,7 +437,19 @@
           "required": false
         }
       ],
-      "name": "StatusIndicator"
+      "name": "StatusIndicator",
+      "stateCarriers": [
+        {
+          "carrier": "keyed-text",
+          "check": "MDUX-X002: no two states of different colours draw the same text, in any approved locale (ADR-034)",
+          "states": "its states: list"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        }
+      ]
     },
     {
       "fields": [
@@ -433,7 +484,8 @@
           "required": false
         }
       ],
-      "name": "Label"
+      "name": "Label",
+      "stateCarriers": []
     },
     {
       "fields": [
@@ -463,7 +515,14 @@
           "required": false
         }
       ],
-      "name": "Clock"
+      "name": "Clock",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        }
+      ]
     },
     {
       "fields": [
@@ -493,7 +552,8 @@
           "required": false
         }
       ],
-      "name": "Image"
+      "name": "Image",
+      "stateCarriers": []
     },
     {
       "fields": [
@@ -543,7 +603,14 @@
           "required": false
         }
       ],
-      "name": "TextInput"
+      "name": "TextInput",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
     }
   ],
   "diagnostics": [
@@ -739,6 +806,13 @@
       "fixHint": "change the node's colour token, what lies beneath it or the theme's colours; the minimum is the recipe's [contrast] table. A local extension of this compiler (ADR-033), not part of the shared contract",
       "severity": "error",
       "summary": "text does not reach the declared contrast minimum against its ground in an approved theme"
+    },
+    {
+      "code": "MDUX-X002",
+      "contract": "local-extension",
+      "fixHint": "give each state its own words in every approved locale: colour may repeat what the word says, never replace it. A local extension of this compiler (ADR-034), not part of the shared contract",
+      "severity": "error",
+      "summary": "two states of a closed set are told apart by colour alone"
     }
   ],
   "fieldDomains": [
@@ -1111,7 +1185,7 @@
     }
   ],
   "retiredDiagnostics": [],
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "themeFamilies": {
     "colors": {
       "prefix": "Theme.Colors.",

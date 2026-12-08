@@ -695,6 +695,33 @@ constexpr std::array<Production, 21> productions{
     return json::Value::array(std::move(rows));
 }
 
+/// One closed set of states a component can show, and what other than colour tells its members apart.
+struct StateCarrier {
+    std::string_view component;
+    std::string_view states;
+    std::string_view carrier;  ///< `keyed-text` or `shape`
+    std::string_view check;    ///< what holds the carrier to its word
+};
+
+constexpr std::string_view ownStates       = "its states: list";
+constexpr std::string_view interaction     = "InteractionState";
+constexpr std::string_view dataQuality     = "DataQuality";
+constexpr std::string_view textCheck       = "MDUX-X002: no two states of different colours draw the same text, in any approved locale (ADR-034)";
+constexpr std::string_view markCheck       = "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check";
+
+/// Stated per dictionary entry (ADR-034). A component absent here shows no state.
+constexpr std::array<StateCarrier, 9> stateCarriers{{
+    {"CriticalButton", interaction, "shape", markCheck},
+    {"Button", interaction, "shape", markCheck},
+    {"TextInput", interaction, "shape", markCheck},
+    {"VulkanViewport", dataQuality, "shape", markCheck},
+    {"SignalTrace", dataQuality, "shape", markCheck},
+    {"NumericDisplay", dataQuality, "shape", markCheck},
+    {"StatusIndicator", ownStates, "keyed-text", textCheck},
+    {"StatusIndicator", dataQuality, "shape", markCheck},
+    {"Clock", dataQuality, "shape", markCheck},
+}};
+
 [[nodiscard]] json::Value componentSection() {
     std::vector<json::Value> rows;
     for (const ComponentRule& component : componentDictionary()) {
@@ -710,6 +737,18 @@ constexpr std::array<Production, 21> productions{
         json::Value row = json::Value::emptyObject();
         put(row, "name", text(component.name));
         put(row, "fields", json::Value::array(std::move(fields)));
+        std::vector<json::Value> carriers;
+        for (const StateCarrier& carried : stateCarriers) {
+            if (carried.component != component.name) {
+                continue;
+            }
+            json::Value entry = json::Value::emptyObject();
+            put(entry, "states", text(carried.states));
+            put(entry, "carrier", text(carried.carrier));
+            put(entry, "check", text(carried.check));
+            carriers.push_back(std::move(entry));
+        }
+        put(row, "stateCarriers", json::Value::array(std::move(carriers)));
         rows.push_back(std::move(row));
     }
     return json::Value::array(std::move(rows));

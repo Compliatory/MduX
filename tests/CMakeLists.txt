@@ -1096,6 +1096,7 @@ add_executable(medui_tools_spec
     medui/TextBudgetTests.cpp
     medui/GoldenTests.cpp
     medui/ContrastTests.cpp
+    medui/CarrierTests.cpp
     medui/PackageTests.cpp
     medui/EmitTests.cpp
     medui/CompileTests.cpp

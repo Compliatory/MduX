@@ -152,7 +152,7 @@ async function connect() {
     if (result.status !== 200) return signOut(failureText(result));
     const catalog = result.body;
     // ADR-023 decision 2: refuse, rather than guess at, a schema this build was not written against.
-    if (catalog.schemaVersion !== 1 || catalog.grammar?.schemaVersion !== 2 || catalog.irSchemaVersion !== 1
+    if (catalog.schemaVersion !== 1 || catalog.grammar?.schemaVersion !== 3 || catalog.irSchemaVersion !== 1
         || catalog.documentSchemaVersion !== 1) {
         return fatal("This Studio build does not recognise the service's catalog, IR or document schema version. Editing is disabled.");
     }

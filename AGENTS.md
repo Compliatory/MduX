@@ -96,7 +96,8 @@ staleness is the host's decision and no state is yet reachable from a scenario o
 `#445` has since made every screen that draws text declare its contrast minima, checked per approved
 theme by the compiler and on the rendered frame by the verifier; read
 [ADR-033](docs/adr/ADR-033-declared-text-contrast-minima.md) before changing a text colour, a ground or
-a recipe's `[contrast]` table.
+a recipe's `[contrast]` table. `MDUX-X002` ([ADR-034](docs/adr/ADR-034-colour-is-never-the-only-carrier-of-a-state.md)) likewise refuses two
+states of different colours that draw the same text.
 
 Treat any AGENTS.md section below that describes current architecture as authoritative for *today's
 code*; treat this subsection as the direction that code is moving in.

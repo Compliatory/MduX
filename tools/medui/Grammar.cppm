@@ -76,7 +76,7 @@ export namespace mdux::tools::medui {
 ///
 /// Separate from the diagnostic registry's own stability rule: a consumer keyed to `MEDUI-E030`
 /// should not have to re-read this document when a section it does not use grows a member.
-inline constexpr std::uint64_t grammarSchemaVersion = 2;
+inline constexpr std::uint64_t grammarSchemaVersion = 3;
 
 /**
  * @brief The whole contract as a canonical JSON object.
