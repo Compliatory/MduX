@@ -185,6 +185,37 @@ const mdux::spec::Register touchSpacing{
             .Execute();
     }};
 
+const mdux::spec::Register touchOpenLists{
+    "Two open lists are not measured against each other, and a list over a safety-critical control stays refused",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-touch-popups")
+            .Given("a Dropdown whose list opens over an annotated Button, and two Dropdowns side by side", [] {})
+            .When("each screen is compiled", [] {})
+            .Then("the covering is refused by MDUX-X010 and the neighbouring lists pass", [] {
+                const auto dropdown = [](std::string_view id, int x, bool critical) {
+                    return std::format("{}    Dropdown {{ id: {}; width: 150px; height: 48px; position: {}px, 0px; options: [t(\"STR-EM-HALT\"), "
+                                       "t(\"STR-EM-FREEZE\")]; source: \"{}\"; requirement: \"REQ-D\"; visible_rows: 2; color: Theme.Colors.Fault; }}\n",
+                                       critical ? "    @safety_critical(cv_check: [Bounds])\n" : "",
+                                       id,
+                                       x,
+                                       id);
+                };
+                mdux::spec::Checks checks;
+                const Compiled     covering = compileOn(dropdown("pick", 0, false)
+                                                        + "    @safety_critical(cv_check: [Bounds])\n    Button { id: press; width: 150px; height: 48px; "
+                                                          "position: 0px, 72px; label: t(\"STR-EM-HALT\"); color: Theme.Colors.Fault; source: \"X\"; "
+                                                          "requirement: \"REQ-B\"; }\n");
+                checks.expect(!covering.outputs.has_value() && covering.first().starts_with("MDUX-X010"),
+                              std::format("refused by the covering rule, got {}", covering.first()));
+                // The faces are the critical 2 mm apart. The lists would be too, but only one is ever open.
+                const Compiled beside = compileOn(dropdown("left", 0, true) + dropdown("right", 158, false));
+                checks.expect(beside.outputs.has_value(), std::format("2 mm apart passes, got {}", beside.first()));
+                checks.raise();
+            })
+            .Execute();
+    }};
+
 const mdux::spec::Register touchDeclarationRequired{
     "A product that declares no panel density or profile is refused, not passed",
     "evidence-unit",

@@ -156,7 +156,7 @@ std::vector<mdux::tools::cli::Diagnostic> checkTouchTargets(const ms::ScreenPack
                                isCritical(target.node) ? "safety-critical size" : "size",
                                millimetres(least)));
         }
-        // An open list lies over other nodes by design; what it may cover is MDUX-X010's rule.
+        // An open list lies over other nodes by design; MDUX-X010 keeps it off every verified one.
         if (target.popup) {
             continue;
         }
@@ -175,8 +175,12 @@ std::vector<mdux::tools::cli::Diagnostic> checkTouchTargets(const ms::ScreenPack
             const TouchTarget& a    = targets[i];
             const TouchTarget& b    = targets[j];
             const bool         same = a.node == b.node;
-            // While a list is open only it and the critical controls are pressed.
-            if (!same && ((a.popup && !isCritical(b.node)) || (b.popup && !isCritical(a.node)))) {
+            // While a list is open only it and a CriticalButton are pressed: not another list, which
+            // cannot be open at the same time, and not any other control, a press on which cancels.
+            const auto pressedBesideAList = [&](const TouchTarget& other) {
+                return !other.popup && std::holds_alternative<ms::CriticalButtonSpec>(screen.nodes[other.node].payload);
+            };
+            if (!same && ((a.popup && !pressedBesideAList(b)) || (b.popup && !pressedBesideAList(a)))) {
                 continue;
             }
             const std::int64_t across = gapAlong(a.area.x, a.area.width, b.area.x, b.area.width);

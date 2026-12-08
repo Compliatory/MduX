@@ -47,9 +47,11 @@ pressed reliably, with or without gloves.
 5. **Spacing** between two controls is the gap between their rectangles. Parts of one control may
    abut, since a gap between them would be a dead zone inside the control; their centres must then be
    at least the minimum size plus the minimum spacing apart. Where one of a pair is critical, the
-   stricter figures apply to the pair. An open list is measured against itself and against critical
-   controls, which are all that can be pressed while it is open.
+   stricter figures apply to the pair. An open list is measured against itself and against a
+   `CriticalButton`, which are all that can be pressed while it is open.
 6. **A target partly under a later node is refused**: what remains to press is not what was measured.
+   An open list is the exception: what it may cover is `MDUX-X010`'s rule, which already keeps it off
+   every verified node, and so off every `@safety_critical` control.
 7. The refusal is `MDUX-X015`, a local extension ([A2-DRAFT-G3](../parity/dictionary-extension/A2-DRAFT-G-accessibility.md)),
    naming the node, its size or distance in millimetres, the profile and the minimum. The check is
    host-side; no governed module changed.
