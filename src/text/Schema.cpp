@@ -513,70 +513,90 @@ void digestMessages(PackageDigestWriter& writer, std::span<const TextMessage> me
     return message;
 }
 
-[[nodiscard]] Result<json::Value, SchemaError> messageToJson(const TextMessage& message) noexcept {
-    const auto number = [](std::uint64_t value) noexcept {
-        return json::Value::unsignedInteger(value);
-    };
-    bool       ok     = true;
-    const auto set    = [&ok](json::Value& object, std::string key, json::Value value) noexcept {
+/// A JSON value being assembled, remembering whether any member or element was refused. The message writer
+/// is split over several functions, each small enough for the governed zone's frame limit on every target.
+struct JsonWriter {
+    bool ok{true};
+
+    void set(json::Value& object, std::string key, json::Value value) noexcept {
         ok = ok && setMember(object, std::move(key), std::move(value)).has_value();
-    };
-    const auto push = [&ok](json::Value& array, json::Value value) noexcept {
+    }
+    void push(json::Value& array, json::Value value) noexcept {
         ok = ok && pushElement(array, std::move(value)).has_value();
-    };
-    json::Value entry = json::Value::emptyObject();
-    set(entry, "id", json::Value::string(message.id));
-    set(entry, "width", number(message.width));
-    set(entry, "height", number(message.height));
-    set(entry, "baseline", number(message.baseline));
+    }
+};
+
+[[nodiscard]] json::Value slotsToJson(const TextMessage& message, JsonWriter& writer) noexcept {
     json::Value slots = json::Value::array({});
     for (const MessageSlot& slot : message.slots) {
         json::Value value = json::Value::emptyObject();
-        set(value, "name", json::Value::string(slot.name));
-        set(value, "kind", json::Value::string(std::string{toWire(slot.kind)}));
+        writer.set(value, "name", json::Value::string(slot.name));
+        writer.set(value, "kind", json::Value::string(std::string{toWire(slot.kind)}));
         if (slot.kind == SlotKind::Variant) {
-            set(value, "variants", number(slot.variants));
+            writer.set(value, "variants", json::Value::unsignedInteger(slot.variants));
         } else {
-            set(value, "pattern", json::Value::string(slot.pattern));
+            writer.set(value, "pattern", json::Value::string(slot.pattern));
         }
-        push(slots, std::move(value));
+        writer.push(slots, std::move(value));
     }
-    set(entry, "slots", std::move(slots));
+    return slots;
+}
+
+[[nodiscard]] json::Value segmentToJson(const MessageSegment& segment, JsonWriter& writer) noexcept {
+    json::Value value = json::Value::emptyObject();
+    if (segment.slot < 0) {
+        writer.set(value, "run", json::Value::string(segment.run));
+        return value;
+    }
+    writer.set(value, "slot", json::Value::unsignedInteger(static_cast<std::uint64_t>(segment.slot)));
+    if (segment.variantRuns.empty()) {
+        writer.set(value, "x", json::Value::unsignedInteger(segment.x));
+        return value;
+    }
+    json::Value runs = json::Value::array({});
+    for (const std::string& run : segment.variantRuns) {
+        writer.push(runs, json::Value::string(run));
+    }
+    writer.set(value, "runs", std::move(runs));
+    return value;
+}
+
+[[nodiscard]] json::Value formsToJson(const TextMessage& message, JsonWriter& writer) noexcept {
     json::Value forms = json::Value::array({});
     for (const auto& form : message.forms) {
         json::Value segments = json::Value::array({});
         for (const MessageSegment& segment : form) {
-            json::Value value = json::Value::emptyObject();
-            if (segment.slot < 0) {
-                set(value, "run", json::Value::string(segment.run));
-            } else {
-                set(value, "slot", number(static_cast<std::uint64_t>(segment.slot)));
-                if (segment.variantRuns.empty()) {
-                    set(value, "x", number(segment.x));
-                } else {
-                    json::Value runs = json::Value::array({});
-                    for (const std::string& run : segment.variantRuns) {
-                        push(runs, json::Value::string(run));
-                    }
-                    set(value, "runs", std::move(runs));
-                }
-            }
-            push(segments, std::move(value));
+            writer.push(segments, segmentToJson(segment, writer));
         }
-        push(forms, std::move(segments));
+        writer.push(forms, std::move(segments));
     }
-    set(entry, "forms", std::move(forms));
+    return forms;
+}
+
+[[nodiscard]] json::Value selectionToJson(const TextMessage& message, JsonWriter& writer) noexcept {
+    json::Value selection = json::Value::array({});
+    for (const PluralRange& range : message.selection) {
+        json::Value value = json::Value::emptyObject();
+        writer.set(value, "first", json::Value::unsignedInteger(range.first));
+        writer.set(value, "form", json::Value::unsignedInteger(range.form));
+        writer.push(selection, std::move(value));
+    }
+    return selection;
+}
+
+[[nodiscard]] Result<json::Value, SchemaError> messageToJson(const TextMessage& message) noexcept {
+    JsonWriter  writer;
+    json::Value entry = json::Value::emptyObject();
+    writer.set(entry, "id", json::Value::string(message.id));
+    writer.set(entry, "width", json::Value::unsignedInteger(message.width));
+    writer.set(entry, "height", json::Value::unsignedInteger(message.height));
+    writer.set(entry, "baseline", json::Value::unsignedInteger(message.baseline));
+    writer.set(entry, "slots", slotsToJson(message, writer));
+    writer.set(entry, "forms", formsToJson(message, writer));
     if (!message.selection.empty()) {
-        json::Value selection = json::Value::array({});
-        for (const PluralRange& range : message.selection) {
-            json::Value value = json::Value::emptyObject();
-            set(value, "first", number(range.first));
-            set(value, "form", number(range.form));
-            push(selection, std::move(value));
-        }
-        set(entry, "selection", std::move(selection));
+        writer.set(entry, "selection", selectionToJson(message, writer));
     }
-    if (!ok) {
+    if (!writer.ok) {
         return err(SchemaError::MalformedPackage);
     }
     return entry;
