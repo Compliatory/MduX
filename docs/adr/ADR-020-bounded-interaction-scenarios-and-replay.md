@@ -98,7 +98,7 @@ hand-written parser like the `.medui` component-body parser — TrustSC's scenar
 | `text <scalar>` / `text "<run>"` | queue one `TextEvent` per scalar |
 | `focus <enter\|leave> <node>` | queue a `FocusEvent` |
 | `interaction <node> <InteractionState>` / `quality <node> <DataQuality>` | the host marks a node ([ADR-031](ADR-031-interaction-and-data-quality-states.md), #455): takes effect with the next `advance` and persists; refused for a member outside the set or a node that cannot hold it |
-| `bind <node> <value\|none>` | the host gives a control its value or takes it away, before the batch's events (#486): option numbers separated by commas for a selection, a value on the grid for a range, an index for a choice; refused for a value the control cannot hold |
+| `bind <node> <value\|none>` | the host gives a control its value or takes it away, before the batch's events (#486): option numbers separated by commas for a selection, a value on the grid for a range, an index for a choice; refused for a value the control cannot hold, and for a `RangeSlider`, whose two limits one value cannot spell |
 | `pointer <down\|up\|move> <node> <part>` | a press on a part of a control (an option or key number, `back`, `forward`, `face`, `decrease`, `increase`), located by the host in the view it shows when the batch is loaded (#486); a part not shown then fails the run |
 | `wait <milliseconds>` | injected time passes before the batch (#486) |
 | `expect value <node> <value\|none>` / `expect view <node> <first> <open\|closed>` / `expect activations <node> <N>` | a control's bound value, the page a selection shows, and how often a control has been activated (#486) |

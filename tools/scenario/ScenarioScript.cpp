@@ -280,7 +280,8 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     return *value >= 0 && *value < members ? value : std::nullopt;
 }
 
-/// The controls a `bind` or `expect value` may name.
+/// The controls a `bind` or `expect value` may name. A `RangeSlider` holds two limits, which one value
+/// cannot spell, so it is not one: a scenario naming it is `SCN005`.
 [[nodiscard]] bool holdsValue(std::string_view kind) {
     return isSelection(kind) || isExclusiveChoice(kind) || isBooleanChoice(kind) || kind == "Slider" || kind == "Stepper";
 }

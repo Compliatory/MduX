@@ -119,6 +119,7 @@ const mdux::spec::Register stateDirectivesParse{
         sc::ScreenNode{.id = "wheel", .kind = "WheelPicker", .entries = 5},
         sc::ScreenNode{.id = "level", .kind = "Stepper", .minimum = 0, .maximum = 100, .step = 5},
         sc::ScreenNode{.id = "freeze", .kind = "Button"},
+        sc::ScreenNode{.id = "limits", .kind = "RangeSlider", .minimum = 0, .maximum = 100, .step = 5},
     };
 }
 
@@ -149,7 +150,8 @@ const mdux::spec::Register controlDirectivesParse{
                           checks.expect(script->steps[3].stateNode == "items" && script->steps[3].part == "forward", "the part press");
                           checks.expect(script->steps[5].expect.value == 0b10001 && script->steps[6].expect.count == 3, "the expectations");
                       }
-                      const std::array<std::pair<std::string_view, std::string_view>, 9> refused{{
+                      const std::array<std::pair<std::string_view, std::string_view>, 10> refused{{
+                          {"SCN005", "bind limits 10\nadvance\n"},
                           {"SCN006", "bind items 7\nadvance\n"},
                           {"SCN006", "bind items 0,1,2\nadvance\n"},
                           {"SCN006", "bind level 7\nadvance\n"},

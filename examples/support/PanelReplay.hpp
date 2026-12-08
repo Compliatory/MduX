@@ -55,6 +55,7 @@ public:
             }
             slot = next;
         } else if (const auto* range = std::get_if<ms::RangeSpec>(&node->payload)) {
+            // A RangeSlider is refused here as by the compiler: one value cannot name its two limits.
             std::erase_if(ranges_, [&](const ms::RangeSlot& slot) { return slot.nodeId == node->id; });
             if (bound.hasValue) {
                 if (!ms::checkRangeValues(*range, bound.value, std::nullopt).has_value()) {
