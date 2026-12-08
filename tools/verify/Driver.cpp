@@ -32,6 +32,7 @@ import mdux.core.units;
 import mdux.draw;
 import mdux.evidence.digest;
 import mdux.evidence.json;
+import mdux.evidence.report;
 import mdux.font.schema;
 import mdux.image.schema;
 import mdux.medui.schema;
@@ -584,6 +585,148 @@ std::string hundredths(double ratio) {
     return std::format("{}.{:02}", scaled / 100, scaled % 100);
 }
 
+std::uint32_t contrastMinimumOf(const RunResult& result, std::string_view nodeId) noexcept {
+    const bool critical = std::ranges::find(result.safetyCriticalNodes, nodeId) != result.safetyCriticalNodes.end();
+    return critical ? result.safetyCriticalCentiRatio : result.textCentiRatio;
+}
+
+std::optional<MeasuredContrast> measureTextContrast(const mv::FramebufferView& frame, const mv::TextExpectation& expectation) {
+    const mdux::medui::NodeRect node = expectation.node().bounds;
+    if (!frame.contains(node)) {
+        return std::nullopt;
+    }
+    const auto          width = static_cast<std::size_t>(node.width);
+    std::vector<std::uint8_t> coverage(width * static_cast<std::size_t>(node.height), 0);
+    std::vector<bool>         inGlyph(coverage.size(), false);
+    std::uint8_t              highest = 0;
+    for (std::size_t index = 0; index < expectation.glyphCount(); ++index) {
+        const auto placed = expectation.glyph(index);
+        if (!placed.has_value()) {
+            continue;
+        }
+        for (mdux::core::Px dy = 0; dy < placed->rect.height; ++dy) {
+            for (mdux::core::Px dx = 0; dx < placed->rect.width; ++dx) {
+                const mdux::core::Px x = placed->rect.x + dx - node.x;
+                const mdux::core::Px y = placed->rect.y + dy - node.y;
+                if (x < 0 || y < 0 || x >= node.width || y >= node.height) {
+                    continue;
+                }
+                const std::size_t  at    = static_cast<std::size_t>(y) * width + static_cast<std::size_t>(x);
+                const std::uint8_t value = expectation.coverage(*placed, dx, dy);
+                inGlyph[at]              = true;
+                coverage[at]             = std::max(coverage[at], value);
+                highest                  = std::max(highest, value);
+            }
+        }
+    }
+    if (highest == 0) {
+        return std::nullopt;
+    }
+
+    const auto pixel = [&](std::size_t at) {
+        return frame.pixelAt(node.x + static_cast<mdux::core::Px>(at % width), node.y + static_cast<mdux::core::Px>(at / width));
+    };
+    const auto key = [](mdux::core::ColorRgba8 c) {
+        return (static_cast<std::uint32_t>(c.r) << 24U) | (static_cast<std::uint32_t>(c.g) << 16U) | (static_cast<std::uint32_t>(c.b) << 8U) | c.a;
+    };
+    const auto commonest = [&](bool outsideOnly) -> std::optional<mdux::core::ColorRgba8> {
+        std::map<std::uint32_t, std::pair<std::size_t, mdux::core::ColorRgba8>> counts;
+        for (std::size_t at = 0; at < coverage.size(); ++at) {
+            if (outsideOnly && inGlyph[at]) {
+                continue;
+            }
+            if (const auto colour = pixel(at); colour.has_value()) {
+                auto& entry  = counts[key(*colour)];
+                entry.first += 1;
+                entry.second = *colour;
+            }
+        }
+        std::optional<mdux::core::ColorRgba8> best;
+        std::size_t                           most = 0;
+        for (const auto& [unused, entry] : counts) {
+            if (entry.first > most) {
+                most = entry.first;
+                best = entry.second;
+            }
+        }
+        return best;
+    };
+    std::optional<mdux::core::ColorRgba8> ground = commonest(true);
+    if (!ground.has_value()) {
+        ground = commonest(false);
+    }
+    if (!ground.has_value()) {
+        return std::nullopt;
+    }
+
+    std::optional<MeasuredContrast> measured;
+    for (std::size_t at = 0; at < coverage.size(); ++at) {
+        if (coverage[at] == 0 || 2U * coverage[at] < static_cast<unsigned>(highest)) {
+            continue;
+        }
+        const auto colour = pixel(at);
+        if (!colour.has_value()) {
+            continue;
+        }
+        const double ratio = mdux::medui::inkContrast(*colour, *ground);
+        if (!measured.has_value() || ratio > measured->ratio) {
+            measured = MeasuredContrast{.ratio = ratio, .ink = *colour, .ground = *ground};
+        }
+    }
+    return measured;
+}
+
+namespace {
+
+/// Reads the contrast minima the compiler recorded in the bundle's report.json. False after a
+/// diagnostic; a report that declares none leaves `result` as it was.
+[[nodiscard]] bool readDeclaredContrast(const std::filesystem::path& screenDirectory, std::string_view packageText, RunResult& result) {
+    const std::filesystem::path reportPath = screenDirectory / "report.json";
+    const auto                  text       = readText(reportPath);
+    if (!text) {
+        return true;  // run() refuses a screen that draws text and declares nothing
+    }
+    const auto parsed = mdux::evidence::BakeReport::parse(*text);
+    if (!parsed.has_value()) {
+        report(result.diagnostics, reportPath, "VUI014", "the screen bundle's report.json is not a bake report");
+        return false;
+    }
+    const std::string packageSha = hexDigest(packageText);
+    const bool        describes  = std::ranges::any_of(parsed->outputs, [&](const auto& output) {
+        const auto hex = mdux::evidence::toHex(output.sha256);
+        return output.path == "package.json" && std::string_view{hex.data(), hex.size()} == packageSha;
+    });
+    const json::Value* minima = parsed->options.find("contrast");
+    if (minima == nullptr) {
+        return true;
+    }
+    if (!describes) {
+        report(result.diagnostics, reportPath, "VUI014", "report.json does not record this package.json, so its contrast minima are not this screen's");
+        return false;
+    }
+    const auto  textMinimum = integerMember(*minima, "textCentiRatio");
+    const auto  strict      = integerMember(*minima, "safetyCriticalCentiRatio");
+    const auto* nodes       = minima->find("safetyCriticalNodes");
+    if (!textMinimum || !strict || *textMinimum < 100 || *strict < *textMinimum || *strict > 2100 || nodes == nullptr
+        || nodes->kind() != json::Value::Kind::Array) {
+        report(result.diagnostics, reportPath, "VUI014", "report.json's contrast options are malformed");
+        return false;
+    }
+    for (const json::Value& node : nodes->elements()) {
+        const auto id = node.asString();
+        if (!id.has_value()) {
+            report(result.diagnostics, reportPath, "VUI014", "report.json's safety-critical node list holds a non-string");
+            return false;
+        }
+        result.safetyCriticalNodes.emplace_back(*id);
+    }
+    result.textCentiRatio           = static_cast<std::uint32_t>(*textMinimum);
+    result.safetyCriticalCentiRatio = static_cast<std::uint32_t>(*strict);
+    return true;
+}
+
+}  // namespace
+
 RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOptions& options) {
     const std::filesystem::path& artifactRoot = options.artifactRoot;
     RunResult                    result;
@@ -620,6 +763,26 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
     for (const auto& golden : *ownedGoldens)
         goldens.push_back(golden.view());
 
+    const bool                hasText = std::ranges::any_of(screen.nodes, [](const auto& node) {
+        return !mv::textKeyOf(node).empty();
+    });
+    if (!readDeclaredContrast(screenDirectory, *packageText, result)) {
+        return result;
+    }
+    // Wider than `hasText`, which asks whether locale assets are needed: a reading, a state word, a typed
+    // value and a clock are text too, and the compiler requires minima for them (ADR-033).
+    const bool drawsAnyText = hasText || std::ranges::any_of(screen.nodes, [](const auto& node) {
+        return std::holds_alternative<mdux::medui::ClockSpec>(node.payload) || std::holds_alternative<mdux::medui::NumericDisplaySpec>(node.payload)
+               || std::holds_alternative<mdux::medui::StatusIndicatorSpec>(node.payload) || std::holds_alternative<mdux::medui::TextInputSpec>(node.payload);
+    });
+    if (drawsAnyText && result.textCentiRatio == 0) {
+        report(result.diagnostics,
+               screenDirectory / "report.json",
+               "VUI014",
+               "this screen draws text and its report.json declares no contrast minimum",
+               "Re-bake with mdux-bake-update; the screen's recipe needs a [contrast] table.");
+        return result;
+    }
     PlanResult plan    = enumerate(screen, goldens);
     result.obligations = std::move(plan.obligations);
     if (!plan.ok()) {
@@ -637,9 +800,6 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         return result;
     result.inputs.push_back({.role = "shaderPackage", .id = std::string{shader->package.header.id}, .locale = {}, .sha256 = shader->sha256});
 
-    const bool                hasText = std::ranges::any_of(screen.nodes, [](const auto& node) {
-        return !mv::textKeyOf(node).empty();
-    });
     std::vector<LocaleAssets> locales;
     if (hasText) {
         locales.reserve(screen.approvedTextPackages.size());
@@ -797,7 +957,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         return result;
     }
 
-    std::vector<std::string_view> illegible;  // nodes already reported by --min-contrast, so a locale does not repeat one
+    std::vector<std::string_view> illegible;  // nodes already reported as VUI013, so a locale does not repeat one
     for (std::size_t scopeIndex = 0; scopeIndex < (hasText ? locales.size() : 1U); ++scopeIndex) {
         const mv::RenderScope                    scope = hasText ? mv::RenderScope::forLocale(locales[scopeIndex].locale) : mv::RenderScope::localeFree();
         std::optional<mdux::medui::TextBinding>  binding;
@@ -907,7 +1067,9 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         for (Outcome& outcome : evaluated.outcomes) {
             result.outcomes.push_back(std::move(outcome));
         }
-        if (options.minContrast > 0.0 && hasText) {
+        // The rendered cross-check (ADR-033): each text as drawn, against the minimum in force for its
+        // node - what the screen declares, raised by --min-contrast where that is higher.
+        if (hasText) {
             for (const auto& node : screen.nodes) {
                 if (mv::textKeyOf(node).empty() || std::ranges::contains(illegible, node.id)) {
                     continue;
@@ -917,11 +1079,18 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 if (!expectation.has_value()) {
                     continue;  // evaluateFrame() above would already have failed the run
                 }
-                const double ratio = mv::contrastRatio(expectation->tint(), expectation->ground());
-                if (ratio < options.minContrast) {
+                const double required = std::max(contrastMinimumOf(result, node.id) / 100.0, options.minContrast);
+                const auto   measured = measureTextContrast(*framebuffer, *expectation);
+                if (!measured.has_value() || measured->ratio < required) {
                     illegible.push_back(node.id);
-                    report(result.diagnostics, packagePath, "VUI013",
-                           std::format("node '{}' draws text at {}:1 against the ground under it, below the declared minimum {}:1", node.id, hundredths(ratio), hundredths(options.minContrast)));
+                    report(result.diagnostics,
+                           packagePath,
+                           "VUI013",
+                           std::format("node '{}', scope '{}': text measures {}:1 against the ground under it in the rendered frame, below the declared minimum {}:1",
+                                       node.id,
+                                       scope.name(),
+                                       measured.has_value() ? hundredths(measured->ratio) : std::string{"1.00"},
+                                       hundredths(required)));
                 }
             }
         }
@@ -962,9 +1131,9 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                std::format("verification produced {} outcomes for {} enumerated obligations", result.outcomes.size(), result.obligations.size()));
         return result;
     }
-    // A text below `--min-contrast` fails the run, though it adds no outcome: it is the caller's
-    // declared claim, reported as VUI013 above, and a verdict that said OK beside it would be the
-    // pass-while-unreadable this option exists to remove.
+    // A text below its minimum fails the run, though it adds no outcome: it is reported as VUI013
+    // above, and a verdict that said OK beside it would be the pass-while-unreadable this check
+    // exists to remove.
     const bool failed = !illegible.empty() || std::ranges::any_of(result.outcomes, [](const Outcome& outcome) {
         return !outcome.held();
     });
@@ -1003,9 +1172,9 @@ std::string usage() {
                        "--theme=<id> renders and checks the screen in one theme its manifest approves,\n"
                        "resolving every token through that committed package. A screen with themes is\n"
                        "verified by one run per theme; a pass names the theme it passed in.\n\n"
-                       "--min-contrast=<ratio> also requires each text to reach that contrast ratio against\n"
-                       "the ground under it (MEDUI-DEC-016 L01; the profile's provisional figure is 4.5).\n"
-                       "A text below it is a VUI013 error. Off unless given: it adds a claim.\n\n"
+                       "Each text is measured in the rendered frame against the contrast minimum the screen's\n"
+                       "report.json declares (ADR-033); below it is a VUI013 error. --min-contrast=<ratio> can\n"
+                       "only raise that minimum for this run.\n\n"
                        "The three above choose a location, never an expectation: the same checks run and the same\n"
                        "status is returned whether or not any is given.\n",
                        toolName,

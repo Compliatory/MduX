@@ -8,6 +8,7 @@
 // Compliance: ADR-004 Trust zones in C++ (host-tools zone)
 // Compliance: ADR-007 Evidence pipeline doctrine
 // Compliance: ADR-014 What rendered-truth verification checks, and what it cannot
+// Compliance: ADR-033 Declared text contrast minima
 // LLM: Read ADR-014 and include/mdux/verify/Verify.cppm first. Predicates belong to governed mdux.verify; this driver
 //      owns I/O and Vulkan, and must not reimplement a predicate or name a Vulkan type in its interface.
 //
@@ -205,6 +206,12 @@ struct RunResult {
     /// The `RunOptions::minContrast` this run was asked to check, 0 for none (#439). A check parameter
     /// of the derived evidence's `configuration` token.
     double       minContrast{0.0};
+    /// The minima the screen's `report.json` declares (ADR-033), in hundredths, and the nodes the
+    /// stricter one applies to. Zero for a screen that declares none, which only a screen drawing no
+    /// text may do. Bound into the derived evidence's `configuration` token.
+    std::uint32_t            textCentiRatio{0};
+    std::uint32_t            safetyCriticalCentiRatio{0};
+    std::vector<std::string> safetyCriticalNodes;
     /// The rendered surface, for the derived envelope's producer-scoped `configuration` token.
     std::int32_t surfaceWidth{0};
     std::int32_t surfaceHeight{0};
@@ -273,14 +280,39 @@ struct RunOptions {
     /// is a claim about `dark` alone; every approved theme is checked by its own run.
     std::string themeId;
 
-    /// The least contrast ratio a text may have against the ground under it (MEDUI-DEC-016 L01,
-    /// #428), or 0 for no check. Unlike every member above it adds a *claim*, so it is off unless
-    /// asked for: the profile is an optional candidate, and its figure (4.5) is a provisional one that
-    /// has had no domain review. A text below it is a `VUI013` error naming the node and the ratio.
-    /// It is a token-pair measurement over the colours the checks already resolve, and adds no
-    /// obligation to the committed artifact.
+    /// An additional least contrast ratio a text may have against the ground under it (MEDUI-DEC-016
+    /// L01, #428), or 0 for none. Every run already holds each rendered text to the minima its screen
+    /// declares (ADR-033); this can only raise them. Unlike every member above it adds a *claim*, and
+    /// any figure given here is the caller's own. A text below the minimum in force is a `VUI013` error
+    /// naming the node and the ratio measured in the frame. It adds no obligation to the committed
+    /// artifact.
     double minContrast{0.0};
 };
+
+/// The contrast of a text as it was drawn.
+struct MeasuredContrast {
+    double                 ratio{0.0};
+    mdux::core::ColorRgba8 ink{};     ///< the pixel of the strongly covered texels farthest from the ground
+    mdux::core::ColorRgba8 ground{};  ///< the commonest pixel of the node outside every placed glyph
+};
+
+/**
+ * @brief Measures the contrast between a text and its ground in a rendered frame (ADR-033).
+ *
+ * Reads pixels, so a composition the token check cannot see - a glyph at partial coverage over a
+ * face, a colour the runtime chose differently - is measured as an operator would see it. The ground
+ * is the commonest colour of the node outside every placed glyph (of the whole node when the glyphs
+ * cover it entirely). The ink is, among the pixels whose baked coverage is at least half the run's
+ * highest, the one contrasting most with that ground: an anti-aliased edge cannot lower the figure
+ * and nothing outside the glyphs can raise it.
+ *
+ * @return nothing when no such pixel lies inside the frame, which is a text that cannot be measured
+ */
+[[nodiscard]] std::optional<MeasuredContrast> measureTextContrast(const mdux::verify::FramebufferView&  frame,
+                                                                  const mdux::verify::TextExpectation& expectation);
+
+/// The declared minimum, in hundredths, that applies to `nodeId` in this run; 0 when none is declared.
+[[nodiscard]] std::uint32_t contrastMinimumOf(const RunResult& result, std::string_view nodeId) noexcept;
 
 /// Reads `<screenDirectory>/{package,goldens}.json`, resolves every referenced artifact and runs.
 [[nodiscard]] RunResult run(const std::filesystem::path& screenDirectory);

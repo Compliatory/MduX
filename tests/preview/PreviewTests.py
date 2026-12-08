@@ -5,6 +5,7 @@ import copy
 import concurrent.futures
 import threading
 import http.client
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -266,7 +267,7 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
                     width: 1000px;
                     height: 72px;
                     text: t("STR-EM-TITLE");
-                    color: Theme.Colors.Nominal;
+                    color: Theme.Colors.Title;
                 }
             }"""
             # The verifier clears to the theme's Theme.Colors.Background (#432), not to black; the
@@ -278,6 +279,13 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
             bundle.mkdir(exist_ok=True)
             for key in ("package", "goldens"):
                 (bundle / (key + ".json")).write_bytes((json.dumps(static_frame[key], sort_keys=True, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
+            # The verifier takes the contrast minima from the bundle's report.json, and only from one
+            # that records this very package.json (ADR-033).
+            report = json.loads((bundle / "report.json").read_text())
+            for output in report["outputs"]:
+                if output["path"] == "package.json":
+                    output["sha256"] = hashlib.sha256((bundle / "package.json").read_bytes()).hexdigest()
+            (bundle / "report.json").write_bytes((json.dumps(report, sort_keys=True, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
             verifier = Path(binary).with_name("mdux-verify-ui" + (".exe" if os.name == "nt" else ""))
             result = subprocess.run([str(verifier), "--screen=" + str(bundle), "--locales=all", "--frame-image-dir=" + str(work / "oracle")], capture_output=True, text=True, timeout=30)
             assert result.returncode == 0, result.stdout + result.stderr

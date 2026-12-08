@@ -732,6 +732,13 @@
       "fixHint": "a container's golden is its background and only `Bounds` applies: its children paint other colours inside the rectangle (MEDUI-DEC-011)",
       "severity": "error",
       "summary": "CV check not applicable to the annotated node"
+    },
+    {
+      "code": "MDUX-X001",
+      "contract": "local-extension",
+      "fixHint": "change the node's colour token, what lies beneath it or the theme's colours; the minimum is the recipe's [contrast] table. A local extension of this compiler (ADR-033), not part of the shared contract",
+      "severity": "error",
+      "summary": "text does not reach the declared contrast minimum against its ground in an approved theme"
     }
   ],
   "fieldDomains": [

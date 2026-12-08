@@ -246,7 +246,12 @@
       "title": "Lifecycle records"
     }
   ],
-  "localEntries": [],
+  "localEntries": [
+    {
+      "entry": "MDUX-X001",
+      "proposal": "A2-DRAFT-G1"
+    }
+  ],
   "components": [
     {
       "name": "Row",

@@ -423,6 +423,7 @@ target_sources(MduXMeduiLib
             medui/Layout.cppm
             medui/TextBudget.cppm
             medui/Goldens.cppm
+            medui/Contrast.cppm
             medui/Package.cppm
             medui/Emit.cppm
             medui/Compile.cppm
@@ -439,6 +440,7 @@ target_sources(MduXMeduiLib
         medui/Layout.cpp
         medui/TextBudget.cpp
         medui/Goldens.cpp
+        medui/Contrast.cpp
         medui/Package.cpp
         medui/Emit.cpp
         medui/Compile.cpp

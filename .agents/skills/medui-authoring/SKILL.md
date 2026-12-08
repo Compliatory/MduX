@@ -301,6 +301,23 @@ radius, stroke and typography tokens (`docs/medui/grammar.json`, `themeFamilies`
 constants shared by every theme and cannot yet be written in a screen; read
 [ADR-030](../../../docs/adr/ADR-030-theme-tokens-and-baked-themes.md) before relying on one.
 
+## Text contrast
+
+A screen that draws text declares its minima in its recipe, in hundredths; there is no default
+([ADR-033](../../../docs/adr/ADR-033-declared-text-contrast-minima.md)):
+
+```toml
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455   # @safety_critical nodes; never below textCentiRatio
+```
+
+`mdux-meduic` holds every text, in the governed palette and every approved theme, to that figure and
+reports `MDUX-X001` (a local extension) with the node, both colours, the theme and the ratio.
+`mdux-verify-ui` then measures the rendered pixels. Text over an `Image`, a `VulkanViewport` or a
+`SignalTrace` needs an opaque panel under it. A `Clock`'s colour is the host's and is not checked. The
+committed figures are not clinically validated.
+
 ## The contract as a file, rather than as this document
 
 `mdux-meduic --grammar` writes the whole language as canonical JSON, and

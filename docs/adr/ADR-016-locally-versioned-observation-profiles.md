@@ -306,7 +306,8 @@ ink-measurement ground the check compared against, the UNORM threshold with whic
 that ground (`mdux::verify::groundThresholdOf()`, zero for both golden checks), the UNORM tolerance
 with which it accepted ink as a blend of ground and tint (`blendToleranceOf()`, the composite count
 for `ColorHash`; both are what the checks themselves decide with), the approved theme
-and the `--min-contrast` claim. A `ColorHash` obligation whose expectation also accepts the paired
+and the `--min-contrast` claim. Since #445 it also includes `declaredContrastCentiRatio`, the
+minimum the screen declares for the node (ADR-033), where one is declared. A `ColorHash` obligation whose expectation also accepts the paired
 ink of a labelled button (#432: `GoldenExpectation::hasInk()`, true only in a locale scope) binds
 that colour as `ink`; the key is absent where only the tint is accepted, so a run that changed the
 acceptance rule cannot publish the token of one that did not. `spec/profiles.md` requires the token to bind the ground, the

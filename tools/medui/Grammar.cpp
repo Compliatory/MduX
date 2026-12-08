@@ -821,6 +821,10 @@ constexpr std::array<Production, 21> productions{
         put(row, "severity", text(cli::describe(entry.severity)));
         put(row, "summary", text(entry.summary));
         put(row, "fixHint", text(entry.fixHint));
+        // ADR-027: the published contract marks what the pinned MedUI release does not define.
+        if (entry.id.starts_with("MDUX-X")) {
+            put(row, "contract", text("local-extension"));
+        }
         rows.push_back(std::move(row));
     }
     return json::Value::array(std::move(rows));

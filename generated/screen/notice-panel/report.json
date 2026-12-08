@@ -47,6 +47,11 @@
       "maxIndices": 768,
       "maxVertices": 512
     },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [],
+      "textCentiRatio": 450
+    },
     "dynamicText": [],
     "fontPackage": "generated/font/dejavu-ui/package.json",
     "id": "notice-panel",
@@ -87,7 +92,7 @@
   ],
   "recipe": {
     "path": "recipes/screen/notice-panel.toml",
-    "sha256": "864dd5058ae8a9da2ac178c7d7285c793b55f987a99f8ea401223a325dfe0861"
+    "sha256": "d668b30d17050f50c045d2d940d4efc6fed44106611015a51e71f7b83288567d"
   },
   "schemaVersion": 1,
   "stages": [

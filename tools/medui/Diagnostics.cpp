@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 31> table{{
+constexpr std::array<CodeInfo, 32> table{{
     {Code::RecipeUnreadable, "MEDUI-E000", Severity::Error,
      "the recipe file could not be opened",
      "check the path passed on the command line, and that the file is readable"},
@@ -142,6 +142,10 @@ constexpr std::array<CodeInfo, 31> table{{
      "CV check not applicable to the annotated node",
      "a container's golden is its background and only `Bounds` applies: its children paint other "
      "colours inside the rectangle (MEDUI-DEC-011)"},
+    {Code::ContrastBelowMinimum, "MDUX-X001", Severity::Error,
+     "text does not reach the declared contrast minimum against its ground in an approved theme",
+     "change the node's colour token, what lies beneath it or the theme's colours; the minimum is the "
+     "recipe's [contrast] table. A local extension of this compiler (ADR-033), not part of the shared contract"},
 }};
 
 }  // namespace
@@ -186,6 +190,10 @@ std::string_view id(Code code) { return info(code).id; }
 
 std::string legacyId(Code code) {
     const std::string_view canonical = id(code);
+    // An implementation-local code was never published under another spelling.
+    if (!canonical.starts_with("MEDUI-E")) {
+        return std::string{canonical};
+    }
     return std::string{"MDX"} + std::string{canonical.substr(5)};
 }
 

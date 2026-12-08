@@ -67,6 +67,14 @@
       "maxIndices": 6144,
       "maxVertices": 4096
     },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [
+        "emergency-halt",
+        "insufflation-pressure"
+      ],
+      "textCentiRatio": 450
+    },
     "dynamicText": [
       {
         "name": "PATIENT-ID",
@@ -132,7 +140,7 @@
   ],
   "recipe": {
     "path": "recipes/screen/endoscope-monitor.toml",
-    "sha256": "6b851100387c49f6dff72d1d9102ea8de71908c9d04d214f9a2e617d248683d5"
+    "sha256": "8367531bf80a1dc00dd6e4e96d069fe13740445c533c1944512e27fbf97b2da8"
   },
   "schemaVersion": 1,
   "stages": [

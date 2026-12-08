@@ -326,6 +326,15 @@ const mdux::spec::Register configurationTokenBindsMeasurementAndCheckParameters{
                       contrast.minContrast = 3.0;
                       checks.expect(tokensOf(contrast) != c, "a different minimum contrast changes them again");
 
+                      vu::RunResult declared  = measuredRun();
+                      declared.textCentiRatio = 450;
+                      declared.safetyCriticalCentiRatio = 455;
+                      const auto dc = tokensOf(declared);
+                      checks.expect(dc.size() == 2 && dc[0] != base[0] && dc[1] != base[1], "a declared minimum is bound");
+                      declared.safetyCriticalNodes = {declared.outcomes[0].nodeId};
+                      const auto sc                = tokensOf(declared);
+                      checks.expect(sc.size() == 2 && sc[0] != dc[0], "the stricter minimum in force for a node is the one bound");
+
                       vu::RunResult inked = measuredRun();
                       inked.outcomes[1].hasInk = true;
                       inked.outcomes[1].ink    = mdux::core::ColorRgba8{.r = 255, .g = 255, .b = 255, .a = 255};

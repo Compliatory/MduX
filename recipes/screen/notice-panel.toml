@@ -25,3 +25,11 @@ packages    = [
     "generated/text/endoscope-monitor-ru-ru/package.json",
     "generated/text/endoscope-monitor-vi-vn/package.json",
 ]
+
+# The least contrast a text may have against its ground, in hundredths of a ratio (ADR-033): 4.5:1,
+# and 4.55:1 for a @safety_critical node, checked by the compiler in every approved theme and by
+# mdux-verify-ui on the rendered frame. Both figures are provisional: neither has been clinically
+# validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455

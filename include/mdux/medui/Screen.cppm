@@ -673,6 +673,16 @@ static_assert(!std::is_aggregate_v<ThemeBinding>, "a ThemeBinding must only be o
 inline constexpr float boundFieldCoverage = 0.25F;
 
 /**
+ * @brief The theme token a `TextInput` whose ink is `inkToken` is filled with (#432, ADR-032).
+ *
+ * `Neutral` when the value reads on it at 4.5:1, otherwise whichever of `Neutral`, `Title` and
+ * `Background` the ink contrasts with most; `FieldNotLegible` when none reaches that ratio. Exported
+ * so the compiler's contrast check (ADR-033) asks the rule the drawing path applies rather than a
+ * copy of it.
+ */
+[[nodiscard]] mdux::core::Result<std::string_view, ScreenError> inputFillTokenFor(const ThemeBinding& theme, std::string_view inkToken) noexcept;
+
+/**
  * @brief One live waveform the caller offers this screen: which stream, whose samples, at what scale.
  *
  * `streamSource` is matched against the name a `SignalTrace` node carries - `stream_source:` in the

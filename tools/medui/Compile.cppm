@@ -64,6 +64,7 @@ import mdux.font.schema;
 import mdux.image.schema;
 import mdux.theme.schema;
 import mdux.tools.cli;
+import mdux.tools.medui.contrast;
 
 export namespace mdux::tools::medui {
 
@@ -132,6 +133,7 @@ struct Recipe {
     std::vector<std::string>     themePackages;     ///< committed theme package.json files, in selector order (#398)
     std::vector<DynamicText>     dynamicText;       ///< the product's governed dynamic-text table
     std::vector<NumericTemplate> numericTemplates;  ///< the product's numeric-template table (#258)
+    std::optional<ContrastMinimum> contrast;        ///< `[contrast]`; required by a screen that draws text (ADR-033)
 
     /// The fully resolved options, as `report.json` records them.
     [[nodiscard]] evidence::json::Value toOptions() const;

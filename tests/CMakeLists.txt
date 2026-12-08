@@ -981,6 +981,7 @@ add_executable(verify_ui_spec
     verify_ui/ArtifactTests.cpp
     verify_ui/DiffTests.cpp
     verify_ui/MeduiEvidenceTests.cpp
+    verify_ui/ContrastTests.cpp
 )
 target_link_libraries(verify_ui_spec PRIVATE MduX::VerifyUiLib speclab::speclab)
 target_include_directories(verify_ui_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -1094,6 +1095,7 @@ add_executable(medui_tools_spec
     medui/ContainerLayoutTests.cpp
     medui/TextBudgetTests.cpp
     medui/GoldenTests.cpp
+    medui/ContrastTests.cpp
     medui/PackageTests.cpp
     medui/EmitTests.cpp
     medui/CompileTests.cpp

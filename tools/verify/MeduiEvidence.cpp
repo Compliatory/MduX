@@ -7,7 +7,7 @@
 // Zone: host-tool | Alloc: unrestricted | Throws: allowed
 // LLM: Read MeduiEvidence.cppm and tests/verify_ui/MeduiEvidenceTests.cpp first. Each row must carry the full 15-field
 //      E01 identity; the envelope is derived and uncommitted, so never write it under generated/. The configuration token
-//      is per obligation and binds ground, ground threshold, blend tolerance, theme and min-contrast: a new check parameter must be added to it.
+//      is per obligation and binds ground, ground threshold, blend tolerance, theme, min-contrast and the declared minimum: a new check parameter must be added to it.
 
 module;
 
@@ -143,7 +143,8 @@ struct CheckClass {
 ///
 /// Run-wide: the backend, the surface and the straight-RGBA8 readback format, the producer version
 /// (so a contract change re-scopes it), the approved theme id (empty for the governed palette) and the
-/// `--min-contrast` claim (`"0"` for none, else the figure as `std::format` spells it).
+/// `--min-contrast` claim (`"0"` for none, else the figure as `std::format` spells it). Per node, the
+/// contrast minimum its screen declares for it (ADR-033), which with that claim is the one applied.
 ///
 /// Per obligation, because they differ between nodes and checks: the ink-measurement **ground** the
 /// check compared against (the driver's resolved RGBA8), the **ground threshold** - the UNORM slack with
@@ -167,6 +168,10 @@ struct CheckClass {
     static_cast<void>(config.set("surface", json::Value::array(std::move(surface))));
     static_cast<void>(config.set("theme", json::Value::string(result.themeId)));
     static_cast<void>(config.set("minContrast", json::Value::string(result.minContrast > 0.0 ? std::format("{}", result.minContrast) : std::string{"0"})));
+    // The minimum the screen declares for this node (ADR-033), absent for a screen declaring none.
+    if (const std::uint32_t declared = contrastMinimumOf(result, outcome.nodeId); declared != 0) {
+        static_cast<void>(config.set("declaredContrastCentiRatio", json::Value::unsignedInteger(declared)));
+    }
     if (outcome.measuredAgainstGround) {
         std::vector<json::Value> ground;
         ground.push_back(json::Value::integer(outcome.ground.r));

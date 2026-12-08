@@ -227,6 +227,12 @@ or a bound status state is an opaque face of its token with the word in a paired
 an opaque `Neutral` field. The palette and its 4.5:1 threshold are an engineering proposal, not clinically
 validated, and have had no review by someone with domain competence.
 
+A screen that draws text declares its contrast minima in its recipe, and none is defaulted
+([ADR-033](adr/ADR-033-declared-text-contrast-minima.md), #445). `mdux-meduic` checks every text in the
+governed palette and each approved theme (`MDUX-X001`, a local extension), `report.json` records the
+figures, and `mdux-verify-ui` measures the same minima from the rendered pixels (`VUI013`). A `Clock`'s
+host-chosen colour and non-text contrast are not checked.
+
 An `Image` joins that screen to one approved `mdux.image.schema` package by id, canonical-package
 digest and intrinsic extent. The QOI decoder runs only in `mdux-imagebake`; neither compressed bytes
 nor decoder code enter `MduXCore` or `MduX`. At startup the runtime authenticates the committed RGBA8
