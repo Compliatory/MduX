@@ -144,7 +144,8 @@ record says so rather than drawing an unbounded animation.
 
 Axes, tick positions and axis labels are measured at build time; the device receives points only.
 `axis_color` was added at implementation (#491): axes, gridlines and numbers need a declared colour that
-is not one of the series'. Limits: 4 series, 256 points, 12 categories. Series are told apart by marker
+is not one of the series'. Limits: 4 series, 256 points, 12 categories, axis bounds within 2^23
+without their decimal point. Series are told apart by marker
 or bar pattern as well as colour, and a `BarChart`'s range holds zero
 ([ADR-046](../../adr/ADR-046-charts-with-build-measured-axes.md)).
 

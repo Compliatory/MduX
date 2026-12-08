@@ -27,7 +27,8 @@ data. E8 builds on these and relies on a gap staying a gap.
    positions and number boxes are compiled in, and `ScreenPackage::validate()` re-derives them.
 2. **Gridlines** are `None`, `Major` (solid) or `MajorMinor` (adds dashed midlines), in `axis_color` at
    reduced alpha, so that no gridline reads as a series or as a line across a gap.
-3. **Limits**: 4 series, 256 points, 12 categories (`MDUX-X013`). The compiler also holds the recipe's
+3. **Limits**: 4 series, 256 points, 12 categories, and axis bounds within 2^23 in their fixed-point units,
+   so that a `float` sample tells every declared step from its neighbour (`MDUX-X013`). The compiler also holds the recipe's
    budget to what the charts record with every series full: `chartCost()` and the category words in their
    longest locale. What the screen's other nodes record is not counted, as no compiler check counts it.
 4. **The binding** is one `ChartSlot` per series over caller-owned `ChartPoint`s, checked at creation

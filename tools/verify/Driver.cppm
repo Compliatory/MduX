@@ -248,7 +248,8 @@ struct ChartData {
  *        holes included, and nothing may have been drawn across a gap. Empty when both agree, and for any
  *        other node.
  */
-[[nodiscard]] std::optional<std::string> chartMismatch(const mdux::verify::FramebufferView& empty,
+[[nodiscard]] std::optional<std::string> chartMismatch(const mdux::verify::FramebufferView& under,
+                                                       const mdux::verify::FramebufferView& empty,
                                                        const mdux::verify::FramebufferView& frame,
                                                        const mdux::medui::CompiledNode&     node,
                                                        const ChartData&                     data,

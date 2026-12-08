@@ -274,7 +274,10 @@ const mdux::spec::Register chartFrames{
                           const auto before = mv::FramebufferView::createPacked(bare, 200, 120);
                           const auto after  = mv::FramebufferView::createPacked(frame, 200, 120);
                           Assertions::require(before.has_value() && after.has_value(), "the frames are framebuffers");
-                          return vu::chartMismatch(*before, *after, chartNodes[0], data, ms::ThemeBinding{});
+                          const std::vector<ColorRgba8> ground(std::size_t{200} * 120, ms::ThemeBinding{}.ground());
+                          const auto                    under = mv::FramebufferView::createPacked(ground, 200, 120);
+                          Assertions::require(under.has_value(), "the ground is a framebuffer");
+                          return vu::chartMismatch(*under, *before, *after, chartNodes[0], data, ms::ThemeBinding{});
                       };
                       const auto faithful = check(empty, charted(gapped));
                       checks.expect(!faithful.has_value(), "the data's frame agrees: " + faithful.value_or(""));

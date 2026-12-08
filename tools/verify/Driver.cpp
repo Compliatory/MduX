@@ -1112,7 +1112,8 @@ ChartData chartData(const mdux::medui::ScreenPackage& screen) {
     return data;
 }
 
-std::optional<std::string> chartMismatch(const mv::FramebufferView&       empty,
+std::optional<std::string> chartMismatch(const mv::FramebufferView&       under,
+                                         const mv::FramebufferView&       empty,
                                          const mv::FramebufferView&       frame,
                                          const mdux::medui::CompiledNode& node,
                                          const ChartData&                 data,
@@ -1132,7 +1133,7 @@ std::optional<std::string> chartMismatch(const mv::FramebufferView&       empty,
     }
     const mm::NodeRect plot = chart->plot;
 
-    // The empty plot: a pixel differs from the ground exactly where a declared gridline is.
+    // The empty plot: a pixel differs from what lies beneath exactly where a declared gridline is.
     const auto onGrid = [chart, &plot](std::int32_t x, std::int32_t y) {
         if (chart->grid == mm::ChartGrid::None) {
             return false;
@@ -1155,20 +1156,9 @@ std::optional<std::string> chartMismatch(const mv::FramebufferView&       empty,
         }
         return false;
     };
-    std::optional<mdux::core::ColorRgba8> ground;
-    for (std::int32_t y = plot.y; !ground.has_value() && y < plot.y + plot.height; ++y) {
-        for (std::int32_t x = plot.x; !ground.has_value() && x < plot.x + plot.width; ++x) {
-            if (!onGrid(x, y)) {
-                ground = empty.pixelAt(x, y);
-            }
-        }
-    }
-    if (!ground.has_value() || ground == axis) {
-        return "the plot of the empty chart has no ground to read its gridlines against";
-    }
     for (std::int32_t y = plot.y; y < plot.y + plot.height; ++y) {
         for (std::int32_t x = plot.x; x < plot.x + plot.width; ++x) {
-            if ((empty.pixelAt(x, y) != ground) != onGrid(x, y)) {
+            if ((empty.pixelAt(x, y) != under.pixelAt(x, y)) != onGrid(x, y)) {
                 return std::format("the gridlines are not where the screen puts them, at {},{}", x, y);
             }
         }
@@ -2094,6 +2084,28 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 return result;
             }
         }
+        // What lies beneath each chart: only the nodes painted before it (#491).
+        std::vector<std::pair<std::string_view, std::vector<mdux::core::ColorRgba8>>> underCharts;
+        for (std::size_t index = 0; index < screen.nodes.size(); ++index) {
+            if (!std::holds_alternative<mdux::medui::ChartSpec>(screen.nodes[index].payload)) {
+                continue;
+            }
+            mdux::medui::ScreenPackage beneath = screen;
+            beneath.nodes                      = screen.nodes.first(index);
+            drawList->reset();
+            if (!mdux::medui::render(beneath, *drawList, hasText ? *binding : mdux::medui::TextBinding{}, imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{}, {}, {}, {}, {}, {}, theme)
+                     .has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused what lies beneath '" + std::string{screen.nodes[index].id} + "'");
+                return result;
+            }
+            Recording ground{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+            auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &ground);
+            if (ground.error.has_value() || !read.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "verification render/readback of a chart's ground failed");
+                return result;
+            }
+            underCharts.emplace_back(screen.nodes[index].id, std::vector<mdux::core::ColorRgba8>{read->begin(), read->end()});
+        }
         // The screen with no chart data: what its gridlines and gaps are compared against (#491).
         std::vector<mdux::core::ColorRgba8> noData;
         if (!series.slots.empty()) {
@@ -2305,7 +2317,11 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 continue;
             }
             const auto bare = mv::FramebufferView::createPacked(noData, screen.surfaceWidth, screen.surfaceHeight);
-            const auto wrong = bare.has_value() ? chartMismatch(*bare, *framebuffer, node, series, theme) : std::optional<std::string>{"it cannot be measured"};
+            const auto beneath = std::ranges::find(underCharts, node.id, [](const auto& entry) { return entry.first; });
+            const auto under   = beneath != underCharts.end() ? std::optional{mv::FramebufferView::createPacked(beneath->second, screen.surfaceWidth, screen.surfaceHeight)}
+                                                              : std::nullopt;
+            const auto wrong   = bare.has_value() && under.has_value() && under->has_value() ? chartMismatch(**under, *bare, *framebuffer, node, series, theme)
+                                                                                             : std::optional<std::string>{"it cannot be measured"};
             if (wrong.has_value()) {
                 illegible.push_back(node.id);
                 report(result.diagnostics, packagePath, "VUI015", std::format("node '{}', scope '{}': {}", node.id, scope.name(), *wrong));

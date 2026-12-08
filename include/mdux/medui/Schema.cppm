@@ -2629,6 +2629,9 @@ inline constexpr std::int32_t chartBarMinimum    = 10;  ///< the narrowest bar t
 inline constexpr std::int32_t chartCategoryGap   = 8;   ///< between the bar groups of two categories
 inline constexpr std::int32_t chartBarGap        = 2;   ///< between two bars of one category
 inline constexpr std::int32_t chartDash          = 4;   ///< a minor gridline's dash, and its gap
+/// The largest magnitude of an axis bound in its fixed-point units. Below it a `float` sample tells
+/// every declared step from its neighbour; above it two values could arrive as one.
+inline constexpr std::int64_t chartAxisLimit = std::int64_t{1} << 23;
 /// A gridline's alpha: the axis colour thinned, so that no gridline reads as a series - or as a line
 /// across a gap in one.
 inline constexpr std::uint8_t chartGridAlpha = 72;
@@ -3619,9 +3622,9 @@ template <typename Member>
                      : !spec->categoryKeys.empty())) {
             return mdux::core::err(SchemaError::ChartInconsistent);
         }
-        if (spec->yMinimum < -maxRangeMagnitude || spec->yMaximum > maxRangeMagnitude || spec->yMinimum >= spec->yMaximum || spec->yFractionDigits > 9
+        if (spec->yMinimum < -chartAxisLimit || spec->yMaximum > chartAxisLimit || spec->yMinimum >= spec->yMaximum || spec->yFractionDigits > 9
             || (bars ? spec->yMinimum > 0 || spec->yMaximum < 0 || spec->xMinimum != 0 || spec->xMaximum != 0 || spec->xFractionDigits != 0
-                     : spec->xMinimum < -maxRangeMagnitude || spec->xMaximum > maxRangeMagnitude || spec->xMinimum >= spec->xMaximum
+                     : spec->xMinimum < -chartAxisLimit || spec->xMaximum > chartAxisLimit || spec->xMinimum >= spec->xMaximum
                            || spec->xFractionDigits > 9)) {
             return mdux::core::err(SchemaError::ChartInconsistent);
         }

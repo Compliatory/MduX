@@ -1167,6 +1167,13 @@ private:
                 report(Code::RangeInconsistent, highValue->position, std::format("'{0}_min' and '{0}_max' share one number of fraction digits", axis));
             } else if (low->value >= high->value) {
                 report(Code::RangeInconsistent, lowValue->position, std::format("'{0}_min' is not below '{0}_max'", axis));
+            } else if (low->value < -mdux::medui::chartAxisLimit || high->value > mdux::medui::chartAxisLimit) {
+                report(Code::DeclaredBoundExceedsLimit,
+                       highValue->position,
+                       std::format("'{}_min' and '{}_max' without their decimal point lie within {}: beyond it a sample cannot tell two steps apart",
+                                   axis,
+                                   axis,
+                                   mdux::medui::chartAxisLimit));
             } else if (axis == "y" && *kind == mdux::medui::ChartKind::BarChart && (low->value > 0 || high->value < 0)) {
                 // A bar's length is its value only from zero.
                 report(Code::RangeInconsistent, lowValue->position, "a BarChart's y range holds zero, where its bars start");
