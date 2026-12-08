@@ -155,11 +155,12 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
  * `Button` are both a `textKey`, while `source` means a data stream on one component and an image
  * package on another. A table keyed by field name could not express that.
  */
-[[nodiscard]] ms::NodePayload payloadFor(const ResolvedNode&                resolved,
-                                         ScreenDocument&                    document,
-                                         std::span<const DynamicTextRule>   charsets,
-                                         std::span<const mdux::icon::Symbol> symbols,
-                                         std::span<const mdux::tools::unitbake::Unit> units) {
+[[nodiscard]] ms::NodePayload payloadFor(const ResolvedNode&                          resolved,
+                                         ScreenDocument&                              document,
+                                         std::span<const DynamicTextRule>             charsets,
+                                         std::span<const mdux::icon::Symbol>          symbols,
+                                         std::span<const mdux::tools::unitbake::Unit> units,
+                                         std::span<const std::string_view>            fontRoles) {
     const ast::Node& source = resolved.source;
     const auto       name   = [&](std::string_view field) {
         return document.intern(textOf(source, field));
@@ -174,16 +175,28 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
         return ms::systemEventFromWire(textOf(source, field)).value_or(ms::SystemEvent::Unspecified);
     };
 
+    // The sheet position of the role the node authored; 0, the Body font, when it names none. Compile
+    // has already refused a role the sheet does not hold (MDUX-X008).
+    const auto fontIndex = [&]() -> std::uint8_t {
+        const std::string_view role = textOf(source, "typography");
+        for (std::size_t index = 0; index < fontRoles.size(); ++index) {
+            if (fontRoles[index] == role) {
+                return static_cast<std::uint8_t>(index);
+            }
+        }
+        return 0;
+    };
+
     // The only synthetic node the solver produces, and the only way a Panel is ever compiled: an
     // author cannot write one, because `Panel` is not in the component dictionary.
     if (resolved.component == "Panel") {
         return ms::PanelSpec{.colorToken = name("background")};
     }
     if (resolved.component == "Label") {
-        return ms::LabelSpec{.textKey = name("text"), .colorToken = name("color")};
+        return ms::LabelSpec{.textKey = name("text"), .colorToken = name("color"), .fontIndex = fontIndex()};
     }
     if (resolved.component == "Clock") {
-        return ms::ClockSpec{.format = clockFormat("format")};
+        return ms::ClockSpec{.format = clockFormat("format"), .fontIndex = fontIndex()};
     }
     if (resolved.component == "Image") {
         return ms::ImageSpec{.source = name("source")};
@@ -207,7 +220,8 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
         return ms::NumericDisplaySpec{.requirement = name("requirement"),
                                       .templateId  = name("template"),
                                       .source      = name("source"),
-                                      .colorToken  = name("color")};
+                                      .colorToken  = name("color"),
+                                      .fontIndex   = fontIndex()};
     }
     if (resolved.component == "StatusIndicator") {
         return ms::StatusIndicatorSpec{.requirement = name("requirement"),
@@ -464,6 +478,13 @@ template <typename Rect>
 }
 
 /// The `spec` object for one payload: the component's own fields, and nothing shared.
+/// Written only for a node drawn in a role other than Body (#452).
+void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
+    if (fontIndex != 0) {
+        put(spec, "fontIndex", json::Value::unsignedInteger(fontIndex));
+    }
+}
+
 [[nodiscard]] json::Value writeSpec(const ms::NodePayload& payload) {
     json::Value spec = json::Value::emptyObject();
 
@@ -472,8 +493,10 @@ template <typename Rect>
     } else if (const auto* label = std::get_if<ms::LabelSpec>(&payload)) {
         putName(spec, "colorToken", label->colorToken);
         putName(spec, "textKey", label->textKey);
+        putFontIndex(spec, label->fontIndex);
     } else if (const auto* clock = std::get_if<ms::ClockSpec>(&payload)) {
         putName(spec, "format", ms::toWire(clock->format));
+        putFontIndex(spec, clock->fontIndex);
     } else if (const auto* image = std::get_if<ms::ImageSpec>(&payload)) {
         putName(spec, "source", image->source);
     } else if (const auto* viewport = std::get_if<ms::VulkanViewportSpec>(&payload)) {
@@ -496,6 +519,7 @@ template <typename Rect>
         putName(spec, "requirement", numeric->requirement);
         putName(spec, "source", numeric->source);
         putName(spec, "templateId", numeric->templateId);
+        putFontIndex(spec, numeric->fontIndex);
     } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&payload)) {
         // Written even when empty, unlike a name: an empty list is the component declaring no
         // per-state tint, which is a different statement from a name it does not have.
@@ -641,21 +665,39 @@ void ScreenDocument::setHeader(std::string_view                          id,
     storedIconPackages = std::move(iconReplacements);
 }
 
+void ScreenDocument::setFontSheet(const ms::FontSheet& sheet) {
+    std::vector<ms::FontApproval> replacements;
+    replacements.reserve(sheet.fonts.size());
+    for (const ms::FontApproval& font : sheet.fonts) {
+        replacements.push_back(ms::FontApproval{.packageId    = intern(font.packageId),
+                                                .pixelSize    = font.pixelSize,
+                                                .firstPage    = font.firstPage,
+                                                .pageCount    = font.pageCount,
+                                                .layoutSha256 = font.layoutSha256});
+    }
+    fontPageWidth  = sheet.pageWidth;
+    fontPageHeight = sheet.pageHeight;
+    storedFonts    = std::move(replacements);
+}
+
 void ScreenDocument::addNode(ms::CompiledNode node) {
     nodes_.push_back(std::move(node));
 }
 
 ms::ScreenPackage ScreenDocument::package() const noexcept {
-    return ms::ScreenPackage{.id                    = id_,
-                             .schemaVersion         = mdux::evidence::kSchemaVersion,
-                             .surfaceWidth          = surfaceWidth_,
-                             .surfaceHeight         = surfaceHeight_,
-                             .approvedTextPackages  = approvedTextPackages_,
-                             .approvedImagePackages = storedImagePackages,
-                             .nodes                 = nodes_,
-                             .budget                = budget_,
-                             .approvedThemes        = storedThemes,
-                             .approvedIconPackages  = storedIconPackages};
+    return ms::ScreenPackage{
+        .id                    = id_,
+        .schemaVersion         = mdux::evidence::kSchemaVersion,
+        .surfaceWidth          = surfaceWidth_,
+        .surfaceHeight         = surfaceHeight_,
+        .approvedTextPackages  = approvedTextPackages_,
+        .approvedImagePackages = storedImagePackages,
+        .nodes                 = nodes_,
+        .budget                = budget_,
+        .approvedThemes        = storedThemes,
+        .approvedIconPackages  = storedIconPackages,
+        .fontSheet             = {.pageWidth = fontPageWidth, .pageHeight = fontPageHeight, .fonts = storedFonts}
+    };
 }
 
 // ---------------------------------------------------------------------------
@@ -676,6 +718,7 @@ ScreenDocument buildPackage(const LayoutResult& layout, PackageInputs inputs) {
                        inputs.approvedImagePackages,
                        inputs.approvedThemes,
                        inputs.approvedIconPackages);
+    document.setFontSheet(inputs.fontSheet);
 
     for (const ResolvedNode& resolved : layout.nodes) {
         document.addNode(ms::CompiledNode{
@@ -684,7 +727,7 @@ ScreenDocument buildPackage(const LayoutResult& layout, PackageInputs inputs) {
                                     .y      = narrow(resolved.bounds.y, "node y"),
                                     .width  = narrow(resolved.bounds.width, "node width"),
                                     .height = narrow(resolved.bounds.height, "node height")},
-            .payload = payloadFor(resolved, document, inputs.charsets, inputs.symbols, inputs.units)
+            .payload = payloadFor(resolved, document, inputs.charsets, inputs.symbols, inputs.units, inputs.fontRoles)
         });
     }
 
@@ -731,6 +774,25 @@ std::string writePackage(const ms::ScreenPackage& package) {
         put(root, "approvedIconPackages", writeIconApprovals(package.approvedIconPackages));
     }
     put(root, "budget", std::move(budget));
+    // Written only for a screen drawing in several typography roles (#452).
+    if (!package.fontSheet.fonts.empty()) {
+        std::vector<json::Value> fonts;
+        fonts.reserve(package.fontSheet.fonts.size());
+        for (const ms::FontApproval& font : package.fontSheet.fonts) {
+            json::Value entry = json::Value::emptyObject();
+            put(entry, "firstPage", json::Value::unsignedInteger(font.firstPage));
+            put(entry, "layoutSha256", json::Value::string(hexOf(font.layoutSha256)));
+            put(entry, "packageId", json::Value::string(std::string{font.packageId}));
+            put(entry, "pageCount", json::Value::unsignedInteger(font.pageCount));
+            put(entry, "pixelSize", json::Value::unsignedInteger(font.pixelSize));
+            fonts.push_back(std::move(entry));
+        }
+        json::Value sheet = json::Value::emptyObject();
+        put(sheet, "fonts", json::Value::array(std::move(fonts)));
+        put(sheet, "pageHeight", json::Value::unsignedInteger(package.fontSheet.pageHeight));
+        put(sheet, "pageWidth", json::Value::unsignedInteger(package.fontSheet.pageWidth));
+        put(root, "fontSheet", std::move(sheet));
+    }
     put(root, "id", json::Value::string(std::string{package.id}));
     put(root, "kind", json::Value::string(std::string{ms::packageKind}));
     put(root, "nodes", json::Value::array(std::move(nodes)));
@@ -895,6 +957,23 @@ private:
     return static_cast<std::uint32_t>(*number);
 }
 
+/// A node's `fontIndex`, absent meaning 0, the Body font (#452).
+[[nodiscard]] std::optional<std::uint8_t> readFontIndex(const json::Value& object, std::string_view what, const Sink& sink) {
+    if (object.find("fontIndex") == nullptr) {
+        return std::uint8_t{0};
+    }
+    const auto number = readUInt32(object, "fontIndex", what, sink);
+    if (!number.has_value()) {
+        return std::nullopt;
+    }
+    // The writer omits 0, so a written 0 is not canonical.
+    if (*number == 0 || *number >= ms::maxScreenFonts) {
+        sink.fail(memberWrong, std::format("{} member 'fontIndex' is {}, which names no font of a sheet", what, *number));
+        return std::nullopt;
+    }
+    return static_cast<std::uint8_t>(*number);
+}
+
 /// A list-valued spec member, absent meaning empty.
 /// Reads a resolved charset back, or nothing when the member is absent - which is a node that
 /// narrowed nothing, exactly as an absent name is a name it does not have.
@@ -1042,14 +1121,14 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
     // PackageTests executes both directions over one screen, which is what keeps these in step -
     // an assertion on either half alone could not.
     static constexpr std::array<std::string_view, 1> panelMembers{"colorToken"};
-    static constexpr std::array<std::string_view, 2> labelMembers{"colorToken", "textKey"};
-    static constexpr std::array<std::string_view, 1> clockMembers{"format"};
+    static constexpr std::array<std::string_view, 3> labelMembers{"colorToken", "fontIndex", "textKey"};
+    static constexpr std::array<std::string_view, 2> clockMembers{"fontIndex", "format"};
     static constexpr std::array<std::string_view, 1> imageMembers{"source"};
     static constexpr std::array<std::string_view, 1> viewportMembers{"streamSource"};
     static constexpr std::array<std::string_view, 2> traceMembers{"colorToken", "streamSource"};
     static constexpr std::array<std::string_view, 4> buttonMembers{"colorToken", "labelKey", "requirement", "source"};
     static constexpr std::array<std::string_view, 4> criticalMembers{"colorToken", "labelKey", "onPress", "requirement"};
-    static constexpr std::array<std::string_view, 4> numericMembers{"colorToken", "requirement", "source", "templateId"};
+    static constexpr std::array<std::string_view, 5> numericMembers{"colorToken", "fontIndex", "requirement", "source", "templateId"};
     static constexpr std::array<std::string_view, 4> statusMembers{"colorTokens", "requirement", "source", "stateKeys"};
     static constexpr std::array<std::string_view, 6> inputMembers{"charset", "charsetRanges", "colorToken", "maxLength", "requirement", "source"};
 
@@ -1088,7 +1167,11 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         if (!textKey.has_value() || !colorToken.has_value()) {
             return false;
         }
-        payload = ms::LabelSpec{.textKey = *textKey, .colorToken = *colorToken};
+        const auto fontIndex = readFontIndex(*spec, where, sink);
+        if (!fontIndex.has_value()) {
+            return false;
+        }
+        payload = ms::LabelSpec{.textKey = *textKey, .colorToken = *colorToken, .fontIndex = *fontIndex};
         return true;
     }
     if (kind == "Clock") {
@@ -1106,7 +1189,11 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         if (!clockFormat.has_value()) {
             return sink.fail(memberWrong, std::format("{} member 'format' names unknown ClockFormat '{}'", where, *format));
         }
-        payload = ms::ClockSpec{.format = *clockFormat};
+        const auto fontIndex = readFontIndex(*spec, where, sink);
+        if (!fontIndex.has_value()) {
+            return false;
+        }
+        payload = ms::ClockSpec{.format = *clockFormat, .fontIndex = *fontIndex};
         return true;
     }
     if (kind == "Image") {
@@ -1186,7 +1273,15 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         if (!requirement.has_value() || !templateId.has_value() || !source.has_value() || !colorToken.has_value()) {
             return false;
         }
-        payload = ms::NumericDisplaySpec{.requirement = *requirement, .templateId = *templateId, .source = *source, .colorToken = *colorToken};
+        const auto fontIndex = readFontIndex(*spec, where, sink);
+        if (!fontIndex.has_value()) {
+            return false;
+        }
+        payload = ms::NumericDisplaySpec{.requirement = *requirement,
+                                         .templateId  = *templateId,
+                                         .source      = *source,
+                                         .colorToken  = *colorToken,
+                                         .fontIndex   = *fontIndex};
         return true;
     }
     if (kind == "StatusIndicator") {
@@ -1384,7 +1479,8 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
         return result;
     }
 
-    static constexpr std::array<std::string_view, 11> rootMembers{"approvedIconPackages",
+    static constexpr std::array<std::string_view, 12> rootMembers{"approvedIconPackages",
+                                                                  "fontSheet",
                                                                   "approvedImagePackages",
                                                                   "approvedTextPackages",
                                                                   "approvedThemes",
@@ -1560,6 +1656,49 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
                        imageApprovals,
                        themeApprovals,
                        iconApprovals);
+
+    // Optional on the same terms: absent is a screen drawn in the Body font alone (#452).
+    if (const json::Value* sheetValue = root.find("fontSheet"); sheetValue != nullptr) {
+        static constexpr std::array<std::string_view, 3> sheetMembers{"fonts", "pageHeight", "pageWidth"};
+        static constexpr std::array<std::string_view, 5> fontMembers{"firstPage", "layoutSha256", "packageId", "pageCount", "pixelSize"};
+        if (!expectObject(*sheetValue, "the font sheet", sheetMembers, sink)) {
+            return result;
+        }
+        const auto         pageWidth  = readUInt32(*sheetValue, "pageWidth", "the font sheet", sink);
+        const auto         pageHeight = readUInt32(*sheetValue, "pageHeight", "the font sheet", sink);
+        const json::Value* fonts      = sheetValue->find("fonts");
+        if (!pageWidth.has_value() || !pageHeight.has_value()) {
+            return result;
+        }
+        if (fonts == nullptr || fonts->kind() != json::Value::Kind::Array || fonts->elements().empty()) {
+            sink.fail(memberWrong, "the font sheet member 'fonts' is missing or is not a non-empty array");
+            return result;
+        }
+        std::vector<ms::FontApproval> approved;
+        std::deque<std::string>       names;
+        for (std::size_t index = 0; index < fonts->elements().size(); ++index) {
+            const json::Value& entry = fonts->elements()[index];
+            const std::string  what  = std::format("sheet font {}", index);
+            if (!expectObject(entry, what, fontMembers, sink)) {
+                return result;
+            }
+            const auto packageId = readName(entry, "packageId", what, sink);
+            const auto pixelSize = readUInt32(entry, "pixelSize", what, sink);
+            const auto firstPage = readUInt32(entry, "firstPage", what, sink);
+            const auto pageCount = readUInt32(entry, "pageCount", what, sink);
+            const auto layout    = readDigest(entry, "layoutSha256", what, sink);
+            if (!packageId.has_value() || !pixelSize.has_value() || !firstPage.has_value() || !pageCount.has_value() || !layout.has_value()) {
+                return result;
+            }
+            names.push_back(*packageId);
+            approved.push_back(ms::FontApproval{.packageId    = names.back(),
+                                                .pixelSize    = *pixelSize,
+                                                .firstPage    = *firstPage,
+                                                .pageCount    = *pageCount,
+                                                .layoutSha256 = *layout});
+        }
+        document.setFontSheet({.pageWidth = *pageWidth, .pageHeight = *pageHeight, .fonts = approved});
+    }
 
     const json::Value* nodes = root.find("nodes");
     if (nodes == nullptr || nodes->kind() != json::Value::Kind::Array) {

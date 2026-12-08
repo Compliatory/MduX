@@ -60,6 +60,21 @@
       },
       "description": "Every locale the package approves. A screen recipe must name one committed text package per entry here - a locale approved with no package is a build error, because a budget checked against fewer locales than were approved is a claim nobody made."
     },
+    "pageWidth": {
+      "type": "integer",
+      "description": "Width of each atlas page, when the recipe fixes the page extent with an `[atlas]` table (#452). Absent for a font packed into one page whose extent the packer chose.",
+      "minimum": 1
+    },
+    "pageHeight": {
+      "type": "integer",
+      "description": "Height of each atlas page, with `pageWidth`.",
+      "minimum": 1
+    },
+    "maxPages": {
+      "type": "integer",
+      "description": "The most pages the recipe allows; a glyph set needing more fails the bake. The package records how many it used.",
+      "minimum": 1
+    },
     "marks": {
       "type": "array",
       "minItems": 1,

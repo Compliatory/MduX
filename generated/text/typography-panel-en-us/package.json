@@ -1,0 +1,37 @@
+{
+  "atlas": "dejavu-ui",
+  "id": "typography-panel-en-us",
+  "kind": "text",
+  "locale": "en-US",
+  "normalization": "NFC",
+  "runs": [
+    {
+      "atlas": "dejavu-ui-bold-24",
+      "atlasLayoutSha256": "5289fea48933649991271c8050f24d8b56df9b8f67fb7f493599bd56d7fe415c",
+      "byteLength": 66,
+      "byteOffset": 0,
+      "id": "STR-TY-HEADING",
+      "sha256": "fd14062b111b08fda3611dfac7b7892412996b8b5118dbcaf1f38155db2a85af"
+    },
+    {
+      "byteLength": 96,
+      "byteOffset": 66,
+      "id": "STR-TY-LABEL",
+      "sha256": "ed98d224f4986cd3e8bb1a4846e6f7a9c5b9757686ab36c1af0ecdc192d430d9"
+    },
+    {
+      "atlas": "dejavu-ui-12",
+      "atlasLayoutSha256": "5672e63c205727e1449651df91521f766e1a25a4008770c2ea479115a6ffa892",
+      "byteLength": 108,
+      "byteOffset": 162,
+      "id": "STR-TY-CAPTION",
+      "sha256": "95160203605489c0798d6997e15f00fe1d3decf71d1f2229dd94766265188cb2"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 270,
+    "path": "runs.bin",
+    "sha256": "25e66c1489520d75685632e66969fd97a3dae3a9034b4dae5bd8f3b0f19ebf4c"
+  }
+}

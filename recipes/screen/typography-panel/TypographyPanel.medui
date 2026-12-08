@@ -1,0 +1,55 @@
+// The four typography roles on one screen (#452): a heading, a Body label, a value in large bold
+// digits and a caption, with a clock in the caption size.
+//
+// A role chooses a baked font, not a size to scale to: each is its own committed package, and the
+// budget of every box is measured in the role's font in every approved locale.
+Screen TypographyPanel {
+    layout: Vertical { spacing: 4px; padding: 0px; }
+    surface: 360px, 152px;
+
+    Label {
+        id: heading;
+        width: 360px;
+        height: 32px;
+        text: t("STR-TY-HEADING");
+        color: Theme.Colors.Title;
+        typography: Theme.Typography.Heading;
+    }
+
+    Label {
+        id: rate-label;
+        width: 360px;
+        height: 24px;
+        text: t("STR-TY-LABEL");
+        color: Theme.Colors.Title;
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    NumericDisplay {
+        id: rate;
+        width: 360px;
+        height: 48px;
+        requirement: "SRS-TY-RATE";
+        template: "TPL-RATE";
+        source: "panel.rate";
+        color: Theme.Colors.ScoreDigits;
+        typography: Theme.Typography.Value;
+    }
+
+    Label {
+        id: rate-caption;
+        width: 360px;
+        height: 16px;
+        text: t("STR-TY-CAPTION");
+        color: Theme.Colors.Title;
+        typography: Theme.Typography.Caption;
+    }
+
+    Clock {
+        id: time;
+        width: 360px;
+        height: 16px;
+        format: TimeSeconds;
+        typography: Theme.Typography.Caption;
+    }
+}

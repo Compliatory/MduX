@@ -152,6 +152,12 @@ struct PackageInputs {
     /// The recipe's baked unit table (#450). A range control's rendering takes its unit's symbol from
     /// it, so a device reads no table.
     std::span<const mdux::tools::unitbake::Unit> units{};
+
+    /// The screen's font sheet (#452), and the role token each of its fonts serves, in sheet order
+    /// with `Theme.Typography.Body` first. Both empty for a screen drawn in the Body font alone,
+    /// which then writes no `fontSheet` member at all.
+    mdux::medui::FontSheet            fontSheet{};
+    std::span<const std::string_view> fontRoles{};
 };
 
 /**
@@ -186,6 +192,9 @@ public:
                    std::span<const mdux::medui::ThemeApproval>        approvedThemes        = {},
                    std::span<const mdux::medui::IconPackageApproval>  approvedIconPackages  = {});
 
+    /// Records the font sheet of a screen drawing in several typography roles. Interns its names.
+    void setFontSheet(const mdux::medui::FontSheet& sheet);
+
     /// Appends a node. Its views must already point into this document - `intern()` produces them.
     ///
     /// Invalidates any package previously obtained from `package()`, whose node span is a view of a
@@ -219,6 +228,9 @@ private:
     std::vector<mdux::medui::IconPackageApproval>     storedIconPackages;
     std::deque<std::vector<mdux::medui::IconRect>>    storedIconRects;
     std::vector<mdux::medui::CompiledNode>            nodes_;
+    std::vector<mdux::medui::FontApproval>            storedFonts;
+    std::uint32_t                                     fontPageWidth{0};
+    std::uint32_t                                     fontPageHeight{0};
     std::string_view                                  id_;
     std::int32_t                                      surfaceWidth_{0};
     std::int32_t                                      surfaceHeight_{0};

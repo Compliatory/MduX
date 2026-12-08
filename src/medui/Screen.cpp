@@ -152,12 +152,18 @@ struct InkBox {
 /// frame; not establishing them anywhere would put a `subspan()` precondition in the hands of a
 /// package nobody checked.
 ///
-/// The one failure left is the screen's rather than the binding's: a key this package does not
-/// carry means the wrong locale, or the wrong package, was bound for this screen.
-[[nodiscard]] mdux::core::Result<std::span<const std::byte>, ScreenError> runFor(const TextBinding& binding, std::string_view textKey) noexcept {
+/// The failures left are the screen's rather than the binding's: a key this package does not
+/// carry means the wrong locale, or the wrong package, was bound for this screen; and a run positioned against
+/// another font than the one `fontIndex` names would draw that font's glyph numbers with these shapes (#452).
+[[nodiscard]] mdux::core::Result<std::span<const std::byte>, ScreenError>
+runFor(const TextBinding& binding, std::string_view textKey, std::uint8_t fontIndex = 0) noexcept {
     const mdux::text::TextRun* run = binding.text()->find(textKey);
     if (run == nullptr) {
         return mdux::core::err(ScreenError::UnknownTextKey);
+    }
+    const mdux::font::FontPackage* font = binding.fontAt(fontIndex);
+    if (font == nullptr || (run->atlas.empty() ? binding.text()->atlasId : run->atlas) != font->id) {
+        return mdux::core::err(ScreenError::RunFontMismatch);
     }
     return binding.runs().subspan(static_cast<std::size_t>(run->byteOffset), static_cast<std::size_t>(run->byteLength));
 }
@@ -208,11 +214,32 @@ struct InkBox {
 
 }  // namespace
 
-mdux::core::Result<TextBinding, ScreenError> TextBinding::create(const ScreenPackage&           screen,
-                                                                 const mdux::font::FontPackage& font,
-                                                                 const mdux::text::TextPackage& text,
-                                                                 std::span<const std::byte>     packageJson,
-                                                                 std::span<const std::byte>     runs) noexcept {
+mdux::core::Result<TextBinding, ScreenError> TextBinding::create(const ScreenPackage&                            screen,
+                                                                 const mdux::font::FontPackage&                  font,
+                                                                 const mdux::text::TextPackage&                  text,
+                                                                 std::span<const std::byte>                      packageJson,
+                                                                 std::span<const std::byte>                      runs,
+                                                                 std::span<const mdux::font::FontPackage* const> roleFonts) noexcept {
+    // The sheet the screen lays out is the one the renderer's coverage image must be: each font has to be the one
+    // listed, with the page size and page count its position in that image was computed from (#452).
+    const FontSheet&                                           sheet = screen.fontSheet;
+    std::array<const mdux::font::FontPackage*, maxScreenFonts> roles{};
+    if (sheet.fonts.size() > maxScreenFonts || roleFonts.size() != (sheet.fonts.empty() ? 0 : sheet.fonts.size() - 1)) {
+        return mdux::core::err(ScreenError::FontSheetMismatch);
+    }
+    for (std::size_t index = 0; index < sheet.fonts.size(); ++index) {
+        const mdux::font::FontPackage* bound    = index == 0 ? &font : roleFonts[index - 1];
+        const FontApproval&            approval = sheet.fonts[index];
+        if (bound == nullptr || bound->id != approval.packageId || bound->pixelSize != approval.pixelSize || bound->atlas.width != sheet.pageWidth
+            || bound->atlas.height != sheet.pageHeight || bound->atlas.pageCount != approval.pageCount
+            || mdux::font::layoutDigest(*bound) != approval.layoutSha256) {
+            return mdux::core::err(ScreenError::FontSheetMismatch);
+        }
+        if (index != 0) {
+            roles[index] = bound;
+        }
+    }
+
     // The runs index `font.glyphs` by position, so a package baked against another font names the
     // same numbers for different shapes. Nothing downstream can detect that: every index would still
     // be in range, and the frame would draw a plausible sentence made of the wrong letters.
@@ -231,6 +258,13 @@ mdux::core::Result<TextBinding, ScreenError> TextBinding::create(const ScreenPac
     }
 
     for (const mdux::text::TextRun& run : text.runs) {
+        // A run positioned against a sheet font must have been positioned against this glyph table (#452); the
+        // sheet's own digests were checked against the bound packages above.
+        for (const FontApproval& approval : sheet.fonts) {
+            if (approval.packageId == run.atlas && approval.layoutSha256 != run.atlasLayoutSha256) {
+                return mdux::core::err(ScreenError::RunFontMismatch);
+            }
+        }
         // Subtraction rather than `byteOffset + byteLength`, which wraps: a hand-built package with
         // `byteOffset = UINT64_MAX - 5` and `byteLength = 6` sums to zero and would pass an addition
         // form, then violate `subspan()`'s precondition. This is the form `TextPackage::validate()`
@@ -271,7 +305,7 @@ mdux::core::Result<TextBinding, ScreenError> TextBinding::create(const ScreenPac
         return mdux::core::err(ScreenError::PackageNotApproved);
     }
 
-    return TextBinding{&font, &text, runs, packageSha256};
+    return TextBinding{&font, &text, runs, packageSha256, sheet, roles};
 }
 
 mdux::core::Result<ImageBinding, ScreenError> ImageBinding::create(const ScreenPackage&             screen,
@@ -1014,6 +1048,10 @@ std::string_view describe(ScreenError error) noexcept {
             return "a RangeSlider needs an upper limit and no other control takes one";
         case ScreenError::RangeCrossed:
             return "a RangeSlider's low limit is above its high limit";
+        case ScreenError::FontSheetMismatch:
+            return "the bound fonts are not the ones the screen's font sheet lists";
+        case ScreenError::RunFontMismatch:
+            return "a run was positioned against another font than the node draws with";
         case ScreenError::RangeAtEnd:
             return "the value is at the end of a range that does not wrap";
     }
@@ -1171,7 +1209,8 @@ namespace {
         const auto originY = static_cast<mdux::core::Px>(bounds.y) - ink.top;
 
         const std::size_t verticesBefore = list.vertices().size();
-        if (const auto recorded = mdux::text::draw::recordRun(list, *text.font(), records, originX, originY, *wordColour); !recorded.has_value()) {
+        if (const auto recorded = mdux::text::draw::recordRun(list, *text.font(), records, originX, originY, *wordColour, text.windowAt(0));
+            !recorded.has_value()) {
             // The label path's reasoning about this error: every other way `recordRun()` can fail
             // here was already refused above, and the list declining a write is the one a caller can
             // act on.
@@ -1255,6 +1294,7 @@ namespace {
                                                                    const NodeRect&                box,
                                                                    std::int64_t                   value,
                                                                    mdux::core::ColorRgba8         ink,
+                                                                   mdux::text::draw::SheetWindow  window,
                                                                    FrameStats&                    stats) noexcept {
     std::array<char, maxRangePattern> rendering{};
     if (spec.pattern.empty() || spec.pattern.size() > rendering.size()) {
@@ -1266,7 +1306,7 @@ namespace {
     }
     const std::size_t before = list.vertices().size();
     if (const auto recorded =
-            recordNumeric(list, font, toRect(box), std::string_view{rendering.data(), spec.pattern.size()}, value < 0 ? -value : value, ink);
+            recordNumeric(list, font, toRect(box), std::string_view{rendering.data(), spec.pattern.size()}, value < 0 ? -value : value, ink, window);
         !recorded.has_value()) {
         return mdux::core::err(asScreenError(recorded.error()));
     }
@@ -1286,6 +1326,7 @@ namespace {
                                                               const RangeSlot*               slot,
                                                               const mdux::font::FontPackage* font,
                                                               mdux::core::ColorRgba8         ink,
+                                                              mdux::text::draw::SheetWindow  window,
                                                               FrameStats&                    stats) noexcept {
     constexpr mdux::core::Px thin    = 2;  // Theme.Stroke.Thin
     constexpr mdux::core::Px rounded = 4;  // Theme.Radius.Medium
@@ -1325,7 +1366,7 @@ namespace {
             }
         }
         if (slot != nullptr && font != nullptr) {
-            return recordRangeValue(list, spec, *font, rangeReadout(spec, bounds, 0), slot->value, ink, stats);
+            return recordRangeValue(list, spec, *font, rangeReadout(spec, bounds, 0), slot->value, ink, window, stats);
         }
         return {};
     }
@@ -1346,7 +1387,7 @@ namespace {
         if (const auto drawn = lift(list.addRoundedRect(toRect(thumb), rounded, ink)); !drawn.has_value()) {
             return drawn;
         }
-        if (const auto written = recordRangeValue(list, spec, *font, rangeReadout(spec, bounds, part), value, ink, stats); !written.has_value()) {
+        if (const auto written = recordRangeValue(list, spec, *font, rangeReadout(spec, bounds, part), value, ink, window, stats); !written.has_value()) {
             return written;
         }
     }
@@ -2010,12 +2051,14 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 return refuse(labelColour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
             }
 
-            const auto records = runFor(text, textKey);
+            const std::uint8_t fontIndex = fontIndexOf(node.payload);
+            const auto         records   = runFor(text, textKey, fontIndex);
             if (!records.has_value()) {
                 return refuse(records.error());
             }
+            const mdux::font::FontPackage& face = *text.fontAt(fontIndex);
 
-            const auto ink = measureInk(*text.font(), *records);
+            const auto ink = measureInk(face, *records);
             if (!ink.has_value()) {
                 return refuse(ink.error());
             }
@@ -2046,7 +2089,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             const auto originY = static_cast<mdux::core::Px>(node.bounds.y) - ink->top;
 
             const std::size_t verticesBefore = list.vertices().size();
-            if (const auto recorded = mdux::text::draw::recordRun(list, *text.font(), *records, originX, originY, quantise(*labelColour));
+            if (const auto recorded = mdux::text::draw::recordRun(list, face, *records, originX, originY, quantise(*labelColour), text.windowAt(fontIndex));
                 !recorded.has_value()) {
                 // `recordRun()` rolls its own run back and this rolls the whole frame back. Its error
                 // is not forwarded: every way it can fail here is either something `runFor()` and
@@ -2086,7 +2129,13 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             }
 
             const std::size_t verticesBefore = list.vertices().size();
-            if (const auto recorded = recordClock(list, *text.font(), toRect(node.bounds), clock->format, *readings.now(), quantise(*colour));
+            if (const auto recorded = recordClock(list,
+                                                  *text.fontAt(clock->fontIndex),
+                                                  toRect(node.bounds),
+                                                  clock->format,
+                                                  *readings.now(),
+                                                  quantise(*colour),
+                                                  text.windowAt(clock->fontIndex));
                 !recorded.has_value()) {
                 return refuse(asScreenError(recorded.error()));
             }
@@ -2125,7 +2174,13 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 ++stats.rects;
 
                 const std::size_t verticesBefore = list.vertices().size();
-                if (const auto recorded = recordNumeric(list, *text.font(), toRect(node.bounds), slot->rendering, slot->value, quantise(*colour));
+                if (const auto recorded = recordNumeric(list,
+                                                        *text.fontAt(numeric->fontIndex),
+                                                        toRect(node.bounds),
+                                                        slot->rendering,
+                                                        slot->value,
+                                                        quantise(*colour),
+                                                        text.windowAt(numeric->fontIndex));
                     !recorded.has_value()) {
                     return refuse(asScreenError(recorded.error()));
                 }
@@ -2189,8 +2244,15 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             ++stats.rects;
 
             const std::size_t verticesBefore = list.vertices().size();
-            if (const auto recorded =
-                    recordField(list, *text.font(), input->charsetRanges, toRect(node.bounds), cells, slot->text, slot->caret, quantise(*colour));
+            if (const auto recorded = recordField(list,
+                                                  *text.font(),
+                                                  input->charsetRanges,
+                                                  toRect(node.bounds),
+                                                  cells,
+                                                  slot->text,
+                                                  slot->caret,
+                                                  quantise(*colour),
+                                                  text.windowAt(0));
                 !recorded.has_value()) {
                 // Forwarded rather than flattened, unlike the label path's: every way `recordField()`
                 // refuses is a distinct thing the caller can act on, and none of them was already
@@ -2333,7 +2395,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 return refuse(ScreenError::BudgetExhausted);
             }
             ++stats.rects;
-            const auto drawn = recordRange(list, *range, node.bounds, slot, slot != nullptr ? text.font() : nullptr, *ink, stats);
+            const auto drawn = recordRange(list, *range, node.bounds, slot, slot != nullptr ? text.font() : nullptr, *ink, text.windowAt(0), stats);
             if (!drawn.has_value()) {
                 return refuse(drawn.error());
             }

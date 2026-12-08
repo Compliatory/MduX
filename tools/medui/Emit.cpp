@@ -145,6 +145,13 @@ void appendNumber(std::string& out, bool& first, std::string_view member, Number
     first = false;
 }
 
+/// Written only for a node drawn in a role other than Body (#452).
+void appendFontIndex(std::string& out, bool& first, std::uint8_t fontIndex) {
+    if (fontIndex != 0) {
+        appendNumber(out, first, "fontIndex", static_cast<unsigned>(fontIndex));
+    }
+}
+
 void appendSpan(std::string& out, bool& first, std::string_view member, std::string_view arrayName) {
     out  += std::format("{}.{} = {}", first ? "" : ", ", member, arrayName);
     first = false;
@@ -287,6 +294,32 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
  * ill-formed - so this function and `mdux.medui.schema` are coupled, and the `static_assert` in the
  * generated source is what reports a divergence at the point it happens.
  */
+/// The font sheet of a screen drawing in several typography roles (#452); empty text otherwise, so a
+/// screen drawn in the Body font alone emits what it always did.
+[[nodiscard]] std::string renderFontSheet(const ms::ScreenPackage& package) {
+    if (package.fontSheet.fonts.empty()) {
+        return {};
+    }
+    std::string out = "/// The fonts of this screen, in the order their pages are stacked in its coverage sheet.\n"
+                      "inline constexpr mdux::medui::FontApproval sheetFonts[] = {\n";
+    for (const ms::FontApproval& font : package.fontSheet.fonts) {
+        out += std::format("    {{.packageId = {}, .pixelSize = {}, .firstPage = {}, .pageCount = {}, .layoutSha256 = {{",
+                           quoted(font.packageId),
+                           font.pixelSize,
+                           font.firstPage,
+                           font.pageCount);
+        for (std::size_t index = 0; index < font.layoutSha256.size(); ++index) {
+            if (index != 0) {
+                out += ", ";
+            }
+            out += std::to_string(font.layoutSha256[index]);
+        }
+        out += "}},\n";
+    }
+    out += "};\n\n";
+    return out;
+}
+
 [[nodiscard]] std::string renderIconApprovals(const ms::ScreenPackage& package) {
     if (package.approvedIconPackages.empty()) {
         return "/// This screen was compiled without symbol packages.\n"
@@ -318,9 +351,11 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         out = "mdux::medui::LabelSpec{";
         appendName(out, first, "textKey", label->textKey);
         appendName(out, first, "colorToken", label->colorToken);
+        appendFontIndex(out, first, label->fontIndex);
     } else if (const auto* clock = std::get_if<ms::ClockSpec>(&node.payload)) {
         out = "mdux::medui::ClockSpec{";
         appendMember(out, first, "format", "ClockFormat", clock->format);
+        appendFontIndex(out, first, clock->fontIndex);
     } else if (const auto* image = std::get_if<ms::ImageSpec>(&node.payload)) {
         out = "mdux::medui::ImageSpec{";
         appendName(out, first, "source", image->source);
@@ -349,6 +384,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         appendName(out, first, "templateId", numeric->templateId);
         appendName(out, first, "source", numeric->source);
         appendName(out, first, "colorToken", numeric->colorToken);
+        appendFontIndex(out, first, numeric->fontIndex);
     } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node.payload)) {
         out = "mdux::medui::StatusIndicatorSpec{";
         appendName(out, first, "requirement", status->requirement);
@@ -446,6 +482,11 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
                        package.budget.maxCommands);
     out += "    .approvedThemes = approvedThemes,\n";
     out += "    .approvedIconPackages = approvedIconPackages,\n";
+    if (!package.fontSheet.fonts.empty()) {
+        out += std::format("    .fontSheet = {{.pageWidth = {}, .pageHeight = {}, .fonts = sheetFonts}},\n",
+                           package.fontSheet.pageWidth,
+                           package.fontSheet.pageHeight);
+    }
     out += "};\n\n";
 
     out += "// The screen is checked where it is defined, so a malformed one is a build failure in\n";
@@ -475,6 +516,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
     out += renderImageApprovals(package);
     out += renderThemeApprovals(package);
     out += renderIconApprovals(package);
+    out += renderFontSheet(package);
     out += renderStateArrays(package);
 
     // A screen with nothing to draw is valid - `ScreenPackage::validate()` permits it, with an empty

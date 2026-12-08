@@ -1,0 +1,19 @@
+# The typography panel's words in fr-FR (#452): the heading is positioned in the Heading font and the caption in
+# the Caption font, the label in the package's own Body font. The translations are demonstrator wording; no
+# native reader has reviewed them.
+
+[package]
+id      = "typography-panel-fr-fr"
+atlas   = "dejavu-ui"
+locale  = "fr-FR"
+
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-TY-HEADING", "STR-TY-LABEL", "STR-TY-CAPTION"]
+values = ["Ventilation", "Fréquence respiratoire", "cycles par minute"]
+
+[fonts]
+keys     = ["STR-TY-HEADING", "STR-TY-CAPTION"]
+packages = ["generated/font/dejavu-ui-bold-24/package.json", "generated/font/dejavu-ui-12/package.json"]

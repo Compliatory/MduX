@@ -154,6 +154,8 @@ template <typename Enum, typename Name>
             return "Quantity";
         case FieldDomain::WrapName:
             return "WrapName";
+        case FieldDomain::TypographyToken:
+            return "TypographyToken";
     }
     return {};
 }
@@ -207,6 +209,8 @@ template <typename Enum, typename Name>
             return "an integer or decimal literal, optionally signed, at most ten digits";
         case FieldDomain::WrapName:
             return "a member of namedValues.wrap";
+        case FieldDomain::TypographyToken:
+            return "Theme.Typography.<Role>, a token of themeFamilies.typography";
     }
     return {};
 }

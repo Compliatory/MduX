@@ -161,6 +161,10 @@ export function parseValue(domain, raw) {
         case "ColorToken":
             if (!colourToken.test(text)) throw new Error("expected Theme.Colors.<Token>");
             return { kind: "ColorToken", text };
+        case "TypographyToken":
+            // A dotted path the parser keeps as an identifier.
+            if (!colourToken.test(text)) throw new Error("expected Theme.Typography.<Role>");
+            return { kind: "Identifier", text };
         case "Identifier":
         case "ClockFormatName":
         case "SystemEventName":

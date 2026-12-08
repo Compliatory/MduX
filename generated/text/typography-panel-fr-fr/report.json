@@ -1,0 +1,51 @@
+{
+  "inputs": [
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "c0338bbc3cb563eaa7f1143edd97f2a8d393eba4a0fbfd483b6d5b680a7b19a4"
+    },
+    {
+      "path": "generated/font/dejavu-ui-bold-24/package.json",
+      "sha256": "9a70d0fdb1509366b2017227c21161d1ae1f49692dc8a7a51c9319c77c97933b"
+    },
+    {
+      "path": "generated/font/dejavu-ui-12/package.json",
+      "sha256": "1e0e5ffc1be6eb4ca699d81b227050c4f8395081d29b41e1e17dde739f8c816f"
+    }
+  ],
+  "options": {
+    "atlas": "dejavu-ui",
+    "font": "generated/font/dejavu-ui/package.json",
+    "fonts": [
+      {
+        "font": "generated/font/dejavu-ui-bold-24/package.json",
+        "key": "STR-TY-HEADING"
+      },
+      {
+        "font": "generated/font/dejavu-ui-12/package.json",
+        "key": "STR-TY-CAPTION"
+      }
+    ],
+    "id": "typography-panel-fr-fr",
+    "locale": "fr-FR",
+    "sidecar": "runs.bin",
+    "strings": 3
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "af6086ebd4a37131a6f61869d8d185746908025da01dc23185451b17a593d2d5"
+    },
+    {
+      "path": "runs.bin",
+      "sha256": "311893cd4abba2f88b3526b378da505ace24a7250446cb987b4938f69cd0c0dd"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/text/typography-panel-fr-fr.toml",
+    "sha256": "f8cfc54424d6864eba23510cf95e9f0b68d3a297e24e61e09f1423dd1e88fc0f"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

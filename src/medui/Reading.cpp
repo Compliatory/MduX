@@ -181,7 +181,8 @@ template <typename Visit>
                                                                   const mdux::font::FontPackage& font,
                                                                   const mdux::core::Rect&        node,
                                                                   const RenderedPattern&         rendered,
-                                                                  mdux::core::ColorRgba8         color) noexcept {
+                                                                  mdux::core::ColorRgba8         color,
+                                                                  mdux::text::draw::SheetWindow  window) noexcept {
     const auto ink = inkOf(font, rendered);
     if (!ink.has_value()) {
         return mdux::core::err(ink.error());
@@ -208,7 +209,7 @@ template <typename Visit>
         if (listRefused) {
             return;
         }
-        if (const auto added = mdux::text::draw::addGlyphRect(list, font, glyph, originX + static_cast<mdux::core::Px>(penX), baselineY, color);
+        if (const auto added = mdux::text::draw::addGlyphRect(list, font, glyph, originX + static_cast<mdux::core::Px>(penX), baselineY, color, window);
             !added.has_value()) {
             listRefused = true;
         }
@@ -337,7 +338,8 @@ mdux::core::ResultVoid<ReadingError> recordNumeric(mdux::draw::DrawList&        
                                                    const mdux::core::Rect&        node,
                                                    std::string_view               pattern,
                                                    std::int64_t                   value,
-                                                   mdux::core::ColorRgba8         color) noexcept {
+                                                   mdux::core::ColorRgba8         color,
+                                                   mdux::text::draw::SheetWindow  window) noexcept {
     if (const auto checked = checkPattern(pattern); !checked.has_value()) {
         return mdux::core::err(checked.error());
     }
@@ -349,7 +351,7 @@ mdux::core::ResultVoid<ReadingError> recordNumeric(mdux::draw::DrawList&        
     }
 
     const RenderedPattern rendered = render(pattern, PatternKind::Numeric, std::span{*digits}.first(slots));
-    return recordRendered(list, font, node, rendered, color);
+    return recordRendered(list, font, node, rendered, color, window);
 }
 
 mdux::core::ResultVoid<ReadingError> recordClock(mdux::draw::DrawList&          list,
@@ -357,7 +359,8 @@ mdux::core::ResultVoid<ReadingError> recordClock(mdux::draw::DrawList&          
                                                  const mdux::core::Rect&        node,
                                                  ClockFormat                    format,
                                                  const CivilTime&               now,
-                                                 mdux::core::ColorRgba8         color) noexcept {
+                                                 mdux::core::ColorRgba8         color,
+                                                 mdux::text::draw::SheetWindow  window) noexcept {
     const std::string_view pattern = rendering(format);
     if (const auto checked = checkPattern(pattern); !checked.has_value()) {
         return mdux::core::err(checked.error());
@@ -452,7 +455,7 @@ mdux::core::ResultVoid<ReadingError> recordClock(mdux::draw::DrawList&          
     }
 
     const RenderedPattern rendered = render(pattern, PatternKind::Clock, std::span{digits}.first(count));
-    return recordRendered(list, font, node, rendered, color);
+    return recordRendered(list, font, node, rendered, color, window);
 }
 
 }  // namespace mdux::medui

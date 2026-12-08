@@ -1,7 +1,8 @@
 # `dejavu-ui` font source
 
-`DejaVuSans.ttf` is DejaVu Sans, redistributed **unmodified** as a build-time input to
-[`recipes/font/dejavu-ui.toml`](../dejavu-ui.toml). `mdux-textbake` reads it and rasterises
+`DejaVuSans.ttf` is DejaVu Sans, and `DejaVuSans-Bold.ttf` its Bold face (#452), both from Debian
+`fonts-dejavu-core` 2.37 and redistributed **unmodified** under the one licence file below, as build-time
+inputs to [`recipes/font/dejavu-ui.toml`](../dejavu-ui.toml) and the other `recipes/font/dejavu-*.toml`. `mdux-textbake` reads it and rasterises
 glyphs from it; nothing links it, and no build step rewrites it.
 
 | | |

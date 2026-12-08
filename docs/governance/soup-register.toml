@@ -141,9 +141,10 @@ supplier = "DejaVu fonts project (from Bitstream Vera, Bitstream Inc.)"
 license = "Bitstream-Vera (with the Arev additions; DejaVu changes public domain)"
 kind = "build-time asset"
 version = "as shipped by Debian fonts-dejavu-core"
-pin = "recipes/font/dejavu-ui/DejaVuSans.ttf, digest recorded in generated/font/dejavu-ui/report.json"
+pin = "recipes/font/dejavu-ui/DejaVuSans.ttf and DejaVuSans-Bold.ttf, digests recorded in each generated/font/*/report.json"
 notes = """
-Redistributed unmodified as the source asset for the dejavu-ui font package. It is read at bake
+Redistributed unmodified (the Regular and, since #452, the Bold face of the same release and licence file)
+as the source assets for the dejavu font packages. It is read at bake
 time by mdux-textbake and never linked into any target, so it is not SOUP in the linked-code
 sense - but it is third-party bytes this repository ships, which is why it is registered here
 rather than left implicit.

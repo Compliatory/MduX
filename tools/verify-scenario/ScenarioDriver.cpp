@@ -639,7 +639,7 @@ void captureFrame(LegContext& leg, const mx::ScenarioCaptureContext& ctx) {
                                                            const mdux::tools::verify::ShaderAssets& shader,
                                                            const rnd::VulkanRenderContext&          context,
                                                            std::string&                             error) {
-    auto textBinding = ms::TextBinding::create(screen, locale.font, locale.text, std::as_bytes(std::span{locale.textJson}), locale.runs);
+    auto textBinding = ms::TextBinding::create(screen, locale.font, locale.text, std::as_bytes(std::span{locale.textJson}), locale.runs, locale.rolePointers());
     if (!textBinding) {
         error = "text binding refused: " + std::string{ms::describe(textBinding.error())};
         return std::nullopt;
@@ -655,7 +655,7 @@ void captureFrame(LegContext& leg, const mx::ScenarioCaptureContext& ctx) {
     }
 
     const auto fontWidth  = locale.font.atlas.width;
-    const auto fontHeight = locale.font.atlas.height;
+    const auto fontHeight = locale.atlasRows;
     auto       renderer   = image != nullptr ? rnd::UiRenderer::createWithAtlases(context,
                                                                           shader.view(),
                                                                           screen.budget,
@@ -901,7 +901,7 @@ RunResult run(const std::filesystem::path& scenarioDirectory, const RunOptions& 
     std::vector<mdux::tools::verify::LocaleAssets> locales;
     locales.reserve(screen.approvedTextPackages.size());
     for (const auto& approval : screen.approvedTextPackages) {
-        auto assets = mdux::tools::verify::loadLocale(approval, options.artifactRoot, result.diagnostics);
+        auto assets = mdux::tools::verify::loadLocale(approval, screen.fontSheet, options.artifactRoot, result.diagnostics);
         if (!assets.has_value()) {
             return result;
         }
@@ -911,6 +911,12 @@ RunResult run(const std::filesystem::path& scenarioDirectory, const RunOptions& 
                                  .sha256 = mdux::tools::verify::hexDigest(assets->textJson)});
         result.inputs.push_back(
             {.role = "fontPackage", .id = std::string{assets->font.id}, .locale = assets->locale, .sha256 = mdux::tools::verify::hexDigest(assets->fontJson)});
+        for (std::size_t role = 0; role < assets->roleFonts.size(); ++role) {
+            result.inputs.push_back({.role   = "fontPackage",
+                                     .id     = std::string{assets->roleFonts[role].id},
+                                     .locale = assets->locale,
+                                     .sha256 = mdux::tools::verify::hexDigest(assets->roleFontJson[role])});
+        }
         locales.push_back(std::move(*assets));
     }
     if (locales.empty()) {

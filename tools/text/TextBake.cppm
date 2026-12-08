@@ -147,6 +147,11 @@ struct FontSpec {
     /// `[marks]` (#451): combining marks baked into the atlas for static runs only. They stay out of the package's
     /// restricted charset, so no dynamic text can produce one: the device places no mark.
     std::vector<CharsetRange> marks;
+    /// `[atlas]` (#452): pack into pages of this size instead of one sheet chosen by the packer. Zero when the
+    /// recipe has no `[atlas]` table. The fonts one screen draws share a page size, so their pages stack.
+    std::uint32_t pageWidth{0};
+    std::uint32_t pageHeight{0};
+    std::uint32_t maxPages{0};
 
     /// Total code points across every range of both lists, which is the glyph count before any are found
     /// missing from the font.
@@ -161,6 +166,12 @@ struct FontSpec {
 struct TextString {
     std::string key;
     std::string text;
+};
+
+/// `[fonts]` (#452): one string positioned against another font package than the recipe's own.
+struct FontOverride {
+    std::string key;
+    std::string fontPackage;  ///< repository-relative path to that package.json
 };
 
 /// How the recipe asks for build-time line breaking (#402, F9).
@@ -199,6 +210,8 @@ struct Recipe {
     /// Set when the recipe carries a `[wrap]` table (#402). Absent for every recipe before it, so
     /// their reports are unchanged.
     std::optional<WrapSpec> wrap{};
+
+    std::vector<FontOverride> fontOverrides{};
 
     /// Set when this recipe carries a `[charset]` table, which is what makes it a font recipe.
     /// `run()` dispatches on it.

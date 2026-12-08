@@ -272,7 +272,8 @@ struct CivilTime {
                                                                  const mdux::core::Rect&        node,
                                                                  std::string_view               pattern,
                                                                  std::int64_t                   value,
-                                                                 mdux::core::ColorRgba8         color) noexcept;
+                                                                 mdux::core::ColorRgba8         color,
+                                                                 mdux::text::draw::SheetWindow  window = {}) noexcept;
 
 /**
  * @brief Records `now` into `node`, through the rendering `format` fixes.
@@ -298,6 +299,7 @@ struct CivilTime {
                                                                const mdux::core::Rect&        node,
                                                                ClockFormat                    format,
                                                                const CivilTime&               now,
-                                                               mdux::core::ColorRgba8         color) noexcept;
+                                                               mdux::core::ColorRgba8         color,
+                                                               mdux::text::draw::SheetWindow  window = {}) noexcept;
 
 }  // namespace mdux::medui

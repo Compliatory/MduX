@@ -79,9 +79,14 @@ export module mdux.font.schema;
 
 import std;
 import mdux.core.result;
+import mdux.evidence.digest;
 import mdux.evidence.json;
 
 export namespace mdux::font {
+
+/// The most pages one package, and the most one screen's composed sheet, may hold (#452). Sixteen pages of 256
+/// rows are 4096 rows, the smallest maximum image dimension a Vulkan implementation may offer.
+inline constexpr std::uint32_t maxAtlasPages = 16;
 
 /// The `kind` every font package declares, so a reader that is handed the wrong package type
 /// finds out from the package rather than from a missing field further in.
@@ -105,7 +110,8 @@ enum class SchemaError : std::uint8_t {
     UnsupportedUnitsPerEm,   ///< unitsPerEm is zero
     UnsupportedPixelSize,    ///< pixelSize is zero
     AtlasNotPowerOfTwo,      ///< atlas width or height is not a power of two
-    AtlasSizeMismatch,       ///< byteLength is not width * height
+    AtlasSizeMismatch,       ///< byteLength is not width * height * pageCount
+    AtlasPageCount,          ///< pageCount is zero or above `maxAtlasPages`
     EmptyAtlasPath,          ///< the atlas sidecar has no filename
     AtlasPathHasSeparator,   ///< the atlas path is not a bare filename
     NoGlyphs,                ///< the package draws nothing
@@ -133,10 +139,13 @@ enum class SchemaError : std::uint8_t {
 struct AtlasMetrics {
     std::string   path{};  ///< bare filename, resolved beside `package.json`
     std::uint32_t width{0};
-    std::uint32_t height{0};
-    std::uint64_t byteLength{0};        ///< exactly `width * height`; the sheet is R8
+    std::uint32_t height{0};            ///< of one page
+    std::uint64_t byteLength{0};        ///< exactly `width * height * pageCount`; the sheet is R8
     std::string   sha256{};             ///< 64 lowercase hex characters
     std::uint32_t occupancyPercent{0};  ///< recorded for the report, not load-bearing
+    /// Pages stacked top to bottom in the sidecar (#452): the bytes of page 0, then of page 1. One for a package
+    /// whose glyphs fit one sheet, which is also what a package that does not state it holds.
+    std::uint32_t pageCount{1};
 };
 
 /// One baked glyph: where it sits in the sheet, and what it does to the pen.
@@ -155,6 +164,7 @@ struct GlyphRecord {
     std::uint32_t height{0};
     std::int32_t  bitmapOriginX{0};
     std::int32_t  bitmapOriginY{0};
+    std::uint32_t page{0};  ///< which atlas page the slot is on; `x` and `y` are relative to that page (#452)
 
     [[nodiscard]] bool isBlank() const noexcept {
         return width == 0 || height == 0;
@@ -249,5 +259,15 @@ struct FontPackage {
     /// an optional: "no adjustment" and "an adjustment of zero" mean the same thing to a pen.
     [[nodiscard]] std::int16_t kerningFor(char32_t left, char32_t right) const noexcept;
 };
+
+/**
+ * @brief The identity of what positioned text and a coverage sheet depend on (#452, ADR-040).
+ *
+ * SHA-256 over the id, the scale, the atlas extent and digest, every glyph record and the restricted charset, each
+ * integer as eight little-endian bytes and each string prefixed by its length. A run is a list of indices into
+ * `glyphs`, so a screen records this for each font of its sheet and a binding refuses a package that differs:
+ * a re-baked font of the same id and extent would otherwise draw other characters. It allocates nothing.
+ */
+[[nodiscard]] mdux::evidence::Digest layoutDigest(const FontPackage& package) noexcept;
 
 }  // namespace mdux::font

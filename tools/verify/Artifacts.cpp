@@ -156,7 +156,54 @@ std::optional<ImageAssets> loadImage(const mdux::medui::ImagePackageApproval& ap
     return ImageAssets{.imageJson = std::move(*imageJson), .image = std::move(*image), .pixels = std::move(*pixels)};
 }
 
+namespace {
+
+/// One authenticated font package and its coverage.
+struct FontFile {
+    std::string             json;
+    mdux::font::FontPackage font;
+    std::vector<std::byte>  atlas;
+};
+
+std::optional<FontFile> loadFont(std::string_view              id,
+                                 std::string_view              locale,
+                                 const std::filesystem::path&  artifactRoot,
+                                 std::vector<cli::Diagnostic>& diagnostics,
+                                 const InputReader&            reader) {
+    const auto fontPath = artifactRoot / "font" / id / "package.json";
+    auto       fontJson = inputText(reader, fontPath);
+    if (!fontJson) {
+        report(diagnostics, fontPath, "VUI006", "cannot read the font package named by the text package or the screen");
+        return std::nullopt;
+    }
+    auto font = mdux::font::FontPackage::parse(*fontJson);
+    if (!font.has_value()) {
+        report(diagnostics, fontPath, "VUI006", "invalid font package: " + std::string{mdux::font::describe(font.error())});
+        return std::nullopt;
+    }
+    auto canonicalFont = font->write();
+    if (!canonicalFont.has_value() || *canonicalFont != *fontJson || font->id != id || std::ranges::find(font->locales, locale) == font->locales.end()) {
+        report(diagnostics, fontPath, "VUI006", "font identity, locale approval, or canonical bytes disagree with the text package or the screen");
+        return std::nullopt;
+    }
+    const auto atlasPath = fontPath.parent_path() / font->atlas.path;
+    auto       atlas     = inputBytes(reader, atlasPath);
+    if (!atlas || atlas->size() != font->atlas.byteLength) {
+        report(diagnostics, atlasPath, "VUI006", "font atlas length does not match its package");
+        return std::nullopt;
+    }
+    const auto digest = mdux::evidence::toHex(mdux::evidence::sha256(*atlas));
+    if (std::string_view{digest.data(), digest.size()} != font->atlas.sha256) {
+        report(diagnostics, atlasPath, "VUI006", "font atlas digest does not match its package");
+        return std::nullopt;
+    }
+    return FontFile{.json = std::move(*fontJson), .font = std::move(*font), .atlas = std::move(*atlas)};
+}
+
+}  // namespace
+
 std::optional<LocaleAssets> loadLocale(const mdux::medui::TextPackageApproval& approval,
+                                       const mdux::medui::FontSheet&           sheet,
                                        const std::filesystem::path&            artifactRoot,
                                        std::vector<cli::Diagnostic>&           diagnostics,
                                        const InputReader&                      reader) {
@@ -184,41 +231,50 @@ std::optional<LocaleAssets> loadLocale(const mdux::medui::TextPackageApproval& a
         return std::nullopt;
     }
 
-    const auto fontPath = artifactRoot / "font" / text->atlasId / "package.json";
-    auto       fontJson = inputText(reader, fontPath);
-    if (!fontJson) {
-        report(diagnostics, fontPath, "VUI006", "cannot read the font package named by the text package");
+    auto body = loadFont(text->atlasId, approval.locale, artifactRoot, diagnostics, reader);
+    if (!body) {
         return std::nullopt;
     }
-    auto font = mdux::font::FontPackage::parse(*fontJson);
-    if (!font.has_value()) {
-        report(diagnostics, fontPath, "VUI006", "invalid font package: " + std::string{mdux::font::describe(font.error())});
-        return std::nullopt;
-    }
-    auto canonicalFont = font->write();
-    if (!canonicalFont.has_value() || *canonicalFont != *fontJson || font->id != text->atlasId
-        || std::ranges::find(font->locales, approval.locale) == font->locales.end()) {
-        report(diagnostics, fontPath, "VUI006", "font identity, locale approval, or canonical bytes disagree with the text package");
-        return std::nullopt;
-    }
-    const auto atlasPath = fontPath.parent_path() / font->atlas.path;
-    auto       atlas     = inputBytes(reader, atlasPath);
-    if (!atlas || atlas->size() != font->atlas.byteLength) {
-        report(diagnostics, atlasPath, "VUI006", "font atlas length does not match its package");
-        return std::nullopt;
-    }
-    const auto digest = mdux::evidence::toHex(mdux::evidence::sha256(*atlas));
-    if (std::string_view{digest.data(), digest.size()} != font->atlas.sha256) {
-        report(diagnostics, atlasPath, "VUI006", "font atlas digest does not match its package");
-        return std::nullopt;
-    }
-    return LocaleAssets{.locale   = std::string{approval.locale},
+    LocaleAssets assets{.locale   = std::string{approval.locale},
                         .textJson = std::move(*textJson),
                         .text     = std::move(*text),
                         .runs     = std::move(*runs),
-                        .fontJson = std::move(*fontJson),
-                        .font     = std::move(*font),
-                        .atlas    = std::move(*atlas)};
+                        .fontJson = std::move(body->json),
+                        .font     = std::move(body->font),
+                        .atlas    = std::move(body->atlas)};
+    assets.atlasRows = assets.font.atlas.height * assets.font.atlas.pageCount;
+
+    if (sheet.fonts.empty()) {
+        return assets;
+    }
+    // The screen's sheet: the text package's font first, then each further font, whose pages follow in
+    // the order the screen records. Anything that would move a page is refused.
+    const auto matches = [&](const mdux::medui::FontApproval& approved, const mdux::font::FontPackage& font) {
+        return approved.packageId == font.id && approved.pixelSize == font.pixelSize && approved.pageCount == font.atlas.pageCount
+               && sheet.pageWidth == font.atlas.width && sheet.pageHeight == font.atlas.height && mdux::font::layoutDigest(font) == approved.layoutSha256;
+    };
+    if (!matches(sheet.fonts.front(), assets.font)) {
+        report(diagnostics,
+               artifactRoot / "font" / assets.font.id / "package.json",
+               "VUI006",
+               "the text package's font is not the first font of the screen's sheet");
+        return std::nullopt;
+    }
+    for (const mdux::medui::FontApproval& approved : sheet.fonts.subspan(1)) {
+        auto role = loadFont(approved.packageId, approval.locale, artifactRoot, diagnostics, reader);
+        if (!role) {
+            return std::nullopt;
+        }
+        if (!matches(approved, role->font)) {
+            report(diagnostics, artifactRoot / "font" / approved.packageId / "package.json", "VUI006", "a font disagrees with the screen's font sheet");
+            return std::nullopt;
+        }
+        assets.atlas.insert(assets.atlas.end(), role->atlas.begin(), role->atlas.end());
+        assets.roleFonts.push_back(std::move(role->font));
+        assets.roleFontJson.push_back(std::move(role->json));
+    }
+    assets.atlasRows = sheet.pages() * sheet.pageHeight;
+    return assets;
 }
 
 }  // namespace mdux::tools::verify

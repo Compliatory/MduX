@@ -129,6 +129,10 @@ struct Recipe {
     mdux::draw::DrawBudget       budget{};
     std::string                  fontPackage;       ///< committed font package.json, or empty
     std::vector<std::string>     textPackages;      ///< committed text package.json, one per approved locale
+    /// `[text] roles` and `rolePackages`: the typography roles besides `Body` the screen draws in, and
+    /// each one's committed font package.json, position by position (#452).
+    std::vector<std::string>       fontRoles;
+    std::vector<std::string>       rolePackages;
     std::vector<std::string>     imagePackages;     ///< committed image package.json files
     std::vector<std::string>     themePackages;     ///< committed theme package.json files, in selector order (#398)
     std::vector<std::string>     iconPackages;      ///< committed symbol package.json files (#448)

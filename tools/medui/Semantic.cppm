@@ -62,6 +62,8 @@ enum class FieldDomain : std::uint8_t {
     Quantity,
     /// Local extension (A2-DRAFT-B2): what a `Stepper` does at an end, `Stop | Wrap`.
     WrapName,
+    /// Local extension (A2-DRAFT-F2): `Theme.Typography.<Role>`, a governed typography role.
+    TypographyToken,
 };
 
 /// One field admitted by a component and the value form that field accepts.

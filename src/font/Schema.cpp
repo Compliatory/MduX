@@ -21,6 +21,7 @@ module mdux.font.schema;
 
 import std;
 import mdux.core.result;
+import mdux.evidence.digest;
 import mdux.evidence.json;
 
 namespace mdux::font {
@@ -140,6 +141,10 @@ template <typename T>
     static_cast<void>(value.set("byteLength", json::Value::integer(static_cast<std::int64_t>(atlas.byteLength))));
     static_cast<void>(value.set("sha256", json::Value::string(atlas.sha256)));
     static_cast<void>(value.set("occupancyPercent", json::Value::integer(atlas.occupancyPercent)));
+    // Stated only where it says something: a single-page package's bytes are what they were before pages existed.
+    if (atlas.pageCount != 1) {
+        static_cast<void>(value.set("pageCount", json::Value::integer(atlas.pageCount)));
+    }
     return value;
 }
 
@@ -159,6 +164,9 @@ template <typename T>
         static_cast<void>(entry.set("height", json::Value::integer(glyph.height)));
         static_cast<void>(entry.set("bitmapOriginX", json::Value::integer(glyph.bitmapOriginX)));
         static_cast<void>(entry.set("bitmapOriginY", json::Value::integer(glyph.bitmapOriginY)));
+        if (glyph.page != 0) {
+            static_cast<void>(entry.set("page", json::Value::integer(glyph.page)));
+        }
         values.push_back(std::move(entry));
     }
     return json::Value::array(std::move(values));
@@ -220,7 +228,9 @@ std::string_view describe(SchemaError error) noexcept {
         case SchemaError::AtlasNotPowerOfTwo:
             return "the atlas width or height is not a power of two";
         case SchemaError::AtlasSizeMismatch:
-            return "the atlas byteLength is not width * height";
+            return "the atlas byteLength is not width * height * pageCount";
+        case SchemaError::AtlasPageCount:
+            return "the atlas page count is zero or above the governed bound";
         case SchemaError::EmptyAtlasPath:
             return "the atlas path is empty";
         case SchemaError::AtlasPathHasSeparator:
@@ -257,6 +267,53 @@ std::string_view describe(SchemaError error) noexcept {
             return "the atlas sha256 is not 64 lowercase hexadecimal characters";
     }
     return "unknown font schema error";
+}
+
+mdux::evidence::Digest layoutDigest(const FontPackage& package) noexcept {
+    mdux::evidence::Sha256 hash;
+    const auto             number = [&hash](std::uint64_t value) {
+        std::array<std::byte, 8> bytes{};
+        for (std::size_t index = 0; index < bytes.size(); ++index) {
+            bytes[index] = static_cast<std::byte>((value >> (8 * index)) & 0xFFU);
+        }
+        hash.update(bytes);
+    };
+    const auto signedNumber = [&number](std::int64_t value) {
+        number(static_cast<std::uint64_t>(value));
+    };
+    const auto text = [&](std::string_view value) {
+        number(value.size());
+        hash.update(std::as_bytes(std::span{value.data(), value.size()}));
+    };
+
+    text(package.id);
+    number(package.unitsPerEm);
+    number(package.pixelSize);
+    number(package.atlas.width);
+    number(package.atlas.height);
+    number(package.atlas.pageCount);
+    number(package.atlas.byteLength);
+    text(package.atlas.sha256);
+    number(package.glyphs.size());
+    for (const GlyphRecord& glyph : package.glyphs) {
+        number(static_cast<std::uint32_t>(glyph.codePoint));
+        number(glyph.glyphIndex);
+        number(glyph.advanceWidth);
+        signedNumber(glyph.leftSideBearing);
+        number(glyph.x);
+        number(glyph.y);
+        number(glyph.width);
+        number(glyph.height);
+        signedNumber(glyph.bitmapOriginX);
+        signedNumber(glyph.bitmapOriginY);
+        number(glyph.page);
+    }
+    number(package.restrictedCharset.size());
+    for (const CharsetRange& range : package.restrictedCharset) {
+        number(static_cast<std::uint32_t>(range.first));
+        number(static_cast<std::uint32_t>(range.last));
+    }
+    return hash.finish();
 }
 
 ResultVoid<SchemaError> FontPackage::validate() const noexcept {
@@ -308,7 +365,10 @@ ResultVoid<SchemaError> FontPackage::validate() const noexcept {
     if (!isPowerOfTwo(atlas.width) || !isPowerOfTwo(atlas.height)) {
         return err(SchemaError::AtlasNotPowerOfTwo);
     }
-    if (atlas.byteLength != static_cast<std::uint64_t>(atlas.width) * atlas.height) {
+    if (atlas.pageCount == 0 || atlas.pageCount > maxAtlasPages) {
+        return err(SchemaError::AtlasPageCount);
+    }
+    if (atlas.byteLength != static_cast<std::uint64_t>(atlas.width) * atlas.height * atlas.pageCount) {
         return err(SchemaError::AtlasSizeMismatch);
     }
 
@@ -333,7 +393,8 @@ ResultVoid<SchemaError> FontPackage::validate() const noexcept {
                 return err(SchemaError::GlyphsNotSorted);
             }
         }
-        if (static_cast<std::uint64_t>(glyph.x) + glyph.width > atlas.width || static_cast<std::uint64_t>(glyph.y) + glyph.height > atlas.height) {
+        if (static_cast<std::uint64_t>(glyph.x) + glyph.width > atlas.width || static_cast<std::uint64_t>(glyph.y) + glyph.height > atlas.height
+            || glyph.page >= atlas.pageCount) {
             return err(SchemaError::GlyphOutsideAtlas);
         }
     }
@@ -539,6 +600,13 @@ Result<FontPackage, SchemaError> FontPackage::parse(std::string_view text) noexc
         package.atlas.height           = *height;
         package.atlas.byteLength       = *length;
         package.atlas.occupancyPercent = *occupancy;
+        if (atlasValue->find("pageCount") != nullptr) {
+            auto pages = requireIntIn<std::uint32_t>(*atlasValue, "pageCount");
+            if (!pages.has_value()) {
+                return err(pages.error());
+            }
+            package.atlas.pageCount = *pages;
+        }
     }
 
     auto glyphs = requireArray(*document, "glyphs");
@@ -600,6 +668,13 @@ Result<FontPackage, SchemaError> FontPackage::parse(std::string_view text) noexc
         glyph.height          = *height;
         glyph.bitmapOriginX   = *originX;
         glyph.bitmapOriginY   = *originY;
+        if (entry.find("page") != nullptr) {
+            auto page = requireIntIn<std::uint32_t>(entry, "page");
+            if (!page.has_value()) {
+                return err(page.error());
+            }
+            glyph.page = *page;
+        }
         package.glyphs.push_back(glyph);
     }
 

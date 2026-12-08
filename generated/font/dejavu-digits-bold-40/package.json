@@ -1,0 +1,238 @@
+{
+  "atlas": {
+    "byteLength": 131072,
+    "height": 256,
+    "occupancyPercent": 6,
+    "path": "atlas.bin",
+    "sha256": "76488aab44ca6877a0fd130b28a4ec018643bc6d1699ecce2207f037218b6d7b",
+    "width": 512
+  },
+  "glyphs": [
+    {
+      "advanceWidth": 713,
+      "bitmapOriginX": 0,
+      "bitmapOriginY": 0,
+      "codePoint": 32,
+      "glyphIndex": 3,
+      "height": 0,
+      "leftSideBearing": 0,
+      "width": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "advanceWidth": 1716,
+      "bitmapOriginX": 4,
+      "bitmapOriginY": 26,
+      "codePoint": 43,
+      "glyphIndex": 14,
+      "height": 26,
+      "leftSideBearing": 217,
+      "width": 26,
+      "x": 261,
+      "y": 0
+    },
+    {
+      "advanceWidth": 778,
+      "bitmapOriginX": 2,
+      "bitmapOriginY": 8,
+      "codePoint": 44,
+      "glyphIndex": 15,
+      "height": 14,
+      "leftSideBearing": 109,
+      "width": 10,
+      "x": 297,
+      "y": 0
+    },
+    {
+      "advanceWidth": 850,
+      "bitmapOriginX": 2,
+      "bitmapOriginY": 15,
+      "codePoint": 45,
+      "glyphIndex": 16,
+      "height": 7,
+      "leftSideBearing": 111,
+      "width": 13,
+      "x": 317,
+      "y": 0
+    },
+    {
+      "advanceWidth": 778,
+      "bitmapOriginX": 4,
+      "bitmapOriginY": 8,
+      "codePoint": 46,
+      "glyphIndex": 17,
+      "height": 8,
+      "leftSideBearing": 209,
+      "width": 8,
+      "x": 308,
+      "y": 0
+    },
+    {
+      "advanceWidth": 748,
+      "bitmapOriginX": 0,
+      "bitmapOriginY": 30,
+      "codePoint": 47,
+      "glyphIndex": 18,
+      "height": 34,
+      "leftSideBearing": 0,
+      "width": 15,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "advanceWidth": 1425,
+      "bitmapOriginX": 1,
+      "bitmapOriginY": 30,
+      "codePoint": 48,
+      "glyphIndex": 19,
+      "height": 31,
+      "leftSideBearing": 98,
+      "width": 25,
+      "x": 16,
+      "y": 0
+    },
+    {
+      "advanceWidth": 1425,
+      "bitmapOriginX": 4,
+      "bitmapOriginY": 30,
+      "codePoint": 49,
+      "glyphIndex": 20,
+      "height": 30,
+      "leftSideBearing": 231,
+      "width": 22,
+      "x": 215,
+      "y": 0
+    },
+    {
+      "advanceWidth": 1425,
+      "bitmapOriginX": 3,
+      "bitmapOriginY": 30,
+      "codePoint": 50,
+      "glyphIndex": 21,
+      "height": 30,
+      "leftSideBearing": 162,
+      "width": 22,
+      "x": 238,
+      "y": 0
+    },
+    {
+      "advanceWidth": 1425,
+      "bitmapOriginX": 2,
+      "bitmapOriginY": 30,
+      "codePoint": 51,
+      "glyphIndex": 22,
+      "height": 31,
+      "leftSideBearing": 137,
+      "width": 23,
+      "x": 117,
+      "y": 0
+    },
+    {
+      "advanceWidth": 1425,
+      "bitmapOriginX": 1,
+      "bitmapOriginY": 30,
+      "codePoint": 52,
+      "glyphIndex": 23,
+      "height": 30,
+      "leftSideBearing": 92,
+      "width": 25,
+      "x": 165,
+      "y": 0
+    },
+    {
+      "advanceWidth": 1425,
+      "bitmapOriginX": 3,
+      "bitmapOriginY": 30,
+      "codePoint": 53,
+      "glyphIndex": 24,
+      "height": 31,
+      "leftSideBearing": 158,
+      "width": 23,
+      "x": 141,
+      "y": 0
+    },
+    {
+      "advanceWidth": 1425,
+      "bitmapOriginX": 2,
+      "bitmapOriginY": 30,
+      "codePoint": 54,
+      "glyphIndex": 25,
+      "height": 31,
+      "leftSideBearing": 127,
+      "width": 24,
+      "x": 42,
+      "y": 0
+    },
+    {
+      "advanceWidth": 1425,
+      "bitmapOriginX": 2,
+      "bitmapOriginY": 30,
+      "codePoint": 55,
+      "glyphIndex": 26,
+      "height": 30,
+      "leftSideBearing": 137,
+      "width": 23,
+      "x": 191,
+      "y": 0
+    },
+    {
+      "advanceWidth": 1425,
+      "bitmapOriginX": 2,
+      "bitmapOriginY": 30,
+      "codePoint": 56,
+      "glyphIndex": 27,
+      "height": 31,
+      "leftSideBearing": 125,
+      "width": 24,
+      "x": 67,
+      "y": 0
+    },
+    {
+      "advanceWidth": 1425,
+      "bitmapOriginX": 2,
+      "bitmapOriginY": 30,
+      "codePoint": 57,
+      "glyphIndex": 28,
+      "height": 31,
+      "leftSideBearing": 106,
+      "width": 24,
+      "x": 92,
+      "y": 0
+    },
+    {
+      "advanceWidth": 819,
+      "bitmapOriginX": 4,
+      "bitmapOriginY": 22,
+      "codePoint": 58,
+      "glyphIndex": 29,
+      "height": 22,
+      "leftSideBearing": 229,
+      "width": 8,
+      "x": 288,
+      "y": 0
+    }
+  ],
+  "id": "dejavu-digits-bold-40",
+  "kerning": [],
+  "kind": "font",
+  "locales": [
+    "en-US",
+    "fr-FR",
+    "vi-VN",
+    "ru-RU"
+  ],
+  "pixelSize": 40,
+  "restrictedCharset": [
+    {
+      "first": 32,
+      "last": 32
+    },
+    {
+      "first": 43,
+      "last": 58
+    }
+  ],
+  "schemaVersion": 1,
+  "unitsPerEm": 2048
+}

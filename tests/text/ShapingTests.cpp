@@ -319,4 +319,46 @@ const mdux::spec::Register truncatedGpos{
             .Execute();
     }};
 
+const mdux::spec::Register otherFonts{
+    "A [fonts] table positions a key with another font, and a wrong table is refused",
+    "evidence-unit",
+    [] {
+        return speclab::Test("text-bake-other-fonts")
+            .Given("a text recipe naming a second font for a key", [] {})
+            .When("it is parsed and baked", [] {})
+            .Then("the run records its font, and each malformed table or page bound has its own code",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const Baked        other = bakeString(U"Ab", "[fonts]\nkeys = [\"K\"]\npackages = [\"generated/font/dejavu-ui-12/package.json\"]\n");
+                      Assertions::require(other.outputs.has_value(), "it bakes: {}", other.code);
+                      const auto package = mdux::text::TextPackage::parse(other.outputs->packageJson);
+                      checks.expect(package.has_value() && package->runs.front().atlas == "dejavu-ui-12" && package->atlasId == "dejavu-ui",
+                                    "the run names the font that positioned it");
+
+                      const auto refused = [&checks](std::string_view table, std::string_view what) {
+                          const std::string            text = std::format("[package]\nid = \"f\"\natlas = \"dejavu-ui\"\nlocale = \"en-US\"\n"
+                                                                          "font = \"generated/font/dejavu-ui/package.json\"\nsidecar = \"runs.bin\"\n\n"
+                                                                          "[strings]\nkeys = [\"K\"]\nvalues = [\"a\"]\n{}",
+                                                               table);
+                          std::vector<cli::Diagnostic> diagnostics;
+                          const auto                   recipe = bake::parseRecipe(text, "f.toml", diagnostics);
+                          checks.expect(!recipe.has_value() && !diagnostics.empty() && diagnostics.front().code == "TXT036", std::string{what});
+                      };
+                      refused("[fonts]\nkeys = [\"K\"]\npackages = []\n", "arrays of different lengths");
+                      refused("[fonts]\nkeys = [\"Z\"]\npackages = [\"x.json\"]\n", "a key that is no string");
+                      refused("[fonts]\nkeys = [\"K\"]\npackages = [\"generated/font/dejavu-ui/package.json\"]\n", "the recipe's own font");
+
+                      const std::string font = slurp(std::filesystem::path{MDUX_REPO_ROOT} / "recipes/font/dejavu-ui-12.toml");
+                      for (const std::string_view bound : {"maxPages   = 17", "maxPages   = 0"}) {
+                          std::string text = font;
+                          text.replace(text.find("maxPages   = 2"), 14, bound);
+                          std::vector<cli::Diagnostic> diagnostics;
+                          const auto                   recipe = bake::parseRecipe(text, "p.toml", diagnostics);
+                          checks.expect(!recipe.has_value() && !diagnostics.empty() && diagnostics.front().code == "TXT035", std::string{bound});
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 }  // namespace

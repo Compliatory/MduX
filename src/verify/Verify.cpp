@@ -581,7 +581,26 @@ Result<TextExpectation, VerifyError> TextExpectation::create(const mdux::medui::
     }
     const std::span<const std::byte> records = sidecar.subspan(static_cast<std::size_t>(run->byteOffset), static_cast<std::size_t>(run->byteLength));
 
-    return build(node, scope, records, *binding.font(), atlas, ground, groundComposites, theme);
+    // The font of the node's typography role. `atlas` is the screen's whole coverage sheet when it has
+    // one, and that font's own pages are sliced out of it.
+    const std::uint8_t             fontIndex = mdux::medui::fontIndexOf(node.payload);
+    const mdux::font::FontPackage* font      = binding.fontAt(fontIndex);
+    if (font == nullptr) {
+        return err(VerifyError::TextBindingUnbound);
+    }
+    if ((run->atlas.empty() ? std::string_view{binding.text()->atlasId} : std::string_view{run->atlas}) != std::string_view{font->id}) {
+        return err(VerifyError::MalformedRun);
+    }
+    if (!screen.fontSheet.fonts.empty()) {
+        const std::uint64_t pageBytes = static_cast<std::uint64_t>(screen.fontSheet.pageWidth) * screen.fontSheet.pageHeight;
+        if (static_cast<std::uint64_t>(atlas.size()) != pageBytes * screen.fontSheet.pages()) {
+            return err(VerifyError::AtlasSizeMismatch);
+        }
+        const mdux::medui::FontApproval& approved = screen.fontSheet.fonts[fontIndex];
+        atlas = atlas.subspan(static_cast<std::size_t>(pageBytes * approved.firstPage), static_cast<std::size_t>(pageBytes * approved.pageCount));
+    }
+
+    return build(node, scope, records, *font, atlas, ground, groundComposites, theme);
 }
 
 Result<TextExpectation, VerifyError> TextExpectation::createSynthetic(const mdux::medui::CompiledNode& node,
@@ -623,13 +642,13 @@ Result<TextExpectation, VerifyError> TextExpectation::build(const mdux::medui::C
         return err(VerifyError::RunTooLong);
     }
 
-    // The sheet, before any glyph is read out of it. `byteLength` is `width * height` for a
+    // The sheet, before any glyph is read out of it. `byteLength` is `width * height * pageCount` for a
     // validated font package, and both are restated here because this module is handed the bytes
     // rather than the file: a caller that passed the wrong sidecar would otherwise sample coverage
     // from another font's shapes and find the run present in the wrong letters.
     const auto sheetWidth  = static_cast<std::uint64_t>(font.atlas.width);
     const auto sheetHeight = static_cast<std::uint64_t>(font.atlas.height);
-    if (sheetWidth == 0 || sheetHeight == 0 || font.atlas.byteLength != sheetWidth * sheetHeight) {
+    if (sheetWidth == 0 || sheetHeight == 0 || font.atlas.byteLength != sheetWidth * sheetHeight * font.atlas.pageCount) {
         return err(VerifyError::AtlasSizeMismatch);
     }
     if (static_cast<std::uint64_t>(atlas.size()) != font.atlas.byteLength) {
@@ -658,7 +677,8 @@ Result<TextExpectation, VerifyError> TextExpectation::build(const mdux::medui::C
         if (glyph.isBlank()) {
             continue;
         }
-        if (static_cast<std::uint64_t>(glyph.x) + glyph.width > sheetWidth || static_cast<std::uint64_t>(glyph.y) + glyph.height > sheetHeight) {
+        if (static_cast<std::uint64_t>(glyph.x) + glyph.width > sheetWidth || static_cast<std::uint64_t>(glyph.y) + glyph.height > sheetHeight
+            || glyph.page >= font.atlas.pageCount) {
             return err(VerifyError::GlyphOutsideAtlas);
         }
         ink.add(placement->x + glyph.bitmapOriginX, placement->y - glyph.bitmapOriginY, static_cast<Px>(glyph.width), static_cast<Px>(glyph.height));
@@ -702,7 +722,7 @@ Result<TextExpectation, VerifyError> TextExpectation::build(const mdux::medui::C
         }
         for (std::uint32_t dy = 0; dy < glyph.height; ++dy) {
             for (std::uint32_t dx = 0; dx < glyph.width; ++dx) {
-                const auto offset = (static_cast<std::uint64_t>(glyph.y) + dy) * sheetWidth + glyph.x + dx;
+                const auto offset = (static_cast<std::uint64_t>(glyph.page) * sheetHeight + glyph.y + dy) * sheetWidth + glyph.x + dx;
                 const auto cover  = std::to_integer<std::uint8_t>(atlas[static_cast<std::size_t>(offset)]);
                 if (!differsFromGround(ground, blend(ground, tint, cover), groundComposites)) {
                     continue;
@@ -742,7 +762,7 @@ std::optional<PlacedGlyph> TextExpectation::glyph(std::size_t index) const noexc
                            .width  = static_cast<Px>(glyph.width),
                            .height = static_cast<Px>(glyph.height)},
         .atlasX = glyph.x,
-        .atlasY = glyph.y
+        .atlasY = static_cast<std::uint32_t>(glyph.page * font_->atlas.height + glyph.y)
     };
 }
 

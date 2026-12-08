@@ -112,6 +112,7 @@ struct GlyphSlot {
     std::uint32_t y{0};
     std::uint32_t width{0};
     std::uint32_t height{0};
+    std::uint32_t page{0};  ///< zero unless the sheet was packed into fixed pages
 };
 
 /// The chosen sheet, and where everything went. `slots` is sorted by `id`, not by placement order,
@@ -119,8 +120,9 @@ struct GlyphSlot {
 /// glyph changes size.
 struct AtlasLayout {
     std::uint32_t          width{0};
-    std::uint32_t          height{0};
+    std::uint32_t          height{0};  ///< of one page
     std::vector<GlyphSlot> slots{};
+    std::uint32_t          pageCount{1};
 
     /// Occupied area over sheet area, in percent, for the bake report. Recorded because it is the
     /// number that tells an author whether the next glyph will force a doubling.
@@ -137,5 +139,15 @@ struct AtlasLayout {
  * makes the committed `atlas.bin` byte-comparable across CI legs.
  */
 [[nodiscard]] mdux::core::Result<AtlasLayout, PackError> pack(std::span<const GlyphExtent> extents) noexcept;
+
+/**
+ * @brief Places every extent on fixed `pageWidth` x `pageHeight` pages, opening a page when one is full (#452).
+ *
+ * The same shelf rule as `pack()`, so the result is a pure function of the glyph set and the page size.
+ * `AtlasBudgetExceeded` when more than `maxPages` pages would be needed, `GlyphTooLarge` when one glyph exceeds a
+ * page.
+ */
+[[nodiscard]] mdux::core::Result<AtlasLayout, PackError>
+packPages(std::span<const GlyphExtent> extents, std::uint32_t pageWidth, std::uint32_t pageHeight, std::uint32_t maxPages) noexcept;
 
 }  // namespace mdux::tools::atlas

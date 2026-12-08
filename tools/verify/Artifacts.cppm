@@ -70,7 +70,25 @@ struct LocaleAssets {
     std::vector<std::byte>  runs;
     std::string             fontJson;
     mdux::font::FontPackage font;
+    /// The coverage the renderer and the verifier read: the font's pages, followed for a screen with a
+    /// font sheet by those of each further font in sheet order (#452).
     std::vector<std::byte>  atlas;
+    /// The further fonts of the screen's sheet, in sheet order after `font`; empty without a sheet.
+    std::vector<mdux::font::FontPackage> roleFonts{};
+    /// The canonical bytes of each of `roleFonts`, for the inputs a report names.
+    std::vector<std::string> roleFontJson{};
+    /// The rows of `atlas`, at `font.atlas.width` columns.
+    std::uint32_t atlasRows{0};
+
+    /// The pointers `TextBinding::create()` takes for `roleFonts`.
+    [[nodiscard]] std::vector<const mdux::font::FontPackage*> rolePointers() const {
+        std::vector<const mdux::font::FontPackage*> pointers;
+        pointers.reserve(roleFonts.size());
+        for (const mdux::font::FontPackage& role : roleFonts) {
+            pointers.push_back(&role);
+        }
+        return pointers;
+    }
 };
 
 /// One approved image package and its RGBA pixels.
@@ -95,9 +113,12 @@ loadShader(const std::filesystem::path& artifactRoot, std::vector<mdux::tools::c
  *
  * Refuses an unreadable or non-canonical package, a package whose id or locale disagrees with the
  * approval, a sidecar (runs, atlas) whose length or digest disagrees, and a font that does not
- * approve this locale. Diagnostics carry `VUI006`.
+ * approve this locale. `sheet` is the screen's font sheet, empty for a screen drawn in one font: its
+ * further fonts are loaded and authenticated the same way and their pages appended to `atlas`.
+ * Diagnostics carry `VUI006`.
  */
 [[nodiscard]] std::optional<LocaleAssets> loadLocale(const mdux::medui::TextPackageApproval&    approval,
+                                                     const mdux::medui::FontSheet&              sheet,
                                                      const std::filesystem::path&               artifactRoot,
                                                      std::vector<mdux::tools::cli::Diagnostic>& diagnostics,
                                                      const mdux::tools::InputReader&            reader = {});

@@ -95,6 +95,9 @@ constexpr std::string_view markUnanchored          = "TXT031";
 constexpr std::string_view markOnSoftDotted        = "TXT032";
 constexpr std::string_view marksCollide            = "TXT033";
 constexpr std::string_view shapingSourceUnusable   = "TXT034";
+// `[atlas]` or `[fonts]` (#452) is not well formed.
+constexpr std::string_view recipePagesMalformed = "TXT035";
+constexpr std::string_view recipeFontsMalformed = "TXT036";
 
 void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::size_t line,
              std::string_view code, std::string message, std::string fixHint = {}) {
@@ -227,6 +230,16 @@ json::Value Recipe::toOptions() const {
             }
             static_cast<void>(options.set("wrap", json::Value::array(std::move(wrapped))));
         }
+        if (!fontOverrides.empty()) {
+            std::vector<json::Value> overridden;
+            for (const FontOverride& entry : fontOverrides) {
+                json::Value value = json::Value::emptyObject();
+                static_cast<void>(value.set("key", json::Value::string(entry.key)));
+                static_cast<void>(value.set("font", json::Value::string(entry.fontPackage)));
+                overridden.push_back(std::move(value));
+            }
+            static_cast<void>(options.set("fonts", json::Value::array(std::move(overridden))));
+        }
     }
     if (font.has_value()) {
         // Every resolved knob, because ADR-007's rule is that a silently changed default must not
@@ -234,6 +247,11 @@ json::Value Recipe::toOptions() const {
         // as a count: two different ranges can total the same number of code points.
         static_cast<void>(options.set("source", json::Value::string(font->source)));
         static_cast<void>(options.set("pixelSize", json::Value::integer(font->pixelSize)));
+        if (font->maxPages != 0) {
+            static_cast<void>(options.set("pageWidth", json::Value::integer(font->pageWidth)));
+            static_cast<void>(options.set("pageHeight", json::Value::integer(font->pageHeight)));
+            static_cast<void>(options.set("maxPages", json::Value::integer(font->maxPages)));
+        }
         std::vector<json::Value> localeValues;
         for (const std::string& tag : font->locales) {
             localeValues.push_back(json::Value::string(tag));
@@ -307,6 +325,46 @@ namespace {
 /// placed by one anchor and stay refused.
 [[nodiscard]] constexpr bool isPositionableMark(char32_t mark) noexcept {
     return isMark(mark) && mark != 0x034F && !(mark >= 0x035C && mark <= 0x0362);
+}
+
+/// Reads the optional `[atlas]` table: power-of-two page edges and a page bound the product declares (#452).
+[[nodiscard]] bool parsePages(const toml::Document& document, FontSpec& spec, std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics) {
+    const toml::Table* table = document.table("atlas");
+    if (table == nullptr) {
+        return true;
+    }
+    std::int64_t width  = 0;
+    std::int64_t height = 0;
+    std::int64_t pages  = 0;
+    try {
+        width  = table->require("pageWidth").asInteger();
+        height = table->require("pageHeight").asInteger();
+        pages  = table->require("maxPages").asInteger();
+    } catch (const toml::TomlError& error) {
+        report(diagnostics,
+               std::string{recipePath},
+               error.line(),
+               recipePagesMalformed,
+               error.what(),
+               "[atlas] needs 'pageWidth', 'pageHeight' and 'maxPages'.");
+        return false;
+    }
+    const auto edge = [](std::int64_t value) {
+        return value >= atlas::minimumAtlasEdge && value <= 4096 && std::has_single_bit(static_cast<std::uint64_t>(value));
+    };
+    if (!edge(width) || !edge(height) || pages < 1 || pages > fontpkg::maxAtlasPages || height * pages > 4096) {
+        report(diagnostics,
+               std::string{recipePath},
+               0,
+               recipePagesMalformed,
+               std::format("[atlas] asks for {} pages of {}x{}", pages, width, height),
+               "Page edges are powers of two from 64 to 4096, maxPages is 1..16, and all pages stacked are at most 4096 rows.");
+        return false;
+    }
+    spec.pageWidth  = static_cast<std::uint32_t>(width);
+    spec.pageHeight = static_cast<std::uint32_t>(height);
+    spec.maxPages   = static_cast<std::uint32_t>(pages);
+    return true;
 }
 
 /// Reads the optional `[marks]` table, shaped like `[charset]`, into `spec.marks`.
@@ -509,7 +567,7 @@ namespace {
             return std::nullopt;
         }
     }
-    if (!parseMarks(document, spec, recipePath, diagnostics)) {
+    if (!parseMarks(document, spec, recipePath, diagnostics) || !parsePages(document, spec, recipePath, diagnostics)) {
         return std::nullopt;
     }
     return spec;
@@ -628,6 +686,55 @@ namespace {
 }
 
 /**
+ * @brief Reads the optional `[fonts]` table: parallel `keys` and `packages` (#452).
+ *
+ * A key listed here is positioned against that font package instead of `[package] font`. A wrapped key cannot be
+ * listed: `[wrap]` states one line advance for the package, which belongs to the package's own font.
+ */
+[[nodiscard]] bool parseFonts(const toml::Document& document, Recipe& recipe, std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics) {
+    const toml::Table* table = document.table("fonts");
+    if (table == nullptr) {
+        return true;
+    }
+    std::vector<std::string> keys;
+    std::vector<std::string> packages;
+    try {
+        keys     = table->require("keys").asStringArray();
+        packages = table->require("packages").asStringArray();
+    } catch (const toml::TomlError& error) {
+        report(diagnostics, std::string{recipePath}, error.line(), recipeFontsMalformed, error.what(), "[fonts] needs parallel 'keys' and 'packages' arrays.");
+        return false;
+    }
+    if (keys.empty() || keys.size() != packages.size()) {
+        report(diagnostics,
+               std::string{recipePath},
+               0,
+               recipeFontsMalformed,
+               std::format("[fonts] has {} keys and {} packages", keys.size(), packages.size()),
+               "The two arrays are parallel and non-empty.");
+        return false;
+    }
+    for (std::size_t i = 0; i < keys.size(); ++i) {
+        const bool known    = std::ranges::any_of(recipe.strings, [&](const TextString& s) {
+            return s.key == keys[i];
+        });
+        const bool repeated = std::ranges::find(keys.begin(), keys.begin() + static_cast<std::ptrdiff_t>(i), keys[i])
+                              != keys.begin() + static_cast<std::ptrdiff_t>(i);
+        const bool wrapped = recipe.wrap.has_value() && std::ranges::find(recipe.wrap->keys, keys[i]) != recipe.wrap->keys.end();
+        if (!known || repeated || wrapped || packages[i].empty() || packages[i] == recipe.fontPackage) {
+            report(diagnostics,
+                   std::string{recipePath},
+                   0,
+                   recipeFontsMalformed,
+                   std::format("[fonts] entry '{}' names no string, repeats one, is wrapped, or names the recipe's own font", keys[i]));
+            return false;
+        }
+        recipe.fontOverrides.push_back(FontOverride{.key = keys[i], .fontPackage = packages[i]});
+    }
+    return true;
+}
+
+/**
  * @brief Reads a text recipe's `[strings]` table and its `[package] font` key into `recipe`.
  *
  * Both are optional together and required together. A recipe with neither is the S1 shape - a
@@ -704,7 +811,8 @@ namespace {
         }
         recipe.strings.push_back(TextString{.key = keys[i], .text = values[i]});
     }
-    return parseWrap(document, recipe, recipePath, diagnostics) && parseElide(document, recipe, recipePath, diagnostics);
+    return parseWrap(document, recipe, recipePath, diagnostics) && parseElide(document, recipe, recipePath, diagnostics)
+           && parseFonts(document, recipe, recipePath, diagnostics);
 }
 
 }  // namespace
@@ -979,8 +1087,8 @@ using SlotIndex = std::vector<const atlas::GlyphSlot*>;
                                bitmap.height));
             return std::nullopt;
         }
-        if (static_cast<std::uint64_t>(slot.x) + slot.width > layout.width
-            || static_cast<std::uint64_t>(slot.y) + slot.height > layout.height) {
+        if (static_cast<std::uint64_t>(slot.x) + slot.width > layout.width || static_cast<std::uint64_t>(slot.y) + slot.height > layout.height
+            || slot.page >= layout.pageCount) {
             report(diagnostics, std::string{recipePath}, 0, atlasPackingFailed,
                    std::format("glyph {}'s slot at ({},{}) {}x{} leaves the {}x{} sheet", id, slot.x, slot.y, slot.width,
                                slot.height, layout.width, layout.height));
@@ -995,7 +1103,7 @@ using SlotIndex = std::vector<const atlas::GlyphSlot*>;
 /// allocator left there.
 [[nodiscard]] std::vector<std::byte> composeAtlas(const atlas::AtlasLayout& layout, const std::vector<BakedGlyph>& glyphs,
                                                   const SlotIndex& slots) {
-    std::vector<std::byte> sheet(static_cast<std::size_t>(layout.width) * layout.height, std::byte{0});
+    std::vector<std::byte> sheet(static_cast<std::size_t>(layout.width) * layout.height * layout.pageCount, std::byte{0});
     for (std::uint32_t index = 0; index < glyphs.size(); ++index) {
         const atlas::GlyphSlot& slot   = *slots[index];
         const auto&             bitmap = glyphs[index].bitmap;
@@ -1005,7 +1113,7 @@ using SlotIndex = std::vector<const atlas::GlyphSlot*>;
         for (std::uint32_t y = 0; y < bitmap.height; ++y) {
             for (std::uint32_t x = 0; x < bitmap.width; ++x) {
                 const std::size_t src = static_cast<std::size_t>(y) * bitmap.width + x;
-                const std::size_t dst = static_cast<std::size_t>(slot.y + y) * layout.width + (slot.x + x);
+                const std::size_t dst = (static_cast<std::size_t>(slot.page) * layout.height + slot.y + y) * layout.width + (slot.x + x);
                 sheet[dst]            = static_cast<std::byte>(bitmap.coverage[src]);
             }
         }
@@ -1041,6 +1149,7 @@ using SlotIndex = std::vector<const atlas::GlyphSlot*>;
     package.atlas.byteLength       = sheet.size();
     package.atlas.sha256           = std::string{hex.data(), hex.size()};
     package.atlas.occupancyPercent = layout.occupancyPercent();
+    package.atlas.pageCount        = layout.pageCount;
 
     package.glyphs.reserve(glyphs.size());
     for (std::uint32_t index = 0; index < glyphs.size(); ++index) {
@@ -1055,7 +1164,8 @@ using SlotIndex = std::vector<const atlas::GlyphSlot*>;
                                                       .width           = slot.width,
                                                       .height          = slot.height,
                                                       .bitmapOriginX   = glyph.bitmapOriginX,
-                                                      .bitmapOriginY   = glyph.bitmapOriginY});
+                                                      .bitmapOriginY   = glyph.bitmapOriginY,
+                                                      .page            = slot.page});
     }
     // The schema requires ascending code-point order so its find() can binary-search. The bake
     // walks the recipe's ranges in the order they were written, which is not necessarily sorted.
@@ -1122,10 +1232,14 @@ using SlotIndex = std::vector<const atlas::GlyphSlot*>;
                                              .width  = (*glyphs)[index].bitmap.width,
                                              .height = (*glyphs)[index].bitmap.height});
     }
-    auto layout = atlas::pack(extents);
+    auto layout = spec.maxPages == 0 ? atlas::pack(extents) : atlas::packPages(extents, spec.pageWidth, spec.pageHeight, spec.maxPages);
     if (!layout.has_value()) {
-        report(diagnostics, std::string{recipePath}, 0, atlasPackingFailed, std::string{atlas::describe(layout.error())},
-               "Reduce the charset or the pixelSize.");
+        report(diagnostics,
+               std::string{recipePath},
+               0,
+               atlasPackingFailed,
+               std::string{atlas::describe(layout.error())},
+               "Reduce the charset or the pixelSize, or raise [atlas] maxPages.");
         return std::nullopt;
     }
 
@@ -1269,20 +1383,30 @@ struct LoadedFont {
 
 /// Reads and validates the font package a text recipe names, checking it is the one the recipe
 /// says it is and that it approves the recipe's locale.
-[[nodiscard]] std::optional<LoadedFont> loadFontPackage(const Recipe& recipe, std::string_view recipePath,
-                                                         const std::filesystem::path& root,
-                                                         std::vector<cli::Diagnostic>& diagnostics) {
-    const auto path = confine(root, recipe.fontPackage);
+/// `expectedId` is the recipe's `atlas` for its own font; empty for a `[fonts]` entry, whose id is the package's.
+[[nodiscard]] std::optional<LoadedFont> loadFontPackage(const Recipe&                 recipe,
+                                                        const std::string&            fontPath,
+                                                        std::string_view              expectedId,
+                                                        std::string_view              recipePath,
+                                                        const std::filesystem::path&  root,
+                                                        std::vector<cli::Diagnostic>& diagnostics) {
+    const auto path = confine(root, fontPath);
     if (!path.has_value()) {
-        report(diagnostics, std::string{recipePath}, 0, recipeFontPackageUnread,
-               std::format("font package path '{}' is not a usable repository path", recipe.fontPackage),
+        report(diagnostics,
+               std::string{recipePath},
+               0,
+               recipeFontPackageUnread,
+               std::format("font package path '{}' is not a usable repository path", fontPath),
                "It must be relative, spelled with '/', and resolve inside the repository - symlinks included.");
         return std::nullopt;
     }
     auto bytes = readFile(*path);
     if (!bytes.has_value()) {
-        report(diagnostics, std::string{recipePath}, 0, recipeFontPackageUnread,
-               std::format("cannot read font package '{}'", recipe.fontPackage),
+        report(diagnostics,
+               std::string{recipePath},
+               0,
+               recipeFontPackageUnread,
+               std::format("cannot read font package '{}'", fontPath),
                "Bake the font package first; the path is resolved against the repository root.");
         return std::nullopt;
     }
@@ -1291,8 +1415,7 @@ struct LoadedFont {
     const std::string_view packageText{reinterpret_cast<const char*>(bytes->data()), bytes->size()};
     auto package = fontpkg::FontPackage::parse(packageText);
     if (!package.has_value()) {
-        report(diagnostics, std::string{recipePath}, 0, fontPackageUnparsed,
-               std::format("'{}': {}", recipe.fontPackage, fontpkg::describe(package.error())));
+        report(diagnostics, std::string{recipePath}, 0, fontPackageUnparsed, std::format("'{}': {}", fontPath, fontpkg::describe(package.error())));
         return std::nullopt;
     }
 
@@ -1301,10 +1424,12 @@ struct LoadedFont {
     // having measured them against another, which no consumer could detect: the compiler's own
     // wiring check (`checkLocaleWiring()`) compares the text package's `atlas` to the font it was
     // handed, and would pass on a package whose id was right and whose positions were not.
-    if (package->id != recipe.atlas) {
-        report(diagnostics, std::string{recipePath}, 0, fontPackageUnparsed,
-               std::format("recipe's atlas is '{}' and '{}' holds the font package '{}'", recipe.atlas,
-                           recipe.fontPackage, package->id),
+    if (!expectedId.empty() && package->id != expectedId) {
+        report(diagnostics,
+               std::string{recipePath},
+               0,
+               fontPackageUnparsed,
+               std::format("recipe's atlas is '{}' and '{}' holds the font package '{}'", expectedId, fontPath, package->id),
                "The 'atlas' id and the 'font' path must name the same package.");
         return std::nullopt;
     }
@@ -1338,10 +1463,12 @@ struct ShapingSource {
 
 /// Finds that file through the font package's own report: the report must be the one that attests this
 /// `package.json`, and the file must still have the digest the report recorded for it.
-[[nodiscard]] std::optional<ShapingSource> loadShapingSource(const Recipe& recipe, const LoadedFont& font, std::string_view recipePath,
-                                                             const std::filesystem::path& root,
+[[nodiscard]] std::optional<ShapingSource> loadShapingSource(const std::string&            fontPath,
+                                                             const LoadedFont&             font,
+                                                             std::string_view              recipePath,
+                                                             const std::filesystem::path&  root,
                                                              std::vector<cli::Diagnostic>& diagnostics) {
-    const std::string reportName = (std::filesystem::path{recipe.fontPackage}.parent_path() / "report.json").generic_string();
+    const std::string reportName = (std::filesystem::path{fontPath}.parent_path() / "report.json").generic_string();
     const auto refuse = [&](std::string message) -> std::optional<ShapingSource> {
         report(diagnostics, std::string{recipePath}, 0, shapingSourceUnusable, std::move(message),
                "A string with a combining mark is positioned from the font's anchors: bake the font package first.");
@@ -1361,7 +1488,7 @@ struct ShapingSource {
     if (!std::ranges::any_of(bake->outputs, [&packageDigest](const evidence::FileRecord& output) {
             return output.path == "package.json" && output.sha256 == packageDigest;
         })) {
-        return refuse(std::format("'{}' does not attest the font package '{}'", reportName, recipe.fontPackage));
+        return refuse(std::format("'{}' does not attest the font package '{}'", reportName, fontPath));
     }
 
     const evidence::FileRecord& input  = bake->inputs.front();
@@ -1902,10 +2029,32 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
     // strings, which is the pre-#235 shape and still valid: a package with no runs reads nothing.
     std::optional<LoadedFont> font;
     if (!recipe.strings.empty()) {
-        font = loadFontPackage(recipe, recipePath, root, diagnostics);
+        font = loadFontPackage(recipe, recipe.fontPackage, recipe.atlas, recipePath, root, diagnostics);
         if (!font.has_value()) {
             return std::nullopt;
         }
+    }
+    // The other fonts `[fonts]` names, each read once, in the order the recipe first names them (#452).
+    std::map<std::string, LoadedFont> otherFonts;
+    std::vector<std::string>          otherPaths;
+    for (const FontOverride& entry : recipe.fontOverrides) {
+        if (otherFonts.contains(entry.fontPackage)) {
+            continue;
+        }
+        auto loaded = loadFontPackage(recipe, entry.fontPackage, {}, recipePath, root, diagnostics);
+        if (!loaded.has_value()) {
+            return std::nullopt;
+        }
+        if (loaded->package.id == recipe.atlas) {
+            report(diagnostics,
+                   std::string{recipePath},
+                   0,
+                   recipeFontsMalformed,
+                   std::format("'{}' holds the recipe's own font package '{}'", entry.fontPackage, recipe.atlas));
+            return std::nullopt;
+        }
+        otherPaths.push_back(entry.fontPackage);
+        otherFonts.emplace(entry.fontPackage, std::move(*loaded));
     }
 
     text::TextPackage package;
@@ -1918,7 +2067,9 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
     // Every string is composed to one form before anything is measured, so a precomposed and a decomposed spelling
     // bake the same bytes (#451). The package records the form.
     std::vector<std::vector<char32_t>> normalised;
-    bool                               needsAnchors = false;
+    // The font package path each string is positioned against: the recipe's own, or the `[fonts]` one.
+    std::vector<std::string> fontOf;
+    std::set<std::string>    needsAnchors;
     for (const TextString& entry : recipe.strings) {
         const auto decoded = decodeUtf8(entry.text);
         if (!decoded.has_value()) {
@@ -1927,18 +2078,23 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
             return std::nullopt;
         }
         const std::u32string composed = normalize::nfc(std::u32string{decoded->begin(), decoded->end()});
-        needsAnchors                  = needsAnchors || std::ranges::any_of(composed, isPositionableMark);
+        const auto           other    = std::ranges::find(recipe.fontOverrides, entry.key, &FontOverride::key);
+        fontOf.push_back(other == recipe.fontOverrides.end() ? recipe.fontPackage : other->fontPackage);
+        if (std::ranges::any_of(composed, isPositionableMark)) {
+            needsAnchors.insert(fontOf.back());
+        }
         normalised.emplace_back(composed.begin(), composed.end());
     }
 
     // The font file is opened only for a string that still holds a mark once composed. It is the very file the font
     // package was baked from, proven by the digests that package's report records.
-    std::optional<ShapingSource> shaping;
-    if (needsAnchors) {
-        shaping = loadShapingSource(recipe, *font, recipePath, root, diagnostics);
-        if (!shaping.has_value()) {
+    std::map<std::string, ShapingSource> shaping;
+    for (const std::string& path : needsAnchors) {
+        auto source = loadShapingSource(path, path == recipe.fontPackage ? *font : otherFonts.at(path), recipePath, root, diagnostics);
+        if (!source.has_value()) {
             return std::nullopt;
         }
+        shaping.emplace(path, std::move(*source));
     }
 
     for (std::size_t index = 0; index < recipe.strings.size(); ++index) {
@@ -1953,10 +2109,19 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
                 elideAtLines  = at < recipe.wrap->elideAtLines.size() ? recipe.wrap->elideAtLines[at] : 0;
             }
         }
-        bool elided  = false;
-        auto records = positionRun(font->package, shaping.has_value() ? &shaping->anchors : nullptr, entry, normalised[index],
-                                   elideAtLines, elided, wrapWidth,
-                                   recipe.wrap.has_value() ? recipe.wrap->lineAdvance : 0, recipePath, diagnostics);
+        bool              elided  = false;
+        const LoadedFont& drawn   = fontOf[index] == recipe.fontPackage ? *font : otherFonts.at(fontOf[index]);
+        const auto        marks   = shaping.find(fontOf[index]);
+        auto              records = positionRun(drawn.package,
+                                   marks == shaping.end() ? nullptr : &marks->second.anchors,
+                                   entry,
+                                   normalised[index],
+                                   elideAtLines,
+                                   elided,
+                                   wrapWidth,
+                                   recipe.wrap.has_value() ? recipe.wrap->lineAdvance : 0,
+                                   recipePath,
+                                   diagnostics);
         if (!records.has_value()) {
             return std::nullopt;
         }
@@ -1970,6 +2135,10 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
         positioned.byteLength = records->size();
         positioned.sha256     = evidence::sha256(*records);
         positioned.elidedAtLines = elided ? elideAtLines : 0;
+        positioned.atlas         = fontOf[index] == recipe.fontPackage ? std::string{} : drawn.package.id;
+        if (!positioned.atlas.empty()) {
+            positioned.atlasLayoutSha256 = fontpkg::layoutDigest(drawn.package);
+        }
         outputs.sidecar.insert(outputs.sidecar.end(), records->begin(), records->end());
         package.runs.push_back(std::move(positioned));
     }
@@ -1997,9 +2166,15 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
     if (font.has_value()) {
         inputs.push_back(fileRecord(recipe.fontPackage, font->bytes));
     }
-    if (shaping.has_value()) {
-        // The second input of a run that positions a mark: the anchors came out of this file.
-        inputs.push_back(fileRecord(shaping->path, shaping->bytes));
+    for (const std::string& path : otherPaths) {
+        inputs.push_back(fileRecord(path, otherFonts.at(path).bytes));
+    }
+    // A file whose anchors placed a mark is an input too, once however many packages were baked from it.
+    std::set<std::string> anchorFiles;
+    for (const auto& [path, source] : shaping) {
+        if (anchorFiles.insert(source.path).second) {
+            inputs.push_back(fileRecord(source.path, source.bytes));
+        }
     }
 
     evidence::BakeReport bakeReport;
@@ -2008,7 +2183,7 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
     bakeReport.recipe = fileRecord(std::string{recipePath}, recipeBytes);
     bakeReport.inputs = std::move(inputs);
     bakeReport.options = recipe.toOptions();
-    if (shaping.has_value()) {
+    if (!shaping.empty()) {
         // Which GPOS features placed the marks, so that a change to the list is a visible diff (ADR-028 D3).
         static_cast<void>(bakeReport.options.set("features", json::Value::array({json::Value::string("mark"), json::Value::string("mkmk")})));
     }

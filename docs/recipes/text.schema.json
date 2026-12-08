@@ -38,6 +38,31 @@
       "description": "The file the positioned glyph runs are written to, beside `package.json`.",
       "minLength": 1
     },
+    "fonts": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The keys positioned against a font other than the package's `atlas` (#452), from the recipe's `[fonts]` table. Absent when every key uses it.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "font"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The text key.",
+            "minLength": 1
+          },
+          "font": {
+            "type": "string",
+            "description": "Repository-relative path to the committed font package its run indexes glyphs in.",
+            "minLength": 1
+          }
+        }
+      }
+    },
     "features": {
       "type": "array",
       "minItems": 1,

@@ -418,7 +418,24 @@ private:
         }
     }
 
+    /// The font a node is measured in: its authored typography role's, otherwise the Body font. A role
+    /// with no font is MDUX-X008, which the caller reports before this stage runs.
+    [[nodiscard]] const mdux::font::FontPackage* fontOf(const ResolvedNode& node) const {
+        for (const ast::Field& field : node.source.fields) {
+            if (field.name != "typography" || field.value == nullptr) {
+                continue;
+            }
+            for (const RoleFont& role : inputs_.roleFonts) {
+                if (role.role == field.value->text) {
+                    return role.font;
+                }
+            }
+        }
+        return inputs_.font;
+    }
+
     void checkNode(const ResolvedNode& node) {
+        font_ = fontOf(node);
         // An unknown component is MEDUI-E011 and belongs to semantic analysis; a synthetic Row
         // background resolves to its originating Row, which carries no text.
         const ComponentRule* component = ruleFor(node.source.component);
@@ -688,6 +705,31 @@ private:
         std::int64_t worstLines{1};
 
         for (const LocaleText& locale : inputs_.locales) {
+            // A run's records index one font's glyph table, so measuring or drawing it in another
+            // would place other glyphs than the ones baked.
+            if (const mdux::text::TextRun* run = locale.package->find(value.text); run != nullptr) {
+                const std::string_view baked = run->atlas.empty() ? std::string_view{locale.package->atlasId} : std::string_view{run->atlas};
+                if (baked != font_->id) {
+                    report(Code::TypographyRoleUnserved,
+                           value.position,
+                           std::format("text key '{}' in locale '{}' is baked against font '{}', and '{}' draws it in '{}'",
+                                       value.text,
+                                       locale.package->locale,
+                                       baked,
+                                       node.id,
+                                       font_->id));
+                    return;
+                }
+                if (!run->atlas.empty() && run->atlasLayoutSha256 != mdux::font::layoutDigest(*font_)) {
+                    report(Code::TypographyRoleUnserved,
+                           value.position,
+                           std::format("text key '{}' in locale '{}' was positioned against another baking of font '{}'; re-bake the text package",
+                                       value.text,
+                                       locale.package->locale,
+                                       font_->id));
+                    return;
+                }
+            }
             const TextExtent extent = measure(locale, value.text);
             const std::int64_t lines = linesOf(locale, value.text);
             worstLines              = std::max(worstLines, lines);
@@ -729,7 +771,7 @@ private:
     /// The line count of one key in one locale; `measure()` has already proved the run is in range.
     [[nodiscard]] std::int64_t linesOf(const LocaleText& locale, std::string_view key) const {
         const mdux::text::TextRun* run = locale.package->find(key);
-        return countLines(inputs_.font, locale.sidecar.subspan(static_cast<std::size_t>(run->byteOffset), static_cast<std::size_t>(run->byteLength)));
+        return countLines(font_, locale.sidecar.subspan(static_cast<std::size_t>(run->byteOffset), static_cast<std::size_t>(run->byteLength)));
     }
 
     /// Measures one key against one locale's committed package.
@@ -752,7 +794,7 @@ private:
                                                locale.sidecar.size()));
         }
 
-        return measureRun(*inputs_.font, locale.sidecar.subspan(static_cast<std::size_t>(run->byteOffset), static_cast<std::size_t>(run->byteLength)));
+        return measureRun(*font_, locale.sidecar.subspan(static_cast<std::size_t>(run->byteOffset), static_cast<std::size_t>(run->byteLength)));
     }
 
     /**
@@ -855,7 +897,7 @@ private:
             return;  // MEDUI-E035, already reported by analyze(): a non-positive length is not a field.
         }
 
-        const auto measured = mdux::medui::measureField(*inputs_.font, static_cast<std::size_t>(value.number));
+        const auto measured = mdux::medui::measureField(*font_, static_cast<std::size_t>(value.number));
         if (!measured.has_value()) {
             // Structure rather than geometry, and both are refusals the device would make on every
             // frame - so a compiler that signed them would be signing a screen that can never draw.
@@ -871,7 +913,7 @@ private:
                                 : std::format("'{}' declares max_length {}, which font package '{}' cannot serve: {}",
                                               node.id,
                                               value.number,
-                                              inputs_.font->id,
+                                              font_->id,
                                               mdux::medui::describe(measured.error())));
             return;
         }
@@ -882,7 +924,7 @@ private:
                    std::format("a {}-cell field needs {}px of width in font package '{}', and '{}' resolved to {}px",
                                value.number,
                                measured->width,
-                               inputs_.font->id,
+                               font_->id,
                                node.id,
                                node.bounds.width));
         }
@@ -892,7 +934,7 @@ private:
                    std::format("a {}-cell field needs {}px of height in font package '{}', and '{}' resolved to {}px",
                                value.number,
                                measured->height,
-                               inputs_.font->id,
+                               font_->id,
                                node.id,
                                node.bounds.height));
         }
@@ -905,17 +947,13 @@ private:
      * side they are the same fact: this shape needs more room than the box you gave it.
      */
     void measureAgainstNode(const ResolvedNode& node, const ast::Value& value, std::string_view pattern, mdux::medui::PatternKind kind, std::string what) {
-        const auto measured = mdux::medui::measurePattern(*inputs_.font, pattern, kind);
+        const auto measured = mdux::medui::measurePattern(*font_, pattern, kind);
         if (!measured.has_value()) {
             // Every one of these is the font package failing to serve the pattern rather than the
             // author writing a bad box, so they report as a charset escape and name the package.
             report(Code::CharsetEscape,
                    value.position,
-                   std::format("{} renders '{}', which font package '{}' cannot draw: {}",
-                               what,
-                               pattern,
-                               inputs_.font->id,
-                               mdux::medui::describe(measured.error())));
+                   std::format("{} renders '{}', which font package '{}' cannot draw: {}", what, pattern, font_->id, mdux::medui::describe(measured.error())));
             return;
         }
 
@@ -1017,6 +1055,7 @@ private:
 
     std::string                  file_;
     TextBudgetInputs             inputs_;
+    const mdux::font::FontPackage* font_{nullptr};  ///< the font of the node being checked
     std::vector<TextMeasurement> measurements_;
     std::vector<cli::Diagnostic> diagnostics_;
 };

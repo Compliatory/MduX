@@ -209,8 +209,12 @@ using RenderedRun = std::expected<std::vector<core::ColorRgba8>, std::string>;
 }
 
 /// Renders one run. Shared by every case below so they differ only in what they draw and expect.
-[[nodiscard]] RenderedRun renderRun(const font::FontPackage& package, std::span<const std::byte> records,
-                                    core::Px penX, core::Px penY) {
+[[nodiscard]] RenderedRun renderRun(const font::FontPackage&   package,
+                                    std::span<const std::byte> records,
+                                    core::Px                   penX,
+                                    core::Px                   penY,
+                                    std::vector<std::byte>     sheet  = syntheticAtlas(),
+                                    textdraw::SheetWindow      window = {}) {
     const auto& gpu    = sharedDevice();
     auto        target = OffscreenTarget::create(gpu.device(), gpu.physicalDevice(), surface, gpu.queueFamilyIndex());
     if (!target.has_value()) {
@@ -225,10 +229,12 @@ using RenderedRun = std::expected<std::vector<core::ColorRgba8>, std::string>;
     context.queueFamilyIndex = gpu.queueFamilyIndex();
     context.viewport         = surface;
 
-    const auto sheet = syntheticAtlas();
-    auto       renderer =
-        UiRenderer::createWithCoverageAtlas(context, mdux::shader::generated::mdux_ui::package(), Frame::budget(),
-                                            sheet, atlasEdge, atlasEdge);
+    auto renderer = UiRenderer::createWithCoverageAtlas(context,
+                                                        mdux::shader::generated::mdux_ui::package(),
+                                                        Frame::budget(),
+                                                        sheet,
+                                                        atlasEdge,
+                                                        static_cast<std::uint32_t>(sheet.size() / atlasEdge));
     if (!renderer.has_value()) {
         return std::unexpected(
             std::format("createWithCoverageAtlas failed: {}", describe(renderer.error())));
@@ -239,7 +245,7 @@ using RenderedRun = std::expected<std::vector<core::ColorRgba8>, std::string>;
     if (!list.has_value()) {
         return std::unexpected(std::format("DrawList::create failed: {}", draw::describe(list.error())));
     }
-    if (auto recorded = textdraw::recordRun(*list, package, records, penX, penY, white); !recorded.has_value()) {
+    if (auto recorded = textdraw::recordRun(*list, package, records, penX, penY, white, window); !recorded.has_value()) {
         return std::unexpected(std::format("recordRun failed: {}", textdraw::describe(recorded.error())));
     }
 
@@ -261,6 +267,63 @@ TEST_CASE("A baked glyph run renders at its recorded bounds, with its recorded c
 
     const auto records = runRecords();
     const auto pixels  = renderRun(package, records, originX, baselineY);
+    REQUIRE_MESSAGE(pixels.has_value(), whyNot(pixels));
+
+    ExpectedImage expected{surface, background};
+    expected.paint(solidRect, fullCoverage);
+    expected.paint(halfRect, halfCoverage);
+
+    const auto diff = compare(expected, *pixels);
+    CHECK_MESSAGE(diff.matched(), diff.message);
+}
+
+/// The two blocks on two pages (#452): the solid one at the origin of page 0, the half one at the same
+/// place on page 1, so a quad that ignored its glyph's page would render the half glyph white.
+[[nodiscard]] font::FontPackage twoPagePackage() {
+    font::FontPackage package = syntheticPackage();
+    package.atlas.pageCount   = 2;
+    package.atlas.byteLength  = static_cast<std::uint64_t>(atlasEdge) * atlasEdge * 2;
+    package.glyphs[1].x       = 0;
+    package.glyphs[1].page    = 1;
+    return package;
+}
+
+/// Its pages, each one block of the given coverage at the origin.
+[[nodiscard]] std::vector<std::byte> pagesOf(std::initializer_list<std::uint8_t> coverages) {
+    std::vector<std::byte> sheet(static_cast<std::size_t>(atlasEdge) * atlasEdge * coverages.size(), std::byte{0});
+    std::size_t            page = 0;
+    for (const std::uint8_t coverage : coverages) {
+        for (std::uint32_t y = 0; y < blockSize; ++y) {
+            for (std::uint32_t x = 0; x < blockSize; ++x) {
+                sheet[(page * atlasEdge + y) * atlasEdge + x] = static_cast<std::byte>(coverage);
+            }
+        }
+        ++page;
+    }
+    return sheet;
+}
+
+TEST_CASE("A run whose glyphs are on two atlas pages samples each page", "pixel") {
+    const auto package = twoPagePackage();
+    REQUIRE(package.validate().has_value());
+
+    const auto pixels = renderRun(package, runRecords(), originX, baselineY, pagesOf({255, halfValue}));
+    REQUIRE_MESSAGE(pixels.has_value(), whyNot(pixels));
+
+    ExpectedImage expected{surface, background};
+    expected.paint(solidRect, fullCoverage);
+    expected.paint(halfRect, halfCoverage);
+
+    const auto diff = compare(expected, *pixels);
+    CHECK_MESSAGE(diff.matched(), diff.message);
+}
+
+TEST_CASE("A two-page font stacked after another font in one sheet samples its own pages", "pixel") {
+    // Pages 1 and 2 of a three-page sheet are the font's; page 0 belongs to another font and holds a
+    // coverage that appears nowhere in the expectation.
+    const auto package = twoPagePackage();
+    const auto pixels =
+        renderRun(package, runRecords(), originX, baselineY, pagesOf({64, 255, halfValue}), textdraw::SheetWindow{.firstPage = 1, .sheetPages = 3});
     REQUIRE_MESSAGE(pixels.has_value(), whyNot(pixels));
 
     ExpectedImage expected{surface, background};

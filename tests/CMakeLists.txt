@@ -1118,6 +1118,7 @@ add_executable(medui_tools_spec
     medui/IconTests.cpp
     medui/CarrierTests.cpp
     medui/RangeCompileTests.cpp
+    medui/TypographyCompileTests.cpp
     medui/PackageTests.cpp
     medui/EmitTests.cpp
     medui/CompileTests.cpp

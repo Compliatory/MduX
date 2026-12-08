@@ -69,6 +69,29 @@ namespace {
     return slots;
 }
 
+/// Tallest first, then width, then id: a total order, so no pair can swap on a different standard library.
+[[nodiscard]] std::vector<GlyphExtent> packingOrder(std::span<const GlyphExtent> extents) {
+    std::vector<GlyphExtent> sorted(extents.begin(), extents.end());
+    std::sort(sorted.begin(), sorted.end(), [](const GlyphExtent& a, const GlyphExtent& b) noexcept {
+        if (a.height != b.height)
+            return a.height > b.height;
+        if (a.width != b.width)
+            return a.width > b.width;
+        return a.id < b.id;
+    });
+    return sorted;
+}
+
+[[nodiscard]] bool hasDuplicateIds(std::span<const GlyphExtent> extents) {
+    std::vector<std::uint32_t> ids;
+    ids.reserve(extents.size());
+    for (const GlyphExtent& extent : extents) {
+        ids.push_back(extent.id);
+    }
+    std::sort(ids.begin(), ids.end());
+    return std::adjacent_find(ids.begin(), ids.end()) != ids.end();
+}
+
 }  // namespace
 
 std::string_view describe(PackError error) noexcept {
@@ -86,7 +109,7 @@ std::string_view describe(PackError error) noexcept {
 }
 
 std::uint32_t AtlasLayout::occupancyPercent() const noexcept {
-    const std::uint64_t sheet = static_cast<std::uint64_t>(width) * height;
+    const std::uint64_t sheet = static_cast<std::uint64_t>(width) * height * pageCount;
     if (sheet == 0) {
         return 0;
     }
@@ -105,13 +128,7 @@ Result<AtlasLayout, PackError> pack(std::span<const GlyphExtent> extents) noexce
     try {
         // Ids must be unique: the package records one slot per id, and a duplicate would make the
         // lookup ambiguous in a way that only shows up as the wrong glyph being drawn.
-        std::vector<std::uint32_t> ids;
-        ids.reserve(extents.size());
-        for (const GlyphExtent& extent : extents) {
-            ids.push_back(extent.id);
-        }
-        std::sort(ids.begin(), ids.end());
-        if (std::adjacent_find(ids.begin(), ids.end()) != ids.end()) {
+        if (hasDuplicateIds(extents)) {
             return err(PackError::DuplicateGlyphId);
         }
 
@@ -130,16 +147,8 @@ Result<AtlasLayout, PackError> pack(std::span<const GlyphExtent> extents) noexce
         }
 
         // Tallest first, so shelves are filled by glyphs of similar height and the wasted band
-        // above each row stays small. Width and id break ties, making the order total - a pair of
-        // equal-height glyphs must not be able to swap on a different standard library.
-        std::vector<GlyphExtent> sorted(extents.begin(), extents.end());
-        std::sort(sorted.begin(), sorted.end(), [](const GlyphExtent& a, const GlyphExtent& b) noexcept {
-            if (a.height != b.height)
-                return a.height > b.height;
-            if (a.width != b.width)
-                return a.width > b.width;
-            return a.id < b.id;
-        });
+        // above each row stays small.
+        const std::vector<GlyphExtent> sorted = packingOrder(extents);
 
         for (std::uint32_t width = minimumAtlasEdge; width <= maximumAtlasEdge; width *= 2u) {
             for (std::uint32_t height = minimumAtlasEdge; height <= width; height *= 2u) {
@@ -179,6 +188,62 @@ Result<AtlasLayout, PackError> pack(std::span<const GlyphExtent> extents) noexce
         // `std::terminate`. Turning it into the budget diagnostic keeps a host tool that ran out
         // of memory on one font from taking down the whole bake, the same reasoning
         // `raster::rasterise()` applies at its own noexcept boundary.
+        return err(PackError::AtlasBudgetExceeded);
+    }
+}
+
+Result<AtlasLayout, PackError>
+packPages(std::span<const GlyphExtent> extents, std::uint32_t pageWidth, std::uint32_t pageHeight, std::uint32_t maxPages) noexcept {
+    if (extents.empty()) {
+        return err(PackError::NoGlyphs);
+    }
+    try {
+        if (hasDuplicateIds(extents)) {
+            return err(PackError::DuplicateGlyphId);
+        }
+        AtlasLayout layout;
+        layout.width              = pageWidth;
+        layout.height             = pageHeight;
+        std::uint32_t page        = 0;
+        std::uint32_t shelfY      = 0;
+        std::uint32_t shelfHeight = 0;
+        std::uint32_t penX        = 0;
+        for (const GlyphExtent& extent : packingOrder(extents)) {
+            if (extent.width == 0 || extent.height == 0) {
+                layout.slots.push_back(GlyphSlot{.id = extent.id});
+                continue;
+            }
+            if (pageWidth < glyphPadding || pageHeight < glyphPadding || extent.width > pageWidth - glyphPadding || extent.height > pageHeight - glyphPadding) {
+                return err(PackError::GlyphTooLarge);
+            }
+            const std::uint32_t needWidth  = extent.width + glyphPadding;
+            const std::uint32_t needHeight = extent.height + glyphPadding;
+            if (penX + needWidth > pageWidth) {
+                shelfY     += shelfHeight;
+                shelfHeight = 0;
+                penX        = 0;
+            }
+            if (shelfHeight == 0) {
+                shelfHeight = needHeight;
+            }
+            if (shelfY + shelfHeight > pageHeight) {
+                ++page;
+                shelfY      = 0;
+                shelfHeight = needHeight;
+                penX        = 0;
+            }
+            if (page >= maxPages) {
+                return err(PackError::AtlasBudgetExceeded);
+            }
+            layout.slots.push_back(GlyphSlot{.id = extent.id, .x = penX, .y = shelfY, .width = extent.width, .height = extent.height, .page = page});
+            penX += needWidth;
+        }
+        layout.pageCount = page + 1;
+        std::sort(layout.slots.begin(), layout.slots.end(), [](const GlyphSlot& a, const GlyphSlot& b) noexcept {
+            return a.id < b.id;
+        });
+        return layout;
+    } catch (...) {
         return err(PackError::AtlasBudgetExceeded);
     }
 }

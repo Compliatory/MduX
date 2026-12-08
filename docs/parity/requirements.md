@@ -117,6 +117,10 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `Stepper` | [A2-DRAFT-B2](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B2 #450 |
 | `RangeSlider` | [A2-DRAFT-B2](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B2 #450 |
 | `MDUX-X007` | [A2-DRAFT-B2](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B2 #450 |
+| `Label.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |
+| `NumericDisplay.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |
+| `Clock.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |
+| `MDUX-X008` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |
 
 The re-pin of #434 moved `medui-conformance.toml` to MedUI `0872dfa` (0.4.0), which defines `Column`, `Grid` and `Overlay`
 (MEDUI-DEC-011) and `MEDUI-E036` and `MEDUI-E055` (MEDUI-DEC-015), so their rows are gone; the rows above are the
