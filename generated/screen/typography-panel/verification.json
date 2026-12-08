@@ -4,7 +4,7 @@
     {
       "id": "typography-panel",
       "role": "screenPackage",
-      "sha256": "03c720c9b8aacd8685ebc03d9dcef587844207f0224cd16b2407ce749724cffa"
+      "sha256": "92b330dd7742e9f81fafbbf494c254feea2291abb22cda38b932061c0b9962ae"
     },
     {
       "id": "typography-panel",
@@ -20,13 +20,13 @@
       "id": "typography-panel-en-us",
       "locale": "en-US",
       "role": "textPackage",
-      "sha256": "8aefee9f39e01f65e5f2cb750538898dc0406655023000f8382416def41c3e4c"
+      "sha256": "f1e5b95cd11f18eba13f8433796fdb6b02cf01bf0818d6e95c942550dd1b7dfe"
     },
     {
       "id": "dejavu-ui",
       "locale": "en-US",
       "role": "fontPackage",
-      "sha256": "6bbb30c7be3fefe365edcf267fa0f52e021c31815df039b6ee4d5fde89280b73"
+      "sha256": "352e022f534daa4b5182f9b480a9bb47750d72330b82d9ca23641797a51d6acd"
     },
     {
       "id": "dejavu-ui-12",
@@ -50,13 +50,13 @@
       "id": "typography-panel-fr-fr",
       "locale": "fr-FR",
       "role": "textPackage",
-      "sha256": "bbbec84e5953d16f530731697e47826e3e3fb700002725c09e625be9254be4e8"
+      "sha256": "b95a6b5318c0391a2452d2af5e2c19e1439d7f12fea592bd33790dadc69bc1ec"
     },
     {
       "id": "dejavu-ui",
       "locale": "fr-FR",
       "role": "fontPackage",
-      "sha256": "6bbb30c7be3fefe365edcf267fa0f52e021c31815df039b6ee4d5fde89280b73"
+      "sha256": "352e022f534daa4b5182f9b480a9bb47750d72330b82d9ca23641797a51d6acd"
     },
     {
       "id": "dejavu-ui-12",
@@ -80,13 +80,13 @@
       "id": "typography-panel-ru-ru",
       "locale": "ru-RU",
       "role": "textPackage",
-      "sha256": "063341137252f33ea299a95ac20305d68ffb60c2bef825297293b8e8881bb8cc"
+      "sha256": "535af1fcb0ab9585ed84edb9fd8b15884173f16db3c2476b5a7608f3fab03d00"
     },
     {
       "id": "dejavu-ui",
       "locale": "ru-RU",
       "role": "fontPackage",
-      "sha256": "6bbb30c7be3fefe365edcf267fa0f52e021c31815df039b6ee4d5fde89280b73"
+      "sha256": "352e022f534daa4b5182f9b480a9bb47750d72330b82d9ca23641797a51d6acd"
     },
     {
       "id": "dejavu-ui-12",
@@ -110,13 +110,13 @@
       "id": "typography-panel-vi-vn",
       "locale": "vi-VN",
       "role": "textPackage",
-      "sha256": "71b6ce384e71d228343d4f81655632b7e015fbaa0829e402c121f01cd53d8403"
+      "sha256": "0d3dc511eafdc1b1e968a43de581f8e2734ac055549672600e5f822e779f6c48"
     },
     {
       "id": "dejavu-ui",
       "locale": "vi-VN",
       "role": "fontPackage",
-      "sha256": "6bbb30c7be3fefe365edcf267fa0f52e021c31815df039b6ee4d5fde89280b73"
+      "sha256": "352e022f534daa4b5182f9b480a9bb47750d72330b82d9ca23641797a51d6acd"
     },
     {
       "id": "dejavu-ui-12",
@@ -252,6 +252,26 @@
       "scope": "en-US"
     },
     {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "fallback",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "fallback",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
       "candidateProfile": {
         "check": {
           "id": "extent-equality",
@@ -352,6 +372,26 @@
       "scope": "fr-FR"
     },
     {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "fallback",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "fallback",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
       "candidateProfile": {
         "check": {
           "id": "extent-equality",
@@ -452,6 +492,26 @@
       "scope": "ru-RU"
     },
     {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "fallback",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "fallback",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
       "candidateProfile": {
         "check": {
           "id": "extent-equality",
@@ -545,6 +605,26 @@
       "check": "LocalizedTextPresence",
       "finding": "Held",
       "nodeId": "rate-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "fallback",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "fallback",
       "observationProfile": {
         "id": "mdux.local/ink-coverage",
         "version": 1

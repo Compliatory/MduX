@@ -663,9 +663,13 @@ Result<Font, ParseError> parse(std::span<const std::byte> bytes) noexcept {
         return err(ParseError::TruncatedHhea);
     }
     const auto numberOfHMetrics = beU16(hhea, 34);
-    if (!numberOfHMetrics) {
+    const auto ascender         = beI16(hhea, 4);
+    const auto descender        = beI16(hhea, 6);
+    if (!numberOfHMetrics || !ascender || !descender) {
         return err(ParseError::TruncatedHhea);
     }
+    font.ascender  = *ascender;
+    font.descender = *descender;
     if (*numberOfHMetrics == 0 || *numberOfHMetrics > *numGlyphs) {
         return err(ParseError::UnsupportedMetricCount);
     }

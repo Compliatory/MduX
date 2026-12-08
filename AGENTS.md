@@ -122,6 +122,9 @@ mark, which is not "off"; read [ADR-037](docs/adr/ADR-037-binary-and-exclusive-c
 `#450` has added `Slider`, `Stepper` and `RangeSlider`, local extensions over fixed-point values and a baked
 unit table with one unit per quantity: a value off its grid is refused and the unit is part of the number;
 read [ADR-038](docs/adr/ADR-038-range-controls-over-a-baked-unit-table.md) before touching them or adding a unit.
+`#454` has since let a font recipe chain fallback faces, resolved per glyph by `mdux-textbake` inside one package -
+the runtime has no fallback and the script repertoire is unchanged; read
+[ADR-042](docs/adr/ADR-042-font-fallback-chains-resolved-at-bake-time.md) before touching a `[fallback]` table.
 
 Treat any AGENTS.md section below that describes current architecture as authoritative for *today's
 code*; treat this subsection as the direction that code is moving in.

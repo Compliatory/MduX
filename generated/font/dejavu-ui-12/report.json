@@ -6,19 +6,19 @@
     },
     {
       "path": "recipes/text/typography-panel-en-us.toml",
-      "sha256": "db9ca8599a04a901c8744e9796274a7cddf34bd9459a068ead5b15875bbf8a36"
+      "sha256": "508aa3e95afaff5275b0fceca9ba1cb6be8a51266765f468753dcebf864bfea1"
     },
     {
       "path": "recipes/text/typography-panel-fr-fr.toml",
-      "sha256": "f8cfc54424d6864eba23510cf95e9f0b68d3a297e24e61e09f1423dd1e88fc0f"
+      "sha256": "3f8606ca7b5adedaaab01cb216a56f7cf598d0705b347e71f74845df383e6636"
     },
     {
       "path": "recipes/text/typography-panel-ru-ru.toml",
-      "sha256": "1b18d2dac59e9e80dda20536b5c235617294ad21a051cbfc93a153097e358cef"
+      "sha256": "78563528abc7896198fa5de271831dd22ccf248f48a023004f077e8db2b4c882"
     },
     {
       "path": "recipes/text/typography-panel-vi-vn.toml",
-      "sha256": "76a081ecc6beed2efd4d8ad864400c4a19c9370211d9f13c83bb27798f049d6f"
+      "sha256": "deb619920f88e5a686a791695bc89ac9e754c72d2c8ef365d8d1f607096f9ce2"
     }
   ],
   "options": {

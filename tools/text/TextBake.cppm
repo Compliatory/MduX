@@ -161,6 +161,10 @@ struct FontSpec {
     /// Never subset, and the package's restricted charset.
     std::vector<CharsetRange> dynamic;
 
+    /// `[fallback]` (#454, ADR-042): further faces, in order, for the code points `source` does not draw. Each code
+    /// point of `charset` and `marks` is rasterised from the first face that maps it; one no face maps fails the bake.
+    std::vector<std::string> fallback;
+
     /// Total code points across every range of both lists, which is the glyph count before any are found
     /// missing from the font.
     [[nodiscard]] std::uint32_t codePointCount() const noexcept;

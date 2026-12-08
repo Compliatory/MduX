@@ -102,6 +102,13 @@ constexpr std::string_view recipeFontsMalformed = "TXT036";
 constexpr std::string_view recipeSubsetMalformed = "TXT037";
 constexpr std::string_view subsetTextUnusable    = "TXT038";
 constexpr std::string_view subsetNotApproved     = "TXT039";
+// `[fallback]` (#454) is not well formed or names a face that cannot be read; a fallback glyph leaves the line box of
+// the first face; a combining mark would come from a fallback face, whose anchors the baker does not read.
+constexpr std::string_view recipeFallbackMalformed = "TXT040";
+constexpr std::string_view fallbackOutsideLineBox  = "TXT041";
+constexpr std::string_view markFromFallbackFace    = "TXT042";
+// A wrapped run's line advance puts the ink of one line on another's.
+constexpr std::string_view linesCollide = "TXT043";
 
 void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::size_t line,
              std::string_view code, std::string message, std::string fixHint = {}) {
@@ -280,6 +287,14 @@ json::Value Recipe::toOptions() const {
                 markValues.push_back(std::move(entry));
             }
             static_cast<void>(options.set("marks", json::Value::array(std::move(markValues))));
+        }
+        if (!font->fallback.empty()) {
+            // The order is the resolution order, so it is recorded as written.
+            std::vector<json::Value> faces;
+            for (const std::string& path : font->fallback) {
+                faces.push_back(json::Value::string(path));
+            }
+            static_cast<void>(options.set("fallback", json::Value::array(std::move(faces))));
         }
         if (!font->subsetTexts.empty()) {
             std::vector<json::Value> texts;
@@ -478,6 +493,38 @@ namespace {
     return true;
 }
 
+/// Reads the optional `[fallback]` table (#454): `sources`, the further faces in resolution order.
+[[nodiscard]] bool parseFallback(const toml::Document& document, FontSpec& spec, std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics) {
+    const toml::Table* table = document.table("fallback");
+    if (table == nullptr) {
+        return true;
+    }
+    const auto refuse = [&](std::size_t line, std::string message) {
+        report(diagnostics,
+               std::string{recipePath},
+               line,
+               recipeFallbackMalformed,
+               std::move(message),
+               "[fallback] takes 'sources', a non-empty list of further .ttf paths, each once and none the [package] source.");
+        return false;
+    };
+    try {
+        for (const toml::Value& value : table->require("sources").asArray()) {
+            const std::string path = value.asString();
+            if (path.empty() || path == spec.source || std::ranges::find(spec.fallback, path) != spec.fallback.end()) {
+                return refuse(0, std::format("[fallback] names '{}', which is empty or already in the chain", path));
+            }
+            spec.fallback.push_back(path);
+        }
+    } catch (const toml::TomlError& error) {
+        return refuse(error.line(), error.what());
+    }
+    if (spec.fallback.empty()) {
+        return refuse(0, "[fallback] lists no source");
+    }
+    return true;
+}
+
 /// Reads the `[charset]` parallel arrays and the `[locales]` list into a FontSpec.
 ///
 /// Parallel arrays rather than an array of tables because mdux.tools.toml implements a subset with
@@ -638,7 +685,7 @@ namespace {
         }
     }
     if (!parseMarks(document, spec, recipePath, diagnostics) || !parsePages(document, spec, recipePath, diagnostics)
-        || !parseSubset(document, spec, recipePath, diagnostics)) {
+        || !parseSubset(document, spec, recipePath, diagnostics) || !parseFallback(document, spec, recipePath, diagnostics)) {
         return std::nullopt;
     }
     return spec;
@@ -1008,7 +1055,28 @@ struct BakedGlyph {
     std::int32_t  bitmapOriginX{0};  ///< pixels, from the pen position to the bitmap's left edge
     std::int32_t  bitmapOriginY{0};  ///< pixels, from the baseline up to the bitmap's top edge
     raster::CoverageBitmap bitmap{};
+    std::size_t            face{0};  ///< which face of the chain drew it (#454): 0 is the recipe's `source`
 };
+
+/// The line box of the first face of a chain, in whole pixels from the baseline, rounded outwards.
+struct LineBox {
+    std::int64_t ascent{0};
+    std::int64_t descent{0};
+};
+
+[[nodiscard]] LineBox lineBoxOf(const truetype::Font& font, std::uint32_t pixelSize) noexcept {
+    const auto up = [&](std::int64_t units) {
+        return units <= 0 ? std::int64_t{0} : (units * static_cast<std::int64_t>(pixelSize) + font.unitsPerEm - 1) / font.unitsPerEm;
+    };
+    return LineBox{.ascent = up(font.ascender), .descent = up(-static_cast<std::int64_t>(font.descender))};
+}
+
+/// A fallback face's horizontal metric in the first face's font units, rounded half away from zero: a package has one
+/// `unitsPerEm`, and every consumer scales an advance by it.
+[[nodiscard]] std::int64_t toPrimaryUnits(std::int64_t units, std::uint16_t from, std::uint16_t to) noexcept {
+    const std::int64_t scaled = units * to;
+    return scaled >= 0 ? (scaled + from / 2) / from : -((-scaled + from / 2) / from);
+}
 
 /// Rasterises every code point the charset names, in recipe order.
 ///
@@ -1018,29 +1086,52 @@ struct BakedGlyph {
 ///
 /// `wanted` narrows what is rasterised (`[subset]`, #453); every code point of the ranges is still looked up, so an
 /// approved repertoire the font cannot draw fails the bake whether or not a string reaches it today.
-[[nodiscard]] std::optional<std::vector<BakedGlyph>> rasteriseCharset(const truetype::Font& font, const FontSpec& spec,
+///
+/// `faces` is the chain (#454): each code point is drawn by the first face that maps it, at the same pixel size and on
+/// the same baseline, and one that no face maps fails the bake. There is no replacement glyph.
+[[nodiscard]] std::optional<std::vector<BakedGlyph>> rasteriseCharset(std::span<const truetype::Font> faces, const FontSpec& spec,
                                                                       const std::set<char32_t>* wanted, std::string_view recipePath,
                                                                       std::vector<cli::Diagnostic>& diagnostics) {
     std::vector<BakedGlyph> baked;
     baked.reserve(spec.codePointCount());
     bool failed = false;
 
+    const truetype::Font& primary = faces.front();
+    const LineBox         box     = lineBoxOf(primary, spec.pixelSize);
+
     std::vector<CharsetRange> ranges = spec.charset;
     ranges.insert(ranges.end(), spec.marks.begin(), spec.marks.end());
     for (const CharsetRange& range : ranges) {
         for (char32_t point = range.first; point <= range.last; ++point) {
-            const auto glyphIndex = truetype::glyphForCodePoint(font, point);
+            std::size_t                  face = 0;
+            std::optional<std::uint16_t> glyphIndex;
+            for (; face < faces.size(); ++face) {
+                if (const auto found = truetype::glyphForCodePoint(faces[face], point); found.has_value()) {
+                    glyphIndex = *found;
+                    break;
+                }
+            }
             if (!glyphIndex.has_value()) {
                 // Fatal, not skipped. A recipe that names a character the font cannot draw is a
                 // recipe with a mistake in it, and silently omitting the glyph would produce a
                 // package whose charset does not match what was asked for - which the .medui
                 // compiler (#15) would then trust.
                 report(diagnostics, std::string{recipePath}, 0, charsetNotInFont,
-                       std::format("range '{}': the font has no glyph for U+{:04X}", range.name, static_cast<std::uint32_t>(point)),
+                       std::format("range '{}': {} has no glyph for U+{:04X}", range.name,
+                                   faces.size() == 1 ? std::string{"the font"} : std::format("none of the {} faces", faces.size()),
+                                   static_cast<std::uint32_t>(point)),
                        "Narrow the range, or bake a font that covers it.");
                 failed = true;
                 continue;
             }
+            if (face != 0 && isMark(point)) {
+                report(diagnostics, std::string{recipePath}, 0, markFromFallbackFace,
+                       std::format("U+{:04X} is a combining mark only a fallback face draws", static_cast<std::uint32_t>(point)),
+                       "Marks are placed from the first face's anchors: narrow [marks], or make a face that draws them the source.");
+                failed = true;
+                continue;
+            }
+            const truetype::Font& font = faces[face];
             if (wanted != nullptr && !wanted->contains(point)) {
                 continue;
             }
@@ -1084,15 +1175,31 @@ struct BakedGlyph {
             //
             // The packer gives a zero-sized glyph a slot but no area, so the space still appears
             // in the package with its advance, which is the whole point of baking it.
+            std::uint16_t advance = metrics->advanceWidth;
+            std::int16_t  bearing = metrics->leftSideBearing;
+            if (face != 0) {
+                const std::int64_t scaledAdvance = toPrimaryUnits(advance, font.unitsPerEm, primary.unitsPerEm);
+                const std::int64_t scaledBearing = toPrimaryUnits(bearing, font.unitsPerEm, primary.unitsPerEm);
+                if (scaledAdvance > std::numeric_limits<std::uint16_t>::max() || scaledBearing < std::numeric_limits<std::int16_t>::min()
+                    || scaledBearing > std::numeric_limits<std::int16_t>::max()) {
+                    report(diagnostics, std::string{recipePath}, 0, fontUnparsed,
+                           std::format("U+{:04X}: the fallback face's metrics do not fit the first face's units", static_cast<std::uint32_t>(point)));
+                    failed = true;
+                    continue;
+                }
+                advance = static_cast<std::uint16_t>(scaledAdvance);
+                bearing = static_cast<std::int16_t>(scaledBearing);
+            }
             raster::CoverageBitmap coverage{};
             if (outline->points.empty() || outline->endPtsOfContours.empty()) {
                 baked.push_back(BakedGlyph{.codePoint       = point,
                                            .glyphIndex      = *glyphIndex,
-                                           .advanceWidth    = metrics->advanceWidth,
-                                           .leftSideBearing = metrics->leftSideBearing,
+                                           .advanceWidth    = advance,
+                                           .leftSideBearing = bearing,
                                            .bitmapOriginX   = 0,
                                            .bitmapOriginY   = 0,
-                                           .bitmap          = std::move(coverage)});
+                                           .bitmap          = std::move(coverage),
+                                           .face            = face});
                 continue;
             }
 
@@ -1109,13 +1216,27 @@ struct BakedGlyph {
                 continue;
             }
 
+            // A run has one baseline and one line advance, chosen for the first face: a fallback glyph must stay inside
+            // that face's line box, or it would reach a neighbouring line or leave the box a budget was measured for.
+            if (face != 0
+                && (bitmap->originY > box.ascent || static_cast<std::int64_t>(bitmap->height) - bitmap->originY > box.descent)) {
+                report(diagnostics, std::string{recipePath}, 0, fallbackOutsideLineBox,
+                       std::format("U+{:04X} from fallback face {} reaches {} px above and {} px below the baseline; the line box is {} and {}",
+                                   static_cast<std::uint32_t>(point), face, bitmap->originY, static_cast<std::int64_t>(bitmap->height) - bitmap->originY,
+                                   box.ascent, box.descent),
+                       "Choose a fallback face with compatible vertical proportions.");
+                failed = true;
+                continue;
+            }
+
             baked.push_back(BakedGlyph{.codePoint       = point,
                                        .glyphIndex      = *glyphIndex,
-                                       .advanceWidth    = metrics->advanceWidth,
-                                       .leftSideBearing = metrics->leftSideBearing,
+                                       .advanceWidth    = advance,
+                                       .leftSideBearing = bearing,
                                        .bitmapOriginX   = bitmap->originX,
                                        .bitmapOriginY   = bitmap->originY,
-                                       .bitmap          = std::move(*bitmap)});
+                                       .bitmap          = std::move(*bitmap),
+                                       .face            = face});
         }
     }
     if (failed) {
@@ -1392,6 +1513,27 @@ struct SubsetPlan {
         return std::nullopt;
     }
 
+    // The chain (#454): the source face first, then each fallback in order. The bytes outlive the parsed faces.
+    std::vector<std::vector<std::byte>> fallbackBytes;
+    fallbackBytes.reserve(spec.fallback.size());
+    std::vector<truetype::Font> faces{*font};
+    for (const std::string& path : spec.fallback) {
+        const auto resolved = confine(root, path);
+        auto       bytes    = resolved.has_value() ? readFile(*resolved) : std::nullopt;
+        if (!bytes.has_value()) {
+            report(diagnostics, std::string{recipePath}, 0, recipeFallbackMalformed, std::format("cannot read the fallback face '{}'", path),
+                   "The path is repository-relative and resolves inside the repository.");
+            return std::nullopt;
+        }
+        fallbackBytes.push_back(std::move(*bytes));
+        auto face = truetype::parse(fallbackBytes.back());
+        if (!face.has_value()) {
+            report(diagnostics, std::string{recipePath}, 0, fontUnparsed, std::format("'{}': {}", path, truetype::describe(face.error())));
+            return std::nullopt;
+        }
+        faces.push_back(std::move(*face));
+    }
+
     std::optional<SubsetPlan> subset;
     if (!spec.subsetTexts.empty()) {
         subset = planSubset(recipe, recipePath, root, diagnostics);
@@ -1400,7 +1542,7 @@ struct SubsetPlan {
         }
     }
 
-    auto glyphs = rasteriseCharset(*font, spec, subset.has_value() ? &subset->wanted : nullptr, recipePath, diagnostics);
+    auto glyphs = rasteriseCharset(faces, spec, subset.has_value() ? &subset->wanted : nullptr, recipePath, diagnostics);
     if (!glyphs.has_value()) {
         return std::nullopt;
     }
@@ -1457,12 +1599,27 @@ struct SubsetPlan {
     bakeReport.toolVersion = MDUX_TOOL_VERSION;
     bakeReport.recipe      = fileRecord(std::string{recipePath}, recipeBytes);
     bakeReport.inputs      = {fileRecord(spec.source, *fontBytes)};
+    for (std::size_t i = 0; i < spec.fallback.size(); ++i) {
+        bakeReport.inputs.push_back(fileRecord(spec.fallback[i], fallbackBytes[i]));
+    }
     bakeReport.options     = recipe.toOptions();
+    // Which face drew each glyph of a chain (#454), and what required each glyph of a subset (#453).
+    std::map<char32_t, std::string> faceOf;
+    if (!spec.fallback.empty()) {
+        for (const BakedGlyph& glyph : *glyphs) {
+            faceOf.emplace(glyph.codePoint, glyph.face == 0 ? spec.source : spec.fallback[glyph.face - 1]);
+        }
+        const LineBox box      = lineBoxOf(faces.front(), spec.pixelSize);
+        json::Value   metrics  = json::Value::emptyObject();
+        static_cast<void>(metrics.set("ascent", json::Value::integer(box.ascent)));
+        static_cast<void>(metrics.set("descent", json::Value::integer(box.descent)));
+        static_cast<void>(bakeReport.options.set("lineBox", std::move(metrics)));
+    }
+    std::vector<json::Value> glyphValues;
     if (subset.has_value()) {
         // The strings are inputs, so a changed one re-bakes the atlas; the source face stays first, which is how a text
         // bake finds it. Which glyphs were baked, and what required each, is recorded for a reviewer.
         bakeReport.inputs.insert(bakeReport.inputs.end(), subset->texts.begin(), subset->texts.end());
-        std::vector<json::Value> glyphValues;
         for (const auto& [point, needers] : subset->required) {
             std::vector<json::Value> who;
             for (const std::string& needer : needers) {
@@ -1471,8 +1628,20 @@ struct SubsetPlan {
             json::Value entry = json::Value::emptyObject();
             static_cast<void>(entry.set("codePoint", json::Value::integer(point)));
             static_cast<void>(entry.set("requiredBy", json::Value::array(std::move(who))));
+            if (const auto face = faceOf.find(point); face != faceOf.end()) {
+                static_cast<void>(entry.set("face", json::Value::string(face->second)));
+            }
             glyphValues.push_back(std::move(entry));
         }
+    } else {
+        for (const auto& [point, face] : faceOf) {
+            json::Value entry = json::Value::emptyObject();
+            static_cast<void>(entry.set("codePoint", json::Value::integer(point)));
+            static_cast<void>(entry.set("face", json::Value::string(face)));
+            glyphValues.push_back(std::move(entry));
+        }
+    }
+    if (!glyphValues.empty()) {
         static_cast<void>(bakeReport.options.set("glyphs", json::Value::array(std::move(glyphValues))));
     }
     bakeReport.outputs     = {fileRecord("package.json", asBytes(outputs.packageJson)),
@@ -1698,6 +1867,15 @@ struct ShapingSource {
     auto        anchors = gpos::MarkPositioning::parse(*bytes, error);
     if (!anchors.has_value()) {
         return refuse(std::format("'{}': {}", input.path, error));
+    }
+    const auto face = truetype::parse(*bytes);
+    if (!face.has_value()) {
+        return refuse(std::format("'{}': {}", input.path, truetype::describe(face.error())));
+    }
+    for (const fontpkg::GlyphRecord& glyph : font.package.glyphs) {
+        if (!truetype::glyphForCodePoint(*face, glyph.codePoint).has_value()) {
+            anchors->foreign.insert(glyph.codePoint);
+        }
     }
     return ShapingSource{.path = input.path, .bytes = std::move(*bytes), .anchors = std::move(*anchors)};
 }
@@ -1954,6 +2132,13 @@ struct ShapedLine {
             continue;
         }
 
+        if (base != nullptr && anchors != nullptr && anchors->foreign.contains(base->codePoint)) {
+            // Anchors are indexed by the first face's glyph numbers, which say nothing about a glyph another face drew.
+            fail(markUnanchored, std::format("has the mark U+{:04X} on U+{:04X}, which a fallback face draws", value,
+                                             static_cast<std::uint32_t>(base->codePoint)),
+                 "A mark is placed only on a letter of the font's first face.");
+            continue;
+        }
         if (base == nullptr || base->codePoint == U' ' || base->codePoint == 0x00A0 || anchors == nullptr) {
             fail(markUnanchored, std::format("has the mark U+{:04X} with no letter to carry it", value),
                  "A combining mark follows the letter it belongs to.");
@@ -2146,8 +2331,19 @@ breakLines(const fontpkg::FontPackage& font, const gpos::MarkPositioning* anchor
         lines.emplace_back(std::size_t{0}, points.size());
     }
 
+    // The ink of the lines already placed. A recipe chooses its line advance independently of the faces that draw its
+    // lines (#454), so the positioned rectangles are what shows whether two lines run into each other.
+    struct Ink {
+        std::int64_t left;
+        std::int64_t top;
+        std::int64_t right;
+        std::int64_t bottom;
+    };
+    std::vector<Ink> earlier;
+
     for (std::size_t lineIndex = 0; lineIndex < lines.size(); ++lineIndex) {
-        const std::int64_t lineY = static_cast<std::int64_t>(lineIndex) * lineAdvance;
+        const std::size_t  previous = earlier.size();
+        const std::int64_t lineY    = static_cast<std::int64_t>(lineIndex) * lineAdvance;
         if (lineY > std::numeric_limits<std::int16_t>::max()) {
             report(diagnostics, std::string{recipePath}, 0, runTooWide,
                    std::format("the value for '{}' reaches y={}px, past the {}px a v1 record can hold", entry.key, lineY,
@@ -2177,6 +2373,24 @@ breakLines(const fontpkg::FontPackage& font, const gpos::MarkPositioning* anchor
             // a run's origin is its baseline, and where it sits on a screen is decided at draw time.
             appendRecord(records, static_cast<std::uint16_t>(placed.glyph - font.glyphs.data()), static_cast<std::int16_t>(x),
                          static_cast<std::int16_t>(y));
+            if (placed.glyph->isBlank()) {
+                continue;
+            }
+            const Ink ink{x + placed.glyph->bitmapOriginX,
+                          y - placed.glyph->bitmapOriginY,
+                          x + placed.glyph->bitmapOriginX + placed.glyph->width,
+                          y - placed.glyph->bitmapOriginY + placed.glyph->height};
+            const auto hits = [&ink](const Ink& other) {
+                return ink.left < other.right && other.left < ink.right && ink.top < other.bottom && other.top < ink.bottom;
+            };
+            if (std::ranges::any_of(std::span{earlier}.first(previous), hits)) {
+                report(diagnostics, std::string{recipePath}, 0, linesCollide,
+                       std::format("the value for '{}' puts U+{:04X} on the line above it at a line advance of {}px", entry.key,
+                                   static_cast<std::uint32_t>(placed.glyph->codePoint), lineAdvance),
+                       "Raise [wrap] lineAdvance.");
+                return std::nullopt;
+            }
+            earlier.push_back(ink);
         }
     }
     return records;

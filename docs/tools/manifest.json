@@ -925,6 +925,7 @@
           "recipe": "recipes/font/dejavu-ui.toml",
           "sources": [
             "recipes/font/dejavu-ui/DejaVuSans.ttf",
+            "recipes/font/noto-sans/NotoSans-Regular.ttf",
             "recipes/text/choice-panel-en-us.toml",
             "recipes/text/choice-panel-fr-fr.toml",
             "recipes/text/choice-panel-ru-ru.toml",
@@ -1243,7 +1244,11 @@
         "TXT036",
         "TXT037",
         "TXT038",
-        "TXT039"
+        "TXT039",
+        "TXT040",
+        "TXT041",
+        "TXT042",
+        "TXT043"
       ],
       "entryPoint": "tools/text/TextBakeMain.cpp",
       "grammar": "shared-bake-verify",

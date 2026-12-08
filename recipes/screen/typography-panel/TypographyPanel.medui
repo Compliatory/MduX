@@ -5,7 +5,7 @@
 // budget of every box is measured in the role's font in every approved locale.
 Screen TypographyPanel {
     layout: Vertical { spacing: 4px; padding: 0px; }
-    surface: 360px, 152px;
+    surface: 360px, 180px;
 
     Label {
         id: heading;
@@ -51,5 +51,15 @@ Screen TypographyPanel {
         height: 16px;
         format: TimeSeconds;
         typography: Theme.Typography.Caption;
+    }
+
+    // A run two faces draw (#454): the words from DejaVu Sans, the four Cyrillic letters from Noto Sans,
+    // resolved by the bake. The runtime sees one atlas and one baseline.
+    Label {
+        id: fallback;
+        width: 360px;
+        height: 24px;
+        text: t("STR-TY-FALLBACK");
+        color: Theme.Colors.Title;
     }
 }

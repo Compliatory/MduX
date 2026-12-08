@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "6bbb30c7be3fefe365edcf267fa0f52e021c31815df039b6ee4d5fde89280b73"
+      "sha256": "352e022f534daa4b5182f9b480a9bb47750d72330b82d9ca23641797a51d6acd"
     },
     {
       "path": "generated/font/dejavu-ui-bold-24/package.json",
@@ -29,21 +29,21 @@
     "id": "typography-panel-ru-ru",
     "locale": "ru-RU",
     "sidecar": "runs.bin",
-    "strings": 3
+    "strings": 4
   },
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "063341137252f33ea299a95ac20305d68ffb60c2bef825297293b8e8881bb8cc"
+      "sha256": "535af1fcb0ab9585ed84edb9fd8b15884173f16db3c2476b5a7608f3fab03d00"
     },
     {
       "path": "runs.bin",
-      "sha256": "74b82d149d78e7eaf9214fbb5fac79a33b08b7bf169dd7d5388c342007d38301"
+      "sha256": "cc388ffe325764fd39c41ef3050935e4e7652bf93c2f2386bd93b5a797e6aa33"
     }
   ],
   "recipe": {
     "path": "recipes/text/typography-panel-ru-ru.toml",
-    "sha256": "1b18d2dac59e9e80dda20536b5c235617294ad21a051cbfc93a153097e358cef"
+    "sha256": "78563528abc7896198fa5de271831dd22ccf248f48a023004f077e8db2b4c882"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

@@ -62,6 +62,8 @@ namespace json = mdux::evidence::json;
         for (const std::string_view face : {"DejaVuSans.ttf", "DejaVuSans-Bold.ttf"}) {
             std::filesystem::copy_file(repo / "recipes/font/dejavu-ui" / face, made / "recipes/font/dejavu-ui" / face);
         }
+        std::filesystem::create_directories(made / "recipes/font/noto-sans");
+        std::filesystem::copy_file(repo / "recipes/font/noto-sans/NotoSans-Regular.ttf", made / "recipes/font/noto-sans/NotoSans-Regular.ttf");
         for (const std::string_view id : {"dejavu-ui", "dejavu-ui-12"}) {
             const std::string recipePath = std::format("recipes/font/{}.toml", id);
             std::string       text       = slurp(repo / recipePath);
