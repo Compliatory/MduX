@@ -1968,6 +1968,10 @@ resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y, const 
  *
  * Pointer only. A held `Enter` repeats nothing; the keyboard's repeat policy is A8's to decide.
  *
+ * The pointer can stay still while the screen under it changes: a list that opens takes the press. A
+ * host therefore calls `moved()` with the held position resolved against its current views before it
+ * calls `advance()`.
+ *
  * Holds `string_view`s into the screen's storage: `cancel()` before that storage is rebuilt.
  */
 class HeldRepeat {
@@ -1981,9 +1985,10 @@ public:
         if (!pressed.has_value() || !pressed->repeat.active()) {
             return std::nullopt;
         }
-        held_ = pressed;
-        last_ = nowMs;
-        due_  = nowMs + pressed->repeat.delayMs;
+        held_  = pressed;
+        last_  = nowMs;
+        since_ = nowMs;
+        wait_  = pressed->repeat.delayMs;
         return pressed;
     }
 
@@ -1997,11 +2002,13 @@ public:
             return std::nullopt;
         }
         last_ = nowMs;
-        if (nowMs < due_) {
+        // Elapsed time rather than a deadline, which could wrap and fire at once.
+        if (nowMs - since_ < wait_) {
             return std::nullopt;
         }
-        // From now, not from the old deadline: a late call must not bring the next activation closer.
-        due_ = nowMs + held_->repeat.intervalMs;
+        // From now, not from when it was due: a late call must not bring the next activation closer.
+        since_ = nowMs;
+        wait_  = held_->repeat.intervalMs;
         return held_;
     }
 
@@ -2018,8 +2025,9 @@ public:
     }
     void cancel() noexcept {
         held_.reset();
-        last_ = 0;
-        due_  = 0;
+        last_  = 0;
+        since_ = 0;
+        wait_  = 0;
     }
 
     [[nodiscard]] bool holding() const noexcept {
@@ -2029,7 +2037,8 @@ public:
 private:
     std::optional<PressAction> held_{};
     std::uint64_t              last_{0};
-    std::uint64_t              due_{0};
+    std::uint64_t              since_{0};  ///< the activation the current wait is measured from
+    std::uint32_t              wait_{0};
 };
 
 /// The request a `TextInput` makes when its value is committed from a keyboard. Like a

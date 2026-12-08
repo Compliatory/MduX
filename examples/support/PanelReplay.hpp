@@ -146,6 +146,7 @@ public:
                     keyboard_.cancel();
                     continue;
                 }
+                at_                           = ms::SurfacePoint{.x = pointer->x, .y = pointer->y};
                 const auto             views  = selectionBinding();
                 const auto             press  = ms::resolvePress(*screen_, pointer->x, pointer->y, views);
                 const bool             hit    = press.has_value() && press->has_value();
@@ -201,6 +202,11 @@ public:
                     keyboard_.blur();
                 }
             }
+        }
+        // The pointer may not have moved while a list opened over it, by a key or by the host.
+        if (held_.holding()) {
+            const auto under = ms::resolvePress(*screen_, at_.x, at_.y, selectionBinding());
+            held_.moved(under.has_value() ? *under : std::nullopt);
         }
         if (const auto due = held_.advance(nowMs); due.has_value()) {
             activate(*due, outcome);
@@ -364,6 +370,7 @@ private:
     std::vector<mdux::medui::NamedControl>  controls_{};
     mdux::medui::PressLatch                 latch_{};
     mdux::medui::HeldRepeat                 held_{};
+    mdux::medui::SurfacePoint               at_{};  ///< where the pointer last was
     mdux::medui::KeyboardOperator           keyboard_{};
     std::uint64_t                           sequence_{0};
 };

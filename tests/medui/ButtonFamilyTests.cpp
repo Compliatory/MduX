@@ -167,6 +167,9 @@ const mdux::spec::Register heldRepeats{
                           "a call late by less than an interval does not bring the next one closer");
             held.release();
             checks.expect(!held.holding() && !held.advance(20000).has_value(), "release stops it");
+            const std::uint64_t late = std::numeric_limits<std::uint64_t>::max() - 100;
+            (void)held.press(pressed, late);
+            checks.expect(!held.advance(late).has_value() && !held.advance(late + 100).has_value(), "no deadline wraps at the end of the time range");
         });
     }};
 
