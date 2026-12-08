@@ -6,11 +6,11 @@
     },
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "cb725cb849316d2f0eddadb8285afccc8564d55bd7655dc6f892257c2ea39eb9"
+      "sha256": "5d4644342f4965b2686528c05f75a256d346892d815a42455953c61ef2420692"
     },
     {
       "path": "generated/text/endoscope-monitor-en-us/package.json",
-      "sha256": "cb446c49c77b169324487d81411edcb0dcf9fe8fe4fbcf1b25f30acb0873917b"
+      "sha256": "053b39466c439d40019d4de604e5567b696a55c28be156ef906adf5e49e803fb"
     },
     {
       "path": "generated/text/endoscope-monitor-en-us/runs.bin",
@@ -18,27 +18,27 @@
     },
     {
       "path": "generated/text/endoscope-monitor-fr-fr/package.json",
-      "sha256": "17ce475c14ba8b3f77406a5f7229e9324da6374cf8aedbf89674e7bd4a93149a"
+      "sha256": "919ede4aa586c82314db4fa281c30570265d14de9fd536b23b3fcb10ceaf1b27"
     },
     {
       "path": "generated/text/endoscope-monitor-fr-fr/runs.bin",
-      "sha256": "d198be8a942cdccdda033ef87c6ac143f182831d21c9b4dcb9bfe78d6b76eff3"
+      "sha256": "7237ef03e648d54d7517631fa1636c85fc7b131787a98a6fe8b419b388e8d7c1"
     },
     {
       "path": "generated/text/endoscope-monitor-ru-ru/package.json",
-      "sha256": "1cdf01b2dfaafee5186f363c8fde6e89ea3af0603dea4a01b4e99d2c94c0543b"
+      "sha256": "e77754b1c201b3aa11a6739ff55ebceee861cbc809ea7f6d07f18ff7924e0d02"
     },
     {
       "path": "generated/text/endoscope-monitor-ru-ru/runs.bin",
-      "sha256": "bd5e21f84747479e6da3921158b2342bccb491e1f6692ee46976239e4e4a7c25"
+      "sha256": "311ea7d3acb2dc9653d7c468f77403ce78f9bf235ad1428866b95b3a68e0e7f2"
     },
     {
       "path": "generated/text/endoscope-monitor-vi-vn/package.json",
-      "sha256": "ea415fdc685f23d1578be6b098f5216f6255ac0a54bde8e5e430063320be5b01"
+      "sha256": "74c209ffc74129167752366b967543d429534087a31f1aee44e3e59b0ebd5dfb"
     },
     {
       "path": "generated/text/endoscope-monitor-vi-vn/runs.bin",
-      "sha256": "9446def174374f0c97cbd452a9eb1426bc212533b8de818a572bc8220695d83c"
+      "sha256": "3a1a437d2c33f80212af47e47b32aaef7aceb457bcdf3d6a1e79215ac2e789e9"
     },
     {
       "path": "generated/theme/light/package.json",
@@ -109,7 +109,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "a2f32c81de51aaa3d0e51c19dfa0d0f0abe89030eef6948e362c06304cba890f"
+      "sha256": "dd088db7057c760e6d133aee55d4e2ba2b00c746b151cbed60b3febb4063503a"
     },
     {
       "path": "states.json",
@@ -117,7 +117,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "53f54b8a9c258fd69cedeb5d694a7d3bfb8655804bcd8dd3ead653969a94c508"
+      "sha256": "97923e90c2e09c4c3f283b8a23a686e50dc3e3375c7b2ef0ecf8e858b3071dfc"
     }
   ],
   "recipe": {

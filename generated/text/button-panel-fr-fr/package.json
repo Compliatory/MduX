@@ -4,6 +4,12 @@
   "kind": "text",
   "locale": "fr-FR",
   "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 160,
+    "minus": 45,
+    "zeroDigit": 48
+  },
   "runs": [
     {
       "byteLength": 42,
@@ -15,7 +21,7 @@
       "byteLength": 48,
       "byteOffset": 42,
       "id": "STR-BP-CHECK",
-      "sha256": "e98cf2a9c39f76ce6f4def36aa5c95ee89bbd6dc73a8a82d977d44800b19eea9"
+      "sha256": "edd1d4916489f0b6364b7a466e609d69006bf3b72a28b68fbb0629d86510adaf"
     },
     {
       "byteLength": 36,
@@ -64,6 +70,6 @@
   "sidecar": {
     "byteLength": 438,
     "path": "runs.bin",
-    "sha256": "5bd8371fe87be47d03d20b9999827733ce3c44e01414f169e9576b94d2e65d86"
+    "sha256": "16a8a341a9d9daffebf3d7a368b22741784e867a3614ac14ff47eef88457e3b6"
   }
 }

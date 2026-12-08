@@ -1,0 +1,45 @@
+{
+  "inputs": [
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "5d4644342f4965b2686528c05f75a256d346892d815a42455953c61ef2420692"
+    },
+    {
+      "path": "generated/unit/ui-units/package.json",
+      "sha256": "7f81b5be4d6016c96c56a4ef2c71b147e199f238c87683fb4e35b5d10c2ebef9"
+    }
+  ],
+  "options": {
+    "atlas": "dejavu-ui",
+    "font": "generated/font/dejavu-ui/package.json",
+    "id": "locale-panel-fr-fr",
+    "locale": "fr-FR",
+    "messages": 4,
+    "numberFormat": [
+      44,
+      160,
+      45,
+      48
+    ],
+    "sidecar": "runs.bin",
+    "strings": 1,
+    "unitTable": "generated/unit/ui-units/package.json"
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "1ab8ee9716841582d6010bb6336d56198e87070e8e8ca83c94a145498c9bd283"
+    },
+    {
+      "path": "runs.bin",
+      "sha256": "1ff838fd1cf1b1328891f78b48e64db45fcfe9d118056d3ba5d74422c1bc0c2d"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/text/locale-panel-fr-fr.toml",
+    "sha256": "a7cab90e003c2b861b20cf7fa90d6c5316cb9ca67e325c3c7b8692fc1e0d6cb4"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

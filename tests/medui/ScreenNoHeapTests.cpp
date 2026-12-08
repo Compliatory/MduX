@@ -39,6 +39,8 @@ import mdux.theme.schema;
 
 namespace {
 
+using speclab::core::Assertions;
+
 namespace ms = mdux::medui;
 
 constexpr mdux::draw::DrawBudget budget{.maxVertices = 512, .maxIndices = 768, .maxCommands = 16};
@@ -1439,6 +1441,135 @@ const mdux::spec::Register drawingAReadingAllocatesNothing{
                     checks.expect(after == before, std::format("no allocation across eight frames, counter went {} to {}", before, after));
                     checks.raise();
                 })
+            .Execute();
+    }};
+
+const mdux::spec::Register drawingAMessageAllocatesNothing{
+    "Drawing a message and a locale clock allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-render-message")
+            .Given("a Message and a Time12 clock laid out by a text package", [] {})
+            .When("frames are recorded while the count, the variant and the time change", [] {})
+            .Then("the allocation counter does not move", [] {
+                mdux::spec::Checks checks;
+
+                static const mdux::font::FontPackage font = [] {
+                    mdux::font::FontPackage built;
+                    built.id                     = "noheap-message";
+                    built.unitsPerEm             = 1000;
+                    built.pixelSize              = 10;
+                    built.locales                = {"en-US"};
+                    built.atlas.path             = "atlas.bin";
+                    built.atlas.width            = 64;
+                    built.atlas.height           = 64;
+                    built.atlas.byteLength       = 64 * 64;
+                    built.atlas.sha256           = std::string(64, 'a');
+                    built.atlas.occupancyPercent = 25;
+                    for (char32_t point = U'0'; point <= U'9'; ++point) {
+                        const auto slot = static_cast<std::uint32_t>(built.glyphs.size());
+                        built.glyphs.push_back(mdux::font::GlyphRecord{.codePoint       = point,
+                                                                       .glyphIndex      = static_cast<std::uint16_t>(slot + 1),
+                                                                       .advanceWidth    = 600,
+                                                                       .leftSideBearing = 0,
+                                                                       .x               = slot * 4,
+                                                                       .y               = 0,
+                                                                       .width           = 4,
+                                                                       .height          = 6,
+                                                                       .bitmapOriginX   = 0,
+                                                                       .bitmapOriginY   = 6});
+                    }
+                    built.restrictedCharset = {
+                        {.first = U'0', .last = U'9'}
+                    };
+                    return built;
+                }();
+
+                // Three runs of one record each: a static word and the two words of a variant slot.
+                static const std::array<std::byte, 18> records{};
+                static const mdux::text::TextPackage   text = [] {
+                    mdux::text::TextPackage built;
+                    built.header.id         = "noheap-message-text";
+                    built.header.kind       = std::string{mdux::text::packageKind};
+                    built.atlasId           = "noheap-message";
+                    built.locale            = "en-US";
+                    built.sidecarPath       = "runs.bin";
+                    built.sidecarByteLength = records.size();
+                    built.sidecarSha256     = mdux::evidence::sha256(records);
+                    for (std::size_t run = 0; run < 3; ++run) {
+                        const auto bytes = std::span{records}.subspan(run * 6, 6);
+                        built.runs.push_back(mdux::text::TextRun{
+                            .id = std::format("r{}", run), .byteOffset = run * 6, .byteLength = 6, .sha256 = mdux::evidence::sha256(bytes)});
+                    }
+                    built.numberFormat = mdux::text::NumberFormat{};
+                    built.messages     = {
+                        mdux::text::TextMessage{
+                            .id       = "MSG",
+                            .width    = 60,
+                            .height   = 8,
+                            .baseline = 7,
+                            .slots    = {{.name = "count", .kind = mdux::text::SlotKind::Count, .pattern = "##"},
+                                         {.name = "word", .kind = mdux::text::SlotKind::Variant, .variants = 2}},
+                            .forms    = {{{.slot = 0, .x = 0}, {.run = "r0"}, {.slot = 1, .variantRuns = {"r1", "r2"}}}},
+                            .selection = {{.first = 0, .form = 0}}},
+                        mdux::text::TextMessage{.id       = "clock.Time12",
+                                                .width    = 60,
+                                                .height   = 8,
+                                                .baseline = 7,
+                                                .slots    = {{.name = "hour12", .pattern = "##"},
+                                                             {.name = "minute", .pattern = "##"},
+                                                             {.name = "second", .pattern = "##"},
+                                                             {.name = "period", .kind = mdux::text::SlotKind::Variant, .variants = 2}},
+                                                .forms    = {{{.slot = 0, .x = 0},
+                                                              {.slot = 1, .x = 14},
+                                                              {.slot = 2, .x = 28},
+                                                              {.slot = 3, .variantRuns = {"r1", "r2"}}}}}};
+                    return built;
+                }();
+                static const auto                                       canonical = text.write();
+                static const std::array<ms::TextPackageApproval, 1>     approvals{
+                    ms::TextPackageApproval{.locale = "en-US", .packageId = "noheap-message-text", .packageSha256 = text.canonicalSha256().value_or(mdux::evidence::Digest{})}};
+                static const std::array<ms::CompiledNode, 2> nodes{
+                    ms::CompiledNode{.id = "msg", .bounds = {0, 0, 100, 10}, .payload = ms::MessageSpec{.textKey = "MSG", .source = "s", .colorToken = "Theme.Colors.Neutral"}},
+                    ms::CompiledNode{.id = "time", .bounds = {0, 10, 100, 10}, .payload = ms::ClockSpec{.format = ms::ClockFormat::Time12}}};
+                static constexpr mdux::draw::DrawBudget budget{.maxVertices = 256, .maxIndices = 384, .maxCommands = 8};
+                const ms::ScreenPackage                 screen{.id                   = "noheap-message",
+                                                               .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                                               .surfaceWidth         = 100,
+                                                               .surfaceHeight        = 20,
+                                                               .approvedTextPackages = approvals,
+                                                               .nodes                = nodes,
+                                                               .budget               = budget};
+
+                Assertions::require(canonical.has_value(), "the fixture text package is valid");
+                const auto textBound =
+                    ms::TextBinding::create(screen, font, text, std::as_bytes(std::span{canonical->data(), canonical->size()}), records);
+                static ms::CivilTime                      now{.year = 2026, .month = 12, .day = 8, .hour = 8, .minute = 0, .second = 0};
+                static std::array<std::int64_t, 2>        values{};
+                static const std::array<ms::ReadingSlot, 1> slots{ms::ReadingSlot{.nodeId = "msg", .values = values}};
+                const auto                                bound = ms::ReadingBinding::create(screen, slots, &now, "Theme.Colors.Neutral");
+                static std::array<mdux::draw::UiVertex, 256>  vertices{};
+                static std::array<mdux::draw::Index, 384>     indices{};
+                static std::array<mdux::draw::DrawCommand, 8> commands{};
+                auto                                          list = mdux::draw::DrawList::create(vertices, indices, commands, budget);
+                Assertions::require(textBound.has_value() && bound.has_value() && list.has_value(), "the fixture binds");
+
+                bool              allRecorded = true;
+                const std::size_t before      = allocations();
+                for (int frame = 0; frame < 8; ++frame) {
+                    values[0]  = frame * 14;
+                    values[1]  = frame % 2;
+                    now.hour   = static_cast<std::uint8_t>(frame * 3);
+                    list->reset();
+                    allRecorded = ms::render(screen, *list, *textBound, {}, {}, *bound).has_value() && allRecorded;
+                }
+                const std::size_t after = allocations();
+
+                checks.expect(allRecorded, "each frame is recorded");
+                checks.expect(!list->vertices().empty(), "something was drawn");
+                checks.expect(after == before, std::format("no allocation across eight frames, counter went {} to {}", before, after));
+                checks.raise();
+            })
             .Execute();
     }};
 

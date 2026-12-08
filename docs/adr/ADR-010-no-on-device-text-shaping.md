@@ -211,6 +211,9 @@ The enforcement point is **compile-time in the build host**: `mdux-textbake` and
 `.medui` compiler reject any string, format or font that would require on-device
 shaping. A device build that links a parser is a trust-zone violation (ADR-004).
 
+Issue #496 adds no exception to decision 4: a locale's separators are substituted from its text package
+and a message's slots are placed by the baker ([ADR-051](ADR-051-locale-aware-dynamic-values.md)).
+
 ## Alternatives Considered
 
 ### A. Online shaping against a restricted font (HarfBuzz/FreeType at runtime)

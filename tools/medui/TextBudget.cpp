@@ -477,6 +477,13 @@ private:
             checkTable(node);
             return;
         }
+        if (node.source.component == "Message") {
+            // Measured as the whole line its baker laid out, not as a run (#496).
+            if (const ast::Value* key = fieldValue(node, "text"); key != nullptr && key->kind == ast::ValueKind::TextKey && !inputs_.lineMetrics.has_value()) {
+                checkLine(node, *key, key->text, std::format("message '{}'", key->text));
+            }
+            return;
+        }
 
         for (const ast::Field& field : node.source.fields) {
             const FieldRule* fieldRule = ruleFor(*component, field.name);
@@ -769,7 +776,7 @@ private:
             const std::size_t before             = diagnostics_.size();
             measureAgainstNode(boxed, *high, shown, mdux::medui::PatternKind::Numeric, std::format("scale number '{}'", shown));
             const auto extent = scaleLabelExtent(*font_, number.view());
-            if (before != diagnostics_.size() || !extent.has_value()) {
+            if (before != diagnostics_.size() || !extent.has_value() || !fitsLabelBox(*high, number.view(), *extent)) {
                 return;
             }
             const mdux::medui::NodeRect box{.x      = place.labelCentreX - *extent / 2,
@@ -792,6 +799,20 @@ private:
             }
             placed.emplace_back(place.value, box);
         }
+    }
+
+    /// A tick number's box is as wide as its canonical writing, so no locale may write it wider (#496).
+    [[nodiscard]] bool fitsLabelBox(const ast::Value& value, std::string_view pattern, std::int32_t extent) {
+        for (const auto& [format, locale] : numberFormats(value)) {
+            const auto measured = mdux::medui::measurePattern(*font_, pattern, mdux::medui::PatternKind::Numeric, format);
+            if (!measured.has_value() || measured->width > extent) {
+                report(Code::TextBudgetExceeded,
+                       value.position,
+                       std::format("the number '{}' is wider in locale '{}' than the {}px box it is placed in", pattern, locale, extent));
+                return false;
+            }
+        }
+        return true;
     }
 
     /// A table or list (#492): every header, cell word and template against the narrowest cell it can
@@ -877,7 +898,7 @@ private:
                 const std::size_t before                = diagnostics_.size();
                 measureAgainstNode(boxed, bound, shown, mdux::medui::PatternKind::Numeric, std::format("axis number '{}'", shown));
                 const auto extent = scaleLabelExtent(*font_, number.view());
-                if (before != diagnostics_.size() || !extent.has_value()) {
+                if (before != diagnostics_.size() || !extent.has_value() || !fitsLabelBox(bound, number.view(), *extent)) {
                     return;
                 }
                 const mdux::medui::NodeRect box{.x      = place.labelCentreX - *extent / 2,
@@ -1225,6 +1246,17 @@ private:
             return;  // MEDUI-E034, already reported by analyze().
         }
 
+        if (mdux::medui::localeResolved(*format)) {
+            // Its field order and its names are each locale's own, baked as a message (#496).
+            if (fieldValue(node, "typography") != nullptr) {
+                report(Code::TypographyRoleUnserved,
+                       value.position,
+                       std::format("'{}' is a '{}' clock, which is baked against the Body font only", node.id, value.text));
+                return;
+            }
+            checkLine(node, value, mdux::medui::clockMessageId(*format), std::format("a '{}' clock", value.text));
+            return;
+        }
         measureAgainstNode(node, value, mdux::medui::rendering(*format), mdux::medui::PatternKind::Clock, std::format("a '{}' clock", value.text));
         static_cast<void>(field);
     }
@@ -1276,6 +1308,39 @@ private:
                                rule->rendering,
                                slots,
                                mdux::medui::maxDigitsPerField));
+            return;
+        }
+
+        // The unit comes from the baked unit table, never from the rendering's own letters (#496, ADR-038).
+        std::string_view digits = rule->rendering;
+        if (!rule->unit.empty()) {
+            const auto unit = std::ranges::find(inputs_.units, rule->unit, &mdux::tools::unitbake::Unit::id);
+            if (unit == inputs_.units.end()) {
+                report(Code::CharsetEscape,
+                       value.position,
+                       std::format("template '{}' names the unit '{}', which the recipe's unit table does not hold", value.text, rule->unit));
+                return;
+            }
+            const std::string suffix = ' ' + unit->symbol;
+            if (!digits.ends_with(suffix)) {
+                report(Code::CharsetEscape,
+                       value.position,
+                       std::format("template '{}' renders '{}' and declares the unit '{}', so it must end with '{}'",
+                                   value.text,
+                                   rule->rendering,
+                                   rule->unit,
+                                   suffix));
+                return;
+            }
+            digits.remove_suffix(suffix.size());
+        }
+        if (digits.find_first_not_of("#.,") != std::string_view::npos) {
+            report(Code::CharsetEscape,
+                   value.position,
+                   std::format("template '{}' renders '{}': beside its digits and separators a template holds only the unit it declares in "
+                               "[numericTemplates] units",
+                               value.text,
+                               rule->rendering));
             return;
         }
 
@@ -1364,7 +1429,90 @@ private:
      * side they are the same fact: this shape needs more room than the box you gave it.
      */
     void measureAgainstNode(const ResolvedNode& node, const ast::Value& value, std::string_view pattern, mdux::medui::PatternKind kind, std::string what) {
-        const auto measured = mdux::medui::measurePattern(*font_, pattern, kind);
+        // Once per way an approved locale writes a number (#496): the separators and digits differ, so do the widths.
+        const std::size_t     before = diagnostics_.size();
+        std::vector<char32_t> composed;
+        for (const auto& [format, locale] : numberFormats(value)) {
+            composed.append_range(composedBy(pattern, kind, format));
+            measureAsWritten(node, value, pattern, kind, what, format, locale);
+            if (diagnostics_.size() != before) {
+                break;
+            }
+        }
+        // Recorded once, whatever the locales: one value, in every glyph any of them writes it with.
+        if (!composed.empty()) {
+            drew(node, value, what, {}, std::move(composed));
+        }
+    }
+
+    /// The distinct number formats of the approved locales, each with the first locale that writes it. A locale
+    /// without one is `MDUX-X017`: its numbers would be written another locale's way.
+    [[nodiscard]] std::vector<std::pair<mdux::text::NumberFormat, std::string>> numberFormats(const ast::Value& value) {
+        std::vector<std::pair<mdux::text::NumberFormat, std::string>> formats;
+        for (const LocaleText& locale : inputs_.locales) {
+            const std::string tag{locale.package->locale};
+            if (!locale.package->numberFormat.has_value()) {
+                if (std::ranges::find(unformatted_, tag) == unformatted_.end()) {
+                    unformatted_.push_back(tag);
+                    report(Code::LocaleRenderingMissing,
+                           value.position,
+                           std::format("the screen draws numbers, and the text package of locale '{}' declares no [numberFormat]", tag));
+                }
+                continue;
+            }
+            if (std::ranges::none_of(formats, [&](const auto& held) { return held.first == *locale.package->numberFormat; })) {
+                formats.emplace_back(*locale.package->numberFormat, tag);
+            }
+        }
+        if (inputs_.locales.empty()) {
+            formats.emplace_back(mdux::text::NumberFormat{}, std::string{});
+        }
+        return formats;
+    }
+
+    /// Every code point a pattern can produce as `format` writes it.
+    [[nodiscard]] static std::vector<char32_t>
+    composedBy(std::string_view pattern, mdux::medui::PatternKind kind, const mdux::text::NumberFormat& format) {
+        const mdux::medui::PatternPositions positions = mdux::medui::patternPositions(pattern, kind, format);
+        std::vector<char32_t>               composed;
+        for (std::size_t index = 0; index < positions.count; ++index) {
+            if (positions.slot[index]) {
+                for (char32_t digit = 0; digit < 10; ++digit) {
+                    composed.push_back(format.zeroDigit + digit);
+                }
+            } else {
+                composed.push_back(positions.points[index]);
+            }
+        }
+        return composed;
+    }
+
+    /// Holding a glyph is not enough: a subset font (#453) also bakes what today's static strings need, outside its
+    /// restricted charset, and a value composed on the device must not depend on one.
+    [[nodiscard]] bool permitted(const ast::Value& value, const std::vector<char32_t>& composed, std::string_view pattern, std::string_view what) {
+        for (const char32_t point : composed) {
+            if (!font_->permits(point)) {
+                report(Code::CharsetEscape,
+                       value.position,
+                       std::format("{} renders '{}', which can produce U+{:04X}, outside the restricted charset of font package '{}'",
+                                   what,
+                                   pattern,
+                                   static_cast<std::uint32_t>(point),
+                                   font_->id));
+                return false;
+            }
+        }
+        return true;
+    }
+
+    void measureAsWritten(const ResolvedNode&             node,
+                          const ast::Value&               value,
+                          std::string_view                pattern,
+                          mdux::medui::PatternKind        kind,
+                          const std::string&              what,
+                          const mdux::text::NumberFormat& format,
+                          const std::string&              locale) {
+        const auto measured = mdux::medui::measurePattern(*font_, pattern, kind, format);
         if (!measured.has_value()) {
             // Every one of these is the font package failing to serve the pattern rather than the
             // author writing a bad box, so they report as a charset escape and name the package.
@@ -1374,40 +1522,18 @@ private:
             return;
         }
 
-        std::vector<char32_t> composed;
-        for (const char character : pattern) {
-            const mdux::medui::PatternSlot slot = mdux::medui::slotAt(character, kind);
-            for (std::size_t candidate = 0; candidate < slot.count; ++candidate) {
-                composed.push_back(slot.points[candidate]);
-            }
-        }
-        drew(node, value, std::format("{}", what), {}, std::move(composed));
-
-        // Holding a glyph is not enough: a subset font (#453) also bakes what today's static strings need, outside its
-        // restricted charset, and a value composed on the device must not depend on one.
-        for (const char character : pattern) {
-            const mdux::medui::PatternSlot slot = mdux::medui::slotAt(character, kind);
-            for (std::size_t candidate = 0; candidate < slot.count; ++candidate) {
-                if (!font_->permits(slot.points[candidate])) {
-                    report(Code::CharsetEscape,
-                           value.position,
-                           std::format("{} renders '{}', which can produce U+{:04X}, outside the restricted charset of font package '{}'",
-                                       what,
-                                       pattern,
-                                       static_cast<std::uint32_t>(slot.points[candidate]),
-                                       font_->id));
-                    return;
-                }
-            }
+        if (!permitted(value, composedBy(pattern, kind, format), pattern, what)) {
+            return;
         }
 
         if (measured->width > node.bounds.width) {
             report(Code::TextBudgetExceeded,
                    value.position,
-                   std::format("{} renders '{}', which needs {}px of width, and '{}' resolved to {}px",
+                   std::format("{} renders '{}', which needs {}px of width{}, and '{}' resolved to {}px",
                                what,
                                pattern,
                                measured->width,
+                               locale.empty() ? std::string{} : std::format(" in locale '{}'", locale),
                                node.id,
                                node.bounds.width));
         }
@@ -1423,6 +1549,89 @@ private:
         }
     }
 
+
+    /**
+     * @brief Measures a line each locale's baker laid out: a `Message`, or a clock whose field order is the
+     * locale's (#496). Every approved locale holds it, with the same slots, and it fits the node in each.
+     */
+    void checkLine(const ResolvedNode& node, const ast::Value& value, std::string_view key, const std::string& what) {
+        const mdux::text::TextMessage* first = nullptr;
+        std::string                    firstLocale;
+        TextExtent                     worst{};
+        std::string                    widest;
+        for (const LocaleText& locale : inputs_.locales) {
+            const mdux::text::TextMessage* message = locale.package->findMessage(key);
+            const std::string              tag{locale.package->locale};
+            if (message == nullptr) {
+                report(Code::LocaleRenderingMissing,
+                       value.position,
+                       std::format("{} needs the message '{}', which the text package of locale '{}' does not hold", what, key, tag));
+                continue;
+            }
+            // The host binds one integer per slot, in this order, whatever the locale.
+            if (first == nullptr) {
+                first       = message;
+                firstLocale = tag;
+            } else if (first->slots != message->slots) {
+                report(Code::LocaleRenderingMissing,
+                       value.position,
+                       std::format("{} has other slots (name, kind, pattern or number of variants) in locale '{}' than in '{}'", what, tag, firstLocale));
+                continue;
+            }
+            if (locale.package->atlasId != font_->id) {
+                report(Code::TypographyRoleUnserved,
+                       value.position,
+                       std::format("{} is baked against font '{}' in locale '{}', and '{}' draws it in '{}'",
+                                   what,
+                                   locale.package->atlasId,
+                                   tag,
+                                   node.id,
+                                   font_->id));
+                return;
+            }
+            const mdux::text::NumberFormat format = locale.package->numberFormat.value_or(mdux::text::NumberFormat{});
+            std::vector<char32_t>          points;
+            for (const auto& segments : message->forms) {
+                for (const mdux::text::MessageSegment& segment : segments) {
+                    if (!segment.run.empty()) {
+                        points.append_range(runCodePoints(locale, segment.run));
+                    }
+                    for (const std::string& variant : segment.variantRuns) {
+                        points.append_range(runCodePoints(locale, variant));
+                    }
+                }
+            }
+            for (const mdux::text::MessageSlot& slot : message->slots) {
+                if (slot.kind != mdux::text::SlotKind::Variant) {
+                    const std::vector<char32_t> composed = composedBy(slot.pattern, mdux::medui::PatternKind::Numeric, format);
+                    if (!permitted(value, composed, slot.pattern, what)) {
+                        return;
+                    }
+                    points.append_range(composed);
+                }
+            }
+            drew(node, value, what, tag, std::move(points));
+            if (std::cmp_greater(message->width, node.bounds.width) || std::cmp_greater(message->height, node.bounds.height)) {
+                report(Code::TextBudgetExceeded,
+                       value.position,
+                       std::format("{} in locale '{}' needs {}x{}px, and '{}' resolved to {}x{}px",
+                                   what,
+                                   tag,
+                                   message->width,
+                                   message->height,
+                                   node.id,
+                                   node.bounds.width,
+                                   node.bounds.height));
+            }
+            if (widest.empty() || std::cmp_greater(message->width, worst.width)) {
+                worst.width = message->width;
+                widest      = tag;
+            }
+            worst.height = std::max<std::int64_t>(worst.height, message->height);
+        }
+        measurements_.push_back(TextMeasurement{
+            .nodeId = node.id, .field = "text", .textKey = std::string{key}, .locale = std::move(widest), .extent = worst, .lines = 1});
+    }
 
     /// Checks that a named dynamic-text source can only produce glyphs the font package holds.
     void checkDynamicText(const ast::Field& field, const ast::Value& value) {
@@ -1502,6 +1711,7 @@ private:
     const mdux::font::FontPackage* font_{nullptr};  ///< the font of the node being checked
     std::vector<TextMeasurement> measurements_;
     std::vector<cli::Diagnostic> diagnostics_;
+    std::vector<std::string>     unformatted_;  ///< locales already reported as having no number format
     std::vector<DrawnText>       drawn_;
 };
 

@@ -13,3 +13,10 @@ sidecar = "runs.bin"
 [strings]
 keys   = ["STR-CP-LOCK", "STR-CP-LAMP-OFF", "STR-CP-LAMP-ON", "STR-CP-MODE-1", "STR-CP-MODE-2", "STR-CP-MODE-3", "STR-CP-VIEW-1", "STR-CP-VIEW-2", "STR-CP-VIEW-3", "STR-CP-FREEZE"]
 values = ["Khóa điều khiển", "Đèn tắt", "Đèn bật", "Chế độ 1", "Chế độ 2", "Chế độ 3", "Khung 1", "Khung 2", "Khung 3", "Dừng hình"]
+
+# How this locale writes a number (#496, ADR-051).
+[numberFormat]
+decimal   = ","
+group     = "."
+minus     = "-"
+zeroDigit = "0"

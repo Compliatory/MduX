@@ -13,3 +13,10 @@ sidecar = "runs.bin"
 [strings]
 keys   = ["STR-CP-LOCK", "STR-CP-LAMP-OFF", "STR-CP-LAMP-ON", "STR-CP-MODE-1", "STR-CP-MODE-2", "STR-CP-MODE-3", "STR-CP-VIEW-1", "STR-CP-VIEW-2", "STR-CP-VIEW-3", "STR-CP-FREEZE"]
 values = ["Заблокировать управление", "Лампа выключена", "Лампа включена", "Режим 1", "Режим 2", "Режим 3", "Вид 1", "Вид 2", "Вид 3", "Стоп-кадр"]
+
+# How this locale writes a number (#496, ADR-051).
+[numberFormat]
+decimal   = ","
+group     = " "
+minus     = "-"
+zeroDigit = "0"

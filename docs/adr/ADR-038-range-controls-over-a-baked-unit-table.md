@@ -33,9 +33,11 @@ the device, and what a press asks for can change one.
    `unit` evidence kind (`mdux-unitbake`), listed by the screen recipe's `[units]`; an unknown one is
    `MEDUI-E035`. The compiler writes sign column, digit slots, point, space and symbol into one
    `pattern`, so no rendering path draws the number without the unit. Symbols are printable ASCII
-   without a space or `#`. The screen report records the table's digest; the device reads no table.
+   without a space or `#`, plus the degree and micro signs since #496
+   ([ADR-051](ADR-051-locale-aware-dynamic-values.md) decision 10). The screen report records the table's digest; the device reads no table.
 4. **One unit per quantity.** The baker refuses a table with two units for one quantity name, until
-   `HAZ-RANGE-001` is re-evaluated. The shipped table holds `mmHg`, `mL/h` and `%`.
+   `HAZ-RANGE-001` is re-evaluated. The shipped table holds `mmHg`, `mL/h`, `%`,
+   `°C` and `µg`.
 5. **Values are refused, never repaired.** `RangeBinding` rejects a value outside the bounds, off the
    grid, or a low limit above a high one, before anything is drawn. A control with no value (or no
    bound text, hence no font) draws its face and track or buttons, and no number and no thumb.
@@ -59,7 +61,7 @@ the device, and what a press asks for can change one.
 | `HAZ-RANGE-001` | A value read in the wrong unit (mmHg taken for kPa) | Unit written with every value; one unit per quantity name in a table | A quantity is a declared name: two names for one quantity pass the baker, and a product's own tables need review |
 | `HAZ-RANGE-002` | A value shown that is not the device's | Refused rather than snapped or clamped; unbound shows no number | Staleness is the host's decision |
 | `HAZ-RANGE-003` | A setting changed to an unintended value | Track-only target, release value, explicit wrap policy, no repeat | No confirmation step; a 1px-per-step slider is hard to set exactly |
-| `HAZ-RANGE-004` | A number misread through its format | None | Values are zero-padded (`07 mmHg`) and the point is not localised (F10) |
+| `HAZ-RANGE-004` | A number misread through its format | Each locale's separators, minus and digits come from its text package, with no fallback (#496, [ADR-051](ADR-051-locale-aware-dynamic-values.md)) | Values are zero-padded (`07 mmHg`); a package declaring a convention its readers do not use passes |
 | `HAZ-RANGE-005` | Low and high limits taken for each other | Crossed limits refused; low above, or left of, high | No words name the two limits |
 
 ## Consequences

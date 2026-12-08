@@ -4,12 +4,18 @@
   "kind": "text",
   "locale": "vi-VN",
   "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 46,
+    "minus": 45,
+    "zeroDigit": 48
+  },
   "runs": [
     {
       "byteLength": 36,
       "byteOffset": 0,
       "id": "STR-CH-TITLE",
-      "sha256": "c3658aeba1fc8fb82a2d2576b4f7f830e8c4c41863a2e9d04c3da6e17818e178"
+      "sha256": "cb03ff2183b155efdaf33bbbc7823890c14527ce4493c5abcd6798d774c86207"
     },
     {
       "byteLength": 6,
@@ -34,6 +40,6 @@
   "sidecar": {
     "byteLength": 54,
     "path": "runs.bin",
-    "sha256": "dac736aa834b79865352395a883a564a359f3e922129ffa01b5780f7dfb6282f"
+    "sha256": "356133bd7e3e8a39697dfe256b763197aa13edfc56cf5a2ef1555a8e7ae00158"
   }
 }

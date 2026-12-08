@@ -1,0 +1,45 @@
+# The words, number format, clock layouts and messages of the `locale-panel` screen (#496, ADR-051) in fr-FR.
+# Unit symbols are not here: they come from the unit table and are written the same way in every locale.
+# The plural categories follow the language's rule for whole numbers, which the baker applies; a native
+# speaker has not reviewed these forms.
+
+[package]
+id      = "locale-panel-fr-fr"
+atlas   = "dejavu-ui"
+locale  = "fr-FR"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-LP-TITLE"]
+values = ["Formats régionaux"]
+
+[numberFormat]
+decimal   = ","
+group     = " "
+minus     = "-"
+zeroDigit = "0"
+
+# One entry per plural form of a message; `other` alone for a message with no count.
+[messages]
+unitTable = "generated/unit/ui-units/package.json"
+keys      = ["MSG-LP-PENDING", "MSG-LP-PENDING", "MSG-LP-INFUSION"]
+forms     = ["one", "other", "other"]
+values    = ["{count} message en attente", "{count} messages en attente", "Débit de {rate} : {fluid}"]
+
+# The slots, in the order the host binds their values - the same in every locale, wherever the text puts them.
+[slots]
+messages = ["MSG-LP-PENDING", "MSG-LP-INFUSION", "MSG-LP-INFUSION"]
+names    = ["count", "rate", "fluid"]
+kinds    = ["count", "number", "variant"]
+patterns = ["##", "##.#", ""]
+units    = ["", "mL-per-h", ""]
+words    = ["", "", "sérum salé|glucose"]
+
+# The field order and the names of the clock formats this locale can show. Proleptic Gregorian only.
+[calendar]
+formats             = ["Time12", "DateFull"]
+patterns            = ["{hour12} h {minute} min {second} s {period}", "{weekday} {day} {monthName} {year}"]
+dayPeriods          = ["AM", "PM"]
+months              = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+weekdays            = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]

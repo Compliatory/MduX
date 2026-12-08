@@ -30,6 +30,8 @@ import mdux.tools.normalize;
 import mdux.tools.atlaspacker;
 import mdux.text.raster;
 import mdux.font.schema;
+import mdux.medui.reading;
+import mdux.tools.unitbake;
 
 namespace mdux::tools::textbake {
 
@@ -109,6 +111,11 @@ constexpr std::string_view fallbackOutsideLineBox  = "TXT041";
 constexpr std::string_view markFromFallbackFace    = "TXT042";
 // A wrapped run's line advance puts the ink of one line on another's.
 constexpr std::string_view linesCollide = "TXT043";
+// #496: locale number formats, messages and clock layouts.
+constexpr std::string_view recipeFormatMalformed  = "TXT044";
+constexpr std::string_view recipeMessageMalformed = "TXT045";
+constexpr std::string_view pluralFormsMismatch    = "TXT046";
+constexpr std::string_view messageUnbakeable      = "TXT047";
 
 void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::size_t line,
              std::string_view code, std::string message, std::string fixHint = {}) {
@@ -250,6 +257,21 @@ json::Value Recipe::toOptions() const {
                 overridden.push_back(std::move(value));
             }
             static_cast<void>(options.set("fonts", json::Value::array(std::move(overridden))));
+        }
+        // #496. Members of a recipe that has them, so one without keeps the report it had. The words and the
+        // translations are the recipe's own content, under its recorded digest.
+        if (!numberFormat.empty()) {
+            std::vector<json::Value> points;
+            for (const char32_t point : numberFormat) {
+                points.push_back(json::Value::unsignedInteger(point));
+            }
+            static_cast<void>(options.set("numberFormat", json::Value::array(std::move(points))));
+        }
+        if (!messages.empty()) {
+            static_cast<void>(options.set("messages", json::Value::unsignedInteger(messages.size())));
+        }
+        if (!unitTable.empty()) {
+            static_cast<void>(options.set("unitTable", json::Value::string(unitTable)));
         }
     }
     if (font.has_value()) {
@@ -933,6 +955,190 @@ namespace {
            && parseFonts(document, recipe, recipePath, diagnostics);
 }
 
+[[nodiscard]] std::optional<std::vector<char32_t>> decodeUtf8(std::string_view input);
+
+/// Splits `a|b|c`; an empty word is kept so that the caller can refuse it.
+[[nodiscard]] std::vector<std::string> splitWords(const std::string& list) {
+    std::vector<std::string> words;
+    for (std::size_t from = 0; !list.empty();) {
+        const std::size_t bar = list.find('|', from);
+        words.push_back(list.substr(from, bar == std::string::npos ? std::string::npos : bar - from));
+        if (bar == std::string::npos) {
+            break;
+        }
+        from = bar + 1;
+    }
+    return words;
+}
+
+[[nodiscard]] bool parseNumberFormat(const toml::Document& document, Recipe& recipe, std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics) {
+    const toml::Table* table = document.table("numberFormat");
+    if (table == nullptr) {
+        return true;
+    }
+    const auto refuse = [&](std::string message) {
+        report(diagnostics, std::string{recipePath}, 0, recipeFormatMalformed, std::move(message),
+               "[numberFormat] needs 'decimal', 'group', 'minus' and 'zeroDigit', each one character.");
+        return false;
+    };
+    std::u32string format;
+    try {
+        for (const std::string_view key : {"decimal", "group", "minus", "zeroDigit"}) {
+            const auto decoded = decodeUtf8(table->require(key).asString());
+            if (!decoded.has_value() || decoded->size() != 1) {
+                return refuse(std::format("[numberFormat] '{}' is not one character", key));
+            }
+            format += decoded->front();
+        }
+    } catch (const toml::TomlError& error) {
+        return refuse(error.what());
+    }
+    recipe.numberFormat = std::move(format);
+    return true;
+}
+
+/// `[calendar]`: the names and the field order of each locale-resolved clock format, turned into messages.
+[[nodiscard]] bool parseCalendar(const toml::Document& document, Recipe& recipe, std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics) {
+    const toml::Table* table = document.table("calendar");
+    if (table == nullptr) {
+        return true;
+    }
+    const auto refuse = [&](std::string message) {
+        report(diagnostics, std::string{recipePath}, 0, recipeMessageMalformed, std::move(message),
+               "[calendar] names 'formats' with one 'patterns' entry each, and the name lists those patterns use.");
+        return false;
+    };
+    // The fields each format shows, each exactly once: a layout that dropped the day period of a 12-hour clock,
+    // or the year of a date, would read as a different instant.
+    struct Format {
+        std::string_view                  name;
+        std::array<std::string_view, 4> fields;
+    };
+    static constexpr std::array<Format, 4> known{{{"Time12", {"hour12", "minute", "second", "period"}},
+                                                  {"DateNumeric", {"day", "month", "year", ""}},
+                                                  {"DateAbbreviated", {"weekdayShort", "day", "monthShort", "year"}},
+                                                  {"DateFull", {"weekday", "day", "monthName", "year"}}}};
+    try {
+        const auto formats  = table->require("formats").asStringArray();
+        const auto patterns = table->require("patterns").asStringArray();
+        if (formats.empty() || formats.size() != patterns.size()) {
+            return refuse("[calendar] 'formats' and 'patterns' must be parallel and not empty");
+        }
+        for (std::size_t index = 0; index < formats.size(); ++index) {
+            const auto format = std::ranges::find(known, formats[index], &Format::name);
+            if (format == known.end()) {
+                return refuse(std::format("[calendar] '{}' is not Time12, DateNumeric, DateAbbreviated or DateFull", formats[index]));
+            }
+            MessageSpec message{.key = "clock." + formats[index], .forms = {{.category = "other", .value = patterns[index]}}};
+            if (std::ranges::any_of(recipe.messages, [&message](const MessageSpec& other) { return other.key == message.key; })) {
+                return refuse(std::format("[calendar] lists '{}' twice", formats[index]));
+            }
+            for (const std::string_view field : format->fields) {
+                if (field.empty()) {
+                    continue;
+                }
+                const std::string placeholder = std::format("{{{}}}", field);
+                const std::size_t first       = patterns[index].find(placeholder);
+                if (first == std::string::npos || patterns[index].find(placeholder, first + 1) != std::string::npos) {
+                    return refuse(std::format("the '{}' pattern must hold {} exactly once", formats[index], placeholder));
+                }
+                MessageSlotSpec slot{.name = std::string{field}, .kind = "number", .pattern = field == "year" ? "####" : "##"};
+                const auto      names = [&](std::string_view list, std::size_t count) {
+                    slot.kind    = "variant";
+                    slot.pattern = {};
+                    slot.words   = table->require(list).asStringArray();
+                    return slot.words.size() == count;
+                };
+                if ((field == "period" && !names("dayPeriods", 2)) || (field == "weekday" && !names("weekdays", 7))
+                    || (field == "weekdayShort" && !names("weekdaysAbbreviated", 7)) || (field == "monthName" && !names("months", 12))
+                    || (field == "monthShort" && !names("monthsAbbreviated", 12))) {
+                    return refuse(std::format("the name list for {} does not hold one name per value", placeholder));
+                }
+                message.slots.push_back(std::move(slot));
+            }
+            recipe.messages.push_back(std::move(message));
+        }
+    } catch (const toml::TomlError& error) {
+        return refuse(error.what());
+    }
+    return true;
+}
+
+[[nodiscard]] bool parseMessages(const toml::Document& document, Recipe& recipe, std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics) {
+    const auto refuse = [&](std::string message) {
+        report(diagnostics, std::string{recipePath}, 0, recipeMessageMalformed, std::move(message),
+               "[messages] has parallel 'keys', 'forms' and 'values'; [slots] parallel 'messages', 'names', 'kinds', 'patterns', 'units' and 'words'.");
+        return false;
+    };
+    const toml::Table* messages = document.table("messages");
+    const toml::Table* slots    = document.table("slots");
+    if (messages == nullptr) {
+        return slots == nullptr ? parseCalendar(document, recipe, recipePath, diagnostics) : refuse("[slots] without [messages]");
+    }
+    try {
+        const auto keys   = messages->require("keys").asStringArray();
+        const auto forms  = messages->require("forms").asStringArray();
+        const auto values = messages->require("values").asStringArray();
+        if (const toml::Value* units = messages->find("unitTable"); units != nullptr) {
+            recipe.unitTable = units->asString();
+        }
+        if (keys.empty() || forms.size() != keys.size() || values.size() != keys.size()) {
+            return refuse("[messages] arrays are not parallel, or are empty");
+        }
+        for (std::size_t index = 0; index < keys.size(); ++index) {
+            if (keys[index].empty() || keys[index].find('.') != std::string::npos || values[index].empty()
+                || std::ranges::any_of(recipe.strings, [&](const TextString& entry) { return entry.key == keys[index]; })) {
+                return refuse(std::format("message {} has an empty value, or a key that is empty, holds '.' or is also a string", index));
+            }
+            auto found = std::ranges::find(recipe.messages, keys[index], &MessageSpec::key);
+            if (found == recipe.messages.end()) {
+                found = recipe.messages.insert(recipe.messages.end(), MessageSpec{.key = keys[index]});
+            } else if (std::ranges::any_of(found->forms, [&](const MessageForm& form) { return form.category == forms[index]; })) {
+                return refuse(std::format("message '{}' gives the form '{}' twice", keys[index], forms[index]));
+            }
+            found->forms.push_back({.category = forms[index], .value = values[index]});
+        }
+        if (slots != nullptr) {
+            const auto owners   = slots->require("messages").asStringArray();
+            const auto names    = slots->require("names").asStringArray();
+            const auto kinds    = slots->require("kinds").asStringArray();
+            const auto patterns = slots->require("patterns").asStringArray();
+            const auto units    = slots->require("units").asStringArray();
+            const auto words    = slots->require("words").asStringArray();
+            if (names.size() != owners.size() || kinds.size() != owners.size() || patterns.size() != owners.size() || units.size() != owners.size()
+                || words.size() != owners.size()) {
+                return refuse("[slots] arrays are not parallel");
+            }
+            for (std::size_t index = 0; index < owners.size(); ++index) {
+                const auto owner = std::ranges::find(recipe.messages, owners[index], &MessageSpec::key);
+                const bool variant = kinds[index] == "variant";
+                if (owner == recipe.messages.end() || names[index].empty() || (!variant && kinds[index] != "number" && kinds[index] != "count")
+                    || std::ranges::any_of(owner->slots, [&](const MessageSlotSpec& slot) { return slot.name == names[index]; })) {
+                    return refuse(std::format("slot {} names no message, repeats a name, or has an unknown kind", index));
+                }
+                MessageSlotSpec slot{.name = names[index], .kind = kinds[index], .pattern = patterns[index], .unit = units[index], .words = splitWords(words[index])};
+                // The runtime's own limits: a longer pattern would bake and then refuse every value.
+                if (slot.pattern.size() > mdux::medui::maxPatternLength
+                    || static_cast<std::size_t>(std::ranges::count(slot.pattern, '#')) > mdux::medui::maxDigitsPerField) {
+                    return refuse(std::format("slot '{}' of '{}' is longer than the runtime draws: at most {} digits in {} characters",
+                                              names[index], owners[index], mdux::medui::maxDigitsPerField, mdux::medui::maxPatternLength));
+                }
+                const bool shaped = !slot.pattern.empty() && slot.pattern.front() == '#' && slot.pattern.back() == '#'
+                                    && slot.pattern.find_first_not_of(kinds[index] == "count" ? "#" : "#.,") == std::string::npos;
+                if (variant ? !slot.pattern.empty() || !slot.unit.empty() || slot.words.empty()
+                                  || std::ranges::any_of(slot.words, [](const std::string& word) { return word.empty(); })
+                            : !shaped || !slot.words.empty()) {
+                    return refuse(std::format("slot '{}' of '{}' does not fit its kind: a number is '#' with '.' or ',' between, a count '#' only", names[index], owners[index]));
+                }
+                owner->slots.push_back(std::move(slot));
+            }
+        }
+    } catch (const toml::TomlError& error) {
+        return refuse(error.what());
+    }
+    return parseCalendar(document, recipe, recipePath, diagnostics);
+}
+
 }  // namespace
 
 std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipePath,
@@ -997,7 +1203,12 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
             return std::nullopt;
         }
         recipe.font = std::move(*spec);
-    } else if (!parseStrings(document, *package, recipe, recipePath, diagnostics)) {
+    } else if (!parseStrings(document, *package, recipe, recipePath, diagnostics) || !parseNumberFormat(document, recipe, recipePath, diagnostics)
+               || !parseMessages(document, recipe, recipePath, diagnostics)) {
+        return std::nullopt;
+    }
+    if (!isFontRecipe && (!recipe.messages.empty() || !recipe.numberFormat.empty()) && recipe.fontPackage.empty()) {
+        report(diagnostics, std::string{recipePath}, 0, recipeMessageMalformed, "messages and a number format need a font package and [strings]");
         return std::nullopt;
     }
 
@@ -1427,7 +1638,29 @@ struct SubsetPlan {
             return std::nullopt;
         }
         bool positioned = false;
-        for (const TextString& entry : text->strings) {
+        // A message's literal text and a slot's words are drawn from the text package's own atlas.
+        std::vector<TextString> drawn = text->strings;
+        if (text->fontPackage == self) {
+            for (const MessageSpec& message : text->messages) {
+                for (const MessageForm& form : message.forms) {
+                    std::string literal;
+                    bool        placeholder = false;
+                    for (const char character : form.value) {
+                        placeholder = character == '{' || (placeholder && character != '}');
+                        if (!placeholder && character != '}') {
+                            literal += character;
+                        }
+                    }
+                    drawn.push_back({.key = message.key, .text = std::move(literal)});
+                }
+                for (const MessageSlotSpec& slot : message.slots) {
+                    for (const std::string& word : slot.words) {
+                        drawn.push_back({.key = message.key, .text = word});
+                    }
+                }
+            }
+        }
+        for (const TextString& entry : drawn) {
             const auto other = std::ranges::find(text->fontOverrides, entry.key, &FontOverride::key);
             if ((other == text->fontOverrides.end() ? text->fontPackage : other->fontPackage) != self) {
                 continue;
@@ -2396,6 +2629,288 @@ breakLines(const fontpkg::FontPackage& font, const gpos::MarkPositioning* anchor
     return records;
 }
 
+/// The plural category of a count in a locale, by the language's cardinal rule over whole numbers. Evaluated
+/// here, never on a device. Empty for a language this baker has no rule for.
+[[nodiscard]] std::string_view pluralCategory(std::string_view locale, std::uint32_t count) noexcept {
+    const std::string_view language = locale.substr(0, locale.find('-'));
+    const std::uint32_t    tens     = count % 10;
+    const std::uint32_t    hundreds = count % 100;
+    if (language == "en") {
+        return count == 1 ? "one" : "other";
+    }
+    if (language == "fr") {
+        return count <= 1 ? "one" : "other";
+    }
+    if (language == "ru") {
+        if (tens == 1 && hundreds != 11) {
+            return "one";
+        }
+        return tens >= 2 && tens <= 4 && (hundreds < 12 || hundreds > 14) ? "few" : "many";
+    }
+    if (language == "vi") {
+        return "other";
+    }
+    return {};
+}
+
+[[nodiscard]] text::NumberFormat numberFormatOf(const Recipe& recipe) {
+    if (recipe.numberFormat.size() != 4) {
+        return {};
+    }
+    return {.decimal = recipe.numberFormat[0], .group = recipe.numberFormat[1], .minus = recipe.numberFormat[2], .zeroDigit = recipe.numberFormat[3]};
+}
+
+/// The ink and pen of every line a message can produce, relative to the line's origin and baseline.
+struct Envelope {
+    std::int64_t left{0};
+    std::int64_t top{0};
+    std::int64_t right{0};
+    std::int64_t bottom{0};
+
+    void cover(std::int64_t x0, std::int64_t y0, std::int64_t x1, std::int64_t y1) noexcept {
+        left   = std::min(left, x0);
+        top    = std::min(top, y0);
+        right  = std::max(right, x1);
+        bottom = std::max(bottom, y1);
+    }
+};
+
+/// A run not yet placed: its glyphs relative to the line origin, and where its records go.
+struct PendingRun {
+    std::string              id;
+    std::vector<PlacedGlyph> glyphs;
+};
+
+/**
+ * @brief Lays every message of a recipe out as runs and fixed slot positions (#496, ADR-051).
+ *
+ * A slot's box is as wide as the widest thing it can show, so what follows it never moves. Static pieces and
+ * words become ordinary runs of v1 records; numbers stay patterns the device fills.
+ */
+[[nodiscard]] bool layMessages(const Recipe&                        recipe,
+                               const fontpkg::FontPackage&          font,
+                               text::TextPackage&                   package,
+                               std::vector<std::byte>&              sidecar,
+                               std::optional<evidence::FileRecord>& unitRecord,
+                               std::string_view                     recipePath,
+                               const std::filesystem::path&         root,
+                               std::vector<cli::Diagnostic>&        diagnostics) {
+    const auto refuse = [&](std::string_view code, std::string message) {
+        report(diagnostics, std::string{recipePath}, 0, code, std::move(message));
+        return false;
+    };
+    std::optional<mdux::tools::unitbake::Table> units;
+    if (!recipe.unitTable.empty()) {
+        const auto path  = confine(root, recipe.unitTable);
+        const auto bytes = path.has_value() ? readFile(*path) : std::nullopt;
+        if (bytes.has_value()) {
+            units      = mdux::tools::unitbake::readTable({reinterpret_cast<const char*>(bytes->data()), bytes->size()});
+            unitRecord = fileRecord(recipe.unitTable, *bytes);
+        }
+        if (!units.has_value()) {
+            return refuse(recipeMessageMalformed, std::format("'{}' is not a readable unit table", recipe.unitTable));
+        }
+    }
+    const text::NumberFormat format = numberFormatOf(recipe);
+
+    for (const MessageSpec& spec : recipe.messages) {
+        text::TextMessage message;
+        message.id             = spec.key;
+        std::uint32_t maxCount = 0;
+        std::size_t   counts   = 0;
+        for (const MessageSlotSpec& slot : spec.slots) {
+            text::MessageSlot declared{.name = slot.name, .pattern = slot.pattern};
+            if (slot.kind == "variant") {
+                declared.kind     = text::SlotKind::Variant;
+                declared.variants = static_cast<std::uint32_t>(slot.words.size());
+            } else {
+                declared.kind = slot.kind == "count" ? text::SlotKind::Count : text::SlotKind::Number;
+                if (!!recipe.numberFormat.empty()) {
+                    return refuse(recipeFormatMalformed, std::format("'{}' writes a number and the recipe has no [numberFormat]", spec.key));
+                }
+                if (!slot.unit.empty()) {
+                    const mdux::tools::unitbake::Unit* unit = units.has_value() ? units->find(slot.unit) : nullptr;
+                    if (unit == nullptr) {
+                        return refuse(recipeMessageMalformed, std::format("slot '{}' of '{}' names the unit '{}', which the unit table does not hold",
+                                                                          slot.name, spec.key, slot.unit));
+                    }
+                    declared.pattern += ' ' + unit->symbol;
+                }
+            }
+            if (slot.kind == "count") {
+                ++counts;
+                if (slot.pattern.size() > 3) {
+                    return refuse(recipeMessageMalformed, std::format("the count of '{}' has more than three digits", spec.key));
+                }
+                maxCount = slot.pattern.size() == 1 ? 9U : slot.pattern.size() == 2 ? 99U : text::maxPluralCount;
+            }
+            message.slots.push_back(std::move(declared));
+        }
+        if (counts > 1) {
+            return refuse(recipeMessageMalformed, std::format("'{}' has more than one count slot", spec.key));
+        }
+
+        // The forms the locale needs: exactly the categories its rule gives over the counts the slot can hold.
+        std::vector<std::string_view> categories;
+        if (counts == 0) {
+            categories = {"other"};
+        } else {
+            for (std::uint32_t count = 0; count <= maxCount; ++count) {
+                const std::string_view category = pluralCategory(recipe.locale, count);
+                if (category.empty()) {
+                    return refuse(pluralFormsMismatch, std::format("this baker has no plural rule for the locale '{}'", recipe.locale));
+                }
+                auto found = std::ranges::find(categories, category);
+                if (found == categories.end()) {
+                    found = categories.insert(categories.end(), category);
+                }
+                const auto form = static_cast<std::uint32_t>(found - categories.begin());
+                if (message.selection.empty() || message.selection.back().form != form) {
+                    message.selection.push_back({.first = count, .form = form});
+                }
+            }
+        }
+        for (const MessageForm& form : spec.forms) {
+            if (std::ranges::find(categories, std::string_view{form.category}) == categories.end()) {
+                return refuse(pluralFormsMismatch, std::format("'{}' gives a form '{}' that '{}' never selects", spec.key, form.category, recipe.locale));
+            }
+        }
+
+        Envelope                envelope;
+        std::vector<PendingRun> runs;
+        const auto shape = [&](const std::string& piece, std::int64_t pen, std::string id, std::int64_t& advance) {
+            const auto decoded = decodeUtf8(piece);
+            if (!decoded.has_value()) {
+                return refuse(messageUnbakeable, std::format("'{}' is not valid UTF-8", spec.key));
+            }
+            const std::u32string        composed = normalize::nfc(std::u32string{decoded->begin(), decoded->end()});
+            const std::vector<char32_t> points{composed.begin(), composed.end()};
+            ShapedLine                  line = shapeLine(font, nullptr, points, 0, points.size());
+            if (line.failure.has_value()) {
+                return refuse(line.failure->code, std::format("the message '{}' {}", spec.key, line.failure->what));
+            }
+            for (PlacedGlyph& placed : line.glyphs) {
+                placed.x += pen;
+                if (!placed.glyph->isBlank()) {
+                    envelope.cover(placed.x + placed.glyph->bitmapOriginX,
+                                   placed.y - placed.glyph->bitmapOriginY,
+                                   placed.x + placed.glyph->bitmapOriginX + placed.glyph->width,
+                                   placed.y - placed.glyph->bitmapOriginY + placed.glyph->height);
+                }
+            }
+            advance = toPixels(line.pen, font.pixelSize, font.unitsPerEm);
+            runs.push_back({.id = std::move(id), .glyphs = std::move(line.glyphs)});
+            return true;
+        };
+
+        for (std::size_t formIndex = 0; formIndex < categories.size(); ++formIndex) {
+            const auto written = std::ranges::find(spec.forms, categories[formIndex], &MessageForm::category);
+            if (written == spec.forms.end()) {
+                return refuse(pluralFormsMismatch, std::format("'{}' has no '{}' form, which '{}' needs", spec.key, categories[formIndex], recipe.locale));
+            }
+            std::vector<text::MessageSegment> segments;
+            std::vector<bool>                 used(spec.slots.size(), false);
+            const std::string&                value = written->value;
+            std::int64_t                      pen   = 0;
+            for (std::size_t at = 0; at < value.size();) {
+                const std::string prefix = std::format("{}.{}.{}", spec.key, formIndex, segments.size());
+                if (value[at] != '{') {
+                    const std::size_t next    = value.find('{', at);
+                    const std::string piece   = value.substr(at, next == std::string::npos ? std::string::npos : next - at);
+                    std::int64_t      advance = 0;
+                    if (piece.find('}') != std::string::npos || !shape(piece, pen, prefix, advance)) {
+                        return refuse(messageUnbakeable, std::format("'{}' has a '}}' with no placeholder, or text that cannot be drawn", spec.key));
+                    }
+                    segments.push_back({.run = prefix});
+                    pen += advance;
+                    at = next == std::string::npos ? value.size() : next;
+                    continue;
+                }
+                const std::size_t close = value.find('}', at);
+                const std::string name  = close == std::string::npos ? std::string{} : value.substr(at + 1, close - at - 1);
+                const auto        slot  = std::ranges::find(spec.slots, name, &MessageSlotSpec::name);
+                if (slot == spec.slots.end() || used[static_cast<std::size_t>(slot - spec.slots.begin())]) {
+                    return refuse(messageUnbakeable, std::format("'{}' holds a placeholder '{{{}}}' that is no slot, or twice the same", spec.key, name));
+                }
+                const auto index = static_cast<std::size_t>(slot - spec.slots.begin());
+                used[index]      = true;
+                at               = close + 1;
+                text::MessageSegment segment{.slot = static_cast<std::int32_t>(index)};
+                std::int64_t         widest = 0;
+                if (slot->kind == "variant") {
+                    for (std::size_t word = 0; word < slot->words.size(); ++word) {
+                        const std::string id      = std::format("{}.{}", prefix, word);
+                        std::int64_t      advance = 0;
+                        if (!shape(slot->words[word], pen, id, advance)) {
+                            return false;
+                        }
+                        widest = std::max(widest, advance);
+                        segment.variantRuns.push_back(id);
+                    }
+                } else {
+                    const std::string& pattern = message.slots[index].pattern;
+                    const auto         advance = mdux::medui::slotAdvance(font, pattern, format);
+                    if (!advance.has_value()) {
+                        return refuse(messageUnbakeable,
+                                      std::format("'{}': slot '{}': {}", spec.key, slot->name, mdux::medui::describe(advance.error())));
+                    }
+                    widest    = *advance;
+                    segment.x = static_cast<std::uint32_t>(pen);
+                    // The ink of every value the slot can hold, including a glyph that reaches past its advance.
+                    const auto ink = mdux::medui::measurePattern(font, pattern, mdux::medui::PatternKind::Numeric, format);
+                    if (!ink.has_value()) {
+                        return refuse(messageUnbakeable,
+                                      std::format("'{}': slot '{}': {}", spec.key, slot->name, mdux::medui::describe(ink.error())));
+                    }
+                    if (ink->inked) {
+                        envelope.cover(pen + ink->left, ink->top, pen + ink->left + ink->width, ink->top + ink->height);
+                    }
+                }
+                envelope.cover(pen, 0, pen + widest, 0);
+                segments.push_back(std::move(segment));
+                pen += widest;
+            }
+            // Every slot in every form: a translation that dropped one would state less than the message means.
+            if (std::ranges::find(used, false) != used.end()) {
+                return refuse(messageUnbakeable, std::format("the '{}' form of '{}' does not place every slot", categories[formIndex], spec.key));
+            }
+            message.forms.push_back(std::move(segments));
+        }
+
+        // Shifted so that nothing of any line lies left of the origin or above the top.
+        const std::int64_t shift = -envelope.left;
+        if (envelope.right + shift > std::numeric_limits<std::int16_t>::max() || envelope.bottom - envelope.top > std::numeric_limits<std::int16_t>::max()) {
+            return refuse(messageUnbakeable, std::format("'{}' is wider or taller than a v1 record can address", spec.key));
+        }
+        message.width    = static_cast<std::uint32_t>(envelope.right + shift);
+        message.height   = static_cast<std::uint32_t>(envelope.bottom - envelope.top);
+        message.baseline = static_cast<std::uint32_t>(-envelope.top);
+        for (std::vector<text::MessageSegment>& form : message.forms) {
+            for (text::MessageSegment& segment : form) {
+                if (segment.slot >= 0 && segment.variantRuns.empty()) {
+                    segment.x += static_cast<std::uint32_t>(shift);
+                }
+            }
+        }
+        for (const PendingRun& pending : runs) {
+            std::vector<std::byte> records;
+            for (const PlacedGlyph& placed : pending.glyphs) {
+                appendRecord(records, static_cast<std::uint16_t>(placed.glyph - font.glyphs.data()), static_cast<std::int16_t>(placed.x + shift),
+                             static_cast<std::int16_t>(placed.y));
+            }
+            text::TextRun run;
+            run.id         = pending.id;
+            run.byteOffset = sidecar.size();
+            run.byteLength = records.size();
+            run.sha256     = evidence::sha256(records);
+            sidecar.insert(sidecar.end(), records.begin(), records.end());
+            package.runs.push_back(std::move(run));
+        }
+        package.messages.push_back(std::move(message));
+    }
+    return true;
+}
+
 }  // namespace
 
 BrokenText breakByAdvance(std::u32string_view text, std::span<const std::int32_t> advances, std::int32_t maxWidth,
@@ -2555,6 +3070,14 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
         package.runs.push_back(std::move(positioned));
     }
 
+    if (!recipe.numberFormat.empty()) {
+        package.numberFormat = numberFormatOf(recipe);
+    }
+    std::optional<evidence::FileRecord> unitRecord;
+    if (!recipe.messages.empty() && !layMessages(recipe, font->package, package, outputs.sidecar, unitRecord, recipePath, root, diagnostics)) {
+        return std::nullopt;
+    }
+
     package.sidecarByteLength = outputs.sidecar.size();
     package.sidecarSha256 = evidence::sha256(outputs.sidecar);
 
@@ -2580,6 +3103,9 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
     }
     for (const std::string& path : otherPaths) {
         inputs.push_back(fileRecord(path, otherFonts.at(path).bytes));
+    }
+    if (unitRecord.has_value()) {
+        inputs.push_back(*unitRecord);
     }
     // A file whose anchors placed a mark is an input too, once however many packages were baked from it.
     std::set<std::string> anchorFiles;

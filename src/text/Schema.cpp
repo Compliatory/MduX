@@ -184,6 +184,424 @@ private:
     return {};
 }
 
+/// Canonical JSON layout for the nested members, without allocating: the writer's two-space indentation, one
+/// element per line, `[]` for an empty array. Keys must be given in sorted order.
+class Nested {
+public:
+    Nested(PackageDigestWriter& writer) noexcept : writer_{writer} {}
+
+    void open(char bracket) noexcept {
+        raw(bracket);
+        ++depth_;
+        first_[depth_] = true;
+    }
+
+    void close(char bracket) noexcept {
+        const bool empty = first_[depth_];
+        --depth_;
+        if (!empty) {
+            line();
+        }
+        raw(bracket);
+    }
+
+    void element() noexcept {
+        if (!first_[depth_]) {
+            writer_.text(",");
+        }
+        first_[depth_] = false;
+        line();
+    }
+
+    void key(std::string_view name) noexcept {
+        element();
+        writer_.escaped(name);
+        writer_.text(": ");
+    }
+
+private:
+    void raw(char character) noexcept {
+        const std::array<char, 1> one{character};
+        writer_.text(one);
+    }
+
+    void line() noexcept {
+        writer_.text("\n");
+        for (std::size_t level = 0; level < depth_; ++level) {
+            writer_.text("  ");
+        }
+    }
+
+    PackageDigestWriter& writer_;
+    std::array<bool, 8>  first_{};
+    std::size_t          depth_{1};  ///< inside the root object
+};
+
+void digestMessages(PackageDigestWriter& writer, std::span<const TextMessage> messages) noexcept {
+    Nested nested{writer};
+    nested.open('[');
+    for (const TextMessage& message : messages) {
+        nested.element();
+        nested.open('{');
+        nested.key("baseline");
+        writer.unsignedInteger(message.baseline);
+        nested.key("forms");
+        nested.open('[');
+        for (const auto& form : message.forms) {
+            nested.element();
+            nested.open('[');
+            for (const MessageSegment& segment : form) {
+                nested.element();
+                nested.open('{');
+                if (segment.slot < 0) {
+                    nested.key("run");
+                    writer.escaped(segment.run);
+                } else if (!segment.variantRuns.empty()) {
+                    nested.key("runs");
+                    nested.open('[');
+                    for (const std::string& run : segment.variantRuns) {
+                        nested.element();
+                        writer.escaped(run);
+                    }
+                    nested.close(']');
+                    nested.key("slot");
+                    writer.unsignedInteger(static_cast<std::uint64_t>(segment.slot));
+                } else {
+                    nested.key("slot");
+                    writer.unsignedInteger(static_cast<std::uint64_t>(segment.slot));
+                    nested.key("x");
+                    writer.unsignedInteger(segment.x);
+                }
+                nested.close('}');
+            }
+            nested.close(']');
+        }
+        nested.close(']');
+        nested.key("height");
+        writer.unsignedInteger(message.height);
+        nested.key("id");
+        writer.escaped(message.id);
+        if (!message.selection.empty()) {
+            nested.key("selection");
+            nested.open('[');
+            for (const PluralRange& range : message.selection) {
+                nested.element();
+                nested.open('{');
+                nested.key("first");
+                writer.unsignedInteger(range.first);
+                nested.key("form");
+                writer.unsignedInteger(range.form);
+                nested.close('}');
+            }
+            nested.close(']');
+        }
+        nested.key("slots");
+        nested.open('[');
+        for (const MessageSlot& slot : message.slots) {
+            nested.element();
+            nested.open('{');
+            nested.key("kind");
+            writer.escaped(toWire(slot.kind));
+            nested.key("name");
+            writer.escaped(slot.name);
+            if (slot.kind == SlotKind::Variant) {
+                nested.key("variants");
+                writer.unsignedInteger(slot.variants);
+            } else {
+                nested.key("pattern");
+                writer.escaped(slot.pattern);
+            }
+            nested.close('}');
+        }
+        nested.close(']');
+        nested.key("width");
+        writer.unsignedInteger(message.width);
+        nested.close('}');
+    }
+    nested.close(']');
+}
+
+[[nodiscard]] constexpr bool usableFormatPoint(char32_t point) noexcept {
+    return point >= 0x20 && point <= 0xFFFF && !(point >= 0xD800 && point <= 0xDFFF) && !(point >= 0x7F && point < 0xA0);
+}
+
+/// No mark may be mistaken for a digit, nor one mark for another.
+[[nodiscard]] constexpr bool usable(const NumberFormat& format) noexcept {
+    const auto isDigit = [&format](char32_t point) noexcept {
+        return (point >= format.zeroDigit && point <= format.zeroDigit + 9) || (point >= U'0' && point <= U'9');
+    };
+    return usableFormatPoint(format.decimal) && usableFormatPoint(format.group) && usableFormatPoint(format.minus) && usableFormatPoint(format.zeroDigit)
+           && usableFormatPoint(format.zeroDigit + 9) && format.decimal != format.group && format.minus != format.decimal && format.minus != format.group
+           && !isDigit(format.decimal) && !isDigit(format.group)
+           && !isDigit(format.minus);
+}
+
+[[nodiscard]] bool consistent(const TextPackage& package, const TextMessage& message) noexcept {
+    if (message.id.empty() || package.find(message.id) != nullptr || message.width == 0 || message.height == 0 || message.baseline > message.height
+        || message.slots.size() > maxMessageSlots || message.forms.empty() || message.forms.size() > maxMessageForms) {
+        return false;
+    }
+    std::size_t counts = 0;
+    for (std::size_t index = 0; index < message.slots.size(); ++index) {
+        const MessageSlot& slot = message.slots[index];
+        counts += slot.kind == SlotKind::Count ? 1 : 0;
+        const bool variant = slot.kind == SlotKind::Variant;
+        if (slot.name.empty() || (variant ? !slot.pattern.empty() || slot.variants == 0 : slot.pattern.empty() || slot.variants != 0)) {
+            return false;
+        }
+        for (std::size_t other = 0; other < index; ++other) {
+            if (message.slots[other].name == slot.name) {
+                return false;
+            }
+        }
+    }
+    if (counts > 1 || (counts == 0 ? message.forms.size() != 1 || !message.selection.empty() : message.selection.empty())) {
+        return false;
+    }
+    if (message.selection.size() > maxPluralCount + 1U || (!message.selection.empty() && message.selection.front().first != 0)) {
+        return false;
+    }
+    for (std::size_t index = 0; index < message.selection.size(); ++index) {
+        const PluralRange& range = message.selection[index];
+        if (range.form >= message.forms.size() || range.first > maxPluralCount || (index > 0 && range.first <= message.selection[index - 1].first)) {
+            return false;
+        }
+    }
+    for (const auto& form : message.forms) {
+        for (const MessageSegment& segment : form) {
+            if (segment.slot < 0) {
+                if (package.find(segment.run) == nullptr || !segment.variantRuns.empty() || segment.x != 0) {
+                    return false;
+                }
+                continue;
+            }
+            if (static_cast<std::size_t>(segment.slot) >= message.slots.size() || !segment.run.empty()) {
+                return false;
+            }
+            const MessageSlot& slot = message.slots[static_cast<std::size_t>(segment.slot)];
+            if (slot.kind != SlotKind::Variant) {
+                if (!segment.variantRuns.empty()) {
+                    return false;
+                }
+                continue;
+            }
+            if (segment.variantRuns.size() != slot.variants || segment.x != 0) {
+                return false;
+            }
+            for (const std::string& run : segment.variantRuns) {
+                if (package.find(run) == nullptr) {
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] Result<std::uint32_t, SchemaError> requireUint32(const json::Value& object, std::string_view key) noexcept {
+    const auto value = requireUint64(object, key);
+    if (!value.has_value() || *value > std::numeric_limits<std::int32_t>::max()) {
+        return err(SchemaError::MalformedPackage);
+    }
+    return static_cast<std::uint32_t>(*value);
+}
+
+[[nodiscard]] Result<TextMessage, SchemaError> parseMessage(const json::Value& entry) noexcept {
+    const auto malformed = err(SchemaError::MalformedPackage);
+    if (entry.kind() != json::Value::Kind::Object) {
+        return malformed;
+    }
+    TextMessage message;
+    const auto  id       = requireString(entry, "id");
+    const auto  width    = requireUint32(entry, "width");
+    const auto  height   = requireUint32(entry, "height");
+    const auto  baseline = requireUint32(entry, "baseline");
+    const auto  slots    = entry.require("slots");
+    const auto  forms    = entry.require("forms");
+    if (!id.has_value() || !width.has_value() || !height.has_value() || !baseline.has_value() || !slots.has_value() || !forms.has_value()
+        || (*slots)->kind() != json::Value::Kind::Array || (*forms)->kind() != json::Value::Kind::Array) {
+        return malformed;
+    }
+    message.id       = *id;
+    message.width    = *width;
+    message.height   = *height;
+    message.baseline = *baseline;
+    for (const json::Value& value : (*slots)->elements()) {
+        const auto kind = requireString(value, "kind");
+        const auto name = requireString(value, "name");
+        if (!kind.has_value() || !name.has_value()) {
+            return malformed;
+        }
+        MessageSlot slot{.name = *name};
+        if (*kind == "variant") {
+            const auto variants = requireUint32(value, "variants");
+            if (!variants.has_value()) {
+                return malformed;
+            }
+            slot.kind     = SlotKind::Variant;
+            slot.variants = *variants;
+        } else if (*kind == "number" || *kind == "count") {
+            const auto pattern = requireString(value, "pattern");
+            if (!pattern.has_value()) {
+                return malformed;
+            }
+            slot.kind    = *kind == "count" ? SlotKind::Count : SlotKind::Number;
+            slot.pattern = *pattern;
+        } else {
+            return malformed;
+        }
+        message.slots.push_back(std::move(slot));
+    }
+    for (const json::Value& formValue : (*forms)->elements()) {
+        if (formValue.kind() != json::Value::Kind::Array) {
+            return malformed;
+        }
+        std::vector<MessageSegment> form;
+        for (const json::Value& value : formValue.elements()) {
+            if (value.kind() != json::Value::Kind::Object) {
+                return malformed;
+            }
+            MessageSegment segment;
+            if (value.find("slot") == nullptr) {
+                const auto run = requireString(value, "run");
+                if (!run.has_value()) {
+                    return malformed;
+                }
+                segment.run = *run;
+            } else {
+                const auto slot = requireUint32(value, "slot");
+                if (!slot.has_value()) {
+                    return malformed;
+                }
+                segment.slot = static_cast<std::int32_t>(*slot);
+                if (const json::Value* runs = value.find("runs"); runs != nullptr) {
+                    if (runs->kind() != json::Value::Kind::Array) {
+                        return malformed;
+                    }
+                    for (const json::Value& run : runs->elements()) {
+                        const auto name = run.asString();
+                        if (!name.has_value()) {
+                            return malformed;
+                        }
+                        segment.variantRuns.emplace_back(*name);
+                    }
+                } else {
+                    const auto x = requireUint32(value, "x");
+                    if (!x.has_value()) {
+                        return malformed;
+                    }
+                    segment.x = *x;
+                }
+            }
+            form.push_back(std::move(segment));
+        }
+        message.forms.push_back(std::move(form));
+    }
+    if (const json::Value* selection = entry.find("selection"); selection != nullptr) {
+        if (selection->kind() != json::Value::Kind::Array) {
+            return malformed;
+        }
+        for (const json::Value& value : selection->elements()) {
+            const auto first = requireUint32(value, "first");
+            const auto form  = requireUint32(value, "form");
+            if (!first.has_value() || !form.has_value()) {
+                return malformed;
+            }
+            message.selection.push_back({.first = *first, .form = *form});
+        }
+    }
+    return message;
+}
+
+/// A JSON value being assembled, remembering whether any member or element was refused. The message writer
+/// is split over several functions, each small enough for the governed zone's frame limit on every target.
+struct JsonWriter {
+    bool ok{true};
+
+    void set(json::Value& object, std::string key, json::Value value) noexcept {
+        ok = ok && setMember(object, std::move(key), std::move(value)).has_value();
+    }
+    void push(json::Value& array, json::Value value) noexcept {
+        ok = ok && pushElement(array, std::move(value)).has_value();
+    }
+};
+
+[[nodiscard]] json::Value slotsToJson(const TextMessage& message, JsonWriter& writer) noexcept {
+    json::Value slots = json::Value::array({});
+    for (const MessageSlot& slot : message.slots) {
+        json::Value value = json::Value::emptyObject();
+        writer.set(value, "name", json::Value::string(slot.name));
+        writer.set(value, "kind", json::Value::string(std::string{toWire(slot.kind)}));
+        if (slot.kind == SlotKind::Variant) {
+            writer.set(value, "variants", json::Value::unsignedInteger(slot.variants));
+        } else {
+            writer.set(value, "pattern", json::Value::string(slot.pattern));
+        }
+        writer.push(slots, std::move(value));
+    }
+    return slots;
+}
+
+[[nodiscard]] json::Value segmentToJson(const MessageSegment& segment, JsonWriter& writer) noexcept {
+    json::Value value = json::Value::emptyObject();
+    if (segment.slot < 0) {
+        writer.set(value, "run", json::Value::string(segment.run));
+        return value;
+    }
+    writer.set(value, "slot", json::Value::unsignedInteger(static_cast<std::uint64_t>(segment.slot)));
+    if (segment.variantRuns.empty()) {
+        writer.set(value, "x", json::Value::unsignedInteger(segment.x));
+        return value;
+    }
+    json::Value runs = json::Value::array({});
+    for (const std::string& run : segment.variantRuns) {
+        writer.push(runs, json::Value::string(run));
+    }
+    writer.set(value, "runs", std::move(runs));
+    return value;
+}
+
+[[nodiscard]] json::Value formsToJson(const TextMessage& message, JsonWriter& writer) noexcept {
+    json::Value forms = json::Value::array({});
+    for (const auto& form : message.forms) {
+        json::Value segments = json::Value::array({});
+        for (const MessageSegment& segment : form) {
+            writer.push(segments, segmentToJson(segment, writer));
+        }
+        writer.push(forms, std::move(segments));
+    }
+    return forms;
+}
+
+[[nodiscard]] json::Value selectionToJson(const TextMessage& message, JsonWriter& writer) noexcept {
+    json::Value selection = json::Value::array({});
+    for (const PluralRange& range : message.selection) {
+        json::Value value = json::Value::emptyObject();
+        writer.set(value, "first", json::Value::unsignedInteger(range.first));
+        writer.set(value, "form", json::Value::unsignedInteger(range.form));
+        writer.push(selection, std::move(value));
+    }
+    return selection;
+}
+
+[[nodiscard]] Result<json::Value, SchemaError> messageToJson(const TextMessage& message) noexcept {
+    JsonWriter  writer;
+    json::Value entry = json::Value::emptyObject();
+    writer.set(entry, "id", json::Value::string(message.id));
+    writer.set(entry, "width", json::Value::unsignedInteger(message.width));
+    writer.set(entry, "height", json::Value::unsignedInteger(message.height));
+    writer.set(entry, "baseline", json::Value::unsignedInteger(message.baseline));
+    writer.set(entry, "slots", slotsToJson(message, writer));
+    writer.set(entry, "forms", formsToJson(message, writer));
+    if (!message.selection.empty()) {
+        writer.set(entry, "selection", selectionToJson(message, writer));
+    }
+    if (!writer.ok) {
+        return err(SchemaError::MalformedPackage);
+    }
+    return entry;
+}
+
 /// True when [aStart, aEnd) and [bStart, bEnd) share a byte.
 [[nodiscard]] constexpr bool overlaps(std::uint64_t aStart, std::uint64_t aEnd,
                                        std::uint64_t bStart, std::uint64_t bEnd) noexcept {
@@ -213,6 +631,8 @@ std::string_view describe(SchemaError error) noexcept {
     case SchemaError::UnsupportedSchemaVersion: return "unsupported schemaVersion";
     case SchemaError::UnsupportedNormalization: return "normalization is not \"NFC\"";
     case SchemaError::MalformedPackage:        return "package JSON did not have the expected shape";
+    case SchemaError::BadNumberFormat:         return "numberFormat is not four usable, distinguishable code points";
+    case SchemaError::BadMessage:              return "a message's slots, segments or plural table are inconsistent";
     case SchemaError::ReportRejected:         return "package header failed validation";
     }
     return "unknown text schema error";
@@ -289,6 +709,20 @@ ResultVoid<SchemaError> TextPackage::validate() const noexcept {
         }
     }
 
+    if (numberFormat.has_value() && !usable(*numberFormat)) {
+        return err(SchemaError::BadNumberFormat);
+    }
+    for (std::size_t i = 0; i < messages.size(); ++i) {
+        if (!consistent(*this, messages[i])) {
+            return err(SchemaError::BadMessage);
+        }
+        for (std::size_t j = 0; j < i; ++j) {
+            if (messages[j].id == messages[i].id) {
+                return err(SchemaError::BadMessage);
+            }
+        }
+    }
+
     return {};
 }
 
@@ -314,6 +748,37 @@ Result<json::Value, SchemaError> TextPackage::toJson() const noexcept {
     }
     if (!normalization.empty()) {
         if (auto done = setMember(root, "normalization", json::Value::string(normalization)); !done.has_value()) {
+            return err(done.error());
+        }
+    }
+
+    // Both written only when present, so a package with neither keeps the bytes it had.
+    if (numberFormat.has_value()) {
+        json::Value format = json::Value::emptyObject();
+        for (const auto& [key, point] : {std::pair{"decimal", numberFormat->decimal},
+                                         std::pair{"group", numberFormat->group},
+                                         std::pair{"minus", numberFormat->minus},
+                                         std::pair{"zeroDigit", numberFormat->zeroDigit}}) {
+            if (auto done = setMember(format, key, json::Value::unsignedInteger(point)); !done.has_value()) {
+                return err(done.error());
+            }
+        }
+        if (auto done = setMember(root, "numberFormat", std::move(format)); !done.has_value()) {
+            return err(done.error());
+        }
+    }
+    if (!messages.empty()) {
+        json::Value list = json::Value::array({});
+        for (const TextMessage& message : messages) {
+            auto entry = messageToJson(message);
+            if (!entry.has_value()) {
+                return err(entry.error());
+            }
+            if (auto done = pushElement(list, std::move(*entry)); !done.has_value()) {
+                return err(done.error());
+            }
+        }
+        if (auto done = setMember(root, "messages", std::move(list)); !done.has_value()) {
             return err(done.error());
         }
     }
@@ -407,9 +872,24 @@ Result<evidence::Digest, SchemaError> TextPackage::canonicalSha256() const noexc
     writer.escaped(header.kind);
     writer.text(",\n  \"locale\": ");
     writer.escaped(locale);
+    if (!messages.empty()) {
+        writer.text(",\n  \"messages\": ");
+        digestMessages(writer, messages);
+    }
     if (!normalization.empty()) {
         writer.text(",\n  \"normalization\": ");
         writer.escaped(normalization);
+    }
+    if (numberFormat.has_value()) {
+        writer.text(",\n  \"numberFormat\": {\n    \"decimal\": ");
+        writer.unsignedInteger(numberFormat->decimal);
+        writer.text(",\n    \"group\": ");
+        writer.unsignedInteger(numberFormat->group);
+        writer.text(",\n    \"minus\": ");
+        writer.unsignedInteger(numberFormat->minus);
+        writer.text(",\n    \"zeroDigit\": ");
+        writer.unsignedInteger(numberFormat->zeroDigit);
+        writer.text("\n  }");
     }
     writer.text(",\n  \"runs\": ");
     if (runs.empty()) {
@@ -578,10 +1058,55 @@ Result<TextPackage, SchemaError> TextPackage::parse(std::string_view text) noexc
         package.runs.push_back(std::move(run));
     }
 
+    if (const json::Value* format = document->find("numberFormat"); format != nullptr) {
+        const auto decimal = requireUint32(*format, "decimal");
+        const auto group   = requireUint32(*format, "group");
+        const auto minus   = requireUint32(*format, "minus");
+        const auto zero    = requireUint32(*format, "zeroDigit");
+        if (!decimal.has_value() || !group.has_value() || !minus.has_value() || !zero.has_value()) {
+            return err(SchemaError::MalformedPackage);
+        }
+        package.numberFormat = NumberFormat{.decimal   = static_cast<char32_t>(*decimal),
+                                            .group     = static_cast<char32_t>(*group),
+                                            .minus     = static_cast<char32_t>(*minus),
+                                            .zeroDigit = static_cast<char32_t>(*zero)};
+    }
+    if (const json::Value* list = document->find("messages"); list != nullptr) {
+        // An empty list is spelled by absence.
+        if (list->kind() != json::Value::Kind::Array || list->elements().empty()) {
+            return err(SchemaError::MalformedPackage);
+        }
+        for (const json::Value& entry : list->elements()) {
+            auto message = parseMessage(entry);
+            if (!message.has_value()) {
+                return err(message.error());
+            }
+            package.messages.push_back(std::move(*message));
+        }
+    }
+
     if (auto valid = package.validate(); !valid.has_value()) {
         return err(valid.error());
     }
     return package;
+}
+
+std::string_view toWire(SlotKind kind) noexcept {
+    switch (kind) {
+    case SlotKind::Number:  return "number";
+    case SlotKind::Count:   return "count";
+    case SlotKind::Variant: return "variant";
+    }
+    return {};
+}
+
+const TextMessage* TextPackage::findMessage(std::string_view id) const noexcept {
+    for (const TextMessage& message : messages) {
+        if (message.id == id) {
+            return &message;
+        }
+    }
+    return nullptr;
 }
 
 const TextRun* TextPackage::find(std::string_view id) const noexcept {

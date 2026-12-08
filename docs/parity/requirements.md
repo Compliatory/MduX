@@ -138,6 +138,12 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `MDUX-X014` | [A2-DRAFT-C6](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C6 #493 |
 | `MDUX-X015` | [A2-DRAFT-G3](dictionary-extension/A2-DRAFT-G-accessibility.md) | not filed | G3 #494 |
 | `MDUX-X016` | [A2-DRAFT-G4](dictionary-extension/A2-DRAFT-G-accessibility.md) | not filed | G4 #495 |
+| `Message` | [A2-DRAFT-F10](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F10 #496 |
+| `Clock.format=Time12` | [A2-DRAFT-F10](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F10 #496 |
+| `Clock.format=DateNumeric` | [A2-DRAFT-F10](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F10 #496 |
+| `Clock.format=DateAbbreviated` | [A2-DRAFT-F10](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F10 #496 |
+| `Clock.format=DateFull` | [A2-DRAFT-F10](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F10 #496 |
+| `MDUX-X017` | [A2-DRAFT-F10](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F10 #496 |
 | `LineChart` | [A2-DRAFT-C4](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C4 #491 |
 | `BarChart` | [A2-DRAFT-C4](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C4 #491 |
 | `ScatterChart` | [A2-DRAFT-C4](dictionary-extension/A2-DRAFT-C-display.md) | not filed | C4 #491 |

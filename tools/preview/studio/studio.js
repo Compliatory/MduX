@@ -19,7 +19,7 @@ const fixtureTables = {
     Slider: "ranges", Stepper: "ranges", RangeSlider: "ranges",
     ProgressBar: "scalars", Bar: "scalars", ArcGauge: "scalars",
     LineChart: "charts", BarChart: "charts", ScatterChart: "charts",
-    Table: "tables", List: "tables",
+    Table: "tables", List: "tables", Message: "messages",
     Dropdown: "selections", WheelPicker: "selections", OptionList: "selections",
 };
 

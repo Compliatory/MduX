@@ -201,7 +201,7 @@ V requirements(const ms::ScreenPackage& screen) {
             key = s->streamSource;
         else if (auto viewport = std::get_if<ms::VulkanViewportSpec>(&n.payload))
             key = viewport->streamSource;
-        else if (kind != "NumericDisplay" && kind != "Clock" && kind != "StatusIndicator" && kind != "TextInput"
+        else if (kind != "NumericDisplay" && kind != "Clock" && kind != "StatusIndicator" && kind != "TextInput" && kind != "Message"
                  && !std::holds_alternative<ms::ChoiceSpec>(n.payload) && !std::holds_alternative<ms::RangeSpec>(n.payload)
                  && !std::holds_alternative<ms::SelectionSpec>(n.payload) && !std::holds_alternative<ms::ScalarSpec>(n.payload) && !std::holds_alternative<ms::ChartSpec>(n.payload) && !std::holds_alternative<ms::TableSpec>(n.payload))
             continue;
@@ -227,6 +227,7 @@ struct Fixtures {
     std::deque<std::vector<ms::ChartPoint>> chartPoints;
     std::vector<ms::TableSlot>              tables;
     std::deque<std::vector<ms::TableCell>>  tableCells;
+    std::deque<std::vector<std::int64_t>>   messageValues;
     std::deque<std::vector<float>> samples;
     std::deque<ms::SampleRing>     rings;
     std::deque<ms::WaterfallGrid>  grids;
@@ -234,7 +235,7 @@ struct Fixtures {
     std::optional<ms::CivilTime>   now;
     std::string                    clockColor;
     Fixtures(const ms::ScreenPackage& screen, const md::Recipe& recipe, const V& fixture) {
-        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock"});
+        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages"});
         std::set<std::pair<std::string, std::string>> used;
         auto                                          lookup = [&](std::string_view category, std::string_view key) -> const V& {
             const auto& table = member(fixture, category);
@@ -250,6 +251,16 @@ struct Fixtures {
                 if (t == recipe.numericTemplates.end())
                     fail("missing numeric template");
                 readings.push_back({n.id, t->rendering, integer(v)});
+            } else if (std::holds_alternative<ms::MessageSpec>(n.payload)) {
+                // One integer per slot of the message, in the order its text package declares them.
+                auto& held = messageValues.emplace_back();
+                for (const auto& entry : array(lookup("messages", n.id))) {
+                    auto read = entry.asInt();
+                    if (!read)
+                        fail("invalid message value");
+                    held.push_back(*read);
+                }
+                readings.push_back({.nodeId = n.id, .rendering = {}, .value = 0, .values = held});
             } else if (std::holds_alternative<ms::StatusIndicatorSpec>(n.payload)) {
                 const auto& v     = lookup("statuses", n.id);
                 auto        state = v.asUInt();

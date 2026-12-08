@@ -104,9 +104,9 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 27> components{
+    constexpr std::array<std::string_view, 28> components{
         "BarChart",   "LineChart",   "ScatterChart", "Table",  "List",
-        "Button",     "ButtonGroup", "Checkbox",  "Clock",        "CriticalButton", "Dropdown",       "Icon",             "IconButton",
+        "Button",     "ButtonGroup", "Checkbox",  "Clock",        "CriticalButton", "Dropdown",       "Icon",             "IconButton", "Message",
         "Label",      "NumericDisplay",           "OptionList",   "Paragraph",      "RadioGroup",     "RangeSlider",      "SegmentedControl",
         "Slider",     "StatusIndicator",          "Stepper",      "Switch",         "TextInput",      "ToggleButton",     "WheelPicker"};
     return std::ranges::find(components, component) != components.end();
@@ -212,6 +212,8 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
                 overGround(label->colorToken, false);
             } else if (const auto* paragraph = std::get_if<ms::ParagraphSpec>(&node.payload)) {
                 overGround(paragraph->colorToken, false);
+            } else if (const auto* message = std::get_if<ms::MessageSpec>(&node.payload)) {
+                overGround(message->colorToken, false);
             } else if (const auto* scale = std::get_if<ms::ScaleSpec>(&node.payload); scale != nullptr && scale->labels == ms::ScaleLabels::Major) {
                 // Its numbers are drawn on whatever is beneath the scale.
                 overGround(scale->colorToken, false);

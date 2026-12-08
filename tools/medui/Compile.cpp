@@ -204,6 +204,9 @@ evidence::json::Value Recipe::toOptions() const {
         Value named = Value::emptyObject();
         put(named, "name", Value::string(rule.name));
         put(named, "rendering", Value::string(rule.rendering));
+        if (!rule.unit.empty()) {
+            put(named, "unit", Value::string(rule.unit));
+        }
         templates.push_back(std::move(named));
     }
 
@@ -250,6 +253,15 @@ evidence::json::Value Recipe::toOptions() const {
         put(minima, "safetyCriticalCentiRatio", Value::unsignedInteger(contrast->safetyCriticalCentiRatio));
         put(minima, "textCentiRatio", Value::unsignedInteger(contrast->textCentiRatio));
         put(options, "contrast", std::move(minima));
+    }
+    if (samples.has_value()) {
+        Value declared = Value::emptyObject();
+        if (!samples->clock.empty()) {
+            put(declared, "clock", Value::string(samples->clock));
+            put(declared, "clockColor", Value::string(samples->clockColor));
+        }
+        // `readings` is added by run(), which knows each NumericDisplay's template.
+        put(options, "samples", std::move(declared));
     }
     if (pixelPitchMicrometres.has_value()) {
         Value panel = Value::emptyObject();
@@ -544,6 +556,54 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
         }
     }
 
+    // The values the verifier draws (#496). Their fit to the screen is checked once it is laid out.
+    if (const toml::Table* table = document.table("samples"); table != nullptr) {
+        const auto refuse = [&](std::size_t line, std::string message) {
+            report(diagnostics, Code::RecipeMissingMember, std::string{recipePath}, line, std::move(message),
+                   "[samples] has parallel 'nodes' and 'values' (each a comma-separated list of whole numbers), and 'clock' "
+                   "(YYYY-MM-DDTHH:MM:SS) with 'clockColor' for a screen with a Clock");
+        };
+        try {
+            Samples    samples;
+            const auto nodes  = table->require("nodes").asStringArray();
+            const auto values = table->require("values").asStringArray();
+            if (nodes.size() != values.size()) {
+                refuse(0, "[samples] nodes and values are not parallel");
+                return std::nullopt;
+            }
+            for (std::size_t index = 0; index < nodes.size(); ++index) {
+                Samples::Reading reading{.nodeId = nodes[index]};
+                for (const auto part : std::views::split(std::string_view{values[index]}, ',')) {
+                    const std::string_view written{part.begin(), part.end()};
+                    std::int64_t           number = 0;
+                    const auto [end, error] = std::from_chars(written.data(), written.data() + written.size(), number);
+                    if (error != std::errc{} || end != written.data() + written.size()) {
+                        refuse(0, std::format("[samples] value '{}' of '{}' is not a list of whole numbers", values[index], nodes[index]));
+                        return std::nullopt;
+                    }
+                    reading.values.push_back(number);
+                }
+                samples.readings.push_back(std::move(reading));
+            }
+            if (const toml::Value* clock = table->find("clock"); clock != nullptr) {
+                samples.clock      = clock->asString();
+                samples.clockColor = table->require("clockColor").asString();
+                constexpr std::string_view shape = "0000-00-00T00:00:00";
+                const bool shaped = std::ranges::equal(samples.clock, shape, [](char written, char expected) {
+                    return expected == '0' ? written >= '0' && written <= '9' : written == expected;
+                });
+                if (!shaped || samples.clockColor.empty()) {
+                    refuse(clock->line(), std::format("[samples] clock '{}' is not YYYY-MM-DDTHH:MM:SS with a clockColor", samples.clock));
+                    return std::nullopt;
+                }
+            }
+            recipe.samples = std::move(samples);
+        } catch (const toml::TomlError& error) {
+            refuse(error.line(), error.what());
+            return std::nullopt;
+        }
+    }
+
     // The declared contrast minima (ADR-033). Optional as a table; run() requires it of a screen that
     // draws text, and neither figure has a default.
     if (const toml::Table* contrastTable = document.table("contrast"); contrastTable != nullptr) {
@@ -704,19 +764,33 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
     if (const toml::Table* templateTable = document.table("numericTemplates"); templateTable != nullptr) {
         std::vector<std::string> names;
         std::vector<std::string> renderings;
+        std::vector<std::string> templateUnits;
         std::size_t              namesLine = 0;
         try {
             const toml::Value& namesValue = templateTable->require("names");
             namesLine                     = namesValue.line();
             names                         = namesValue.asStringArray();
             renderings                    = templateTable->require("renderings").asStringArray();
+            if (const toml::Value* written = templateTable->find("units"); written != nullptr) {
+                templateUnits = written->asStringArray();
+            }
         } catch (const toml::TomlError& error) {
             report(diagnostics,
                    Code::RecipeMissingMember,
                    std::string{recipePath},
                    error.line(),
                    error.what(),
-                   "[numericTemplates] needs parallel 'names' and 'renderings' arrays");
+                   "[numericTemplates] needs parallel 'names' and 'renderings' arrays, and optionally 'units'");
+            return std::nullopt;
+        }
+
+        if (!templateUnits.empty() && templateUnits.size() != names.size()) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   std::string{recipePath},
+                   namesLine,
+                   std::format("[numericTemplates] names has {} entries and units {}", names.size(), templateUnits.size()),
+                   "the arrays are positional: write \"\" for a template without a unit");
             return std::nullopt;
         }
 
@@ -770,7 +844,8 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
                        "a template name is a lookup key, so only the first entry would ever be measured");
                 return std::nullopt;
             }
-            recipe.numericTemplates.push_back(NumericTemplate{.name = names[index], .rendering = renderings[index]});
+            recipe.numericTemplates.push_back(NumericTemplate{
+                .name = names[index], .rendering = renderings[index], .unit = templateUnits.empty() ? std::string{} : templateUnits[index]});
         }
     }
 
@@ -1310,6 +1385,43 @@ void checkIndicatorGeometry(const LayoutResult& layout, std::string_view source,
 
 }  // namespace
 
+namespace {
+
+/// The report's sample readings, each `NumericDisplay`'s with the rendering its template stands for: the
+/// compiled screen carries only the template's name, and the verifier has no recipe.
+[[nodiscard]] evidence::json::Value sampledReadings(const Recipe& recipe, const LayoutResult& layout) {
+    using evidence::json::Value;
+    const auto put = [](Value& object, std::string key, Value value) {
+        if (!object.set(std::move(key), std::move(value)).has_value()) {
+            throw std::logic_error("canonical JSON refused a sample reading");
+        }
+    };
+    std::vector<Value> readings;
+    for (const Samples::Reading& reading : recipe.samples->readings) {
+        std::vector<Value> values;
+        for (const std::int64_t value : reading.values) {
+            values.push_back(Value::integer(value));
+        }
+        Value entry = Value::emptyObject();
+        put(entry, "nodeId", Value::string(reading.nodeId));
+        put(entry, "values", Value::array(std::move(values)));
+        const auto node = std::ranges::find(layout.nodes, reading.nodeId, &ResolvedNode::id);
+        if (node != layout.nodes.end() && node->component == "NumericDisplay") {
+            const auto field = std::ranges::find(node->source.fields, "template", &ast::Field::name);
+            if (field != node->source.fields.end() && field->value != nullptr) {
+                if (const auto rule = std::ranges::find(recipe.numericTemplates, field->value->text, &NumericTemplate::name);
+                    rule != recipe.numericTemplates.end()) {
+                    put(entry, "rendering", Value::string(rule->rendering));
+                }
+            }
+        }
+        readings.push_back(std::move(entry));
+    }
+    return Value::array(std::move(readings));
+}
+
+}  // namespace
+
 std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                   std::string_view              recipePath,
                                   std::span<const std::byte>    recipeBytes,
@@ -1811,12 +1923,15 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     const bool hasRange = std::ranges::any_of(layout.nodes, [](const ResolvedNode& node) {
         return ms::rangeKindFromWire(node.component).has_value();
     });
-    if (!hasRange && !recipe.unitTable.empty()) {
+    const bool templateHasUnit = std::ranges::any_of(recipe.numericTemplates, [](const NumericTemplate& rule) {
+        return !rule.unit.empty();
+    });
+    if (!hasRange && !templateHasUnit && !recipe.unitTable.empty()) {
         report(diagnostics,
                Code::RecipeMissingMember,
                std::string{recipePath},
                0,
-               "this screen carries no range control, so its recipe must not declare a [units] table");
+               "this screen carries no range control and no template with a unit, so its recipe must not declare a [units] table");
         return std::nullopt;
     }
 
@@ -1826,6 +1941,47 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     checkIndicatorGeometry(layout, recipe.source, diagnostics);
     if (diagnostics.size() != beforeIndicators) {
         return std::nullopt;
+    }
+
+    // Samples cover every value the screen shows, and a Message or a locale-resolved clock (#496) needs them:
+    // unbound it draws nothing, and the verifier would pass a frame that never held it.
+    const auto isClock = [](const ResolvedNode& node) { return node.component == "Clock"; };
+    const auto sampled = [](const ResolvedNode& node) { return node.component == "NumericDisplay" || node.component == "Message"; };
+    const bool needsSamples = std::ranges::any_of(layout.nodes, [](const ResolvedNode& node) {
+        return node.component == "Message" || (node.component == "Clock" && std::ranges::any_of(node.source.fields, [](const ast::Field& field) {
+                   return field.name == "format" && field.value != nullptr
+                          && (field.value->text == "Time12" || field.value->text.starts_with("Date"))
+                          && field.value->text != "DateTimeSeconds";
+               }));
+    });
+    const auto refuseSamples = [&](std::string message) {
+        report(diagnostics, Code::RecipeMissingMember, std::string{recipePath}, 0, std::move(message),
+               "[samples] names every NumericDisplay and Message once, and a clock exactly when the screen has a Clock");
+    };
+    if (needsSamples && !recipe.samples.has_value()) {
+        refuseSamples("this screen has a Message or a locale-resolved clock, and its recipe declares no [samples]");
+        return std::nullopt;
+    }
+    if (recipe.samples.has_value()) {
+        const Samples& samples = *recipe.samples;
+        for (const ResolvedNode& node : layout.nodes) {
+            const auto held = std::ranges::count(samples.readings, node.id, &Samples::Reading::nodeId);
+            if (sampled(node) && held != 1) {
+                refuseSamples(std::format("[samples] names '{}' {} times", node.id, held));
+                return std::nullopt;
+            }
+        }
+        for (const Samples::Reading& reading : samples.readings) {
+            const auto node = std::ranges::find(layout.nodes, reading.nodeId, &ResolvedNode::id);
+            if (node == layout.nodes.end() || !sampled(*node) || (node->component == "NumericDisplay" && reading.values.size() != 1)) {
+                refuseSamples(std::format("[samples] entry '{}' is no NumericDisplay with one value and no Message", reading.nodeId));
+                return std::nullopt;
+            }
+        }
+        if (std::ranges::any_of(layout.nodes, isClock) == samples.clock.empty()) {
+            refuseSamples("[samples] declares a clock exactly when the screen has a Clock");
+            return std::nullopt;
+        }
     }
 
     const bool hasDrawnText = std::ranges::any_of(layout.nodes, [](const ResolvedNode& node) {
@@ -1865,7 +2021,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         std::vector<NumericTemplateRule> templateRules;
         templateRules.reserve(recipe.numericTemplates.size());
         for (const NumericTemplate& rule : recipe.numericTemplates) {
-            templateRules.push_back(NumericTemplateRule{.name = rule.name, .rendering = rule.rendering});
+            templateRules.push_back(NumericTemplateRule{.name = rule.name, .rendering = rule.rendering, .unit = rule.unit});
         }
 
         // A node's role needs a font, and a listed font needs a node: an unused one would be an input
@@ -1997,7 +2153,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     std::vector<NumericTemplateRule> compiledTemplates;
     compiledTemplates.reserve(recipe.numericTemplates.size());
     for (const NumericTemplate& rule : recipe.numericTemplates) {
-        compiledTemplates.push_back(NumericTemplateRule{.name = rule.name, .rendering = rule.rendering});
+        compiledTemplates.push_back(NumericTemplateRule{.name = rule.name, .rendering = rule.rendering, .unit = rule.unit});
     }
     const ScreenDocument    document = buildPackage(layout,
                                                     {.id                    = recipe.id,
@@ -2253,6 +2409,9 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
             evidence::json::Value value = member.value;
             if (member.key == "contrast" && !value.set("safetyCriticalNodes", evidence::json::Value::array(ids)).has_value()) {
                 throw std::logic_error("canonical JSON refused the safety-critical node list");
+            }
+            if (member.key == "samples" && !value.set("readings", sampledReadings(recipe, layout)).has_value()) {
+                throw std::logic_error("canonical JSON refused the sample readings");
             }
             if (!options.set(member.key, std::move(value)).has_value()) {
                 throw std::logic_error("canonical JSON refused a recipe option");

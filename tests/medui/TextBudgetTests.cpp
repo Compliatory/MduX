@@ -28,6 +28,7 @@
 
 import std;
 import speclab;
+import mdux.tools.unitbake;
 import mdux.core.result;
 import mdux.font.schema;
 import mdux.medui.field;
@@ -155,6 +156,7 @@ struct Locale {
     built.package.atlasId     = std::string{fontId};
     built.package.locale      = std::move(locale);
     built.package.sidecarPath = "runs.bin";
+    built.package.numberFormat = text::NumberFormat{};
 
     for (const auto& [key, bytes] : runs) {
         built.package.runs.push_back(text::TextRun{.id = key, .byteOffset = built.sidecar.size(), .byteLength = bytes.size(), .sha256 = {}});
@@ -689,6 +691,75 @@ const mdux::spec::Register clocksSelectAndRunTheBudgetStage{
                       checks.expect(result.ok(), std::format("the digit rendering fits, got {} diagnostics", result.diagnostics.size()));
                       checks.raise();
                   })
+            .Execute();
+    }};
+
+const mdux::spec::Register localeRenderingsAreRequired{
+    "A locale without a number format, a clock layout or the same slots is refused",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-textbudget-locale-renderings")
+            .Given("two approved locales", [] {})
+            .When("one of them lacks, or disagrees on, what the screen draws", [] {})
+            .Then("the screen is refused with MDUX-X017", [] {
+                mdux::spec::Checks      checks;
+                const font::FontPackage fontPackage = fixtureFont();
+                const std::string       numbers     = screenWith("    Clock { id: now; width: 200px; height: 40px; format: TimeSeconds; }\n");
+                const std::string       twelveHour  = screenWith("    Clock { id: now; width: 200px; height: 40px; format: Time12; }\n");
+                const auto refusedWith = [&](const std::string& source, const ApprovedText& approved, std::string_view what) {
+                    const auto                 locales = approved.views();
+                    const md::TextBudgetResult result =
+                        md::checkTextBudgets(layoutOf(source), "budget.medui", {.font = &fontPackage, .locales = locales});
+                    checks.expect(std::ranges::any_of(result.diagnostics,
+                                                      [](const auto& diagnostic) {
+                                                          return diagnostic.code == "MDUX-X017";
+                                                      }),
+                                  std::format("{}: got {} diagnostics", what, result.diagnostics.size()));
+                };
+                ApprovedText unformatted = approvedText("STR-UNUSED", 1, 1);
+                unformatted.german.package.numberFormat.reset();
+                refusedWith(numbers, unformatted, "no number format");
+
+                ApprovedText missing = approvedText("STR-UNUSED", 1, 1);
+                missing.english.package.messages.push_back(text::TextMessage{.id = "clock.Time12", .width = 40, .height = 12});
+                refusedWith(twelveHour, missing, "a clock layout in one locale only");
+
+                ApprovedText differing = approvedText("STR-UNUSED", 1, 1);
+                differing.english.package.messages.push_back(text::TextMessage{.id = "clock.Time12", .width = 40, .height = 12});
+                differing.german.package.messages.push_back(text::TextMessage{
+                    .id = "clock.Time12", .width = 40, .height = 12, .slots = {text::MessageSlot{.name = "hour12", .pattern = "##"}}});
+                refusedWith(twelveHour, differing, "other slots in one locale");
+                checks.raise();
+            })
+            .Execute();
+    }};
+
+const mdux::spec::Register templateUnitsComeFromTheTable{
+    "A numeric template takes its unit from the unit table and holds no other letters",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-textbudget-template-units")
+            .Given("a NumericDisplay and a unit table", [] {})
+            .When("its template spells a unit the table does not give it", [] {})
+            .Then("it is refused", [] {
+                mdux::spec::Checks      checks;
+                const font::FontPackage fontPackage = fixtureFont();
+                const ApprovedText      approved    = approvedText("STR-UNUSED", 1, 1);
+                const auto              locales     = approved.views();
+                const std::string       source      = screenWith(
+                    "    NumericDisplay { id: p; width: 200px; height: 40px; requirement: \"R\"; source: \"s\"; template: \"T\"; color: Theme.Colors.Title; }\n");
+                const std::array units{mdux::tools::unitbake::Unit{.id = "mmHg", .quantity = "pressure", .symbol = "mmHg"}};
+                for (const auto& [rendering, unit, why] : {std::tuple{"## mmHg", "", "letters with no unit"},
+                                                           std::tuple{"## kPa", "mmHg", "another symbol than the unit's"},
+                                                           std::tuple{"##", "mmHg", "a unit the rendering does not show"},
+                                                           std::tuple{"## mmHg", "torr", "a unit the table does not hold"}}) {
+                    const std::array           templates{md::NumericTemplateRule{.name = "T", .rendering = rendering, .unit = unit}};
+                    const md::TextBudgetResult result = md::checkTextBudgets(
+                        layoutOf(source), "budget.medui", {.font = &fontPackage, .locales = locales, .numericTemplates = templates, .units = units});
+                    checks.expect(!result.diagnostics.empty() && result.diagnostics.front().code == "MEDUI-E053", why);
+                }
+                checks.raise();
+            })
             .Execute();
     }};
 

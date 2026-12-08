@@ -157,13 +157,13 @@ DESCRIBE_SEVERITY_RE = re.compile(
 RECIPE_SCHEMAS = (
     ("shader", "docs/recipes/shader.schema.json", ()),
     ("font", "docs/recipes/font.schema.json", ("marks", "pageWidth", "pageHeight", "maxPages", "subsetTexts", "dynamic", "glyphs", "fallback", "lineBox")),  # with [marks], [atlas], [subset] or [fallback]
-    ("text", "docs/recipes/text.schema.json", ("lineAdvance", "wrap", "features", "fonts")),  # with [wrap], a positioned mark, or [fonts]
+    ("text", "docs/recipes/text.schema.json", ("lineAdvance", "wrap", "features", "fonts", "messages", "unitTable")),  # with [wrap], a positioned mark, [fonts], or messages (#496)
     ("icon", "docs/recipes/icon.schema.json", ()),
     ("image", "docs/recipes/image.schema.json", ()),
     ("theme", "docs/recipes/theme.schema.json", ()),
     ("unit", "docs/recipes/unit.schema.json", ()),
     ("model", "docs/recipes/model.schema.json", ()),
-    ("screen", "docs/recipes/screen.schema.json", ("contrast", "iconPackages", "unitTable", "fontRoles", "panel", "touch", "viewing")),
+    ("screen", "docs/recipes/screen.schema.json", ("contrast", "iconPackages", "unitTable", "fontRoles", "panel", "samples", "touch", "viewing")),
     ("scenario", "docs/recipes/scenario.schema.json", ()),
 )
 

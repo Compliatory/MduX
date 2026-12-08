@@ -66,7 +66,14 @@ at them rather than copying them:
   `HAZ-RANGE-001` to `HAZ-RANGE-005`: a value read in the wrong unit (the mmHg/kPa confusion, which is
   why a unit table admits one unit per quantity), a shown value that is not the device's, an unintended
   change of a setting, a number misread through its format, and low and high limits taken for each
-  other - the first three with controls implemented and tested by #450, the last two largely open.
+  other - the first three with controls implemented and tested by #450, the fourth with a control
+  added by #496 (locale number formats) and a residual left open, the fifth largely open. A second unit
+  for one quantity (mmHg beside kPa, mg/dL beside mmol/L) is refused until the first of these is
+  re-evaluated: a number carried across scales differs by a factor an operator may not notice.
+- [ADR-051](../../../docs/adr/ADR-051-locale-aware-dynamic-values.md) — `HAZ-LOCALE-001` and
+  `HAZ-LOCALE-002`: a value read under another locale's convention, and a sentence that states
+  something else through a wrong plural form or a dropped value - structural controls implemented and
+  tested by #496, the wording and plural forms unreviewed by a competent speaker.
 - [ADR-043](../../../docs/adr/ADR-043-selection-from-a-closed-list.md) decision 10 —
   `HAZ-LIST-001` to `HAZ-LIST-005`: an entry chosen that was not meant, a shown selection that is not
   the device's, an open list hiding what must be seen, a press falling through it or a halt swallowed

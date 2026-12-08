@@ -5,14 +5,13 @@
 # scale is silently accepted on another (HAZ-RANGE-001, the mmHg/kPa confusion). Adding a second unit
 # for a quantity is a risk-management decision recorded before the table changes, not an edit here.
 #
-# A symbol is printable ASCII: a device writes it through the same numeric pattern as the digits, which
-# is a byte string. A unit that needs another character (micro, degree) cannot be listed yet, and must
-# not be approximated with a letter.
+# A symbol is printable ASCII, the degree sign (U+00B0) or the micro sign (U+00B5) (#496, ADR-051): a unit is
+# written with its own sign or not at all, never with a look-alike letter. A symbol is the same in every locale.
 
 [package]
 id = "ui-units"
 
 [units]
-ids        = ["mmHg", "mL-per-h", "percent"]
-quantities = ["pressure", "volume-rate", "fraction"]
-symbols    = ["mmHg", "mL/h", "%"]
+ids        = ["mmHg", "mL-per-h", "percent", "degC", "ug"]
+quantities = ["pressure", "volume-rate", "fraction", "temperature", "mass"]
+symbols    = ["mmHg", "mL/h", "%", "°C", "µg"]

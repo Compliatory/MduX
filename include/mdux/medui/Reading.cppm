@@ -10,8 +10,10 @@
 // Compliance: ADR-005 Error handling and exceptions policy (Result-returning, noexcept)
 // Compliance: ADR-010 No on-device text shaping (decision 4, as amended by #258)
 // Compliance: ADR-011 The deterministic `.medui` compile boundary
-// LLM: Read ADR-010 decision 4 as amended by #258. Only digits may vary per slot; measurePattern must keep considering
-//      all ten digits or the compile-time envelope stops bounding live readings.
+// Compliance: ADR-051 Locale-aware dynamic values
+// LLM: Read ADR-010 decision 4 as amended by #258. Per frame only digits vary; a locale's separators are substituted
+//      from its package (ADR-051). measurePattern must keep considering all ten digits or the compile-time envelope
+//      stops bounding live readings.
 //
 // Part of MduXCore. This is what `mdux.medui.trace` is for a waveform: the expansion, split from
 // the screen runtime that decides whether to call it, so the arithmetic can be tested against
@@ -77,6 +79,7 @@ import mdux.draw;
 import mdux.font.schema;
 import mdux.medui.schema;
 import mdux.text.draw;
+import mdux.text.schema;
 
 export namespace mdux::medui {
 
@@ -121,18 +124,18 @@ enum class PatternKind : std::uint8_t {
  *
  * Ten for a digit slot, one for a literal. The host budget stage walks all of them to build an
  * envelope; the runtime picks one. Same function, so the set the compiler bounded is exactly the
- * set the device draws from.
+ * set the device draws from. `zeroDigit` is the locale's first digit (#496).
  */
 struct PatternSlot {
     std::array<char32_t, 10> points{};
     std::size_t              count{0};
 };
 
-[[nodiscard]] constexpr PatternSlot slotAt(char character, PatternKind kind) noexcept {
+[[nodiscard]] constexpr PatternSlot slotAt(char character, PatternKind kind, char32_t zeroDigit = U'0') noexcept {
     PatternSlot slot;
     if (isDigitSlot(character, kind)) {
-        for (char32_t digit = U'0'; digit <= U'9'; ++digit) {
-            slot.points[slot.count] = digit;
+        for (char32_t digit = 0; digit < 10; ++digit) {
+            slot.points[slot.count] = zeroDigit + digit;
             ++slot.count;
         }
         return slot;
@@ -185,6 +188,8 @@ struct PatternExtent {
     bool         inked{false};
     std::int64_t width{0};
     std::int64_t height{0};
+    std::int64_t left{0};  ///< where the ink starts, from the pattern's first pen position (#496)
+    std::int64_t top{0};   ///< where the ink starts, from the baseline; negative above it (#496)
 
     [[nodiscard]] constexpr bool operator==(const PatternExtent&) const noexcept = default;
 };
@@ -214,7 +219,27 @@ struct PatternExtent {
  * direction for a compile-time bound.
  */
 [[nodiscard]] mdux::core::Result<PatternExtent, ReadingError>
-measurePattern(const mdux::font::FontPackage& font, std::string_view pattern, PatternKind kind) noexcept;
+measurePattern(const mdux::font::FontPackage&   font,
+               std::string_view                 pattern,
+               PatternKind                      kind,
+               const mdux::text::NumberFormat& format = {}) noexcept;
+
+/// A pattern as positions: what stands at each, and which are digit slots.
+struct PatternPositions {
+    std::array<char32_t, maxPatternLength> points{};
+    std::array<bool, maxPatternLength>     slot{};
+    std::size_t                            count{0};
+};
+
+/**
+ * @brief The code points of a UTF-8 pattern as a locale writes it (#496).
+ *
+ * In a numeric pattern the locale's separators and minus replace `.` and `,` between two slots and `-` before
+ * one; every other literal is itself. The compiler asks this for what a template can produce, and the device
+ * draws through it.
+ */
+[[nodiscard]] PatternPositions
+patternPositions(std::string_view pattern, PatternKind kind, const mdux::text::NumberFormat& format = {}) noexcept;
 
 /**
  * @brief Broken-down civil time, as a device's clock service reports it.
@@ -273,7 +298,8 @@ struct CivilTime {
                                                                  std::string_view               pattern,
                                                                  std::int64_t                   value,
                                                                  mdux::core::ColorRgba8         color,
-                                                                 mdux::text::draw::SheetWindow  window = {}) noexcept;
+                                                                 mdux::text::draw::SheetWindow   window = {},
+                                                                 const mdux::text::NumberFormat& format = {}) noexcept;
 
 /**
  * @brief Records `now` into `node`, through the rendering `format` fixes.
@@ -300,6 +326,44 @@ struct CivilTime {
                                                                ClockFormat                    format,
                                                                const CivilTime&               now,
                                                                mdux::core::ColorRgba8         color,
-                                                               mdux::text::draw::SheetWindow  window = {}) noexcept;
+                                                               mdux::text::draw::SheetWindow   window = {},
+                                                               const mdux::text::NumberFormat& numbers = {}) noexcept;
+
+/**
+ * @brief The width of the box a numeric slot of a message occupies (#496): the widest pen advance any value of
+ * `pattern` can produce, in pixels. The baker lays a line out with it and the device never moves what follows.
+ */
+[[nodiscard]] mdux::core::Result<std::int64_t, ReadingError>
+slotAdvance(const mdux::font::FontPackage& font, std::string_view pattern, const mdux::text::NumberFormat& format) noexcept;
+
+/**
+ * @brief Records a message's numeric slot at the pen position the baker fixed (#496).
+ *
+ * As `recordNumeric()`, except that the origin is the pen and the baseline rather than the ink's corner, and
+ * `blankLeading` (a count) leaves the leading zero slots empty instead of drawing them: "3", at the place the
+ * last digit of "03" would stand. Nothing moves with the value.
+ */
+[[nodiscard]] mdux::core::ResultVoid<ReadingError> recordSlot(mdux::draw::DrawList&           list,
+                                                              const mdux::font::FontPackage&  font,
+                                                              mdux::core::Px                  penX,
+                                                              mdux::core::Px                  baselineY,
+                                                              std::string_view                pattern,
+                                                              std::int64_t                    value,
+                                                              bool                            blankLeading,
+                                                              mdux::core::ColorRgba8          color,
+                                                              mdux::text::draw::SheetWindow   window,
+                                                              const mdux::text::NumberFormat& format) noexcept;
+
+/// The day of the week of a date in the proleptic Gregorian calendar, 0 for Monday; the date is assumed to
+/// exist. Computed rather than supplied by the host, so a weekday name cannot disagree with the date beside it.
+[[nodiscard]] constexpr std::uint8_t weekdayOf(std::int32_t year, std::uint8_t month, std::uint8_t day) noexcept {
+    constexpr std::array<std::int32_t, 12> offsets{0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4};
+    const std::int32_t                     shifted = month < 3 ? year - 1 : year;
+    const std::int32_t sunday = (shifted + shifted / 4 - shifted / 100 + shifted / 400 + offsets[(month - 1U) % 12U] + day) % 7;
+    return static_cast<std::uint8_t>((sunday + 6) % 7);
+}
+
+/// Whether `now` is a time of day, and (with `date`) names a day that exists.
+[[nodiscard]] bool civilTimeValid(const CivilTime& now, bool date, bool time) noexcept;
 
 }  // namespace mdux::medui

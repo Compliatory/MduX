@@ -555,6 +555,59 @@
       ]
     },
     {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "TextKey",
+          "name": "text",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        }
+      ],
+      "name": "Message",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        }
+      ]
+    },
+    {
       "fields": [
         {
           "domain": "Identifier",
@@ -2823,6 +2876,13 @@
       "fixHint": "draw it in a larger typography role; the minimum is a cap height, as a visual angle at the distance [viewing] declares on the pixel pitch [panel] declares, stricter for safety-critical text. The figures are provisional and not clinically validated, and a script with none is refused. A local extension of this compiler (ADR-050), not part of the shared contract",
       "severity": "error",
       "summary": "a text is too small to be read at the product's declared viewing distance, or its script has no recorded minimum"
+    },
+    {
+      "code": "MDUX-X017",
+      "contract": "local-extension",
+      "fixHint": "give every approved locale's text package a [numberFormat], and the message or [calendar] format the screen draws, with the same slots in each; the device formats nothing and falls back to no other locale. A local extension of this compiler (ADR-051), not part of the shared contract",
+      "severity": "error",
+      "summary": "an approved locale lacks, or disagrees on, a rendering the screen needs"
     }
   ],
   "fieldDomains": [
@@ -2997,7 +3057,11 @@
     ],
     "format": [
       "TimeSeconds",
-      "DateTimeSeconds"
+      "DateTimeSeconds",
+      "Time12",
+      "DateNumeric",
+      "DateAbbreviated",
+      "DateFull"
     ],
     "grid": [
       "None",

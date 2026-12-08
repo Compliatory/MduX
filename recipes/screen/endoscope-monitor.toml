@@ -51,6 +51,9 @@ maxCommands = 64
 # `#` is a digit slot and every other character is a literal, which is why the slot character is not
 # a letter: `mmHg` contains an H, and a clock's alphabet would read it as an hour.
 #
+# The unit is not spelled by hand: `units` names it in the unit table and the compiler refuses a rendering
+# that does not end with that symbol (#496).
+#
 # `##.# mmHg` is therefore 0.0 to 99.9 mmHg - the range an insufflator works in - with the reading
 # carried to the device as a fixed-point integer in tenths, so nothing formats a float on a device.
 # Widening this to `###.# mmHg` is a re-bake and a review of the diff, and the budget stage is what
@@ -58,6 +61,11 @@ maxCommands = 64
 [numericTemplates]
 names      = ["TPL-PRESSURE-MMHG"]
 renderings = ["##.# mmHg"]
+units      = ["mmHg"]
+
+# The unit table that id resolves against (ADR-038, #496).
+[units]
+table = "generated/unit/ui-units/package.json"
 
 # What each `charset:` a TextInput names actually admits (#297). The product's table, exactly as
 # `[numericTemplates]` is: `PATIENT-ID` is this device's rule for what a patient identifier may

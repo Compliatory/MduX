@@ -194,6 +194,7 @@ struct DynamicTextRule {
 struct NumericTemplateRule {
     std::string_view name;
     std::string_view rendering;
+    std::string_view unit{};  ///< a unit-table id (#496); the rendering is the digits, then a space and its symbol
 };
 
 /// The text font's line metrics in pixels, as observed by a caller that supplies them instead of a font

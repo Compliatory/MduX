@@ -36,6 +36,7 @@ import mdux.evidence.report;
 import mdux.font.schema;
 import mdux.image.schema;
 import mdux.medui.schema;
+import mdux.medui.reading;
 import mdux.medui.screen;
 import mdux.render.offscreen;
 import mdux.render.vulkan;
@@ -762,6 +763,10 @@ namespace {
 [[nodiscard]] bool needsFont(const mdux::medui::ScreenPackage& screen, const TextTargets& words) {
     return !words.targets.empty() || std::ranges::any_of(screen.nodes, [](const mdux::medui::CompiledNode& node) {
                const auto* scale = std::get_if<mdux::medui::ScaleSpec>(&node.payload);
+               const auto* clock = std::get_if<mdux::medui::ClockSpec>(&node.payload);
+               if (std::holds_alternative<mdux::medui::MessageSpec>(node.payload) || (clock != nullptr && mdux::medui::localeResolved(clock->format))) {
+                   return true;
+               }
                return std::holds_alternative<mdux::medui::ChartSpec>(node.payload) || std::holds_alternative<mdux::medui::RangeSpec>(node.payload)
                       || std::holds_alternative<mdux::medui::TableSpec>(node.payload) || (scale != nullptr && scale->labels == mdux::medui::ScaleLabels::Major);
            });
@@ -1723,6 +1728,114 @@ namespace {
     return true;
 }
 
+/// The values the recipe declared for the frames (#496), as report.json records them. The strings back the
+/// slots' views, so the object outlives every binding made from it.
+struct FrameSamples {
+    struct Reading {
+        std::string               nodeId;
+        std::string               rendering;
+        std::vector<std::int64_t> values;
+    };
+    std::vector<Reading>                  readings;
+    std::optional<mdux::medui::CivilTime> now;
+    std::string                           clockColor;
+
+    [[nodiscard]] std::vector<mdux::medui::ReadingSlot> slots(const mdux::medui::ScreenPackage& screen) const {
+        std::vector<mdux::medui::ReadingSlot> out;
+        for (const Reading& reading : readings) {
+            const mdux::medui::CompiledNode* node = screen.find(reading.nodeId);
+            if (node == nullptr) {
+                continue;
+            }
+            if (std::holds_alternative<mdux::medui::MessageSpec>(node->payload)) {
+                out.push_back({.nodeId = reading.nodeId, .values = reading.values});
+            } else {
+                out.push_back({.nodeId = reading.nodeId, .rendering = reading.rendering, .value = reading.values.empty() ? 0 : reading.values.front()});
+            }
+        }
+        return out;
+    }
+
+    [[nodiscard]] bool covers(const mdux::medui::CompiledNode& node) const {
+        if (std::holds_alternative<mdux::medui::ClockSpec>(node.payload)) {
+            return now.has_value();
+        }
+        return std::ranges::any_of(readings, [&](const Reading& reading) { return reading.nodeId == node.id; });
+    }
+};
+
+/// Reads `[samples]` from the bundle's report.json, which readDeclaredContrast() has already held to the
+/// package. False after a diagnostic.
+[[nodiscard]] bool readSamples(const std::filesystem::path& screenDirectory, const mdux::medui::ScreenPackage& screen, FrameSamples& out, RunResult& result) {
+    const std::filesystem::path reportPath = screenDirectory / "report.json";
+    const auto                  text       = readText(reportPath);
+    if (!text) {
+        return true;
+    }
+    const auto         parsed   = mdux::evidence::BakeReport::parse(*text);
+    const json::Value* declared = parsed.has_value() ? parsed->options.find("samples") : nullptr;
+    if (declared == nullptr) {
+        return true;
+    }
+    const auto refuse = [&](std::string message) {
+        report(result.diagnostics, reportPath, "VUI014", std::move(message));
+        return false;
+    };
+    const auto stringMember = [](const json::Value& value, std::string_view name) -> std::optional<std::string> {
+        const json::Value* member = value.find(name);
+        if (member == nullptr) {
+            return std::nullopt;
+        }
+        const auto read = member->asString();
+        return read.has_value() ? std::optional{std::string{*read}} : std::nullopt;
+    };
+    const json::Value* readings = declared->find("readings");
+    if (readings == nullptr || readings->kind() != json::Value::Kind::Array) {
+        return refuse("report.json's samples hold no list of readings");
+    }
+    for (const json::Value& entry : readings->elements()) {
+        FrameSamples::Reading reading;
+        const auto            id     = stringMember(entry, "nodeId");
+        const json::Value*    values = entry.find("values");
+        if (!id || screen.find(*id) == nullptr || values == nullptr || values->kind() != json::Value::Kind::Array) {
+            return refuse("report.json holds a sample that names no node or has no values");
+        }
+        reading.nodeId    = *id;
+        reading.rendering = stringMember(entry, "rendering").value_or(std::string{});
+        for (const json::Value& value : values->elements()) {
+            if (const auto whole = value.asInt(); whole.has_value()) {
+                reading.values.push_back(*whole);
+            } else if (const auto positive = value.asUInt(); positive.has_value() && *positive <= static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max())) {
+                reading.values.push_back(static_cast<std::int64_t>(*positive));
+            } else {
+                return refuse("report.json holds a sample value that is not a whole number");
+            }
+        }
+        out.readings.push_back(std::move(reading));
+    }
+    if (const auto clock = stringMember(*declared, "clock"); clock) {
+        const auto field = [&clock](std::size_t at, std::size_t length) {
+            int number = -1;
+            if (clock->size() == 19 && std::from_chars(clock->data() + at, clock->data() + at + length, number).ec != std::errc{}) {
+                number = -1;
+            }
+            return number;
+        };
+        const std::array<int, 6> parts{field(0, 4), field(5, 2), field(8, 2), field(11, 2), field(14, 2), field(17, 2)};
+        if (std::ranges::any_of(parts, [](int part) { return part < 0; })) {
+            return refuse("report.json's sample clock is not YYYY-MM-DDTHH:MM:SS");
+        }
+        out.now        = mdux::medui::CivilTime{.year   = static_cast<std::int32_t>(parts[0]),
+                                                .month  = static_cast<std::uint8_t>(parts[1]),
+                                                .day    = static_cast<std::uint8_t>(parts[2]),
+                                                .hour   = static_cast<std::uint8_t>(parts[3]),
+                                                .minute = static_cast<std::uint8_t>(parts[4]),
+                                                .second = static_cast<std::uint8_t>(parts[5])};
+        out.clockColor = stringMember(*declared, "clockColor").value_or(std::string{});
+    }
+    return true;
+}
+
 /// The tables' frames of one scope: first and last page, without and with data quality, and each
 /// table drawn by itself on its first page.
 struct TableFrames {
@@ -1854,7 +1967,12 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
 
     const TextTargets words   = textTargets(screen);
     const bool        hasText = needsFont(screen, words);
-    if (!readDeclaredContrast(screenDirectory, *packageText, result)) {
+    FrameSamples samples;
+    if (!readDeclaredContrast(screenDirectory, *packageText, result) || !readSamples(screenDirectory, screen, samples, result)) {
+        return result;
+    }
+    if ((!samples.readings.empty() || samples.now.has_value()) && !hasText) {
+        report(result.diagnostics, screenDirectory / "report.json", "VUI014", "the screen declares samples and approves no locale-keyed text to draw them with");
         return result;
     }
     // Wider than `hasText`, which asks whether locale assets are needed: a reading, a state word, a typed
@@ -1868,7 +1986,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                          || std::holds_alternative<mdux::medui::ChoiceSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::RangeSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::SelectionSpec>(node.payload)
-                                         || std::holds_alternative<mdux::medui::TableSpec>(node.payload);
+                                         || std::holds_alternative<mdux::medui::TableSpec>(node.payload)
+                                         || std::holds_alternative<mdux::medui::MessageSpec>(node.payload);
                               });
     if (drawsAnyText && result.textCentiRatio == 0) {
         report(result.diagnostics,
@@ -2141,6 +2260,15 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             report(result.diagnostics, packagePath, "VUI008", "the screen's choice, range, selection, indicator, chart and table values cannot be bound");
             return result;
         }
+        // The declared sample values (#496): unbound, a reading, a clock or a message shows no glyph, and no
+        // frame check would see it. A refusal here is a value this locale cannot draw.
+        const std::vector<mdux::medui::ReadingSlot> sampleSlots = samples.slots(screen);
+        const auto                                  sampled     = mdux::medui::ReadingBinding::create(
+            screen, sampleSlots, samples.now.has_value() && hasText ? &*samples.now : nullptr, samples.clockColor);
+        if (!sampled.has_value()) {
+            report(result.diagnostics, packagePath, "VUI008", "the screen's sample values cannot be bound: " + std::string{mdux::medui::describe(sampled.error())});
+            return result;
+        }
         const auto renderStatic = [&](const mdux::medui::ChoiceBinding&    chosen,
                                       const mdux::medui::SelectionBinding* view  = nullptr,
                                       const mdux::medui::ScalarBinding*    gauge = nullptr,
@@ -2152,7 +2280,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                        hasText ? *binding : mdux::medui::TextBinding{},
                                        imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
                                        {},
-                                       {},
+                                       *sampled,
                                        {},
                                        {},
                                        {},
@@ -2320,18 +2448,22 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 return result;
             }
         }
-        // Each numbered `Scale` (#490) and chart (#491) with only what is painted before it, which is what its
-        // numbers must still look like in the frame of the whole screen.
+        // Each numbered `Scale` (#490), chart (#491) and sampled reading, clock and message (#496) with only what
+        // is painted before it, which is what its text must still look like in the frame of the whole screen.
         std::vector<std::pair<const mdux::medui::CompiledNode*, std::vector<mdux::core::ColorRgba8>>> numbered;
         for (std::size_t index = 0; hasText && index < screen.nodes.size(); ++index) {
             const auto* scale = std::get_if<mdux::medui::ScaleSpec>(&screen.nodes[index].payload);
-            if ((scale == nullptr || scale->labels != mdux::medui::ScaleLabels::Major) && !std::holds_alternative<mdux::medui::ChartSpec>(screen.nodes[index].payload)) {
+            if ((scale == nullptr || scale->labels != mdux::medui::ScaleLabels::Major) && !std::holds_alternative<mdux::medui::ChartSpec>(screen.nodes[index].payload)
+                && !std::holds_alternative<mdux::medui::MessageSpec>(screen.nodes[index].payload) && !samples.covers(screen.nodes[index])) {
                 continue;
             }
             mdux::medui::ScreenPackage beneath = screen;
             beneath.nodes                      = screen.nodes.first(index + 1);
+            const std::vector<mdux::medui::ReadingSlot> shown = samples.slots(beneath);
+            const auto readings = mdux::medui::ReadingBinding::create(beneath, shown, samples.now.has_value() ? &*samples.now : nullptr, samples.clockColor);
             drawList->reset();
-            if (!mdux::medui::render(beneath, *drawList, *binding, imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{}, {}, {}, {}, {}, {}, theme)
+            if (!readings.has_value()
+                || !mdux::medui::render(beneath, *drawList, *binding, imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{}, {}, *readings, {}, {}, {}, theme)
                      .has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "screen runtime refused scale '" + std::string{screen.nodes[index].id} + "' on its ground");
                 return result;
@@ -2685,11 +2817,22 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             }
             std::vector<std::pair<mdux::medui::NodeRect, std::string_view>> numbers;
             std::string_view                                               token;
+            bool                                                          onOwnField = false;
             if (const auto* scale = std::get_if<mdux::medui::ScaleSpec>(&node->payload); scale != nullptr) {
                 token = scale->colorToken;
                 for (const mdux::medui::ScaleTick& tick : scale->ticks) {
                     numbers.emplace_back(tick.label, tick.pattern);
                 }
+            } else if (const auto* message = std::get_if<mdux::medui::MessageSpec>(&node->payload); message != nullptr) {
+                token = message->colorToken;
+                numbers.emplace_back(node->bounds, message->textKey);
+            } else if (const auto* reading = std::get_if<mdux::medui::NumericDisplaySpec>(&node->payload); reading != nullptr) {
+                token      = reading->colorToken;
+                onOwnField = true;
+                numbers.emplace_back(node->bounds, reading->templateId);
+            } else if (std::holds_alternative<mdux::medui::ClockSpec>(node->payload)) {
+                token = samples.clockColor;
+                numbers.emplace_back(node->bounds, node->id);
             } else if (const auto* chart = std::get_if<mdux::medui::ChartSpec>(&node->payload); chart != nullptr) {
                 token = chart->axisColorToken;
                 for (const auto ticks : {chart->xTicks, chart->yTicks}) {
@@ -2722,16 +2865,23 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 inked = inked && solid > 0;
             }
             const double required = std::max(contrastMinimumOf(result, node->id) / 100.0, options.minContrast);
-            const double ratio    = inked ? mdux::medui::inkContrast(ink, groundFor(screen, *node, theme)) : 1.0;
+            mdux::core::ColorRgba8 ground = groundFor(screen, *node, theme);
+            if (onOwnField) {
+                // A reading's digits lie on its own dimmed field, as the compiler's contrast walk has it.
+                mdux::core::ColorRgba8 field = ink;
+                field.a                      = mdux::medui::quantise((static_cast<float>(ink.a) / 255.0F) * mdux::medui::boundFieldCoverage);
+                ground                       = mv::blend(ground, field, 255);
+            }
+            const double ratio = inked ? mdux::medui::inkContrast(ink, ground) : 1.0;
             if (repainted || ratio < required) {
                 illegible.push_back(node->id);
                 report(result.diagnostics,
                        packagePath,
                        "VUI013",
-                       repainted ? std::format("node '{}', scope '{}': a number is not as the component draws it in the rendered frame, so it was painted over",
+                       repainted ? std::format("node '{}', scope '{}': its text is not as the component draws it in the rendered frame, so it was painted over",
                                                node->id,
                                                scope.name())
-                                 : std::format("node '{}', scope '{}': the numbers measure {}:1 against the ground, below the declared minimum {}:1",
+                                 : std::format("node '{}', scope '{}': its text measures {}:1 against the ground, below the declared minimum {}:1",
                                                node->id,
                                                scope.name(),
                                                hundredths(ratio),

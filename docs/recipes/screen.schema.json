@@ -204,6 +204,51 @@
         }
       }
     },
+    "samples": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "readings"
+      ],
+      "description": "The fixed values `mdux-verify-ui` draws in every approved locale (ADR-051): required of a screen with a `Message` or a locale-resolved clock. No clock is read.",
+      "properties": {
+        "clock": {
+          "type": "string",
+          "description": "YYYY-MM-DDTHH:MM:SS, present exactly when the screen has a `Clock`."
+        },
+        "clockColor": {
+          "type": "string",
+          "description": "The theme token the sample clock is drawn in."
+        },
+        "readings": {
+          "type": "array",
+          "description": "One entry per `NumericDisplay` and `Message`.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "nodeId",
+              "values"
+            ],
+            "properties": {
+              "nodeId": {
+                "type": "string"
+              },
+              "rendering": {
+                "type": "string",
+                "description": "A `NumericDisplay`'s template rendering."
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "contrast": {
       "type": "object",
       "additionalProperties": false,
@@ -292,7 +337,7 @@
     },
     "numericTemplates": {
       "type": "array",
-      "description": "What each `template:` a NumericDisplay names renders as, resolved. `#` is a digit slot and every other character is a literal, which is why the slot character is not a letter.",
+      "description": "What each `template:` a NumericDisplay names renders as, resolved. `#` is a digit slot; beside digits, `.` and `,`, a rendering holds only the symbol of the unit it declares.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -308,6 +353,11 @@
           "rendering": {
             "type": "string",
             "description": "What it renders as, for example `##.# mmHg`."
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The unit-table id whose symbol ends the rendering (#496). Absent for a bare number."
           }
         }
       }
@@ -355,7 +405,8 @@
       "numericTemplates": [
         {
           "name": "TPL-PRESSURE-MMHG",
-          "rendering": "##.# mmHg"
+          "rendering": "##.# mmHg",
+          "unit": "mmHg"
         }
       ],
       "verification": {

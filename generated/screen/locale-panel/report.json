@@ -1,0 +1,184 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/locale-panel/LocalePanel.medui",
+      "sha256": "a1069f714ac38aedb0a4f153d63116b843bb55016588805f11bb2580cb6df274"
+    },
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "5d4644342f4965b2686528c05f75a256d346892d815a42455953c61ef2420692"
+    },
+    {
+      "path": "generated/text/locale-panel-en-us/package.json",
+      "sha256": "1241268ba83777ed662857e5544160619385d85b312d53382990b6f845552939"
+    },
+    {
+      "path": "generated/text/locale-panel-en-us/runs.bin",
+      "sha256": "e36795e2e93dce2e6c8ae65601ed5fdc845d3cae99ba4671ea15b65c227b13c7"
+    },
+    {
+      "path": "generated/text/locale-panel-fr-fr/package.json",
+      "sha256": "1ab8ee9716841582d6010bb6336d56198e87070e8e8ca83c94a145498c9bd283"
+    },
+    {
+      "path": "generated/text/locale-panel-fr-fr/runs.bin",
+      "sha256": "1ff838fd1cf1b1328891f78b48e64db45fcfe9d118056d3ba5d74422c1bc0c2d"
+    },
+    {
+      "path": "generated/text/locale-panel-ru-ru/package.json",
+      "sha256": "668ef9a186f603ddc539ea6c64a077dac35574ebeb3aaf8f6aa16791a8b3ab16"
+    },
+    {
+      "path": "generated/text/locale-panel-ru-ru/runs.bin",
+      "sha256": "99462bea9ad651e4f451325bd1fd687311addbc6c2f50e085c89c5971ca11984"
+    },
+    {
+      "path": "generated/text/locale-panel-vi-vn/package.json",
+      "sha256": "1eb2d264f17a9ad49b211c35b28a6112ac5e1718e518bf8fcbd8b71590b362f1"
+    },
+    {
+      "path": "generated/text/locale-panel-vi-vn/runs.bin",
+      "sha256": "19a1c0efec74098fe1489f198272c076fe23a6fad93921c727ee20429b3b2982"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    },
+    {
+      "path": "generated/unit/ui-units/package.json",
+      "sha256": "7f81b5be4d6016c96c56a4ef2c71b147e199f238c87683fb4e35b5d10c2ebef9"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 32,
+      "maxIndices": 6144,
+      "maxVertices": 4096
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-ui/package.json",
+    "id": "locale-panel",
+    "imagePackages": [],
+    "numericTemplates": [
+      {
+        "name": "TPL-TEMPERATURE",
+        "rendering": "##.# °C",
+        "unit": "degC"
+      }
+    ],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
+    "samples": {
+      "clock": "2026-12-08T15:04:09",
+      "clockColor": "Theme.Colors.Title",
+      "readings": [
+        {
+          "nodeId": "temperature",
+          "rendering": "##.# °C",
+          "values": [
+            375
+          ]
+        },
+        {
+          "nodeId": "pending",
+          "values": [
+            5
+          ]
+        },
+        {
+          "nodeId": "infusion",
+          "values": [
+            125,
+            0
+          ]
+        }
+      ]
+    },
+    "source": "recipes/screen/locale-panel/LocalePanel.medui",
+    "surfaceHeight": 268,
+    "surfaceWidth": 480,
+    "textPackages": [
+      "generated/text/locale-panel-en-us/package.json",
+      "generated/text/locale-panel-fr-fr/package.json",
+      "generated/text/locale-panel-ru-ru/package.json",
+      "generated/text/locale-panel-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "touch": {
+      "criticalMinSizeMicrometres": 10000,
+      "criticalMinSpacingMicrometres": 2000,
+      "minSizeMicrometres": 9000,
+      "minSpacingMicrometres": 1000,
+      "profile": "standard"
+    },
+    "unitTable": "generated/unit/ui-units/package.json",
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "path": "package.json",
+      "sha256": "a9978067b62ab45ac9a62890e4a9b5abd1fcab674fb3140312136cb573175bb9"
+    },
+    {
+      "path": "states.json",
+      "sha256": "eb0909245c05c15b0905ba6e6f4f6c244ac349a7d92291d7389854bdd96c4c17"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "e459ec03290edeeda02e7053902b94d175387bba7ea6d18bf49d21eeb723016b"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/locale-panel.toml",
+    "sha256": "7411e4fc6c7afdad4a2a09b0c06e96650ba726609dbd5b41c8210e489139150d"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

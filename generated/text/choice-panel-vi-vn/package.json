@@ -4,42 +4,48 @@
   "kind": "text",
   "locale": "vi-VN",
   "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 46,
+    "minus": 45,
+    "zeroDigit": 48
+  },
   "runs": [
     {
       "byteLength": 90,
       "byteOffset": 0,
       "id": "STR-CP-LOCK",
-      "sha256": "4638f0c991176fb11d60b7f87211c5a1bfd1df87081cf14af75b760b162e3bb7"
+      "sha256": "0604bff59becd74d3fb81ea998a95321cf3ec06156dfaf955a63e88796517dc0"
     },
     {
       "byteLength": 42,
       "byteOffset": 90,
       "id": "STR-CP-LAMP-OFF",
-      "sha256": "bb895cc0f6649a157df2c8fed70a838a11a0b85491df3dbf94bbe831326ee4fc"
+      "sha256": "6f912dc78034a4f2be643c80c1cba5a29091c25b60c9c4571a56c1ec71731b29"
     },
     {
       "byteLength": 42,
       "byteOffset": 132,
       "id": "STR-CP-LAMP-ON",
-      "sha256": "ded73d1e1785179883283af5ba3473393385ed54881fe2feb62bfde037077882"
+      "sha256": "fb153ad45bbef213b25299b4058b0252b22bc494c438d55b728331cbd7b4a88f"
     },
     {
       "byteLength": 48,
       "byteOffset": 174,
       "id": "STR-CP-MODE-1",
-      "sha256": "29877c15077ea6b683ee6bf7c85336e593611311a636078c0a8266e92e70c438"
+      "sha256": "9bbb35032a51f50d0ebd4ca45827ea3aba595cc5494f8e8725c3799b2ea81693"
     },
     {
       "byteLength": 48,
       "byteOffset": 222,
       "id": "STR-CP-MODE-2",
-      "sha256": "5fccfd8fafeab29404f09a97529ba5e36d96cdc348005e6e06f9c0b890eeda87"
+      "sha256": "8d4a36c617464acdb7de5e4810a5078f8634f52037205c04357f0b0478657e4b"
     },
     {
       "byteLength": 48,
       "byteOffset": 270,
       "id": "STR-CP-MODE-3",
-      "sha256": "cb210456111b8f6d6d5196f5877e6e41b3ebf35060bdb1ac7153dac400fac3c4"
+      "sha256": "1dda507d203dace14111599e7ee98d1b513d667506d0435d50d9a55dab9a2da0"
     },
     {
       "byteLength": 42,
@@ -63,13 +69,13 @@
       "byteLength": 54,
       "byteOffset": 444,
       "id": "STR-CP-FREEZE",
-      "sha256": "6834ecf3be9c2ee6376a1a7d5e83b7f503582b8935594c00ad8570f2dcaa1f20"
+      "sha256": "a9f8fd514221de848ad3d3f0c9d546ac61444b78426a2e92b9fa8a7415193412"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 498,
     "path": "runs.bin",
-    "sha256": "13f5a733b1834c7e1880d86ad4e2090510a109b397311fd3afbd3ef8bd48375f"
+    "sha256": "8105758160317f6a1c0912adbff2f07a0d2be7a996ef0b7e7777c4e49beb11fc"
   }
 }

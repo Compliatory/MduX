@@ -271,6 +271,9 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
     if (resolved.component == "Clock") {
         return ms::ClockSpec{.format = clockFormat("format"), .fontIndex = fontIndex()};
     }
+    if (resolved.component == "Message") {
+        return ms::MessageSpec{.textKey = name("text"), .source = name("source"), .colorToken = name("color"), .requirement = name("requirement")};
+    }
     if (resolved.component == "Image") {
         return ms::ImageSpec{.source = name("source")};
     }
@@ -341,11 +344,22 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                       .onPress     = systemEvent("on_press")};
     }
     if (resolved.component == "NumericDisplay") {
+        const std::string_view templateId = name("template");
+        std::string_view       symbol;
+        if (const auto rule = std::ranges::find(numericTemplates, templateId, &NumericTemplateRule::name);
+            rule != numericTemplates.end() && !rule->unit.empty()) {
+            const auto unit = std::ranges::find(units, rule->unit, &mdux::tools::unitbake::Unit::id);
+            if (unit == units.end()) {
+                throw std::logic_error(std::format("'{}' names no unit '{}': template resolution is a required gate", resolved.id, rule->unit));
+            }
+            symbol = document.intern(unit->symbol);
+        }
         return ms::NumericDisplaySpec{.requirement = name("requirement"),
-                                      .templateId  = name("template"),
+                                      .templateId  = templateId,
                                       .source      = name("source"),
                                       .colorToken  = name("color"),
-                                      .fontIndex   = fontIndex()};
+                                      .fontIndex   = fontIndex(),
+                                      .unit        = symbol};
     }
     if (resolved.component == "StatusIndicator") {
         return ms::StatusIndicatorSpec{.requirement = name("requirement"),
@@ -874,6 +888,11 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
     } else if (const auto* clock = std::get_if<ms::ClockSpec>(&payload)) {
         putName(spec, "format", ms::toWire(clock->format));
         putFontIndex(spec, clock->fontIndex);
+    } else if (const auto* message = std::get_if<ms::MessageSpec>(&payload)) {
+        putName(spec, "colorToken", message->colorToken);
+        putName(spec, "requirement", message->requirement);
+        putName(spec, "source", message->source);
+        putName(spec, "textKey", message->textKey);
     } else if (const auto* image = std::get_if<ms::ImageSpec>(&payload)) {
         putName(spec, "source", image->source);
     } else if (const auto* viewport = std::get_if<ms::VulkanViewportSpec>(&payload)) {
@@ -915,6 +934,7 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putName(spec, "requirement", numeric->requirement);
         putName(spec, "source", numeric->source);
         putName(spec, "templateId", numeric->templateId);
+        putName(spec, "unit", numeric->unit);
         putFontIndex(spec, numeric->fontIndex);
     } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&payload)) {
         // Written even when empty, unlike a name: an empty list is the component declaring no
@@ -1766,11 +1786,12 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
     static constexpr std::array<std::string_view, 3> labelMembers{"colorToken", "fontIndex", "textKey"};
     static constexpr std::array<std::string_view, 2> clockMembers{"fontIndex", "format"};
     static constexpr std::array<std::string_view, 1> imageMembers{"source"};
+    static constexpr std::array<std::string_view, 4> messageMembers{"colorToken", "requirement", "source", "textKey"};
     static constexpr std::array<std::string_view, 1> viewportMembers{"streamSource"};
     static constexpr std::array<std::string_view, 2> traceMembers{"colorToken", "streamSource"};
     static constexpr std::array<std::string_view, 6> buttonMembers{"colorToken", "labelKey", "repeatDelayMs", "repeatIntervalMs", "requirement", "source"};
     static constexpr std::array<std::string_view, 4> criticalMembers{"colorToken", "labelKey", "onPress", "requirement"};
-    static constexpr std::array<std::string_view, 5> numericMembers{"colorToken", "fontIndex", "requirement", "source", "templateId"};
+    static constexpr std::array<std::string_view, 6> numericMembers{"colorToken", "fontIndex", "requirement", "source", "templateId", "unit"};
     static constexpr std::array<std::string_view, 4> statusMembers{"colorTokens", "requirement", "source", "stateKeys"};
     static constexpr std::array<std::string_view, 6> inputMembers{"charset", "charsetRanges", "colorToken", "maxLength", "requirement", "source"};
 
@@ -1836,6 +1857,20 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
             return false;
         }
         payload = ms::ClockSpec{.format = *clockFormat, .fontIndex = *fontIndex};
+        return true;
+    }
+    if (kind == "Message") {
+        if (!expectObject(*spec, where, messageMembers, sink)) {
+            return false;
+        }
+        const auto textKey     = name("textKey");
+        const auto source      = name("source");
+        const auto colorToken  = name("colorToken");
+        const auto requirement = name("requirement");
+        if (!textKey.has_value() || !source.has_value() || !colorToken.has_value() || !requirement.has_value()) {
+            return false;
+        }
+        payload = ms::MessageSpec{.textKey = *textKey, .source = *source, .colorToken = *colorToken, .requirement = *requirement};
         return true;
     }
     if (kind == "Image") {
@@ -1994,11 +2029,20 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         if (!fontIndex.has_value()) {
             return false;
         }
+        std::string_view unit;
+        if (spec->find("unit") != nullptr) {
+            const auto written = name("unit");
+            if (!written.has_value()) {
+                return false;
+            }
+            unit = *written;
+        }
         payload = ms::NumericDisplaySpec{.requirement = *requirement,
                                          .templateId  = *templateId,
                                          .source      = *source,
                                          .colorToken  = *colorToken,
-                                         .fontIndex   = *fontIndex};
+                                         .fontIndex   = *fontIndex,
+                                         .unit        = unit};
         return true;
     }
     if (kind == "StatusIndicator") {

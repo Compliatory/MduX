@@ -1,0 +1,62 @@
+# Locale-aware numbers, clocks, units and messages (#496, ADR-051), in every approved locale.
+
+[package]
+id            = "locale-panel"
+source        = "recipes/screen/locale-panel/LocalePanel.medui"
+surfaceWidth  = 480
+surfaceHeight = 268
+
+[budget]
+maxVertices = 4096
+maxIndices  = 6144
+maxCommands = 32
+
+[text]
+fontPackage = "generated/font/dejavu-ui/package.json"
+packages    = [
+    "generated/text/locale-panel-en-us/package.json",
+    "generated/text/locale-panel-fr-fr/package.json",
+    "generated/text/locale-panel-ru-ru/package.json",
+    "generated/text/locale-panel-vi-vn/package.json",
+]
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]
+
+# The same provisional minima as the other committed screens (ADR-033); neither has been clinically
+# validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455
+
+[units]
+table = "generated/unit/ui-units/package.json"
+
+# The digits and separators, then the unit the table gives that id (#496).
+[numericTemplates]
+names      = ["TPL-TEMPERATURE"]
+renderings = ["##.# °C"]
+units      = ["degC"]
+
+# What mdux-verify-ui draws, in every approved locale (ADR-051). Fixed, so a verification is
+# reproducible: 37.5 °C, five pending messages, saline at 12.5 mL/h, and an afternoon.
+[samples]
+nodes      = ["temperature", "pending", "infusion"]
+values     = ["375", "5", "125,0"]
+clock      = "2026-12-08T15:04:09"
+clockColor = "Theme.Colors.Title"
+
+# The same demonstration pitch, profile and viewing distance as the other committed screens (ADR-049,
+# ADR-050); they describe no product.
+[panel]
+pixelPitchMicrometres = 420
+
+[touch]
+profile = "standard"
+
+[viewing]
+distanceMillimetres = 700

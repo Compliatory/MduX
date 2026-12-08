@@ -124,6 +124,7 @@ keys are rejected. The compile response lists `requiredBindings` with kind, key 
 |---|---|---|
 | `readings` | NumericDisplay node ID | signed fixed-point integer; template comes from recipe |
 | `statuses` | StatusIndicator node ID | nonnegative state index |
+| `messages` | Message node ID | one integer per slot of the message, in the order the text package declares them |
 | `choices` | Checkbox, Switch, RadioGroup, SegmentedControl or ToggleButton node ID | `0` or `1` for off or on; the option's position for a RadioGroup or SegmentedControl |
 | `ranges` | Slider, Stepper or RangeSlider node ID | `{"value": n}`, with `"upper": n` for a RangeSlider; integers in counts of the control's last fraction digit |
 | `selections` | Dropdown, WheelPicker or OptionList node ID | `{"selected": [indices]}`, or `null` for no selection, with optional `"first"` (the page) and `"open"` (a Dropdown) |

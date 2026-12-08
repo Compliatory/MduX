@@ -4,22 +4,22 @@
     {
       "locale": "en-US",
       "packageId": "scalar-panel-en-us",
-      "packageSha256": "cfd3830d10a36d19c5ada1ff1aa7633a40327eb9db342ba7ced2b6dbdf47c969"
+      "packageSha256": "59bfaeda77e8d3c7e714d0c372c6f5322594e1365d4e61c1ce4cb3fbc02e201b"
     },
     {
       "locale": "fr-FR",
       "packageId": "scalar-panel-fr-fr",
-      "packageSha256": "d2627d648a37f9653e53f8a33b85e06354e29d5d71f40664d9f9461d77ac2c00"
+      "packageSha256": "edc589bb0710699ee59819ef61a8ab5968c3a232daf0cd38ebabbad6fcdec2aa"
     },
     {
       "locale": "ru-RU",
       "packageId": "scalar-panel-ru-ru",
-      "packageSha256": "bbd0af93cbcea7271b0d5f24dd5502305de4930550c5716dc5135bd89c968820"
+      "packageSha256": "5ac77092482c553fb2a9ffba2b7f143d2e6a9b5aa0e3329221e562eaced2f027"
     },
     {
       "locale": "vi-VN",
       "packageId": "scalar-panel-vi-vn",
-      "packageSha256": "8b3e1afcf09b55c3720e5a3c08c7de3746f0592bd00317f77c73cfc1edf8e827"
+      "packageSha256": "c328e2525f95d27b747254892565fc2e2262b33407bc0a30b9ae8a17c1bde0a6"
     }
   ],
   "approvedThemes": [

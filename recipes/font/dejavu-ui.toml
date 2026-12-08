@@ -95,9 +95,9 @@ ids = ["en-US", "fr-FR", "vi-VN", "ru-RU"]
 # does not, so the list is checked rather than hoped. A stacked-mark letter such as `ẫ` is a
 # precomposed glyph here (a composite the baker flattens on the host), so no mark positioning is
 # needed to draw it; combining marks are listed apart, under [marks].
-names           = ["basic-latin-printable", "latin1-accented", "latin-extended-a", "latin-extended-b-o-horn", "latin-extended-b-u-horn", "latin-extended-b-comma-below", "latin-extended-additional", "greek-alpha-tonos", "greek-epsilon-to-iota-tonos", "greek-omicron-tonos", "greek-upsilon-tonos-to-rho", "greek-sigma-to-omega-tonos", "cyrillic-core", "cyrillic-ghe-upturn", "cyrillic-shha-descender", "cyrillic-el-descender"]
-firstCodePoints = [32, 171, 256, 416, 431, 536, 7840, 902, 904, 908, 910, 931, 1024, 1168, 1318, 1326]
-lastCodePoints  = [126, 255, 383, 417, 432, 539, 7929, 902, 906, 908, 929, 974, 1119, 1169, 1319, 1327]
+names           = ["basic-latin-printable", "no-break-space", "latin1-accented", "latin-extended-a", "latin-extended-b-o-horn", "latin-extended-b-u-horn", "latin-extended-b-comma-below", "latin-extended-additional", "greek-alpha-tonos", "greek-epsilon-to-iota-tonos", "greek-omicron-tonos", "greek-upsilon-tonos-to-rho", "greek-sigma-to-omega-tonos", "cyrillic-core", "cyrillic-ghe-upturn", "cyrillic-shha-descender", "cyrillic-el-descender"]
+firstCodePoints = [32, 160, 171, 256, 416, 431, 536, 7840, 902, 904, 908, 910, 931, 1024, 1168, 1318, 1326]
+lastCodePoints  = [126, 160, 255, 383, 417, 432, 539, 7929, 902, 906, 908, 929, 974, 1119, 1169, 1319, 1327]
 
 # Fallback faces (#454, ADR-042), in order, for what `source` does not draw. DejaVu Sans has no U+0526..U+0527 or
 # U+052E..U+052F, so those four letters come from Noto Sans (recipes/font/noto-sans/), scaled to the same pixel
@@ -119,7 +119,8 @@ lastCodePoints  = [772, 780, 803, 808]
 # string required each. A recipe added to the product is added here, or its first new character fails its bake.
 #
 # The ranges are what a device may compose at run time - a field's characters, a reading's digits and unit, a
-# clock - and are never subset. They are the package's restricted charset.
+# clock - and are never subset. They are the package's restricted charset. The three beyond ASCII are what a number
+# is written with outside it (#496): the digit-grouping space, and the signs of the units table.
 [subset]
 texts = [
     "recipes/text/button-panel-en-us.toml",
@@ -142,6 +143,10 @@ texts = [
     "recipes/text/endoscope-monitor-fr-fr.toml",
     "recipes/text/endoscope-monitor-ru-ru.toml",
     "recipes/text/endoscope-monitor-vi-vn.toml",
+    "recipes/text/locale-panel-en-us.toml",
+    "recipes/text/locale-panel-fr-fr.toml",
+    "recipes/text/locale-panel-ru-ru.toml",
+    "recipes/text/locale-panel-vi-vn.toml",
     "recipes/text/range-panel-en-us.toml",
     "recipes/text/range-panel-fr-fr.toml",
     "recipes/text/range-panel-ru-ru.toml",
@@ -159,6 +164,6 @@ texts = [
     "recipes/text/typography-panel-ru-ru.toml",
     "recipes/text/typography-panel-vi-vn.toml",
 ]
-names           = ["basic-latin-printable"]
-firstCodePoints = [32]
-lastCodePoints  = [126]
+names           = ["basic-latin-printable", "no-break-space", "degree-sign", "micro-sign"]
+firstCodePoints = [32, 160, 176, 181]
+lastCodePoints  = [126, 160, 176, 181]

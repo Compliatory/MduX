@@ -145,7 +145,7 @@ position, not by number. A child needing `R0` needs no contract change and is no
 | F2 #452 | R2 | [A2-DRAFT-F2](A2-DRAFT-F-typography.md): the `typography` field and its roles, implemented ahead of the pin with `MDUX-X008` |
 | F5 | R12 | per-direction layout variants and the never-mirror rule; drafted by F5 |
 | F9 #402 | R3 | height and line-count text budgets, the explicit `overflow` policy; drafted by F9. **Filed as MedUI#35, accepted as MEDUI-DEC-012 on `main`, not in the pinned release** |
-| F10 | R9 | locale-aware numeric templates, the extended clock and date format sets, unit-bearing templates; drafted by F10 |
+| F10 #496 | R9 | [A2-DRAFT-F10](A2-DRAFT-F-typography.md): locale number formats, the extended clock and date format sets, unit-bearing templates and `Message`, implemented ahead of the pin with `MDUX-X017` |
 | F11 | R12 | which scripts admit governed entry; drafted by F11 after its ADR |
 | F12, F13, F14 | R0 | nothing: runtime locale selection, translation workflow and locale verification are implementation work |
 | G1 #445 | R2 | [A2-DRAFT-G1](A2-DRAFT-G-accessibility.md): the declared contrast minimum and its diagnostic, implemented ahead of the pin as `MDUX-X001` |

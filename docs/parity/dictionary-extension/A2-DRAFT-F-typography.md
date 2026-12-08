@@ -45,3 +45,49 @@ in every approved locale.
 
 Whether the other text-bearing components take a role; whether one key may be drawn in two roles; and
 whether a role may be required for a `@safety_critical` value.
+
+---
+
+## A2-DRAFT-F10 — Locale-aware values (R9)
+
+Implemented by MduX ahead of the pin ([#496](https://github.com/Compliatory/MduX/issues/496),
+[ADR-051](../../adr/ADR-051-locale-aware-dynamic-values.md)), so a local extension under ADR-027 D3.
+No plural form or name below has been reviewed by a competent speaker.
+
+### Grammar
+
+A component `Message`: `source`, `text` (a message key), `color`, `width`, `height`, and optionally
+`position` and `requirement`. It is read, not operated.
+
+### Closed named values
+
+`ClockFormat` gains `Time12`, `DateNumeric`, `DateAbbreviated` and `DateFull`. The field order and the
+names are the locale's, baked with its text; the contract fixes which fields each format shows:
+hour, minute, second and day period for `Time12`; day, month and year for `DateNumeric`; the
+abbreviated weekday and month, day and year for `DateAbbreviated`; the full ones for `DateFull`. The
+calendar is the proleptic Gregorian one.
+
+### Locale data and units
+
+Each approved locale states its decimal and grouping separators, minus sign and digit zero; a producer
+writes numbers with them and has no fallback. A numeric template's unit is an entry of the unit table,
+and a unit's symbol is the same in every locale. A message's slots are typed (`number`, `count`,
+`variant`), identical across locales, and placed freely by each; plural forms are chosen at build time
+into a table the device indexes.
+
+### Diagnostics
+
+A locale lacking a number format, a message or a clock layout the screen needs, or holding other slots,
+is refused (`MDUX-X017` here). A line that does not fit in some locale is `MEDUI-E050`. A template that
+spells a unit other than its declared one is `MEDUI-E053`.
+
+### Conformance cases
+
+A number drawn with two locales' separators from one screen; a message whose two locales order its
+slots differently; a count selecting each plural form; a value outside a variant's list; a locale that
+lacks a form, a field or a format.
+
+### Open for review
+
+Whether a message belongs to the dictionary or to the text contract; digit sets other than European;
+other calendars; which languages' plural rules the contract fixes.

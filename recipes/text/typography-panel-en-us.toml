@@ -17,3 +17,10 @@ values = ["Ventilation", "Respiratory rate", "breaths per minute", "Fallback let
 [fonts]
 keys     = ["STR-TY-HEADING", "STR-TY-CAPTION"]
 packages = ["generated/font/dejavu-ui-bold-24/package.json", "generated/font/dejavu-ui-12/package.json"]
+
+# How this locale writes a number (#496, ADR-051).
+[numberFormat]
+decimal   = "."
+group     = ","
+minus     = "-"
+zeroDigit = "0"

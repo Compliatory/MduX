@@ -6,11 +6,11 @@
     },
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "cb725cb849316d2f0eddadb8285afccc8564d55bd7655dc6f892257c2ea39eb9"
+      "sha256": "5d4644342f4965b2686528c05f75a256d346892d815a42455953c61ef2420692"
     },
     {
       "path": "generated/text/choice-panel-en-us/package.json",
-      "sha256": "2b7b477a149966396e6d65db8cd2e54ad1abf9f04bcb69a28b084afccf16f884"
+      "sha256": "82dee04d8e74102641b329b3e406ef122b92bbc3faa24b4461a0f858a50b1648"
     },
     {
       "path": "generated/text/choice-panel-en-us/runs.bin",
@@ -18,27 +18,27 @@
     },
     {
       "path": "generated/text/choice-panel-fr-fr/package.json",
-      "sha256": "cc9dc2e91d62b8ea0d13fe7f5221e18017cac30d1e61d5d552e9af005dfa998c"
+      "sha256": "487ff8799f733ade7024b3a60004221b0e2682a6b9f5755eb7291bde3d485b2e"
     },
     {
       "path": "generated/text/choice-panel-fr-fr/runs.bin",
-      "sha256": "103ca4d4e1c3cbffbe8dd32b28780bbe131363c3bde4626274c6f5c1c30f6deb"
+      "sha256": "f0cbec9cb57040b10541e3a49089314a57d8106d45a1e80e303594b93cc80af2"
     },
     {
       "path": "generated/text/choice-panel-ru-ru/package.json",
-      "sha256": "5c3fdd85665540a98af94ac4c715214f3f7825684955f1ef61a2afeeca522198"
+      "sha256": "845867ef403cd2ef5870686ecd46fe6f8e332e72a09acd95864c877303c60617"
     },
     {
       "path": "generated/text/choice-panel-ru-ru/runs.bin",
-      "sha256": "512b74ccb9947a93805a153df601f091bc2eb3402e9e249c1ef858a93768132d"
+      "sha256": "42585ec989d8d1ba30cb99dac148641605efe5cd4e02b2fa177dc926a80a6d2d"
     },
     {
       "path": "generated/text/choice-panel-vi-vn/package.json",
-      "sha256": "4dd5fee5a5925f2e28a8d6493a7ad2d168c6fb2cffd4c74f2bb346861be05457"
+      "sha256": "ca95f8e1ee076d78d3a6daf7b9788147b154e1b4e4ff3257e8714d85ca2c5860"
     },
     {
       "path": "generated/text/choice-panel-vi-vn/runs.bin",
-      "sha256": "13f5a733b1834c7e1880d86ad4e2090510a109b397311fd3afbd3ef8bd48375f"
+      "sha256": "8105758160317f6a1c0912adbff2f07a0d2be7a996ef0b7e7777c4e49beb11fc"
     },
     {
       "path": "generated/theme/light/package.json",
@@ -116,7 +116,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "497686d09b361706a904bd1a3fe168a6e3d97af9fe7e52ac026cedb96051c9fd"
+      "sha256": "d5f488e89b77da2ff2a54343e329ae2b875eda0b040f94ef0f0258335dde5e81"
     },
     {
       "path": "states.json",
@@ -124,7 +124,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "d9a4972b96085cd56e070c360e1de14a388c23dc6b3c090735e105bfdb9e6d23"
+      "sha256": "4216a016624ff0096eb48559044108af986ac9574830a9f7c72942165051c8dc"
     }
   ],
   "recipe": {

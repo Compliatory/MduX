@@ -38,6 +38,25 @@
       "description": "The file the positioned glyph runs are written to, beside `package.json`.",
       "minLength": 1
     },
+    "numberFormat": {
+      "type": "array",
+      "minItems": 4,
+      "description": "The code points of the locale's decimal separator, grouping separator, minus sign and digit zero (#496), from `[numberFormat]`. Absent when the recipe declares none.",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "messages": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many messages the package holds (#496): those of `[messages]` and one per clock format of `[calendar]`. Absent when it holds none."
+    },
+    "unitTable": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Repository-relative path to the committed unit table a message slot's unit id was resolved against (#496)."
+    },
     "fonts": {
       "type": "array",
       "minItems": 1,

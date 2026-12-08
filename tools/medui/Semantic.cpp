@@ -122,6 +122,15 @@ constexpr std::array clockFields{field("id", true, Identifier),
                                  field("format", true, ClockFormatName),
                                  field("position", false, Point),
                                  field("typography", false, TypographyToken)};
+// A parameterised, host-bound line laid out per locale (#496). Local extension (ADR-051).
+constexpr std::array messageFields{field("id", true, Identifier),
+                                   field("width", true, Size),
+                                   field("height", true, Size),
+                                   field("source", true, String),
+                                   field("text", true, TextKey),
+                                   field("color", true, ColorToken),
+                                   field("position", false, Point),
+                                   field("requirement", false, String)};
 constexpr std::array imageFields{field("id", true, Identifier),
                                  field("width", true, Size),
                                  field("height", true, Size),
@@ -434,7 +443,7 @@ constexpr std::array listFields{field("id", true, Identifier),
                                 field("states", false, TextKeyList),
                                 field("templates", false, StringList)};
 
-constexpr std::array<ComponentRule, 42> componentRules{
+constexpr std::array<ComponentRule, 43> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -448,6 +457,7 @@ constexpr std::array<ComponentRule, 42> componentRules{
      {"StatusIndicator", statusIndicatorFields},
      {"Label", labelFields},
      {"Clock", clockFields},
+     {"Message", messageFields},
      {"Image", imageFields},
      {"Dropdown", dropdownFields},
      {"WheelPicker", dropdownFields},
@@ -627,7 +637,7 @@ constexpr std::int64_t maxWritten = 65535;
 [[nodiscard]] std::string_view members(FieldDomain domain) noexcept {
     switch (domain) {
         case ClockFormatName:
-            return "TimeSeconds, DateTimeSeconds";
+            return "TimeSeconds, DateTimeSeconds, Time12, DateNumeric, DateAbbreviated, DateFull";
         case SystemEventName:
             return "NoOp, TriggerHalt";
         case AlignName:
@@ -783,7 +793,8 @@ private:
         diagnostics_.push_back(diagnose(code, file_, position.line, position.column, std::move(message)));
     }
 
-    void analyzeTextKey(const ast::Value& value) {
+    /// A `Message` names a message of the text packages; every other component names a string.
+    void analyzeTextKey(const ast::Value& value, bool message) {
         // Asked for, never inferred. An empty package span still means "an approved set with no
         // locale in it" - so every key is absent from all of them - and only a caller that says so
         // explicitly gets the check skipped. Reading permission out of the span would have handed
@@ -795,7 +806,7 @@ private:
         std::vector<std::string_view> missingLocales;
         bool                          foundAnywhere = false;
         for (const mdux::text::TextPackage& package : inputs_.textPackages) {
-            if (package.find(value.text) != nullptr) {
+            if (message ? package.findMessage(value.text) != nullptr : package.find(value.text) != nullptr) {
                 foundAnywhere = true;
             } else {
                 missingLocales.push_back(package.locale);
@@ -810,7 +821,7 @@ private:
         }
     }
 
-    void analyzeText(const ast::Value& value, FieldDomain domain) {
+    void analyzeText(const ast::Value& value, FieldDomain domain, bool message) {
         if (domain == TextKeyList && value.kind == ast::ValueKind::List) {
             if (value.list.empty()) {
                 report(Code::FieldValueKind, value.position, std::format("text field requires {}", describe(domain)));
@@ -824,7 +835,7 @@ private:
                 } else if (element->kind != ast::ValueKind::TextKey) {
                     report(Code::FieldValueKind, element->position, std::format("text field requires {}", describe(domain)));
                 } else {
-                    analyzeTextKey(*element);
+                    analyzeTextKey(*element, message);
                 }
             }
             return;
@@ -837,7 +848,7 @@ private:
             report(Code::FieldValueKind, value.position, std::format("text field requires {}", describe(domain)));
             return;
         }
-        analyzeTextKey(value);
+        analyzeTextKey(value, message);
     }
 
     void analyzeColor(const ast::Value& value, FieldDomain domain) {
@@ -1574,7 +1585,7 @@ private:
                     continue;
                 }
                 if (fieldRule->domain == TextKey || fieldRule->domain == TextKeyList) {
-                    analyzeText(*fieldValue.value, fieldRule->domain);
+                    analyzeText(*fieldValue.value, fieldRule->domain, node.component == "Message");
                 } else if (fieldRule->domain == ColorToken || fieldRule->domain == ColorTokenList) {
                     analyzeColor(*fieldValue.value, fieldRule->domain);
                 } else if (fieldRule->domain == ZoneList) {

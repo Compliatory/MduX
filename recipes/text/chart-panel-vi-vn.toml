@@ -14,3 +14,10 @@ sidecar = "runs.bin"
 [strings]
 keys   = ["STR-CH-TITLE", "STR-CH-A", "STR-CH-B", "STR-CH-C"]
 values = ["Chế độ", "A", "B", "C"]
+
+# How this locale writes a number (#496, ADR-051).
+[numberFormat]
+decimal   = ","
+group     = "."
+minus     = "-"
+zeroDigit = "0"

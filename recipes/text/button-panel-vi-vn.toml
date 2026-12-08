@@ -14,3 +14,10 @@ sidecar = "runs.bin"
 [strings]
 keys   = ["STR-BP-NEXT", "STR-BP-CHECK", "STR-BP-KEY-1", "STR-BP-KEY-2", "STR-BP-KEY-3", "STR-BP-KEY-4", "STR-BP-KEY-5", "STR-BP-KEY-6", "STR-BP-HOLD"]
 values = ["Tiếp theo", "Kiểm tra", "Chế độ 1", "Chế độ 2", "Chế độ 3", "Chế độ 4", "Chế độ 5", "Chế độ 6", "Giữ để tiến"]
+
+# How this locale writes a number (#496, ADR-051).
+[numberFormat]
+decimal   = ","
+group     = "."
+minus     = "-"
+zeroDigit = "0"

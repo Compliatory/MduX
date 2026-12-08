@@ -334,6 +334,26 @@
     {
       "entry": "MDUX-X016",
       "proposal": "A2-DRAFT-G4"
+    },
+    {
+      "entry": "Clock.format=Time12",
+      "proposal": "A2-DRAFT-F10"
+    },
+    {
+      "entry": "Clock.format=DateNumeric",
+      "proposal": "A2-DRAFT-F10"
+    },
+    {
+      "entry": "Clock.format=DateAbbreviated",
+      "proposal": "A2-DRAFT-F10"
+    },
+    {
+      "entry": "Clock.format=DateFull",
+      "proposal": "A2-DRAFT-F10"
+    },
+    {
+      "entry": "MDUX-X017",
+      "proposal": "A2-DRAFT-F10"
     }
   ],
   "components": [
@@ -2670,6 +2690,92 @@
           "status": "partial",
           "closedBy": "F5",
           "note": "key-based, broken per locale at build time and budget-checked across approved locales; no declared direction behaviour"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit, noheap and pixel tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
+    },
+    {
+      "name": "Message",
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-F10",
+      "workstream": "F10",
+      "issue": 496,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "unmet",
+          "closedBy": "H2",
+          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/verify_ui/LocaleTests.cpp"
+          ],
+          "note": "one integer per slot; a missing, extra, out-of-set or too-wide value refuses the frame; unbound, nothing is drawn"
+        },
+        "AC-06": {
+          "status": "not-applicable",
+          "reason": "takes neither focus nor input; nothing in it can be pressed or edited"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/StateTests.cpp",
+            "docs/adr/ADR-031-interaction-and-data-quality-states.md",
+            "generated/screen/endoscope-monitor/states.json",
+            "generated/screen/endoscope-monitor/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "the committed locale panel is verified in every approved locale and theme; the verifier binds no value, so the line itself is covered by the compiler's measurement and a draw-list test"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "laid out per locale with its own slot order and plural forms; no declared direction behaviour"
         },
         "AC-10": {
           "status": "partial",

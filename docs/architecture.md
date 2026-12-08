@@ -384,6 +384,11 @@ way a `Label`'s is: the runtime measures what it actually drew against the node 
 if it does not fit, so a device holding a table the compiler never saw cannot put digits over a
 neighbour.
 
+Since #496 what is written follows the locale: a text package states its number format and holds
+messages - lines the baker laid out with typed slots, plural forms already chosen into a table - which
+`Message` and the locale clock formats draw by selection
+([ADR-051](adr/ADR-051-locale-aware-dynamic-values.md)).
+
 `mdux.medui.screen`'s `StatusBinding` (#259) is the third join, and the smallest: a slot names a node
 and a **position in that node's own `states:` list**. The list is closed in the artifact — every key
 validated against every approved locale, the widest of them measured against the node's box — so an

@@ -19,6 +19,7 @@ import mdux.draw;
 import mdux.font.schema;
 import mdux.medui.schema;
 import mdux.text.draw;
+import mdux.text.schema;
 
 namespace mdux::medui {
 
@@ -73,21 +74,47 @@ struct RenderedPattern {
     return {};
 }
 
+/// The next code point of a UTF-8 pattern, advancing `at`. A unit symbol may be outside ASCII (`µ`, `°`);
+/// anything past the basic plane, or malformed, is no character the font package holds and returns U+0000.
+[[nodiscard]] char32_t nextCodePoint(std::string_view text, std::size_t& at) noexcept {
+    const auto byte = [&text](std::size_t index) noexcept {
+        return static_cast<char32_t>(static_cast<unsigned char>(text[index]));
+    };
+    const char32_t    lead   = byte(at);
+    const std::size_t length = lead < 0x80 ? 1 : (lead & 0xE0) == 0xC0 ? 2 : (lead & 0xF0) == 0xE0 ? 3 : 0;
+    if (length == 0 || at + length > text.size()) {
+        at = text.size();
+        return 0;
+    }
+    char32_t point = length == 1 ? lead : lead & (length == 2 ? 0x1FU : 0x0FU);
+    for (std::size_t index = 1; index < length; ++index) {
+        if ((byte(at + index) & 0xC0) != 0x80) {
+            at = text.size();
+            return 0;
+        }
+        point = (point << 6) | (byte(at + index) & 0x3F);
+    }
+    at += length;
+    return point;
+}
+
 /**
  * @brief The concrete code points a pattern draws, with `digits` filling its slots in order.
  *
  * Literals pass through as themselves. The caller has already proved `digits` holds one entry per
  * slot, so this cannot run off the end of it.
  */
-[[nodiscard]] RenderedPattern render(std::string_view pattern, PatternKind kind, std::span<const std::uint8_t> digits) noexcept {
+[[nodiscard]] RenderedPattern
+render(std::string_view pattern, PatternKind kind, std::span<const std::uint8_t> digits, const mdux::text::NumberFormat& format) noexcept {
+    const PatternPositions positions = patternPositions(pattern, kind, format);
     RenderedPattern rendered;
     std::size_t     nextDigit = 0;
-    for (const char character : pattern) {
-        if (isDigitSlot(character, kind) && nextDigit < digits.size()) {
-            rendered.points[rendered.count] = U'0' + static_cast<char32_t>(digits[nextDigit]);
+    for (std::size_t index = 0; index < positions.count; ++index) {
+        if (positions.slot[index] && nextDigit < digits.size()) {
+            rendered.points[rendered.count] = format.zeroDigit + static_cast<char32_t>(digits[nextDigit]);
             ++nextDigit;
         } else {
-            rendered.points[rendered.count] = static_cast<char32_t>(static_cast<unsigned char>(character));
+            rendered.points[rendered.count] = positions.points[index];
         }
         ++rendered.count;
     }
@@ -257,7 +284,34 @@ std::size_t countSlots(std::string_view pattern, PatternKind kind) noexcept {
     }));
 }
 
-mdux::core::Result<PatternExtent, ReadingError> measurePattern(const mdux::font::FontPackage& font, std::string_view pattern, PatternKind kind) noexcept {
+PatternPositions patternPositions(std::string_view pattern, PatternKind kind, const mdux::text::NumberFormat& format) noexcept {
+    PatternPositions positions;
+    for (std::size_t at = 0; at < pattern.size() && positions.count < maxPatternLength;) {
+        const char32_t point            = nextCodePoint(pattern, at);
+        positions.points[positions.count] = point;
+        positions.slot[positions.count]   = point < 0x80 && isDigitSlot(static_cast<char>(point), kind);
+        ++positions.count;
+    }
+    if (kind != PatternKind::Numeric) {
+        return positions;
+    }
+    for (std::size_t index = 0; index < positions.count; ++index) {
+        const bool before = index > 0 && positions.slot[index - 1];
+        const bool after  = index + 1 < positions.count && positions.slot[index + 1];
+        char32_t&  point  = positions.points[index];
+        if (point == U'.' && before && after) {
+            point = format.decimal;
+        } else if (point == U',' && before && after) {
+            point = format.group;
+        } else if (point == U'-' && after) {
+            point = format.minus;
+        }
+    }
+    return positions;
+}
+
+mdux::core::Result<PatternExtent, ReadingError>
+measurePattern(const mdux::font::FontPackage& font, std::string_view pattern, PatternKind kind, const mdux::text::NumberFormat& format) noexcept {
     if (const auto checked = checkPattern(pattern); !checked.has_value()) {
         return mdux::core::err(checked.error());
     }
@@ -273,8 +327,19 @@ mdux::core::Result<PatternExtent, ReadingError> measurePattern(const mdux::font:
     std::int64_t  right{0};
     std::int64_t  bottom{0};
 
-    for (std::size_t index = 0; index < pattern.size(); ++index) {
-        const PatternSlot slot = slotAt(pattern[index], kind);
+    const PatternPositions positions = patternPositions(pattern, kind, format);
+    const auto      at        = [&positions, &format](std::size_t index) noexcept {
+        PatternSlot slot;
+        if (positions.slot[index]) {
+            return slotAt('#', PatternKind::Numeric, format.zeroDigit);
+        }
+        slot.points[0] = positions.points[index];
+        slot.count     = 1;
+        return slot;
+    };
+
+    for (std::size_t index = 0; index < positions.count; ++index) {
+        const PatternSlot slot = at(index);
         std::int64_t      minAdvance{std::numeric_limits<std::int64_t>::max()};
         std::int64_t      maxAdvance{0};
 
@@ -307,8 +372,8 @@ mdux::core::Result<PatternExtent, ReadingError> measurePattern(const mdux::font:
             bottom = std::max(bottom, glyphBottom);
         }
 
-        if (index + 1 < pattern.size()) {
-            const PatternSlot next = slotAt(pattern[index + 1], kind);
+        if (index + 1 < positions.count) {
+            const PatternSlot next = at(index + 1);
             std::int64_t      minKerning{std::numeric_limits<std::int64_t>::max()};
             std::int64_t      maxKerning{std::numeric_limits<std::int64_t>::min()};
             for (std::size_t current = 0; current < slot.count; ++current) {
@@ -329,6 +394,8 @@ mdux::core::Result<PatternExtent, ReadingError> measurePattern(const mdux::font:
     if (extent.inked) {
         extent.width  = right - left;
         extent.height = bottom - top;
+        extent.left   = left;
+        extent.top    = top;
     }
     return extent;
 }
@@ -338,8 +405,9 @@ mdux::core::ResultVoid<ReadingError> recordNumeric(mdux::draw::DrawList&        
                                                    const mdux::core::Rect&        node,
                                                    std::string_view               pattern,
                                                    std::int64_t                   value,
-                                                   mdux::core::ColorRgba8         color,
-                                                   mdux::text::draw::SheetWindow  window) noexcept {
+                                                   mdux::core::ColorRgba8          color,
+                                                   mdux::text::draw::SheetWindow   window,
+                                                   const mdux::text::NumberFormat& format) noexcept {
     if (const auto checked = checkPattern(pattern); !checked.has_value()) {
         return mdux::core::err(checked.error());
     }
@@ -350,7 +418,7 @@ mdux::core::ResultVoid<ReadingError> recordNumeric(mdux::draw::DrawList&        
         return mdux::core::err(digits.error());
     }
 
-    const RenderedPattern rendered = render(pattern, PatternKind::Numeric, std::span{*digits}.first(slots));
+    const RenderedPattern rendered = render(pattern, PatternKind::Numeric, std::span{*digits}.first(slots), format);
     return recordRendered(list, font, node, rendered, color, window);
 }
 
@@ -359,8 +427,9 @@ mdux::core::ResultVoid<ReadingError> recordClock(mdux::draw::DrawList&          
                                                  const mdux::core::Rect&        node,
                                                  ClockFormat                    format,
                                                  const CivilTime&               now,
-                                                 mdux::core::ColorRgba8         color,
-                                                 mdux::text::draw::SheetWindow  window) noexcept {
+                                                 mdux::core::ColorRgba8          color,
+                                                 mdux::text::draw::SheetWindow   window,
+                                                 const mdux::text::NumberFormat& numbers) noexcept {
     const std::string_view pattern = rendering(format);
     if (const auto checked = checkPattern(pattern); !checked.has_value()) {
         return mdux::core::err(checked.error());
@@ -446,6 +515,11 @@ mdux::core::ResultVoid<ReadingError> recordClock(mdux::draw::DrawList&          
             push(now.minute, 2);
             push(now.second, 2);
             break;
+        case ClockFormat::Time12:
+        case ClockFormat::DateNumeric:
+        case ClockFormat::DateAbbreviated:
+        case ClockFormat::DateFull:
+            // Laid out per locale: the screen runtime draws these from the text package (#496).
         case ClockFormat::Unspecified:
             // `validatePayload()` refuses this at compile time and a screen built by hand at run
             // time never met that `static_assert`. `rendering()` returns nothing for it, so the
@@ -454,8 +528,108 @@ mdux::core::ResultVoid<ReadingError> recordClock(mdux::draw::DrawList&          
             return mdux::core::err(ReadingError::PatternEmpty);
     }
 
-    const RenderedPattern rendered = render(pattern, PatternKind::Clock, std::span{digits}.first(count));
+    const RenderedPattern rendered = render(pattern, PatternKind::Clock, std::span{digits}.first(count), numbers);
     return recordRendered(list, font, node, rendered, color, window);
+}
+
+mdux::core::Result<std::int64_t, ReadingError>
+slotAdvance(const mdux::font::FontPackage& font, std::string_view pattern, const mdux::text::NumberFormat& format) noexcept {
+    if (const auto checked = checkPattern(pattern); !checked.has_value()) {
+        return mdux::core::err(checked.error());
+    }
+    const PatternPositions positions = patternPositions(pattern, PatternKind::Numeric, format);
+    const auto             choices   = [&positions](std::size_t index) noexcept {
+        return positions.slot[index] ? std::size_t{10} : std::size_t{1};
+    };
+    const auto pointAt = [&positions, &format](std::size_t index, std::size_t candidate) noexcept {
+        return positions.slot[index] ? format.zeroDigit + static_cast<char32_t>(candidate) : positions.points[index];
+    };
+    std::int64_t pen{0};
+    for (std::size_t index = 0; index < positions.count; ++index) {
+        std::int64_t widest{0};
+        for (std::size_t candidate = 0; candidate < choices(index); ++candidate) {
+            const mdux::font::GlyphRecord* glyph = font.find(pointAt(index, candidate));
+            if (glyph == nullptr) {
+                return mdux::core::err(ReadingError::GlyphNotInPackage);
+            }
+            widest = std::max(widest, static_cast<std::int64_t>(glyph->advanceWidth));
+        }
+        pen += widest;
+        // The drawing walk applies kerning, so a pair that pushes apart widens the box. One that pulls
+        // together is not subtracted: the box is a bound for every value.
+        if (index + 1 < positions.count) {
+            std::int64_t apart{0};
+            for (std::size_t left = 0; left < choices(index); ++left) {
+                for (std::size_t right = 0; right < choices(index + 1); ++right) {
+                    apart = std::max(apart, static_cast<std::int64_t>(font.kerningFor(pointAt(index, left), pointAt(index + 1, right))));
+                }
+            }
+            pen += apart;
+        }
+    }
+    return toPixels(pen, font);
+}
+
+mdux::core::ResultVoid<ReadingError> recordSlot(mdux::draw::DrawList&           list,
+                                                const mdux::font::FontPackage&  font,
+                                                mdux::core::Px                  penX,
+                                                mdux::core::Px                  baselineY,
+                                                std::string_view                pattern,
+                                                std::int64_t                    value,
+                                                bool                            blankLeading,
+                                                mdux::core::ColorRgba8          color,
+                                                mdux::text::draw::SheetWindow   window,
+                                                const mdux::text::NumberFormat& format) noexcept {
+    if (const auto checked = checkPattern(pattern); !checked.has_value()) {
+        return mdux::core::err(checked.error());
+    }
+    const std::size_t slots  = countSlots(pattern, PatternKind::Numeric);
+    const auto        digits = digitsOf(value, slots);
+    if (!digits.has_value()) {
+        return mdux::core::err(digits.error());
+    }
+    // How many leading slots hold a zero that a count does not write. The last slot is always written.
+    std::size_t blank = 0;
+    while (blankLeading && blank + 1 < slots && (*digits)[blank] == 0) {
+        ++blank;
+    }
+    const RenderedPattern rendered  = render(pattern, PatternKind::Numeric, std::span{*digits}.first(slots), format);
+    const PatternPositions       positions = patternPositions(pattern, PatternKind::Numeric, format);
+
+    const mdux::draw::DrawList::Marker start    = list.mark();
+    std::size_t                        position = 0;
+    std::size_t                        slot     = 0;
+    bool                               refused  = false;
+    const auto walked = walk(font, rendered, [&](const mdux::font::GlyphRecord& glyph, std::int64_t offset) {
+        const bool skipped = positions.slot[position] && slot < blank;
+        slot += positions.slot[position] ? std::size_t{1} : std::size_t{0};
+        ++position;
+        if (refused || skipped) {
+            return;
+        }
+        refused = !mdux::text::draw::addGlyphRect(list, font, glyph, penX + static_cast<mdux::core::Px>(offset), baselineY, color, window).has_value();
+    });
+    if (!walked.has_value() || refused) {
+        static_cast<void>(list.rollback(start));
+        return mdux::core::err(walked.has_value() ? ReadingError::ListRejected : walked.error());
+    }
+    return {};
+}
+
+bool civilTimeValid(const CivilTime& now, bool date, bool time) noexcept {
+    if (time && (now.hour > 23 || now.minute > 59 || now.second > 59)) {
+        return false;
+    }
+    if (!date) {
+        return true;
+    }
+    constexpr std::array<std::uint8_t, 12> monthLengths{31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (now.year < 1 || now.year > 9999 || now.month < 1 || now.month > 12 || now.day < 1) {
+        return false;
+    }
+    const bool         leap   = (now.year % 4 == 0 && now.year % 100 != 0) || now.year % 400 == 0;
+    const std::uint8_t length = (now.month == 2 && leap) ? std::uint8_t{29} : monthLengths[now.month - 1U];
+    return now.day <= length;
 }
 
 }  // namespace mdux::medui

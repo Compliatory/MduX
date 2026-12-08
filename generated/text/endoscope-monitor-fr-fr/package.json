@@ -4,6 +4,12 @@
   "kind": "text",
   "locale": "fr-FR",
   "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 160,
+    "minus": 45,
+    "zeroDigit": 48
+  },
   "runs": [
     {
       "byteLength": 126,
@@ -39,7 +45,7 @@
       "byteLength": 30,
       "byteOffset": 318,
       "id": "STR-EM-HALT",
-      "sha256": "4e49f55c5007f7d06a3beffe746e5765fc2408771a660318e4f0f31f55edf76e"
+      "sha256": "96bc733d6ec63ab083593f55296cc9fcf01f6104245be05e8b1417277907a11e"
     },
     {
       "byteLength": 30,
@@ -51,20 +57,20 @@
       "byteLength": 528,
       "byteOffset": 378,
       "id": "STR-EM-NOTICE",
-      "sha256": "52b5b205fc61b44bb61eef56528ec9022f8a334e6da7c5e3cc17afc13a75b9ce"
+      "sha256": "d199f84e263841f92f4b33095ffdf047af7bc9b408f97f1ad31bd71e287d2316"
     },
     {
       "byteLength": 666,
       "byteOffset": 906,
       "elidedAtLines": 2,
       "id": "STR-EM-ADVICE",
-      "sha256": "5ae0f8a2aaac0be9c89038071d9c66b77d197243d1fe6c005ffc7b1c4c6aad82"
+      "sha256": "a685d017e46597a0fd043465c42fb64fa93f44815d776c02898172ad3173631a"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 1572,
     "path": "runs.bin",
-    "sha256": "d198be8a942cdccdda033ef87c6ac143f182831d21c9b4dcb9bfe78d6b76eff3"
+    "sha256": "7237ef03e648d54d7517631fa1636c85fc7b131787a98a6fe8b419b388e8d7c1"
   }
 }

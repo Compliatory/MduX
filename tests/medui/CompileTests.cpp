@@ -1010,6 +1010,9 @@ const mdux::spec::Register aTemplateNameIsDeclaredOnce{
                       const auto renderingAt = text.find(R"(renderings = ["##.# mmHg"])");
                       text.replace(renderingAt, std::string_view{R"(renderings = ["##.# mmHg"])"}.size(), R"(renderings = ["##.# mmHg", "###.# mmHg"])");
 
+                      const auto unitsAt = text.find(R"(units      = ["mmHg"])");
+                      text.replace(unitsAt, std::string_view{R"(units      = ["mmHg"])"}.size(), R"(units      = ["mmHg", "mmHg"])");
+
                       std::vector<cli::Diagnostic> diagnostics;
                       const auto                   recipe = md::parseRecipe(text, "recipes/screen/endoscope-monitor.toml", diagnostics);
                       checks.expect(!recipe.has_value(), "a duplicated template name is refused");

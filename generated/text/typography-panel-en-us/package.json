@@ -4,6 +4,12 @@
   "kind": "text",
   "locale": "en-US",
   "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 46,
+    "group": 44,
+    "minus": 45,
+    "zeroDigit": 48
+  },
   "runs": [
     {
       "atlas": "dejavu-ui-bold-24",
@@ -31,13 +37,13 @@
       "byteLength": 138,
       "byteOffset": 270,
       "id": "STR-TY-FALLBACK",
-      "sha256": "3a2a97c1a371c937c6d166f8a089b9739bb6c7d509d849c4888b257f0dd2462e"
+      "sha256": "2dbb2a179ebc05721af992afd935069922385302fafe076ac44b3a3a09b2f209"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 408,
     "path": "runs.bin",
-    "sha256": "ac3de6872be78db0a8ceb23c5657e76ffbf72db8aea518c185e608fd191933c4"
+    "sha256": "d7cd4f777d5c224a12ae668d04c320a9bce9285259df93d6834426ead93732b6"
   }
 }

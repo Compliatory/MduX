@@ -1,0 +1,45 @@
+# The words, number format, clock layouts and messages of the `locale-panel` screen (#496, ADR-051) in ru-RU.
+# Unit symbols are not here: they come from the unit table and are written the same way in every locale.
+# The plural categories follow the language's rule for whole numbers, which the baker applies; a native
+# speaker has not reviewed these forms.
+
+[package]
+id      = "locale-panel-ru-ru"
+atlas   = "dejavu-ui"
+locale  = "ru-RU"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-LP-TITLE"]
+values = ["Региональные форматы"]
+
+[numberFormat]
+decimal   = ","
+group     = " "
+minus     = "-"
+zeroDigit = "0"
+
+# One entry per plural form of a message; `other` alone for a message with no count.
+[messages]
+unitTable = "generated/unit/ui-units/package.json"
+keys      = ["MSG-LP-PENDING", "MSG-LP-PENDING", "MSG-LP-PENDING", "MSG-LP-INFUSION"]
+forms     = ["one", "few", "many", "other"]
+values    = ["Ожидает {count} сообщение", "Ожидают {count} сообщения", "Ожидают {count} сообщений", "{fluid}: скорость {rate}"]
+
+# The slots, in the order the host binds their values - the same in every locale, wherever the text puts them.
+[slots]
+messages = ["MSG-LP-PENDING", "MSG-LP-INFUSION", "MSG-LP-INFUSION"]
+names    = ["count", "rate", "fluid"]
+kinds    = ["count", "number", "variant"]
+patterns = ["##", "##.#", ""]
+units    = ["", "mL-per-h", ""]
+words    = ["", "", "Физраствор|Глюкоза"]
+
+# The field order and the names of the clock formats this locale can show. Proleptic Gregorian only.
+[calendar]
+formats             = ["Time12", "DateFull"]
+patterns            = ["{hour12}:{minute}:{second} {period}", "{weekday}, {day} {monthName} {year} г."]
+dayPeriods          = ["AM", "PM"]
+months              = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"]
+weekdays            = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"]

@@ -125,6 +125,10 @@ read [ADR-038](docs/adr/ADR-038-range-controls-over-a-baked-unit-table.md) befor
 `#454` has since let a font recipe chain fallback faces, resolved per glyph by `mdux-textbake` inside one package -
 the runtime has no fallback and the script repertoire is unchanged; read
 [ADR-042](docs/adr/ADR-042-font-fallback-chains-resolved-at-bake-time.md) before touching a `[fallback]` table.
+`#496` has since made dynamic values follow the locale - number formats, `Time12` and named dates, units from
+the table in numeric templates, and `Message` with plural, variant and number slots - all as selection among
+shapes the baker measured; the device formats nothing. Read
+[ADR-051](docs/adr/ADR-051-locale-aware-dynamic-values.md) before touching them.
 `#486` has added `Dropdown`, `WheelPicker` and `OptionList`, local extensions over a closed list shown page by
 page: an open list takes every press but a `CriticalButton`'s, and the compiler decides what it may cover; read
 [ADR-043](docs/adr/ADR-043-selection-from-a-closed-list.md) before touching them or `popupMayCover()`.

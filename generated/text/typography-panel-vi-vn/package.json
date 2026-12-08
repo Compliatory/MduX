@@ -4,6 +4,12 @@
   "kind": "text",
   "locale": "vi-VN",
   "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 46,
+    "minus": 45,
+    "zeroDigit": 48
+  },
   "runs": [
     {
       "atlas": "dejavu-ui-bold-24",
@@ -17,7 +23,7 @@
       "byteLength": 48,
       "byteOffset": 54,
       "id": "STR-TY-LABEL",
-      "sha256": "b9ab24b1a34e95590504b589de78c2f721341511b014f3434c295a536e54eaec"
+      "sha256": "082d50f47ad0d687f00605c3928bb8f33b4ef3569477e57cef45d79b2e396bf4"
     },
     {
       "atlas": "dejavu-ui-12",
@@ -31,13 +37,13 @@
       "byteLength": 114,
       "byteOffset": 198,
       "id": "STR-TY-FALLBACK",
-      "sha256": "a1389f1471f6781e86126a6e83f707b6aaf806a3d66162be7ac03f64d6d835e3"
+      "sha256": "22f56599878cfd1754b286ce9d08e75cd824e90ce040f1b52cfecc5221f0edeb"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 312,
     "path": "runs.bin",
-    "sha256": "88379cead652c4549f8aaec56c435d8e9398201fd554a985c9775651a046db6c"
+    "sha256": "9e7df4c97de1d36c3910e4e2f0507369ae3a1f06e3da44e57fb777afc0813a32"
   }
 }
