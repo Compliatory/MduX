@@ -26,6 +26,11 @@ set(_MDUX_FORBIDDEN_TARGET_PATTERNS
     "^glfw3$"
     "^httplib(::|$)"
     "^cpp-httplib$"
+    # Shaping, font and Unicode libraries (ADR-028 D8): shaping stays in the host baker, written here.
+    "^(HarfBuzz|harfbuzz)(::|$)"
+    "^(Freetype|FreeType|freetype)(::|$)"
+    "^ICU(::|$)"
+    "^(FriBidi|fribidi)(::|$)"
 )
 
 # NOTE: none of the functions below name a parameter `TARGET` - CMake's if()

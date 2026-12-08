@@ -4,22 +4,22 @@
     {
       "locale": "en-US",
       "packageId": "choice-panel-en-us",
-      "packageSha256": "45f9e2ddb12b4e5502b9b2a9e1a09e5cd7006e32e9c067744cf8a8ae1aa04cf7"
+      "packageSha256": "2b7b477a149966396e6d65db8cd2e54ad1abf9f04bcb69a28b084afccf16f884"
     },
     {
       "locale": "fr-FR",
       "packageId": "choice-panel-fr-fr",
-      "packageSha256": "e03eca1cdc790119979a15524e0ae255aa824e05d93472b92e02186658075d39"
+      "packageSha256": "5e006244a4452b6b6eabbfa68c77259999bf1afca5419867d40604b6c9f2f6ae"
     },
     {
       "locale": "ru-RU",
       "packageId": "choice-panel-ru-ru",
-      "packageSha256": "6a2d2a8a73608176e8282bab8c7b97c45a03d212506ad46084fa4cc4cc21936d"
+      "packageSha256": "2f3dc8d7aea39b173f0f50b0ecb0a01ae1766ec0b489671a68ed119f3a98ded4"
     },
     {
       "locale": "vi-VN",
       "packageId": "choice-panel-vi-vn",
-      "packageSha256": "3facf748cabc4fc1869ce9d990c268986277d529d9f89ea92f923bfd2b4aaa24"
+      "packageSha256": "8936080e6dcebcb2902fe170865249ce775d638cb906eb3c3aca6611ff92b4a4"
     }
   ],
   "approvedThemes": [

@@ -1080,7 +1080,7 @@ font = "font.json"
     }};
 
 const mdux::spec::Register repertoireMatchesTheAdr{
-    "The enforced repertoire is ADR-010's v1 scope: Greek and Cyrillic bake, their marks do not",
+    "The enforced repertoire: Greek and Cyrillic bake, unplaceable marks and other scripts do not",
     "evidence-unit", [] {
         return speclab::Test("text-bake-strings-repertoire")
             .Given("a font package baking Greek, Cyrillic, two combining marks and an Arabic letter", [] {})
@@ -1120,10 +1120,10 @@ const mdux::spec::Register repertoireMatchesTheAdr{
 values = ["\u03B1"])")},
                           {"a Cyrillic letter", "none", textRecipeText(fontName, R"(keys   = ["STR-CYRILLIC"]
 values = ["\u0416"])")},
-                          // A base plus a combining mark: a pen walk parks the accent after the
-                          // base's advance instead of over it.
-                          {"a combining mark after a base", "TXT026", textRecipeText(fontName, R"(keys   = ["STR-ACUTE"]
-values = ["A\u0301"])")},
+                          // A double diacritic spans two bases, so no single anchor places it. The marks the
+                          // baker does position (#451) are tests/text/ShapingTests.cpp's.
+                          {"a double diacritic", "TXT026", textRecipeText(fontName, R"(keys   = ["STR-DOUBLE"]
+values = ["A\u035C"])")},
                           // The same defect inside the Cyrillic block, which is why that block is
                           // admitted with U+0483..U+0489 carved out rather than whole.
                           {"a combining mark inside the Cyrillic block", "TXT026",

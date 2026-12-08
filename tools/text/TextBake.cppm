@@ -144,8 +144,11 @@ struct FontSpec {
     std::uint32_t             pixelSize{0};  ///< em size in pixels
     std::vector<std::string>  locales;       ///< locales this package is approved for
     std::vector<CharsetRange> charset;       ///< the code points to bake, in recipe order
+    /// `[marks]` (#451): combining marks baked into the atlas for static runs only. They stay out of the package's
+    /// restricted charset, so no dynamic text can produce one: the device places no mark.
+    std::vector<CharsetRange> marks;
 
-    /// Total code points across every range, which is the glyph count before any are found
+    /// Total code points across every range of both lists, which is the glyph count before any are found
     /// missing from the font.
     [[nodiscard]] std::uint32_t codePointCount() const noexcept;
 };

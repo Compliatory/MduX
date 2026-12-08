@@ -4,7 +4,7 @@
     {
       "id": "choice-panel",
       "role": "screenPackage",
-      "sha256": "0785b2a3cd0c940a925c6f21d5537a8053e09bdecf8096b7c9f8dedafc9e4ed3"
+      "sha256": "002f0ed1c3b601d17a0965d747449c5fa1d61d2f844e057bd2e0ef9fb3b61c7a"
     },
     {
       "id": "choice-panel",
@@ -20,49 +20,49 @@
       "id": "choice-panel-en-us",
       "locale": "en-US",
       "role": "textPackage",
-      "sha256": "45f9e2ddb12b4e5502b9b2a9e1a09e5cd7006e32e9c067744cf8a8ae1aa04cf7"
+      "sha256": "2b7b477a149966396e6d65db8cd2e54ad1abf9f04bcb69a28b084afccf16f884"
     },
     {
       "id": "dejavu-ui",
       "locale": "en-US",
       "role": "fontPackage",
-      "sha256": "f853b595980dafa689694c0dfcfc2969cfd4ee6914e27b45a4c4eeec17be2d10"
+      "sha256": "c0338bbc3cb563eaa7f1143edd97f2a8d393eba4a0fbfd483b6d5b680a7b19a4"
     },
     {
       "id": "choice-panel-fr-fr",
       "locale": "fr-FR",
       "role": "textPackage",
-      "sha256": "e03eca1cdc790119979a15524e0ae255aa824e05d93472b92e02186658075d39"
+      "sha256": "5e006244a4452b6b6eabbfa68c77259999bf1afca5419867d40604b6c9f2f6ae"
     },
     {
       "id": "dejavu-ui",
       "locale": "fr-FR",
       "role": "fontPackage",
-      "sha256": "f853b595980dafa689694c0dfcfc2969cfd4ee6914e27b45a4c4eeec17be2d10"
+      "sha256": "c0338bbc3cb563eaa7f1143edd97f2a8d393eba4a0fbfd483b6d5b680a7b19a4"
     },
     {
       "id": "choice-panel-ru-ru",
       "locale": "ru-RU",
       "role": "textPackage",
-      "sha256": "6a2d2a8a73608176e8282bab8c7b97c45a03d212506ad46084fa4cc4cc21936d"
+      "sha256": "2f3dc8d7aea39b173f0f50b0ecb0a01ae1766ec0b489671a68ed119f3a98ded4"
     },
     {
       "id": "dejavu-ui",
       "locale": "ru-RU",
       "role": "fontPackage",
-      "sha256": "f853b595980dafa689694c0dfcfc2969cfd4ee6914e27b45a4c4eeec17be2d10"
+      "sha256": "c0338bbc3cb563eaa7f1143edd97f2a8d393eba4a0fbfd483b6d5b680a7b19a4"
     },
     {
       "id": "choice-panel-vi-vn",
       "locale": "vi-VN",
       "role": "textPackage",
-      "sha256": "3facf748cabc4fc1869ce9d990c268986277d529d9f89ea92f923bfd2b4aaa24"
+      "sha256": "8936080e6dcebcb2902fe170865249ce775d638cb906eb3c3aca6611ff92b4a4"
     },
     {
       "id": "dejavu-ui",
       "locale": "vi-VN",
       "role": "fontPackage",
-      "sha256": "f853b595980dafa689694c0dfcfc2969cfd4ee6914e27b45a4c4eeec17be2d10"
+      "sha256": "c0338bbc3cb563eaa7f1143edd97f2a8d393eba4a0fbfd483b6d5b680a7b19a4"
     }
   ],
   "kind": "screen",

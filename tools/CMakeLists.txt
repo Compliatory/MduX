@@ -451,11 +451,15 @@ target_sources(MduXTextBakeLib
         FILES
             text/TextBake.cppm
             text/Truetype.cppm
+            text/Gpos.cppm
+            text/Normalize.cppm
             text/AtlasPacker.cppm
             text/Raster.cppm
     PRIVATE
         text/TextBake.cpp
         text/Truetype.cpp
+        text/Gpos.cpp
+        text/Normalize.cpp
         text/AtlasPacker.cpp
         text/Raster.cpp
 )

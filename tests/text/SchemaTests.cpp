@@ -488,14 +488,14 @@ const mdux::spec::Register malformedPackageRejected{
                 // An object missing the "sidecar" member.
                 state.noSidecar = TextPackage::parse(R"({
                     "schemaVersion": 1, "id": "x", "kind": "text",
-                    "atlas": "roboto-ui", "locale": "en-US",
+                    "atlas": "roboto-ui", "locale": "en-US", "normalization": "NFC",
                     "runs": []
                 })").error();
 
                 // An object missing the "runs" array.
                 state.noRunsArray = TextPackage::parse(R"({
                     "schemaVersion": 1, "id": "x", "kind": "text",
-                    "atlas": "roboto-ui", "locale": "en-US",
+                    "atlas": "roboto-ui", "locale": "en-US", "normalization": "NFC",
                     "sidecar": { "path": "runs.bin", "byteLength": 0, "sha256": "0000000000000000000000000000000000000000000000000000000000000000" }
                 })").error();
             })
@@ -509,6 +509,30 @@ const mdux::spec::Register malformedPackageRejected{
                         checks.expect(state.noRunsArray == SchemaError::MalformedPackage, "no-runs");
                         checks.raise();
                    })
+            .Execute();
+    }};
+
+const mdux::spec::Register normalizationIsClosed{
+    "A text package records NFC, and no other normalization form is accepted", "evidence-unit", [] {
+        return speclab::Test("text-package-normalization")
+            .Given("the reference package", [] {})
+            .When("it is written, and then claims another form or none", [] {})
+            .Then("it writes \"NFC\" and both others are refused",
+                  [] {
+                      mdux::spec::Checks checks;
+                      TextPackage        package = validPackage();
+                      const auto         written = package.write();
+                      checks.expect(written.has_value() && written->contains("\"normalization\": \"NFC\""), "the form is recorded");
+                      package.normalization = "NFD";
+                      checks.expect(!package.write().has_value() && package.write().error() == SchemaError::UnsupportedNormalization,
+                                    "another form is refused");
+                      std::string without = written.value_or("");
+                      if (const auto at = without.find("  \"normalization\": \"NFC\",\n"); at != std::string::npos) {
+                          without.erase(at, std::string_view{"  \"normalization\": \"NFC\",\n"}.size());
+                      }
+                      checks.expect(!TextPackage::parse(without).has_value(), "a package naming no form is refused");
+                      checks.raise();
+                  })
             .Execute();
     }};
 

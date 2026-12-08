@@ -11,6 +11,8 @@
 # `-text` means "store and check out verbatim": no end-of-line conversion in either direction.
 recipes/** -text
 generated/** -text
+# The Unicode data files the baker's tables are generated from, pinned by digest (ADR-039).
+tools/text/unicode/** -text
 
 # A test fixture that is byte-compared needs the same rule for the same reason. `medui-package-*`
 # and `medui-screen-emit-fixture-is-current` compare a committed package.json against what the

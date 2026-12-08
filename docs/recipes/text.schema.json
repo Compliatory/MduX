@@ -38,6 +38,18 @@
       "description": "The file the positioned glyph runs are written to, beside `package.json`.",
       "minLength": 1
     },
+    "features": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Present when a string holds a combining mark after composition (#451): the GPOS features that placed the marks.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "mark",
+          "mkmk"
+        ]
+      }
+    },
     "strings": {
       "type": "integer",
       "description": "How many keys the package carries. A count rather than the keys themselves: the keys are in the package, and a report records what the bake did rather than duplicating its output.",

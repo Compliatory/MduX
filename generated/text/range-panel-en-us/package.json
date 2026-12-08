@@ -3,6 +3,7 @@
   "id": "range-panel-en-us",
   "kind": "text",
   "locale": "en-US",
+  "normalization": "NFC",
   "runs": [
     {
       "byteLength": 60,

@@ -1,0 +1,608 @@
+{
+ "font": "dejavu-ui",
+ "pixelSize": 16,
+ "review": "shaping-review.md",
+ "cases": [
+  {
+   "id": "vi-a-circumflex-tilde",
+   "description": "Vietnamese double diacritic \u1eab, decomposed",
+   "input": [
+    97,
+    770,
+    771
+   ],
+   "nfc": [
+    7851
+   ],
+   "records": [
+    {
+     "codePoint": 7851,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "vi-e-circumflex-acute",
+   "description": "Vietnamese \u1ebf, decomposed",
+   "input": [
+    101,
+    770,
+    769
+   ],
+   "nfc": [
+    7871
+   ],
+   "records": [
+    {
+     "codePoint": 7871,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "vi-o-horn-grave",
+   "description": "Vietnamese \u1edd, decomposed: horn then grave",
+   "input": [
+    111,
+    795,
+    768
+   ],
+   "nfc": [
+    7901
+   ],
+   "records": [
+    {
+     "codePoint": 7901,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "vi-u-horn-dot-below",
+   "description": "Vietnamese \u1ef1, decomposed",
+   "input": [
+    117,
+    795,
+    803
+   ],
+   "nfc": [
+    7921
+   ],
+   "records": [
+    {
+     "codePoint": 7921,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "vi-o-circumflex-dot-below-order",
+   "description": "dot below and circumflex typed circumflex first; canonical order restores them",
+   "input": [
+    111,
+    770,
+    803
+   ],
+   "nfc": [
+    7897
+   ],
+   "records": [
+    {
+     "codePoint": 7897,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "vi-title",
+   "description": "Vietnamese monitor title, decomposed",
+   "input": [
+    77,
+    97,
+    769,
+    121,
+    32,
+    116,
+    104,
+    101,
+    111,
+    32,
+    100,
+    111,
+    771,
+    105,
+    32,
+    110,
+    111,
+    803,
+    770,
+    105,
+    32,
+    115,
+    111,
+    105
+   ],
+   "nfc": [
+    77,
+    225,
+    121,
+    32,
+    116,
+    104,
+    101,
+    111,
+    32,
+    100,
+    245,
+    105,
+    32,
+    110,
+    7897,
+    105,
+    32,
+    115,
+    111,
+    105
+   ],
+   "records": [
+    {
+     "codePoint": 77,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "codePoint": 225,
+     "x": 14,
+     "y": 0
+    },
+    {
+     "codePoint": 121,
+     "x": 24,
+     "y": 0
+    },
+    {
+     "codePoint": 32,
+     "x": 33,
+     "y": 0
+    },
+    {
+     "codePoint": 116,
+     "x": 38,
+     "y": 0
+    },
+    {
+     "codePoint": 104,
+     "x": 44,
+     "y": 0
+    },
+    {
+     "codePoint": 101,
+     "x": 55,
+     "y": 0
+    },
+    {
+     "codePoint": 111,
+     "x": 64,
+     "y": 0
+    },
+    {
+     "codePoint": 32,
+     "x": 74,
+     "y": 0
+    },
+    {
+     "codePoint": 100,
+     "x": 79,
+     "y": 0
+    },
+    {
+     "codePoint": 245,
+     "x": 89,
+     "y": 0
+    },
+    {
+     "codePoint": 105,
+     "x": 99,
+     "y": 0
+    },
+    {
+     "codePoint": 32,
+     "x": 104,
+     "y": 0
+    },
+    {
+     "codePoint": 110,
+     "x": 109,
+     "y": 0
+    },
+    {
+     "codePoint": 7897,
+     "x": 119,
+     "y": 0
+    },
+    {
+     "codePoint": 105,
+     "x": 129,
+     "y": 0
+    },
+    {
+     "codePoint": 32,
+     "x": 133,
+     "y": 0
+    },
+    {
+     "codePoint": 115,
+     "x": 138,
+     "y": 0
+    },
+    {
+     "codePoint": 111,
+     "x": 147,
+     "y": 0
+    },
+    {
+     "codePoint": 105,
+     "x": 156,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "latin-q-tilde",
+   "description": "q with tilde has no precomposed form",
+   "input": [
+    113,
+    771
+   ],
+   "nfc": [
+    113,
+    771
+   ],
+   "records": [
+    {
+     "codePoint": 113,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "codePoint": 771,
+     "x": 9,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "latin-m-grave",
+   "description": "m with grave has no precomposed form",
+   "input": [
+    109,
+    768
+   ],
+   "nfc": [
+    109,
+    768
+   ],
+   "records": [
+    {
+     "codePoint": 109,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "codePoint": 768,
+     "x": 12,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "latin-x-circumflex-acute",
+   "description": "two marks above, stacked by mark-to-mark",
+   "input": [
+    120,
+    770,
+    769
+   ],
+   "nfc": [
+    120,
+    770,
+    769
+   ],
+   "records": [
+    {
+     "codePoint": 120,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "codePoint": 770,
+     "x": 9,
+     "y": 0
+    },
+    {
+     "codePoint": 769,
+     "x": 9,
+     "y": -4
+    }
+   ]
+  },
+  {
+   "id": "latin-q-dot-below-circumflex",
+   "description": "one mark below and one above the same base",
+   "input": [
+    113,
+    803,
+    770
+   ],
+   "nfc": [
+    113,
+    803,
+    770
+   ],
+   "records": [
+    {
+     "codePoint": 113,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "codePoint": 803,
+     "x": 9,
+     "y": 3
+    },
+    {
+     "codePoint": 770,
+     "x": 9,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "latin-a-ogonek-acute",
+   "description": "a with ogonek composes, then the acute is placed on it",
+   "input": [
+    97,
+    808,
+    769
+   ],
+   "nfc": [
+    261,
+    769
+   ],
+   "records": [
+    {
+     "codePoint": 261,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "codePoint": 769,
+     "x": 9,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "latin-i-acute-circumflex",
+   "description": "a second mark on a letter whose accent is precomposed",
+   "input": [
+    105,
+    769,
+    770
+   ],
+   "nfc": [
+    237,
+    770
+   ],
+   "refused": "TXT031"
+  },
+  {
+   "id": "latin-capital-q-diaeresis-macron",
+   "description": "capital with two stacked marks",
+   "input": [
+    81,
+    776,
+    772
+   ],
+   "nfc": [
+    81,
+    776,
+    772
+   ],
+   "records": [
+    {
+     "codePoint": 81,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "codePoint": 776,
+     "x": 10,
+     "y": -3
+    },
+    {
+     "codePoint": 772,
+     "x": 10,
+     "y": -5
+    }
+   ]
+  },
+  {
+   "id": "cyrillic-a-stress",
+   "description": "Cyrillic stressed \u0430",
+   "input": [
+    1072,
+    769
+   ],
+   "nfc": [
+    1072,
+    769
+   ],
+   "records": [
+    {
+     "codePoint": 1072,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "codePoint": 769,
+     "x": 9,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "cyrillic-o-stress-word",
+   "description": "Russian word with a stress mark",
+   "input": [
+    1101,
+    1085,
+    1076,
+    1086,
+    1089,
+    1082,
+    1086,
+    769,
+    1087,
+    1072
+   ],
+   "nfc": [
+    1101,
+    1085,
+    1076,
+    1086,
+    1089,
+    1082,
+    1086,
+    769,
+    1087,
+    1072
+   ],
+   "records": [
+    {
+     "codePoint": 1101,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "codePoint": 1085,
+     "x": 9,
+     "y": 0
+    },
+    {
+     "codePoint": 1076,
+     "x": 19,
+     "y": 0
+    },
+    {
+     "codePoint": 1086,
+     "x": 30,
+     "y": 0
+    },
+    {
+     "codePoint": 1089,
+     "x": 40,
+     "y": 0
+    },
+    {
+     "codePoint": 1082,
+     "x": 49,
+     "y": 0
+    },
+    {
+     "codePoint": 1086,
+     "x": 59,
+     "y": 0
+    },
+    {
+     "codePoint": 769,
+     "x": 68,
+     "y": 0
+    },
+    {
+     "codePoint": 1087,
+     "x": 68,
+     "y": 0
+    },
+    {
+     "codePoint": 1072,
+     "x": 79,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "cyrillic-ie-grave-acute",
+   "description": "\u0450 composes, then acute stacks above it",
+   "input": [
+    1077,
+    768,
+    769
+   ],
+   "nfc": [
+    1104,
+    769
+   ],
+   "refused": "TXT031"
+  },
+  {
+   "id": "refused-soft-dotted",
+   "description": "Ukrainian \u0456 with a stress would keep its dot",
+   "input": [
+    1110,
+    769
+   ],
+   "nfc": [
+    1110,
+    769
+   ],
+   "refused": "TXT032"
+  },
+  {
+   "id": "refused-no-base",
+   "description": "a mark with nothing before it",
+   "input": [
+    769,
+    97
+   ],
+   "nfc": [
+    769,
+    97
+   ],
+   "refused": "TXT031"
+  },
+  {
+   "id": "refused-mark-after-space",
+   "description": "a mark after a space",
+   "input": [
+    97,
+    32,
+    769
+   ],
+   "nfc": [
+    97,
+    32,
+    769
+   ],
+   "refused": "TXT031"
+  },
+  {
+   "id": "refused-no-anchor",
+   "description": "the font anchors no ogonek on x",
+   "input": [
+    120,
+    808
+   ],
+   "nfc": [
+    120,
+    808
+   ],
+   "refused": "TXT031"
+  }
+ ]
+}

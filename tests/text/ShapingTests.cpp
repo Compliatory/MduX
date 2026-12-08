@@ -1,0 +1,252 @@
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-12-08
+//
+// MduX — tests/text
+// Role: Normalisation and mark positioning against the committed shaping corpus (#451).
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-028 Script support, shaping in the baker
+// Compliance: ADR-039 Mark positioning and normalisation in the text baker
+// LLM: tests/vectors/text-shaping.json is the expectation, baked against the committed dejavu-ui package. Changing an
+//      expected position needs a new reading of the glyphs; tests/vectors/text-shaping-review.md records who read them.
+
+import std;
+import speclab;
+import mdux.evidence.digest;
+import mdux.evidence.json;
+import mdux.font.schema;
+import mdux.text.schema;
+import mdux.tools.cli;
+import mdux.tools.gpos;
+import mdux.tools.normalize;
+import mdux.tools.textbake;
+
+#include "../framework/SpecLabBridge.hpp"
+
+namespace {
+
+using speclab::core::Assertions;
+
+namespace bake = mdux::tools::textbake;
+namespace cli  = mdux::tools::cli;
+namespace json = mdux::evidence::json;
+
+[[nodiscard]] std::string slurp(const std::filesystem::path& path) {
+    std::ifstream in{path, std::ios::binary};
+    Assertions::require(static_cast<bool>(in), "cannot open {}", path.string());
+    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+
+[[nodiscard]] const json::Value& member(const json::Value& object, std::string_view key) {
+    const auto value = object.require(key);
+    Assertions::require(value.has_value(), "the corpus lacks '{}'", key);
+    return **value;
+}
+
+[[nodiscard]] std::u32string points(const json::Value& array) {
+    std::u32string result;
+    for (const json::Value& value : array.elements()) {
+        result.push_back(static_cast<char32_t>(value.asUInt().value_or(0)));
+    }
+    return result;
+}
+
+struct Baked {
+    std::optional<bake::BakeOutputs> outputs;
+    std::string                      code;
+};
+
+/// Bakes one string against the committed font package, written with `\u` escapes so no editor rewrites it.
+[[nodiscard]] Baked bakeString(std::u32string_view value, std::string_view extra = {}) {
+    std::string escaped;
+    for (const char32_t point : value) {
+        escaped += std::format("\\u{:04X}", static_cast<std::uint32_t>(point));
+    }
+    const std::string text = std::format(
+        "[package]\nid = \"shaping\"\natlas = \"dejavu-ui\"\nlocale = \"en-US\"\n"
+        "font = \"generated/font/dejavu-ui/package.json\"\nsidecar = \"runs.bin\"\n\n[strings]\nkeys = [\"K\"]\nvalues = [\"{}\"]\n{}",
+        escaped, extra);
+    std::vector<cli::Diagnostic> diagnostics;
+    const auto                   recipe = bake::parseRecipe(text, "shaping.toml", diagnostics);
+    Assertions::require(recipe.has_value(), "the fixture recipe does not parse");
+    Baked result;
+    result.outputs = bake::run(*recipe, "shaping.toml", std::as_bytes(std::span{text.data(), text.size()}),
+                               std::filesystem::path{MDUX_REPO_ROOT}, diagnostics);
+    result.code = diagnostics.empty() ? "" : diagnostics.front().code;
+    return result;
+}
+
+struct Placement {
+    char32_t     point;
+    std::int32_t x;
+    std::int32_t y;
+    bool         operator==(const Placement&) const = default;
+};
+
+[[nodiscard]] std::vector<Placement> placements(const bake::BakeOutputs& outputs) {
+    const auto font = mdux::font::FontPackage::parse(slurp(std::filesystem::path{MDUX_REPO_ROOT} / "generated/font/dejavu-ui/package.json"));
+    Assertions::require(font.has_value(), "the committed font package does not parse");
+    const auto word = [&outputs](std::size_t at) {
+        return static_cast<std::uint16_t>(std::to_integer<unsigned>(outputs.sidecar[at])
+                                          | (std::to_integer<unsigned>(outputs.sidecar[at + 1]) << 8));
+    };
+    std::vector<Placement> result;
+    for (std::size_t at = 0; at + 6 <= outputs.sidecar.size(); at += 6) {
+        result.push_back({font->glyphs.at(word(at)).codePoint, std::bit_cast<std::int16_t>(word(at + 2)),
+                          std::bit_cast<std::int16_t>(word(at + 4))});
+    }
+    return result;
+}
+
+const mdux::spec::Register shapingCorpus{
+    "Every case of the shaping corpus bakes to its committed glyphs and offsets, or is refused with its code", "evidence-unit", [] {
+        return speclab::Test("text-shaping-corpus")
+            .Given("tests/vectors/text-shaping.json", [] {})
+            .When("each input is baked", [] {})
+            .Then("glyphs, offsets and refusals match, and decomposed and composed input bake identically",
+                  [] {
+                      const auto corpus = json::parse(slurp(std::filesystem::path{MDUX_REPO_ROOT} / "tests/vectors/text-shaping.json"));
+                      Assertions::require(corpus.has_value(), "the corpus is not JSON");
+                      mdux::spec::Checks checks;
+                      std::size_t        cases = 0;
+                      for (const json::Value& entry : member(*corpus, "cases").elements()) {
+                          ++cases;
+                          const std::string    id{member(entry, "id").asString().value_or("?")};
+                          const std::u32string input = points(member(entry, "input"));
+                          const std::u32string form  = points(member(entry, "nfc"));
+                          checks.expect(mdux::tools::normalize::nfc(input) == form, id + ": NFC");
+
+                          const Baked baked = bakeString(input);
+                          if (const auto refused = entry.require("refused"); refused.has_value()) {
+                              checks.expect(!baked.outputs.has_value() && baked.code == (*refused)->asString().value_or(""),
+                                            std::format("{}: refused as {}", id, baked.code));
+                              continue;
+                          }
+                          if (!baked.outputs.has_value()) {
+                              checks.expect(false, std::format("{}: did not bake ({})", id, baked.code));
+                              continue;
+                          }
+                          std::vector<Placement> expected;
+                          for (const json::Value& record : member(entry, "records").elements()) {
+                              expected.push_back({static_cast<char32_t>(member(record, "codePoint").asUInt().value_or(0)),
+                                                  static_cast<std::int32_t>(member(record, "x").asInt().value_or(0)),
+                                                  static_cast<std::int32_t>(member(record, "y").asInt().value_or(0))});
+                          }
+                          checks.expect(placements(*baked.outputs) == expected, id + ": glyphs and offsets");
+                          const Baked composed = bakeString(form);
+                          checks.expect(composed.outputs.has_value() && composed.outputs->sidecar == baked.outputs->sidecar,
+                                        id + ": composed input bakes the same bytes");
+                      }
+                      checks.expect(cases >= 20, std::format("the corpus holds {} cases", cases));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register marksAndLines{
+    "A wrapped line keeps its marks with their letters, and the report names the font file the anchors came from", "evidence-unit", [] {
+        return speclab::Test("text-shaping-wrap")
+            .Given("two words with a stress mark each", [] {})
+            .When("they are wrapped to one word a line", [] {})
+            .Then("each mark is on its letter's line", [] {
+                mdux::spec::Checks checks;
+                const Baked        baked = bakeString(U"до́м до́м",
+                                               "\n[wrap]\nlineAdvance = 20\nkeys = [\"K\"]\nmaxWidths = [40]\n");
+                Assertions::require(baked.outputs.has_value(), "did not bake: {}", baked.code);
+                const auto records = placements(*baked.outputs);
+                checks.expect(records.size() == 8, std::format("eight records, got {}", records.size()));
+                for (std::size_t i = 0; i < records.size(); ++i) {
+                    checks.expect(records[i].y == (i < 4 ? 0 : 20), std::format("record {} is on line {}", i, i / 4));
+                }
+                checks.expect(baked.outputs->reportJson.contains("recipes/font/dejavu-ui/DejaVuSans.ttf"), "the TTF is an input");
+                const Baked plain = bakeString(U"dom");
+                checks.expect(plain.outputs.has_value() && !plain.outputs->reportJson.contains(".ttf"),
+                              "a string without a mark reads no font file");
+                checks.raise();
+            })
+            .Execute();
+    }};
+
+const mdux::spec::Register tablesMatchTheCommittedUcd{
+    "The normalisation tables are those of the committed Unicode data", "evidence-unit", [] {
+        return speclab::Test("text-shaping-ucd")
+            .Given("tools/text/unicode/16.0.0/UnicodeData.txt, pinned by digest", [] {})
+            .When("every letter of the repertoire and every generic mark is checked", [] {})
+            .Then("combining classes match and each canonical composition round-trips", [] {
+                mdux::spec::Checks checks;
+                const std::string  data   = slurp(std::filesystem::path{MDUX_REPO_ROOT} / "tools/text/unicode/16.0.0/UnicodeData.txt");
+                const auto         digest = mdux::evidence::toHex(mdux::evidence::sha256(std::as_bytes(std::span{data.data(), data.size()})));
+                checks.expect(std::string_view{digest.data(), digest.size()}
+                                  == "ff58e5823bd095166564a006e47d111130813dcf8bf234ef79fa51a870edb48f",
+                              "the data file is the one the tables were generated from");
+                const auto inScope = [](char32_t p) {
+                    return (p >= 0x00A0 && p <= 0x052F && !(p >= 0x0250 && p <= 0x02FF)) || (p >= 0x1E00 && p <= 0x1EFF);
+                };
+                std::size_t composed = 0;
+                for (const auto lineRange : std::views::split(std::string_view{data}, '\n')) {
+                    std::vector<std::string_view> fields;
+                    for (const auto field : std::views::split(std::string_view{lineRange}, ';')) {
+                        fields.emplace_back(field);
+                    }
+                    if (fields.size() < 6) {
+                        continue;
+                    }
+                    const auto hex = [](std::string_view text) {
+                        std::uint32_t value = 0;
+                        std::from_chars(text.data(), text.data() + text.size(), value, 16);
+                        return static_cast<char32_t>(value);
+                    };
+                    const char32_t point = hex(fields[0]);
+                    if (!inScope(point)) {
+                        continue;
+                    }
+                    int combining = 0;
+                    std::from_chars(fields[3].data(), fields[3].data() + fields[3].size(), combining);
+                    checks.expect(mdux::tools::normalize::combiningClass(point) == combining,
+                                  std::format("class of U+{:04X}", static_cast<std::uint32_t>(point)));
+                    const std::string_view mapping = fields[5];
+                    const auto             space   = mapping.find(' ');
+                    if (mapping.empty() || mapping.starts_with('<') || space == std::string_view::npos) {
+                        continue;
+                    }
+                    const std::u32string pair{hex(mapping.substr(0, space)), hex(mapping.substr(space + 1))};
+                    const std::u32string whole{point};
+                    // A composite and its two parts normalise to one form, whichever that form is.
+                    checks.expect(mdux::tools::normalize::nfc(pair) == mdux::tools::normalize::nfc(whole),
+                                  std::format("composition of U+{:04X}", static_cast<std::uint32_t>(point)));
+                    ++composed;
+                }
+                checks.expect(composed > 400, std::format("{} compositions checked", composed));
+                checks.raise();
+            })
+            .Execute();
+    }};
+
+const mdux::spec::Register truncatedGpos{
+    "A truncated or absent GPOS table is refused rather than read in part", "evidence-unit", [] {
+        return speclab::Test("text-shaping-gpos-refusals")
+            .Given("the committed font file", [] {})
+            .When("it is cut short", [] {})
+            .Then("no anchor is returned", [] {
+                mdux::spec::Checks checks;
+                const std::string  font  = slurp(std::filesystem::path{MDUX_REPO_ROOT} / "recipes/font/dejavu-ui/DejaVuSans.ttf");
+                const auto         bytes = std::as_bytes(std::span{font.data(), font.size()});
+                std::string        error;
+                checks.expect(mdux::tools::gpos::MarkPositioning::parse(bytes, error).has_value(), "the whole file reads: " + error);
+                // The GPOS record of the table directory, to cut inside the table itself.
+                const auto at = font.find("GPOS");
+                Assertions::require(at != std::string::npos && at < 1024, "no GPOS record");
+                std::size_t offset = 0;
+                for (std::size_t i = 0; i < 4; ++i) {
+                    offset = (offset << 8) | std::to_integer<std::size_t>(bytes[at + 8 + i]);
+                }
+                for (const std::size_t length : {std::size_t{0}, std::size_t{12}, std::size_t{4096}, offset + 100}) {
+                    checks.expect(!mdux::tools::gpos::MarkPositioning::parse(bytes.first(length), error).has_value(),
+                                  std::format("{} bytes are refused", length));
+                }
+                checks.raise();
+            })
+            .Execute();
+    }};
+
+}  // namespace

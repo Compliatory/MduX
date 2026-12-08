@@ -206,7 +206,8 @@ RULES = (
         pattern=re.compile(
             r"#\s*include\s*<\s*(?:vulkan/|GLFW/|windows\.h|winsock|unistd\.h|sys/|fcntl\.h"
             r"|pthread\.h|dlfcn\.h|X11/|wayland-|linux/|termios\.h|io\.h|direct\.h|process\.h"
-            r"|signal\.h|poll\.h|netinet/|arpa/|sched\.h|mmintrin\.h|immintrin\.h)",
+            r"|signal\.h|poll\.h|netinet/|arpa/|sched\.h|mmintrin\.h|immintrin\.h"
+            r"|hb[-.]|harfbuzz/|ft2build\.h|freetype/|unicode/|fribidi)",
             re.IGNORECASE,
         ),
         message="platform, graphics or OS header in governed code",

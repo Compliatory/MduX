@@ -6,11 +6,11 @@
     },
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "f853b595980dafa689694c0dfcfc2969cfd4ee6914e27b45a4c4eeec17be2d10"
+      "sha256": "c0338bbc3cb563eaa7f1143edd97f2a8d393eba4a0fbfd483b6d5b680a7b19a4"
     },
     {
       "path": "generated/text/endoscope-monitor-en-us/package.json",
-      "sha256": "673d5ae79ccd42f8bdb65e420903a7547ac429b411c876dd61f6a29ce4eda3a9"
+      "sha256": "cb446c49c77b169324487d81411edcb0dcf9fe8fe4fbcf1b25f30acb0873917b"
     },
     {
       "path": "generated/text/endoscope-monitor-en-us/runs.bin",
@@ -18,7 +18,7 @@
     },
     {
       "path": "generated/text/endoscope-monitor-fr-fr/package.json",
-      "sha256": "1a606d220c2ce2de86871d65e94898463ef09dc2897fabfef676140d38389ab5"
+      "sha256": "9b26c4e0951208f19192525df5359748ac3f870a7401ca6da13841c6461084b9"
     },
     {
       "path": "generated/text/endoscope-monitor-fr-fr/runs.bin",
@@ -26,19 +26,19 @@
     },
     {
       "path": "generated/text/endoscope-monitor-ru-ru/package.json",
-      "sha256": "929ec15df19e019199b7ad89f378cfc953863d980cdd6be53f7fa441897f25b3"
+      "sha256": "c8481bf9088ce03400e6bff93152e757360b5c084240172a698357066604d15e"
     },
     {
       "path": "generated/text/endoscope-monitor-ru-ru/runs.bin",
-      "sha256": "c54282b3ee1d60493dcdf6afaef532f9518f395404be232af3799dcb7d3bc5ef"
+      "sha256": "9db41067c4e8a7a158c21d2c15ba4c2035806b3d38d69b05867b6d0e546410a0"
     },
     {
       "path": "generated/text/endoscope-monitor-vi-vn/package.json",
-      "sha256": "fb88b976042d8a4fef71093b32e16cd2b1454ba984c970cb8b2c5aa26090af26"
+      "sha256": "7d0f3cb660ec334125a9bd1946b9aafabb6a57caec47afdc8dad7635a2a1a48d"
     },
     {
       "path": "generated/text/endoscope-monitor-vi-vn/runs.bin",
-      "sha256": "1b618521e2fe0f4157ff0a85dc4cf018e1639955c83711152ae94907b5fc9555"
+      "sha256": "e8879bd39f379ceced5374cac8aab296d7c71905d6ec8c89eef9ea76d1c592f5"
     }
   ],
   "options": {
@@ -83,7 +83,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "867f27b15bee1ca5cb5c09f71da51b77c9c69730a2fe8b431b8d3eac4df0805e"
+      "sha256": "b1997129cd5da22194287dcfc3a3c9cff51438ca6a906b3dc9c74c00ace9d427"
     },
     {
       "path": "states.json",
@@ -91,7 +91,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "81e852b66b30745d614981a6a278187b1704592d04455559e0e7c202b1935d37"
+      "sha256": "9002a2533f74655acd25deb0a44df91d47f5ea6c68c235d3a43c7ac78f36f5ba"
     }
   ],
   "recipe": {

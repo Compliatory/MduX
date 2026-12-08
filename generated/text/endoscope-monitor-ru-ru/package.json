@@ -3,67 +3,68 @@
   "id": "endoscope-monitor-ru-ru",
   "kind": "text",
   "locale": "ru-RU",
+  "normalization": "NFC",
   "runs": [
     {
-      "byteLength": 102,
+      "byteLength": 114,
       "byteOffset": 0,
       "id": "STR-EM-TITLE",
-      "sha256": "d6210ca290cc89794703ad73507e491b4e41b885a199aab8778993fbd2459d23"
+      "sha256": "9e4db9a5af160ca68affb75753b04a44cc0915252655b7997073f25772ef2232"
     },
     {
       "byteLength": 42,
-      "byteOffset": 102,
+      "byteOffset": 114,
       "id": "STR-EM-CLASS-0",
-      "sha256": "7c118d1a488b89e64cffc5301b931e359202d41f80dcbe884635f0a3be5c2398"
+      "sha256": "1be4a9ea91da350e976c8a437fcb7a605dbd85b4dd1edf1f6e3fd9bd7b21a4f8"
     },
     {
       "byteLength": 42,
-      "byteOffset": 144,
+      "byteOffset": 156,
       "id": "STR-EM-CLASS-1",
-      "sha256": "f2a76bfd6f2d4692d1a4d545dac2829140b14a226a8c8d22c2c4f78e611d51c2"
+      "sha256": "070d11030a8ba2c07ebc178c93828ea9f8b452ed36e5b3748798fc609506363d"
     },
     {
       "byteLength": 42,
-      "byteOffset": 186,
+      "byteOffset": 198,
       "id": "STR-EM-CLASS-2",
-      "sha256": "3752b0feae0e36a5eabf8c7917e5397c777b102088a5c528eff20acd6fdb920e"
+      "sha256": "e2b13b8be504adcf7b13212962a3092a6176d511c5ed64a7e2d46423a5a2a2cd"
     },
     {
       "byteLength": 42,
-      "byteOffset": 228,
+      "byteOffset": 240,
       "id": "STR-EM-CLASS-3",
-      "sha256": "e6d902e36719b88bd39be56bb62162a52497b66a8ed186540f04e8ae037ec272"
+      "sha256": "98be01a2912b369d6f6cf0cc967cbc1cd31f45f3c5932f72e15c39af113e9e27"
     },
     {
       "byteLength": 24,
-      "byteOffset": 270,
+      "byteOffset": 282,
       "id": "STR-EM-HALT",
-      "sha256": "097e206e502dff4754290884dd505a4d1823df7e9f52810220566b3c5186cb58"
+      "sha256": "479c54a8e34711fdc6946e33024a7e1bdc13613cbbfb86096bb8cffb04a2b1c9"
     },
     {
       "byteLength": 54,
-      "byteOffset": 294,
+      "byteOffset": 306,
       "id": "STR-EM-FREEZE",
-      "sha256": "31893ede747b985a47a5ec966fd6139b4639f2ff8b2325f33949311cbd8e0c2a"
+      "sha256": "5fcbf6c51562fa757bc1c4facae2a5921421d95bbe05f1e9c31241d2178632e2"
     },
     {
-      "byteLength": 450,
-      "byteOffset": 348,
+      "byteLength": 456,
+      "byteOffset": 360,
       "id": "STR-EM-NOTICE",
-      "sha256": "65070c7db722ed9fb55a5a4faa00f25641b618597f960180270381fa5dd7fb5f"
+      "sha256": "311daa1217614544a740d6c721d717d8b7513bad84f12a246b0f33c206b50372"
     },
     {
       "byteLength": 450,
-      "byteOffset": 798,
+      "byteOffset": 816,
       "elidedAtLines": 2,
       "id": "STR-EM-ADVICE",
-      "sha256": "c27bf5ad771bf446607500f8b3dda4b5618f341e48173d8a0df1cb56f7069122"
+      "sha256": "8ba7babcead4abd2939acc3f0be2320f285e1402c548ec088a6005c7b80b6210"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
-    "byteLength": 1248,
+    "byteLength": 1266,
     "path": "runs.bin",
-    "sha256": "c54282b3ee1d60493dcdf6afaef532f9518f395404be232af3799dcb7d3bc5ef"
+    "sha256": "9db41067c4e8a7a158c21d2c15ba4c2035806b3d38d69b05867b6d0e546410a0"
   }
 }

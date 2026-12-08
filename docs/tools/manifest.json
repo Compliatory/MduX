@@ -881,7 +881,9 @@
           ],
           "recipe": "recipes/text/choice-panel-en-us.toml",
           "sources": [
-            "generated/font/dejavu-ui/package.json"
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
           ],
           "toolchain": [
             "mdux-textbake"
@@ -897,7 +899,9 @@
           ],
           "recipe": "recipes/text/choice-panel-fr-fr.toml",
           "sources": [
-            "generated/font/dejavu-ui/package.json"
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
           ],
           "toolchain": [
             "mdux-textbake"
@@ -913,7 +917,9 @@
           ],
           "recipe": "recipes/text/choice-panel-ru-ru.toml",
           "sources": [
-            "generated/font/dejavu-ui/package.json"
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
           ],
           "toolchain": [
             "mdux-textbake"
@@ -929,7 +935,9 @@
           ],
           "recipe": "recipes/text/choice-panel-vi-vn.toml",
           "sources": [
-            "generated/font/dejavu-ui/package.json"
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
           ],
           "toolchain": [
             "mdux-textbake"
@@ -945,7 +953,9 @@
           ],
           "recipe": "recipes/text/endoscope-monitor-en-us.toml",
           "sources": [
-            "generated/font/dejavu-ui/package.json"
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
           ],
           "toolchain": [
             "mdux-textbake"
@@ -961,7 +971,9 @@
           ],
           "recipe": "recipes/text/endoscope-monitor-fr-fr.toml",
           "sources": [
-            "generated/font/dejavu-ui/package.json"
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
           ],
           "toolchain": [
             "mdux-textbake"
@@ -977,7 +989,9 @@
           ],
           "recipe": "recipes/text/endoscope-monitor-ru-ru.toml",
           "sources": [
-            "generated/font/dejavu-ui/package.json"
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
           ],
           "toolchain": [
             "mdux-textbake"
@@ -993,7 +1007,9 @@
           ],
           "recipe": "recipes/text/endoscope-monitor-vi-vn.toml",
           "sources": [
-            "generated/font/dejavu-ui/package.json"
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
           ],
           "toolchain": [
             "mdux-textbake"
@@ -1009,7 +1025,9 @@
           ],
           "recipe": "recipes/text/range-panel-en-us.toml",
           "sources": [
-            "generated/font/dejavu-ui/package.json"
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
           ],
           "toolchain": [
             "mdux-textbake"
@@ -1025,7 +1043,9 @@
           ],
           "recipe": "recipes/text/range-panel-fr-fr.toml",
           "sources": [
-            "generated/font/dejavu-ui/package.json"
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
           ],
           "toolchain": [
             "mdux-textbake"
@@ -1041,7 +1061,9 @@
           ],
           "recipe": "recipes/text/range-panel-ru-ru.toml",
           "sources": [
-            "generated/font/dejavu-ui/package.json"
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
           ],
           "toolchain": [
             "mdux-textbake"
@@ -1057,7 +1079,9 @@
           ],
           "recipe": "recipes/text/range-panel-vi-vn.toml",
           "sources": [
-            "generated/font/dejavu-ui/package.json"
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
           ],
           "toolchain": [
             "mdux-textbake"
@@ -1095,7 +1119,11 @@
         "TXT027",
         "TXT028",
         "TXT029",
-        "TXT030"
+        "TXT030",
+        "TXT031",
+        "TXT032",
+        "TXT033",
+        "TXT034"
       ],
       "entryPoint": "tools/text/TextBakeMain.cpp",
       "grammar": "shared-bake-verify",

@@ -757,6 +757,7 @@ mdux_discover_tests(text_spec)
 add_executable(text_tools_spec
     text/TextToolsSpecMain.cpp
     text/TextBakeTests.cpp
+    text/ShapingTests.cpp
     text/TruetypeTests.cpp
     text/AtlasPackerTests.cpp
     text/RasterTests.cpp
