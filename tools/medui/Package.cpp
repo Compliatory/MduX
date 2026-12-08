@@ -177,7 +177,8 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                          std::span<const mdux::tools::unitbake::Unit> units,
                                          std::span<const std::string_view>            fontRoles,
                                          std::int32_t                                 surfaceHeight,
-                                         const mdux::font::FontPackage*               labelFont) {
+                                         const mdux::font::FontPackage*               labelFont,
+                                         std::span<const NumericTemplateRule>         numericTemplates) {
     const ast::Node& source = resolved.source;
     const auto       name   = [&](std::string_view field) {
         return document.intern(textOf(source, field));
@@ -473,6 +474,14 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
         return spec;
     }
     if (const auto geometry = tableGeometry(resolved); geometry.has_value()) {
+        std::vector<std::string> patterns;
+        for (const std::string& id : listOf(source, "templates")) {
+            const auto rule = std::ranges::find(numericTemplates, std::string_view{id}, &NumericTemplateRule::name);
+            if (rule == numericTemplates.end()) {
+                throw std::logic_error(std::format("table '{}' reached lowering with no template '{}': text budgets are a required gate", resolved.id, id));
+            }
+            patterns.emplace_back(rule->rendering);
+        }
         return ms::TableSpec{.kind        = geometry->kind,
                              .requirement = name("requirement"),
                              .source      = name("source"),
@@ -483,7 +492,8 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                              .columnKinds = document.internCellKinds(geometry->kinds),
                              .textKeys    = document.internList(listOf(source, "texts")),
                              .stateKeys   = document.internList(listOf(source, "states")),
-                             .templateIds = document.internList(listOf(source, "templates"))};
+                             .templateIds      = document.internList(listOf(source, "templates")),
+                             .templatePatterns = document.internList(patterns)};
     }
     if (const auto geometry = chartGeometry(resolved); geometry.has_value()) {
         ms::ChartSpec spec = *geometry;
@@ -895,6 +905,7 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putName(spec, "source", table->source);
         put(spec, "stateKeys", writeNames(table->stateKeys));
         put(spec, "templateIds", writeNames(table->templateIds));
+        put(spec, "templatePatterns", writeNames(table->templatePatterns));
         put(spec, "textKeys", writeNames(table->textKeys));
     } else if (const auto* selection = std::get_if<ms::SelectionSpec>(&payload)) {
         // The node's `kind` already says which of the three this is.
@@ -1132,7 +1143,8 @@ ScreenDocument buildPackage(const LayoutResult& layout, PackageInputs inputs) {
                                   inputs.units,
                                   inputs.fontRoles,
                                   narrow(layout.surfaceHeight, "surface height"),
-                                  inputs.labelFont)
+                                  inputs.labelFont,
+                                  inputs.numericTemplates)
         });
     }
 
@@ -2105,8 +2117,8 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         return true;
     }
     if (const auto tableKind = ms::tableKindFromWire(kind); tableKind.has_value()) {
-        static constexpr std::array<std::string_view, 10> tableMembers{"colorToken", "columnKeys",  "columnKinds", "maxRows",     "requirement",
-                                                                       "rowsPerPage", "source",      "stateKeys",   "templateIds", "textKeys"};
+        static constexpr std::array<std::string_view, 11> tableMembers{"colorToken", "columnKeys",  "columnKinds", "maxRows",          "requirement", "rowsPerPage",
+                                                                       "source",     "stateKeys",   "templateIds", "templatePatterns", "textKeys"};
         if (!expectObject(*spec, where, tableMembers, sink)) {
             return false;
         }
@@ -2117,10 +2129,11 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         const auto written     = readNames(*spec, "columnKinds", where, sink);
         const auto states      = readNames(*spec, "stateKeys", where, sink);
         const auto templates   = readNames(*spec, "templateIds", where, sink);
+        const auto patterns    = readNames(*spec, "templatePatterns", where, sink);
         const auto texts       = readNames(*spec, "textKeys", where, sink);
         const auto maxRows     = readUInt32(*spec, "maxRows", where, sink);
         const auto perPage     = readUInt32(*spec, "rowsPerPage", where, sink);
-        if (!colorToken || !requirement || !source || !columns || !written || !states || !templates || !texts || !maxRows || !perPage) {
+        if (!colorToken || !requirement || !source || !columns || !written || !states || !templates || !patterns || !texts || !maxRows || !perPage) {
             return false;
         }
         std::vector<ms::CellKind> kinds;
@@ -2144,7 +2157,8 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                 .columnKinds = document.internCellKinds(kinds),
                                 .textKeys    = document.internList(*texts),
                                 .stateKeys   = document.internList(*states),
-                                .templateIds = document.internList(*templates)};
+                                .templateIds      = document.internList(*templates),
+                                .templatePatterns = document.internList(*patterns)};
         return true;
     }
     if (const auto chartKind = ms::chartKindFromWire(kind); chartKind.has_value()) {

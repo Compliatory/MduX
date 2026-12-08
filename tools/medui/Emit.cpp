@@ -262,6 +262,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             names("cell word keys", table->textKeys, "tableTexts");
             names("cell state keys", table->stateKeys, "tableStates");
             names("numeric templates", table->templateIds, "tableTemplates");
+            names("numeric patterns", table->templatePatterns, "tablePatterns");
             out += std::format("/// The cell kinds of node '{}'.\n", escape(package.nodes[index].id));
             out += std::format("inline constexpr mdux::medui::CellKind {}[] = {{", arrayName("tableKinds", index));
             for (std::size_t column = 0; column < table->columnKinds.size(); ++column) {
@@ -656,6 +657,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         }
         if (!table->templateIds.empty()) {
             appendSpan(out, first, "templateIds", arrayName("tableTemplates", index));
+            appendSpan(out, first, "templatePatterns", arrayName("tablePatterns", index));
         }
     } else if (const auto* activity = std::get_if<ms::ActivityIndicatorSpec>(&node.payload)) {
         out = "mdux::medui::ActivityIndicatorSpec{";

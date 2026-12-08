@@ -355,7 +355,9 @@ struct TableGeometry {
                                       .columnKinds = kinds,
                                       .textKeys    = texts,
                                       .stateKeys   = states,
-                                      .templateIds = templates};
+                                      .templateIds = templates,
+                                      // Shape and size only: lowering puts the recipe's renderings here.
+                                      .templatePatterns = templates};
     }
 };
 

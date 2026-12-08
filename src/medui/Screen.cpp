@@ -707,12 +707,10 @@ mdux::core::ResultVoid<ScreenError> checkTable(const TableSpec& spec, const Tabl
     if (slot.first % spec.rowsPerPage != 0 || (slot.first != 0 && slot.first >= slot.rows)) {
         return mdux::core::err(ScreenError::TablePageInvalid);
     }
-    if (slot.renderings.size() != spec.templateIds.size()) {
-        return mdux::core::err(ScreenError::TableRenderingMismatch);
-    }
-    for (const std::string_view rendering : slot.renderings) {
-        const std::size_t digits = countSlots(rendering, PatternKind::Numeric);
-        if (rendering.size() > maxPatternLength || digits == 0 || digits > maxDigitsPerField) {
+    // The package is the caller's object, so its patterns are held to the reading rules again.
+    for (const std::string_view pattern : spec.templatePatterns) {
+        const std::size_t digits = countSlots(pattern, PatternKind::Numeric);
+        if (pattern.size() > maxPatternLength || digits == 0 || digits > maxDigitsPerField) {
             return mdux::core::err(ScreenError::TableRenderingMismatch);
         }
     }
@@ -739,7 +737,7 @@ mdux::core::ResultVoid<ScreenError> checkTable(const TableSpec& spec, const Tabl
             continue;
         }
         std::int64_t remaining = value;
-        for (std::size_t digit = countSlots(slot.renderings[tableNumericIndex(spec, column)], PatternKind::Numeric); digit > 0; --digit) {
+        for (std::size_t digit = countSlots(spec.templatePatterns[tableNumericIndex(spec, column)], PatternKind::Numeric); digit > 0; --digit) {
             remaining /= 10;
         }
         if (remaining != 0) {
@@ -2917,7 +2915,7 @@ private:
             if (cell.value.has_value()) {
                 const auto value = static_cast<std::uint64_t>(*cell.value);
                 if (spec.columnKinds[column] == CellKind::Numeric) {
-                    const std::string_view rendering = slot.renderings[tableNumericIndex(spec, column)];
+                    const std::string_view rendering = spec.templatePatterns[tableNumericIndex(spec, column)];
                     const std::size_t      before    = list.vertices().size();
                     if (const auto recorded =
                             recordNumeric(list, *text.font(), toRect(box), rendering, *cell.value, *ink, text.windowAt(0));

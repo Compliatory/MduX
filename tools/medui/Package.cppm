@@ -150,6 +150,8 @@ struct PackageInputs {
     /// stages resolving one name through two tables is exactly the drift that would make a screen's
     /// compile-time check and its run-time check disagree.
     std::span<const DynamicTextRule> charsets{};
+    /// The recipe's numeric templates (#492): a `Table` carries the rendering of each it names.
+    std::span<const NumericTemplateRule> numericTemplates{};
 
     /// The approved symbol packages, by id and digest, and the symbols they hold (#448). An `Icon`
     /// node's geometry is copied from the symbol of its id and size, so a device reads no package.

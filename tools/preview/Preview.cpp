@@ -227,7 +227,6 @@ struct Fixtures {
     std::deque<std::vector<ms::ChartPoint>> chartPoints;
     std::vector<ms::TableSlot>              tables;
     std::deque<std::vector<ms::TableCell>>  tableCells;
-    std::deque<std::vector<std::string_view>> tableRenderings;
     std::deque<std::vector<float>> samples;
     std::deque<ms::SampleRing>     rings;
     std::deque<ms::WaterfallGrid>  grids;
@@ -350,14 +349,7 @@ struct Fixtures {
                         cells.push_back(cell);
                     }
                 }
-                auto& renderings = tableRenderings.emplace_back();
-                for (const std::string_view id : table->templateIds) {
-                    auto t = std::ranges::find(recipe.numericTemplates, id, &md::NumericTemplate::name);
-                    if (t == recipe.numericTemplates.end())
-                        fail("missing numeric template");
-                    renderings.push_back(t->rendering);
-                }
-                ms::TableSlot slot{.nodeId = n.id, .cells = cells, .rows = static_cast<std::uint32_t>(listed.size()), .renderings = renderings};
+                ms::TableSlot slot{.nodeId = n.id, .cells = cells, .rows = static_cast<std::uint32_t>(listed.size())};
                 if (v.find("first"))
                     slot.first = static_cast<std::uint32_t>(number(v, "first", ms::maxTableRows));
                 tables.push_back(slot);

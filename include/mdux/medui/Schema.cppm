@@ -2990,12 +2990,14 @@ struct TableSpec {
     std::span<const std::string_view> textKeys{};
     std::span<const std::string_view> stateKeys{};
     std::span<const std::string_view> templateIds{};
+    /// The rendering of each of `templateIds`, as the build measured it: what the device writes.
+    std::span<const std::string_view> templatePatterns{};
 
     [[nodiscard]] constexpr bool operator==(const TableSpec& other) const noexcept {
         return kind == other.kind && requirement == other.requirement && source == other.source && colorToken == other.colorToken && maxRows == other.maxRows
                && rowsPerPage == other.rowsPerPage && std::ranges::equal(columnKeys, other.columnKeys) && std::ranges::equal(columnKinds, other.columnKinds)
                && std::ranges::equal(textKeys, other.textKeys) && std::ranges::equal(stateKeys, other.stateKeys)
-               && std::ranges::equal(templateIds, other.templateIds);
+               && std::ranges::equal(templateIds, other.templateIds) && std::ranges::equal(templatePatterns, other.templatePatterns);
     }
 };
 
@@ -3114,7 +3116,7 @@ inline constexpr std::int32_t tableHeaderRule   = 2;                    ///< the
         states += kind == CellKind::State ? 1U : 0U;
         numbers += kind == CellKind::Numeric ? 1U : 0U;
     }
-    return (texts == 0) == spec.textKeys.empty() && (states == 0) == spec.stateKeys.empty() && spec.templateIds.size() == numbers
+    return (texts == 0) == spec.textKeys.empty() && (states == 0) == spec.stateKeys.empty() && spec.templateIds.size() == numbers && spec.templatePatterns.size() == numbers
            && spec.textKeys.size() <= maxCellWords && spec.stateKeys.size() <= maxCellWords;
 }
 
@@ -3918,7 +3920,7 @@ template <typename Member>
         if (!tableShaped(*spec)) {
             return mdux::core::err(SchemaError::TableInconsistent);
         }
-        for (const auto list : {spec->columnKeys, spec->textKeys, spec->stateKeys, spec->templateIds}) {
+        for (const auto list : {spec->columnKeys, spec->textKeys, spec->stateKeys, spec->templateIds, spec->templatePatterns}) {
             for (const std::string_view name : list) {
                 if (const auto named = require(name); !named.has_value()) {
                     return named;

@@ -1840,6 +1840,11 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     }
 
     // 7. The compiled screen and its bytes.
+    std::vector<NumericTemplateRule> compiledTemplates;
+    compiledTemplates.reserve(recipe.numericTemplates.size());
+    for (const NumericTemplate& rule : recipe.numericTemplates) {
+        compiledTemplates.push_back(NumericTemplateRule{.name = rule.name, .rendering = rule.rendering});
+    }
     const ScreenDocument    document = buildPackage(layout,
                                                     {.id                    = recipe.id,
                                                      .budget                = recipe.budget,
@@ -1847,6 +1852,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                                      .approvedImagePackages = imageApprovals,
                                                      .approvedThemes        = themeApprovals,
                                                      .charsets              = dynamicRules,
+                                                     .numericTemplates      = compiledTemplates,
                                                      .approvedIconPackages  = iconApprovals,
                                                      .symbols               = symbols,
                                                      .units                 = units.units,
@@ -1910,8 +1916,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         for (std::size_t column = 0; column < ms::tableColumns(*table); ++column) {
             std::size_t cell = 0;
             if (table->columnKinds[column] == ms::CellKind::Numeric) {
-                const auto rule = std::ranges::find(recipe.numericTemplates, table->templateIds[ms::tableNumericIndex(*table, column)], &NumericTemplate::name);
-                cell            = rule == recipe.numericTemplates.end() ? 0 : rule->rendering.size();
+                cell = table->templatePatterns[ms::tableNumericIndex(*table, column)].size();
             } else {
                 for (const std::string_view key : table->columnKinds[column] == ms::CellKind::Text ? table->textKeys : table->stateKeys) {
                     cell = std::max(cell, longest(key));

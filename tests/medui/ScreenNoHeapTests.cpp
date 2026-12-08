@@ -717,7 +717,7 @@ const mdux::spec::Register tablesAllocateNothing{
                       static constexpr std::array<ms::CellKind, 2>     kinds{ms::CellKind::State, ms::CellKind::Numeric};
                       static constexpr std::array<std::string_view, 1> vocabulary{"STR-A"};
                       static constexpr std::array<std::string_view, 1> templates{"COUNT"};
-                      static constexpr std::array<std::string_view, 1> renderings{"##"};
+                      static constexpr std::array<std::string_view, 1> patterns{"##"};
                       static constexpr ms::TableSpec                   spec{.kind        = ms::TableKind::Table,
                                                                             .source      = "s",
                                                                             .colorToken  = "Theme.Colors.TopbarBackground",
@@ -726,7 +726,8 @@ const mdux::spec::Register tablesAllocateNothing{
                                                                             .columnKeys  = headers,
                                                                             .columnKinds = kinds,
                                                                             .stateKeys   = vocabulary,
-                                                                            .templateIds = templates};
+                                                                            .templateIds      = templates,
+                                                                            .templatePatterns = patterns};
                       static constexpr std::array<ms::CompiledNode, 1> tableNodes{ms::CompiledNode{.id = "records", .bounds = {0, 0, 200, 152}, .payload = spec}};
                       static constexpr mdux::draw::DrawBudget          tableBudget{.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 1024};
                       const ms::ScreenPackage                          tableScreen{.id                   = "noheap-tables",
@@ -758,7 +759,7 @@ const mdux::spec::Register tablesAllocateNothing{
                           }
                           first = 0;
                           for (;;) {
-                              const std::array slots{ms::TableSlot{.nodeId = "records", .cells = cells, .rows = 10, .first = first, .renderings = renderings}};
+                              const std::array slots{ms::TableSlot{.nodeId = "records", .cells = cells, .rows = 10, .first = first}};
                               const auto       bound = ms::TableBinding::create(tableScreen, slots);
                               list.reset();
                               if (bound && ms::render(tableScreen, list, *words_, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *bound)) {

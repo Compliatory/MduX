@@ -36,7 +36,7 @@ constexpr std::array<std::string_view, 2> words{"STR-A", "STR-B"};
 constexpr std::array<std::string_view, 2> states{"STR-C", "STR-D"};
 constexpr std::array<std::string_view, 1> templates{"COUNT"};
 constexpr std::array<std::string_view, 5> keys{"STR-A", "STR-B", "STR-C", "STR-D", "STR-E"};
-constexpr std::array<std::string_view, 1> renderings{"##"};
+constexpr std::array<std::string_view, 1> patterns{"##"};
 
 constexpr ms::TableSpec table{.kind        = ms::TableKind::Table,
                               .source      = "rows",
@@ -47,7 +47,8 @@ constexpr ms::TableSpec table{.kind        = ms::TableKind::Table,
                               .columnKinds = kinds,
                               .textKeys    = words,
                               .stateKeys   = states,
-                              .templateIds = templates};
+                              .templateIds      = templates,
+                              .templatePatterns = patterns};
 
 constexpr ms::NodeRect bounds{.x = 0, .y = 0, .width = 360, .height = 152};
 
@@ -147,11 +148,7 @@ struct Fixture {
 }
 
 [[nodiscard]] ms::TableSlot slotOf(std::span<const ms::TableCell> cells, std::uint32_t first = 0) {
-    return {.nodeId     = "records",
-            .cells      = cells,
-            .rows       = static_cast<std::uint32_t>(cells.size() / kinds.size()),
-            .first      = first,
-            .renderings = renderings};
+    return {.nodeId = "records", .cells = cells, .rows = static_cast<std::uint32_t>(cells.size() / kinds.size()), .first = first};
 }
 
 struct Frame {
@@ -222,9 +219,12 @@ const mdux::spec::Register bounds_{
             checks.expect(refusal(short_) == ms::ScreenError::TableCellCountMismatch, "a row missing a cell is refused");
             checks.expect(refusal(slotOf(full, 2)) == ms::ScreenError::TablePageInvalid, "a page starts on a multiple of the page size");
             checks.expect(refusal(slotOf(full, 12)) == ms::ScreenError::TablePageInvalid, "and not past the rows");
-            ms::TableSlot unrendered = slotOf(full);
-            unrendered.renderings    = {};
-            checks.expect(refusal(unrendered) == ms::ScreenError::TableRenderingMismatch, "a numeric column needs its rendering");
+            // A number is held to the compiled rendering, which the host cannot replace.
+            static constexpr std::array<std::string_view, 1> bare{"x"};
+            ms::TableSpec                                    digitless = table;
+            digitless.templatePatterns                                 = bare;
+            const auto unwritable                                      = ms::checkTable(digitless, slotOf(full));
+            checks.expect(!unwritable && unwritable.error() == ms::ScreenError::TableRenderingMismatch, "a rendering with no digit is refused");
 
             // A bad cell on a page that is not shown is refused all the same.
             for (const auto& [column, value] : std::array<std::pair<std::size_t, std::int64_t>, 4>{{{0, 2}, {2, 2}, {1, 100}, {1, -1}}}) {
@@ -374,6 +374,9 @@ const mdux::spec::Register schema{
             silent.stateKeys     = {};
             ms::TableSpec tall   = table;
             tall.maxRows         = ms::maxTableRows + 1;
+            ms::TableSpec unshaped    = table;
+            unshaped.templatePatterns = {};
+            checks.expect(!ms::tableShaped(unshaped), "a numeric column needs its compiled rendering");
             ms::TableSpec listed = table;
             listed.kind          = ms::TableKind::List;
             for (const ms::TableSpec& spec : {wide, uneven, silent, tall, listed}) {

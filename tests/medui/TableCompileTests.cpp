@@ -180,6 +180,7 @@ const mdux::spec::Register compiled{
             checks.expect(spec->kind == ms::TableKind::Table && spec->maxRows == 10 && spec->rowsPerPage == 4, "its bounds");
             checks.expect(spec->columnKeys.size() == 3 && spec->columnKinds.size() == 3 && spec->columnKinds[1] == ms::CellKind::Numeric, "its columns");
             checks.expect(spec->textKeys.size() == 2 && spec->stateKeys.size() == 2 && spec->templateIds.size() == 1, "its closed lists");
+            checks.expect(spec->templatePatterns.size() == 1 && spec->templatePatterns[0] == "###", "the recipe's rendering is compiled in");
 
             const Compiled listed = compile(list("item_kind: State;", "states: [t(\"STR-TB-ON\"), t(\"STR-TB-OFF\")];"));
             Assertions::require(listed.outputs.has_value(), "the list compiles: {}", listed.first());

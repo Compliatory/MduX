@@ -90,6 +90,9 @@
         "templateIds": [
           "COUNT"
         ],
+        "templatePatterns": [
+          "###"
+        ],
         "textKeys": [
           "STR-TB-A",
           "STR-TB-B",
@@ -120,6 +123,7 @@
           "STR-TB-OFF"
         ],
         "templateIds": [],
+        "templatePatterns": [],
         "textKeys": []
       }
     }

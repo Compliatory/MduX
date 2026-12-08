@@ -203,12 +203,10 @@ struct TextTargets {
  * @brief The rows a verification run binds to a screen's tables (#492), and the storage under them.
  *
  * Every table holds `max_rows` rows. A word cell shows word `(row + column + shift)`, a numeric cell
- * a two-digit number in the rendering `##` - the verifier has no recipe, so the screen's own
- * templates are measured by the compiler and not drawn here.
+ * a number of at most two digits that its column's rendering holds.
  */
 struct TableData {
     std::deque<std::vector<mdux::medui::TableCell>> cells;
-    std::deque<std::vector<std::string_view>>       renderings;
     std::vector<mdux::medui::TableSlot>             slots;
 };
 

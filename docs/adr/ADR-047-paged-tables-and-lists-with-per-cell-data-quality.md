@@ -33,6 +33,8 @@ wrong row, and a stale cell taken for a current one.
 3. **Limits**: 6 columns, 64 rows, 12 rows a page, 32 words per list (`MDUX-X013`);
    `rows_per_page` no larger than `max_rows` (`MDUX-X007`). The recipe's `[budget]` must hold a full
    page: `tableCost()`, with a mark on every cell, and the glyphs of the longest words.
+   A numeric column's rendering is compiled into the screen: the host supplies the value, not the
+   shape it is written in.
 4. **The binding** is one `TableSlot` per node over caller-owned `TableCell`s, row-major, exactly
    `rows * columns` of them. Refused: more rows than `max_rows`, a short or long cell array, a `first`
    that is not the start of a page, and in any row, shown or not, a word index outside its list, a
@@ -61,8 +63,7 @@ wrong row, and a stale cell taken for a current one.
 9. **What `mdux-verify-ui` checks.** Every header and every word of both lists, by the text
    obligations. On the first and the last page: each data-quality member on some cell shows its mark and
    stays inside that cell, numbers are inked at the declared contrast, and the table is not painted over
-   (`VUI015`). The verifier has no recipe, so it draws numbers in `##`; the templates themselves are
-   measured by the compiler.
+   (`VUI015`). Numbers are drawn in the compiled renderings, with values of at most two digits.
 10. **Local extensions**, until the contract defines them (ADR-027 D3, A2-DRAFT-C5).
 
 ## Consequences

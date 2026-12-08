@@ -659,23 +659,22 @@ TableData tableData(const mdux::medui::ScreenPackage& screen, const TablePage& p
         for (std::size_t row = 0; row < table->maxRows; ++row) {
             for (std::size_t column = 0; column < columns; ++column) {
                 const mdux::medui::CellKind kind  = table->columnKinds[column];
-                const std::size_t           words = kind == mdux::medui::CellKind::Text    ? table->textKeys.size()
-                                                    : kind == mdux::medui::CellKind::State ? table->stateKeys.size()
-                                                                                           : 100U;
+                std::size_t words = kind == mdux::medui::CellKind::Text ? table->textKeys.size() : table->stateKeys.size();
+                if (kind == mdux::medui::CellKind::Numeric) {
+                    // At most two digits, and no more than the column's own rendering holds.
+                    const auto digits = std::ranges::count(table->templatePatterns[mdux::medui::tableNumericIndex(*table, column)], '#');
+                    words             = digits > 1 ? 100U : 10U;
+                }
                 const std::size_t           value = (row + column + shift) % std::max<std::size_t>(words, 1U);
                 cells.push_back({.value   = static_cast<std::int64_t>(value),
                                  .quality = page.qualities ? static_cast<std::uint8_t>((row * columns + column) % mdux::medui::dataQualityCount)
                                                            : std::uint8_t{0}});
             }
         }
-        auto&               renderings = data.renderings.emplace_back(table->templateIds.size(), std::string_view{"##"});
         const std::uint32_t perPage    = std::max<std::uint32_t>(table->rowsPerPage, 1U);
         const std::uint32_t rows       = table->maxRows;
-        data.slots.push_back({.nodeId     = node.id,
-                              .cells      = cells,
-                              .rows       = rows,
-                              .first      = page.last && rows > 0 ? (rows - 1U) / perPage * perPage : 0U,
-                              .renderings = renderings});
+        data.slots.push_back(
+            {.nodeId = node.id, .cells = cells, .rows = rows, .first = page.last && rows > 0 ? (rows - 1U) / perPage * perPage : 0U});
     }
     return data;
 }

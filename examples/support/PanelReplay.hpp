@@ -337,7 +337,6 @@ private:
     struct TableRows {
         bool                                bound{false};
         std::vector<mdux::medui::TableCell> cells{};
-        std::vector<std::string_view>       renderings{};
     };
 
     /// Synthetic rows: word cells walk their list, numbers count up, and the last cell of every third
@@ -349,16 +348,14 @@ private:
         for (std::size_t row = 0; row < spec.maxRows; ++row) {
             for (std::size_t column = 0; column < columns; ++column) {
                 const ms::CellKind kind  = spec.columnKinds[column];
-                const std::size_t  words = kind == ms::CellKind::Text ? spec.textKeys.size() : kind == ms::CellKind::State ? spec.stateKeys.size() : 100U;
+                const std::size_t  words = kind == ms::CellKind::Text ? spec.textKeys.size() : kind == ms::CellKind::State ? spec.stateKeys.size() : 10U;
                 const bool         stale = row % 3 == 2 && column + 1 == columns;
                 rows.cells.push_back({.value   = static_cast<std::int64_t>((row + column) % words),
                                       .quality = stale ? static_cast<std::uint8_t>(ms::DataQuality::Stale) : std::uint8_t{0}});
             }
         }
-        rows.renderings.assign(spec.templateIds.size(), std::string_view{"##"});
         tableRows_.push_back(std::move(rows));
-        const TableRows& kept = tableRows_.back();
-        tables_.push_back(ms::TableSlot{.nodeId = nodeId, .cells = {}, .rows = 0, .first = 0, .renderings = kept.renderings});
+        tables_.push_back(ms::TableSlot{.nodeId = nodeId, .cells = {}, .rows = 0, .first = 0});
     }
 
     [[nodiscard]] mdux::medui::TableSlot* table(std::string_view nodeId) noexcept {

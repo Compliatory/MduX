@@ -1586,15 +1586,14 @@ struct TableCell {
  * @brief The rows one `Table` or `List` shows and where its pages stand, over caller-owned storage.
  *
  * `cells` is row-major, `rows` times the column count. `first` is the first row of the shown page, a
- * multiple of `rows_per_page`. `renderings` gives each `Numeric` column's template shape, in column
- * order, as `ReadingSlot::rendering` does for a `NumericDisplay`.
+ * multiple of `rows_per_page`. A `Numeric` cell is written in the rendering the compiled screen
+ * carries for its column; the host supplies the value only.
  */
 struct TableSlot {
     std::string_view                  nodeId{};
     std::span<const TableCell>        cells{};
     std::uint32_t                     rows{0};
     std::uint32_t                     first{0};
-    std::span<const std::string_view> renderings{};
 };
 
 /// The checks a slot must pass for `spec`. Nothing is clamped, truncated or dropped.
