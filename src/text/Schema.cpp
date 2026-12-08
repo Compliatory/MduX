@@ -325,13 +325,14 @@ void digestMessages(PackageDigestWriter& writer, std::span<const TextMessage> me
     return point >= 0x20 && point <= 0xFFFF && !(point >= 0xD800 && point <= 0xDFFF) && !(point >= 0x7F && point < 0xA0);
 }
 
-/// The separators must not be mistaken for a digit, nor the decimal point for the grouping mark.
+/// No mark may be mistaken for a digit, nor one mark for another.
 [[nodiscard]] constexpr bool usable(const NumberFormat& format) noexcept {
     const auto isDigit = [&format](char32_t point) noexcept {
         return (point >= format.zeroDigit && point <= format.zeroDigit + 9) || (point >= U'0' && point <= U'9');
     };
     return usableFormatPoint(format.decimal) && usableFormatPoint(format.group) && usableFormatPoint(format.minus) && usableFormatPoint(format.zeroDigit)
-           && usableFormatPoint(format.zeroDigit + 9) && format.decimal != format.group && !isDigit(format.decimal) && !isDigit(format.group)
+           && usableFormatPoint(format.zeroDigit + 9) && format.decimal != format.group && format.minus != format.decimal && format.minus != format.group
+           && !isDigit(format.decimal) && !isDigit(format.group)
            && !isDigit(format.minus);
 }
 

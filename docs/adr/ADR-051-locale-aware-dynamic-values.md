@@ -59,7 +59,8 @@ a comma, orders a date differently or inflects a word for a count could not be s
 9. **Units come from the unit table everywhere.** `[numericTemplates] units` names each template's
    unit, and its rendering is digits and separators followed by that symbol; other letters are refused.
    The compiled node carries the symbol, and the device refuses a bound rendering that does not write
-   exactly it (`ReadingUnitMismatch`), so a host's table cannot drop or swap a unit.
+   exactly it, or that writes any unit on a node declaring none (`ReadingUnitMismatch`), so a host's table
+   cannot drop, swap or invent a unit.
 10. **One symbol per unit, in every locale.** A symbol is not translated: two spellings of one unit
     are two things to confuse. The table admits the degree sign (U+00B0) and the micro sign (U+00B5)
     beside printable ASCII. Conversion stays with the host, one unit per quantity

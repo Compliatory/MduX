@@ -812,7 +812,8 @@ const mdux::spec::Register everyReadingErrorDescribesItself{"Every ReadingError 
 constexpr ms::NumericDisplaySpec pressure{.requirement = "REQ-1",
                                           .templateId  = "TPL-PRESSURE-MMHG",
                                           .source      = "PRESSURE",
-                                          .colorToken  = "Theme.Colors.ScoreDigits"};
+                                          .colorToken  = "Theme.Colors.ScoreDigits",
+                                          .unit        = "mmHg"};
 constexpr ms::ClockSpec          wallClock{.format = ms::ClockFormat::TimeSeconds};
 constexpr ms::PanelSpec          backdrop{.colorToken = "Theme.Colors.TopbarBackground"};
 
@@ -841,7 +842,7 @@ constexpr ms::ScreenPackage readingScreen{.id                   = "readings",
 static_assert(readingScreen.validate().has_value(), "the screen under test must be one a device could hold");
 
 /// Two `NumericDisplay` nodes, so a slot can be renamed from one valid target to another.
-constexpr ms::NumericDisplaySpec flow{.requirement = "REQ-2", .templateId = "TPL-PRESSURE-MMHG", .source = "FLOW", .colorToken = "Theme.Colors.ScoreDigits"};
+constexpr ms::NumericDisplaySpec flow{.requirement = "REQ-2", .templateId = "TPL-PRESSURE-MMHG", .source = "FLOW", .colorToken = "Theme.Colors.ScoreDigits", .unit = "mmHg"};
 
 constexpr std::array<ms::CompiledNode, 2> twoReadingNodes{
     ms::CompiledNode{.id = "pressure",  .bounds = {0, 0, 300, 40}, .payload = pressure},

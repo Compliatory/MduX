@@ -169,17 +169,20 @@ runFor(const TextBinding& binding, std::string_view textKey, std::uint8_t fontIn
     return binding.runs().subspan(static_cast<std::size_t>(run->byteOffset), static_cast<std::size_t>(run->byteLength));
 }
 
-/// Whether `rendering` is digit slots and separators, then a space and exactly `unit` (#496, ADR-051):
-/// the shape the compiler approved, so a host's table cannot drop or swap the unit.
+/// Whether `rendering` is digit slots and separators, followed by a space and exactly `unit` when the node
+/// declares one and by nothing when it does not (#496, ADR-051): the shape the compiler approved, so a
+/// host's table cannot drop, swap or invent a unit.
 [[nodiscard]] bool writesUnit(std::string_view rendering, std::string_view unit) noexcept {
-    if (rendering.size() < unit.size() + 2 || !rendering.ends_with(unit)) {
-        return false;
+    if (!unit.empty()) {
+        if (rendering.size() < unit.size() + 2 || !rendering.ends_with(unit)) {
+            return false;
+        }
+        rendering.remove_suffix(unit.size());
+        if (rendering.back() != ' ') {
+            return false;
+        }
+        rendering.remove_suffix(1);
     }
-    rendering.remove_suffix(unit.size());
-    if (rendering.back() != ' ') {
-        return false;
-    }
-    rendering.remove_suffix(1);
     return rendering.find_first_not_of("#.,") == std::string_view::npos;
 }
 
@@ -3539,7 +3542,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         if (const auto* numeric = std::get_if<NumericDisplaySpec>(&node.payload); numeric != nullptr) {
             const ReadingSlot* slot = readings.find(node.id);
             if (slot != nullptr && text.bound()) {
-                if (!numeric->unit.empty() && !writesUnit(slot->rendering, numeric->unit)) {
+                if (!writesUnit(slot->rendering, numeric->unit)) {
                     return refuse(ScreenError::ReadingUnitMismatch);
                 }
                 const auto colour = theme.resolve(numeric->colorToken);
