@@ -1,0 +1,165 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/typography-panel/TypographyPanel.medui",
+      "sha256": "3bcd3928c4b0aefa8975e2d522626d24790656596ed272b9a4cfee608e10035f"
+    },
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "c0338bbc3cb563eaa7f1143edd97f2a8d393eba4a0fbfd483b6d5b680a7b19a4"
+    },
+    {
+      "path": "generated/text/typography-panel-en-us/package.json",
+      "sha256": "ce43f18f63a513156582f520eff5d9e28cc576804299c61c9ccdf49b64a9686d"
+    },
+    {
+      "path": "generated/text/typography-panel-en-us/runs.bin",
+      "sha256": "25e66c1489520d75685632e66969fd97a3dae3a9034b4dae5bd8f3b0f19ebf4c"
+    },
+    {
+      "path": "generated/text/typography-panel-fr-fr/package.json",
+      "sha256": "f7ff0b08f709d06dcf015fa1f2c676f4a45a456155be3da3a55ff3b6bc5097b4"
+    },
+    {
+      "path": "generated/text/typography-panel-fr-fr/runs.bin",
+      "sha256": "311893cd4abba2f88b3526b378da505ace24a7250446cb987b4938f69cd0c0dd"
+    },
+    {
+      "path": "generated/text/typography-panel-ru-ru/package.json",
+      "sha256": "8ad156d5d15443a9b3c2bb883a5d1efcebe8dcf078605455b3b103d46fde0fbf"
+    },
+    {
+      "path": "generated/text/typography-panel-ru-ru/runs.bin",
+      "sha256": "c24371e764a27953f8c2ad06bcc832c7c995b4ec4802b2dacb90bf7013643658"
+    },
+    {
+      "path": "generated/text/typography-panel-vi-vn/package.json",
+      "sha256": "cb50f6749abd682cc0c6d8056001e4dc2870b670ac5306a6ed59804ba501c256"
+    },
+    {
+      "path": "generated/text/typography-panel-vi-vn/runs.bin",
+      "sha256": "9bdebdfdad8b4b03a8c02febb068cd7c3fc66c0f50e91e7686cd19a990a05978"
+    },
+    {
+      "path": "generated/font/dejavu-ui-12/package.json",
+      "sha256": "1e0e5ffc1be6eb4ca699d81b227050c4f8395081d29b41e1e17dde739f8c816f"
+    },
+    {
+      "path": "generated/font/dejavu-ui-bold-24/package.json",
+      "sha256": "9a70d0fdb1509366b2017227c21161d1ae1f49692dc8a7a51c9319c77c97933b"
+    },
+    {
+      "path": "generated/font/dejavu-digits-bold-40/package.json",
+      "sha256": "cf7e086cd99bb82ed93d6d32613e40230ce6c0e305cf7c030c8493fc9b0b9dba"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 16,
+      "maxIndices": 1536,
+      "maxVertices": 1024
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [
+        "rate"
+      ],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-ui/package.json",
+    "fontRoles": [
+      {
+        "fontPackage": "generated/font/dejavu-ui-12/package.json",
+        "role": "Caption"
+      },
+      {
+        "fontPackage": "generated/font/dejavu-ui-bold-24/package.json",
+        "role": "Heading"
+      },
+      {
+        "fontPackage": "generated/font/dejavu-digits-bold-40/package.json",
+        "role": "Value"
+      }
+    ],
+    "id": "typography-panel",
+    "imagePackages": [],
+    "numericTemplates": [
+      {
+        "name": "TPL-RATE",
+        "rendering": "###"
+      }
+    ],
+    "source": "recipes/screen/typography-panel/TypographyPanel.medui",
+    "surfaceHeight": 152,
+    "surfaceWidth": 360,
+    "textPackages": [
+      "generated/text/typography-panel-en-us/package.json",
+      "generated/text/typography-panel-fr-fr/package.json",
+      "generated/text/typography-panel-ru-ru/package.json",
+      "generated/text/typography-panel-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "9a40664b6cde3a888d1d590fcd04b7693cc6fbcad57ac0fa32850d8b47cb2154"
+    },
+    {
+      "path": "package.json",
+      "sha256": "5e24974a5c3a2c8c1db218d333a4d63f5db4d3d2bcbe7bcfe6410bd2befbc3ba"
+    },
+    {
+      "path": "states.json",
+      "sha256": "8e11ab171544edd2de370e36479b2199537f6602ff9230c16c1d1b13bf26cded"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "ac72dfd1898f585ff6ef43a81112628d6ee2e4a83d564973e1c4006d741d6607"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/typography-panel.toml",
+    "sha256": "25611df90de74241356d850205814f841c24c19aea1e41fcb0c19fdec55d74a9"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

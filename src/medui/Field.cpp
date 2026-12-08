@@ -201,7 +201,8 @@ mdux::core::ResultVoid<FieldError> recordField(mdux::draw::DrawList&            
                                                std::size_t                               cells,
                                                std::span<const char32_t>                 text,
                                                std::optional<std::size_t>                caret,
-                                               mdux::core::ColorRgba8                    color) noexcept {
+                                               mdux::core::ColorRgba8                    color,
+                                               mdux::text::draw::SheetWindow             window) noexcept {
     if (const auto accepted = fieldAccepts(cells, text.size(), caret); !accepted.has_value()) {
         return mdux::core::err(accepted.error());
     }
@@ -270,7 +271,7 @@ mdux::core::ResultVoid<FieldError> recordField(mdux::draw::DrawList&            
             continue;
         }
         const auto penX = static_cast<mdux::core::Px>(originX + static_cast<mdux::core::Px>(static_cast<std::int64_t>(index) * pitch));
-        if (const auto added = mdux::text::draw::addGlyphRect(list, font, *glyph, penX, baselineY, color); !added.has_value()) {
+        if (const auto added = mdux::text::draw::addGlyphRect(list, font, *glyph, penX, baselineY, color, window); !added.has_value()) {
             return refuse(FieldError::ListRejected);
         }
     }

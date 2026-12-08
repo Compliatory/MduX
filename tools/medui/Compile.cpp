@@ -232,6 +232,17 @@ evidence::json::Value Recipe::toOptions() const {
     if (!unitTable.empty()) {
         put(options, "unitTable", Value::string(unitTable));
     }
+    if (!fontRoles.empty()) {
+        std::vector<Value> roles;
+        roles.reserve(fontRoles.size());
+        for (std::size_t index = 0; index < fontRoles.size(); ++index) {
+            Value role = Value::emptyObject();
+            put(role, "fontPackage", Value::string(index < rolePackages.size() ? rolePackages[index] : std::string{}));
+            put(role, "role", Value::string(fontRoles[index]));
+            roles.push_back(std::move(role));
+        }
+        put(options, "fontRoles", Value::array(std::move(roles)));
+    }
     if (contrast.has_value()) {
         Value minima = Value::emptyObject();
         put(minima, "safetyCriticalCentiRatio", Value::unsignedInteger(contrast->safetyCriticalCentiRatio));
@@ -359,6 +370,10 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
         try {
             recipe.fontPackage  = textTable->require("fontPackage").asString();
             recipe.textPackages = textTable->require("packages").asStringArray();
+            if (textTable->contains("roles") || textTable->contains("rolePackages")) {
+                recipe.fontRoles    = textTable->require("roles").asStringArray();
+                recipe.rolePackages = textTable->require("rolePackages").asStringArray();
+            }
         } catch (const toml::TomlError& error) {
             report(diagnostics,
                    Code::RecipeMissingMember,
@@ -396,6 +411,16 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
                    "[icons] needs a 'packages' array of committed symbol package.json files");
             return std::nullopt;
         }
+    }
+
+    if (recipe.fontRoles.size() != recipe.rolePackages.size()) {
+        report(diagnostics,
+               Code::RecipeMissingMember,
+               std::string{recipePath},
+               0,
+               "[text] 'roles' and 'rolePackages' differ in length",
+               "list one committed font package per role, in the same order");
+        return std::nullopt;
     }
 
     if (const toml::Table* unitTable = document.table("units"); unitTable != nullptr) {
@@ -844,6 +869,104 @@ struct LoadedIcons {
     return std::move(*package);
 }
 
+/// The font of one role the recipe lists.
+struct LoadedRole {
+    std::string             token;  ///< `Theme.Typography.<Role>`
+    mdux::font::FontPackage font;
+};
+
+/**
+ * @brief Reads the font of every role the recipe lists, in the governed table's order.
+ *
+ * That order, `Body` first, is the order the coverage sheet stacks the fonts in, so it does not
+ * depend on how the recipe was written. Each font must be the one the role names, at its size, on
+ * pages of the Body font's extent - one sheet - and approve every locale the Body font does, so that
+ * no approved locale is measured in one role and unapproved in another.
+ */
+[[nodiscard]] std::optional<std::vector<LoadedRole>> loadRoles(const Recipe&                      recipe,
+                                                               const mdux::font::FontPackage&     body,
+                                                               std::string_view                   recipePath,
+                                                               const std::filesystem::path&       root,
+                                                               std::vector<evidence::FileRecord>& inputs,
+                                                               std::vector<cli::Diagnostic>&      diagnostics,
+                                                               const InputReader&                 reader) {
+    const auto refuse = [&](std::string message) {
+        report(diagnostics, Code::RecipeMissingMember, std::string{recipePath}, 0, std::move(message));
+        return std::nullopt;
+    };
+
+    std::vector<LoadedRole> roles;
+    for (const ms::ThemeTypography& role : ms::themeTypography) {
+        const std::string_view token = role.token;
+        const std::string_view name  = token.substr(ms::typographyTokenPrefix.size());
+        for (std::size_t index = 0; index < recipe.fontRoles.size(); ++index) {
+            if (recipe.fontRoles[index] != name) {
+                continue;
+            }
+            if (token == ms::themeTypography.front().token) {
+                return refuse("[text] 'roles' lists Body, which is 'fontPackage'");
+            }
+            if (!roles.empty() && roles.back().token == token) {
+                return refuse(std::format("[text] 'roles' lists '{}' twice", name));
+            }
+            const std::string&                          path  = recipe.rolePackages[index];
+            const std::optional<std::vector<std::byte>> bytes = readInput(root, path, diagnostics, reader);
+            if (!bytes.has_value()) {
+                return std::nullopt;
+            }
+            inputs.push_back(fileRecord(path, *bytes));
+            auto font = mdux::font::FontPackage::parse(textOf(*bytes));
+            if (!font.has_value()) {
+                return refuse(std::format("the font package '{}' is not valid: {}", path, mdux::font::describe(font.error())));
+            }
+            if (font->id != role.fontPackage || font->pixelSize != static_cast<std::uint32_t>(role.pixelSize)) {
+                return refuse(std::format("role '{}' is the font '{}' at {}px, and '{}' is '{}' at {}px",
+                                          name,
+                                          role.fontPackage,
+                                          role.pixelSize,
+                                          path,
+                                          font->id,
+                                          font->pixelSize));
+            }
+            if (font->atlas.width != body.atlas.width || font->atlas.height != body.atlas.height) {
+                return refuse(std::format("the font '{}' has {}x{} pages and '{}' has {}x{}; the fonts of one screen share one page extent",
+                                          font->id,
+                                          font->atlas.width,
+                                          font->atlas.height,
+                                          body.id,
+                                          body.atlas.width,
+                                          body.atlas.height));
+            }
+            for (const std::string& locale : body.locales) {
+                if (std::ranges::find(font->locales, locale) == font->locales.end()) {
+                    return refuse(std::format("the font '{}' does not approve the locale '{}', which '{}' approves", font->id, locale, body.id));
+                }
+            }
+            roles.push_back(LoadedRole{.token = std::string{token}, .font = std::move(*font)});
+        }
+    }
+    for (const std::string& name : recipe.fontRoles) {
+        const bool known = std::ranges::any_of(ms::themeTypography, [&](const ms::ThemeTypography& role) {
+            return std::string_view{role.token}.substr(ms::typographyTokenPrefix.size()) == name;
+        });
+        if (!known) {
+            return refuse(std::format("[text] 'roles' names '{}', which is not a typography role", name));
+        }
+    }
+
+    std::uint64_t pages = body.atlas.pageCount;
+    for (const LoadedRole& role : roles) {
+        pages += role.font.atlas.pageCount;
+    }
+    if (pages > mdux::font::maxAtlasPages || pages * body.atlas.height > 4096) {
+        return refuse(std::format("the fonts of this screen need {} pages of {} rows, past the sheet's bounds of {} pages and 4096 rows",
+                                  pages,
+                                  body.atlas.height,
+                                  mdux::font::maxAtlasPages));
+    }
+    return roles;
+}
+
 /// Reads every text package the recipe names, with the sidecar each one records.
 [[nodiscard]] std::optional<std::vector<LoadedLocale>> loadLocales(const Recipe&                      recipe,
                                                                    const std::filesystem::path&       root,
@@ -1044,6 +1167,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
 
     std::optional<mdux::font::FontPackage> font;
     std::vector<LoadedLocale>              locales;
+    std::vector<LoadedRole>                roles;
     if (measurable) {
         font = loadFont(recipe, root, inputs, diagnostics, reader);
         if (!font.has_value()) {
@@ -1054,6 +1178,12 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
             return std::nullopt;
         }
         locales = std::move(*loaded);
+
+        std::optional<std::vector<LoadedRole>> loadedRoles = loadRoles(recipe, *font, recipePath, root, inputs, diagnostics, reader);
+        if (!loadedRoles.has_value()) {
+            return std::nullopt;
+        }
+        roles = std::move(*loadedRoles);
 
         // `checkTextBudgets()` classifies every one of these as a *caller wiring* error and throws
         // `std::logic_error`, which is right for a library whose caller is code. Here the caller is
@@ -1434,10 +1564,56 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
             templateRules.push_back(NumericTemplateRule{.name = rule.name, .rendering = rule.rendering});
         }
 
-        const TextBudgetResult budgets = checkTextBudgets(
-            layout,
-            recipe.source,
-            {.font = &*font, .locales = localeTexts, .dynamicText = dynamicRules, .numericTemplates = templateRules, .units = units.units});
+        // A node's role needs a font, and a listed font needs a node: an unused one would be an input
+        // the report names and the compiler never measured anything in.
+        std::vector<bool> used(roles.size(), false);
+        bool              unserved{false};
+        for (const ResolvedNode& node : layout.nodes) {
+            for (const ast::Field& field : node.source.fields) {
+                if (field.name != "typography" || field.value == nullptr || field.value->text == ms::themeTypography.front().token) {
+                    continue;
+                }
+                const auto role = std::ranges::find(roles, field.value->text, &LoadedRole::token);
+                if (role == roles.end()) {
+                    report(diagnostics,
+                           Code::TypographyRoleUnserved,
+                           recipe.source,
+                           field.value->position.line,
+                           std::format("'{}' is drawn in '{}', and the recipe lists no font for that role", node.id, field.value->text));
+                    unserved = true;
+                } else {
+                    used[static_cast<std::size_t>(role - roles.begin())] = true;
+                }
+            }
+        }
+        if (unserved) {
+            return std::nullopt;
+        }
+        for (std::size_t index = 0; index < roles.size(); ++index) {
+            if (!used[index]) {
+                report(diagnostics,
+                       Code::RecipeMissingMember,
+                       std::string{recipePath},
+                       0,
+                       std::format("[text] lists a font for '{}', and no component of this screen is drawn in it", roles[index].token));
+                return std::nullopt;
+            }
+        }
+
+        std::vector<RoleFont> roleFonts;
+        roleFonts.reserve(roles.size());
+        for (const LoadedRole& role : roles) {
+            roleFonts.push_back(RoleFont{.role = role.token, .font = &role.font});
+        }
+
+        const TextBudgetResult budgets = checkTextBudgets(layout,
+                                                          recipe.source,
+                                                          {.font             = &*font,
+                                                           .locales          = localeTexts,
+                                                           .dynamicText      = dynamicRules,
+                                                           .numericTemplates = templateRules,
+                                                           .units            = units.units,
+                                                           .roleFonts        = roleFonts});
         if (!budgets.diagnostics.empty()) {
             diagnostics.insert(diagnostics.end(), budgets.diagnostics.begin(), budgets.diagnostics.end());
             return std::nullopt;
@@ -1468,6 +1644,26 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     //    one implementation of the predicate, applied once, the thing that guarantees completeness.
     const std::vector<GoldenReference> goldens = collectGoldens(layout);
 
+    // The sheet, only for a screen with a role besides Body: `Body` first, then the roles in the
+    // governed table's order, each on the pages that follow the previous one's.
+    std::vector<ms::FontApproval> sheetFonts;
+    std::vector<std::string_view> sheetRoles;
+    ms::FontSheet                 fontSheet{};
+    if (!roles.empty()) {
+        std::uint32_t nextPage{0};
+        const auto    add = [&](std::string_view token, const mdux::font::FontPackage& sheetFont) {
+            sheetRoles.push_back(token);
+            sheetFonts.push_back(
+                ms::FontApproval{.packageId = sheetFont.id, .pixelSize = sheetFont.pixelSize, .firstPage = nextPage, .pageCount = sheetFont.atlas.pageCount});
+            nextPage += sheetFont.atlas.pageCount;
+        };
+        add(ms::themeTypography.front().token, *font);
+        for (const LoadedRole& role : roles) {
+            add(role.token, role.font);
+        }
+        fontSheet = {.pageWidth = font->atlas.width, .pageHeight = font->atlas.height, .fonts = sheetFonts};
+    }
+
     // 7. The compiled screen and its bytes.
     const ScreenDocument    document = buildPackage(layout,
                                                     {.id                    = recipe.id,
@@ -1478,7 +1674,9 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                                      .charsets              = dynamicRules,
                                                      .approvedIconPackages  = iconApprovals,
                                                      .symbols               = symbols,
-                                                     .units                 = units.units});
+                                                     .units                 = units.units,
+                                                     .fontSheet             = fontSheet,
+                                                     .fontRoles             = sheetRoles});
     const ms::ScreenPackage package = document.package();
 
     // 8. Contrast, over the compiled package so that the colours resolve through the same

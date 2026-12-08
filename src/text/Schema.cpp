@@ -352,6 +352,11 @@ Result<json::Value, SchemaError> TextPackage::toJson() const noexcept {
             !done.has_value()) {
             return err(done.error());
         }
+        if (!run.atlas.empty()) {
+            if (auto done = setMember(entry, "atlas", json::Value::string(run.atlas)); !done.has_value()) {
+                return err(done.error());
+            }
+        }
         if (run.elidedAtLines != 0) {
             // Written only for an elided run, so a package with none keeps the bytes it had.
             if (auto done = setMember(entry, "elidedAtLines", json::Value::unsignedInteger(run.elidedAtLines));
@@ -410,7 +415,13 @@ Result<evidence::Digest, SchemaError> TextPackage::canonicalSha256() const noexc
         writer.text("[\n");
         for (std::size_t index = 0; index < runs.size(); ++index) {
             const TextRun& run = runs[index];
-            writer.text("    {\n      \"byteLength\": ");
+            writer.text("    {\n      ");
+            if (!run.atlas.empty()) {
+                writer.text("\"atlas\": ");
+                writer.escaped(run.atlas);
+                writer.text(",\n      ");
+            }
+            writer.text("\"byteLength\": ");
             writer.unsignedInteger(run.byteLength);
             writer.text(",\n      \"byteOffset\": ");
             writer.unsignedInteger(run.byteOffset);
@@ -533,6 +544,14 @@ Result<TextPackage, SchemaError> TextPackage::parse(std::string_view text) noexc
             return err(digest.error());
         }
         run.sha256 = *digest;
+        if (const json::Value* named = entry.find("atlas"); named != nullptr) {
+            const auto name = named->asString();
+            // A run in the package's own atlas is spelled by absence, so naming it is not canonical.
+            if (!name.has_value() || name->empty() || *name == package.atlasId) {
+                return err(SchemaError::MalformedPackage);
+            }
+            run.atlas = *name;
+        }
         if (entry.find("elidedAtLines") != nullptr) {
             auto elided = requireUint64(entry, "elidedAtLines");
             if (!elided.has_value()) {

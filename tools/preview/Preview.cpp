@@ -388,7 +388,7 @@ void render(V&                            out,
         auto approval = std::ranges::find(screen.approvedTextPackages, tag, &ms::TextPackageApproval::locale);
         if (approval == screen.approvedTextPackages.end())
             fail("locale is not approved");
-        locale = va::loadLocale(*approval, inputs.root / "generated", ds, reader);
+        locale = va::loadLocale(*approval, screen.fontSheet, inputs.root / "generated", ds, reader);
         if (!locale)
             fail("locale assets refused");
     }
@@ -405,7 +405,8 @@ void render(V&                            out,
     ms::TextBinding  text;
     ms::ImageBinding images;
     if (locale)
-        text = checked(ms::TextBinding::create(screen, locale->font, locale->text, std::as_bytes(std::span{locale->textJson}), locale->runs));
+        text = checked(
+            ms::TextBinding::create(screen, locale->font, locale->text, std::as_bytes(std::span{locale->textJson}), locale->runs, locale->rolePointers()));
     if (image)
         images = checked(ms::ImageBinding::create(screen, image->image, std::as_bytes(std::span{image->imageJson}), image->pixels));
     auto                                 signals   = checked(ms::SignalBinding::create(screen, f.signals));
@@ -442,24 +443,19 @@ void render(V&                            out,
                                      .queue            = device.queue(),
                                      .queueFamilyIndex = device.family(),
                                      .viewport         = extent};
-    auto                     renderer = locale && image ? rnd::UiRenderer::createWithAtlases(context,
-                                                                         shader->view(),
-                                                                         screen.budget,
-                                                                         locale->atlas,
-                                                                         locale->font.atlas.width,
-                                                                         locale->font.atlas.height,
-                                                                         image->pixels,
-                                                                         image->image.width,
-                                                                         image->image.height)
-                                        : locale        ? rnd::UiRenderer::createWithCoverageAtlas(context,
-                                                                        shader->view(),
-                                                                        screen.budget,
-                                                                        locale->atlas,
-                                                                        locale->font.atlas.width,
-                                                                        locale->font.atlas.height)
-                                        : image
-                                            ? rnd::UiRenderer::createWithImageAtlas(context, shader->view(), screen.budget, image->pixels, image->image.width, image->image.height)
-                                            : rnd::UiRenderer::create(context, shader->view(), screen.budget);
+    auto                     renderer =
+        locale && image ? rnd::UiRenderer::createWithAtlases(context,
+                                                             shader->view(),
+                                                             screen.budget,
+                                                             locale->atlas,
+                                                             locale->font.atlas.width,
+                                                             locale->atlasRows,
+                                                             image->pixels,
+                                                             image->image.width,
+                                                             image->image.height)
+                            : locale ? rnd::UiRenderer::createWithCoverageAtlas(context, shader->view(), screen.budget, locale->atlas, locale->font.atlas.width, locale->atlasRows)
+                            : image ? rnd::UiRenderer::createWithImageAtlas(context, shader->view(), screen.budget, image->pixels, image->image.width, image->image.height)
+                                    : rnd::UiRenderer::create(context, shader->view(), screen.budget);
     if (!renderer)
         throw Failure(503, "PRV005", "renderer creation failed");
     Recording recording{&*renderer, &*list};

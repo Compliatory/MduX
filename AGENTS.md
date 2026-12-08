@@ -109,6 +109,10 @@ geometry is copied into the compiled screen, so the device reads no icon package
 `#451` has since given `mdux-textbake` NFC normalisation and `GPOS` mark positioning, with marks baked
 under a font recipe's `[marks]` and kept out of the restricted charset; read
 [ADR-039](docs/adr/ADR-039-mark-positioning-and-normalisation.md) before touching either.
+`#452` has added typography roles (`typography:` on `Label`, `NumericDisplay` and `Clock`, a local extension) over
+one baked font per size and weight, and multi-page atlases; a screen's fonts are stacked into one coverage sheet and a
+run records the font that positioned it; read
+[ADR-040](docs/adr/ADR-040-typography-roles-and-multi-page-atlases.md) before touching any of them.
 `#449` has added `Checkbox`, `Switch`, `RadioGroup`, `SegmentedControl` and `ToggleButton`, local
 extensions whose values the host binds: a value outside the set is refused and an unbound control shows no
 mark, which is not "off"; read [ADR-037](docs/adr/ADR-037-binary-and-exclusive-choice.md) before touching them.

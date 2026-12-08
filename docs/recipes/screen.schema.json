@@ -71,6 +71,35 @@
       "type": "string",
       "description": "Repository-relative path to the committed font package every box is measured with. **Deliberately without a `minLength`, unlike every other path in this schema**: it is empty for a screen that carries no text, which needs no font to measure against and approves no locale. `Recipe::fontPackage` says the same ('committed font package.json, or empty'), and a floor here would refuse a textless screen the compiler accepts. The member is emitted unconditionally rather than omitted so that every screen report has one shape."
     },
+    "fontRoles": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The typography roles besides `Body` the screen draws in, each with its committed font package, as `[text]` `roles` and `rolePackages` list them (#452). Absent for a screen drawn in the Body font alone.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "fontPackage"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "Caption",
+              "Heading",
+              "Value"
+            ],
+            "description": "The role's name, without the `Theme.Typography.` prefix."
+          },
+          "fontPackage": {
+            "type": "string",
+            "description": "Repository-relative path to the committed font package.",
+            "minLength": 1
+          }
+        }
+      }
+    },
     "unitTable": {
       "type": "string",
       "description": "The committed unit table the screen's range controls resolve `unit(\"ID\")` against (#450). Absent for a screen with none.",

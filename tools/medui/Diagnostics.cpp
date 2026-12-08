@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 38> table{
+constexpr std::array<CodeInfo, 39> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -226,6 +226,13 @@ constexpr std::array<CodeInfo, 38> table{
          "a range's min, max and step do not make a grid",
          "write min below max, a positive step that divides the distance between them, and the same number of fraction digits "
          "in all three. A local extension of this compiler (ADR-038), not part of the shared contract"},
+     {Code::TypographyRoleUnserved,
+         "MDUX-X008",
+         Severity::Error,
+         "a typography role has no font to be drawn in",
+         "list the role and its font package under [text] 'roles' and 'rolePackages', and bake the text keys the role draws "
+         "against that font with the text recipe's [fonts] table. A local extension of this compiler (ADR-040), not part of "
+         "the shared contract"},
      }
 };
 

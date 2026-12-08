@@ -137,6 +137,9 @@ struct TextRun {
     /// authored (a `Paragraph` with `overflow: Ellipsis` and the same `max_lines`), which the
     /// `.medui` compiler enforces; zero means the run holds the whole string.
     std::uint32_t elidedAtLines{0};
+    /// The font package this run's glyph indices are into, when it is not the package's `atlas` (#452): a screen
+    /// that draws a string in another typography role positions it against that role's font. Empty otherwise.
+    std::string atlas{};
 
     /// One past the last byte of this run's range. Never overflows for a validated package,
     /// whose ranges are bounded by the sidecar length.

@@ -1214,7 +1214,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
     if (hasText) {
         locales.reserve(screen.approvedTextPackages.size());
         for (const auto& approval : screen.approvedTextPackages) {
-            auto assets = loadLocale(approval, artifactRoot, result.diagnostics);
+            auto assets = loadLocale(approval, screen.fontSheet, artifactRoot, result.diagnostics);
             if (!assets)
                 return result;
             // In manifest order, which `ScreenPackage::validate()` already fixes, so the same screen
@@ -1223,6 +1223,12 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 {.role = "textPackage", .id = std::string{assets->text.header.id}, .locale = assets->locale, .sha256 = hexDigest(assets->textJson)});
             result.inputs.push_back(
                 {.role = "fontPackage", .id = std::string{assets->font.id}, .locale = assets->locale, .sha256 = hexDigest(assets->fontJson)});
+            for (std::size_t role = 0; role < assets->roleFonts.size(); ++role) {
+                result.inputs.push_back({.role   = "fontPackage",
+                                         .id     = std::string{assets->roleFonts[role].id},
+                                         .locale = assets->locale,
+                                         .sha256 = hexDigest(assets->roleFontJson[role])});
+            }
             locales.push_back(std::move(*assets));
         }
     }
@@ -1305,7 +1311,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
     mdux::medui::TextBinding rangeFont;
     if (hasRange && !locales.empty()) {
         const LocaleAssets& first = locales.front();
-        auto made = mdux::medui::TextBinding::create(screen, first.font, first.text, std::as_bytes(std::span{first.textJson}), first.runs);
+        auto                made =
+            mdux::medui::TextBinding::create(screen, first.font, first.text, std::as_bytes(std::span{first.textJson}), first.runs, first.rolePointers());
         if (!made.has_value()) {
             report(result.diagnostics, packagePath, "VUI007", "cannot authenticate the text binding the range controls draw with");
             return result;
@@ -1337,7 +1344,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         if (hasText) {
             auto&      assets       = locales[scopeIndex];
             const auto packageBytes = std::as_bytes(std::span{assets.textJson});
-            const auto binding      = mdux::medui::TextBinding::create(screen, assets.font, assets.text, packageBytes, assets.runs);
+            const auto binding      = mdux::medui::TextBinding::create(screen, assets.font, assets.text, packageBytes, assets.runs, assets.rolePointers());
             if (!binding.has_value()) {
                 report(result.diagnostics,
                        artifactRoot / "text" / assets.text.header.id / "package.json",
@@ -1408,7 +1415,12 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         std::optional<mdux::medui::ImageBinding> imageBinding;
         LocaleAssets*                            locale = hasText ? &locales[scopeIndex] : nullptr;
         if (hasText) {
-            auto made = mdux::medui::TextBinding::create(screen, locale->font, locale->text, std::as_bytes(std::span{locale->textJson}), locale->runs);
+            auto made = mdux::medui::TextBinding::create(screen,
+                                                         locale->font,
+                                                         locale->text,
+                                                         std::as_bytes(std::span{locale->textJson}),
+                                                         locale->runs,
+                                                         locale->rolePointers());
             if (!made.has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "authenticated text binding became unavailable before render");
                 return result;
@@ -1474,7 +1486,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                                                                                          screen.budget,
                                                                                                          locale->atlas,
                                                                                                          locale->font.atlas.width,
-                                                                                                         locale->font.atlas.height,
+                                                                                                         locale->atlasRows,
                                                                                                          imageAssets->pixels,
                                                                                                          imageAssets->image.width,
                                                                                                          imageAssets->image.height)
@@ -1483,7 +1495,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                                                                       screen.budget,
                                                                                       locale->atlas,
                                                                                       locale->font.atlas.width,
-                                                                                      locale->font.atlas.height)
+                                                                                      locale->atlasRows)
                                                            : imageAssets.has_value()          ? mdux::render::UiRenderer::createWithImageAtlas(context,
                                                                                                    shader->view(),
                                                                                                    screen.budget,

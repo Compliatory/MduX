@@ -40,6 +40,8 @@ std::string_view describe(DrawTextError error) noexcept {
             return "a record names a glyph index the font package does not contain";
         case DrawTextError::EmptyAtlas:
             return "the font package's atlas has zero extent, so no texture coordinate exists";
+        case DrawTextError::SheetWindowInvalid:
+            return "the font package's pages do not fit the window of the coverage sheet";
         case DrawTextError::ListRejected:
             return "the draw list refused a rectangle (budget, clip, or degenerate extent)";
     }
@@ -70,11 +72,19 @@ Result<GlyphPlacement, DrawTextError> decodeRecord(std::span<const std::byte> re
                           .y = static_cast<mdux::core::Px>(std::bit_cast<std::int16_t>(rawY))};
 }
 
-ResultVoid<DrawTextError> addGlyphRect(mdux::draw::DrawList& list, const mdux::font::FontPackage& package,
-                                       const mdux::font::GlyphRecord& glyph, mdux::core::Px penX,
-                                       mdux::core::Px baselineY, mdux::core::ColorRgba8 color) noexcept {
+ResultVoid<DrawTextError> addGlyphRect(mdux::draw::DrawList&          list,
+                                       const mdux::font::FontPackage& package,
+                                       const mdux::font::GlyphRecord& glyph,
+                                       mdux::core::Px                 penX,
+                                       mdux::core::Px                 baselineY,
+                                       mdux::core::ColorRgba8         color,
+                                       SheetWindow                    window) noexcept {
     if (package.atlas.width == 0 || package.atlas.height == 0) {
         return err(DrawTextError::EmptyAtlas);
+    }
+    const std::uint32_t sheetPages = window.sheetPages == 0 ? package.atlas.pageCount : window.sheetPages;
+    if (glyph.page >= package.atlas.pageCount || static_cast<std::uint64_t>(window.firstPage) + package.atlas.pageCount > sheetPages) {
+        return err(DrawTextError::SheetWindowInvalid);
     }
     if (glyph.isBlank()) {
         // A space. Not an error, and not a rectangle: addRect() refuses a degenerate extent, and
@@ -94,11 +104,12 @@ ResultVoid<DrawTextError> addGlyphRect(mdux::draw::DrawList& list, const mdux::f
     // Texel slot to normalised coordinates. The division is what the integer `addRect` overload
     // cannot express; see Draw.cppm.
     const auto sheetWidth  = static_cast<float>(package.atlas.width);
-    const auto sheetHeight = static_cast<float>(package.atlas.height);
+    const auto               sheetHeight = static_cast<float>(static_cast<std::uint64_t>(package.atlas.height) * sheetPages);
+    const std::uint32_t      row         = (window.firstPage + glyph.page) * package.atlas.height + glyph.y;
     const mdux::draw::UvRect uv{.u0 = static_cast<float>(glyph.x) / sheetWidth,
-                                .v0 = static_cast<float>(glyph.y) / sheetHeight,
+                                .v0 = static_cast<float>(row) / sheetHeight,
                                 .u1 = static_cast<float>(glyph.x + glyph.width) / sheetWidth,
-                                .v1 = static_cast<float>(glyph.y + glyph.height) / sheetHeight};
+                                .v1 = static_cast<float>(row + glyph.height) / sheetHeight};
 
     if (auto added = list.addRect(rect, color, mdux::draw::DrawMode::CoverageR8, uv); !added.has_value()) {
         // The list's own error is not forwarded: a budget overflow and a degenerate extent are
@@ -109,9 +120,13 @@ ResultVoid<DrawTextError> addGlyphRect(mdux::draw::DrawList& list, const mdux::f
     return {};
 }
 
-ResultVoid<DrawTextError> recordRun(mdux::draw::DrawList& list, const mdux::font::FontPackage& package,
-                                    std::span<const std::byte> records, mdux::core::Px originX,
-                                    mdux::core::Px originY, mdux::core::ColorRgba8 color) noexcept {
+ResultVoid<DrawTextError> recordRun(mdux::draw::DrawList&          list,
+                                    const mdux::font::FontPackage& package,
+                                    std::span<const std::byte>     records,
+                                    mdux::core::Px                 originX,
+                                    mdux::core::Px                 originY,
+                                    mdux::core::ColorRgba8         color,
+                                    SheetWindow                    window) noexcept {
     if (records.size() % recordSize != 0) {
         // Checked before anything is recorded. A run that is one byte short would otherwise draw
         // every glyph but the last and look merely truncated, which is the failure mode
@@ -146,8 +161,7 @@ ResultVoid<DrawTextError> recordRun(mdux::draw::DrawList& list, const mdux::font
             return abort(DrawTextError::GlyphIndexOutOfRange);
         }
         const mdux::font::GlyphRecord& glyph = package.glyphs[placement->packageIndex];
-        if (auto added = addGlyphRect(list, package, glyph, originX + placement->x, originY + placement->y, color);
-            !added.has_value()) {
+        if (auto added = addGlyphRect(list, package, glyph, originX + placement->x, originY + placement->y, color, window); !added.has_value()) {
             return abort(added.error());
         }
     }

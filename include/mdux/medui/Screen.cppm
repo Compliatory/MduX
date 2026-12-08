@@ -395,6 +395,8 @@ enum class ScreenError : std::uint8_t {
     RangeUpperMismatch,            ///< a `RangeSlider` without an upper limit, or another control with one
     RangeCrossed,                  ///< a `RangeSlider`'s low limit above its high one
     RangeAtEnd,                    ///< a step past an end of a range that does not wrap
+    FontSheetMismatch,             ///< the fonts bound are not the ones the screen's font sheet lists, in order
+    RunFontMismatch,               ///< a run was positioned against another font than the node draws with
 };
 
 // The two token failures are kept apart because the schema keeps them apart, and for its reason: a
@@ -474,12 +476,15 @@ public:
      * @param text the text package for the locale being run
      * @param packageJson the canonical package bytes from which `text` was loaded
      * @param runs the sidecar bytes `text` addresses ranges of
+     * @param roleFonts for a screen with a font sheet, the packages of `screen.fontSheet.fonts[1..]` in order;
+     *        empty otherwise. `font` is always the Body font (#452).
      */
-    [[nodiscard]] static mdux::core::Result<TextBinding, ScreenError> create(const ScreenPackage&           screen,
-                                                                             const mdux::font::FontPackage& font,
-                                                                             const mdux::text::TextPackage& text,
-                                                                             std::span<const std::byte>     packageJson,
-                                                                             std::span<const std::byte>     runs) noexcept;
+    [[nodiscard]] static mdux::core::Result<TextBinding, ScreenError> create(const ScreenPackage&                            screen,
+                                                                             const mdux::font::FontPackage&                  font,
+                                                                             const mdux::text::TextPackage&                  text,
+                                                                             std::span<const std::byte>                      packageJson,
+                                                                             std::span<const std::byte>                      runs,
+                                                                             std::span<const mdux::font::FontPackage* const> roleFonts = {}) noexcept;
 
     /// Whether this binding carries packages. False for a default-constructed one.
     [[nodiscard]] constexpr bool bound() const noexcept {
@@ -496,10 +501,31 @@ public:
         return runs_;
     }
 
+    /// The font a node of font index `index` is drawn with; the Body font for index 0. Null past the sheet.
+    [[nodiscard]] constexpr const mdux::font::FontPackage* fontAt(std::uint8_t index) const noexcept {
+        if (index == 0) {
+            return font_;
+        }
+        return index < maxScreenFonts ? roleFonts_[index] : nullptr;
+    }
+
+    /// Where `fontAt(index)`'s pages sit in the coverage sheet the renderer was given.
+    [[nodiscard]] constexpr mdux::text::draw::SheetWindow windowAt(std::uint8_t index) const noexcept {
+        if (index >= sheet_.fonts.size()) {
+            return {};
+        }
+        return {.firstPage = sheet_.fonts[index].firstPage, .sheetPages = sheet_.pages()};
+    }
+
     /// Whether `screen` carries the exact locale/id/digest retained by this binding.
     [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
         if (!bound()) {
             return true;
+        }
+        // The fonts were checked against one sheet layout; another screen's layout would place them elsewhere.
+        if (screen.fontSheet.pageWidth != sheet_.pageWidth || screen.fontSheet.pageHeight != sheet_.pageHeight
+            || !std::ranges::equal(screen.fontSheet.fonts, sheet_.fonts)) {
+            return false;
         }
         for (const TextPackageApproval& candidate : screen.approvedTextPackages) {
             if (candidate.locale == locale_ && candidate.packageId == packageId_ && candidate.packageSha256 == packageSha256_) {
@@ -510,11 +536,20 @@ public:
     }
 
 private:
-    constexpr TextBinding(const mdux::font::FontPackage* font,
-                          const mdux::text::TextPackage* text,
-                          std::span<const std::byte>     runs,
-                          mdux::evidence::Digest         packageSha256) noexcept
-        : font_{font}, text_{text}, runs_{runs}, locale_{text->locale}, packageId_{text->header.id}, packageSha256_{packageSha256} {}
+    constexpr TextBinding(const mdux::font::FontPackage*                             font,
+                          const mdux::text::TextPackage*                             text,
+                          std::span<const std::byte>                                 runs,
+                          mdux::evidence::Digest                                     packageSha256,
+                          FontSheet                                                  sheet,
+                          std::array<const mdux::font::FontPackage*, maxScreenFonts> roleFonts) noexcept
+        : font_{font},
+          text_{text},
+          runs_{runs},
+          locale_{text->locale},
+          packageId_{text->header.id},
+          packageSha256_{packageSha256},
+          sheet_{sheet},
+          roleFonts_{roleFonts} {}
 
     const mdux::font::FontPackage* font_{nullptr};
     const mdux::text::TextPackage* text_{nullptr};
@@ -522,6 +557,9 @@ private:
     std::string_view               locale_{};
     std::string_view               packageId_{};
     mdux::evidence::Digest         packageSha256_{};
+    FontSheet                      sheet_{};
+    /// Indexed by font index; entry 0 is unused, `font_` is the Body font.
+    std::array<const mdux::font::FontPackage*, maxScreenFonts> roleFonts_{};
 };
 
 // The guarantee `create()` is documented to give, held by the language rather than by discipline.

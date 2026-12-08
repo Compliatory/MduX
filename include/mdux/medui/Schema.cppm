@@ -138,6 +138,8 @@ enum class SchemaError : std::uint8_t {
     EmptyApprovedPackageDigest,   ///< a text-package approval carries no package identity
     DuplicateApprovedLocale,      ///< two text-package approvals claim the same locale
     MissingTextPackageApproval,   ///< a text-bearing screen approves no text package
+    MalformedFontSheet,           ///< the font sheet's fonts, pages or extent are inconsistent
+    UnknownFontIndex,             ///< a node names a font the sheet does not hold
     EmptyApprovedImageId,         ///< an image-package approval does not name its package
     EmptyApprovedImageDigest,     ///< an image-package approval carries no package identity
     NonPositiveImageExtent,       ///< an image-package approval has no intrinsic extent
@@ -232,6 +234,10 @@ enum class SchemaError : std::uint8_t {
             return "an approved text package does not carry its package digest";
         case SchemaError::DuplicateApprovedLocale:
             return "two approved text packages claim the same locale";
+        case SchemaError::MalformedFontSheet:
+            return "the font sheet is not a contiguous stack of distinct fonts within the page bounds";
+        case SchemaError::UnknownFontIndex:
+            return "a node names a font index the screen's font sheet does not hold";
         case SchemaError::MissingTextPackageApproval:
             return "a text-bearing screen approves no text package";
         case SchemaError::EmptyApprovedImageId:
@@ -508,9 +514,13 @@ inline constexpr std::array<ThemeLength, 3> themeStroke{
     ThemeLength{   .token = "Theme.Stroke.Thick", .pixels = 4}
 };
 
-/// Typography roles. One today; see `ThemeTypography` for why not more.
-inline constexpr std::array<ThemeTypography, 1> themeTypography{
-    ThemeTypography{.token = "Theme.Typography.Body", .fontPackage = "dejavu-ui", .pixelSize = 16, .weight = FontWeight::Regular}
+/// Typography roles (#452, ADR-040). `Body` is first: it is what every text draws in when it names no role, and
+/// its position is the font index a compiled node carries by default.
+inline constexpr std::array<ThemeTypography, 4> themeTypography{
+    ThemeTypography{   .token = "Theme.Typography.Body",             .fontPackage = "dejavu-ui", .pixelSize = 16, .weight = FontWeight::Regular},
+    ThemeTypography{.token = "Theme.Typography.Caption",          .fontPackage = "dejavu-ui-12", .pixelSize = 12, .weight = FontWeight::Regular},
+    ThemeTypography{.token = "Theme.Typography.Heading",     .fontPackage = "dejavu-ui-bold-24", .pixelSize = 24,    .weight = FontWeight::Bold},
+    ThemeTypography{  .token = "Theme.Typography.Value", .fontPackage = "dejavu-digits-bold-40", .pixelSize = 40,    .weight = FontWeight::Bold}
 };
 
 enum class LengthTokenError : std::uint8_t {
@@ -797,6 +807,7 @@ struct PanelSpec {
 struct LabelSpec {
     std::string_view textKey{};
     std::string_view colorToken{};
+    std::uint8_t     fontIndex{0};  ///< into the screen's font sheet; 0 is the Body font (#452)
 
     [[nodiscard]] constexpr bool operator==(const LabelSpec&) const noexcept = default;
 };
@@ -834,7 +845,8 @@ enum class ClockFormat : std::uint8_t {
 }
 
 struct ClockSpec {
-    ClockFormat format{ClockFormat::Unspecified};
+    ClockFormat  format{ClockFormat::Unspecified};
+    std::uint8_t fontIndex{0};  ///< as `LabelSpec::fontIndex`
 
     [[nodiscard]] constexpr bool operator==(const ClockSpec&) const noexcept = default;
 };
@@ -944,6 +956,7 @@ struct NumericDisplaySpec {
     std::string_view templateId{};  ///< `template:` in the source; `template` is a keyword here
     std::string_view source{};
     std::string_view colorToken{};
+    std::uint8_t     fontIndex{0};  ///< as `LabelSpec::fontIndex`
 
     [[nodiscard]] constexpr bool operator==(const NumericDisplaySpec&) const noexcept = default;
 };
@@ -1875,6 +1888,50 @@ inline constexpr std::size_t maxApprovedIconPackages = 4;
  * Non-owning and `constexpr`-constructible throughout, so a generated translation unit can place one
  * in read-only memory and `static_assert` that it validates.
  */
+/// The most fonts one screen's sheet may stack: one per typography role.
+inline constexpr std::size_t maxScreenFonts = themeTypography.size();
+
+/// One font of a screen's sheet: the package it must be, and the pages it occupies.
+struct FontApproval {
+    std::string_view packageId{};
+    std::uint32_t    pixelSize{0};
+    std::uint32_t    firstPage{0};
+    std::uint32_t    pageCount{0};
+
+    [[nodiscard]] constexpr bool operator==(const FontApproval&) const noexcept = default;
+};
+
+/**
+ * @brief The coverage sheet a screen with several fonts is drawn against (#452, ADR-040).
+ *
+ * Every font shares one page size, and the sheet is their `atlas.bin` files concatenated in this order, so the
+ * renderer needs no new binding: it is given one R8 image `pageWidth` wide and `pageHeight * pages()` tall.
+ * Index 0 is the Body font.
+ */
+struct FontSheet {
+    std::uint32_t                 pageWidth{0};
+    std::uint32_t                 pageHeight{0};
+    std::span<const FontApproval> fonts{};
+
+    [[nodiscard]] constexpr std::uint32_t pages() const noexcept {
+        return fonts.empty() ? 0 : fonts.back().firstPage + fonts.back().pageCount;
+    }
+};
+
+/// The font index a node's text is drawn in: zero for every component that cannot name a typography role.
+[[nodiscard]] constexpr std::uint8_t fontIndexOf(const NodePayload& payload) noexcept {
+    if (const auto* label = std::get_if<LabelSpec>(&payload)) {
+        return label->fontIndex;
+    }
+    if (const auto* clock = std::get_if<ClockSpec>(&payload)) {
+        return clock->fontIndex;
+    }
+    if (const auto* number = std::get_if<NumericDisplaySpec>(&payload)) {
+        return number->fontIndex;
+    }
+    return 0;
+}
+
 struct ScreenPackage {
     std::string_view                      id;
     std::uint64_t                         schemaVersion{evidence::kSchemaVersion};
@@ -1890,6 +1947,9 @@ struct ScreenPackage {
     /// The symbol packages the `Icon` nodes were compiled from (#448). Provenance only: the geometry
     /// is in the nodes.
     std::span<const IconPackageApproval> approvedIconPackages{};
+    /// The fonts a screen that uses typography roles draws with, stacked into one coverage sheet (#452).
+    /// Empty when every text is in the Body font, whose one `atlas.bin` is then the sheet.
+    FontSheet fontSheet{};
 
     /// Checks every invariant a consumer is entitled to assume. See the module comment for the one
     /// invariant it deliberately leaves to the compiler: whether the budget is *large enough*.
@@ -2282,6 +2342,29 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
         }
     }
 
+    // A sheet is either absent or a stack of at least two fonts: one font needs no layout beyond its own atlas.
+    if (!fontSheet.fonts.empty()) {
+        if (fontSheet.fonts.size() < 2 || fontSheet.fonts.size() > maxScreenFonts || fontSheet.pageWidth == 0 || fontSheet.pageHeight == 0) {
+            return err(SchemaError::MalformedFontSheet);
+        }
+        std::uint64_t next = 0;
+        for (std::size_t index = 0; index < fontSheet.fonts.size(); ++index) {
+            const FontApproval& font = fontSheet.fonts[index];
+            if (font.packageId.empty() || font.pixelSize == 0 || font.pageCount == 0 || font.firstPage != next) {
+                return err(SchemaError::MalformedFontSheet);
+            }
+            for (std::size_t earlier = 0; earlier < index; ++earlier) {
+                if (fontSheet.fonts[earlier].packageId == font.packageId) {
+                    return err(SchemaError::MalformedFontSheet);
+                }
+            }
+            next += font.pageCount;
+        }
+        if (next > mdux::font::maxAtlasPages || next * fontSheet.pageHeight > 4096) {
+            return err(SchemaError::MalformedFontSheet);
+        }
+    }
+
     if (approvedImagePackages.size() > 1) {
         return err(SchemaError::TooManyApprovedImages);
     }
@@ -2375,6 +2458,9 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
             return err(SchemaError::RangeTooSmall);
         }
 
+        if (const std::uint8_t fontIndex = fontIndexOf(payload); fontIndex != 0 && fontIndex >= fontSheet.fonts.size()) {
+            return err(SchemaError::UnknownFontIndex);
+        }
         if (approvedTextPackages.empty() && needsTextPackageApproval(payload)) {
             return err(SchemaError::MissingTextPackageApproval);
         }

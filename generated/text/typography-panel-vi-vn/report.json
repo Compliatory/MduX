@@ -1,0 +1,51 @@
+{
+  "inputs": [
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "c0338bbc3cb563eaa7f1143edd97f2a8d393eba4a0fbfd483b6d5b680a7b19a4"
+    },
+    {
+      "path": "generated/font/dejavu-ui-bold-24/package.json",
+      "sha256": "9a70d0fdb1509366b2017227c21161d1ae1f49692dc8a7a51c9319c77c97933b"
+    },
+    {
+      "path": "generated/font/dejavu-ui-12/package.json",
+      "sha256": "1e0e5ffc1be6eb4ca699d81b227050c4f8395081d29b41e1e17dde739f8c816f"
+    }
+  ],
+  "options": {
+    "atlas": "dejavu-ui",
+    "font": "generated/font/dejavu-ui/package.json",
+    "fonts": [
+      {
+        "font": "generated/font/dejavu-ui-bold-24/package.json",
+        "key": "STR-TY-HEADING"
+      },
+      {
+        "font": "generated/font/dejavu-ui-12/package.json",
+        "key": "STR-TY-CAPTION"
+      }
+    ],
+    "id": "typography-panel-vi-vn",
+    "locale": "vi-VN",
+    "sidecar": "runs.bin",
+    "strings": 3
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "cb50f6749abd682cc0c6d8056001e4dc2870b670ac5306a6ed59804ba501c256"
+    },
+    {
+      "path": "runs.bin",
+      "sha256": "9bdebdfdad8b4b03a8c02febb068cd7c3fc66c0f50e91e7686cd19a990a05978"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/text/typography-panel-vi-vn.toml",
+    "sha256": "76a081ecc6beed2efd4d8ad864400c4a19c9370211d9f13c83bb27798f049d6f"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

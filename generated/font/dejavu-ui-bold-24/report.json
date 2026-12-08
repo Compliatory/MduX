@@ -1,0 +1,136 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf",
+      "sha256": "e1d733afbbfce842a1b43dced0c9885a76a4e67290dc7e690c4e9b76ebfc7d23"
+    }
+  ],
+  "options": {
+    "atlas": "",
+    "charset": [
+      {
+        "first": 32,
+        "last": 126,
+        "name": "basic-latin-printable"
+      },
+      {
+        "first": 171,
+        "last": 255,
+        "name": "latin1-accented"
+      },
+      {
+        "first": 256,
+        "last": 383,
+        "name": "latin-extended-a"
+      },
+      {
+        "first": 416,
+        "last": 417,
+        "name": "latin-extended-b-o-horn"
+      },
+      {
+        "first": 431,
+        "last": 432,
+        "name": "latin-extended-b-u-horn"
+      },
+      {
+        "first": 536,
+        "last": 539,
+        "name": "latin-extended-b-comma-below"
+      },
+      {
+        "first": 7840,
+        "last": 7929,
+        "name": "latin-extended-additional"
+      },
+      {
+        "first": 902,
+        "last": 902,
+        "name": "greek-alpha-tonos"
+      },
+      {
+        "first": 904,
+        "last": 906,
+        "name": "greek-epsilon-to-iota-tonos"
+      },
+      {
+        "first": 908,
+        "last": 908,
+        "name": "greek-omicron-tonos"
+      },
+      {
+        "first": 910,
+        "last": 929,
+        "name": "greek-upsilon-tonos-to-rho"
+      },
+      {
+        "first": 931,
+        "last": 974,
+        "name": "greek-sigma-to-omega-tonos"
+      },
+      {
+        "first": 1024,
+        "last": 1119,
+        "name": "cyrillic-core"
+      },
+      {
+        "first": 1168,
+        "last": 1169,
+        "name": "cyrillic-ghe-upturn"
+      }
+    ],
+    "id": "dejavu-ui-bold-24",
+    "locale": "",
+    "locales": [
+      "en-US",
+      "fr-FR",
+      "vi-VN",
+      "ru-RU"
+    ],
+    "marks": [
+      {
+        "first": 768,
+        "last": 772,
+        "name": "grave-to-macron"
+      },
+      {
+        "first": 774,
+        "last": 780,
+        "name": "breve-to-caron"
+      },
+      {
+        "first": 803,
+        "last": 803,
+        "name": "dot-below"
+      },
+      {
+        "first": 806,
+        "last": 808,
+        "name": "comma-below-to-ogonek"
+      }
+    ],
+    "maxPages": 4,
+    "pageHeight": 256,
+    "pageWidth": 512,
+    "pixelSize": 24,
+    "sidecar": "atlas.bin",
+    "source": "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf"
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "9a70d0fdb1509366b2017227c21161d1ae1f49692dc8a7a51c9319c77c97933b"
+    },
+    {
+      "path": "atlas.bin",
+      "sha256": "6996353878ada205d75f1df05d9faf683e54d2afde50363e97580c763e440701"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/font/dejavu-ui-bold-24.toml",
+    "sha256": "209daebcd5343a32ab708c74bae930d47852c895aeb224e55012f010bc379ff8"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

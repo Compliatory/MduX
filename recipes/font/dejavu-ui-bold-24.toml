@@ -1,0 +1,46 @@
+# The Heading typography role: DejaVu Sans Bold at 24 px. Its glyphs do not fit one page.
+#
+# The character set and marks are those of recipes/font/dejavu-ui.toml, for the same reasons; the font file
+# and its licence are the ones in recipes/font/dejavu-ui/ (#452).
+
+[package]
+id = "dejavu-ui-bold-24"
+source = "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf"
+sidecar = "atlas.bin"
+pixelSize = 24
+
+# Pages of the size the Body font's one sheet has, so that a screen using several roles can stack every
+# font's pages into one coverage image (#452, ADR-040). `maxPages` is this product's bound.
+[atlas]
+pageWidth  = 512
+pageHeight = 256
+maxPages   = 4
+
+[locales]
+ids = ["en-US", "fr-FR", "vi-VN", "ru-RU"]
+
+# The character set, as parallel arrays of scalars.
+#
+# mdux.tools.toml implements a deliberate subset of TOML with no [[table]] support, so a list of
+# ranges is spelled as one array per field with entry N of each describing range N - the same
+# shape recipes/model/ecg-demo.toml uses for its layers. The baker rejects a length mismatch by
+# name rather than truncating to the shortest array.
+[charset]
+# Tier 1 (#401): basic Latin, Latin-1, the whole of Latin Extended-A, the Romanian comma-below
+# letters, the Vietnamese horns and Latin Extended Additional, Greek, and the Cyrillic of Russian and
+# Ukrainian. Every range is one DejaVu Sans maps, and the baker fails the bake on a code point the font
+# does not, so the list is checked rather than hoped. A stacked-mark letter such as `ẫ` is a
+# precomposed glyph here (a composite the baker flattens on the host), so no mark positioning is
+# needed to draw it; combining marks are listed apart, under [marks].
+names           = ["basic-latin-printable", "latin1-accented", "latin-extended-a", "latin-extended-b-o-horn", "latin-extended-b-u-horn", "latin-extended-b-comma-below", "latin-extended-additional", "greek-alpha-tonos", "greek-epsilon-to-iota-tonos", "greek-omicron-tonos", "greek-upsilon-tonos-to-rho", "greek-sigma-to-omega-tonos", "cyrillic-core", "cyrillic-ghe-upturn"]
+firstCodePoints = [32, 171, 256, 416, 431, 536, 7840, 902, 904, 908, 910, 931, 1024, 1168]
+lastCodePoints  = [126, 255, 383, 417, 432, 539, 7929, 902, 906, 908, 929, 974, 1119, 1169]
+
+# Combining marks (#451). Baked into the atlas so that mdux-textbake can place them, from this font's
+# GPOS anchors, on a sequence that has no precomposed letter. They are not part of the restricted
+# charset: no TextInput, template or status can produce one, because the device positions nothing.
+# U+031B (horn) is absent on purpose: DejaVu anchors it nowhere, and `ơ`/`ư` are precomposed.
+[marks]
+names           = ["grave-to-macron", "breve-to-caron", "dot-below", "comma-below-to-ogonek"]
+firstCodePoints = [768, 774, 803, 806]
+lastCodePoints  = [772, 780, 803, 808]

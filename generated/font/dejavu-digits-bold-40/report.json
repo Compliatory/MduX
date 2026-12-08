@@ -1,0 +1,54 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf",
+      "sha256": "e1d733afbbfce842a1b43dced0c9885a76a4e67290dc7e690c4e9b76ebfc7d23"
+    }
+  ],
+  "options": {
+    "atlas": "",
+    "charset": [
+      {
+        "first": 32,
+        "last": 32,
+        "name": "space"
+      },
+      {
+        "first": 43,
+        "last": 58,
+        "name": "sign-separators-digits-colon"
+      }
+    ],
+    "id": "dejavu-digits-bold-40",
+    "locale": "",
+    "locales": [
+      "en-US",
+      "fr-FR",
+      "vi-VN",
+      "ru-RU"
+    ],
+    "maxPages": 1,
+    "pageHeight": 256,
+    "pageWidth": 512,
+    "pixelSize": 40,
+    "sidecar": "atlas.bin",
+    "source": "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf"
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "cf7e086cd99bb82ed93d6d32613e40230ce6c0e305cf7c030c8493fc9b0b9dba"
+    },
+    {
+      "path": "atlas.bin",
+      "sha256": "76488aab44ca6877a0fd130b28a4ec018643bc6d1699ecce2207f037218b6d7b"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/font/dejavu-digits-bold-40.toml",
+    "sha256": "3da9f0e7396c9bad61d80431b58ee58f057253d2ac0c6bd1434c885df55646cd"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

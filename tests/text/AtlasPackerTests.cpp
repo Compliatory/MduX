@@ -291,3 +291,48 @@ const mdux::spec::Register packRejections{
                   })
             .Execute();
     }};
+
+const mdux::spec::Register pagedPacking{
+    "Packing on fixed pages opens a page when one is full and stops at the declared count",
+    "evidence-unit",
+    [] {
+        return speclab::Test("text-atlas-pages")
+            .Given("more glyphs than one small page holds", [] {})
+            .When("they are packed on fixed pages", [] {})
+            .Then("each lands inside one page, the same way whatever the input order",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         extents = mixedGlyphs(60);
+                      const auto         layout  = ap::packPages(extents, 64, 64, 16);
+                      Assertions::require(layout.has_value(), "the set packs");
+                      checks.expect(layout->pageCount > 1, "it needs several pages");
+                      checks.expect(layout->width == 64 && layout->height == 64, "the page extent is the one asked for");
+                      for (const ap::GlyphSlot& slot : layout->slots) {
+                          checks.expect(slot.page < layout->pageCount && slot.x + slot.width <= 64 && slot.y + slot.height <= 64,
+                                        std::format("glyph {} stays on its page", slot.id));
+                      }
+                      for (std::uint32_t page = 0; page < layout->pageCount; ++page) {
+                          ap::AtlasLayout one = *layout;
+                          std::erase_if(one.slots, [page](const ap::GlyphSlot& slot) {
+                              return slot.page != page;
+                          });
+                          const auto overlap = findOverlap(one);
+                          checks.expect(!overlap.has_value(), overlap.value_or(std::string{}));
+                      }
+
+                      auto reversed = extents;
+                      std::ranges::reverse(reversed);
+                      const auto again = ap::packPages(reversed, 64, 64, 16);
+                      checks.expect(again.has_value() && again->pageCount == layout->pageCount, "order does not change the page count");
+
+                      const auto bounded = ap::packPages(extents, 64, 64, layout->pageCount - 1);
+                      checks.expect(!bounded.has_value() && bounded.error() == PackError::AtlasBudgetExceeded, "one page fewer is refused");
+                      const std::array tall{
+                          ap::GlyphExtent{.id = 0, .width = 8, .height = 65}
+                      };
+                      const auto large = ap::packPages(tall, 64, 64, 4);
+                      checks.expect(!large.has_value() && large.error() == PackError::GlyphTooLarge, "a glyph larger than a page is refused");
+                      checks.raise();
+                  })
+            .Execute();
+    }};

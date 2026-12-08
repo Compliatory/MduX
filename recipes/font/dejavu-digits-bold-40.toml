@@ -1,0 +1,24 @@
+# The Value typography role: DejaVu Sans Bold digits at 40 px.
+
+[package]
+id = "dejavu-digits-bold-40"
+source = "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf"
+sidecar = "atlas.bin"
+pixelSize = 40
+
+# Pages of the size the Body font's one sheet has, so that a screen using several roles can stack every
+# font's pages into one coverage image (#452, ADR-040). `maxPages` is this product's bound.
+[atlas]
+pageWidth  = 512
+pageHeight = 256
+maxPages   = 1
+
+[locales]
+ids = ["en-US", "fr-FR", "vi-VN", "ru-RU"]
+
+# Space, the sign, the separators and the digits: what a numeric reading and a clock are written with.
+# A template that spells a unit in this role needs its letters added here, and the compiler says so.
+[charset]
+names           = ["space", "sign-separators-digits-colon"]
+firstCodePoints = [32, 43]
+lastCodePoints  = [32, 58]

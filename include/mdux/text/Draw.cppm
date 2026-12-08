@@ -77,11 +77,24 @@ export namespace mdux::text::draw {
 inline constexpr std::size_t recordSize = 6;
 
 enum class DrawTextError : std::uint8_t {
-    PartialRecord,        ///< the run's byte length is not a multiple of `recordSize`
-    RecordSizeWrong,      ///< a span handed to `decodeRecord()` is not exactly one record
-    GlyphIndexOutOfRange, ///< a record names a glyph the package does not contain
-    EmptyAtlas,           ///< the package's atlas has zero extent, so no uv can be normalised
-    ListRejected,         ///< `DrawList` refused a rectangle - budget, clip or degenerate extent
+    PartialRecord,         ///< the run's byte length is not a multiple of `recordSize`
+    RecordSizeWrong,       ///< a span handed to `decodeRecord()` is not exactly one record
+    GlyphIndexOutOfRange,  ///< a record names a glyph the package does not contain
+    EmptyAtlas,            ///< the package's atlas has zero extent, so no uv can be normalised
+    ListRejected,          ///< `DrawList` refused a rectangle - budget, clip or degenerate extent
+    SheetWindowInvalid,    ///< the package's pages do not fit the window of the sheet they were placed in
+};
+
+/**
+ * @brief Where a package's pages sit in the coverage image the renderer was given (#452).
+ *
+ * A package's pages are stacked top to bottom, and the fonts one screen draws are stacked in the order the screen
+ * lists them, so a glyph's row is `(firstPage + page) * pageHeight + y` of a sheet `sheetPages` pages tall. The
+ * default means the image is exactly this package's `atlas.bin`.
+ */
+struct SheetWindow {
+    std::uint32_t firstPage{0};
+    std::uint32_t sheetPages{0};  ///< zero: the package's own `pageCount`
 };
 
 [[nodiscard]] std::string_view describe(DrawTextError error) noexcept;
@@ -132,12 +145,13 @@ struct GlyphPlacement {
  * run that fails halfway leaves no rectangles behind and a fragment of a word cannot reach a
  * frame. Anything the caller recorded *before* calling this is untouched.
  */
-[[nodiscard]] mdux::core::ResultVoid<DrawTextError> recordRun(mdux::draw::DrawList& list,
+[[nodiscard]] mdux::core::ResultVoid<DrawTextError> recordRun(mdux::draw::DrawList&          list,
                                                               const mdux::font::FontPackage& package,
-                                                              std::span<const std::byte> records,
-                                                              mdux::core::Px originX,
-                                                              mdux::core::Px originY,
-                                                              mdux::core::ColorRgba8 color) noexcept;
+                                                              std::span<const std::byte>     records,
+                                                              mdux::core::Px                 originX,
+                                                              mdux::core::Px                 originY,
+                                                              mdux::core::ColorRgba8         color,
+                                                              SheetWindow                    window = {}) noexcept;
 
 /**
  * @brief Records one glyph, normalising its atlas slot against the sheet extent.
@@ -147,11 +161,12 @@ struct GlyphPlacement {
  * the top edge. Getting that inversion wrong renders text that looks right in isolation and sits
  * at the wrong height next to anything else.
  */
-[[nodiscard]] mdux::core::ResultVoid<DrawTextError> addGlyphRect(mdux::draw::DrawList& list,
+[[nodiscard]] mdux::core::ResultVoid<DrawTextError> addGlyphRect(mdux::draw::DrawList&          list,
                                                                  const mdux::font::FontPackage& package,
                                                                  const mdux::font::GlyphRecord& glyph,
-                                                                 mdux::core::Px penX,
-                                                                 mdux::core::Px baselineY,
-                                                                 mdux::core::ColorRgba8 color) noexcept;
+                                                                 mdux::core::Px                 penX,
+                                                                 mdux::core::Px                 baselineY,
+                                                                 mdux::core::ColorRgba8         color,
+                                                                 SheetWindow                    window = {}) noexcept;
 
 }  // namespace mdux::text::draw

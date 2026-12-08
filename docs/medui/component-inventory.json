@@ -274,6 +274,22 @@
     {
       "entry": "MDUX-X007",
       "proposal": "A2-DRAFT-B2"
+    },
+    {
+      "entry": "Label.typography",
+      "proposal": "A2-DRAFT-F2"
+    },
+    {
+      "entry": "NumericDisplay.typography",
+      "proposal": "A2-DRAFT-F2"
+    },
+    {
+      "entry": "Clock.typography",
+      "proposal": "A2-DRAFT-F2"
+    },
+    {
+      "entry": "MDUX-X008",
+      "proposal": "A2-DRAFT-F2"
     }
   ],
   "components": [
@@ -587,7 +603,8 @@
         "AC-01": {
           "status": "met",
           "evidence": [
-            "medui-conformance.toml"
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
           ]
         },
         "AC-02": {
@@ -896,7 +913,8 @@
         "AC-01": {
           "status": "met",
           "evidence": [
-            "medui-conformance.toml"
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
           ]
         },
         "AC-02": {
@@ -989,7 +1007,8 @@
         "AC-01": {
           "status": "met",
           "evidence": [
-            "medui-conformance.toml"
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
           ]
         },
         "AC-02": {

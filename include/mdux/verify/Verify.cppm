@@ -1144,7 +1144,7 @@ static_assert(!std::is_aggregate_v<RawImageExpectation>, "a RawImageExpectation 
 struct PlacedGlyph {
     mdux::medui::NodeRect rect{};     ///< where it paints, in frame coordinates
     std::uint32_t         atlasX{0};  ///< the slot's left edge in the coverage sheet
-    std::uint32_t         atlasY{0};  ///< the slot's top edge in the coverage sheet
+    std::uint32_t         atlasY{0};  ///< the slot's top edge in its font's pages, stacked top to bottom
 };
 
 /**
@@ -1216,7 +1216,8 @@ public:
      * @param screen  the compiled screen whose manifest authorises the bound package
      * @param node    the compiled node whose spec carries a `textKey`; must be one of `screen`'s
      * @param binding the packages `TextBinding::create()` has already proved describe each other
-     * @param atlas   the coverage sheet the bound font package describes
+     * @param atlas   the coverage the bound font package describes, or the whole coverage sheet of a
+     *                screen that has a font sheet (#452)
      * @param scope   the render scope; must name the locale the binding carries
      * @param ground  what this node's rectangle shows where the run paints nothing
      * @param groundComposites how many device composites produced that ground; see below

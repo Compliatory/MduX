@@ -309,6 +309,7 @@ struct FieldExtent {
                                                              std::size_t                               cells,
                                                              std::span<const char32_t>                 text,
                                                              std::optional<std::size_t>                caret,
-                                                             mdux::core::ColorRgba8                    color) noexcept;
+                                                             mdux::core::ColorRgba8                    color,
+                                                             mdux::text::draw::SheetWindow             window = {}) noexcept;
 
 }  // namespace mdux::medui

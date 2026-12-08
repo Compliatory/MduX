@@ -1,0 +1,35 @@
+{
+  "atlas": "dejavu-ui",
+  "id": "typography-panel-fr-fr",
+  "kind": "text",
+  "locale": "fr-FR",
+  "normalization": "NFC",
+  "runs": [
+    {
+      "atlas": "dejavu-ui-bold-24",
+      "byteLength": 66,
+      "byteOffset": 0,
+      "id": "STR-TY-HEADING",
+      "sha256": "fd14062b111b08fda3611dfac7b7892412996b8b5118dbcaf1f38155db2a85af"
+    },
+    {
+      "byteLength": 132,
+      "byteOffset": 66,
+      "id": "STR-TY-LABEL",
+      "sha256": "1d8c3aa34e26e7659f046f37722cfe6fa3f4fcdf3dab9b5cc28946aa01f691a8"
+    },
+    {
+      "atlas": "dejavu-ui-12",
+      "byteLength": 102,
+      "byteOffset": 198,
+      "id": "STR-TY-CAPTION",
+      "sha256": "ebdf2ed9c541a5e852fe43dbe7c48f32eacea07746511d0567a9977e520cd5e7"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 300,
+    "path": "runs.bin",
+    "sha256": "311893cd4abba2f88b3526b378da505ace24a7250446cb987b4938f69cd0c0dd"
+  }
+}

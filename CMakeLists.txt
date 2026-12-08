@@ -483,6 +483,27 @@ mdux_bake_artifact(
         atlas.bin
 )
 
+# The other typography roles' fonts (#452, ADR-040): one package per (font, size, weight), each its own
+# evidence entry, all in 512x256 pages so that a screen's fonts stack into one coverage image.
+foreach(role_font IN ITEMS "dejavu-ui-12:DejaVuSans.ttf" "dejavu-ui-bold-24:DejaVuSans-Bold.ttf"
+        "dejavu-digits-bold-40:DejaVuSans-Bold.ttf")
+    string(REPLACE ":" ";" role_font "${role_font}")
+    list(GET role_font 0 role_font_id)
+    list(GET role_font 1 role_font_file)
+    mdux_bake_artifact(
+        KIND font
+        ID ${role_font_id}
+        TOOL mdux-textbake
+        RECIPE recipes/font/${role_font_id}.toml
+        SOURCES
+            recipes/font/dejavu-ui/${role_font_file}
+        OUTPUTS
+            package.json
+            report.json
+            atlas.bin
+    )
+endforeach()
+
 # The first governed raster image (#256). QOI decoding exists only in MduXImageBakeLib; the
 # device-facing libraries consume this committed package and raw RGBA8 sidecar and never link the
 # decoder. The small source generator beside the asset makes the demonstrator reproducible, while
@@ -822,6 +843,56 @@ mdux_compile_screen(
         generated/theme/dark/package.json
         generated/theme/high-contrast/package.json
         generated/font/dejavu-ui/atlas.bin
+)
+
+# The typography panel (#452): four roles, so four fonts. Each text bake reads the Body font and the
+# fonts its [fonts] table positions the heading and the caption against.
+foreach(locale en-us fr-fr ru-ru vi-vn)
+    mdux_bake_artifact(
+        KIND text
+        ID typography-panel-${locale}
+        TOOL mdux-textbake
+        RECIPE recipes/text/typography-panel-${locale}.toml
+        SOURCES
+            generated/font/dejavu-ui/package.json
+            generated/font/dejavu-ui/report.json
+            recipes/font/dejavu-ui/DejaVuSans.ttf
+            generated/font/dejavu-ui-12/package.json
+            generated/font/dejavu-ui-12/report.json
+            generated/font/dejavu-ui-bold-24/package.json
+            generated/font/dejavu-ui-bold-24/report.json
+            recipes/font/dejavu-ui/DejaVuSans-Bold.ttf
+        OUTPUTS
+            package.json
+            report.json
+            runs.bin
+    )
+endforeach()
+
+mdux_compile_screen(
+    ID typography-panel
+    RECIPE recipes/screen/typography-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui-12/package.json
+        generated/font/dejavu-ui-bold-24/package.json
+        generated/font/dejavu-digits-bold-40/package.json
+        generated/text/typography-panel-en-us/package.json
+        generated/text/typography-panel-en-us/runs.bin
+        generated/text/typography-panel-fr-fr/package.json
+        generated/text/typography-panel-fr-fr/runs.bin
+        generated/text/typography-panel-ru-ru/package.json
+        generated/text/typography-panel-ru-ru/runs.bin
+        generated/text/typography-panel-vi-vn/package.json
+        generated/text/typography-panel-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/font/dejavu-ui-12/atlas.bin
+        generated/font/dejavu-ui-bold-24/atlas.bin
+        generated/font/dejavu-digits-bold-40/atlas.bin
 )
 
 # The three range controls (#450), in every approved theme, over the baked unit table.

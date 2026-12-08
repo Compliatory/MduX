@@ -383,6 +383,11 @@
           "domain": "Point",
           "name": "position",
           "required": false
+        },
+        {
+          "domain": "TypographyToken",
+          "name": "typography",
+          "required": false
         }
       ],
       "name": "NumericDisplay",
@@ -482,6 +487,11 @@
           "domain": "Point",
           "name": "position",
           "required": false
+        },
+        {
+          "domain": "TypographyToken",
+          "name": "typography",
+          "required": false
         }
       ],
       "name": "Label",
@@ -512,6 +522,11 @@
         {
           "domain": "Point",
           "name": "position",
+          "required": false
+        },
+        {
+          "domain": "TypographyToken",
+          "name": "typography",
           "required": false
         }
       ],
@@ -1523,6 +1538,13 @@
       "fixHint": "write min below max, a positive step that divides the distance between them, and the same number of fraction digits in all three. A local extension of this compiler (ADR-038), not part of the shared contract",
       "severity": "error",
       "summary": "a range's min, max and step do not make a grid"
+    },
+    {
+      "code": "MDUX-X008",
+      "contract": "local-extension",
+      "fixHint": "list the role and its font package under [text] 'roles' and 'rolePackages', and bake the text keys the role draws against that font with the text recipe's [fonts] table. A local extension of this compiler (ADR-040), not part of the shared contract",
+      "severity": "error",
+      "summary": "a typography role has no font to be drawn in"
     }
   ],
   "fieldDomains": [
@@ -1609,6 +1631,10 @@
     {
       "form": "a member of namedValues.wrap",
       "name": "WrapName"
+    },
+    {
+      "form": "Theme.Typography.<Role>, a token of themeFamilies.typography",
+      "name": "TypographyToken"
     }
   ],
   "language": "medui",
@@ -2038,6 +2064,24 @@
           "pixelSize": 16,
           "token": "Theme.Typography.Body",
           "weight": "Regular"
+        },
+        {
+          "fontPackage": "dejavu-ui-12",
+          "pixelSize": 12,
+          "token": "Theme.Typography.Caption",
+          "weight": "Regular"
+        },
+        {
+          "fontPackage": "dejavu-ui-bold-24",
+          "pixelSize": 24,
+          "token": "Theme.Typography.Heading",
+          "weight": "Bold"
+        },
+        {
+          "fontPackage": "dejavu-digits-bold-40",
+          "pixelSize": 40,
+          "token": "Theme.Typography.Value",
+          "weight": "Bold"
         }
       ]
     }

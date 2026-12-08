@@ -1,0 +1,156 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "typography-panel-en-us",
+      "packageSha256": "ce43f18f63a513156582f520eff5d9e28cc576804299c61c9ccdf49b64a9686d"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "typography-panel-fr-fr",
+      "packageSha256": "f7ff0b08f709d06dcf015fa1f2c676f4a45a456155be3da3a55ff3b6bc5097b4"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "typography-panel-ru-ru",
+      "packageSha256": "8ad156d5d15443a9b3c2bb883a5d1efcebe8dcf078605455b3b103d46fde0fbf"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "typography-panel-vi-vn",
+      "packageSha256": "cb50f6749abd682cc0c6d8056001e4dc2870b670ac5306a6ed59804ba501c256"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 16,
+    "maxIndices": 1536,
+    "maxVertices": 1024
+  },
+  "fontSheet": {
+    "fonts": [
+      {
+        "firstPage": 0,
+        "packageId": "dejavu-ui",
+        "pageCount": 1,
+        "pixelSize": 16
+      },
+      {
+        "firstPage": 1,
+        "packageId": "dejavu-ui-12",
+        "pageCount": 1,
+        "pixelSize": 12
+      },
+      {
+        "firstPage": 2,
+        "packageId": "dejavu-ui-bold-24",
+        "pageCount": 2,
+        "pixelSize": 24
+      },
+      {
+        "firstPage": 4,
+        "packageId": "dejavu-digits-bold-40",
+        "pageCount": 1,
+        "pixelSize": 40
+      }
+    ],
+    "pageHeight": 256,
+    "pageWidth": 512
+  },
+  "id": "typography-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 32,
+        "width": 360,
+        "x": 0,
+        "y": 0
+      },
+      "id": "heading",
+      "kind": "Label",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "fontIndex": 2,
+        "textKey": "STR-TY-HEADING"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 360,
+        "x": 0,
+        "y": 36
+      },
+      "id": "rate-label",
+      "kind": "Label",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-TY-LABEL"
+      }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 360,
+        "x": 0,
+        "y": 64
+      },
+      "id": "rate",
+      "kind": "NumericDisplay",
+      "spec": {
+        "colorToken": "Theme.Colors.ScoreDigits",
+        "fontIndex": 3,
+        "requirement": "SRS-TY-RATE",
+        "source": "panel.rate",
+        "templateId": "TPL-RATE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 16,
+        "width": 360,
+        "x": 0,
+        "y": 116
+      },
+      "id": "rate-caption",
+      "kind": "Label",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "fontIndex": 1,
+        "textKey": "STR-TY-CAPTION"
+      }
+    },
+    {
+      "bounds": {
+        "height": 16,
+        "width": 360,
+        "x": 0,
+        "y": 136
+      },
+      "id": "time",
+      "kind": "Clock",
+      "spec": {
+        "fontIndex": 1,
+        "format": "TimeSeconds"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 152,
+  "surfaceWidth": 360
+}

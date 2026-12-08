@@ -25,6 +25,7 @@ claim.
 | [A2-DRAFT-B1 … B6](A2-DRAFT-B-controls.md) | Controls: choice, range, list selection, button families, text entry, date and time | R4, R6, R9 |
 | [A2-DRAFT-C1 … C6](A2-DRAFT-C-display.md) | Display and data: text, icons, scalar indicators, charts, tables, machine-readable marks | R3, R4, R5, R6 |
 | [A2-DRAFT-D1 … D5](A2-DRAFT-D-containers.md) | Containers and navigation: grouping, dialogs, menus, guided flows, notices | R7, R8 |
+| [A2-DRAFT-F2](A2-DRAFT-F-typography.md) | Typography: the `typography` field and its roles (a local extension until filed) | R2 |
 | [A2-DRAFT-G1](A2-DRAFT-G-accessibility.md) | Accessibility: the declared text contrast minimum and its diagnostic (a local extension until filed) | R2 |
 | [A2-DRAFT-E1 … E14](A2-DRAFT-E-clinical.md) | Clinical components and the cross-cutting E3 and E14 rules | R2, R5, R6, R8-R11 |
 
@@ -140,7 +141,8 @@ position, not by number. A child needing `R0` needs no contract change and is no
 | E13 | R10 | A2-DRAFT-E13 |
 | E14 | R10 | A2-DRAFT-E14 |
 | F1 #396 | R0 | nothing: shaping stays in the baker; what a locale approval requires is an MduX record |
-| F2 #401, F3, F4, F6, F7, F8 | R0 | nothing: baker, font and fallback work below the dictionary |
+| F2 #401, #451, F3, F4, F6, F7, F8 | R0 | nothing: baker, font and fallback work below the dictionary |
+| F2 #452 | R2 | [A2-DRAFT-F2](A2-DRAFT-F-typography.md): the `typography` field and its roles, implemented ahead of the pin with `MDUX-X008` |
 | F5 | R12 | per-direction layout variants and the never-mirror rule; drafted by F5 |
 | F9 #402 | R3 | height and line-count text budgets, the explicit `overflow` policy; drafted by F9. **Filed as MedUI#35, accepted as MEDUI-DEC-012 on `main`, not in the pinned release** |
 | F10 | R9 | locale-aware numeric templates, the extended clock and date format sets, unit-bearing templates; drafted by F10 |

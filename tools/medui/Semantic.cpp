@@ -96,7 +96,8 @@ constexpr std::array numericDisplayFields{field("id", true, Identifier),
                                           field("template", true, String),
                                           field("source", true, String),
                                           field("color", true, ColorToken),
-                                          field("position", false, Point)};
+                                          field("position", false, Point),
+                                          field("typography", false, TypographyToken)};
 constexpr std::array statusIndicatorFields{field("id", true, Identifier),
                                            field("width", true, Size),
                                            field("height", true, Size),
@@ -110,12 +111,14 @@ constexpr std::array labelFields{field("id", true, Identifier),
                                  field("height", true, Size),
                                  field("text", true, TextKey),
                                  field("color", true, ColorToken),
-                                 field("position", false, Point)};
+                                 field("position", false, Point),
+                                 field("typography", false, TypographyToken)};
 constexpr std::array clockFields{field("id", true, Identifier),
                                  field("width", true, Size),
                                  field("height", true, Size),
                                  field("format", true, ClockFormatName),
-                                 field("position", false, Point)};
+                                 field("position", false, Point),
+                                 field("typography", false, TypographyToken)};
 constexpr std::array imageFields{field("id", true, Identifier),
                                  field("width", true, Size),
                                  field("height", true, Size),
@@ -326,6 +329,7 @@ constexpr std::int64_t maxWritten = 65535;
         case OverflowName:
         case OrientationName:
         case WrapName:
+        case TypographyToken:
             // Kind only. Membership is a separate check, so that a non-member is reported as one
             // rather than as a value of the wrong kind.
             return value.kind == ast::ValueKind::Identifier;
@@ -352,6 +356,10 @@ constexpr std::int64_t maxWritten = 65535;
             return mdux::medui::orientationFromWire(text).has_value();
         case WrapName:
             return mdux::medui::wrapPolicyFromWire(text).has_value();
+        case TypographyToken:
+            return std::ranges::any_of(mdux::medui::themeTypography, [text](const mdux::medui::ThemeTypography& role) {
+                return role.token == text;
+            });
         default:
             return true;
     }
@@ -376,6 +384,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "Vertical, Horizontal";
         case WrapName:
             return "Stop, Wrap";
+        case TypographyToken:
+            return "Theme.Typography.Body, Theme.Typography.Caption, Theme.Typography.Heading, Theme.Typography.Value";
         default:
             return {};
     }
@@ -418,6 +428,8 @@ constexpr std::int64_t maxWritten = 65535;
         case OrientationName:
         case WrapName:
             return "a named value";
+        case TypographyToken:
+            return "Theme.Typography.<Role>";
     }
     return "the field's declared value domain";
 }

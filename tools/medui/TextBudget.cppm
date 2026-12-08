@@ -226,6 +226,12 @@ struct TextObservation {
  * would overflow on a device with the compiler's blessing. Requiring the whole set makes that
  * particular silence impossible.
  */
+/// The font of one typography role a screen uses besides `Body` (#452).
+struct RoleFont {
+    std::string_view               role;  ///< the token, e.g. `Theme.Typography.Heading`
+    const mdux::font::FontPackage* font{nullptr};
+};
+
 // Every member carries a default initialiser. `-Wmissing-field-initializers` is an error in this
 // tree, so a type whose optional members still have to be spelled at every call site is a trap - and
 // an omitted `dynamicText` is fail-closed anyway: a name with no rule behind it is `MEDUI-E053`
@@ -247,6 +253,9 @@ struct TextBudgetInputs {
     std::span<const mdux::tools::unitbake::Unit> units{};
     std::optional<LineMetrics>           lineMetrics{};
     std::span<const TextObservation>     observations{};
+    /// The fonts of the roles besides `Body`. A node naming one is measured in it, in every approved
+    /// locale; a node naming none is measured in `font`.
+    std::span<const RoleFont> roleFonts{};
 };
 
 /// The ink one baked run paints, in surface pixels.
