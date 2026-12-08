@@ -335,6 +335,34 @@ struct TextBudgetResult {
  */
 [[nodiscard]] std::optional<mdux::medui::ChartSpec> chartGeometry(const ResolvedNode& node);
 
+/// A `Table`'s or `List`'s shape as the schema's geometry reads it (#492): its cell kinds, row bounds
+/// and one name per list member. The names are the source's own; `spec()` views this object.
+struct TableGeometry {
+    mdux::medui::TableKind             kind{mdux::medui::TableKind::Unspecified};
+    std::vector<mdux::medui::CellKind> kinds{};
+    std::uint8_t                       maxRows{0};
+    std::uint8_t                       rowsPerPage{0};
+    std::vector<std::string_view>      columns{};
+    std::vector<std::string_view>      texts{};
+    std::vector<std::string_view>      states{};
+    std::vector<std::string_view>      templates{};
+
+    [[nodiscard]] mdux::medui::TableSpec spec() const noexcept {
+        return mdux::medui::TableSpec{.kind        = kind,
+                                      .maxRows     = maxRows,
+                                      .rowsPerPage = rowsPerPage,
+                                      .columnKeys  = columns,
+                                      .columnKinds = kinds,
+                                      .textKeys    = texts,
+                                      .stateKeys   = states,
+                                      .templateIds = templates};
+    }
+};
+
+/// Nothing when the node is no table, or its shape is not one `tableShaped()` accepts, which semantic
+/// analysis has already reported.
+[[nodiscard]] std::optional<TableGeometry> tableGeometry(const ResolvedNode& node);
+
 /// The width a `Scale`'s number takes in `font` (#490): its pattern's worst-case envelope, or nothing
 /// when the font cannot draw it or it exceeds the label box a scale reserves.
 [[nodiscard]] std::optional<std::int32_t> scaleLabelExtent(const mdux::font::FontPackage& font, std::string_view pattern) noexcept;

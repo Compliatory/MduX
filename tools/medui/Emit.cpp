@@ -246,6 +246,29 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             }
             out += "};\n\n";
         }
+        if (const auto* table = std::get_if<ms::TableSpec>(&package.nodes[index].payload)) {
+            const auto names = [&](std::string_view what, std::span<const std::string_view> items, std::string_view array) {
+                if (items.empty()) {
+                    return;
+                }
+                out += std::format("/// The {} of node '{}'.\n", what, escape(package.nodes[index].id));
+                out += std::format("inline constexpr std::string_view {}[] = {{", arrayName(array, index));
+                for (std::size_t item = 0; item < items.size(); ++item) {
+                    out += std::format("{}{}", item == 0 ? "" : ", ", quoted(items[item]));
+                }
+                out += "};\n\n";
+            };
+            names("column header keys", table->columnKeys, "tableColumns");
+            names("cell word keys", table->textKeys, "tableTexts");
+            names("cell state keys", table->stateKeys, "tableStates");
+            names("numeric templates", table->templateIds, "tableTemplates");
+            out += std::format("/// The cell kinds of node '{}'.\n", escape(package.nodes[index].id));
+            out += std::format("inline constexpr mdux::medui::CellKind {}[] = {{", arrayName("tableKinds", index));
+            for (std::size_t column = 0; column < table->columnKinds.size(); ++column) {
+                out += std::format("{}mdux::medui::CellKind::{}", column == 0 ? "" : ", ", ms::toWire(table->columnKinds[column]));
+            }
+            out += "};\n\n";
+        }
         if (const auto* chart = std::get_if<ms::ChartSpec>(&package.nodes[index].payload)) {
             const auto names = [&](std::string_view what, std::span<const std::string_view> items, std::string_view array) {
                 if (items.empty()) {
@@ -614,6 +637,26 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             appendSpan(out, first, "xTicks", arrayName("chartXTicks", index));
         }
         appendSpan(out, first, "yTicks", arrayName("chartYTicks", index));
+    } else if (const auto* table = std::get_if<ms::TableSpec>(&node.payload)) {
+        out = "mdux::medui::TableSpec{";
+        appendMember(out, first, "kind", "TableKind", table->kind);
+        appendName(out, first, "requirement", table->requirement);
+        appendName(out, first, "source", table->source);
+        appendName(out, first, "colorToken", table->colorToken);
+        out += std::format(", .maxRows = {}, .rowsPerPage = {}", unsigned{table->maxRows}, unsigned{table->rowsPerPage});
+        if (!table->columnKeys.empty()) {
+            appendSpan(out, first, "columnKeys", arrayName("tableColumns", index));
+        }
+        appendSpan(out, first, "columnKinds", arrayName("tableKinds", index));
+        if (!table->textKeys.empty()) {
+            appendSpan(out, first, "textKeys", arrayName("tableTexts", index));
+        }
+        if (!table->stateKeys.empty()) {
+            appendSpan(out, first, "stateKeys", arrayName("tableStates", index));
+        }
+        if (!table->templateIds.empty()) {
+            appendSpan(out, first, "templateIds", arrayName("tableTemplates", index));
+        }
     } else if (const auto* activity = std::get_if<ms::ActivityIndicatorSpec>(&node.payload)) {
         out = "mdux::medui::ActivityIndicatorSpec{";
         appendName(out, first, "requirement", activity->requirement);

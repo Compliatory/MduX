@@ -1,0 +1,45 @@
+// The paged data views (#492): a table of three cell kinds and a list of states.
+//
+// Neither names a clinical quantity: the words are letters and "on" or "off", and the numbers carry no
+// unit. A host binds the rows; each cell also carries the data quality the host gives it (ADR-047).
+Screen TablePanel {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 480px, 360px;
+
+    Label {
+        id: title;
+        width: 464px;
+        height: 24px;
+        text: t("STR-TB-TITLE");
+        color: Theme.Colors.Title;
+    }
+
+    @safety_critical(cv_check: [Bounds])
+    Table {
+        id: records;
+        width: 464px;
+        height: 152px;
+        source: "panel.records";
+        requirement: "SRS-TB-RECORDS";
+        columns: [t("STR-TB-TYPE"), t("STR-TB-VALUE"), t("STR-TB-STATE")];
+        column_kinds: [Text, Numeric, State];
+        texts: [t("STR-TB-A"), t("STR-TB-B"), t("STR-TB-C")];
+        templates: ["COUNT"];
+        states: [t("STR-TB-ON"), t("STR-TB-OFF")];
+        max_rows: 10;
+        rows_per_page: 4;
+        color: Theme.Colors.TopbarBackground;
+    }
+
+    List {
+        id: channels;
+        width: 228px;
+        height: 128px;
+        source: "panel.channels";
+        item_kind: State;
+        states: [t("STR-TB-ON"), t("STR-TB-OFF")];
+        max_rows: 6;
+        rows_per_page: 4;
+        color: Theme.Colors.TopbarBackground;
+    }
+}

@@ -1,0 +1,15 @@
+[
+  {
+    "bounds": {
+      "height": 152,
+      "width": 464,
+      "x": 8,
+      "y": 40
+    },
+    "colorToken": "Theme.Colors.TopbarBackground",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "records"
+  }
+]

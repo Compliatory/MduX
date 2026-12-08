@@ -189,6 +189,8 @@ enum class SchemaError : std::uint8_t {
     ChartInconsistent,            ///< a chart's kind, series, categories, bounds or axis ranges do not agree
     ChartTooSmall,                ///< a node too small for its chart, or a plot that is not the node's
     ChartTicksInvalid,            ///< committed axis ticks are not the ones the axis ranges put there
+    TableInconsistent,            ///< a table's columns, kinds, row bounds or cell lists do not agree
+    TableTooSmall,                ///< a node too small for its header, a page of rows and its pager
 };
 
 [[nodiscard]] constexpr std::string_view describe(SchemaError error) noexcept {
@@ -337,6 +339,10 @@ enum class SchemaError : std::uint8_t {
             return "a node is too small for the chart it holds, or its plot is not the node's";
         case SchemaError::ChartTicksInvalid:
             return "committed axis ticks are not those the chart's ranges put there";
+        case SchemaError::TableInconsistent:
+            return "a table's columns, cell kinds, row bounds or word lists do not agree";
+        case SchemaError::TableTooSmall:
+            return "a node is too small for its table's header, page of rows and pager";
         case SchemaError::ScaleTicksInvalid:
             return "a scale's committed ticks are not the ones its range and steps put there";
     }
@@ -2901,6 +2907,254 @@ struct ChartShape {
             .commands = static_cast<std::uint32_t>(quads * mdux::draw::quadCost.commands)};
 }
 
+/// Which of the two paged data views a `TableSpec` is (#492). `Unspecified` leads for `ClockFormat`'s reason.
+enum class TableKind : std::uint8_t {
+    Unspecified,
+    Table,
+    List,
+};
+
+[[nodiscard]] constexpr std::string_view toWire(TableKind kind) noexcept {
+    switch (kind) {
+        case TableKind::Table:
+            return "Table";
+        case TableKind::List:
+            return "List";
+        case TableKind::Unspecified:
+            break;
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<TableKind> tableKindFromWire(std::string_view wire) noexcept {
+    for (const TableKind kind : {TableKind::Table, TableKind::List}) {
+        if (toWire(kind) == wire) {
+            return kind;
+        }
+    }
+    return std::nullopt;
+}
+
+/// The closed kinds of a cell. A cell never carries free text: every word and number shape is the build's.
+enum class CellKind : std::uint8_t {
+    Unspecified,
+    Text,     ///< a key from the node's `texts` list
+    Numeric,  ///< a number through one of the node's build-measured templates
+    State,    ///< a position in the node's `states` list
+};
+
+[[nodiscard]] constexpr std::string_view toWire(CellKind kind) noexcept {
+    switch (kind) {
+        case CellKind::Text:
+            return "Text";
+        case CellKind::Numeric:
+            return "Numeric";
+        case CellKind::State:
+            return "State";
+        case CellKind::Unspecified:
+            break;
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<CellKind> cellKindFromWire(std::string_view wire) noexcept {
+    for (const CellKind kind : {CellKind::Text, CellKind::Numeric, CellKind::State}) {
+        if (toWire(kind) == wire) {
+            return kind;
+        }
+    }
+    return std::nullopt;
+}
+
+inline constexpr std::size_t maxTableColumns     = 6;   ///< the most columns a `Table` declares
+inline constexpr std::size_t maxTableRows        = 64;  ///< the largest `max_rows`
+inline constexpr std::size_t maxTableRowsPerPage = 12;  ///< the largest `rows_per_page`
+inline constexpr std::size_t maxCellWords        = 32;  ///< the most members of `texts` or of `states`
+
+/**
+ * @brief A paged table or list of closed-kind cells (#492, ADR-047).
+ *
+ * A `List` is the one-column case with no header: `columnKeys` is empty and `columnKinds` holds its
+ * `item_kind`. `templateIds` names one numeric template per `Numeric` column, in column order. No
+ * value is here: rows, their cells and each cell's data quality are the host's.
+ */
+struct TableSpec {
+    TableKind                         kind{TableKind::Unspecified};
+    std::string_view                  requirement{};  ///< optional: paging writes no device state
+    std::string_view                  source{};
+    std::string_view                  colorToken{};  ///< the face; words, numbers and lines take its ink
+    std::uint8_t                      maxRows{0};
+    std::uint8_t                      rowsPerPage{0};
+    std::span<const std::string_view> columnKeys{};
+    std::span<const CellKind>         columnKinds{};
+    std::span<const std::string_view> textKeys{};
+    std::span<const std::string_view> stateKeys{};
+    std::span<const std::string_view> templateIds{};
+
+    [[nodiscard]] constexpr bool operator==(const TableSpec& other) const noexcept {
+        return kind == other.kind && requirement == other.requirement && source == other.source && colorToken == other.colorToken && maxRows == other.maxRows
+               && rowsPerPage == other.rowsPerPage && std::ranges::equal(columnKeys, other.columnKeys) && std::ranges::equal(columnKinds, other.columnKinds)
+               && std::ranges::equal(textKeys, other.textKeys) && std::ranges::equal(stateKeys, other.stateKeys)
+               && std::ranges::equal(templateIds, other.templateIds);
+    }
+};
+
+/// How many columns a row has: a `List`'s one.
+[[nodiscard]] constexpr std::size_t tableColumns(const TableSpec& spec) noexcept {
+    return spec.columnKinds.size();
+}
+
+/// Which `Numeric` column `column` is, counting from the first, which is its position in `templateIds`.
+[[nodiscard]] constexpr std::size_t tableNumericIndex(const TableSpec& spec, std::size_t column) noexcept {
+    std::size_t index = 0;
+    for (std::size_t earlier = 0; earlier < column && earlier < spec.columnKinds.size(); ++earlier) {
+        index += spec.columnKinds[earlier] == CellKind::Numeric ? 1U : 0U;
+    }
+    return index;
+}
+
+/// Whether the declared bounds let the rows fill more than one page, so the node has a pager.
+[[nodiscard]] constexpr bool tablePaged(const TableSpec& spec) noexcept {
+    return spec.maxRows > spec.rowsPerPage;
+}
+
+// The geometry inside a table, governed for the selection controls' reason.
+inline constexpr std::int32_t tableRowHeight    = choiceCellHeight;     ///< the least height of a header or a row
+inline constexpr std::int32_t tablePagerHeight  = choiceCellHeight;     ///< the pager under the rows
+inline constexpr std::int32_t tableCellMinWidth = 3 * choiceCellHeight;  ///< the least width of one column
+inline constexpr std::int32_t tableHeaderRule   = 2;                    ///< the line under a header, in pixels
+
+[[nodiscard]] constexpr std::int32_t tableHeaderHeight(const TableSpec& spec) noexcept {
+    return spec.kind == TableKind::Table ? tableRowHeight : 0;
+}
+
+/// The area the rows of one page divide between them.
+[[nodiscard]] constexpr NodeRect tableBody(const TableSpec& spec, NodeRect bounds) noexcept {
+    const std::int32_t header = tableHeaderHeight(spec);
+    return NodeRect{.x = bounds.x, .y = bounds.y + header, .width = bounds.width, .height = bounds.height - header - (tablePaged(spec) ? tablePagerHeight : 0)};
+}
+
+/// Column `column` of a strip, which divides it with the others.
+[[nodiscard]] constexpr NodeRect tableColumn(const TableSpec& spec, NodeRect strip, std::size_t column) noexcept {
+    const std::int64_t count = tableColumns(spec) > 0 ? static_cast<std::int64_t>(tableColumns(spec)) : 1;
+    const auto         from  = static_cast<std::int32_t>(strip.width * static_cast<std::int64_t>(column) / count);
+    const auto         to    = static_cast<std::int32_t>(strip.width * static_cast<std::int64_t>(column + 1) / count);
+    return NodeRect{.x = strip.x + from, .y = strip.y, .width = to - from, .height = strip.height};
+}
+
+/// The header cell over `column`, for a `Table`.
+[[nodiscard]] constexpr NodeRect tableHeaderCell(const TableSpec& spec, NodeRect bounds, std::size_t column) noexcept {
+    return tableColumn(spec, NodeRect{.x = bounds.x, .y = bounds.y, .width = bounds.width, .height = tableHeaderHeight(spec)}, column);
+}
+
+/// Row `row` of the shown page, which must be below `rowsPerPage`.
+[[nodiscard]] constexpr NodeRect tableRow(const TableSpec& spec, NodeRect bounds, std::size_t row) noexcept {
+    const NodeRect     body  = tableBody(spec, bounds);
+    const std::int64_t count = spec.rowsPerPage > 0 ? spec.rowsPerPage : 1;
+    const auto         from  = static_cast<std::int32_t>(body.height * static_cast<std::int64_t>(row) / count);
+    const auto         to    = static_cast<std::int32_t>(body.height * static_cast<std::int64_t>(row + 1) / count);
+    return NodeRect{.x = body.x, .y = body.y + from, .width = body.width, .height = to - from};
+}
+
+[[nodiscard]] constexpr NodeRect tableCell(const TableSpec& spec, NodeRect bounds, std::size_t row, std::size_t column) noexcept {
+    return tableColumn(spec, tableRow(spec, bounds, row), column);
+}
+
+/// Where a header or a cell writes: inside its inset, so its word or number never meets its neighbour's.
+[[nodiscard]] constexpr NodeRect tableLabel(NodeRect cell) noexcept {
+    // Two pixels above and below, so a row holds a stacked Vietnamese diacritic; the usual inset at the sides.
+    return NodeRect{.x = cell.x + choiceInset, .y = cell.y + 2, .width = cell.width - 2 * choiceInset, .height = cell.height - 4};
+}
+
+/// A pager button: a quarter of the node at its own end.
+[[nodiscard]] constexpr NodeRect tableButton(NodeRect bounds, bool forward) noexcept {
+    const std::int32_t quarter = bounds.width / 4;
+    return NodeRect{.x      = forward ? bounds.x + bounds.width - quarter : bounds.x,
+                    .y      = bounds.y + bounds.height - tablePagerHeight,
+                    .width  = quarter,
+                    .height = tablePagerHeight};
+}
+
+/// The track between the buttons, which shows where the shown rows lie among all of them.
+[[nodiscard]] constexpr NodeRect tableTrack(NodeRect bounds) noexcept {
+    const std::int32_t quarter = bounds.width / 4;
+    return NodeRect{.x      = bounds.x + quarter + choiceInset,
+                    .y      = bounds.y + bounds.height - tablePagerHeight / 2 - choiceInset,
+                    .width  = bounds.width - 2 * quarter - 2 * choiceInset,
+                    .height = 2 * choiceInset};
+}
+
+/// The part of the track the rows `[first, first + rowsPerPage)` of `rows` cover; empty with no rows.
+[[nodiscard]] constexpr NodeRect tableThumb(const TableSpec& spec, NodeRect bounds, std::uint32_t rows, std::uint32_t first) noexcept {
+    const NodeRect track = tableTrack(bounds);
+    if (rows == 0 || first >= rows) {
+        return NodeRect{.x = track.x, .y = track.y, .width = 0, .height = track.height};
+    }
+    const std::int64_t to    = std::min<std::int64_t>(static_cast<std::int64_t>(first) + spec.rowsPerPage, rows);
+    const auto         left  = static_cast<std::int32_t>(track.width * static_cast<std::int64_t>(first) / rows);
+    const auto         right = static_cast<std::int32_t>(track.width * to / rows);
+    return NodeRect{.x = track.x + left, .y = track.y, .width = std::max(right - left, 2), .height = track.height};
+}
+
+/// Whether the shape is one the runtime draws: the kinds, the bounds, and a list per kind of cell used.
+[[nodiscard]] constexpr bool tableShaped(const TableSpec& spec) noexcept {
+    const std::size_t columns = tableColumns(spec);
+    if (columns == 0 || columns > maxTableColumns || (spec.kind == TableKind::List ? columns != 1 || !spec.columnKeys.empty() : spec.columnKeys.size() != columns)) {
+        return false;
+    }
+    if (spec.maxRows == 0 || spec.maxRows > maxTableRows || spec.rowsPerPage == 0 || spec.rowsPerPage > maxTableRowsPerPage || spec.rowsPerPage > spec.maxRows) {
+        return false;
+    }
+    std::size_t texts = 0, states = 0, numbers = 0;
+    for (const CellKind kind : spec.columnKinds) {
+        if (toWire(kind).empty()) {
+            return false;
+        }
+        texts += kind == CellKind::Text ? 1U : 0U;
+        states += kind == CellKind::State ? 1U : 0U;
+        numbers += kind == CellKind::Numeric ? 1U : 0U;
+    }
+    return (texts == 0) == spec.textKeys.empty() && (states == 0) == spec.stateKeys.empty() && spec.templateIds.size() == numbers
+           && spec.textKeys.size() <= maxCellWords && spec.stateKeys.size() <= maxCellWords;
+}
+
+/// Whether the node can hold its header, a page of rows and its pager.
+[[nodiscard]] constexpr bool tableFits(const TableSpec& spec, NodeRect bounds) noexcept {
+    if (spec.rowsPerPage == 0 || tableColumns(spec) == 0 || bounds.width / static_cast<std::int32_t>(tableColumns(spec)) < tableCellMinWidth) {
+        return false;
+    }
+    if (tablePaged(spec) && bounds.width < 4 * tablePagerHeight) {
+        return false;
+    }
+    return tableBody(spec, bounds).height >= static_cast<std::int32_t>(spec.rowsPerPage) * tableRowHeight;
+}
+
+/**
+ * @brief What a table records on its fullest page besides the glyphs, which depend on the words bound.
+ *
+ * The face, a face under each header and each word cell, the rules between rows, a data-quality mark of
+ * two primitives on every cell, and the pager. A word or a number adds one quad per glyph.
+ */
+[[nodiscard]] constexpr mdux::draw::PrimitiveCost tableCost(const TableSpec& spec) noexcept {
+    const std::size_t cells = static_cast<std::size_t>(spec.rowsPerPage) * tableColumns(spec);
+    // Face, header faces and rule, row rules, word faces, then the marks: the widest pair is two borders.
+    const std::size_t quads = 1 + spec.columnKeys.size() + 1 + spec.rowsPerPage + cells;
+    mdux::draw::PrimitiveCost cost{.vertices = static_cast<std::uint32_t>(quads * mdux::draw::quadCost.vertices),
+                                   .indices  = static_cast<std::uint32_t>(quads * mdux::draw::quadCost.indices),
+                                   .commands = static_cast<std::uint32_t>(quads * mdux::draw::quadCost.commands)};
+    for (std::size_t cell = 0; cell < cells; ++cell) {
+        cost = cost + mdux::draw::borderCost + mdux::draw::quadCost;
+    }
+    if (tablePaged(spec)) {
+        // Two button outlines, two chevrons of two lines each, the track's outline and the thumb.
+        cost = cost + mdux::draw::borderCost + mdux::draw::borderCost + mdux::draw::borderCost;
+        for (std::size_t quad = 0; quad < 5; ++quad) {
+            cost = cost + mdux::draw::quadCost;
+        }
+    }
+    return cost;
+}
+
 using NodePayload = std::variant<PanelSpec,
                                  LabelSpec,
                                  ClockSpec,
@@ -2923,7 +3177,8 @@ using NodePayload = std::variant<PanelSpec,
                                  ScalarSpec,
                                  ScaleSpec,
                                  ActivityIndicatorSpec,
-                                 ChartSpec>;
+                                 ChartSpec,
+                                 TableSpec>;
 
 /// Whether an open `Dropdown`'s list may be drawn over a node of this payload. Never over a critical
 /// control, a live value or a live picture. A later alarm component (#388 E1) is refused here too.
@@ -2932,7 +3187,7 @@ using NodePayload = std::variant<PanelSpec,
            && !std::holds_alternative<VulkanViewportSpec>(payload) && !std::holds_alternative<NumericDisplaySpec>(payload)
            && !std::holds_alternative<ClockSpec>(payload) && !std::holds_alternative<StatusIndicatorSpec>(payload)
            && !std::holds_alternative<ScalarSpec>(payload) && !std::holds_alternative<ActivityIndicatorSpec>(payload)
-           && !std::holds_alternative<ChartSpec>(payload);
+           && !std::holds_alternative<ChartSpec>(payload) && !std::holds_alternative<TableSpec>(payload);
 }
 
 /// Whether two rectangles share at least one pixel.
@@ -2959,6 +3214,10 @@ using NodePayload = std::variant<PanelSpec,
     if (const auto* group = std::get_if<ButtonGroupSpec>(&payload)) {
         return group->keys.size();
     }
+    // A paged table's two buttons, back then forward (#492).
+    if (const auto* table = std::get_if<TableSpec>(&payload); table != nullptr && tablePaged(*table)) {
+        return 2;
+    }
     return 1;
 }
 
@@ -2972,6 +3231,9 @@ using NodePayload = std::variant<PanelSpec,
     }
     if (const auto* group = std::get_if<ButtonGroupSpec>(&payload)) {
         return buttonGroupCell(*group, bounds, part);
+    }
+    if (const auto* table = std::get_if<TableSpec>(&payload); table != nullptr && tablePaged(*table)) {
+        return tableButton(bounds, part == 1);
     }
     return bounds;
 }
@@ -3079,6 +3341,9 @@ struct CompiledNode {
         if (const auto* chart = std::get_if<ChartSpec>(&payload)) {
             return toWire(chart->kind);
         }
+        if (const auto* table = std::get_if<TableSpec>(&payload)) {
+            return toWire(table->kind);
+        }
     }
     // An alternative this function does not know, or a valueless payload. Named as nothing rather
     // than as the last kind checked: labelling an unknown component `TextInput` is how a package
@@ -3089,12 +3354,12 @@ struct CompiledNode {
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 23, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 24, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
  *
- * Sixteen components can carry one, and #196 refuses `@safety_critical` without it - so this is the
+ * Seventeen components can carry one, and #196 refuses `@safety_critical` without it - so this is the
  * function a traceability export walks rather than a field every node pretends to have.
  */
 [[nodiscard]] constexpr std::string_view requirementOf(const CompiledNode& node) noexcept {
@@ -3151,6 +3416,9 @@ static_assert(std::variant_size_v<NodePayload> == 23, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<ChartSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<TableSpec>(&payload)) {
         return spec->requirement;
     }
     return {};
@@ -3640,6 +3908,25 @@ template <typename Member>
         }
         return requireColor(spec->axisColorToken);
     }
+    if (const auto* spec = std::get_if<TableSpec>(&payload)) {
+        if (const auto member = requireMember(spec->kind); !member.has_value()) {
+            return member;
+        }
+        if (const auto named = require(spec->source); !named.has_value()) {
+            return named;
+        }
+        if (!tableShaped(*spec)) {
+            return mdux::core::err(SchemaError::TableInconsistent);
+        }
+        for (const auto list : {spec->columnKeys, spec->textKeys, spec->stateKeys, spec->templateIds}) {
+            for (const std::string_view name : list) {
+                if (const auto named = require(name); !named.has_value()) {
+                    return named;
+                }
+            }
+        }
+        return requireColor(spec->colorToken);
+    }
     if (const auto* spec = std::get_if<CriticalButtonSpec>(&payload)) {
         for (const std::string_view name : {spec->requirement, spec->labelKey}) {
             if (const auto named = require(name); !named.has_value()) {
@@ -3870,7 +4157,7 @@ template <typename Member>
            || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
            || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
            || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload)
-           || labelledScale(payload) || std::holds_alternative<ChartSpec>(payload);
+           || labelledScale(payload) || std::holds_alternative<ChartSpec>(payload) || std::holds_alternative<TableSpec>(payload);
 }
 
 /// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or
@@ -4139,6 +4426,10 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
             if (!yAgree || !xAgree) {
                 return err(SchemaError::ChartTicksInvalid);
             }
+        }
+
+        if (const auto* table = std::get_if<TableSpec>(&payload); table != nullptr && tableShaped(*table) && !tableFits(*table, node.bounds)) {
+            return err(SchemaError::TableTooSmall);
         }
 
         if (const std::uint8_t fontIndex = fontIndexOf(payload); fontIndex != 0 && fontIndex >= fontSheet.fonts.size()) {

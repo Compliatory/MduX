@@ -291,6 +291,20 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
             assert status == 200, drawn
             status, unbound = call("frame", {**plotted, "fixture": {"charts": {**data, "spread": None}}})
             assert status == 200 and unbound["pngBase64"] != drawn["pngBase64"], unbound
+        # The table and the list (#492): rows or null, and more rows than max_rows are refused.
+        tables = {"schemaVersion": 1, "recipe": "recipes/screen/table-panel.toml"}
+        status, table_screen = call("compile", tables)
+        assert status == 200 and [b["key"] for b in table_screen["requiredBindings"]] == ["records", "channels"], table_screen
+        row = [0, 7, {"value": 1, "quality": 1}]
+        held = {"records": {"rows": [row] * 10, "first": 4}, "channels": {"rows": [[0], [{"value": None, "quality": 2}]]}}
+        paged = {**tables, "locale": "en-US", "fixture": {"tables": held}, "clearColor": {"r": 0, "g": 0, "b": 0, "a": 255}}
+        for refused in ({"rows": [row] * 11}, {"rows": [row], "first": 4}, {"rows": [[0, 7]]}, {"rows": [[3, 7, 0]]}):
+            assert call("frame", {**paged, "fixture": {"tables": {**held, "records": refused}}})[0] == 422, refused
+        if mode == "pixel":
+            status, drawn = call("frame", paged)
+            assert status == 200, drawn
+            status, unbound = call("frame", {**paged, "fixture": {"tables": {**held, "records": None}}})
+            assert status == 200 and unbound["pngBase64"] != drawn["pngBase64"], unbound
         # The choice controls (#449): each needs its value, and an impossible one is refused.
         choices = {"schemaVersion": 1, "recipe": "recipes/screen/choice-panel.toml"}
         status, choice_screen = call("compile", choices)

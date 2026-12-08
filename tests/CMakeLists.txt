@@ -361,9 +361,9 @@ target_sources(offscreen_tests
         FILE_SET generated_screen_modules
             TYPE CXX_MODULES
             BASE_DIRS ${MDUX_GENERATED_SCREEN_DIR}
-            FILES ${MDUX_ENDOSCOPE_SCREEN_MODULE} ${MDUX_PARAGRAPH_SCREEN_MODULE} ${MDUX_ICON_SCREEN_MODULE} ${MDUX_CHOICE_SCREEN_MODULE} ${MDUX_RANGE_SCREEN_MODULE}
+            FILES ${MDUX_ENDOSCOPE_SCREEN_MODULE} ${MDUX_PARAGRAPH_SCREEN_MODULE} ${MDUX_ICON_SCREEN_MODULE} ${MDUX_CHOICE_SCREEN_MODULE} ${MDUX_RANGE_SCREEN_MODULE} ${MDUX_TABLE_SCREEN_MODULE}
 )
-add_dependencies(offscreen_tests emit-shader-mdux-ui emit-screen-endoscope-monitor emit-screen-paragraph-panel emit-screen-icon-panel emit-screen-choice-panel emit-screen-range-panel)
+add_dependencies(offscreen_tests emit-shader-mdux-ui emit-screen-endoscope-monitor emit-screen-paragraph-panel emit-screen-icon-panel emit-screen-choice-panel emit-screen-range-panel emit-screen-table-panel)
 
 # ScreenPixelTests reads the committed golden sidecar under generated/, a fixed location in the
 # source tree rather than anything the build produces. It reads only; the source-tree-cleanliness
@@ -893,6 +893,7 @@ add_executable(medui_spec
     medui/ButtonFamilyTests.cpp
     medui/ScalarTests.cpp
     medui/ChartTests.cpp
+    medui/TableTests.cpp
     medui/ButtonTests.cpp
     medui/ChoiceTests.cpp
     medui/RangeTests.cpp
@@ -1128,6 +1129,7 @@ add_executable(medui_tools_spec
     medui/ButtonFamilyCompileTests.cpp
     medui/ScalarCompileTests.cpp
     medui/ChartCompileTests.cpp
+    medui/TableCompileTests.cpp
     medui/SelectionCompileTests.cpp
     medui/TypographyCompileTests.cpp
     medui/PackageTests.cpp

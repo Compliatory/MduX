@@ -404,6 +404,14 @@ enum class ScreenError : std::uint8_t {
     ChartNonFiniteSample,         ///< a plotted sample is a NaN or an infinity
     ChartAbscissaOutOfRange,      ///< a point's x lies outside the x axis
     ChartAbscissaNotIncreasing,   ///< a `LineChart` series goes back, or stands still, along x
+    UnknownTableNode,             ///< a table slot names no `Table` or `List` on this screen
+    DuplicateTable,               ///< two table slots name the same node
+    TableTooManyRows,             ///< more rows than the node's `max_rows`
+    TableCellCountMismatch,       ///< the cells bound are not one per column for each row
+    TableCellOutOfRange,          ///< a word or state index past its list, or a number its template cannot hold
+    TableRenderingMismatch,       ///< not one usable rendering per `Numeric` column
+    TablePageInvalid,             ///< a first row that is not the start of a page holding a row
+    TableAtEnd,                   ///< a page step past an end of the rows
     UnknownRangeNode,              ///< a range slot names no range control on this screen
     DuplicateRange,                ///< two range slots name the same node
     RangeValueOutOfBounds,         ///< a range value below the minimum or above the maximum
@@ -1562,6 +1570,85 @@ private:
 static_assert(!std::is_aggregate_v<ChartBinding>, "a ChartBinding must only be obtainable through create()");
 
 /**
+ * @brief One cell of a table row (#492): its value and how good that value is.
+ *
+ * `value` is read by the column's kind: an index into the node's `texts` or `states` list, or a
+ * non-negative number in the template's fixed-point units. Absent, the cell shows nothing. `quality`
+ * is a raw `DataQuality` position, for `StateSlot`'s reason, and is the host's decision: a cell the
+ * host does not mark is shown as current.
+ */
+struct TableCell {
+    std::optional<std::int64_t> value{};
+    std::uint8_t                quality{0};
+};
+
+/**
+ * @brief The rows one `Table` or `List` shows and where its pages stand, over caller-owned storage.
+ *
+ * `cells` is row-major, `rows` times the column count. `first` is the first row of the shown page, a
+ * multiple of `rows_per_page`. `renderings` gives each `Numeric` column's template shape, in column
+ * order, as `ReadingSlot::rendering` does for a `NumericDisplay`.
+ */
+struct TableSlot {
+    std::string_view                  nodeId{};
+    std::span<const TableCell>        cells{};
+    std::uint32_t                     rows{0};
+    std::uint32_t                     first{0};
+    std::span<const std::string_view> renderings{};
+};
+
+/// The checks a slot must pass for `spec`. Nothing is clamped, truncated or dropped.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> checkTable(const TableSpec& spec, const TableSlot& slot) noexcept;
+
+/// The first row of the page before or after `first` among `rows` rows, or `TableAtEnd`.
+[[nodiscard]] mdux::core::Result<std::uint32_t, ScreenError>
+tablePage(const TableSpec& spec, std::uint32_t rows, std::uint32_t first, bool forward) noexcept;
+
+/**
+ * @brief The rows a screen's tables and lists show, once the join is proved.
+ *
+ * `render()` proves the slots again before it draws. A node with no slot draws nothing at all: an
+ * empty grid would read as "no entries", which is not "not known yet".
+ */
+class TableBinding {
+public:
+    constexpr TableBinding() noexcept = default;
+
+    [[nodiscard]] static mdux::core::Result<TableBinding, ScreenError> create(const ScreenPackage& screen, std::span<const TableSlot> slots) noexcept;
+
+    [[nodiscard]] constexpr bool bound() const noexcept {
+        return !slots_.empty();
+    }
+    [[nodiscard]] constexpr std::span<const TableSlot> slots() const noexcept {
+        return slots_;
+    }
+    [[nodiscard]] constexpr const TableSlot* find(std::string_view nodeId) const noexcept {
+        for (const TableSlot& slot : slots_) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+    [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
+        return !bound() || screen.id == screenId_;
+    }
+    [[nodiscard]] constexpr bool sameTargetsAs(const TableBinding& other) const noexcept {
+        return targets_ == other.targets_;
+    }
+
+private:
+    constexpr TableBinding(std::string_view screenId, std::span<const TableSlot> slots, const mdux::evidence::Digest& targets) noexcept
+        : slots_{slots}, screenId_{screenId}, targets_{targets} {}
+
+    std::span<const TableSlot> slots_{};
+    std::string_view           screenId_{};
+    mdux::evidence::Digest     targets_{};
+};
+
+static_assert(!std::is_aggregate_v<TableBinding>, "a TableBinding must only be obtainable through create()");
+
+/**
  * @brief What one selection control shows (#486): the chosen options and where the list stands.
  *
  * `selected` is the chosen set, bit `i` standing for option `i`; absent means the host does not know
@@ -1958,6 +2045,7 @@ struct FrameStats {
     std::uint32_t ranges{0};      ///< range controls whose bound value was drawn (#450)
     std::uint32_t scalars{0};     ///< scalar indicators whose bound value was drawn (#490)
     std::uint32_t charts{0};      ///< chart series plotted (#491)
+    std::uint32_t tables{0};      ///< tables and lists whose bound page was drawn (#492)
 
     [[nodiscard]] constexpr bool operator==(const FrameStats&) const noexcept = default;
 };
@@ -2027,7 +2115,8 @@ struct FrameStats {
                                                                  const RangeBinding&     ranges     = {},
                                                                  const SelectionBinding& selections = {},
                                                                  const ScalarBinding&    scalars    = {},
-                                                                 const ChartBinding&     charts     = {}) noexcept;
+                                                                 const ChartBinding&     charts     = {},
+                                                                 const TableBinding&     tables     = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.

@@ -1,0 +1,69 @@
+{
+  "atlas": "dejavu-ui",
+  "id": "table-panel-ru-ru",
+  "kind": "text",
+  "locale": "ru-RU",
+  "normalization": "NFC",
+  "runs": [
+    {
+      "byteLength": 36,
+      "byteOffset": 0,
+      "id": "STR-TB-TITLE",
+      "sha256": "8f8af9e4f22c73a8abfad49ee53513820f9f14895bee24f3f6e27fa70c31c5a9"
+    },
+    {
+      "byteLength": 18,
+      "byteOffset": 36,
+      "id": "STR-TB-TYPE",
+      "sha256": "e022c9c0a76c00c949517adee62ee7c17dfff6952fedb126c8752db36855b401"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 54,
+      "id": "STR-TB-VALUE",
+      "sha256": "5c91dc272fd95801506de3b83b7f8d9838e0c896cf7ab562c8fd1cb1cbe47297"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 102,
+      "id": "STR-TB-STATE",
+      "sha256": "c865d90ac363f62a7fa5eef3bdfa357780d5cfa6026182163b9e1db2514292f3"
+    },
+    {
+      "byteLength": 6,
+      "byteOffset": 156,
+      "id": "STR-TB-A",
+      "sha256": "b09e00a91877e1a130dba3577de582a3d105e281b1fca3c9f140ce58d0707acb"
+    },
+    {
+      "byteLength": 6,
+      "byteOffset": 162,
+      "id": "STR-TB-B",
+      "sha256": "46c38545a40eaea0c36d3a47c2526148c1f3646a5a3f61d3b4fe572604272dac"
+    },
+    {
+      "byteLength": 6,
+      "byteOffset": 168,
+      "id": "STR-TB-C",
+      "sha256": "afb40852e1be45ecdd3eb2f1293b2806e91208581b749f28de4cf6cc00595856"
+    },
+    {
+      "byteLength": 18,
+      "byteOffset": 174,
+      "id": "STR-TB-ON",
+      "sha256": "f32732296759f2774eceec01bef97d6cea55ddaf6d0319285291ab3a72e877d5"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 192,
+      "id": "STR-TB-OFF",
+      "sha256": "39ee9cbadda26c6e572dcf47d7741ff99ee5cea438257507a6b5765c3691ea1c"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 216,
+    "path": "runs.bin",
+    "sha256": "56c89005b77ace38c3249d2b8f73662f33e5fe50386af41414258a1842330c3a"
+  }
+}

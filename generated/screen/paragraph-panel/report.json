@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "c552a7418bb19af228c30d1f945a4cc7809506f084d30dead7e6af96b1984b80"
+      "sha256": "cb725cb849316d2f0eddadb8285afccc8564d55bd7655dc6f892257c2ea39eb9"
     },
     {
       "path": "generated/text/endoscope-monitor-en-us/package.json",
@@ -34,11 +34,11 @@
     },
     {
       "path": "generated/text/endoscope-monitor-vi-vn/package.json",
-      "sha256": "7386162d22b188752e5e6bfccb2b5b477d6e1140d8c4f96f42f5a27fe922a0a2"
+      "sha256": "ea415fdc685f23d1578be6b098f5216f6255ac0a54bde8e5e430063320be5b01"
     },
     {
       "path": "generated/text/endoscope-monitor-vi-vn/runs.bin",
-      "sha256": "ae3cf9e18fd1986594d7db4829823f615849c9afc60233e8a4ad735ef365666a"
+      "sha256": "9446def174374f0c97cbd452a9eb1426bc212533b8de818a572bc8220695d83c"
     },
     {
       "path": "generated/theme/light/package.json",
@@ -101,7 +101,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "d6f40989c54f37ec627ab4838a9f413aa8420ef0b9ea9704bdc782e6445e607b"
+      "sha256": "a2f32c81de51aaa3d0e51c19dfa0d0f0abe89030eef6948e362c06304cba890f"
     },
     {
       "path": "states.json",
@@ -109,7 +109,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "305cf9d3fec0d5287f10b46e5b9a9d2c61d2e6aa90843388d8f880f29401e48a"
+      "sha256": "53f54b8a9c258fd69cedeb5d694a7d3bfb8655804bcd8dd3ead653969a94c508"
     }
   ],
   "recipe": {

@@ -872,6 +872,9 @@ struct GoldenEntry {
     if (const auto* activity = std::get_if<mdux::medui::ActivityIndicatorSpec>(&node.payload); activity != nullptr) {
         return activity->colorToken;
     }
+    if (const auto* table = std::get_if<mdux::medui::TableSpec>(&node.payload); table != nullptr) {
+        return table->colorToken;
+    }
     return {};
 }
 
@@ -1203,6 +1206,20 @@ struct PlacedGlyph {
                                                .requirement = group->requirement}
         };
     }
+    // A `Table`'s column headers (#492); the words in its cells are `tableWord()`'s.
+    if (const auto* table = std::get_if<mdux::medui::TableSpec>(&node.payload); table != nullptr) {
+        if (index >= table->columnKeys.size() || index >= mdux::medui::maxTableColumns) {
+            return std::nullopt;
+        }
+        return mdux::medui::CompiledNode{
+            .id      = node.id,
+            .bounds  = mdux::medui::tableLabel(mdux::medui::tableHeaderCell(*table, node.bounds, index)),
+            .payload = mdux::medui::ButtonSpec{.labelKey    = table->columnKeys[index],
+                                               .colorToken  = table->colorToken,
+                                               .source      = table->source,
+                                               .requirement = table->requirement}
+        };
+    }
     // A `BarChart`'s category words (#491), each in the ink paired with its face of the axis colour.
     if (const auto* chart = std::get_if<mdux::medui::ChartSpec>(&node.payload); chart != nullptr) {
         if (index >= chart->categoryKeys.size() || index >= mdux::medui::maxChartCategories) {
@@ -1229,6 +1246,25 @@ struct PlacedGlyph {
                                            .colorToken  = choice->colorToken,
                                            .source      = choice->source,
                                            .requirement = choice->requirement}
+    };
+}
+
+/**
+ * @brief One word of a `Table` or `List` cell (#492), as `choiceWord()` states a header.
+ *
+ * `row` is a visible row and `column` a column; `key` the word the cell shows. `std::nullopt` for a
+ * node that is neither, a cell it does not have, or an empty key.
+ */
+[[nodiscard]] constexpr std::optional<mdux::medui::CompiledNode>
+tableWord(const mdux::medui::CompiledNode& node, std::size_t row, std::size_t column, std::string_view key) noexcept {
+    const auto* table = std::get_if<mdux::medui::TableSpec>(&node.payload);
+    if (table == nullptr || row >= table->rowsPerPage || column >= mdux::medui::tableColumns(*table) || key.empty()) {
+        return std::nullopt;
+    }
+    return mdux::medui::CompiledNode{
+        .id      = node.id,
+        .bounds  = mdux::medui::tableLabel(mdux::medui::tableCell(*table, node.bounds, row, column)),
+        .payload = mdux::medui::ButtonSpec{.labelKey = key, .colorToken = table->colorToken, .source = table->source, .requirement = table->requirement}
     };
 }
 

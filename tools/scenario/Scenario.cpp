@@ -344,6 +344,10 @@ std::optional<std::vector<ScreenNode>> readScreenNodes(const std::filesystem::pa
             read.minimum     = integer("minimum");
             read.maximum     = integer("maximum");
             read.step        = integer("step");
+            // A `Table` or `List` holds a row count, bounded by its `maxRows` (#492).
+            if (const std::int64_t rows = integer("maxRows"); rows > 0) {
+                read.entries = static_cast<std::uint32_t>(rows);
+            }
         }
         out.push_back(std::move(read));
     }

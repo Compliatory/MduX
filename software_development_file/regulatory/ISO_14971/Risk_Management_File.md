@@ -83,6 +83,10 @@ at them rather than copying them:
   `HAZ-CHT-001` to `HAZ-CHT-005`: a point plotted off its value, one series read as another, a gap read
   as data, a saturated sample read as a true limit, and a series nothing names - each with a residual
   part left open.
+- [ADR-047](../../../docs/adr/ADR-047-paged-tables-and-lists-with-per-cell-data-quality.md) decision 8 —
+  `HAZ-TBL-001` to `HAZ-TBL-005`: a value read on the wrong row, a stale cell taken for current, a row
+  on another page taken not to exist, no data read as an empty table, and a word index naming the wrong
+  word - each with a residual part left open.
 
 They are **not** `Hazard` records in a `ComplianceProgram` and carry no severity, probability or
 acceptability; a manufacturer integrating MduX assesses them in its own device context.

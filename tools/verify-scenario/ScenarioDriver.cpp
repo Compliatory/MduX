@@ -238,7 +238,7 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
 /// Whether a scenario that binds or presses a part of `node` changes what it shows.
 [[nodiscard]] bool showsItsValue(const ms::CompiledNode& node) {
     return std::holds_alternative<ms::SelectionSpec>(node.payload) || std::holds_alternative<ms::RangeSpec>(node.payload)
-           || std::holds_alternative<ms::ChoiceSpec>(node.payload);
+           || std::holds_alternative<ms::ChoiceSpec>(node.payload) || std::holds_alternative<ms::TableSpec>(node.payload);
 }
 
 /**
@@ -300,7 +300,10 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
         return unseen;
     }
     for (const auto& word : mdux::tools::verify::textTargets(screen).targets) {
-        if (word.frame != 0 || word.value != 0 || std::ranges::contains(sceneNodes, std::string_view{word.owner})) {
+        // A table's cell words are `<node>/text/<n>` or `<node>/state/<n>` (#492): which row shows which
+        // is the host's data, so only the static gate, which binds its own rows, can check them.
+        if (word.frame != 0 || word.value != 0 || std::ranges::contains(sceneNodes, std::string_view{word.owner})
+            || std::ranges::count(word.id, '/') > 1) {
             unseen.emplace_back(word.id);
         }
     }

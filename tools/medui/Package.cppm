@@ -229,6 +229,7 @@ public:
     [[nodiscard]] std::span<const mdux::medui::ScaleZone> internZones(std::span<const mdux::medui::ScaleZone> zones);
     [[nodiscard]] std::span<const mdux::medui::ScaleTick> internTicks(std::span<const mdux::medui::ScaleTick> ticks);
     [[nodiscard]] std::span<const mdux::medui::ChartTick> internChartTicks(std::span<const mdux::medui::ChartTick> ticks);
+    [[nodiscard]] std::span<const mdux::medui::CellKind>  internCellKinds(std::span<const mdux::medui::CellKind> kinds);
 
 private:
     std::deque<std::string>                           text_;
@@ -242,6 +243,7 @@ private:
     std::deque<std::vector<mdux::medui::ScaleZone>>   storedZones;
     std::deque<std::vector<mdux::medui::ScaleTick>>   storedTicks;
     std::deque<std::vector<mdux::medui::ChartTick>>   storedChartTicks;
+    std::deque<std::vector<mdux::medui::CellKind>>    storedCellKinds;
     std::vector<mdux::medui::CompiledNode>            nodes_;
     std::vector<mdux::medui::FontApproval>            storedFonts;
     std::uint32_t                                     fontPageWidth{0};

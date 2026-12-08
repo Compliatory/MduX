@@ -646,6 +646,40 @@ void addSelectionTargets(TextTargets& result, const mdux::medui::CompiledNode& n
 
 }  // namespace
 
+TableData tableData(const mdux::medui::ScreenPackage& screen, const TablePage& page) {
+    TableData data;
+    for (const mdux::medui::CompiledNode& node : screen.nodes) {
+        const auto* table = std::get_if<mdux::medui::TableSpec>(&node.payload);
+        if (table == nullptr) {
+            continue;
+        }
+        const std::size_t   columns = mdux::medui::tableColumns(*table);
+        const std::uint32_t shift   = node.id == page.shiftedNode ? page.shift : 0U;
+        auto&               cells   = data.cells.emplace_back();
+        for (std::size_t row = 0; row < table->maxRows; ++row) {
+            for (std::size_t column = 0; column < columns; ++column) {
+                const mdux::medui::CellKind kind  = table->columnKinds[column];
+                const std::size_t           words = kind == mdux::medui::CellKind::Text    ? table->textKeys.size()
+                                                    : kind == mdux::medui::CellKind::State ? table->stateKeys.size()
+                                                                                           : 100U;
+                const std::size_t           value = (row + column + shift) % std::max<std::size_t>(words, 1U);
+                cells.push_back({.value   = static_cast<std::int64_t>(value),
+                                 .quality = page.qualities ? static_cast<std::uint8_t>((row * columns + column) % mdux::medui::dataQualityCount)
+                                                           : std::uint8_t{0}});
+            }
+        }
+        auto&               renderings = data.renderings.emplace_back(table->templateIds.size(), std::string_view{"##"});
+        const std::uint32_t perPage    = std::max<std::uint32_t>(table->rowsPerPage, 1U);
+        const std::uint32_t rows       = table->maxRows;
+        data.slots.push_back({.nodeId     = node.id,
+                              .cells      = cells,
+                              .rows       = rows,
+                              .first      = page.last && rows > 0 ? (rows - 1U) / perPage * perPage : 0U,
+                              .renderings = renderings});
+    }
+    return data;
+}
+
 TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
     TextTargets result;
     for (const mdux::medui::CompiledNode& node : screen.nodes) {
@@ -670,6 +704,44 @@ TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
                                       .value = choice != nullptr && choice->kind == mdux::medui::ChoiceKind::Switch ? static_cast<std::uint32_t>(index) : 0U});
         }
     }
+    // The words of the tables' cells last, so their views are numbered after every selection view.
+    for (const mdux::medui::CompiledNode& node : screen.nodes) {
+        const auto* table = std::get_if<mdux::medui::TableSpec>(&node.payload);
+        if (table == nullptr) {
+            continue;
+        }
+        for (const mdux::medui::CellKind kind : {mdux::medui::CellKind::Text, mdux::medui::CellKind::State}) {
+            const auto found = std::ranges::find(table->columnKinds, kind);
+            if (found == table->columnKinds.end()) {
+                continue;
+            }
+            const auto        column = static_cast<std::size_t>(found - table->columnKinds.begin());
+            const auto        keys   = kind == mdux::medui::CellKind::Text ? table->textKeys : table->stateKeys;
+            const std::size_t count  = keys.size();
+            for (std::size_t index = 0; index < count; ++index) {
+                const auto word = mv::tableWord(node, 0, column, keys[index]);
+                if (!word.has_value()) {
+                    continue;
+                }
+                const auto  shift = static_cast<std::uint32_t>((index + count - column % count) % count);
+                std::size_t frame = 0;
+                if (shift != 0) {
+                    auto held = std::ranges::find_if(result.tableViews, [&](const TextTargets::TableView& view) {
+                        return view.nodeId == node.id && view.shift == shift;
+                    });
+                    frame     = result.views.size() + static_cast<std::size_t>(held - result.tableViews.begin()) + 1;
+                    if (held == result.tableViews.end()) {
+                        result.tableViews.push_back({.nodeId = node.id, .shift = shift});
+                    }
+                }
+                result.targets.push_back({.node  = *word,
+                                          .owner = node.id,
+                                          .id    = std::format("{}/{}/{}", node.id, kind == mdux::medui::CellKind::Text ? "text" : "state", index),
+                                          .value = 0,
+                                          .frame = frame});
+            }
+        }
+    }
     return result;
 }
 
@@ -690,7 +762,8 @@ namespace {
 [[nodiscard]] bool needsFont(const mdux::medui::ScreenPackage& screen, const TextTargets& words) {
     return !words.targets.empty() || std::ranges::any_of(screen.nodes, [](const mdux::medui::CompiledNode& node) {
                const auto* scale = std::get_if<mdux::medui::ScaleSpec>(&node.payload);
-               return std::holds_alternative<mdux::medui::ChartSpec>(node.payload) || std::holds_alternative<mdux::medui::RangeSpec>(node.payload) || (scale != nullptr && scale->labels == mdux::medui::ScaleLabels::Major);
+               return std::holds_alternative<mdux::medui::ChartSpec>(node.payload) || std::holds_alternative<mdux::medui::RangeSpec>(node.payload)
+                      || std::holds_alternative<mdux::medui::TableSpec>(node.payload) || (scale != nullptr && scale->labels == mdux::medui::ScaleLabels::Major);
            });
 }
 
@@ -1267,6 +1340,8 @@ struct Shown {
     std::vector<mdux::medui::RangeSlot>     ranges;
     std::vector<mdux::medui::SelectionSlot> selections;
     std::vector<mdux::medui::ScalarSlot>    scalars;
+    /// The tables are drawn only when bound, so every one is: this is the first page or the last.
+    bool lastPage{false};
 };
 
 [[nodiscard]] Shown valuesOf(const mdux::medui::ScreenPackage& screen, std::string_view nodeId, std::optional<std::uint32_t> value) {
@@ -1281,6 +1356,8 @@ struct Shown {
         values.ranges.push_back(*slot);
     } else if (const auto scalar = scalarSlot(*node, *value); scalar.has_value()) {
         values.scalars.push_back(*scalar);
+    } else if (std::holds_alternative<mdux::medui::TableSpec>(node->payload)) {
+        values.lastPage = *value != 0;
     } else if (const auto views = selectionStateViews(*node); *value < views.size()) {
         values.selections.push_back(views[*value]);
     }
@@ -1363,6 +1440,10 @@ std::vector<StateCase> stateCases(const mdux::medui::ScreenPackage& screen) {
         }
         for (std::uint32_t view = 0; view < selectionStateViews(node).size(); ++view) {
             values.emplace_back(view);
+        }
+        // A table's pager marks, on its first page and on its last.
+        if (const auto* table = std::get_if<mdux::medui::TableSpec>(&node.payload); table != nullptr && mdux::medui::tablePaged(*table)) {
+            values = {0U, 1U};
         }
         if (const auto* indicator = std::get_if<mdux::medui::StatusIndicatorSpec>(&node.payload); indicator != nullptr) {
             for (std::uint32_t shown = 0; shown < indicator->colorTokens.size(); ++shown) {
@@ -1471,10 +1552,12 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             const auto  ranged = mdux::medui::RangeBinding::create(screen, values.ranges).value_or(mdux::medui::RangeBinding{});
             const auto  listed = mdux::medui::SelectionBinding::create(screen, values.selections).value_or(mdux::medui::SelectionBinding{});
             const auto  gauged = mdux::medui::ScalarBinding::create(screen, values.scalars).value_or(mdux::medui::ScalarBinding{});
-            const auto  font   = values.ranges.empty() ? mdux::medui::TextBinding{} : words;
+            const TableData rows  = tableData(screen, {.last = values.lastPage});
+            const auto      paged = mdux::medui::TableBinding::create(screen, rows.slots).value_or(mdux::medui::TableBinding{});
+            const auto      font  = values.ranges.empty() && rows.slots.empty() ? mdux::medui::TextBinding{} : words;
             base->reset();
             const bool unmarkedDrawn =
-                mdux::medui::render(screen, *base, font, {}, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged, listed, gauged).has_value();
+                mdux::medui::render(screen, *base, font, {}, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged, listed, gauged, {}, paged).has_value();
             StateGolden golden{.theme = theme.id, .nodeId = item.nodeId, .state = item.label};
             const std::array<mdux::medui::StateSlot, 1> slot{
                 mdux::medui::StateSlot{.nodeId = item.nodeId, .interaction = item.interaction, .quality = item.quality, .option = item.option}
@@ -1574,6 +1657,97 @@ namespace {
     return true;
 }
 
+/// The tables' frames of one scope: first and last page, without and with data quality, and each
+/// table drawn by itself on its first page.
+struct TableFrames {
+    std::array<std::vector<mdux::core::ColorRgba8>, 2>                            plain;
+    std::array<std::vector<mdux::core::ColorRgba8>, 2>                            marked;
+    std::vector<std::pair<std::string_view, std::vector<mdux::core::ColorRgba8>>> alone;
+};
+
+/// What is wrong with one table's frames (#492), or nothing.
+[[nodiscard]] std::optional<std::string> tableMismatch(const TableFrames&               frames,
+                                                       const mdux::medui::ScreenPackage& screen,
+                                                       const mdux::medui::CompiledNode&  node,
+                                                       const mdux::medui::ThemeBinding&  theme,
+                                                       double                            required) {
+    namespace mm        = mdux::medui;
+    const auto* table   = std::get_if<mm::TableSpec>(&node.payload);
+    const auto  face    = table != nullptr ? theme.resolve(table->colorToken) : theme.resolve({});
+    const auto  ink     = face.has_value() ? theme.inkOnFace(mm::quantise(*face)) : theme.inkOnFace({});
+    const auto  view    = [&screen](const std::vector<mdux::core::ColorRgba8>& pixels) {
+        return mv::FramebufferView::createPacked(pixels, screen.surfaceWidth, screen.surfaceHeight);
+    };
+    const auto alone = std::ranges::find(frames.alone, node.id, [](const auto& entry) { return entry.first; });
+    if (table == nullptr || !face.has_value() || !ink.has_value() || alone == frames.alone.end()) {
+        return "it cannot be measured";
+    }
+    const std::size_t columns = mm::tableColumns(*table);
+    for (const std::size_t page : {0U, 1U}) {
+        const auto plain  = view(frames.plain[page]);
+        const auto marked = view(frames.marked[page]);
+        const auto own    = view(alone->second);
+        if (!plain.has_value() || !marked.has_value() || !own.has_value()) {
+            return "it cannot be measured";
+        }
+        const std::string_view which = page == 0 ? "first" : "last";
+        const std::uint32_t    first = page == 0 ? 0U : (table->maxRows - 1U) / table->rowsPerPage * table->rowsPerPage;
+        const auto             differs = [&](const mm::NodeRect& box) {
+            for (std::int32_t y = box.y; y < box.y + box.height; ++y) {
+                for (std::int32_t x = box.x; x < box.x + box.width; ++x) {
+                    if (plain->pixelAt(x, y) != marked->pixelAt(x, y)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        };
+        std::vector<mm::NodeRect> cells;
+        for (std::uint32_t row = 0; row < table->rowsPerPage && first + row < table->maxRows; ++row) {
+            for (std::size_t column = 0; column < columns; ++column) {
+                const mm::NodeRect area    = mm::tableCell(*table, node.bounds, row, column);
+                const std::size_t  quality = (static_cast<std::size_t>(first + row) * columns + column) % mm::dataQualityCount;
+                cells.push_back(area);
+                if ((quality != 0) != differs(area)) {
+                    return std::format("on its {} page, row {} column {} {}",
+                                       which,
+                                       first + row,
+                                       column,
+                                       quality != 0 ? "shows no data-quality mark" : "is marked although its data is good");
+                }
+                if (table->columnKinds[column] != mm::CellKind::Numeric) {
+                    continue;
+                }
+                const mm::NodeRect box   = mm::tableLabel(area);
+                std::size_t        solid = 0;
+                for (std::int32_t y = box.y; y < box.y + box.height; ++y) {
+                    for (std::int32_t x = box.x; x < box.x + box.width; ++x) {
+                        solid += plain->pixelAt(x, y) == std::optional{*ink} ? 1U : 0U;
+                    }
+                }
+                if (solid == 0 || mm::inkContrast(*ink, mm::quantise(*face)) < required) {
+                    return std::format("on its {} page, the number of row {} column {} is missing or below the contrast minimum", which, first + row, column);
+                }
+            }
+        }
+        for (std::int32_t y = node.bounds.y; y < node.bounds.y + node.bounds.height; ++y) {
+            for (std::int32_t x = node.bounds.x; x < node.bounds.x + node.bounds.width; ++x) {
+                const bool inCell = std::ranges::any_of(cells, [x, y](const mm::NodeRect& box) {
+                    return x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height;
+                });
+                if (!inCell && plain->pixelAt(x, y) != marked->pixelAt(x, y)) {
+                    return std::format("on its {} page, a data-quality mark leaves its cell at ({}, {})", which, x, y);
+                }
+                // Painted over, on the page the static frame shows.
+                if (page == 0 && plain->pixelAt(x, y) != own->pixelAt(x, y)) {
+                    return std::format("it is not as the component draws it at ({}, {}), so it was painted over", x, y);
+                }
+            }
+        }
+    }
+    return std::nullopt;
+}
+
 }  // namespace
 
 RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOptions& options) {
@@ -1627,7 +1801,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                          || std::holds_alternative<mdux::medui::IconSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::ChoiceSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::RangeSpec>(node.payload)
-                                         || std::holds_alternative<mdux::medui::SelectionSpec>(node.payload);
+                                         || std::holds_alternative<mdux::medui::SelectionSpec>(node.payload)
+                                         || std::holds_alternative<mdux::medui::TableSpec>(node.payload);
                               });
     if (drawsAnyText && result.textCentiRatio == 0) {
         report(result.diagnostics,
@@ -1893,14 +2068,18 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         const auto                                    gauged    = mdux::medui::ScalarBinding::create(screen, midSlots);
         const ChartData                               series    = chartData(screen);
         const auto                                    plotted   = mdux::medui::ChartBinding::create(screen, series.slots);
-        if (!off.has_value() || !on.has_value() || !set.has_value() || !listed.has_value() || !gauged.has_value() || !plotted.has_value()) {
-            report(result.diagnostics, packagePath, "VUI008", "the screen's choice, range, selection, indicator and chart values cannot be bound");
+        const TableData                               rows      = tableData(screen);
+        const auto                                    paged     = mdux::medui::TableBinding::create(screen, rows.slots);
+        if (!off.has_value() || !on.has_value() || !set.has_value() || !listed.has_value() || !gauged.has_value() || !plotted.has_value()
+            || !paged.has_value()) {
+            report(result.diagnostics, packagePath, "VUI008", "the screen's choice, range, selection, indicator, chart and table values cannot be bound");
             return result;
         }
         const auto renderStatic = [&](const mdux::medui::ChoiceBinding&    chosen,
                                       const mdux::medui::SelectionBinding* view  = nullptr,
                                       const mdux::medui::ScalarBinding*    gauge = nullptr,
-                                      const mdux::medui::ChartBinding*     plot  = nullptr) {
+                                      const mdux::medui::ChartBinding*     plot  = nullptr,
+                                      const mdux::medui::TableBinding*     table = nullptr) {
             drawList->reset();
             return mdux::medui::render(screen,
                                        *drawList,
@@ -1917,7 +2096,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                        *set,
                                        view != nullptr ? *view : *listed,
                                        gauge != nullptr ? *gauge : *gauged,
-                                       plot != nullptr ? *plot : *plotted);
+                                       plot != nullptr ? *plot : *plotted,
+                                       table != nullptr ? *table : *paged);
         };
         const bool needsOn = std::ranges::any_of(words.targets, [](const TextTarget& word) {
             return word.value != 0;
@@ -2006,6 +2186,22 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &another);
             if (another.error.has_value() || !read.has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "verification render/readback of a selection view failed");
+                return result;
+            }
+            viewPixels.emplace_back(read->begin(), read->end());
+        }
+        // Then one per set of words a table's cells need beyond the static rows (#492).
+        for (std::size_t index = 0; hasText && index < words.tableViews.size(); ++index) {
+            const TableData moved = tableData(screen, {.shiftedNode = words.tableViews[index].nodeId, .shift = words.tableViews[index].shift});
+            const auto      view  = mdux::medui::TableBinding::create(screen, moved.slots);
+            if (!view.has_value() || !renderStatic(*off, nullptr, nullptr, nullptr, &*view).has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused a view of table '" + std::string{words.tableViews[index].nodeId} + "'");
+                return result;
+            }
+            Recording another{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+            auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &another);
+            if (another.error.has_value() || !read.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "verification render/readback of a table view failed");
                 return result;
             }
             viewPixels.emplace_back(read->begin(), read->end());
@@ -2125,6 +2321,60 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 return result;
             }
             noData.assign(read->begin(), read->end());
+            if (const auto again = renderStatic(*off); !again.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused the frame: " + std::string{mdux::medui::describe(again.error())});
+                return result;
+            }
+        }
+        // The tables on their last page, and with every data-quality member on both pages, plus each
+        // table alone: what `tableMismatch()` compares (#492).
+        TableFrames tableFrames;
+        if (!rows.slots.empty()) {
+            const auto shoot = [&](const TablePage& page) -> std::optional<std::vector<mdux::core::ColorRgba8>> {
+                const TableData moved = tableData(screen, page);
+                const auto      bound = mdux::medui::TableBinding::create(screen, moved.slots);
+                if (!bound.has_value() || !renderStatic(*off, nullptr, nullptr, nullptr, &*bound).has_value()) {
+                    return std::nullopt;
+                }
+                Recording shot{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+                auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &shot);
+                if (shot.error.has_value() || !read.has_value()) {
+                    return std::nullopt;
+                }
+                return std::vector<mdux::core::ColorRgba8>{read->begin(), read->end()};
+            };
+            for (const bool last : {false, true}) {
+                auto plain  = shoot({.last = last});
+                auto marked = shoot({.last = last, .qualities = true});
+                if (!plain.has_value() || !marked.has_value()) {
+                    report(result.diagnostics, packagePath, "VUI008", "screen runtime refused a page of its tables");
+                    return result;
+                }
+                tableFrames.plain[last ? 1 : 0]  = std::move(*plain);
+                tableFrames.marked[last ? 1 : 0] = std::move(*marked);
+            }
+            for (const mdux::medui::CompiledNode& node : screen.nodes) {
+                if (!std::holds_alternative<mdux::medui::TableSpec>(node.payload)) {
+                    continue;
+                }
+                mdux::medui::ScreenPackage only  = screen;
+                only.nodes                       = std::span{&node, 1};
+                const TableData            held  = tableData(only);
+                const auto                 bound = mdux::medui::TableBinding::create(only, held.slots);
+                drawList->reset();
+                if (!bound.has_value()
+                    || !mdux::medui::render(only, *drawList, *binding, {}, {}, {}, {}, {}, {}, theme, {}, {}, {}, {}, {}, {}, *bound).has_value()) {
+                    report(result.diagnostics, packagePath, "VUI008", "screen runtime refused table '" + std::string{node.id} + "' alone");
+                    return result;
+                }
+                Recording single{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+                auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &single);
+                if (single.error.has_value() || !read.has_value()) {
+                    report(result.diagnostics, packagePath, "VUI008", "verification render/readback of a table failed");
+                    return result;
+                }
+                tableFrames.alone.emplace_back(node.id, std::vector<mdux::core::ColorRgba8>{read->begin(), read->end()});
+            }
             if (const auto again = renderStatic(*off); !again.has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "screen runtime refused the frame: " + std::string{mdux::medui::describe(again.error())});
                 return result;
@@ -2332,6 +2582,20 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             }
         }
 
+        // A table's cells must be where the compiled screen puts them on its first and last page, and
+        // each data-quality mark must show inside its own cell (#492).
+        for (const mdux::medui::CompiledNode& node : screen.nodes) {
+            const auto* table = std::get_if<mdux::medui::TableSpec>(&node.payload);
+            if (table == nullptr || std::ranges::contains(illegible, node.id)) {
+                continue;
+            }
+            const double required = std::max(contrastMinimumOf(result, node.id) / 100.0, options.minContrast);
+            if (const auto wrong = tableMismatch(tableFrames, screen, node, theme, required); wrong.has_value()) {
+                illegible.push_back(node.id);
+                report(result.diagnostics, packagePath, "VUI015", std::format("node '{}', scope '{}': {}", node.id, scope.name(), *wrong));
+            }
+        }
+
         // A scale's numbers are text with no key either: each must be in the frame as the scale draws it,
         // in a colour that meets the minimum against what is beneath.
         for (const auto& [node, reference] : numbered) {
@@ -2491,7 +2755,10 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             const auto chosen = mdux::medui::ChoiceBinding::create(screen, values.choices);
             const auto ranged = mdux::medui::RangeBinding::create(screen, values.ranges);
             const auto listing = mdux::medui::SelectionBinding::create(screen, values.selections);
-            if (!states.has_value() || !shown.has_value() || !chosen.has_value() || !ranged.has_value() || !listing.has_value()) {
+            const TableData heldRows  = tableData(screen, {.last = values.lastPage});
+            const auto      heldPages = mdux::medui::TableBinding::create(screen, heldRows.slots);
+            if (!states.has_value() || !shown.has_value() || !chosen.has_value() || !ranged.has_value() || !listing.has_value()
+                || !heldPages.has_value()) {
                 return Marked{};
             }
             drawList->reset();
@@ -2508,7 +2775,10 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                                    *states,
                                                    *chosen,
                                                    *ranged,
-                                                   *listing);
+                                                   *listing,
+                                                   {},
+                                                   {},
+                                                   *heldPages);
             if (!drawn.has_value()) {
                 return Marked{};
             }
@@ -2587,6 +2857,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                                .quality     = cases[index].quality,
                                                .option      = cases[index].option});
                     std::ranges::copy(shown, std::back_inserter(selection.shown));
+                    selection.chosen.lastPage = selection.chosen.lastPage || chosen.lastPage;
                     std::erase_if(selection.chosen.choices, [&](const mdux::medui::ChoiceSlot& held) {
                         return held.nodeId == cases[index].nodeId;
                     });

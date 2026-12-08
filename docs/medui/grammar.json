@@ -2258,6 +2258,187 @@
           "states": "DataQuality"
         }
       ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "columns",
+          "required": true
+        },
+        {
+          "domain": "CellKindList",
+          "name": "column_kinds",
+          "required": true
+        },
+        {
+          "domain": "Number",
+          "name": "max_rows",
+          "required": true
+        },
+        {
+          "domain": "Number",
+          "name": "rows_per_page",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "texts",
+          "required": false
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "states",
+          "required": false
+        },
+        {
+          "domain": "StringList",
+          "name": "templates",
+          "required": false
+        }
+      ],
+      "name": "Table",
+      "stateCarriers": [
+        {
+          "carrier": "keyed-text",
+          "check": "MDUX-X006: no two states draw the same text in any approved locale (ADR-047)",
+          "states": "its states: list"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "CellKindName",
+          "name": "item_kind",
+          "required": true
+        },
+        {
+          "domain": "Number",
+          "name": "max_rows",
+          "required": true
+        },
+        {
+          "domain": "Number",
+          "name": "rows_per_page",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "texts",
+          "required": false
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "states",
+          "required": false
+        },
+        {
+          "domain": "StringList",
+          "name": "templates",
+          "required": false
+        }
+      ],
+      "name": "List",
+      "stateCarriers": [
+        {
+          "carrier": "keyed-text",
+          "check": "MDUX-X006: no two states draw the same text in any approved locale (ADR-047)",
+          "states": "its states: list"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
     }
   ],
   "diagnostics": [
@@ -2478,7 +2659,7 @@
     {
       "code": "MDUX-X005",
       "contract": "local-extension",
-      "fixHint": "a Switch's states are exactly two keys, off then on; a RadioGroup or SegmentedControl takes at most eight options, a Dropdown, WheelPicker, OptionList or ButtonGroup at most thirty-two. A local extension of this compiler (ADR-037), not part of the shared contract",
+      "fixHint": "a Switch's states are exactly two keys, off then on; a RadioGroup or SegmentedControl takes at most eight options, a Dropdown, WheelPicker, OptionList or ButtonGroup at most thirty-two; a Table has one column_kinds per column, one template per Numeric column, and only the word lists its cells use, of at most thirty-two keys. A local extension of this compiler (ADR-037), not part of the shared contract",
       "severity": "error",
       "summary": "a list has a length its component does not take"
     },
@@ -2492,7 +2673,7 @@
     {
       "code": "MDUX-X007",
       "contract": "local-extension",
-      "fixHint": "write min below max, a positive step that divides the distance between them, and the same number of fraction digits in all three (ADR-038); give a list 1 to 8 visible_rows, an odd number on a WheelPicker, and a max_selected only where selection is Multiple and no larger than the options (ADR-043); give a ButtonGroup columns that divide its labels, and repeat durations only with repeat: Repeat, a delay of 250 ms to 10 s and an interval of 100 ms to 10 s (ADR-044). A local extension of this compiler, not part of the shared contract",
+      "fixHint": "write min below max, a positive step that divides the distance between them, and the same number of fraction digits in all three (ADR-038); give a list 1 to 8 visible_rows, an odd number on a WheelPicker, and a max_selected only where selection is Multiple and no larger than the options (ADR-043); give a ButtonGroup columns that divide its labels, and repeat durations only with repeat: Repeat, a delay of 250 ms to 10 s and an interval of 100 ms to 10 s (ADR-044); give a Table or List a rows_per_page no larger than its max_rows (ADR-047). A local extension of this compiler, not part of the shared contract",
       "severity": "error",
       "summary": "a field's numbers do not agree with each other"
     },
@@ -2506,7 +2687,7 @@
     {
       "code": "MDUX-X009",
       "contract": "local-extension",
-      "fixHint": "give a list with selection: Multiple its max_selected, and a control with repeat: Repeat its repeat_delay and repeat_interval. A local extension of this compiler (ADR-043, ADR-044), not part of the shared contract",
+      "fixHint": "give a list with selection: Multiple its max_selected, and a control with repeat: Repeat its repeat_delay and repeat_interval, and a Table or List the texts, states or templates its cell kinds use. A local extension of this compiler (ADR-043, ADR-044, ADR-047), not part of the shared contract",
       "severity": "error",
       "summary": "a field another field's value requires is missing"
     },
@@ -2534,7 +2715,7 @@
     {
       "code": "MDUX-X013",
       "contract": "local-extension",
-      "fixHint": "use fewer zones, or a larger minor_step so the scale has fewer ticks. A local extension of this compiler (ADR-045), not part of the shared contract",
+      "fixHint": "use fewer zones, or a larger minor_step so the scale has fewer ticks; give a Table or List at most 64 rows, 12 a page and 6 columns, or raise [budget]. A local extension of this compiler (ADR-045, ADR-047), not part of the shared contract",
       "severity": "error",
       "summary": "a count above the limit the implementation declares"
     }
@@ -2663,6 +2844,18 @@
     {
       "form": "a member of namedValues.grid",
       "name": "ChartGridName"
+    },
+    {
+      "form": "a member of namedValues.cell_kind",
+      "name": "CellKindName"
+    },
+    {
+      "form": "a non-empty list of members of namedValues.cell_kind, one per column",
+      "name": "CellKindList"
+    },
+    {
+      "form": "a non-empty list of quoted strings",
+      "name": "StringList"
     }
   ],
   "language": "medui",
@@ -2671,6 +2864,11 @@
       "Start",
       "Center",
       "End"
+    ],
+    "cell_kind": [
+      "Text",
+      "Numeric",
+      "State"
     ],
     "distribute": [
       "Start",

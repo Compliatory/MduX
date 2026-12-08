@@ -120,6 +120,7 @@ const mdux::spec::Register stateDirectivesParse{
         sc::ScreenNode{.id = "level", .kind = "Stepper", .minimum = 0, .maximum = 100, .step = 5},
         sc::ScreenNode{.id = "freeze", .kind = "Button"},
         sc::ScreenNode{.id = "limits", .kind = "RangeSlider", .minimum = 0, .maximum = 100, .step = 5},
+        sc::ScreenNode{.id = "records", .kind = "Table", .entries = 10},
     };
 }
 
@@ -150,7 +151,7 @@ const mdux::spec::Register controlDirectivesParse{
                           checks.expect(script->steps[3].stateNode == "items" && script->steps[3].part == "forward", "the part press");
                           checks.expect(script->steps[5].expect.value == 0b10001 && script->steps[6].expect.count == 3, "the expectations");
                       }
-                      const std::array<std::pair<std::string_view, std::string_view>, 10> refused{{
+                      const std::array<std::pair<std::string_view, std::string_view>, 14> refused{{
                           {"SCN005", "bind limits 10\nadvance\n"},
                           {"SCN006", "bind items 7\nadvance\n"},
                           {"SCN006", "bind items 0,1,2\nadvance\n"},
@@ -161,7 +162,16 @@ const mdux::spec::Register controlDirectivesParse{
                           {"SCN006", "wait 0\nadvance\n"},
                           {"SCN008", "advance\nwait 10\n"},
                           {"SCN005", "advance\nexpect view level 0 open\n"},
+                          // A table: a row count above max_rows, and a press on a row or cell (#492).
+                          {"SCN006", "bind records 11\nadvance\n"},
+                          {"SCN006", "bind records -1\nadvance\n"},
+                          {"SCN005", "pointer down records 0\nadvance\n"},
+                          {"SCN005", "pointer down records face\nadvance\n"},
                       }};
+                      std::vector<cli::Diagnostic> paged;
+                      checks.expect(compile("bind records 10\npointer down records forward\nadvance\nexpect value records 10\nexpect view records 4 closed\n", paged)
+                                        .has_value(),
+                                    std::format("a table is bound, paged and expected: {}", firstCode(paged)));
                       for (const auto& [code, body] : refused) {
                           std::vector<cli::Diagnostic> found;
                           checks.expect(!compile(body, found).has_value() && firstCode(found) == code,

@@ -472,6 +472,19 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
         spec.ticks = document.internTicks(ticks);
         return spec;
     }
+    if (const auto geometry = tableGeometry(resolved); geometry.has_value()) {
+        return ms::TableSpec{.kind        = geometry->kind,
+                             .requirement = name("requirement"),
+                             .source      = name("source"),
+                             .colorToken  = name("color"),
+                             .maxRows     = geometry->maxRows,
+                             .rowsPerPage = geometry->rowsPerPage,
+                             .columnKeys  = document.internList(geometry->kind == ms::TableKind::Table ? listOf(source, "columns") : std::vector<std::string>{}),
+                             .columnKinds = document.internCellKinds(geometry->kinds),
+                             .textKeys    = document.internList(listOf(source, "texts")),
+                             .stateKeys   = document.internList(listOf(source, "states")),
+                             .templateIds = document.internList(listOf(source, "templates"))};
+    }
     if (const auto geometry = chartGeometry(resolved); geometry.has_value()) {
         ms::ChartSpec spec = *geometry;
         spec.requirement    = name("requirement");
@@ -868,6 +881,21 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         put(spec, "step", json::Value::integer(range->step));
         putName(spec, "unitId", range->unitId);
         putName(spec, "wrap", ms::toWire(range->wrap));
+    } else if (const auto* table = std::get_if<ms::TableSpec>(&payload)) {
+        putName(spec, "colorToken", table->colorToken);
+        put(spec, "columnKeys", writeNames(table->columnKeys));
+        std::vector<std::string_view> kinds;
+        for (const ms::CellKind cell : table->columnKinds) {
+            kinds.push_back(ms::toWire(cell));
+        }
+        put(spec, "columnKinds", writeNames(kinds));
+        put(spec, "maxRows", json::Value::unsignedInteger(table->maxRows));
+        putName(spec, "requirement", table->requirement);
+        put(spec, "rowsPerPage", json::Value::unsignedInteger(table->rowsPerPage));
+        putName(spec, "source", table->source);
+        put(spec, "stateKeys", writeNames(table->stateKeys));
+        put(spec, "templateIds", writeNames(table->templateIds));
+        put(spec, "textKeys", writeNames(table->textKeys));
     } else if (const auto* selection = std::get_if<ms::SelectionSpec>(&payload)) {
         // The node's `kind` already says which of the three this is.
         putName(spec, "colorToken", selection->colorToken);
@@ -966,6 +994,10 @@ std::span<const ms::ScaleZone> ScreenDocument::internZones(std::span<const ms::S
 
 std::span<const ms::ChartTick> ScreenDocument::internChartTicks(std::span<const ms::ChartTick> ticks) {
     return storedChartTicks.emplace_back(ticks.begin(), ticks.end());
+}
+
+std::span<const ms::CellKind> ScreenDocument::internCellKinds(std::span<const ms::CellKind> kinds) {
+    return storedCellKinds.emplace_back(kinds.begin(), kinds.end());
 }
 
 std::span<const ms::ScaleTick> ScreenDocument::internTicks(std::span<const ms::ScaleTick> ticks) {
@@ -2070,6 +2102,49 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
             return false;
         }
         payload = ms::ActivityIndicatorSpec{.requirement = *requirement, .colorToken = *colorToken};
+        return true;
+    }
+    if (const auto tableKind = ms::tableKindFromWire(kind); tableKind.has_value()) {
+        static constexpr std::array<std::string_view, 10> tableMembers{"colorToken", "columnKeys",  "columnKinds", "maxRows",     "requirement",
+                                                                       "rowsPerPage", "source",      "stateKeys",   "templateIds", "textKeys"};
+        if (!expectObject(*spec, where, tableMembers, sink)) {
+            return false;
+        }
+        const auto colorToken  = name("colorToken");
+        const auto requirement = name("requirement");
+        const auto source      = name("source");
+        const auto columns     = readNames(*spec, "columnKeys", where, sink);
+        const auto written     = readNames(*spec, "columnKinds", where, sink);
+        const auto states      = readNames(*spec, "stateKeys", where, sink);
+        const auto templates   = readNames(*spec, "templateIds", where, sink);
+        const auto texts       = readNames(*spec, "textKeys", where, sink);
+        const auto maxRows     = readUInt32(*spec, "maxRows", where, sink);
+        const auto perPage     = readUInt32(*spec, "rowsPerPage", where, sink);
+        if (!colorToken || !requirement || !source || !columns || !written || !states || !templates || !texts || !maxRows || !perPage) {
+            return false;
+        }
+        std::vector<ms::CellKind> kinds;
+        for (const std::string& cell : *written) {
+            const auto member = ms::cellKindFromWire(cell);
+            if (!member.has_value()) {
+                return sink.fail(memberWrong, std::format("{} names the unknown cell kind '{}'", where, cell));
+            }
+            kinds.push_back(*member);
+        }
+        if (*maxRows > ms::maxTableRows || *perPage > ms::maxTableRowsPerPage) {
+            return sink.fail(memberWrong, std::format("{} declares more rows than a table can carry", where));
+        }
+        payload = ms::TableSpec{.kind        = *tableKind,
+                                .requirement = *requirement,
+                                .source      = *source,
+                                .colorToken  = *colorToken,
+                                .maxRows     = static_cast<std::uint8_t>(*maxRows),
+                                .rowsPerPage = static_cast<std::uint8_t>(*perPage),
+                                .columnKeys  = document.internList(*columns),
+                                .columnKinds = document.internCellKinds(kinds),
+                                .textKeys    = document.internList(*texts),
+                                .stateKeys   = document.internList(*states),
+                                .templateIds = document.internList(*templates)};
         return true;
     }
     if (const auto chartKind = ms::chartKindFromWire(kind); chartKind.has_value()) {

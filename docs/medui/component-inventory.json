@@ -3505,13 +3505,193 @@
     },
     {
       "name": "Table",
-      "status": "proposed",
-      "workstream": "C5"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-C5",
+      "workstream": "C5",
+      "issue": 492,
+      "stateCarriers": [
+        "keyed-text",
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "tools/medui/Compile.cpp",
+            "tests/medui/TableTests.cpp",
+            "tests/medui/TableCompileTests.cpp"
+          ],
+          "note": "tableCost() states a full page with every cell marked and the compiler holds the recipe's budget to it (MDUX-X013)"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/TableTests.cpp"
+          ],
+          "note": "rows above max_rows, a bad cell on any page and a page past either end are refused; nothing is truncated or clamped"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "A8",
+          "note": "the pager buttons resolve a press and take focus; keyboard operation of paging has no scenario and rows are not operable"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "tests/medui/TableTests.cpp",
+            "docs/adr/ADR-047-paged-tables-and-lists-with-per-cell-data-quality.md",
+            "generated/screen/table-panel/states.json",
+            "generated/screen/table-panel/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/table-panel/goldens.json",
+            "generated/screen/table-panel/verification.json",
+            "generated/scenario/table-panel-paging/scenario-verification.json"
+          ],
+          "note": "words by the text obligations; cells, data-quality marks and both end pages by VUI015"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "headers, words and numbers are measured per approved locale; no declared direction behaviour"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "List",
-      "status": "proposed",
-      "workstream": "C5"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-C5",
+      "workstream": "C5",
+      "issue": 492,
+      "stateCarriers": [
+        "keyed-text",
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "tools/medui/Compile.cpp",
+            "tests/medui/TableTests.cpp",
+            "tests/medui/TableCompileTests.cpp"
+          ],
+          "note": "tableCost() states a full page with every cell marked and the compiler holds the recipe's budget to it (MDUX-X013)"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/TableTests.cpp"
+          ],
+          "note": "rows above max_rows, a bad cell on any page and a page past either end are refused; nothing is truncated or clamped"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "A8",
+          "note": "the pager buttons resolve a press and take focus; keyboard operation of paging has no scenario and rows are not operable"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "tests/medui/TableTests.cpp",
+            "docs/adr/ADR-047-paged-tables-and-lists-with-per-cell-data-quality.md",
+            "generated/screen/table-panel/states.json",
+            "generated/screen/table-panel/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/table-panel/goldens.json",
+            "generated/screen/table-panel/verification.json",
+            "generated/scenario/table-panel-paging/scenario-verification.json"
+          ],
+          "note": "words by the text obligations; cells, data-quality marks and both end pages by VUI015"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "headers, words and numbers are measured per approved locale; no declared direction behaviour"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "QrCode",

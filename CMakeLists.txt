@@ -483,6 +483,10 @@ mdux_bake_artifact(
         recipes/text/chart-panel-fr-fr.toml
         recipes/text/chart-panel-ru-ru.toml
         recipes/text/chart-panel-vi-vn.toml
+        recipes/text/table-panel-en-us.toml
+        recipes/text/table-panel-fr-fr.toml
+        recipes/text/table-panel-ru-ru.toml
+        recipes/text/table-panel-vi-vn.toml
         recipes/text/choice-panel-en-us.toml
         recipes/text/choice-panel-fr-fr.toml
         recipes/text/choice-panel-ru-ru.toml
@@ -1039,6 +1043,44 @@ mdux_compile_screen(
         generated/font/dejavu-ui/atlas.bin
 )
 
+# The paged table and list (#492), with their own words.
+foreach(locale en-us fr-fr ru-ru vi-vn)
+    mdux_bake_artifact(
+        KIND text
+        ID table-panel-${locale}
+        TOOL mdux-textbake
+        RECIPE recipes/text/table-panel-${locale}.toml
+        SOURCES
+            generated/font/dejavu-ui/package.json
+            generated/font/dejavu-ui/report.json
+            recipes/font/dejavu-ui/DejaVuSans.ttf
+        OUTPUTS
+            package.json
+            report.json
+            runs.bin
+    )
+endforeach()
+
+mdux_compile_screen(
+    ID table-panel
+    RECIPE recipes/screen/table-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/text/table-panel-en-us/package.json
+        generated/text/table-panel-en-us/runs.bin
+        generated/text/table-panel-fr-fr/package.json
+        generated/text/table-panel-fr-fr/runs.bin
+        generated/text/table-panel-ru-ru/package.json
+        generated/text/table-panel-ru-ru/runs.bin
+        generated/text/table-panel-vi-vn/package.json
+        generated/text/table-panel-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-ui/atlas.bin
+)
+
 # The scalar indicators (#490), with their own words.
 foreach(locale en-us fr-fr ru-ru vi-vn)
     mdux_bake_artifact(
@@ -1252,6 +1294,10 @@ mdux_emit_screen_package(
     ID range-panel
     OUT_MODULE MDUX_RANGE_SCREEN_MODULE
 )
+mdux_emit_screen_package(
+    ID table-panel
+    OUT_MODULE MDUX_TABLE_SCREEN_MODULE
+)
 
 # Generated C++ for the mdux-ui shader package (issue #121). Build-tree only, never committed - see
 # cmake/MduXShaderEmit.cmake. The renderer (#124) and the triangle example (#122) consume the
@@ -1407,6 +1453,42 @@ add_test(NAME "verify.scenario.selection-panel-interaction"
         "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
 )
 set_tests_properties("verify.scenario.selection-panel-interaction" PROPERTIES LABELS "verify")
+
+# The table panel's paging and refusal scenario (#492).
+mdux_bake_artifact(
+    KIND scenario
+    ID table-panel-paging
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/table-panel-paging.toml
+    SOURCES
+        recipes/scenario/table-panel-paging/paging.scenario
+        generated/screen/table-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/text/table-panel-en-us/package.json
+        generated/text/table-panel-en-us/runs.bin
+        generated/text/table-panel-fr-fr/package.json
+        generated/text/table-panel-fr-fr/runs.bin
+        generated/text/table-panel-ru-ru/package.json
+        generated/text/table-panel-ru-ru/runs.bin
+        generated/text/table-panel-vi-vn/package.json
+        generated/text/table-panel-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+add_test(NAME "verify.scenario.table-panel-paging"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/table-panel-paging"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.table-panel-paging" PROPERTIES LABELS "verify")
 
 # The button panel's hold-to-repeat scenario (#487), over injected time.
 mdux_bake_artifact(

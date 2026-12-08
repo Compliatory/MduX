@@ -213,7 +213,8 @@ constexpr std::array<CodeInfo, 44> table{
          Severity::Error,
          "a list has a length its component does not take",
          "a Switch's states are exactly two keys, off then on; a RadioGroup or SegmentedControl takes at most eight options, a "
-         "Dropdown, WheelPicker, OptionList or ButtonGroup at most thirty-two. "
+         "Dropdown, WheelPicker, OptionList or ButtonGroup at most thirty-two; a Table has one column_kinds per column, one template "
+         "per Numeric column, and only the word lists its cells use, of at most thirty-two keys. "
          "A local extension of this compiler (ADR-037), not part of the shared contract"},
      {Code::DuplicateListMember,
          "MDUX-X006",
@@ -229,7 +230,8 @@ constexpr std::array<CodeInfo, 44> table{
          "in all three (ADR-038); give a list 1 to 8 visible_rows, an odd number on a WheelPicker, and a max_selected only "
          "where selection is Multiple and no larger than the options (ADR-043); give a ButtonGroup columns that divide its "
          "labels, and repeat durations only with repeat: Repeat, a delay of 250 ms to 10 s and an interval of 100 ms to 10 s "
-         "(ADR-044). A local extension of this compiler, not part of the shared contract"},
+         "(ADR-044); give a Table or List a rows_per_page no larger than its max_rows (ADR-047). A local extension of this compiler, "
+         "not part of the shared contract"},
      {Code::TypographyRoleUnserved,
          "MDUX-X008",
          Severity::Error,
@@ -242,7 +244,8 @@ constexpr std::array<CodeInfo, 44> table{
          Severity::Error,
          "a field another field's value requires is missing",
          "give a list with selection: Multiple its max_selected, and a control with repeat: Repeat its repeat_delay and "
-         "repeat_interval. A local extension of this compiler (ADR-043, ADR-044), not part of the shared contract"},
+         "repeat_interval, and a Table or List the texts, states or templates its cell kinds use. A local extension of this compiler "
+         "(ADR-043, ADR-044, ADR-047), not part of the shared contract"},
      {Code::PopupCovers,
          "MDUX-X010",
          Severity::Error,
@@ -266,8 +269,8 @@ constexpr std::array<CodeInfo, 44> table{
          "MDUX-X013",
          Severity::Error,
          "a count above the limit the implementation declares",
-         "use fewer zones, or a larger minor_step so the scale has fewer ticks. A local extension of this compiler (ADR-045), "
-         "not part of the shared contract"},
+         "use fewer zones, or a larger minor_step so the scale has fewer ticks; give a Table or List at most 64 rows, 12 a page "
+         "and 6 columns, or raise [budget]. A local extension of this compiler (ADR-045, ADR-047), not part of the shared contract"},
      }
 };
 

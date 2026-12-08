@@ -174,6 +174,12 @@ template <typename Enum, typename Name>
             return "ScaleLabelsName";
         case FieldDomain::ChartGridName:
             return "ChartGridName";
+        case FieldDomain::CellKindName:
+            return "CellKindName";
+        case FieldDomain::CellKindList:
+            return "CellKindList";
+        case FieldDomain::StringList:
+            return "StringList";
     }
     return {};
 }
@@ -247,6 +253,12 @@ template <typename Enum, typename Name>
             return "a member of namedValues.labels";
         case FieldDomain::ChartGridName:
             return "a member of namedValues.grid";
+        case FieldDomain::CellKindName:
+            return "a member of namedValues.cell_kind";
+        case FieldDomain::CellKindList:
+            return "a non-empty list of members of namedValues.cell_kind, one per column";
+        case FieldDomain::StringList:
+            return "a non-empty list of quoted strings";
     }
     return {};
 }
@@ -814,8 +826,14 @@ constexpr std::string_view rangeMark = "the governed runtime writes the value wi
 
 constexpr std::string_view scalarMarkText = "the governed runtime draws a fill and a marker at the value, in the node's one colour (ADR-045); not a source check";
 
-constexpr std::array<StateCarrier, 43> stateCarriers{
+constexpr std::array<StateCarrier, 49> stateCarriers{
     {
+     {"Table", ownStates, "keyed-text", "MDUX-X006: no two states draw the same text in any approved locale (ADR-047)"},
+     {"Table", dataQuality, "shape", markCheck},
+     {"Table", interaction, "shape", markCheck},
+     {"List", ownStates, "keyed-text", "MDUX-X006: no two states draw the same text in any approved locale (ADR-047)"},
+     {"List", dataQuality, "shape", markCheck},
+     {"List", interaction, "shape", markCheck},
      {"LineChart", dataQuality, "shape", markCheck},
      {"BarChart", dataQuality, "shape", markCheck},
      {"ScatterChart", dataQuality, "shape", markCheck},
@@ -894,7 +912,7 @@ constexpr std::array<StateCarrier, 43> stateCarriers{
         if (component.name == "Paragraph" || component.name == "Divider" || component.name == "Icon" || mdux::medui::choiceKindFromWire(component.name)
             || mdux::medui::selectionKindFromWire(component.name) || mdux::medui::rangeKindFromWire(component.name) || component.name == "IconButton"
             || component.name == "ButtonGroup" || mdux::medui::scalarKindFromWire(component.name) || component.name == "Scale"
-            || component.name == "ActivityIndicator" || mdux::medui::chartKindFromWire(component.name)) {
+            || component.name == "ActivityIndicator" || mdux::medui::chartKindFromWire(component.name) || mdux::medui::tableKindFromWire(component.name)) {
             put(row, "contract", text("local-extension"));
         }
         rows.push_back(std::move(row));
@@ -954,6 +972,8 @@ constexpr std::array<StateCarrier, 43> stateCarriers{
     put(section, "labels", spellings(members<mdux::medui::ScaleLabels>(wire)));
     // Local extension (A2-DRAFT-C4). `grid` is `None` when omitted.
     put(section, "grid", spellings(members<mdux::medui::ChartGrid>(wire)));
+    // Local extension (A2-DRAFT-C5): `column_kinds` and `item_kind`.
+    put(section, "cell_kind", spellings(members<mdux::medui::CellKind>(wire)));
     return section;
 }
 

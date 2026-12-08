@@ -37,6 +37,9 @@ public:
             if (std::holds_alternative<mdux::medui::SelectionSpec>(node.payload)) {
                 selections_.push_back(mdux::medui::SelectionSlot{.nodeId = node.id});
             }
+            if (const auto* table = std::get_if<mdux::medui::TableSpec>(&node.payload)) {
+                hold(node.id, *table);
+            }
         }
     }
 
@@ -47,7 +50,32 @@ public:
         if (node == nullptr) {
             return false;
         }
-        if (const auto* spec = std::get_if<ms::SelectionSpec>(&node->payload)) {
+        if (const auto* held = std::get_if<ms::TableSpec>(&node->payload)) {
+            // The value is the row count; the host's own storage already holds `max_rows` rows of it.
+            // `none` takes the binding away, which is not the same as a table with no rows.
+            ms::TableSlot& slot = *table(node->id);
+            TableRows&     rows = *tableRows(node->id);
+            if (!bound.hasValue) {
+                rows.bound = false;
+                slot.first = 0;
+                return true;
+            }
+            if (bound.value < 0 || bound.value > held->maxRows) {
+                return false;
+            }
+            ms::TableSlot next = slot;
+            next.rows          = static_cast<std::uint32_t>(bound.value);
+            next.cells         = std::span{rows.cells}.first(static_cast<std::size_t>(next.rows) * ms::tableColumns(*held));
+            // A page the new rows no longer reach goes back to the first: the host's choice, not a clamp.
+            if (next.first >= next.rows) {
+                next.first = 0;
+            }
+            if (!ms::checkTable(*held, next).has_value()) {
+                return false;
+            }
+            slot       = next;
+            rows.bound = true;
+        } else if (const auto* spec = std::get_if<ms::SelectionSpec>(&node->payload)) {
             ms::SelectionSlot& slot = *selection(node->id);
             ms::SelectionSlot  next = slot;
             next.selected           = bound.hasValue ? std::optional{static_cast<std::uint32_t>(bound.value)} : std::nullopt;
@@ -90,7 +118,12 @@ public:
         const bool numbered     = error == std::errc{} && end == part.data() + part.size();
 
         std::optional<ms::NodeRect> area;
-        if (const auto* spec = std::get_if<ms::SelectionSpec>(&node->payload)) {
+        if (std::holds_alternative<ms::TableSpec>(node->payload)) {
+            if (part != "back" && part != "forward") {
+                return std::nullopt;
+            }
+            area = ms::controlPressArea(node->payload, node->bounds, part == "forward" ? 1U : 0U);
+        } else if (const auto* spec = std::get_if<ms::SelectionSpec>(&node->payload)) {
             if (part == "back") {
                 number = ms::selectionBackPart(*spec);
             } else if (part == "forward") {
@@ -225,6 +258,12 @@ public:
                 control.first    = slot->first;
                 control.open     = slot->open;
             }
+            if (const mdux::medui::TableSlot* slot = table(control.nodeId); slot != nullptr) {
+                control.hasValue = tableRows(control.nodeId)->bound;
+                control.value    = control.hasValue ? slot->rows : 0;
+                control.first    = slot->first;
+                control.open     = false;
+            }
             for (const mdux::medui::RangeSlot& slot : ranges_) {
                 if (slot.nodeId == control.nodeId) {
                     control.hasValue = true;
@@ -272,8 +311,18 @@ public:
         if (!selections) {
             return mdux::core::err(selections.error());
         }
+        std::vector<ms::TableSlot> shown;
+        for (std::size_t index = 0; index < tables_.size(); ++index) {
+            if (tableRows_[index].bound) {
+                shown.push_back(tables_[index]);
+            }
+        }
+        const auto tables = ms::TableBinding::create(*screen_, shown);
+        if (!tables) {
+            return mdux::core::err(tables.error());
+        }
         const auto recorded =
-            ms::render(*screen_, *list, textBinding, imageBinding, {}, {}, {}, {}, {}, {}, *states, *choices, *ranges, *selections);
+            ms::render(*screen_, *list, textBinding, imageBinding, {}, {}, {}, {}, {}, {}, *states, *choices, *ranges, *selections, {}, {}, *tables);
         if (!recorded) {
             return mdux::core::err(recorded.error());
         }
@@ -284,6 +333,52 @@ public:
     }
 
 private:
+    /// One table's rows, which the host owns and the library only reads.
+    struct TableRows {
+        bool                                bound{false};
+        std::vector<mdux::medui::TableCell> cells{};
+        std::vector<std::string_view>       renderings{};
+    };
+
+    /// Synthetic rows: word cells walk their list, numbers count up, and the last cell of every third
+    /// row is stale, so a replayed frame shows a mark on one cell and not on its neighbours.
+    void hold(std::string_view nodeId, const mdux::medui::TableSpec& spec) {
+        namespace ms              = mdux::medui;
+        const std::size_t columns = ms::tableColumns(spec);
+        TableRows         rows;
+        for (std::size_t row = 0; row < spec.maxRows; ++row) {
+            for (std::size_t column = 0; column < columns; ++column) {
+                const ms::CellKind kind  = spec.columnKinds[column];
+                const std::size_t  words = kind == ms::CellKind::Text ? spec.textKeys.size() : kind == ms::CellKind::State ? spec.stateKeys.size() : 100U;
+                const bool         stale = row % 3 == 2 && column + 1 == columns;
+                rows.cells.push_back({.value   = static_cast<std::int64_t>((row + column) % words),
+                                      .quality = stale ? static_cast<std::uint8_t>(ms::DataQuality::Stale) : std::uint8_t{0}});
+            }
+        }
+        rows.renderings.assign(spec.templateIds.size(), std::string_view{"##"});
+        tableRows_.push_back(std::move(rows));
+        const TableRows& kept = tableRows_.back();
+        tables_.push_back(ms::TableSlot{.nodeId = nodeId, .cells = {}, .rows = 0, .first = 0, .renderings = kept.renderings});
+    }
+
+    [[nodiscard]] mdux::medui::TableSlot* table(std::string_view nodeId) noexcept {
+        for (mdux::medui::TableSlot& slot : tables_) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+
+    [[nodiscard]] TableRows* tableRows(std::string_view nodeId) noexcept {
+        for (std::size_t index = 0; index < tables_.size(); ++index) {
+            if (tables_[index].nodeId == nodeId) {
+                return &tableRows_[index];
+            }
+        }
+        return nullptr;
+    }
+
     [[nodiscard]] mdux::medui::SelectionSlot* selection(std::string_view nodeId) noexcept {
         for (mdux::medui::SelectionSlot& slot : selections_) {
             if (slot.nodeId == nodeId) {
@@ -308,6 +403,16 @@ private:
         }
         const ms::CompiledNode* const node = screen_->find(action.nodeId);
         if (node == nullptr) {
+            return;
+        }
+        if (const auto* spec = std::get_if<ms::TableSpec>(&node->payload); spec != nullptr && action.command.has_value()) {
+            // A press past either end is refused by `tablePage()` and moves nothing.
+            ms::TableSlot& slot = *table(node->id);
+            if (tableRows(node->id)->bound) {
+                if (const auto first = ms::tablePage(*spec, slot.rows, slot.first, *action.command == ms::SelectionCommand::NextPage)) {
+                    slot.first = *first;
+                }
+            }
             return;
         }
         if (const auto* spec = std::get_if<ms::SelectionSpec>(&node->payload); spec != nullptr && action.command.has_value()) {
@@ -365,6 +470,8 @@ private:
 
     const mdux::medui::ScreenPackage*       screen_;
     std::vector<mdux::medui::SelectionSlot> selections_{};
+    std::vector<mdux::medui::TableSlot>     tables_{};
+    std::deque<TableRows>                   tableRows_{};
     std::vector<mdux::medui::ChoiceSlot>    choices_{};
     std::vector<mdux::medui::RangeSlot>     ranges_{};
     std::vector<mdux::medui::NamedControl>  controls_{};

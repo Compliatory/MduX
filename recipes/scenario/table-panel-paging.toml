@@ -1,0 +1,12 @@
+# The table panel's paging scenario (#492), compiled and verified as the selection panel's is.
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/table-panel-paging/.
+
+[package]
+id     = "table-panel-paging"
+source = "recipes/scenario/table-panel-paging/paging.scenario"
+screen = "table-panel"

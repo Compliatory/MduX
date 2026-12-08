@@ -388,7 +388,37 @@ constexpr std::array scatterChartFields{field("id", true, Identifier),
                                         field("grid", false, ChartGridName),
                                         field("requirement", false, String)};
 
-constexpr std::array<ComponentRule, 38> componentRules{
+// The paged data views (#492, A2-DRAFT-C5). Read and paged, never written through, so `requirement` is
+// optional. `texts`, `states` and `templates` are the closed lists their cells index into.
+constexpr std::array tableFields{field("id", true, Identifier),
+                                 field("width", true, Size),
+                                 field("height", true, Size),
+                                 field("source", true, String),
+                                 field("columns", true, TextKeyList),
+                                 field("column_kinds", true, CellKindList),
+                                 field("max_rows", true, Number),
+                                 field("rows_per_page", true, Number),
+                                 field("color", true, ColorToken),
+                                 field("position", false, Point),
+                                 field("requirement", false, String),
+                                 field("texts", false, TextKeyList),
+                                 field("states", false, TextKeyList),
+                                 field("templates", false, StringList)};
+constexpr std::array listFields{field("id", true, Identifier),
+                                field("width", true, Size),
+                                field("height", true, Size),
+                                field("source", true, String),
+                                field("item_kind", true, CellKindName),
+                                field("max_rows", true, Number),
+                                field("rows_per_page", true, Number),
+                                field("color", true, ColorToken),
+                                field("position", false, Point),
+                                field("requirement", false, String),
+                                field("texts", false, TextKeyList),
+                                field("states", false, TextKeyList),
+                                field("templates", false, StringList)};
+
+constexpr std::array<ComponentRule, 40> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -428,6 +458,8 @@ constexpr std::array<ComponentRule, 38> componentRules{
      {"LineChart", lineChartFields},
      {"BarChart", barChartFields},
      {"ScatterChart", scatterChartFields},
+     {"Table", tableFields},
+     {"List", listFields},
      }
 };
 
@@ -498,6 +530,11 @@ constexpr std::int64_t maxWritten = 65535;
                        return zone->list.size() == 3 && ast::quantityOf(*zone->list[0]).has_value() && ast::quantityOf(*zone->list[1]).has_value()
                               && zone->list[2]->kind == ast::ValueKind::ColorToken;
                    });
+        case CellKindList:
+            return listContains(value, ast::ValueKind::Identifier);
+        case StringList:
+            return listContains(value, ast::ValueKind::String);
+        case CellKindName:
         case ScaleShapeName:
         case ScaleLabelsName:
         case ChartGridName:
@@ -551,6 +588,8 @@ constexpr std::int64_t maxWritten = 65535;
             return mdux::medui::scaleLabelsFromWire(text).has_value();
         case ChartGridName:
             return mdux::medui::chartGridFromWire(text).has_value();
+        case CellKindName:
+            return mdux::medui::cellKindFromWire(text).has_value();
         case TypographyToken:
             return std::ranges::any_of(mdux::medui::themeTypography, [text](const mdux::medui::ThemeTypography& role) {
                 return role.token == text;
@@ -591,6 +630,9 @@ constexpr std::int64_t maxWritten = 65535;
             return "None, Major";
         case ChartGridName:
             return "None, Major, MajorMinor";
+        case CellKindName:
+        case CellKindList:
+            return "Text, Numeric, State";
         case TypographyToken:
             return "Theme.Typography.Body, Theme.Typography.Caption, Theme.Typography.Heading, Theme.Typography.Value";
         default:
@@ -632,6 +674,11 @@ constexpr std::int64_t maxWritten = 65535;
             return "a whole number of degrees";
         case ZoneList:
             return "a non-empty list of zone(LOW, HIGH, Theme.Colors.<Token>)";
+        case CellKindList:
+            return "a non-empty list of cell kinds";
+        case StringList:
+            return "a non-empty list of quoted strings";
+        case CellKindName:
         case ScaleShapeName:
         case ScaleLabelsName:
         case ChartGridName:
@@ -820,6 +867,16 @@ private:
         if (component == "TextInput" && field.name == "charset" && field.value->kind == ast::ValueKind::Identifier
             && unresolved(inputs_.charsets, field.value->text)) {
             report(Code::UnknownResourceId, field.value->position, std::format("charset '{}' does not resolve to a declared character set", field.value->text));
+            return;
+        }
+        if (domain == StringList && field.name == "templates" && field.value->kind == ast::ValueKind::List) {
+            for (const std::shared_ptr<ast::Value>& element : field.value->list) {
+                if (element != nullptr && element->kind == ast::ValueKind::String && unresolved(inputs_.numericTemplateNames, element->text)) {
+                    report(Code::UnknownResourceId,
+                           element->position,
+                           std::format("template identifier '{}' does not resolve to a baked numeric template", element->text));
+                }
+            }
             return;
         }
         if (component == "NumericDisplay" && field.name == "template" && field.value->kind == ast::ValueKind::String
@@ -1244,6 +1301,108 @@ private:
         }
     }
 
+    /// The rules of the paged data views (#492): the row bounds (MDUX-X007, X013), one kind per column
+    /// (MDUX-X005, X013), and exactly the cell lists the kinds use (MDUX-X009, X005, X006).
+    void analyzeTable(const ast::Node& node) {
+        const auto kind = mdux::medui::tableKindFromWire(node.component);
+        if (!kind.has_value()) {
+            return;
+        }
+        const auto numberAt = [&node](std::string_view name) -> const ast::Value* {
+            const ast::Field* found  = fieldFor(node, name);
+            const bool        usable = found != nullptr && found->value != nullptr && found->value->kind == ast::ValueKind::Number && found->value->number > 0;
+            return usable ? found->value.get() : nullptr;
+        };
+        const auto listAt = [&node](std::string_view name) -> const ast::Value* {
+            const ast::Field* found  = fieldFor(node, name);
+            const bool        usable = found != nullptr && found->value != nullptr && found->value->kind == ast::ValueKind::List;
+            return usable ? found->value.get() : nullptr;
+        };
+        const auto bounded = [&](std::string_view name, std::size_t most) {
+            if (const ast::Value* value = numberAt(name); value != nullptr && value->number > static_cast<std::int64_t>(most)) {
+                report(Code::DeclaredBoundExceedsLimit, value->position, std::format("'{}' is {}; at most {} are drawn", name, value->number, most));
+            }
+        };
+        bounded("max_rows", mdux::medui::maxTableRows);
+        bounded("rows_per_page", mdux::medui::maxTableRowsPerPage);
+        const ast::Value* most = numberAt("max_rows");
+        if (const ast::Value* page = numberAt("rows_per_page"); page != nullptr && most != nullptr && page->number > most->number) {
+            report(Code::RangeInconsistent, page->position, std::format("'rows_per_page' is {}, above 'max_rows' {}", page->number, most->number));
+        }
+
+        std::size_t texts = 0, states = 0, numbers = 0;
+        bool        kindsKnown = false;
+        const auto  count      = [&](std::string_view name) {
+            const auto member = mdux::medui::cellKindFromWire(name);
+            texts += member == mdux::medui::CellKind::Text ? 1U : 0U;
+            states += member == mdux::medui::CellKind::State ? 1U : 0U;
+            numbers += member == mdux::medui::CellKind::Numeric ? 1U : 0U;
+            return member.has_value();
+        };
+        if (*kind == mdux::medui::TableKind::List) {
+            if (const ast::Field* item = fieldFor(node, "item_kind"); item != nullptr && item->value != nullptr) {
+                kindsKnown = count(item->value->text);
+            }
+        } else if (const ast::Value* kinds = listAt("column_kinds"); kinds != nullptr && listContains(*kinds, ast::ValueKind::Identifier)) {
+            kindsKnown = true;
+            for (const std::shared_ptr<ast::Value>& element : kinds->list) {
+                kindsKnown = count(element->text) && kindsKnown;
+            }
+            const ast::Value* columns = listAt("columns");
+            if (columns != nullptr && columns->list.size() > mdux::medui::maxTableColumns) {
+                report(Code::DeclaredBoundExceedsLimit,
+                       columns->position,
+                       std::format("'columns' holds {} keys; at most {} are drawn", columns->list.size(), mdux::medui::maxTableColumns));
+            }
+            if (columns != nullptr && columns->list.size() != kinds->list.size()) {
+                report(Code::ListLengthMismatch,
+                       kinds->position,
+                       std::format("'column_kinds' holds {} kinds for {} columns", kinds->list.size(), columns->list.size()));
+            }
+        }
+
+        // A list its kinds do not use would be words nothing draws; one they use must be there.
+        const auto needs = [&](std::string_view name, std::size_t used, std::string_view of) {
+            const ast::Field* found = fieldFor(node, name);
+            if (used > 0 && found == nullptr) {
+                report(Code::ConditionalFieldMissing, node.position, std::format("'{}' is required by a {} cell", name, of));
+            } else if (used == 0 && found != nullptr && found->value != nullptr) {
+                report(Code::ListLengthMismatch, found->value->position, std::format("'{}' is given but no cell is {}", name, of));
+            }
+        };
+        if (kindsKnown) {
+            needs("texts", texts, "Text");
+            needs("states", states, "State");
+            needs("templates", numbers, "Numeric");
+            if (const ast::Value* templates = listAt("templates"); templates != nullptr && numbers > 0 && templates->list.size() != numbers) {
+                report(Code::ListLengthMismatch,
+                       templates->position,
+                       std::format("'templates' holds {} names for {} Numeric columns", templates->list.size(), numbers));
+            }
+        }
+        for (const std::string_view name : {std::string_view{"columns"}, std::string_view{"texts"}, std::string_view{"states"}}) {
+            const ast::Value* list = listAt(name);
+            if (list == nullptr || !listContains(*list, ast::ValueKind::TextKey)) {
+                continue;
+            }
+            if (name != "columns" && list->list.size() > mdux::medui::maxCellWords) {
+                report(Code::ListLengthMismatch,
+                       list->position,
+                       std::format("'{}' holds {} keys; at most {} are indexed", name, list->list.size(), mdux::medui::maxCellWords));
+            }
+            for (std::size_t later = 1; later < list->list.size(); ++later) {
+                bool repeated = false;
+                for (std::size_t earlier = 0; earlier < later && !repeated; ++earlier) {
+                    repeated = list->list[later]->text == list->list[earlier]->text;
+                }
+                if (repeated) {
+                    report(Code::DuplicateListMember, list->list[later]->position, std::format("'{}' names the key '{}' twice", name, list->list[later]->text));
+                    break;
+                }
+            }
+        }
+    }
+
     /// The rules of the button families (#487): a `ButtonGroup`'s matrix (MDUX-X005, X006, X007), and
     /// hold-to-repeat - its durations (MDUX-X009, X007) and the controls that may never carry it
     /// (MDUX-X011).
@@ -1339,6 +1498,7 @@ private:
             analyzeButtonFamilies(node);
             analyzeScalar(node);
             analyzeChart(node);
+            analyzeTable(node);
             // Local extension (ADR-035): a property of the source alone, so reported here where
             // `mdux-medui-check` sees it, whether or not any locale would have needed the cut.
             if (const ast::Field* overflow = fieldFor(node, "overflow");
@@ -1401,6 +1561,17 @@ private:
                     report(Code::FieldValueKind,
                            fieldValue.value->position,
                            std::format("field '{}' requires {}", fieldValue.name, describe(fieldRule->domain)));
+                } else if (fieldRule->domain == CellKindList) {
+                    for (const std::shared_ptr<ast::Value>& element : fieldValue.value->list) {
+                        if (!isMember(element->text, CellKindName)) {
+                            report(Code::NamedValueOutsideSet,
+                                   element->position,
+                                   std::format("'{}' is not a member of the set '{}' admits; the members are {}",
+                                               element->text,
+                                               fieldValue.name,
+                                               members(CellKindName)));
+                        }
+                    }
                 } else if (!isMember(fieldValue.value->text, fieldRule->domain)) {
                     report(Code::NamedValueOutsideSet,
                            fieldValue.value->position,

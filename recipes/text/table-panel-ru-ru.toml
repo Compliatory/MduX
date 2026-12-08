@@ -1,0 +1,16 @@
+# The words of the `table-panel` screen (#492) in ru-RU.
+#
+# The screen has its own text packages so that changing a word on it does not re-bake the monitor.
+# None of these words names a clinical function: the screen demonstrates the table and the list. No
+# native reader has reviewed them.
+
+[package]
+id      = "table-panel-ru-ru"
+atlas   = "dejavu-ui"
+locale  = "ru-RU"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-TB-TITLE", "STR-TB-TYPE", "STR-TB-VALUE", "STR-TB-STATE", "STR-TB-A", "STR-TB-B", "STR-TB-C", "STR-TB-ON", "STR-TB-OFF"]
+values = ["Записи", "Тип", "Значение", "Состояние", "A", "B", "C", "Вкл", "Выкл"]

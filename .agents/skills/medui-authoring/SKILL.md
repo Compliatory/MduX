@@ -362,6 +362,17 @@ node generously: the margins around the plot are fixed (`MEDUI-E051`). The recip
 series full (`MDUX-X013`). The host binds a `ChartSlot` per series; a point with `present = false` is a gap. A
 chart draws no legend: name the series with `Label`s. The committed example is `recipes/screen/chart-panel/`.
 
+## Tables and lists (local extensions, ADR-047)
+
+`Table` takes `source`, `columns: [t("KEY"), ...]` (at most 6), `column_kinds: [Text, Numeric, State]` (one
+per column, `MDUX-X005`), `max_rows` (at most 64), `rows_per_page` (at most 12 and no more than `max_rows`,
+`MDUX-X007`) and `color`; `List` takes `item_kind` in place of the columns. Declare what the kinds use:
+`texts: [t(...)]`, `templates: ["COUNT"]` (one per `Numeric` column, from `[numericTemplates]`) and
+`states: [t(...)]`. A row is 24 px, a header 26, a pager (only where `max_rows` exceeds `rows_per_page`) 24,
+and a column at least 72 px wide (`MEDUI-E051`). The screen needs a font, text packages and contrast minima,
+and a budget holding a full page. The host binds a `TableSlot` of exactly `rows * columns` cells and pages with
+`tablePage()`. The committed example is `recipes/screen/table-panel/`.
+
 ## Closed named values: `format:` and `on_press:`
 
 Two fields take a member of a fixed set rather than any identifier. The sets are the shared
