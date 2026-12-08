@@ -6,7 +6,8 @@
 // Role: Implementation of the governed screen runtime.
 // Zone: governed | Alloc: none | Throws: never
 // LLM: Read Screen.cppm and tests/medui/ScreenRuntimeTests.cpp. Every refusal is a Result; recorded geometry must stay
-//      inside the node's bounds, which is checked against verticesBefore.
+//      inside the node's bounds, which is checked against verticesBefore; the one exception is an open Dropdown's
+//      list, drawn after every node inside its compiled popup (ADR-043).
 
 module;
 
@@ -730,6 +731,147 @@ rangeKey(const RangeSpec& spec, std::int64_t current, const mdux::medui::KeyEven
     }
 }
 
+mdux::core::ResultVoid<ScreenError> checkSelection(const SelectionSpec& spec, const SelectionSlot& slot) noexcept {
+    const std::size_t count = spec.keys.size();
+    if (slot.selected.has_value()) {
+        const std::uint32_t mask = *slot.selected;
+        if (count < maxSelectionOptions && (mask >> count) != 0) {
+            return mdux::core::err(ScreenError::SelectionOutOfRange);
+        }
+        const auto chosen = static_cast<std::size_t>(std::popcount(mask));
+        if (spec.mode == SelectionMode::Multiple) {
+            if (chosen > spec.maxSelected) {
+                return mdux::core::err(ScreenError::SelectionTooMany);
+            }
+        } else if (chosen == 0) {
+            return mdux::core::err(ScreenError::SelectionOutOfRange);  // "none" is an absent value
+        } else if (chosen > 1) {
+            return mdux::core::err(ScreenError::SelectionTooMany);
+        }
+    }
+    if (spec.visibleRows == 0 || slot.first % spec.visibleRows != 0 || slot.first >= count || (spec.kind == SelectionKind::WheelPicker && slot.first != 0)) {
+        return mdux::core::err(ScreenError::SelectionPageInvalid);
+    }
+    if (slot.open && spec.kind != SelectionKind::Dropdown) {
+        return mdux::core::err(ScreenError::SelectionOpenInvalid);
+    }
+    return {};
+}
+
+mdux::core::Result<std::uint32_t, ScreenError> selectionPage(const SelectionSpec& spec, std::uint32_t first, bool forward) noexcept {
+    if (const auto accepted = checkSelection(spec, SelectionSlot{.first = first}); !accepted.has_value()) {
+        return mdux::core::err(accepted.error());
+    }
+    if (forward ? first + spec.visibleRows >= spec.keys.size() : first == 0) {
+        return mdux::core::err(ScreenError::SelectionAtEnd);
+    }
+    return forward ? first + spec.visibleRows : first - spec.visibleRows;
+}
+
+mdux::core::Result<std::uint32_t, ScreenError>
+selectionChosen(const SelectionSpec& spec, std::optional<std::uint32_t> selected, std::uint32_t option) noexcept {
+    if (const auto accepted = checkSelection(spec, SelectionSlot{.selected = selected}); !accepted.has_value()) {
+        return mdux::core::err(accepted.error());
+    }
+    if (option >= spec.keys.size() || option >= maxSelectionOptions) {
+        return mdux::core::err(ScreenError::SelectionOutOfRange);
+    }
+    const std::uint32_t bit = std::uint32_t{1} << option;
+    if (spec.mode != SelectionMode::Multiple) {
+        return bit;
+    }
+    const std::uint32_t next = selected.value_or(0) ^ bit;
+    if (static_cast<std::size_t>(std::popcount(next)) > spec.maxSelected) {
+        return mdux::core::err(ScreenError::SelectionTooMany);
+    }
+    return next;
+}
+
+mdux::core::Result<std::uint32_t, ScreenError> selectionStepped(const SelectionSpec& spec, std::optional<std::uint32_t> selected, bool forward) noexcept {
+    if (const auto accepted = checkSelection(spec, SelectionSlot{.selected = selected}); !accepted.has_value()) {
+        return mdux::core::err(accepted.error());
+    }
+    if (!selected.has_value()) {
+        if (!forward) {
+            return mdux::core::err(ScreenError::SelectionAtEnd);
+        }
+        return std::uint32_t{1};
+    }
+    const auto current = static_cast<std::size_t>(std::countr_zero(*selected));
+    if (forward ? current + 1 >= spec.keys.size() : current == 0) {
+        return mdux::core::err(ScreenError::SelectionAtEnd);
+    }
+    return forward ? *selected << 1U : *selected >> 1U;
+}
+
+std::optional<std::uint32_t> selectionRowOption(const SelectionSpec& spec, const SelectionSlot& view, std::size_t row) noexcept {
+    if (row >= spec.visibleRows) {
+        return std::nullopt;
+    }
+    std::int64_t option = static_cast<std::int64_t>(view.first) + static_cast<std::int64_t>(row);
+    if (spec.kind == SelectionKind::WheelPicker) {
+        const std::int64_t centred = view.selected.has_value() && *view.selected != 0 ? std::countr_zero(*view.selected) : -1;
+        option                     = centred + static_cast<std::int64_t>(row) - static_cast<std::int64_t>(spec.visibleRows / 2);
+    }
+    if (option < 0 || option >= static_cast<std::int64_t>(spec.keys.size())) {
+        return std::nullopt;
+    }
+    return static_cast<std::uint32_t>(option);
+}
+
+std::optional<NodeRect> selectionPartArea(const SelectionSpec& spec, NodeRect bounds, const SelectionSlot& view, std::uint32_t part) noexcept {
+    const bool dropdown = spec.kind == SelectionKind::Dropdown;
+    if (dropdown && part == selectionFacePart(spec)) {
+        return bounds;
+    }
+    if (dropdown && !view.open) {
+        return std::nullopt;
+    }
+    if (part == selectionBackPart(spec) || part == selectionForwardPart(spec)) {
+        if (spec.kind != SelectionKind::WheelPicker && !selectionPaged(spec)) {
+            return std::nullopt;
+        }
+        return selectionButton(spec, bounds, part == selectionForwardPart(spec));
+    }
+    // A wheel's rows are not pressed: a press on a distant one would move several rows at once.
+    if (spec.kind == SelectionKind::WheelPicker || part >= spec.keys.size() || part < view.first || part - view.first >= spec.visibleRows) {
+        return std::nullopt;
+    }
+    return selectionRow(spec, bounds, part - view.first);
+}
+
+mdux::core::Result<SelectionBinding, ScreenError> SelectionBinding::create(const ScreenPackage& screen, std::span<const SelectionSlot> slots) noexcept {
+    bool opened = false;
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        const SelectionSlot& slot = slots[index];
+
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (slots[earlier].nodeId == slot.nodeId) {
+                return mdux::core::err(ScreenError::DuplicateSelection);
+            }
+        }
+        const CompiledNode* node = screen.find(slot.nodeId);
+        if (node == nullptr) {
+            return mdux::core::err(ScreenError::UnknownSelectionNode);
+        }
+        const NodePayload payload   = node->payload;
+        const auto*       selection = std::get_if<SelectionSpec>(&payload);
+        if (selection == nullptr) {
+            return mdux::core::err(ScreenError::UnknownSelectionNode);
+        }
+        if (const auto accepted = checkSelection(*selection, slot); !accepted.has_value()) {
+            return mdux::core::err(accepted.error());
+        }
+        if (slot.open && std::exchange(opened, true)) {
+            return mdux::core::err(ScreenError::SelectionOpenInvalid);
+        }
+    }
+
+    return SelectionBinding{screen.id, slots, slotTargets(slots, [](const SelectionSlot& slot) noexcept {
+                                return slot.nodeId;
+                            })};
+}
+
 mdux::core::Result<RangeBinding, ScreenError> RangeBinding::create(const ScreenPackage& screen, std::span<const RangeSlot> slots) noexcept {
     for (std::size_t index = 0; index < slots.size(); ++index) {
         const RangeSlot& slot = slots[index];
@@ -795,7 +937,7 @@ namespace {
 /// Whether a node of this kind has an interaction state to show: the controls an operator acts on.
 [[nodiscard]] bool hasInteraction(const NodePayload& payload) noexcept {
     return std::holds_alternative<ButtonSpec>(payload) || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
-           || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<RangeSpec>(payload);
+           || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<SelectionSpec>(payload);
 }
 
 /// Whether a node of this kind shows a value whose quality can be qualified: the bound readings.
@@ -1038,6 +1180,20 @@ std::string_view describe(ScreenError error) noexcept {
             return "a pressed choice or range control declares no requirement to trace its action to";
         case ScreenError::UnknownRangeNode:
             return "a range slot names no range control on this screen";
+        case ScreenError::UnknownSelectionNode:
+            return "a selection slot names no selection control on this screen";
+        case ScreenError::DuplicateSelection:
+            return "two selection slots name the same node";
+        case ScreenError::SelectionOutOfRange:
+            return "a selection names an option the list does not have, or none where one is needed";
+        case ScreenError::SelectionTooMany:
+            return "more options are chosen than the control takes";
+        case ScreenError::SelectionPageInvalid:
+            return "a selection's first row is not the start of a page of its list";
+        case ScreenError::SelectionOpenInvalid:
+            return "only a Dropdown opens, and only one at a time";
+        case ScreenError::SelectionAtEnd:
+            return "a page or wheel step past an end of the list";
         case ScreenError::DuplicateRange:
             return "two range slots name the same node";
         case ScreenError::RangeValueOutOfBounds:
@@ -1316,6 +1472,184 @@ namespace {
     }
     stats.rects += static_cast<std::uint32_t>((list.vertices().size() - before) / 4);
     stats.steps += static_cast<std::uint32_t>(spec.pattern.size());
+    return {};
+}
+
+/// A 16 px chevron pointing up, down, left or right, in two strokes.
+enum class Chevron : std::uint8_t { Up, Down, Left, Right };
+
+[[nodiscard]] mdux::core::ResultVoid<ScreenError>
+recordChevron(mdux::draw::DrawList& list, std::int32_t centreX, std::int32_t centreY, Chevron points, mdux::core::ColorRgba8 ink, FrameStats& stats) noexcept {
+    const bool         vertical = points == Chevron::Up || points == Chevron::Down;
+    const std::int32_t tip      = points == Chevron::Up || points == Chevron::Left ? -3 : 3;
+    const auto         at       = [&](std::int32_t across, std::int32_t along) noexcept {
+        return vertical ? mdux::draw::Point2F{static_cast<float>(centreX + across), static_cast<float>(centreY + along)}
+                                      : mdux::draw::Point2F{static_cast<float>(centreX + along), static_cast<float>(centreY + across)};
+    };
+    for (const std::int32_t side : {-6, 6}) {
+        if (const auto drawn = list.addLine(at(side, -tip), at(0, tip), 2.0F, ink); !drawn.has_value()) {
+            return mdux::core::err(ScreenError::BudgetExhausted);
+        }
+        ++stats.rects;
+        ++stats.steps;
+    }
+    return {};
+}
+
+/// The paging or step buttons of a selection control. A button with nowhere to go keeps its chevron and
+/// loses its outline, as a spent `Stepper` button does.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordSelectionButtons(mdux::draw::DrawList&  list,
+                                                                         const SelectionSpec&   spec,
+                                                                         NodeRect               bounds,
+                                                                         const SelectionSlot&   view,
+                                                                         mdux::core::ColorRgba8 ink,
+                                                                         FrameStats&            stats) noexcept {
+    const bool wheel = spec.kind == SelectionKind::WheelPicker;
+    for (const bool forward : {false, true}) {
+        const NodeRect area  = selectionButton(spec, bounds, forward);
+        const bool     spent = wheel ? !selectionStepped(spec, view.selected, forward).has_value() : !selectionPage(spec, view.first, forward).has_value();
+        if (!spent) {
+            if (const auto outline = list.addBorder({area.x + 2, area.y + 2, area.width - 4, area.height - 4}, 4, 2, ink); !outline.has_value()) {
+                return mdux::core::err(ScreenError::BudgetExhausted);
+            }
+            ++stats.rects;
+            ++stats.steps;
+        }
+        const Chevron points = wheel ? (forward ? Chevron::Down : Chevron::Up) : (forward ? Chevron::Right : Chevron::Left);
+        if (const auto drawn = recordChevron(list, area.x + area.width / 2, area.y + area.height / 2, points, ink, stats); !drawn.has_value()) {
+            return drawn;
+        }
+    }
+    return {};
+}
+
+/// The rows of a selection control: each option's word and, where a value is known, the mark that says
+/// whether it is chosen. A wheel's centre row is framed whether or not anything is chosen.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordSelectionRows(mdux::draw::DrawList&       list,
+                                                                      const SelectionSpec&        spec,
+                                                                      NodeRect                    bounds,
+                                                                      const SelectionSlot&        view,
+                                                                      const TextBinding&          text,
+                                                                      const std::array<float, 4>& colour,
+                                                                      mdux::core::ColorRgba8      ink,
+                                                                      const ThemeBinding&         theme,
+                                                                      FrameStats&                 stats) noexcept {
+    const bool       wheel = spec.kind == SelectionKind::WheelPicker;
+    const ChoiceKind mark  = spec.mode == SelectionMode::Multiple ? ChoiceKind::Checkbox : ChoiceKind::RadioGroup;
+    for (std::size_t row = 0; row < spec.visibleRows; ++row) {
+        const NodeRect area    = selectionRow(spec, bounds, row);
+        const bool     centred = wheel && row == spec.visibleRows / 2U;
+        if (centred) {
+            if (const auto frame = list.addBorder(toRect(area), 4, 2, ink); !frame.has_value()) {
+                return mdux::core::err(ScreenError::BudgetExhausted);
+            }
+            ++stats.rects;
+            ++stats.steps;
+        }
+        const auto option = selectionRowOption(spec, view, row);
+        if (!option.has_value()) {
+            continue;
+        }
+        if (view.selected.has_value() && (!wheel || centred)) {
+            const bool on = ((*view.selected >> *option) & 1U) != 0;
+            if (const auto marked = recordChoiceMark(list, mark, choiceMark(mark, area), on, ink, quantise(colour), stats); !marked.has_value()) {
+                return marked;
+            }
+        }
+        if (text.bound()) {
+            if (const auto captioned = recordCaptionedField(list, text, selectionLabel(area, false), spec.keys[*option], colour, theme, stats);
+                !captioned.has_value()) {
+                return captioned;
+            }
+        }
+    }
+    return {};
+}
+
+/// A selection control as its node shows it: an `OptionList`'s page, a wheel, or a closed `Dropdown`
+/// face with the chosen word and its chevron.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordSelection(mdux::draw::DrawList& list,
+                                                                  const SelectionSpec&  spec,
+                                                                  NodeRect              bounds,
+                                                                  const SelectionSlot&  view,
+                                                                  const TextBinding&    text,
+                                                                  const ThemeBinding&   theme,
+                                                                  FrameStats&           stats) noexcept {
+    const auto colour = theme.resolve(spec.colorToken);
+    if (!colour.has_value()) {
+        return mdux::core::err(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    const mdux::core::ColorRgba8 face = quantise(*colour);
+    const auto                   ink  = theme.inkOnFace(face);
+    if (!ink.has_value()) {
+        return mdux::core::err(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    if (const auto recorded = list.addSolidRect(toRect(bounds), face); !recorded.has_value()) {
+        return mdux::core::err(ScreenError::BudgetExhausted);
+    }
+    ++stats.rects;
+
+    if (spec.kind == SelectionKind::Dropdown) {
+        if (view.selected.has_value() && *view.selected != 0 && text.bound()) {
+            const auto chosen = static_cast<std::size_t>(std::countr_zero(*view.selected));
+            if (chosen >= spec.keys.size()) {
+                return mdux::core::err(ScreenError::SelectionOutOfRange);
+            }
+            if (const auto captioned = recordCaptionedField(list, text, selectionLabel(bounds, true), spec.keys[chosen], *colour, theme, stats);
+                !captioned.has_value()) {
+                return captioned;
+            }
+        }
+        return recordChevron(list,
+                             bounds.x + bounds.width - choiceInset - choiceMarkExtent / 2,
+                             bounds.y + bounds.height / 2,
+                             view.open ? Chevron::Up : Chevron::Down,
+                             *ink,
+                             stats);
+    }
+    if (const auto rows = recordSelectionRows(list, spec, bounds, view, text, *colour, *ink, theme, stats); !rows.has_value()) {
+        return rows;
+    }
+    if (spec.kind == SelectionKind::WheelPicker || selectionPaged(spec)) {
+        return recordSelectionButtons(list, spec, bounds, view, *ink, stats);
+    }
+    return {};
+}
+
+/// An open `Dropdown`'s list: its own face, framed so it reads as lying over what is behind it.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordPopup(mdux::draw::DrawList& list,
+                                                              const SelectionSpec&  spec,
+                                                              NodeRect              bounds,
+                                                              const SelectionSlot&  view,
+                                                              const TextBinding&    text,
+                                                              const ThemeBinding&   theme,
+                                                              FrameStats&           stats) noexcept {
+    const auto colour = theme.resolve(spec.colorToken);
+    if (!colour.has_value()) {
+        return mdux::core::err(ScreenError::UnknownColorToken);
+    }
+    const auto ink = theme.inkOnFace(quantise(*colour));
+    if (!ink.has_value()) {
+        return mdux::core::err(ScreenError::UnknownColorToken);
+    }
+    if (const auto recorded = list.addSolidRect(toRect(spec.popup), quantise(*colour)); !recorded.has_value()) {
+        return mdux::core::err(ScreenError::BudgetExhausted);
+    }
+    ++stats.rects;
+    if (const auto rows = recordSelectionRows(list, spec, bounds, view, text, *colour, *ink, theme, stats); !rows.has_value()) {
+        return rows;
+    }
+    if (selectionPaged(spec)) {
+        if (const auto buttons = recordSelectionButtons(list, spec, bounds, view, *ink, stats); !buttons.has_value()) {
+            return buttons;
+        }
+    }
+    // The frame last, so no row's field covers it.
+    if (const auto frame = list.addBorder(toRect(spec.popup), 0, 2, *ink); !frame.has_value()) {
+        return mdux::core::err(ScreenError::BudgetExhausted);
+    }
+    ++stats.rects;
+    ++stats.steps;
     return {};
 }
 
@@ -1605,6 +1939,8 @@ private:
             visit(choice->colorToken);
         } else if (const auto* range = std::get_if<RangeSpec>(&payload_)) {
             visit(range->colorToken);
+        } else if (const auto* selection = std::get_if<SelectionSpec>(&payload_)) {
+            visit(selection->colorToken);
         } else if (const auto* critical = std::get_if<CriticalButtonSpec>(&payload_)) {
             visit(critical->colorToken);
         } else if (const auto* input = std::get_if<TextInputSpec>(&payload_)) {
@@ -1830,7 +2166,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const ThemeBinding&     theme,
                                                    const StateBinding&     states,
                                                    const ChoiceBinding&    choices,
-                                                   const RangeBinding&     ranges) noexcept {
+                                                   const RangeBinding&     ranges,
+                                                   const SelectionBinding& selections) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -1879,7 +2216,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!states.approvedBy(screen)) {
         return refuse(ScreenError::ScreenNotApproved);
     }
-    if (!choices.approvedBy(screen) || !ranges.approvedBy(screen)) {
+    if (!choices.approvedBy(screen) || !ranges.approvedBy(screen) || !selections.approvedBy(screen)) {
         return refuse(ScreenError::ScreenNotApproved);
     }
 
@@ -1930,9 +2267,13 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!rangesAgain.has_value()) {
         return refuse(rangesAgain.error());
     }
-    if (!rangesAgain->sameTargetsAs(ranges) || !choicesAgain->sameTargetsAs(choices) || !statesAgain->sameTargetsAs(states) || !signalsAgain->sameTargetsAs(signals)
-        || !readingsAgain->sameTargetsAs(readings) || !statusAgain->sameTargetsAs(status) || !inputsAgain->sameTargetsAs(inputs)
-        || !viewportsAgain->sameTargetsAs(viewports)) {
+    const auto selectionsAgain = SelectionBinding::create(screen, selections.slots());
+    if (!selectionsAgain.has_value()) {
+        return refuse(selectionsAgain.error());
+    }
+    if (!selectionsAgain->sameTargetsAs(selections) || !rangesAgain->sameTargetsAs(ranges) || !choicesAgain->sameTargetsAs(choices)
+        || !statesAgain->sameTargetsAs(states) || !signalsAgain->sameTargetsAs(signals) || !readingsAgain->sameTargetsAs(readings)
+        || !statusAgain->sameTargetsAs(status) || !inputsAgain->sameTargetsAs(inputs) || !viewportsAgain->sameTargetsAs(viewports)) {
         return refuse(ScreenError::SlotRetargeted);
     }
 
@@ -1969,7 +2310,17 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         const bool  live       = signalSpec != nullptr ? signals.find(signalSpec->streamSource) != nullptr
                                                        : readings.find(drawnNode.id) != nullptr && text.bound();
         NodeRect    area       = drawnNode.bounds;
-        if (const NodePayload payload = drawnNode.payload; controlParts(payload) > 1 && marksOneOption(slot->interaction)) {
+        const NodePayload payload    = drawnNode.payload;
+        if (const auto* selection = std::get_if<SelectionSpec>(&payload); selection != nullptr && marksOneOption(slot->interaction)) {
+            const SelectionSlot* held = selections.find(drawnNode.id);
+            const auto           part = selectionPartArea(*selection, drawnNode.bounds, held != nullptr ? *held : SelectionSlot{}, slot->option);
+            // `option` 0 with no part shown means the host marked the control as a whole.
+            if (part.has_value()) {
+                area = *part;
+            } else if (slot->option != 0) {
+                return ScreenError::SelectionOutOfRange;
+            }
+        } else if (std::get_if<SelectionSpec>(&payload) == nullptr && controlParts(payload) > 1 && marksOneOption(slot->interaction)) {
             // Re-proved by `StateBinding::create()` above, and checked again because it indexes a part.
             if (slot->option >= controlParts(payload)) {
                 return ScreenError::ChoiceOutOfRange;
@@ -1995,8 +2346,15 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     };
     const CompiledNode* previous = nullptr;
 
+    // The open `Dropdown`, if any: its list and then its state marks are drawn after every node, which
+    // is the overlay layer the compiler checked the list's rectangle for (#486).
+    const SelectionSlot* openList = selections.open();
+    const auto           isOpen   = [openList](const CompiledNode& candidate) noexcept {
+        return openList != nullptr && candidate.id == openList->nodeId;
+    };
+
     for (const CompiledNode& node : screen.nodes) {
-        if (previous != nullptr) {
+        if (previous != nullptr && !isOpen(*previous)) {
             if (const auto failed = drawStatesOver(*previous); failed.has_value()) {
                 return refuse(*failed);
             }
@@ -2371,6 +2729,30 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             continue;
         }
 
+        // A selection control (#486): its face, and on it what it shows closed. An open `Dropdown`'s
+        // list is drawn after the loop.
+        if (const auto* selection = std::get_if<SelectionSpec>(&node.payload); selection != nullptr) {
+            const SelectionSlot* slot = selections.find(node.id);
+            if (slot != nullptr) {
+                // Proved by `SelectionBinding::create()` above, and checked again because it indexes keys.
+                if (const auto accepted = checkSelection(*selection, *slot); !accepted.has_value()) {
+                    return refuse(accepted.error());
+                }
+            }
+            const SelectionSlot view = slot != nullptr ? *slot : SelectionSlot{.nodeId = node.id};
+            if (const auto drawn = recordSelection(list, *selection, node.bounds, view, text, theme, stats); !drawn.has_value()) {
+                return refuse(drawn.error());
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            if (view.selected.has_value()) {
+                ++stats.selections;
+            }
+            ++stats.steps;
+            continue;
+        }
+
         // A range control (#450): the face its token names; on it the track or the two buttons, and,
         // where a value is bound and there is a font to write it with, the number with its unit and the
         // thumb. Never one without the other: a thumb alone would be a value with no unit.
@@ -2564,9 +2946,30 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         ++stats.steps;
     }
 
-    if (previous != nullptr) {
+    if (previous != nullptr && !isOpen(*previous)) {
         if (const auto failed = drawStatesOver(*previous); failed.has_value()) {
             return refuse(*failed);
+        }
+    }
+
+    if (openList != nullptr) {
+        const CompiledNode* node = screen.find(openList->nodeId);
+        if (node == nullptr) {
+            return refuse(ScreenError::UnknownSelectionNode);
+        }
+        const NodePayload payload   = node->payload;
+        const auto*       selection = std::get_if<SelectionSpec>(&payload);
+        if (selection == nullptr) {
+            return refuse(ScreenError::UnknownSelectionNode);
+        }
+        if (const auto drawn = recordPopup(list, *selection, node->bounds, *openList, text, theme, stats); !drawn.has_value()) {
+            return refuse(drawn.error());
+        }
+        if (const auto failed = drawStatesOver(*node); failed.has_value()) {
+            return refuse(*failed);
+        }
+        if (!withinScreenBudget()) {
+            return refuse(ScreenError::BudgetExhausted);
         }
     }
 
@@ -2634,24 +3037,51 @@ namespace {
     return controlParts(payload);
 }
 
-[[nodiscard]] bool isFocusable(const ScreenPackage& screen, std::size_t index, std::size_t option, KeyboardOperator::Ineligible ineligible) noexcept {
+/// What `spec`'s control shows now: its slot, or closed at the first page.
+[[nodiscard]] SelectionSlot viewOf(const SelectionBinding& selections, std::string_view nodeId) noexcept {
+    const SelectionSlot* slot = selections.find(nodeId);
+    return slot != nullptr ? *slot : SelectionSlot{.nodeId = nodeId};
+}
+
+[[nodiscard]] bool isFocusable(const ScreenPackage&         screen,
+                               std::size_t                  index,
+                               std::size_t                  option,
+                               KeyboardOperator::Ineligible ineligible,
+                               const SelectionBinding&      selections) noexcept {
     const CompiledNode& node    = screen.nodes[index];
     const NodePayload   payload = node.payload;  // copied for the reason `actionOf()` records
     const bool          control = std::holds_alternative<ButtonSpec>(payload) || std::holds_alternative<CriticalButtonSpec>(payload)
                          || std::holds_alternative<TextInputSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload)
-                         || std::holds_alternative<RangeSpec>(payload);
+                         || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<SelectionSpec>(payload);
     if (!control || option >= stopsOf(node) || !isEligible(node.id, ineligible)) {
         return false;
+    }
+    // While a list is open the keyboard stays in it, or on a critical control, as the pointer does.
+    const SelectionSlot* open = selections.open();
+    if (open != nullptr && open->nodeId != node.id && !std::holds_alternative<CriticalButtonSpec>(payload)) {
+        return false;
+    }
+    if (const auto* selection = std::get_if<SelectionSpec>(&payload); selection != nullptr) {
+        const auto part = selectionPartArea(*selection, node.bounds, viewOf(selections, node.id), static_cast<std::uint32_t>(option));
+        if (!part.has_value()) {
+            return false;
+        }
+        // A popup's parts are drawn over every node, so only what is under the node's own rectangle
+        // can be covered.
+        return (open != nullptr && open->nodeId == node.id && option != selectionFacePart(*selection)) || pointerReachable(screen, index, *part);
     }
     return pointerReachable(screen, index, controlPressArea(payload, node.bounds, option));
 }
 
 /// The index of `id`, if its `option` is a focusable stop; `screen.nodes.size()` otherwise.
-[[nodiscard]] std::size_t
-focusableIndex(const ScreenPackage& screen, std::string_view id, std::size_t option, KeyboardOperator::Ineligible ineligible) noexcept {
+[[nodiscard]] std::size_t focusableIndex(const ScreenPackage&         screen,
+                                         std::string_view             id,
+                                         std::size_t                  option,
+                                         KeyboardOperator::Ineligible ineligible,
+                                         const SelectionBinding&      selections) noexcept {
     for (std::size_t index = 0; index < screen.nodes.size(); ++index) {
         if (!id.empty() && screen.nodes[index].id == id) {
-            return isFocusable(screen, index, option, ineligible) ? index : screen.nodes.size();
+            return isFocusable(screen, index, option, ineligible, selections) ? index : screen.nodes.size();
         }
     }
     return screen.nodes.size();
@@ -2661,7 +3091,7 @@ focusableIndex(const ScreenPackage& screen, std::string_view id, std::size_t opt
 /// control with several, and 0 for every other node. A slider asks for a value only a pointer gives, so
 /// `value` is the one under it and `Enter` on a slider asks nothing (`rangeKey()` is its keyboard).
 [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
-actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_t> value = std::nullopt) noexcept {
+actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_t> value, const SelectionBinding& selections) noexcept {
     // The payload is copied for `validatePayload()`'s documented reason: `std::get_if` over a
     // subobject of an external `inline` variable is refused during constant evaluation under
     // GCC 16.1 with `-fsanitize=undefined`, and a generated screen has exactly that storage.
@@ -2713,12 +3143,94 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
                            .value       = value};
     }
 
+    if (const auto* selection = std::get_if<SelectionSpec>(&payload); selection != nullptr) {
+        if (selection->requirement.empty()) {
+            return mdux::core::err(ScreenError::UntracedControl);
+        }
+        const auto       part  = static_cast<std::uint32_t>(option);
+        const bool       wheel = selection->kind == SelectionKind::WheelPicker;
+        SelectionCommand command{SelectionCommand::Choose};
+        if (part == selectionBackPart(*selection)) {
+            command = wheel ? SelectionCommand::StepBack : SelectionCommand::PreviousPage;
+        } else if (part == selectionForwardPart(*selection)) {
+            command = wheel ? SelectionCommand::StepForward : SelectionCommand::NextPage;
+        } else if (part == selectionFacePart(*selection)) {
+            const SelectionSlot* held = selections.find(node.id);
+            command                   = held != nullptr && held->open ? SelectionCommand::Cancel : SelectionCommand::Open;
+        }
+        return PressAction{.nodeId      = node.id,
+                           .requirement = selection->requirement,
+                           .source      = selection->source,
+                           .event       = std::nullopt,
+                           .option      = part,
+                           .command     = command};
+    }
+
+    return std::optional<PressAction>{};
+}
+
+/// The slots are the caller's storage and may have changed since `create()`: input is resolved only
+/// from views `render()` would accept, so a press never chooses from a page that cannot be drawn.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> stillAccepted(const ScreenPackage& screen, const SelectionBinding& selections) noexcept {
+    if (!selections.approvedBy(screen)) {
+        return mdux::core::err(ScreenError::ScreenNotApproved);
+    }
+    const auto again = SelectionBinding::create(screen, selections.slots());
+    if (!again.has_value()) {
+        return mdux::core::err(again.error());
+    }
+    if (!again->sameTargetsAs(selections)) {
+        return mdux::core::err(ScreenError::SlotRetargeted);
+    }
+    return {};
+}
+
+/// The press on the part of a selection control under a coordinate, or nothing.
+[[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
+selectionPress(const CompiledNode& node, const SelectionSpec& spec, std::int32_t x, std::int32_t y, const SelectionBinding& selections) noexcept {
+    const SelectionSlot view = viewOf(selections, node.id);
+    for (std::uint32_t part = 0; part <= selectionFacePart(spec); ++part) {
+        if (const auto area = selectionPartArea(spec, node.bounds, view, part); area.has_value() && covers(*area, x, y)) {
+            return actionOf(node, part, std::nullopt, selections);
+        }
+    }
     return std::optional<PressAction>{};
 }
 
 }  // namespace
 
-mdux::core::Result<std::optional<PressAction>, ScreenError> resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y) noexcept {
+mdux::core::Result<std::optional<PressAction>, ScreenError>
+resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y, const SelectionBinding& selections) noexcept {
+    if (const auto accepted = stillAccepted(screen, selections); !accepted.has_value()) {
+        return mdux::core::err(accepted.error());
+    }
+    // An open list lies over every node. A press outside it asks to cancel and reaches nothing
+    // beneath, except a critical control, which an open list never covers and never swallows.
+    if (const SelectionSlot* open = selections.open(); open != nullptr) {
+        const CompiledNode* node = screen.find(open->nodeId);
+        if (node == nullptr) {
+            return mdux::core::err(ScreenError::UnknownSelectionNode);
+        }
+        const NodePayload payload   = node->payload;
+        const auto*       selection = std::get_if<SelectionSpec>(&payload);
+        if (selection == nullptr) {
+            return mdux::core::err(ScreenError::UnknownSelectionNode);
+        }
+        if (covers(selection->popup, x, y)) {
+            return selectionPress(*node, *selection, x, y, selections);
+        }
+        const std::size_t under = topmostAt(screen, x, y);
+        if (under < screen.nodes.size()) {
+            const NodePayload beneath = screen.nodes[under].payload;
+            if (std::holds_alternative<CriticalButtonSpec>(beneath)) {
+                return actionOf(screen.nodes[under], 0, std::nullopt, selections);
+            }
+        }
+        if (x < 0 || y < 0 || x >= screen.surfaceWidth || y >= screen.surfaceHeight) {
+            return std::optional<PressAction>{};
+        }
+        return actionOf(*node, selectionFacePart(*selection), std::nullopt, selections);
+    }
     // From the end, so the node drawn over its neighbours is the one a press resolves to. See
     // Screen.cppm for why that is the only answer an operator's eyes agree with.
     for (std::size_t index = screen.nodes.size(); index > 0; --index) {
@@ -2735,7 +3247,7 @@ mdux::core::Result<std::optional<PressAction>, ScreenError> resolvePress(const S
             // The cells partition the node, so one of them holds a point the node holds.
             for (std::size_t option = 0; option < optionCount(*choice) && option < maxChoiceOptions; ++option) {
                 if (covers(choiceCell(*choice, node.bounds, option), x, y)) {
-                    return actionOf(node, option);
+                    return actionOf(node, option, std::nullopt, selections);
                 }
             }
             return std::optional<PressAction>{};
@@ -2745,20 +3257,23 @@ mdux::core::Result<std::optional<PressAction>, ScreenError> resolvePress(const S
             for (std::size_t part = 0; part < rangeParts(range->kind); ++part) {
                 if (covers(controlPressArea(payload, node.bounds, part), x, y)) {
                     if (range->kind == RangeKind::Stepper) {
-                        return actionOf(node, part);
+                        return actionOf(node, part, std::nullopt, selections);
                     }
-                    return actionOf(node, part, rangeValueAt(*range, node.bounds, part, x, y));
+                    return actionOf(node, part, rangeValueAt(*range, node.bounds, part, x, y), selections);
                 }
             }
             return std::optional<PressAction>{};
         }
-        return actionOf(node, 0);
+        if (const auto* selection = std::get_if<SelectionSpec>(&payload); selection != nullptr) {
+            return selectionPress(node, *selection, x, y, selections);
+        }
+        return actionOf(node, 0, std::nullopt, selections);
     }
 
     return std::optional<PressAction>{};
 }
 
-void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligible, bool forward) noexcept {
+void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, bool forward) noexcept {
     // The stops in order: every node, and every option of an exclusive choice within it.
     std::size_t count = 0;
     std::size_t from  = 0;
@@ -2784,7 +3299,7 @@ void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligib
             stop -= stopsOf(screen.nodes[index]);
             ++index;
         }
-        if (isFocusable(screen, index, stop, ineligible)) {
+        if (isFocusable(screen, index, stop, ineligible, selections)) {
             focused_ = screen.nodes[index].id;
             option_  = static_cast<std::uint32_t>(stop);
             return;
@@ -2794,16 +3309,16 @@ void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligib
     option_  = 0;
 }
 
-void KeyboardOperator::focusNext(const ScreenPackage& screen, Ineligible ineligible) noexcept {
-    traverse(screen, ineligible, true);
+void KeyboardOperator::focusNext(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections) noexcept {
+    traverse(screen, ineligible, selections, true);
 }
 
-void KeyboardOperator::focusPrevious(const ScreenPackage& screen, Ineligible ineligible) noexcept {
-    traverse(screen, ineligible, false);
+void KeyboardOperator::focusPrevious(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections) noexcept {
+    traverse(screen, ineligible, selections, false);
 }
 
-void KeyboardOperator::focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible) noexcept {
-    if (!nodeId.empty() && nodeId == focused_ && focusableIndex(screen, focused_, option_, ineligible) < screen.nodes.size()) {
+void KeyboardOperator::focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible, const SelectionBinding& selections) noexcept {
+    if (!nodeId.empty() && nodeId == focused_ && focusableIndex(screen, focused_, option_, ineligible, selections) < screen.nodes.size()) {
         return;  // already there: the option and the arm stand
     }
     std::string_view target{};
@@ -2811,7 +3326,7 @@ void KeyboardOperator::focus(const ScreenPackage& screen, std::string_view nodeI
     if (const CompiledNode* node = screen.find(nodeId); node != nullptr) {
         // The first option a pointer can reach.
         for (std::size_t candidate = 0; candidate < stopsOf(*node) && target.empty(); ++candidate) {
-            if (focusableIndex(screen, nodeId, candidate, ineligible) < screen.nodes.size()) {
+            if (focusableIndex(screen, nodeId, candidate, ineligible, selections) < screen.nodes.size()) {
                 target = node->id;
                 option = candidate;
             }
@@ -2824,9 +3339,14 @@ void KeyboardOperator::focus(const ScreenPackage& screen, std::string_view nodeI
     option_  = static_cast<std::uint32_t>(option);
 }
 
-void KeyboardOperator::pointerPressed(const ScreenPackage& screen, std::int32_t x, std::int32_t y, Ineligible ineligible) noexcept {
+void KeyboardOperator::pointerPressed(const ScreenPackage&    screen,
+                                      std::int32_t            x,
+                                      std::int32_t            y,
+                                      Ineligible              ineligible,
+                                      const SelectionBinding& selections) noexcept {
     std::string_view  target{};
-    const std::size_t index = topmostAt(screen, x, y);
+    // Nothing under an open list takes focus from a press: the list is what the operator sees.
+    const std::size_t index = selections.open() != nullptr ? screen.nodes.size() : topmostAt(screen, x, y);
     if (index < screen.nodes.size()) {
         const NodePayload payload = screen.nodes[index].payload;
         if (std::holds_alternative<TextInputSpec>(payload) && isEligible(screen.nodes[index].id, ineligible)) {
@@ -2840,18 +3360,21 @@ void KeyboardOperator::pointerPressed(const ScreenPackage& screen, std::int32_t 
     }
 }
 
-void KeyboardOperator::revalidate(const ScreenPackage& screen, Ineligible ineligible) noexcept {
-    if (!focused_.empty() && focusableIndex(screen, focused_, option_, ineligible) == screen.nodes.size()) {
+void KeyboardOperator::revalidate(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections) noexcept {
+    if (!focused_.empty() && focusableIndex(screen, focused_, option_, ineligible, selections) == screen.nodes.size()) {
         blur();
     }
 }
 
-std::optional<KeyboardCommit> KeyboardOperator::enterDown(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible) noexcept {
+std::optional<KeyboardCommit> KeyboardOperator::enterDown(const ScreenPackage&         screen,
+                                                          const mdux::medui::KeyEvent& event,
+                                                          Ineligible                   ineligible,
+                                                          const SelectionBinding&      selections) noexcept {
     if (event.key != KeyCode::Commit || event.kind != KeyKind::Down || event.repeat || event.modified) {
         return std::nullopt;
     }
-    revalidate(screen, ineligible);
-    const std::size_t index = focusableIndex(screen, focused_, option_, ineligible);
+    revalidate(screen, ineligible, selections);
+    const std::size_t index = focusableIndex(screen, focused_, option_, ineligible, selections);
     if (index == screen.nodes.size()) {
         return std::nullopt;
     }
@@ -2864,17 +3387,46 @@ std::optional<KeyboardCommit> KeyboardOperator::enterDown(const ScreenPackage& s
 }
 
 mdux::core::Result<std::optional<PressAction>, ScreenError>
-KeyboardOperator::enterUp(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible) noexcept {
+KeyboardOperator::enterUp(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible, const SelectionBinding& selections) noexcept {
     if (event.key != KeyCode::Commit || event.kind != KeyKind::Up) {
         return std::optional<PressAction>{};
     }
-    revalidate(screen, ineligible);
+    if (const auto accepted = stillAccepted(screen, selections); !accepted.has_value()) {
+        armed_ = {};
+        return mdux::core::err(accepted.error());
+    }
+    revalidate(screen, ineligible, selections);
     const std::string_view armed = std::exchange(armed_, {});
-    const std::size_t      index = focusableIndex(screen, focused_, option_, ineligible);
+    const std::size_t      index = focusableIndex(screen, focused_, option_, ineligible, selections);
     if (event.modified || armed.empty() || armed != focused_ || index == screen.nodes.size()) {
         return std::optional<PressAction>{};
     }
-    return actionOf(screen.nodes[index], option_);
+    return actionOf(screen.nodes[index], option_, std::nullopt, selections);
+}
+
+mdux::core::Result<std::optional<PressAction>, ScreenError>
+KeyboardOperator::escape(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, const SelectionBinding& selections) noexcept {
+    const SelectionSlot* open = selections.open();
+    if (event.key != KeyCode::Cancel || event.kind != KeyKind::Down || event.repeat || event.modified || open == nullptr) {
+        return std::optional<PressAction>{};
+    }
+    if (const auto accepted = stillAccepted(screen, selections); !accepted.has_value()) {
+        return mdux::core::err(accepted.error());
+    }
+    const CompiledNode* node = screen.find(open->nodeId);
+    if (node == nullptr) {
+        return mdux::core::err(ScreenError::UnknownSelectionNode);
+    }
+    const NodePayload payload   = node->payload;
+    const auto*       selection = std::get_if<SelectionSpec>(&payload);
+    if (selection == nullptr) {
+        return mdux::core::err(ScreenError::UnknownSelectionNode);
+    }
+    // Focus returns to the control, on its face, so the next key acts where the operator was.
+    armed_   = {};
+    focused_ = node->id;
+    option_  = selectionFacePart(*selection);
+    return actionOf(*node, option_, std::nullopt, selections);
 }
 
 }  // namespace mdux::medui

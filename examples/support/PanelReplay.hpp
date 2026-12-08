@@ -1,0 +1,421 @@
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-12-08
+//
+// MduX — examples/support
+// Role: A generic host of a screen's controls, driven by a `CompiledScenario` (#486, ADR-020).
+// Zone: example | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (examples zone)
+// Compliance: ADR-018 Bounded input, application update order and action policy
+// Compliance: ADR-020 Bounded interaction scenarios and their replay
+// LLM: The host half the library leaves out: it owns each control's value and view and applies what a
+//      press asks. Nothing here may clamp or default a value the governed checks refuse.
+//
+// `ScenarioReplay.hpp` replays the endoscope monitor, which is one application with its own state.
+// A screen of controls needs no application of its own: its values are bound by the scenario, and a
+// press changes them only as the governed `selection*()` and `steppedValue()` functions say. A request
+// they refuse (a step past an end, one choice too many) changes nothing. **No GPU is required.**
+//
+// ## Include order
+//
+// Include this header **after** `import std;`, `import mdux.core.result;`, `import mdux.core.units;`,
+// `import mdux.draw;`, `import mdux.medui.input;`, `import mdux.medui.schema;`,
+// `import mdux.medui.screen;`, `import mdux.medui.scenario;` and `#include "MonitorFrame.hpp"` (for
+// `FrameStorage`).
+
+#pragma once
+
+namespace mdux::examples {
+
+/// The controls of one screen, as a host holds them between frames.
+class PanelHost {
+public:
+    explicit PanelHost(const mdux::medui::ScreenPackage& screen) : screen_{&screen} {
+        for (const mdux::medui::CompiledNode& node : screen.nodes) {
+            controls_.push_back(mdux::medui::NamedControl{.nodeId = node.id});
+            if (std::holds_alternative<mdux::medui::SelectionSpec>(node.payload)) {
+                selections_.push_back(mdux::medui::SelectionSlot{.nodeId = node.id});
+            }
+        }
+    }
+
+    /// The value a `bind` step gives, or takes away. False where the control cannot hold it.
+    [[nodiscard]] bool bind(const mdux::medui::ScenarioBind& bound) {
+        namespace ms                       = mdux::medui;
+        const ms::CompiledNode* const node = screen_->find(bound.nodeId);
+        if (node == nullptr) {
+            return false;
+        }
+        if (const auto* spec = std::get_if<ms::SelectionSpec>(&node->payload)) {
+            ms::SelectionSlot& slot = *selection(node->id);
+            ms::SelectionSlot  next = slot;
+            next.selected           = bound.hasValue ? std::optional{static_cast<std::uint32_t>(bound.value)} : std::nullopt;
+            if (!ms::checkSelection(*spec, next).has_value()) {
+                return false;
+            }
+            slot = next;
+        } else if (const auto* range = std::get_if<ms::RangeSpec>(&node->payload)) {
+            // A RangeSlider is refused here as by the compiler: one value cannot name its two limits.
+            std::erase_if(ranges_, [&](const ms::RangeSlot& slot) { return slot.nodeId == node->id; });
+            if (bound.hasValue) {
+                if (!ms::checkRangeValues(*range, bound.value, std::nullopt).has_value()) {
+                    return false;
+                }
+                ranges_.push_back(ms::RangeSlot{.nodeId = node->id, .value = bound.value});
+            }
+        } else if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node->payload)) {
+            std::erase_if(choices_, [&](const ms::ChoiceSlot& slot) { return slot.nodeId == node->id; });
+            if (bound.hasValue) {
+                if (bound.value < 0 || static_cast<std::size_t>(bound.value) >= ms::valueCount(*choice)) {
+                    return false;
+                }
+                choices_.push_back(ms::ChoiceSlot{.nodeId = node->id, .value = static_cast<std::uint32_t>(bound.value)});
+            }
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    /// The surface point at the centre of part `part` of `nodeId` as it is shown now, or nothing.
+    [[nodiscard]] std::optional<mdux::medui::SurfacePoint> locate(std::string_view nodeId, std::string_view part) {
+        namespace ms                       = mdux::medui;
+        const ms::CompiledNode* const node = screen_->find(nodeId);
+        if (node == nullptr) {
+            return std::nullopt;
+        }
+        std::uint32_t number = 0;
+        const auto [end, error] = std::from_chars(part.data(), part.data() + part.size(), number);
+        const bool numbered     = error == std::errc{} && end == part.data() + part.size();
+
+        std::optional<ms::NodeRect> area;
+        if (const auto* spec = std::get_if<ms::SelectionSpec>(&node->payload)) {
+            if (part == "back") {
+                number = ms::selectionBackPart(*spec);
+            } else if (part == "forward") {
+                number = ms::selectionForwardPart(*spec);
+            } else if (part == "face") {
+                number = ms::selectionFacePart(*spec);
+            } else if (!numbered || number >= spec->keys.size()) {
+                return std::nullopt;
+            }
+            area = ms::selectionPartArea(*spec, node->bounds, *selection(node->id), number);
+        } else {
+            if (part == "increase" || part == "high") {
+                number = 1;
+            } else if (part == "decrease" || part == "low") {
+                number = 0;
+            } else if (!numbered) {
+                return std::nullopt;
+            }
+            area = ms::controlPressArea(node->payload, node->bounds, number);
+        }
+        if (!area.has_value()) {
+            return std::nullopt;
+        }
+        return ms::SurfacePoint{.x = static_cast<mdux::core::Px>(area->x + area->width / 2),
+                                .y = static_cast<mdux::core::Px>(area->y + area->height / 2)};
+    }
+
+    /// What one update resolved, beside the values it changed.
+    struct Outcome {
+        std::optional<mdux::medui::ActionTrace> criticalAction{};
+        std::string_view                        buttonNode{};
+        std::string_view                        buttonSource{};
+        bool                                    droppedBatch{false};
+    };
+
+    /// Drains one accepted batch and applies it, in ADR-018's order.
+    [[nodiscard]] Outcome update(mdux::medui::EventQueue& queue, bool overflowed) {
+        namespace ms = mdux::medui;
+        Outcome outcome;
+        if (overflowed) {
+            queue.clear();
+            latch_.cancel();
+            keyboard_.cancel();
+            outcome.droppedBatch = true;
+            return outcome;
+        }
+        while (const auto event = queue.pop()) {
+            if (const auto* pointer = std::get_if<ms::PointerEvent>(&*event)) {
+                if (pointer->kind == ms::PointerKind::Cancel) {
+                    latch_.cancel();
+                    keyboard_.cancel();
+                    continue;
+                }
+                const auto             views  = selectionBinding();
+                const auto             press  = ms::resolvePress(*screen_, pointer->x, pointer->y, views);
+                const bool             hit    = press.has_value() && press->has_value();
+                const std::string_view node   = hit ? (*press)->nodeId : std::string_view{};
+                const std::uint32_t    option = hit ? (*press)->option : 0U;
+                if (pointer->kind == ms::PointerKind::Down) {
+                    latch_.arm(node, option);
+                    keyboard_.pointerPressed(*screen_, pointer->x, pointer->y, {}, views);
+                } else if (pointer->kind == ms::PointerKind::Up) {
+                    keyboard_.pointerReleased();
+                    if (latch_.release(node, option) && hit) {
+                        activate(**press, outcome);
+                    }
+                }
+            } else if (const auto* key = std::get_if<ms::KeyEvent>(&*event)) {
+                const auto views = selectionBinding();
+                const bool down  = key->kind == ms::KeyKind::Down;
+                if (key->key == ms::KeyCode::Commit) {
+                    if (down) {
+                        static_cast<void>(keyboard_.enterDown(*screen_, *key, {}, views));
+                    } else if (const auto action = keyboard_.enterUp(*screen_, *key, {}, views); action && action->has_value()) {
+                        activate(**action, outcome);
+                    }
+                } else if (down && (key->key == ms::KeyCode::FocusNext || key->key == ms::KeyCode::FocusPrev)) {
+                    if (key->key == ms::KeyCode::FocusNext) {
+                        keyboard_.focusNext(*screen_, {}, views);
+                    } else {
+                        keyboard_.focusPrevious(*screen_, {}, views);
+                    }
+                    latch_.cancel();
+                } else if (down && key->key == ms::KeyCode::Cancel) {
+                    if (const auto action = keyboard_.escape(*screen_, *key, views); action && action->has_value()) {
+                        activate(**action, outcome);
+                    } else {
+                        keyboard_.blur();
+                    }
+                }
+            } else if (const auto* focus = std::get_if<ms::FocusEvent>(&*event)) {
+                if (focus->kind == ms::FocusKind::Enter) {
+                    keyboard_.focus(*screen_, focus->nodeId, {}, selectionBinding());
+                } else {
+                    latch_.cancel();
+                    keyboard_.blur();
+                }
+            }
+        }
+        return outcome;
+    }
+
+    /// Every control's value, view and activation count, for `ScenarioObservation::controls`.
+    [[nodiscard]] std::span<const mdux::medui::NamedControl> observe() {
+        for (mdux::medui::NamedControl& control : controls_) {
+            control.hasValue = false;
+            control.value    = 0;
+            if (const mdux::medui::SelectionSlot* slot = selection(control.nodeId); slot != nullptr) {
+                control.hasValue = slot->selected.has_value();
+                control.value    = slot->selected.value_or(0);
+                control.first    = slot->first;
+                control.open     = slot->open;
+            }
+            for (const mdux::medui::RangeSlot& slot : ranges_) {
+                if (slot.nodeId == control.nodeId) {
+                    control.hasValue = true;
+                    control.value    = slot.value;
+                }
+            }
+            for (const mdux::medui::ChoiceSlot& slot : choices_) {
+                if (slot.nodeId == control.nodeId) {
+                    control.hasValue = true;
+                    control.value    = slot.value;
+                }
+            }
+        }
+        return controls_;
+    }
+
+    [[nodiscard]] std::string_view latchArmed() const noexcept {
+        return latch_.armedNode();
+    }
+
+    /// This frame's `DrawList`, from the values the host holds now.
+    [[nodiscard]] mdux::core::Result<mdux::draw::DrawList, mdux::medui::ScreenError> record(const mdux::medui::TextBinding&  textBinding,
+                                                                                            const mdux::medui::ImageBinding& imageBinding,
+                                                                                            FrameStorage&                    storage,
+                                                                                            std::span<const mdux::medui::StateSlot> stateSlots,
+                                                                                            mdux::medui::FrameStats*         stats = nullptr) const {
+        namespace ms = mdux::medui;
+        auto list = mdux::draw::DrawList::create(storage.vertices, storage.indices, storage.commands, screen_->budget);
+        if (!list) {
+            return mdux::core::err(ms::ScreenError::BudgetExhausted);
+        }
+        const auto states = ms::StateBinding::create(*screen_, stateSlots);
+        if (!states) {
+            return mdux::core::err(states.error());
+        }
+        const auto choices = ms::ChoiceBinding::create(*screen_, choices_);
+        if (!choices) {
+            return mdux::core::err(choices.error());
+        }
+        const auto ranges = ms::RangeBinding::create(*screen_, ranges_);
+        if (!ranges) {
+            return mdux::core::err(ranges.error());
+        }
+        const auto selections = ms::SelectionBinding::create(*screen_, selections_);
+        if (!selections) {
+            return mdux::core::err(selections.error());
+        }
+        const auto recorded =
+            ms::render(*screen_, *list, textBinding, imageBinding, {}, {}, {}, {}, {}, {}, *states, *choices, *ranges, *selections);
+        if (!recorded) {
+            return mdux::core::err(recorded.error());
+        }
+        if (stats != nullptr) {
+            *stats = *recorded;
+        }
+        return std::move(*list);
+    }
+
+private:
+    [[nodiscard]] mdux::medui::SelectionSlot* selection(std::string_view nodeId) noexcept {
+        for (mdux::medui::SelectionSlot& slot : selections_) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+
+    [[nodiscard]] mdux::medui::SelectionBinding selectionBinding() const noexcept {
+        const auto made = mdux::medui::SelectionBinding::create(*screen_, selections_);
+        return made ? *made : mdux::medui::SelectionBinding{};
+    }
+
+    /// Applies what a press asks. A request the governed functions refuse changes nothing.
+    void activate(const mdux::medui::PressAction& action, Outcome& outcome) {
+        namespace ms = mdux::medui;
+        for (ms::NamedControl& control : controls_) {
+            if (control.nodeId == action.nodeId) {
+                ++control.activations;
+            }
+        }
+        const ms::CompiledNode* const node = screen_->find(action.nodeId);
+        if (node == nullptr) {
+            return;
+        }
+        if (const auto* spec = std::get_if<ms::SelectionSpec>(&node->payload); spec != nullptr && action.command.has_value()) {
+            ms::SelectionSlot& slot = *selection(node->id);
+            using Command           = ms::SelectionCommand;
+            switch (*action.command) {
+                case Command::Open:
+                    slot.open = true;
+                    break;
+                case Command::Cancel:
+                    slot.open = false;
+                    break;
+                case Command::Choose:
+                    if (const auto chosen = ms::selectionChosen(*spec, slot.selected, action.option)) {
+                        slot.selected = *chosen == 0 ? std::nullopt : std::optional{*chosen};
+                        slot.open     = false;
+                    }
+                    break;
+                case Command::PreviousPage:
+                case Command::NextPage:
+                    if (const auto first = ms::selectionPage(*spec, slot.first, *action.command == Command::NextPage)) {
+                        slot.first = *first;
+                    }
+                    break;
+                case Command::StepBack:
+                case Command::StepForward:
+                    if (const auto stepped = ms::selectionStepped(*spec, slot.selected, *action.command == Command::StepForward)) {
+                        slot.selected = *stepped;
+                    }
+                    break;
+            }
+            return;
+        }
+        if (action.event.has_value()) {
+            outcome.criticalAction =
+                ms::ActionTrace{.nodeId = action.nodeId, .requirement = action.requirement, .event = *action.event, .sequence = ++sequence_};
+            return;
+        }
+        if (const auto* range = std::get_if<ms::RangeSpec>(&node->payload)) {
+            for (ms::RangeSlot& slot : ranges_) {
+                if (slot.nodeId != node->id) {
+                    continue;
+                }
+                if (action.value.has_value()) {
+                    slot.value = *action.value;
+                } else if (const auto stepped = ms::steppedValue(*range, slot.value, action.option == 1)) {
+                    slot.value = *stepped;
+                }
+            }
+            return;
+        }
+        outcome.buttonNode   = action.nodeId;
+        outcome.buttonSource = action.source;
+    }
+
+    const mdux::medui::ScreenPackage*       screen_;
+    std::vector<mdux::medui::SelectionSlot> selections_{};
+    std::vector<mdux::medui::ChoiceSlot>    choices_{};
+    std::vector<mdux::medui::RangeSlot>     ranges_{};
+    std::vector<mdux::medui::NamedControl>  controls_{};
+    mdux::medui::PressLatch                 latch_{};
+    mdux::medui::KeyboardOperator           keyboard_{};
+    std::uint64_t                           sequence_{0};
+};
+
+/// What a `capture <name>` marker of a panel replay hands the caller.
+struct PanelCaptureContext {
+    std::string_view                        name;
+    const PanelHost&                        host;
+    std::span<const mdux::medui::StateSlot> stateSlots{};
+};
+
+using PanelCaptureFn  = std::function<void(const PanelCaptureContext&)>;
+using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&, std::span<const mdux::medui::StateSlot>)>;
+
+/// Replays `scenario` over a `PanelHost` of `screen`; `replayMonitorScenario()`'s counterpart.
+[[nodiscard]] inline mdux::medui::ReplayReport replayPanelScenario(const mdux::medui::CompiledScenario& scenario,
+                                                                   const mdux::medui::ScreenPackage&    screen,
+                                                                   std::span<mdux::medui::StepOutcome>  outcomeStorage,
+                                                                   const PanelCaptureFn&                captureFn,
+                                                                   const PanelObserverFn&               frameObserver = {}) {
+    namespace ms = mdux::medui;
+
+    PanelHost                                      host{screen};
+    std::array<ms::InputEvent, ms::maxInputEvents> queueStorage{};
+    ms::EventQueue                                 queue{queueStorage};
+    ms::ScenarioRunner                             runner{scenario, outcomeStorage};
+    bool                                           refusedBind = false;
+
+    while (!runner.finished()) {
+        const ms::ScenarioRunner::BatchLoad load =
+            runner.loadNextBatch(queue, [&](std::string_view node, std::string_view part) { return host.locate(node, part); });
+        for (const ms::ScenarioBind& bound : runner.binds()) {
+            refusedBind = !host.bind(bound) || refusedBind;
+        }
+
+        PanelHost::Outcome batch{};
+        for (std::uint32_t frame = 0; frame < runner.framesThisAdvance(); ++frame) {
+            const auto outcome = host.update(queue, frame == 0 && load.queueTooSmall);
+            if (frame == 0) {
+                batch = outcome;
+            }
+        }
+
+        ms::ScenarioObservation observation{};
+        observation.clock        = scenario.pinnedClock;
+        observation.action       = batch.criticalAction;
+        observation.buttonNode   = batch.buttonNode;
+        observation.buttonSource = batch.buttonSource;
+        observation.latchArmed   = host.latchArmed();
+        observation.frame        = frameObserver ? frameObserver(host, runner.states()) : ms::FrameCounts{};
+        observation.overflowed   = batch.droppedBatch;
+        observation.controls     = host.observe();
+
+        runner.observe(observation);
+        for (const std::string_view name : runner.capturesThisFrame()) {
+            if (!captureFn) {
+                continue;
+            }
+            captureFn(PanelCaptureContext{.name = name, .host = host, .stateSlots = runner.states()});
+            runner.markCaptured(name);
+        }
+    }
+    runner.finish();
+    ms::ReplayReport report = runner.report();
+    // The compiler refuses a value a control cannot hold, so this is a screen that changed under it.
+    if (refusedBind && report.fault == ms::ReplayFault::None) {
+        report.fault = ms::ReplayFault::MalformedScenario;
+    }
+    return report;
+}
+
+}  // namespace mdux::examples

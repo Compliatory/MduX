@@ -121,6 +121,8 @@ enum class Code : std::uint8_t {
     DuplicateListMember,
     RangeInconsistent,
     TypographyRoleUnserved,
+    ConditionalFieldMissing,
+    PopupCovers,
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

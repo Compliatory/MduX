@@ -1,0 +1,134 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/selection-panel/SelectionPanel.medui",
+      "sha256": "e3c368f4b98bc940c16068d41d9d6eb8948b4de8bb54e1fe635e05ee52b159e3"
+    },
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "39e77b233dab728db4eaa7a94fd7a984ff5ffac2b972efd406205ee8af057174"
+    },
+    {
+      "path": "generated/text/selection-panel-en-us/package.json",
+      "sha256": "59a4ac8cd82f1275e85d7e41faf5ad81088775fa0e754f39f2e9c94fd23d21f9"
+    },
+    {
+      "path": "generated/text/selection-panel-en-us/runs.bin",
+      "sha256": "189ac668b2e366665c6ea87739670826b84a6562dcf49f461592c6eb0f6cd954"
+    },
+    {
+      "path": "generated/text/selection-panel-fr-fr/package.json",
+      "sha256": "86410bce3dbacf5dc0caaecb25b6556306f6e6c9fe19517ec97194e9c08db7e6"
+    },
+    {
+      "path": "generated/text/selection-panel-fr-fr/runs.bin",
+      "sha256": "e8ca13cc2315d9b5054971de7ad17357973cb9f86fe7d1ac74c19c92f18171d5"
+    },
+    {
+      "path": "generated/text/selection-panel-ru-ru/package.json",
+      "sha256": "f1d43632f85994a1fa858e266af9844a4f4dfcc875f11e087fea01fd4cad9b11"
+    },
+    {
+      "path": "generated/text/selection-panel-ru-ru/runs.bin",
+      "sha256": "12aa438112738f69f460356bb02b2a87e4455ed335c07ba1b034b66b3324dcf0"
+    },
+    {
+      "path": "generated/text/selection-panel-vi-vn/package.json",
+      "sha256": "9583917001c8a2e922cf2787d1b2fb6de87ddd22576a2cccd051fb9b07c884f5"
+    },
+    {
+      "path": "generated/text/selection-panel-vi-vn/runs.bin",
+      "sha256": "f86f8373cd74907f189ba1e33ed5c0d38f307cc5d62fb0a07c98da9d207cd688"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 64,
+      "maxIndices": 12288,
+      "maxVertices": 8192
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [
+        "profile"
+      ],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-ui/package.json",
+    "id": "selection-panel",
+    "imagePackages": [],
+    "numericTemplates": [],
+    "source": "recipes/screen/selection-panel/SelectionPanel.medui",
+    "surfaceHeight": 276,
+    "surfaceWidth": 480,
+    "textPackages": [
+      "generated/text/selection-panel-en-us/package.json",
+      "generated/text/selection-panel-fr-fr/package.json",
+      "generated/text/selection-panel-ru-ru/package.json",
+      "generated/text/selection-panel-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "61b17187434f7c6f9220b7f4eb69276f766e9f9811f78ce77d648cc9e2a0f72e"
+    },
+    {
+      "path": "package.json",
+      "sha256": "6bd536c955c8ae5db8e53481063f6b9bdadd0b4728667ce49234d5669fc6b9d1"
+    },
+    {
+      "path": "states.json",
+      "sha256": "f3f51c9c8cb2a529a73ba73473c0f7b37ed82924aed663faee4f20c8b685ffe7"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "f92e907f9f8cdd29384e2f7ea00c0e564e7c6b6e13a0b3bdcfcff15ab832f2a5"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/selection-panel.toml",
+    "sha256": "56925eede41e34ad3299c90fd65940eae8fc46142fd81da673c9637b09e0b3ad"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

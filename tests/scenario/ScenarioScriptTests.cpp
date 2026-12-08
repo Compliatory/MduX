@@ -113,6 +113,114 @@ const mdux::spec::Register stateDirectivesParse{
             .Execute();
     }};
 
+[[nodiscard]] std::vector<sc::ScreenNode> controlNodes() {
+    return {
+        sc::ScreenNode{.id = "items", .kind = "OptionList", .entries = 7, .maxSelected = 2},
+        sc::ScreenNode{.id = "wheel", .kind = "WheelPicker", .entries = 5},
+        sc::ScreenNode{.id = "level", .kind = "Stepper", .minimum = 0, .maximum = 100, .step = 5},
+        sc::ScreenNode{.id = "freeze", .kind = "Button"},
+        sc::ScreenNode{.id = "limits", .kind = "RangeSlider", .minimum = 0, .maximum = 100, .step = 5},
+    };
+}
+
+const mdux::spec::Register controlDirectivesParse{
+    "bind, wait, a part press and the control expectations compile, and refuse what a control cannot do",
+    "evidence-unit",
+    [] {
+        return speclab::Test("scenario-script-controls")
+            .Given("a screen of controls", [] {})
+            .When("parseScript() runs", [] {})
+            .Then("each directive becomes its step, and each impossible one its code",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         compile = [](std::string_view body, std::vector<cli::Diagnostic>& diags) {
+                          return sc::parseScript(std::string{header} + std::string{body}, "fixture.scenario", "screen-x", controlNodes(), diags);
+                      };
+                      std::vector<cli::Diagnostic> diags;
+                      const auto                   script = compile(
+                          "bind items 0,4\nbind level none\nwait 250\npointer down items forward\nadvance\n"
+                          "expect value items 0,4\nexpect view items 3 closed\nexpect activations freeze 2\n",
+                          diags);
+                      checks.expect(script.has_value(), std::format("it parsed, first code {}", firstCode(diags)));
+                      if (script) {
+                          checks.expect(script->steps[0].kind == ms::StepKind::Bind && script->steps[0].hasBound && script->steps[0].bound == 0b10001,
+                                        "a selection binds a set");
+                          checks.expect(!script->steps[1].hasBound, "`none` unbinds");
+                          checks.expect(script->steps[2].kind == ms::StepKind::Wait && script->steps[2].waitMs == 250, "the wait");
+                          checks.expect(script->steps[3].stateNode == "items" && script->steps[3].part == "forward", "the part press");
+                          checks.expect(script->steps[5].expect.value == 0b10001 && script->steps[6].expect.count == 3, "the expectations");
+                      }
+                      const std::array<std::pair<std::string_view, std::string_view>, 10> refused{{
+                          {"SCN005", "bind limits 10\nadvance\n"},
+                          {"SCN006", "bind items 7\nadvance\n"},
+                          {"SCN006", "bind items 0,1,2\nadvance\n"},
+                          {"SCN006", "bind level 7\nadvance\n"},
+                          {"SCN005", "bind freeze 0\nadvance\n"},
+                          {"SCN005", "pointer down wheel 2\nadvance\n"},
+                          {"SCN005", "pointer down items face\nadvance\n"},
+                          {"SCN006", "wait 0\nadvance\n"},
+                          {"SCN008", "advance\nwait 10\n"},
+                          {"SCN005", "advance\nexpect view level 0 open\n"},
+                      }};
+                      for (const auto& [code, body] : refused) {
+                          std::vector<cli::Diagnostic> found;
+                          checks.expect(!compile(body, found).has_value() && firstCode(found) == code,
+                                        std::format("{}: expected {}, got {}", body, code, firstCode(found)));
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register runnerCarriesControlSteps{
+    "The runner hands over binds and injected time, locates part presses and checks control expectations",
+    "evidence-unit",
+    [] {
+        return speclab::Test("scenario-runner-controls")
+            .Given("a scenario with a bind, a wait and a part press", [] {})
+            .When("it is replayed", [] {})
+            .Then("each reaches the host, and an unlocatable part faults",
+                  [] {
+                      static constexpr ms::ScenarioStep steps[] = {
+                          {.kind = ms::StepKind::Bind, .stateNode = "items", .hasBound = true, .bound = 3},
+                          {.kind = ms::StepKind::Wait, .waitMs = 400},
+                          {.kind = ms::StepKind::Pointer, .pointer = {.kind = ms::PointerKind::Down}, .stateNode = "items", .part = "1"},
+                          {.kind = ms::StepKind::Advance},
+                          {.kind = ms::StepKind::Expect, .expect = {.kind = ms::ExpectKind::Value, .nodeId = "items", .value = 3, .flag = true}},
+                          {.kind = ms::StepKind::Expect, .expect = {.kind = ms::ExpectKind::Activations, .count = 1, .nodeId = "items"}},
+                      };
+                      static constexpr ms::CompiledScenario scenario{.id            = "s",
+                                                                     .screenId      = "screen-x",
+                                                                     .schemaVersion = ms::currentScenarioSchemaVersion,
+                                                                     .pinnedClock   = {.year = 2026, .month = 1, .day = 1},
+                                                                     .steps         = steps};
+                      mdux::spec::Checks                  checks;
+                      std::array<ms::InputEvent, 4>       storage{};
+                      std::array<ms::StepOutcome, 4>      outcomes{};
+                      ms::EventQueue                      queue{storage};
+                      ms::ScenarioRunner                  runner{scenario, outcomes};
+                      const auto load = runner.loadNextBatch(queue, [](std::string_view node, std::string_view part) {
+                          return node == "items" && part == "1" ? std::optional{ms::SurfacePoint{.x = 7, .y = 9}} : std::nullopt;
+                      });
+                      checks.expect(load.queued == 1 && runner.nowMs() == 400, "one event, 400 ms in");
+                      checks.expect(runner.binds().size() == 1 && runner.binds()[0].value == 3, "the bind");
+                      const auto event = queue.pop();
+                      const auto* press = event ? std::get_if<ms::PointerEvent>(&*event) : nullptr;
+                      checks.expect(press != nullptr && press->x == 7 && press->y == 9, "the located point");
+                      const std::array<ms::NamedControl, 1> controls{
+                          ms::NamedControl{.nodeId = "items", .hasValue = true, .value = 3, .activations = 1}};
+                      runner.observe(ms::ScenarioObservation{.controls = controls});
+                      checks.expect(runner.report().passed() && runner.report().expectationsHeld == 2, "both held");
+
+                      ms::ScenarioRunner unlocated{scenario, outcomes};
+                      ms::EventQueue     again{storage};
+                      static_cast<void>(unlocated.loadNextBatch(again));
+                      checks.expect(unlocated.report().fault == ms::ReplayFault::UnresolvedTarget, "a part nobody shows");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 struct RejectionCase {
     std::string_view what;
     std::string_view code;

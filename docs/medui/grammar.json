@@ -571,6 +571,205 @@
       "stateCarriers": []
     },
     {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "options",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "Number",
+          "name": "visible_rows",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "Dropdown",
+      "stateCarriers": [
+        {
+          "carrier": "keyed-text",
+          "check": "MDUX-X006: no two options draw the same text in any approved locale (ADR-043)",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "options",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "Number",
+          "name": "visible_rows",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "WheelPicker",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws chosen and unchosen rows with different shapes (ADR-043); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "options",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "Number",
+          "name": "visible_rows",
+          "required": true
+        },
+        {
+          "domain": "SelectionName",
+          "name": "selection",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "Number",
+          "name": "max_selected",
+          "required": false
+        }
+      ],
+      "name": "OptionList",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws chosen and unchosen rows with different shapes (ADR-043); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
       "fields": [
         {
           "domain": "Identifier",
@@ -1521,7 +1720,7 @@
     {
       "code": "MDUX-X005",
       "contract": "local-extension",
-      "fixHint": "a Switch's states are exactly two keys, off then on; a RadioGroup or SegmentedControl takes at most eight options. A local extension of this compiler (ADR-037), not part of the shared contract",
+      "fixHint": "a Switch's states are exactly two keys, off then on; a RadioGroup or SegmentedControl takes at most eight options, a Dropdown, WheelPicker or OptionList at most thirty-two. A local extension of this compiler (ADR-037), not part of the shared contract",
       "severity": "error",
       "summary": "a list has a length its component does not take"
     },
@@ -1535,9 +1734,9 @@
     {
       "code": "MDUX-X007",
       "contract": "local-extension",
-      "fixHint": "write min below max, a positive step that divides the distance between them, and the same number of fraction digits in all three. A local extension of this compiler (ADR-038), not part of the shared contract",
+      "fixHint": "write min below max, a positive step that divides the distance between them, and the same number of fraction digits in all three (ADR-038); give a list 1 to 8 visible_rows, an odd number on a WheelPicker, and a max_selected only where selection is Multiple and no larger than the options (ADR-043). A local extension of this compiler, not part of the shared contract",
       "severity": "error",
-      "summary": "a range's min, max and step do not make a grid"
+      "summary": "a field's numbers do not agree with each other"
     },
     {
       "code": "MDUX-X008",
@@ -1545,6 +1744,20 @@
       "fixHint": "list the role and its font package under [text] 'roles' and 'rolePackages', and bake the text keys the role draws against that font with the text recipe's [fonts] table. A local extension of this compiler (ADR-040), not part of the shared contract",
       "severity": "error",
       "summary": "a typography role has no font to be drawn in"
+    },
+    {
+      "code": "MDUX-X009",
+      "contract": "local-extension",
+      "fixHint": "give a list with selection: Multiple its max_selected. A local extension of this compiler (ADR-043), not part of the shared contract",
+      "severity": "error",
+      "summary": "a field another field's value requires is missing"
+    },
+    {
+      "code": "MDUX-X010",
+      "contract": "local-extension",
+      "fixHint": "move the Dropdown, or show fewer rows: its list opens below it, or above where there is no room below, and may not cover a CriticalButton, a node with a golden reference, a live value or a live picture. A local extension of this compiler (ADR-043), not part of the shared contract",
+      "severity": "error",
+      "summary": "a Dropdown's open list would cover something that must stay visible"
     }
   ],
   "fieldDomains": [
@@ -1635,6 +1848,10 @@
     {
       "form": "Theme.Typography.<Role>, a token of themeFamilies.typography",
       "name": "TypographyToken"
+    },
+    {
+      "form": "a member of namedValues.selection",
+      "name": "SelectionName"
     }
   ],
   "language": "medui",
@@ -1665,6 +1882,10 @@
     "overflow": [
       "Refuse",
       "Ellipsis"
+    ],
+    "selection": [
+      "Single",
+      "Multiple"
     ],
     "valign": [
       "Top",
@@ -1898,7 +2119,7 @@
         "Screen Listed {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    StatusIndicator {\n        id: state;\n        width: 100px;\n        height: 20px;\n        requirement: \"REQ-1\";\n        source: \"STATE\";\n        states: [t(\"STR-OK\"), t(\"STR-ALARM\")];\n        colors: [Theme.Colors.Nominal, Theme.Colors.Fault];\n    }\n}\n"
       ],
       "name": "list",
-      "note": "Used by `states:` and `colors:` on a StatusIndicator, which must pair one to one, by `states:` on a Switch (off, on) and by `options:` on a RadioGroup or SegmentedControl.",
+      "note": "Used by `states:` and `colors:` on a StatusIndicator, which must pair one to one, by `states:` on a Switch (off, on) and by `options:` on a RadioGroup, SegmentedControl, Dropdown, WheelPicker or OptionList.",
       "rejects": [],
       "rule": "list = \"[\" [ value { \",\" value } ] \"]\" ;"
     },

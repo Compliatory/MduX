@@ -1,0 +1,57 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/selection-panel-interaction/interaction.scenario",
+      "sha256": "88e9a1536fed94456ac4d5b79099ba298e78d101882f13e6f91703f89907e446"
+    },
+    {
+      "path": "generated/screen/selection-panel/package.json",
+      "sha256": "6bd536c955c8ae5db8e53481063f6b9bdadd0b4728667ce49234d5669fc6b9d1"
+    }
+  ],
+  "options": {
+    "id": "selection-panel-interaction",
+    "screen": "selection-panel",
+    "source": "recipes/scenario/selection-panel-interaction/interaction.scenario",
+    "verification": {
+      "captures": [
+        "list-open",
+        "first-page",
+        "middle-page",
+        "last-page",
+        "wheel-stepped",
+        "host-bound"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "2ca4fb6fbb74e55f9ef270ac210d24e83d84fa5fa11d2207f8b876de738e7414"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "374b5ea800ce289a52ea6fa61cef95b0a69c8094979e3ead1a88b59126f42086"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/selection-panel-interaction.toml",
+    "sha256": "40083c75410ebb555d64103a89d811f5c60b37e4af5aabcdb6e5632192a1800f"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

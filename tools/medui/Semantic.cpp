@@ -233,7 +233,29 @@ constexpr std::array rangeSliderFields{field("id", true, Identifier),
                                        field("position", false, Point),
                                        field("orientation", false, OrientationName)};
 
-constexpr std::array<ComponentRule, 25> componentRules{
+// The selection controls (#486, A2-DRAFT-B3). Each writes device state, so `requirement` is required.
+constexpr std::array dropdownFields{field("id", true, Identifier),
+                                    field("width", true, Size),
+                                    field("height", true, Size),
+                                    field("options", true, TextKeyList),
+                                    field("source", true, String),
+                                    field("requirement", true, String),
+                                    field("visible_rows", true, Number),
+                                    field("color", true, ColorToken),
+                                    field("position", false, Point)};
+constexpr std::array optionListFields{field("id", true, Identifier),
+                                      field("width", true, Size),
+                                      field("height", true, Size),
+                                      field("options", true, TextKeyList),
+                                      field("source", true, String),
+                                      field("requirement", true, String),
+                                      field("visible_rows", true, Number),
+                                      field("selection", true, SelectionName),
+                                      field("color", true, ColorToken),
+                                      field("position", false, Point),
+                                      field("max_selected", false, Number)};
+
+constexpr std::array<ComponentRule, 28> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -248,6 +270,9 @@ constexpr std::array<ComponentRule, 25> componentRules{
      {"Label", labelFields},
      {"Clock", clockFields},
      {"Image", imageFields},
+     {"Dropdown", dropdownFields},
+     {"WheelPicker", dropdownFields},
+     {"OptionList", optionListFields},
      {"TextInput", textInputFields},
      {"Paragraph", paragraphFields},
      {"Divider", dividerFields},
@@ -330,6 +355,7 @@ constexpr std::int64_t maxWritten = 65535;
         case OrientationName:
         case WrapName:
         case TypographyToken:
+        case SelectionName:
             // Kind only. Membership is a separate check, so that a non-member is reported as one
             // rather than as a value of the wrong kind.
             return value.kind == ast::ValueKind::Identifier;
@@ -356,6 +382,8 @@ constexpr std::int64_t maxWritten = 65535;
             return mdux::medui::orientationFromWire(text).has_value();
         case WrapName:
             return mdux::medui::wrapPolicyFromWire(text).has_value();
+        case SelectionName:
+            return mdux::medui::selectionModeFromWire(text).has_value();
         case TypographyToken:
             return std::ranges::any_of(mdux::medui::themeTypography, [text](const mdux::medui::ThemeTypography& role) {
                 return role.token == text;
@@ -384,6 +412,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "Vertical, Horizontal";
         case WrapName:
             return "Stop, Wrap";
+        case SelectionName:
+            return "Single, Multiple";
         case TypographyToken:
             return "Theme.Typography.Body, Theme.Typography.Caption, Theme.Typography.Heading, Theme.Typography.Value";
         default:
@@ -427,6 +457,7 @@ constexpr std::int64_t maxWritten = 65535;
         case OverflowName:
         case OrientationName:
         case WrapName:
+        case SelectionName:
             return "a named value";
         case TypographyToken:
             return "Theme.Typography.<Role>";
@@ -752,6 +783,69 @@ private:
         }
     }
 
+    /// The rules of the selection controls (#486): the list's length (MDUX-X005) and its members
+    /// (MDUX-X006), a `Multiple` list without its limit (MDUX-X009), and a limit or a row count the
+    /// control cannot take (MDUX-X007).
+    void analyzeSelection(const ast::Node& node) {
+        const auto kind = mdux::medui::selectionKindFromWire(node.component);
+        if (!kind.has_value()) {
+            return;
+        }
+        const ast::Field* options = fieldFor(node, "options");
+        std::size_t       count   = 0;
+        if (options != nullptr && options->value != nullptr && listContains(*options->value, ast::ValueKind::TextKey)) {
+            const auto& keys = options->value->list;
+            count            = keys.size();
+            if (count > mdux::medui::maxSelectionOptions) {
+                report(Code::ListLengthMismatch,
+                       options->value->position,
+                       std::format("'options' holds {} keys; {} takes at most {}", count, node.component, mdux::medui::maxSelectionOptions));
+            }
+            for (std::size_t later = 1; later < keys.size(); ++later) {
+                bool repeated = false;
+                for (std::size_t earlier = 0; earlier < later && !repeated; ++earlier) {
+                    repeated = keys[later]->text == keys[earlier]->text;
+                }
+                if (repeated) {
+                    report(Code::DuplicateListMember, keys[later]->position, std::format("'options' names the key '{}' twice", keys[later]->text));
+                    break;
+                }
+            }
+        }
+        const auto numberAt = [&node](std::string_view name) -> const ast::Value* {
+            const ast::Field* found  = fieldFor(node, name);
+            const bool        usable = found != nullptr && found->value != nullptr && found->value->kind == ast::ValueKind::Number && found->value->number > 0;
+            return usable ? found->value.get() : nullptr;
+        };
+        if (const ast::Value* rows = numberAt("visible_rows"); rows != nullptr) {
+            if (!mdux::medui::selectionRowsConsistent(*kind, static_cast<std::size_t>(rows->number))) {
+                report(Code::RangeInconsistent,
+                       rows->position,
+                       std::format("'visible_rows' of a {} is {}1 to {}, not {}",
+                                   node.component,
+                                   *kind == mdux::medui::SelectionKind::WheelPicker ? "an odd number from " : "",
+                                   mdux::medui::maxVisibleRows,
+                                   rows->number));
+            }
+        }
+        if (*kind != mdux::medui::SelectionKind::OptionList) {
+            return;
+        }
+        const ast::Field* mode     = fieldFor(node, "selection");
+        const ast::Field* limit    = fieldFor(node, "max_selected");
+        const bool        multiple = mode != nullptr && mode->value != nullptr && mode->value->text == "Multiple";
+        const bool        single   = mode != nullptr && mode->value != nullptr && mode->value->text == "Single";
+        if (multiple && limit == nullptr) {
+            report(Code::ConditionalFieldMissing, mode->value->position, "'max_selected' is required when 'selection' is Multiple");
+        }
+        if (single && limit != nullptr && limit->value != nullptr) {
+            report(Code::RangeInconsistent, limit->value->position, "'max_selected' applies only to 'selection: Multiple'");
+        }
+        if (const ast::Value* most = numberAt("max_selected"); multiple && most != nullptr && count > 0 && static_cast<std::size_t>(most->number) > count) {
+            report(Code::RangeInconsistent, most->position, std::format("'max_selected' is {}, above the {} options", most->number, count));
+        }
+    }
+
     void analyzeNode(const ast::Node& node) {
         const ComponentRule* component = ruleFor(node.component);
         if (component == nullptr) {
@@ -765,6 +859,7 @@ private:
 
             analyzeStateColors(node);
             analyzeChoiceList(node);
+            analyzeSelection(node);
             analyzeRangeGrid(node);
             // Local extension (ADR-035): a property of the source alone, so reported here where
             // `mdux-medui-check` sees it, whether or not any locale would have needed the cut.

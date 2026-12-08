@@ -22,6 +22,7 @@ import mdux.tools.medui.ast;
 import mdux.tools.medui.diagnostics;
 import mdux.tools.medui.layout;
 import mdux.tools.medui.semantic;
+import mdux.medui.schema;
 import mdux.verify;
 
 namespace mdux::tools::medui {
@@ -378,6 +379,70 @@ namespace {
 }
 
 }  // namespace
+
+namespace {
+
+/// The popup of a resolved `Dropdown`, or nothing where the surface holds it neither below nor above.
+/// Empty fields were reported by semantic analysis, which stops the compile before this.
+[[nodiscard]] std::optional<mdux::medui::NodeRect> popupOf(const ResolvedNode& node, std::int64_t surfaceHeight) {
+    const ast::Field* options = fieldFor(node.source, "options");
+    const ast::Field* rows    = fieldFor(node.source, "visible_rows");
+    if (options == nullptr || options->value == nullptr || rows == nullptr || rows->value == nullptr || rows->value->number <= 0) {
+        return std::nullopt;
+    }
+    const mdux::medui::NodeRect bounds{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                       .y      = static_cast<std::int32_t>(node.bounds.y),
+                                       .width  = static_cast<std::int32_t>(node.bounds.width),
+                                       .height = static_cast<std::int32_t>(node.bounds.height)};
+    return mdux::medui::dropdownPopup(bounds,
+                                      options->value->list.size(),
+                                      static_cast<std::size_t>(rows->value->number),
+                                      static_cast<std::int32_t>(surfaceHeight));
+}
+
+/// The components whose pixels are live, which a popup may never lie over (`popupMayCover()`).
+[[nodiscard]] bool isLive(std::string_view component) noexcept {
+    return component == "CriticalButton" || component == "SignalTrace" || component == "VulkanViewport" || component == "NumericDisplay" || component == "Clock"
+           || component == "StatusIndicator";
+}
+
+}  // namespace
+
+SafetyResult checkPopups(const LayoutResult& layout, std::string file) {
+    SafetyResult result;
+    for (std::size_t index = 0; index < layout.nodes.size(); ++index) {
+        const ResolvedNode& dropdown = layout.nodes[index];
+        if (dropdown.component != "Dropdown") {
+            continue;
+        }
+        const auto popup = popupOf(dropdown, layout.surfaceHeight);
+        if (!popup.has_value()) {
+            result.diagnostics.push_back(
+                diagnose(Code::LayoutOverflow,
+                         file,
+                         dropdown.source.position.line,
+                         dropdown.source.position.column,
+                         std::format("the open list of '{}' fits neither below nor above it on a surface {}px high", dropdown.id, layout.surfaceHeight)));
+            continue;
+        }
+        const LayoutRect area{.x = popup->x, .y = popup->y, .width = popup->width, .height = popup->height};
+        for (std::size_t other = 0; other < layout.nodes.size(); ++other) {
+            const ResolvedNode& covered = layout.nodes[other];
+            // A container's background is the ground the list is drawn over, unless it is itself verified.
+            const bool background = covered.synthetic && !std::ranges::any_of(covered.source.annotations, isSafetyCritical);
+            if (other == index || background || !sharePixel(area, covered.bounds) || (!isVerified(covered) && !isLive(covered.component))) {
+                continue;
+            }
+            result.diagnostics.push_back(
+                diagnose(Code::PopupCovers,
+                         file,
+                         dropdown.source.position.line,
+                         dropdown.source.position.column,
+                         std::format("the open list of '{}' would cover {} '{}', which must stay visible", dropdown.id, covered.component, covered.id)));
+        }
+    }
+    return result;
+}
 
 SafetyResult checkCoveredNodes(const LayoutResult& layout, std::string file) {
     SafetyResult result;

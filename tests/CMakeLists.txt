@@ -893,6 +893,7 @@ add_executable(medui_spec
     medui/ButtonTests.cpp
     medui/ChoiceTests.cpp
     medui/RangeTests.cpp
+    medui/SelectionTests.cpp
     medui/KeyboardTests.cpp
     medui/FieldTests.cpp
     medui/ReadingTests.cpp
@@ -1120,6 +1121,7 @@ add_executable(medui_tools_spec
     medui/IconTests.cpp
     medui/CarrierTests.cpp
     medui/RangeCompileTests.cpp
+    medui/SelectionCompileTests.cpp
     medui/TypographyCompileTests.cpp
     medui/PackageTests.cpp
     medui/EmitTests.cpp

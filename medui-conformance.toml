@@ -45,6 +45,11 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # local-extension: Stepper A2-DRAFT-B2
 # local-extension: RangeSlider A2-DRAFT-B2
 # local-extension: MDUX-X007 A2-DRAFT-B2
+# local-extension: Dropdown A2-DRAFT-B3
+# local-extension: WheelPicker A2-DRAFT-B3
+# local-extension: OptionList A2-DRAFT-B3
+# local-extension: MDUX-X009 A2-DRAFT-B3
+# local-extension: MDUX-X010 A2-DRAFT-B3
 # local-extension: Label.typography A2-DRAFT-F2
 # local-extension: NumericDisplay.typography A2-DRAFT-F2
 # local-extension: Clock.typography A2-DRAFT-F2

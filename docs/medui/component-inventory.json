@@ -276,6 +276,14 @@
       "proposal": "A2-DRAFT-B2"
     },
     {
+      "entry": "MDUX-X009",
+      "proposal": "A2-DRAFT-B3"
+    },
+    {
+      "entry": "MDUX-X010",
+      "proposal": "A2-DRAFT-B3"
+    },
+    {
       "entry": "Label.typography",
       "proposal": "A2-DRAFT-F2"
     },
@@ -2115,18 +2123,261 @@
     },
     {
       "name": "Dropdown",
-      "status": "proposed",
-      "workstream": "B3"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-B3",
+      "workstream": "B3",
+      "issue": 486,
+      "stateCarriers": [
+        "keyed-text",
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "unmet",
+          "closedBy": "H2",
+          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/SelectionTests.cpp"
+          ]
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "A8",
+          "note": "a press resolves node, part and command, and the keyboard operates every part shown and Escape cancels; no compiled focus order"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "tests/medui/SelectionTests.cpp",
+            "docs/adr/ADR-043-selection-from-a-closed-list.md",
+            "generated/screen/selection-panel/states.json",
+            "generated/screen/selection-panel/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit and noheap tests and rendered verification exist, and generated/scenario/selection-panel-interaction replays open, choose, cancel, paging and step sequences; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "WheelPicker",
-      "status": "proposed",
-      "workstream": "B3"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-B3",
+      "workstream": "B3",
+      "issue": 486,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "unmet",
+          "closedBy": "H2",
+          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/SelectionTests.cpp"
+          ]
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "A8",
+          "note": "a press resolves node, part and command, and the keyboard operates every part shown and Escape cancels; no compiled focus order"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "tests/medui/SelectionTests.cpp",
+            "docs/adr/ADR-043-selection-from-a-closed-list.md",
+            "generated/screen/selection-panel/states.json",
+            "generated/screen/selection-panel/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/selection-panel/goldens.json",
+            "generated/screen/selection-panel/verification.json"
+          ]
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit and noheap tests and rendered verification exist, and generated/scenario/selection-panel-interaction replays open, choose, cancel, paging and step sequences; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "OptionList",
-      "status": "proposed",
-      "workstream": "B3"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-B3",
+      "workstream": "B3",
+      "issue": 486,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "unmet",
+          "closedBy": "H2",
+          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/SelectionTests.cpp"
+          ]
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "A8",
+          "note": "a press resolves node, part and command, and the keyboard operates every part shown and Escape cancels; no compiled focus order"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "tests/medui/SelectionTests.cpp",
+            "docs/adr/ADR-043-selection-from-a-closed-list.md",
+            "generated/screen/selection-panel/states.json",
+            "generated/screen/selection-panel/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit and noheap tests and rendered verification exist, and generated/scenario/selection-panel-interaction replays open, choose, cancel, paging and step sequences; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "IconButton",

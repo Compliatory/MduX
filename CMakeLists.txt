@@ -488,9 +488,13 @@ mdux_bake_artifact(
         recipes/text/endoscope-monitor-ru-ru.toml
         recipes/text/endoscope-monitor-vi-vn.toml
         recipes/text/range-panel-en-us.toml
+        recipes/text/selection-panel-en-us.toml
         recipes/text/range-panel-fr-fr.toml
+        recipes/text/selection-panel-fr-fr.toml
         recipes/text/range-panel-ru-ru.toml
+        recipes/text/selection-panel-ru-ru.toml
         recipes/text/range-panel-vi-vn.toml
+        recipes/text/selection-panel-vi-vn.toml
         recipes/text/typography-panel-en-us.toml
         recipes/text/typography-panel-fr-fr.toml
         recipes/text/typography-panel-ru-ru.toml
@@ -814,9 +818,37 @@ mdux_compile_screen(
 # The five choice controls (#449), in every approved theme, with their own words.
 mdux_bake_artifact(
     KIND text
+    ID selection-panel-en-us
+    TOOL mdux-textbake
+    RECIPE recipes/text/selection-panel-en-us.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
     ID choice-panel-en-us
     TOOL mdux-textbake
     RECIPE recipes/text/choice-panel-en-us.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID selection-panel-fr-fr
+    TOOL mdux-textbake
+    RECIPE recipes/text/selection-panel-fr-fr.toml
     SOURCES
         generated/font/dejavu-ui/package.json
         generated/font/dejavu-ui/report.json
@@ -842,9 +874,37 @@ mdux_bake_artifact(
 )
 mdux_bake_artifact(
     KIND text
+    ID selection-panel-ru-ru
+    TOOL mdux-textbake
+    RECIPE recipes/text/selection-panel-ru-ru.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
     ID choice-panel-ru-ru
     TOOL mdux-textbake
     RECIPE recipes/text/choice-panel-ru-ru.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID selection-panel-vi-vn
+    TOOL mdux-textbake
+    RECIPE recipes/text/selection-panel-vi-vn.toml
     SOURCES
         generated/font/dejavu-ui/package.json
         generated/font/dejavu-ui/report.json
@@ -883,6 +943,26 @@ mdux_compile_screen(
         generated/text/choice-panel-ru-ru/runs.bin
         generated/text/choice-panel-vi-vn/package.json
         generated/text/choice-panel-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-ui/atlas.bin
+)
+
+mdux_compile_screen(
+    ID selection-panel
+    RECIPE recipes/screen/selection-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/text/selection-panel-en-us/package.json
+        generated/text/selection-panel-en-us/runs.bin
+        generated/text/selection-panel-fr-fr/package.json
+        generated/text/selection-panel-fr-fr/runs.bin
+        generated/text/selection-panel-ru-ru/package.json
+        generated/text/selection-panel-ru-ru/runs.bin
+        generated/text/selection-panel-vi-vn/package.json
+        generated/text/selection-panel-vi-vn/runs.bin
         generated/theme/light/package.json
         generated/theme/dark/package.json
         generated/theme/high-contrast/package.json
@@ -1162,6 +1242,43 @@ add_test(NAME "verify.scenario.endoscope-monitor-states"
         "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
 )
 set_tests_properties("verify.scenario.endoscope-monitor-states" PROPERTIES LABELS "verify")
+
+# The selection panel's interaction scenario (#486): the same two stages, replayed over a generic host
+# of the screen's controls rather than over the monitor's application loop.
+mdux_bake_artifact(
+    KIND scenario
+    ID selection-panel-interaction
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/selection-panel-interaction.toml
+    SOURCES
+        recipes/scenario/selection-panel-interaction/interaction.scenario
+        generated/screen/selection-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/text/selection-panel-en-us/package.json
+        generated/text/selection-panel-en-us/runs.bin
+        generated/text/selection-panel-fr-fr/package.json
+        generated/text/selection-panel-fr-fr/runs.bin
+        generated/text/selection-panel-ru-ru/package.json
+        generated/text/selection-panel-ru-ru/runs.bin
+        generated/text/selection-panel-vi-vn/package.json
+        generated/text/selection-panel-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+add_test(NAME "verify.scenario.selection-panel-interaction"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/selection-panel-interaction"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.selection-panel-interaction" PROPERTIES LABELS "verify")
 
 # The ECG model package as compile-time-validated source (issue #153). Only metadata, layer
 # descriptors and golden vectors are emitted; weights remain the separately embedded blob.

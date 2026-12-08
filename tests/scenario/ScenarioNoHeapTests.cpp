@@ -33,6 +33,8 @@ constexpr ms::ScenarioStep kSteps[] = {
     {.kind = ms::StepKind::Pointer, .pointer = {.kind = ms::PointerKind::Down, .x = 10, .y = 20}},
     {.kind = ms::StepKind::Interaction, .stateNode = "freeze", .stateValue = 1},
     {.kind = ms::StepKind::Quality, .stateNode = "pressure", .stateValue = 1},
+    {.kind = ms::StepKind::Bind, .stateNode = "items", .hasBound = true, .bound = 3},
+    {.kind = ms::StepKind::Wait, .waitMs = 100},
     {.kind = ms::StepKind::Advance, .frames = 3},
     {.kind = ms::StepKind::Expect, .expect = {.kind = ms::ExpectKind::Overflow, .flag = false}},
     {.kind = ms::StepKind::Capture, .capture = "c"},

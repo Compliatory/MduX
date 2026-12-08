@@ -228,6 +228,64 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     return nullptr;
 }
 
+[[nodiscard]] bool isSelection(std::string_view kind) {
+    return kind == "Dropdown" || kind == "WheelPicker" || kind == "OptionList";
+}
+[[nodiscard]] bool isExclusiveChoice(std::string_view kind) {
+    return kind == "RadioGroup" || kind == "SegmentedControl";
+}
+[[nodiscard]] bool isBooleanChoice(std::string_view kind) {
+    return kind == "Checkbox" || kind == "Switch" || kind == "ToggleButton";
+}
+
+/// Whether `part` names a pressable part of `node`.
+[[nodiscard]] bool hasPart(const ScreenNode& node, std::string_view part) {
+    if (const auto index = parseU32(part); index.has_value()) {
+        // A wheel's rows are not pressed (ADR-043); its two buttons are.
+        return *index < node.entries && node.kind != "WheelPicker";
+    }
+    if (isSelection(node.kind)) {
+        return part == "back" || part == "forward" || (part == "face" && node.kind == "Dropdown");
+    }
+    if (node.kind == "Stepper") {
+        return part == "decrease" || part == "increase";
+    }
+    return false;
+}
+
+/// The value `text` spells for `node`, or nullopt where the control could never hold it.
+[[nodiscard]] std::optional<std::int64_t> parseValue(const ScreenNode& node, std::string_view text) {
+    if (isSelection(node.kind)) {
+        std::int64_t  set   = 0;
+        std::uint32_t count = 0;
+        for (const auto piece : std::views::split(text, ',')) {
+            const auto index = parseU32(std::string_view{piece.begin(), piece.end()});
+            if (!index.has_value() || *index >= node.entries || *index >= 63 || (set & (std::int64_t{1} << *index)) != 0) {
+                return std::nullopt;
+            }
+            set |= std::int64_t{1} << *index;
+            ++count;
+        }
+        return count >= 1 && count <= node.maxSelected ? std::optional{set} : std::nullopt;
+    }
+    const auto value = parseI64(text);
+    if (!value.has_value()) {
+        return std::nullopt;
+    }
+    if (node.kind == "Slider" || node.kind == "Stepper") {
+        const bool onGrid = node.step > 0 && *value >= node.minimum && *value <= node.maximum && (*value - node.minimum) % node.step == 0;
+        return onGrid ? value : std::nullopt;
+    }
+    const std::int64_t members = isBooleanChoice(node.kind) ? 2 : static_cast<std::int64_t>(node.entries);
+    return *value >= 0 && *value < members ? value : std::nullopt;
+}
+
+/// The controls a `bind` or `expect value` may name. A `RangeSlider` holds two limits, which one value
+/// cannot spell, so it is not one: a scenario naming it is `SCN005`.
+[[nodiscard]] bool holdsValue(std::string_view kind) {
+    return isSelection(kind) || isExclusiveChoice(kind) || isBooleanChoice(kind) || kind == "Slider" || kind == "Stepper";
+}
+
 }  // namespace
 
 std::optional<Script> parseScript(std::string_view              text,
@@ -242,6 +300,7 @@ std::optional<Script> parseScript(std::string_view              text,
     bool   sawClock    = false;
     bool   inSteps     = false;   // a step directive has appeared; header lines are now closed
     std::size_t pendingEvents = 0;  // events queued since the last `advance`
+    std::size_t batchBinds    = 0;  // `bind` steps since the last `advance`
     std::vector<std::string> stateNodes;  // distinct nodes given a state, for the bound
     std::size_t expectCount   = 0;
     bool        sawAdvance    = false;  // an `expect`/`capture` before the first `advance` checks nothing
@@ -394,8 +453,8 @@ std::optional<Script> parseScript(std::string_view              text,
         step.line = lineNo;
 
         if (directive == "pointer") {
-            if (f.size() < 2 || f.size() > 3) {
-                report(diagnostics, scriptPath, lineNo, badArity, "`pointer <down|up|move|cancel> [<node>]`");
+            if (f.size() < 2 || f.size() > 4) {
+                report(diagnostics, scriptPath, lineNo, badArity, "`pointer <down|up|move|cancel> [<node> [<part>]]`");
                 return std::nullopt;
             }
             const auto kind = ms::pointerKindFromWire(
@@ -412,7 +471,7 @@ std::optional<Script> parseScript(std::string_view              text,
                     return std::nullopt;
                 }
             } else {
-                if (f.size() != 3) {
+                if (f.size() < 3) {
                     report(diagnostics, scriptPath, lineNo, badArity, "`pointer down|up|move` needs a node");
                     return std::nullopt;
                 }
@@ -421,8 +480,19 @@ std::optional<Script> parseScript(std::string_view              text,
                     report(diagnostics, scriptPath, lineNo, unknownTarget, std::format("the screen has no node '{}'", f[2]));
                     return std::nullopt;
                 }
-                step.pointer.x = node->centreX;
-                step.pointer.y = node->centreY;
+                if (f.size() == 4) {
+                    // Located at replay: where a row is depends on the page and on whether a list is open.
+                    if (!hasPart(*node, f[3])) {
+                        report(diagnostics, scriptPath, lineNo, unknownTarget,
+                               std::format("'{}' is a {}, which has no part '{}'", f[2], node->kind, f[3]));
+                        return std::nullopt;
+                    }
+                    step.stateNode = f[2];
+                    step.part      = f[3];
+                } else {
+                    step.pointer.x = node->centreX;
+                    step.pointer.y = node->centreY;
+                }
             }
             ++pendingEvents;
         } else if (directive == "key") {
@@ -520,6 +590,43 @@ std::optional<Script> parseScript(std::string_view              text,
             step.stateNode  = f[1];
             step.stateValue = static_cast<std::uint8_t>(*value);
             ++pendingEvents;
+        } else if (directive == "bind") {
+            if (f.size() != 3) {
+                report(diagnostics, scriptPath, lineNo, badArity, "`bind <node> <value|none>`");
+                return std::nullopt;
+            }
+            const ScreenNode* node = findNode(nodes, f[1]);
+            if (node == nullptr || !holdsValue(node->kind)) {
+                report(diagnostics, scriptPath, lineNo, unknownTarget, std::format("the screen has no control '{}' that holds a value", f[1]));
+                return std::nullopt;
+            }
+            if (f[2] != "none") {
+                const auto value = parseValue(*node, f[2]);
+                if (!value.has_value()) {
+                    report(diagnostics, scriptPath, lineNo, malformedValue,
+                           std::format("'{}' is not a value the {} '{}' can hold", f[2], node->kind, f[1]));
+                    return std::nullopt;
+                }
+                step.hasBound = true;
+                step.bound    = *value;
+            }
+            step.kind      = ms::StepKind::Bind;
+            step.stateNode = f[1];
+            if (++batchBinds > ms::maxScenarioBatchBinds) {
+                report(diagnostics, scriptPath, lineNo, boundExceeded, std::format("more than {} binds in one batch", ms::maxScenarioBatchBinds));
+                return std::nullopt;
+            }
+            ++pendingEvents;
+        } else if (directive == "wait") {
+            const auto wait = f.size() == 2 ? parseU32(f[1]) : std::nullopt;
+            if (!wait.has_value() || *wait == 0 || *wait > ms::maxScenarioWaitMs) {
+                report(diagnostics, scriptPath, lineNo, malformedValue,
+                       std::format("`wait <milliseconds>` takes 1..{}", ms::maxScenarioWaitMs));
+                return std::nullopt;
+            }
+            step.kind   = ms::StepKind::Wait;
+            step.waitMs = *wait;
+            ++pendingEvents;
         } else if (directive == "focus") {
             if (f.size() != 3 || (f[1] != "enter" && f[1] != "leave")) {
                 report(diagnostics, scriptPath, lineNo, badArity, "`focus <enter|leave> <node>`");
@@ -551,6 +658,7 @@ std::optional<Script> parseScript(std::string_view              text,
             step.kind   = ms::StepKind::Advance;
             step.frames = frames;
             pendingEvents = 0;
+            batchBinds    = 0;
             sawAdvance    = true;
         } else if (directive == "capture") {
             if (!sawAdvance) {
@@ -780,6 +888,65 @@ std::optional<Script> parseScript(std::string_view              text,
                         return std::nullopt;
                     }
                     step.expect.flag = args[0] == "true";
+                    break;
+                }
+                case ms::ExpectKind::Value: {
+                    if (!arity(2, 2)) {
+                        return std::nullopt;
+                    }
+                    const ScreenNode* node = findNode(nodes, args[0]);
+                    if (node == nullptr || !holdsValue(node->kind)) {
+                        report(diagnostics, scriptPath, lineNo, unknownTarget,
+                               std::format("the screen has no control '{}' that holds a value", args[0]));
+                        return std::nullopt;
+                    }
+                    if (args[1] != "none") {
+                        const auto value = parseValue(*node, args[1]);
+                        if (!value.has_value()) {
+                            report(diagnostics, scriptPath, lineNo, malformedValue,
+                                   std::format("'{}' is not a value the {} '{}' can hold", args[1], node->kind, args[0]));
+                            return std::nullopt;
+                        }
+                        step.expect.flag  = true;
+                        step.expect.value = *value;
+                    }
+                    step.expect.nodeId = args[0];
+                    break;
+                }
+                case ms::ExpectKind::View: {
+                    if (!arity(3, 3)) {
+                        return std::nullopt;
+                    }
+                    const ScreenNode* node = findNode(nodes, args[0]);
+                    if (node == nullptr || !isSelection(node->kind)) {
+                        report(diagnostics, scriptPath, lineNo, unknownTarget, std::format("the screen has no selection control '{}'", args[0]));
+                        return std::nullopt;
+                    }
+                    const auto first = parseU32(args[1]);
+                    if (!first || (args[2] != "open" && args[2] != "closed")) {
+                        report(diagnostics, scriptPath, lineNo, malformedValue, "`expect view <node> <first> <open|closed>`");
+                        return std::nullopt;
+                    }
+                    step.expect.nodeId = args[0];
+                    step.expect.count  = *first;
+                    step.expect.flag   = args[2] == "open";
+                    break;
+                }
+                case ms::ExpectKind::Activations: {
+                    if (!arity(2, 2)) {
+                        return std::nullopt;
+                    }
+                    if (findNode(nodes, args[0]) == nullptr) {
+                        report(diagnostics, scriptPath, lineNo, unknownTarget, std::format("the screen has no node '{}'", args[0]));
+                        return std::nullopt;
+                    }
+                    const auto n = parseU32(args[1]);
+                    if (!n) {
+                        report(diagnostics, scriptPath, lineNo, malformedValue, "`expect activations <node> <N>`");
+                        return std::nullopt;
+                    }
+                    step.expect.nodeId = args[0];
+                    step.expect.count  = *n;
                     break;
                 }
                 case ms::ExpectKind::Unspecified:

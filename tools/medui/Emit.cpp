@@ -203,6 +203,14 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             }
             out += "};\n\n";
         }
+        if (const auto* selection = std::get_if<ms::SelectionSpec>(&package.nodes[index].payload)) {
+            out += std::format("/// The options of node '{}'.\n", escape(package.nodes[index].id));
+            out += std::format("inline constexpr std::string_view {}[] = {{", arrayName("selectionKeys", index));
+            for (std::size_t key = 0; key < selection->keys.size(); ++key) {
+                out += std::format("{}{}", key == 0 ? "" : ", ", quoted(selection->keys[key]));
+            }
+            out += "};\n\n";
+        }
         const auto* status = std::get_if<ms::StatusIndicatorSpec>(&package.nodes[index].payload);
         if (status == nullptr) {
             continue;
@@ -435,6 +443,20 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             appendMember(out, first, "orientation", "Orientation", choice->orientation);
         }
         appendSpan(out, first, "keys", arrayName("choiceKeys", index));
+    } else if (const auto* selection = std::get_if<ms::SelectionSpec>(&node.payload)) {
+        out = "mdux::medui::SelectionSpec{";
+        appendMember(out, first, "kind", "SelectionKind", selection->kind);
+        appendName(out, first, "requirement", selection->requirement);
+        appendName(out, first, "source", selection->source);
+        appendName(out, first, "colorToken", selection->colorToken);
+        appendMember(out, first, "mode", "SelectionMode", selection->mode);
+        out += std::format(", .maxSelected = {}, .visibleRows = {}", unsigned{selection->maxSelected}, unsigned{selection->visibleRows});
+        out += std::format(", .popup = {{.x = {}, .y = {}, .width = {}, .height = {}}}",
+                           selection->popup.x,
+                           selection->popup.y,
+                           selection->popup.width,
+                           selection->popup.height);
+        appendSpan(out, first, "keys", arrayName("selectionKeys", index));
     } else if (const auto* range = std::get_if<ms::RangeSpec>(&node.payload)) {
         out = "mdux::medui::RangeSpec{";
         appendMember(out, first, "kind", "RangeKind", range->kind);

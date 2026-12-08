@@ -17,6 +17,7 @@ const fixtureTables = {
     Checkbox: "choices", Switch: "choices", RadioGroup: "choices",
     SegmentedControl: "choices", ToggleButton: "choices",
     Slider: "ranges", Stepper: "ranges", RangeSlider: "ranges",
+    Dropdown: "selections", WheelPicker: "selections", OptionList: "selections",
 };
 
 const state = {

@@ -450,6 +450,10 @@ private:
             checkRange(node, *kind);
             return;
         }
+        if (const auto kind = mdux::medui::selectionKindFromWire(node.source.component); kind.has_value()) {
+            checkSelection(node, *kind);
+            return;
+        }
 
         for (const ast::Field& field : node.source.fields) {
             const FieldRule* fieldRule = ruleFor(*component, field.name);
@@ -542,6 +546,61 @@ private:
             boxed.bounds.width                 = label.width;
             boxed.bounds.height                = label.height;
             keyed(boxed, *list, *values[index]);
+        }
+    }
+
+    /// A selection control (#486): the node holds its rows and buttons (`MEDUI-E051`), and every option
+    /// fits the row it is written in, which is as wide as a closed `Dropdown`'s face.
+    void checkSelection(const ResolvedNode& node, mdux::medui::SelectionKind kind) {
+        const ast::Value* options = fieldValue(node, "options");
+        const ast::Value* rows    = fieldValue(node, "visible_rows");
+        if (options == nullptr || options->kind != ast::ValueKind::List || rows == nullptr || rows->kind != ast::ValueKind::Number || rows->number <= 0) {
+            return;  // MEDUI-E012 or MEDUI-E033, already reported
+        }
+        const auto visible = static_cast<std::size_t>(rows->number);
+        if (options->list.empty() || options->list.size() > mdux::medui::maxSelectionOptions || !mdux::medui::selectionRowsConsistent(kind, visible)) {
+            return;  // MDUX-X005 or MDUX-X007, already reported
+        }
+        const std::vector<std::string_view> keys(options->list.size());
+        const mdux::medui::NodeRect         bounds{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                                   .y      = static_cast<std::int32_t>(node.bounds.y),
+                                                   .width  = static_cast<std::int32_t>(node.bounds.width),
+                                                   .height = static_cast<std::int32_t>(node.bounds.height)};
+        const mdux::medui::SelectionSpec    spec{.kind = kind, .visibleRows = static_cast<std::uint8_t>(visible), .keys = keys};
+        if (!mdux::medui::selectionFits(spec, bounds)) {
+            report(Code::LayoutOverflow,
+                   node.source.position,
+                   std::format("'{}' is {}x{}px, which cannot hold a {} of {} visible rows at {}px each with its buttons",
+                               node.id,
+                               bounds.width,
+                               bounds.height,
+                               node.source.component,
+                               visible,
+                               mdux::medui::selectionRowHeight));
+            return;
+        }
+        const mdux::medui::NodeRect row   = kind == mdux::medui::SelectionKind::Dropdown ? bounds : mdux::medui::selectionRow(spec, bounds, 0);
+        const mdux::medui::NodeRect box   = mdux::medui::selectionLabel(row, false);
+        ResolvedNode                boxed = node;
+        boxed.bounds.x                    = box.x;
+        boxed.bounds.y                    = box.y;
+        boxed.bounds.width                = box.width;
+        boxed.bounds.height               = box.height;
+        for (std::size_t index = 1; index < spec.visibleRows && kind != mdux::medui::SelectionKind::Dropdown; ++index) {
+            // Rows divide the node by integers, so the shortest is the one every word must fit.
+            const mdux::medui::NodeRect label = mdux::medui::selectionLabel(mdux::medui::selectionRow(spec, bounds, index), false);
+            boxed.bounds.height               = std::min<std::int64_t>(boxed.bounds.height, label.height);
+        }
+        const ast::Field* list = nullptr;
+        for (const ast::Field& field : node.source.fields) {
+            if (field.name == "options") {
+                list = &field;
+            }
+        }
+        for (const std::shared_ptr<ast::Value>& element : options->list) {
+            if (element != nullptr && list != nullptr) {
+                keyed(boxed, *list, *element);
+            }
         }
     }
 

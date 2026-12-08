@@ -351,6 +351,116 @@ const mdux::spec::Register rangesAllocateNothing{
             .Execute();
     }};
 
+const mdux::spec::Register selectionsAllocateNothing{
+    "Binding, drawing, paging, pressing and keyboard-operating list controls allocate nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-selection")
+            .Given("a screen carrying a Dropdown, an OptionList and a WheelPicker", [] {})
+            .When("each is bound, drawn open and closed, stepped and pressed", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks                               checks;
+                      static constexpr std::array<std::string_view, 5> keys{"STR-1", "STR-2", "STR-3", "STR-4", "STR-5"};
+                      static constexpr std::array<ms::CompiledNode, 3> selectionNodes{
+                          ms::CompiledNode{.id      = "category",
+                                           .bounds  = {0, 0, 200, 28},
+                                           .payload = ms::SelectionSpec{.kind        = ms::SelectionKind::Dropdown,
+                                           .requirement = "REQ",
+                                           .source      = "s",
+                                           .colorToken  = "Theme.Colors.Title",
+                                           .mode        = ms::SelectionMode::Single,
+                                           .visibleRows = 3,
+                                           .popup       = {0, 28, 200, 108},
+                                           .keys        = keys}},
+                          ms::CompiledNode{   .id      = "items",
+                                           .bounds  = {0, 140, 200, 108},
+                                           .payload = ms::SelectionSpec{.kind        = ms::SelectionKind::OptionList,
+                                           .requirement = "REQ",
+                                           .source      = "s",
+                                           .colorToken  = "Theme.Colors.Title",
+                                           .mode        = ms::SelectionMode::Multiple,
+                                           .maxSelected = 2,
+                                           .visibleRows = 3,
+                                           .keys        = keys}},
+                          ms::CompiledNode{ .id      = "profile",
+                                           .bounds  = {0, 250, 200, 132},
+                                           .payload = ms::SelectionSpec{.kind        = ms::SelectionKind::WheelPicker,
+                                           .requirement = "REQ",
+                                           .source      = "s",
+                                           .colorToken  = "Theme.Colors.Title",
+                                           .mode        = ms::SelectionMode::Single,
+                                           .visibleRows = 3,
+                                           .keys        = keys}}
+                      };
+                      static constexpr std::array<ms::TextPackageApproval, 1> approval{
+                          ms::TextPackageApproval{.locale = "en-US", .packageId = "t", .packageSha256 = {1}}
+                      };
+                      static constexpr mdux::draw::DrawBudget listBudget{.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 32};
+                      const ms::ScreenPackage                 listScreen{.id                   = "noheap-selection",
+                                                                         .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                                                         .surfaceWidth         = 200,
+                                                                         .surfaceHeight        = 382,
+                                                                         .approvedTextPackages = approval,
+                                                                         .nodes                = selectionNodes,
+                                                                         .budget               = listBudget};
+                      checks.expect(listScreen.validate().has_value(), "the screen is valid");
+
+                      std::vector<mdux::draw::UiVertex>    vertices(listBudget.maxVertices);
+                      std::vector<mdux::draw::Index>       indices(listBudget.maxIndices);
+                      std::vector<mdux::draw::DrawCommand> commands(listBudget.maxCommands);
+                      auto                                 created = mdux::draw::DrawList::create(vertices, indices, commands, listBudget);
+                      checks.expect(created.has_value(), "the list is created");
+                      if (!created.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      mdux::draw::DrawList& list = *created;
+
+                      std::array<ms::SelectionSlot, 3> slots{
+                          ms::SelectionSlot{.nodeId = "category", .selected = 1U},
+                          ms::SelectionSlot{   .nodeId = "items", .selected = 1U},
+                          ms::SelectionSlot{ .nodeId = "profile", .selected = 1U}
+                      };
+                      const auto&          spec = std::get<ms::SelectionSpec>(selectionNodes[1].payload);
+                      ms::KeyboardOperator keys_;
+                      std::size_t          drawn = 0, refused = 0, resolved = 0;
+                      const std::size_t    before = allocations();
+                      for (std::uint32_t option = 0; option < 7; ++option) {
+                          slots[0].open      = option % 2 == 0;
+                          slots[0].selected  = 1U << option;
+                          const auto binding = ms::SelectionBinding::create(listScreen, slots);
+                          if (!binding.has_value()) {
+                              refused += binding.error() == ms::ScreenError::SelectionOutOfRange ? 1U : 0U;
+                              continue;
+                          }
+                          list.reset();
+                          if (ms::render(listScreen, list, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *binding).has_value()) {
+                              ++drawn;
+                          }
+                          (void)ms::selectionPage(spec, 0, true);
+                          (void)ms::selectionStepped(spec, 1U, true);
+                          (void)ms::selectionChosen(spec, 1U, 1);
+                          for (std::int32_t y = 0; y < listScreen.surfaceHeight; y += 3) {
+                              const auto press = ms::resolvePress(listScreen, 100, y, *binding);
+                              resolved        += press.has_value() && press->has_value() ? 1U : 0U;
+                          }
+                          keys_.focusNext(listScreen, {}, *binding);
+                          (void)keys_.enterDown(listScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit}, {}, *binding);
+                          (void)keys_.enterUp(listScreen, {.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit}, {}, *binding);
+                          (void)keys_.escape(listScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel}, *binding);
+                      }
+                      const std::size_t after = allocations();
+
+                      checks.expect(drawn == 5, std::format("each option is drawn, got {}", drawn));
+                      checks.expect(refused == 2, std::format("the two past the end are refused, got {}", refused));
+                      checks.expect(resolved > 0, "the controls resolve presses");
+                      checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register theCounterMoves{"The allocation counter moves when something allocates", "noheap", [] {
                                                return speclab::Test("medui-screen-noheap-selftest")
                                                    .Given("the interposed operator new", [] {})

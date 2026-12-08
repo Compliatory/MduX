@@ -240,6 +240,23 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
             assert status == 200, before
             status, after = call("frame", {**shown, "fixture": {"ranges": {**positions, "pressure-limit": {"value": 30}}}})
             assert status == 200 and after["pngBase64"] != before["pngBase64"], after
+        # The list controls (#486): each needs its view, and a selection outside it is refused.
+        lists = {"schemaVersion": 1, "recipe": "recipes/screen/selection-panel.toml"}
+        status, list_screen = call("compile", lists)
+        assert status == 200 and len(list_screen["requiredBindings"]) == 3, list_screen
+        views = {binding["key"]: {"selected": [0]} for binding in list_screen["requiredBindings"]}
+        listed = {**lists, "locale": "en-US", "fixture": {"selections": views}, "clearColor": {"r": 0, "g": 0, "b": 0, "a": 255}}
+        for refused in ({**views, "category": {"selected": [5]}},
+                        {**views, "items": {"selected": [0, 1, 2]}},
+                        {**views, "items": {"selected": [0], "first": 2}},
+                        {**views, "profile": {"selected": [0], "open": True}},
+                        {k: v for k, v in views.items() if k != "profile"}):
+            assert call("frame", {**listed, "fixture": {"selections": refused}})[0] == 422, refused
+        if mode == "pixel":
+            status, closed = call("frame", listed)
+            assert status == 200, closed
+            status, opened = call("frame", {**listed, "fixture": {"selections": {**views, "category": {"selected": [0], "open": True}}}})
+            assert status == 200 and opened["pngBase64"] != closed["pngBase64"], opened
         # The choice controls (#449): each needs its value, and an impossible one is refused.
         choices = {"schemaVersion": 1, "recipe": "recipes/screen/choice-panel.toml"}
         status, choice_screen = call("compile", choices)

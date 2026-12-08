@@ -394,6 +394,13 @@ enum class ScreenError : std::uint8_t {
     RangeValueOffGrid,             ///< a range value between two grid steps
     RangeUpperMismatch,            ///< a `RangeSlider` without an upper limit, or another control with one
     RangeCrossed,                  ///< a `RangeSlider`'s low limit above its high one
+    UnknownSelectionNode,          ///< a selection slot names no selection control on this screen
+    DuplicateSelection,            ///< two selection slots name the same node
+    SelectionOutOfRange,           ///< a selection naming an option past the list, or none where one is needed
+    SelectionTooMany,              ///< more options chosen than the control takes
+    SelectionPageInvalid,          ///< a first row that is not the start of a page of this list
+    SelectionOpenInvalid,          ///< an open flag on a control that does not open, or two open lists
+    SelectionAtEnd,                ///< a page or wheel step past an end of the list
     RangeAtEnd,                    ///< a step past an end of a range that does not wrap
     FontSheetMismatch,             ///< the fonts bound are not the ones the screen's font sheet lists, in order
     RunFontMismatch,               ///< a run was positioned against another font than the node draws with
@@ -1368,6 +1375,118 @@ private:
 static_assert(!std::is_aggregate_v<RangeBinding>, "a RangeBinding must only be obtainable through create()");
 
 /**
+ * @brief What one selection control shows (#486): the chosen options and where the list stands.
+ *
+ * `selected` is the chosen set, bit `i` standing for option `i`; absent means the host does not know
+ * it, which shows **no selection**, never the first entry. `first` is the first option of the page
+ * an `OptionList` or an open `Dropdown` shows, a multiple of `visibleRows`; `open` opens a
+ * `Dropdown`. Both describe the view and change no value.
+ */
+struct SelectionSlot {
+    std::string_view             nodeId{};
+    std::optional<std::uint32_t> selected{};
+    std::uint32_t                first{0};
+    bool                         open{false};
+};
+
+/// The checks a slot must pass for `spec`: every chosen bit inside the list, one bit where the control
+/// takes one, no more than `maxSelected` where it takes several, a page boundary, and `open` only on a
+/// `Dropdown`. Nothing is clamped.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> checkSelection(const SelectionSpec& spec, const SelectionSlot& slot) noexcept;
+
+/// The first row of the page before or after `first`, or `SelectionAtEnd`.
+[[nodiscard]] mdux::core::Result<std::uint32_t, ScreenError> selectionPage(const SelectionSpec& spec, std::uint32_t first, bool forward) noexcept;
+
+/// The selection after choosing `option`: that option alone, or, on a `Multiple` list, with it added or
+/// taken away. Adding past `maxSelected` is `SelectionTooMany`.
+[[nodiscard]] mdux::core::Result<std::uint32_t, ScreenError>
+selectionChosen(const SelectionSpec& spec, std::optional<std::uint32_t> selected, std::uint32_t option) noexcept;
+
+/// A `WheelPicker` moved by one row, or `SelectionAtEnd`; the wheel does not wrap. From no selection, a
+/// step forward chooses the first option, which is the row shown under the empty centre.
+[[nodiscard]] mdux::core::Result<std::uint32_t, ScreenError>
+selectionStepped(const SelectionSpec& spec, std::optional<std::uint32_t> selected, bool forward) noexcept;
+
+// A selection control's parts are named by one number, which is `PressAction::option`,
+// `StateSlot::option` and `KeyboardOperator::focusedOption()`: an option's own index, then these.
+/// The previous-page or step-back button of `spec`.
+[[nodiscard]] constexpr std::uint32_t selectionBackPart(const SelectionSpec& spec) noexcept {
+    return static_cast<std::uint32_t>(spec.keys.size());
+}
+/// The next-page or step-forward button.
+[[nodiscard]] constexpr std::uint32_t selectionForwardPart(const SelectionSpec& spec) noexcept {
+    return static_cast<std::uint32_t>(spec.keys.size()) + 1U;
+}
+/// A `Dropdown`'s own face.
+[[nodiscard]] constexpr std::uint32_t selectionFacePart(const SelectionSpec& spec) noexcept {
+    return static_cast<std::uint32_t>(spec.keys.size()) + 2U;
+}
+
+/// Where part `part` is while the control stands as `view` says (an empty slot is closed at the first
+/// page); nothing for a part that is not shown or cannot be operated now.
+[[nodiscard]] std::optional<NodeRect> selectionPartArea(const SelectionSpec& spec, NodeRect bounds, const SelectionSlot& view, std::uint32_t part) noexcept;
+
+/// The option a row of the control shows under `view`, or nothing for an empty row. On a wheel the
+/// centre row is the selection and the rows around it its neighbours; with no selection the centre
+/// is empty and the list starts under it.
+[[nodiscard]] std::optional<std::uint32_t> selectionRowOption(const SelectionSpec& spec, const SelectionSlot& view, std::size_t row) noexcept;
+
+/**
+ * @brief The live values and views of a screen's selection controls, once the join is proved.
+ *
+ * `ChoiceBinding`'s sibling: every slot names a distinct selection control of this screen and passes
+ * `checkSelection()`, and at most one `Dropdown` is open. `render()` proves the slots again before it
+ * draws. A control with no slot is closed at its first page with no selection.
+ */
+class SelectionBinding {
+public:
+    constexpr SelectionBinding() noexcept = default;
+
+    [[nodiscard]] static mdux::core::Result<SelectionBinding, ScreenError> create(const ScreenPackage& screen, std::span<const SelectionSlot> slots) noexcept;
+
+    [[nodiscard]] constexpr bool bound() const noexcept {
+        return !slots_.empty();
+    }
+    [[nodiscard]] constexpr std::span<const SelectionSlot> slots() const noexcept {
+        return slots_;
+    }
+    [[nodiscard]] constexpr const SelectionSlot* find(std::string_view nodeId) const noexcept {
+        for (const SelectionSlot& slot : slots_) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+    /// The slot of the open `Dropdown`, or null.
+    [[nodiscard]] constexpr const SelectionSlot* open() const noexcept {
+        for (const SelectionSlot& slot : slots_) {
+            if (slot.open) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+    [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
+        return !bound() || screen.id == screenId_;
+    }
+    [[nodiscard]] constexpr bool sameTargetsAs(const SelectionBinding& other) const noexcept {
+        return targets_ == other.targets_;
+    }
+
+private:
+    constexpr SelectionBinding(std::string_view screenId, std::span<const SelectionSlot> slots, const mdux::evidence::Digest& targets) noexcept
+        : slots_{slots}, screenId_{screenId}, targets_{targets} {}
+
+    std::span<const SelectionSlot> slots_{};
+    std::string_view               screenId_{};
+    mdux::evidence::Digest         targets_{};
+};
+
+static_assert(!std::is_aggregate_v<SelectionBinding>, "a SelectionBinding must only be obtainable through create()");
+
+
+/**
  * @brief The closed set of appearances an actionable control can be in (#399).
  *
  * A **position in a closed set, not a flag word**: a control is in exactly one of these, and the
@@ -1647,6 +1766,7 @@ struct FrameStats {
     std::uint32_t states{0};      ///< `StatusIndicator` nodes whose bound state was drawn
     std::uint32_t fields{0};      ///< `TextInput` nodes whose bound value was drawn
     std::uint32_t decorated{0};   ///< nodes a non-default interaction state or data quality was drawn on (#399)
+    std::uint32_t selections{0};  ///< selection controls whose bound choice was drawn (#486)
     std::uint32_t choices{0};     ///< choice controls whose bound value was drawn (#449)
     std::uint32_t ranges{0};      ///< range controls whose bound value was drawn (#450)
 
@@ -1705,17 +1825,18 @@ struct FrameStats {
  */
 [[nodiscard]] mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    screen,
                                                                  mdux::draw::DrawList&   list,
-                                                                 const TextBinding&      text      = {},
-                                                                 const ImageBinding&     image     = {},
-                                                                 const SignalBinding&    signals   = {},
-                                                                 const ReadingBinding&   readings  = {},
-                                                                 const StatusBinding&    status    = {},
-                                                                 const TextInputBinding& inputs    = {},
-                                                                 const ViewportBinding&  viewports = {},
-                                                                 const ThemeBinding&     theme     = {},
-                                                                 const StateBinding&     states    = {},
-                                                                 const ChoiceBinding&    choices   = {},
-                                                                 const RangeBinding&     ranges    = {}) noexcept;
+                                                                 const TextBinding&      text       = {},
+                                                                 const ImageBinding&     image      = {},
+                                                                 const SignalBinding&    signals    = {},
+                                                                 const ReadingBinding&   readings   = {},
+                                                                 const StatusBinding&    status     = {},
+                                                                 const TextInputBinding& inputs     = {},
+                                                                 const ViewportBinding&  viewports  = {},
+                                                                 const ThemeBinding&     theme      = {},
+                                                                 const StateBinding&     states     = {},
+                                                                 const ChoiceBinding&    choices    = {},
+                                                                 const RangeBinding&     ranges     = {},
+                                                                 const SelectionBinding& selections = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.
@@ -1746,6 +1867,19 @@ struct FrameStats {
  *
  * A `Button`'s `requirement` is optional in the dictionary and is empty when it declares none.
  */
+/// What a press on a selection control asks of the host (#486). The host applies it with
+/// `selectionChosen()`, `selectionStepped()` or `selectionPage()`, or opens and closes the list; a
+/// press changes nothing by itself.
+enum class SelectionCommand : std::uint8_t {
+    Open,    ///< a closed `Dropdown`'s face
+    Cancel,  ///< leave an open `Dropdown`: its face, a press outside it, or Escape
+    Choose,  ///< the option in `PressAction::option`
+    PreviousPage,
+    NextPage,
+    StepBack,  ///< a `WheelPicker` by one row
+    StepForward,
+};
+
 struct PressAction {
     std::string_view           nodeId{};       ///< the control the press landed on
     std::string_view           requirement{};  ///< empty only for a `Button` that declares none
@@ -1759,6 +1893,8 @@ struct PressAction {
     /// On a `Slider` or `RangeSlider`, the grid value under the pointer, so the release of a drag carries
     /// the value it was released at. Absent for every other control.
     std::optional<std::int64_t> value{};
+    /// On a selection control, what is asked; `option` is then the part pressed. Absent otherwise.
+    std::optional<SelectionCommand> command{};
 
     [[nodiscard]] constexpr bool operator==(const PressAction&) const noexcept = default;
 };
@@ -1803,7 +1939,12 @@ struct PressAction {
  * and nothing written anywhere. It reads no binding and records no frame, so a host may call it
  * between frames or on a thread that never draws.
  */
-[[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError> resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y) noexcept;
+///
+/// `selections` says where each selection control stands (#486). While a `Dropdown` is open, a press
+/// on a row or a pager of its list chooses or pages and one elsewhere inside the list does nothing; a
+/// press outside the list resolves to its `Cancel` and to nothing beneath, except a `CriticalButton`, whose action is never swallowed by an open list.
+[[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
+resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y, const SelectionBinding& selections = {}) noexcept;
 
 /// The request a `TextInput` makes when its value is committed from a keyboard. Like a
 /// `PressAction`, it is a record for the host and executes nothing.
@@ -1826,6 +1967,11 @@ struct KeyboardCommit {
  * the option focus names (#449); each option must itself be reachable by a pointer. A `Stepper` is one
  * stop per button and a `RangeSlider` one per limit; `Enter` presses a stepper button, and a focused
  * slider value is set with `rangeKey()` (#450).
+ *
+ * A selection control (#486) is one stop per part shown now: the rows and paging buttons of an
+ * `OptionList`, the two buttons of a `WheelPicker`, a `Dropdown`'s face and, while it is open, its
+ * list. While a list is open the stops are its own and the `CriticalButton`s, as for a pointer, and
+ * `escape()` asks to cancel it. Every call that depends on the view takes the `SelectionBinding`.
  *
  * The pointer latch stays `PressLatch`; the host reports pointer presses and releases here too,
  * because a press moves focus and a release withdraws a key arm. A key release never touches the
@@ -1850,16 +1996,17 @@ public:
     }
 
     /// Focuses the next focusable node, wrapping, and clears the arm.
-    void focusNext(const ScreenPackage& screen, Ineligible ineligible = {}) noexcept;
+    void focusNext(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
     /// `focusNext()` backwards. An MduX addition: the keyboard rules name only the forward step.
-    void focusPrevious(const ScreenPackage& screen, Ineligible ineligible = {}) noexcept;
+    void focusPrevious(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
 
     /// Focuses `nodeId` on the host's request; clears focus if it names no focusable node.
-    void focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible = {}) noexcept;
+    void focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
 
     /// A primary pointer press at a surface coordinate: focuses the eligible `TextInput` it hits,
     /// and clears focus otherwise.
-    void pointerPressed(const ScreenPackage& screen, std::int32_t x, std::int32_t y, Ineligible ineligible = {}) noexcept;
+    void
+    pointerPressed(const ScreenPackage& screen, std::int32_t x, std::int32_t y, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
     /// A primary pointer release: withdraws a key arm and never activates it.
     constexpr void pointerReleased() noexcept {
         cancel();
@@ -1876,20 +2023,25 @@ public:
         option_  = 0;
     }
     /// Clears focus and the arm if the focused node was removed or is no longer eligible.
-    void revalidate(const ScreenPackage& screen, Ineligible ineligible = {}) noexcept;
+    void revalidate(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
 
     /// `Enter` (`KeyCode::Commit`) going down. Arms a focused button, or returns the commit of a
     /// focused `TextInput`. A repeated or modified press does neither.
-    [[nodiscard]] std::optional<KeyboardCommit> enterDown(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible = {}) noexcept;
+    [[nodiscard]] std::optional<KeyboardCommit>
+    enterDown(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
 
     /// `Enter` going up. Yields the armed button's action if that button is still focused and
     /// eligible and no modifier is held; clears the arm either way. Refuses a `CriticalButton`
     /// exactly as `resolvePress()` does.
     [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
-    enterUp(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible = {}) noexcept;
+    enterUp(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
+
+    /// Escape (`KeyCode::Cancel`) going down while a `Dropdown` is open: its `Cancel`. Nothing otherwise.
+    [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
+    escape(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, const SelectionBinding& selections) noexcept;
 
 private:
-    void traverse(const ScreenPackage& screen, Ineligible ineligible, bool forward) noexcept;
+    void traverse(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, bool forward) noexcept;
 
     std::string_view focused_{};
     std::string_view armed_{};

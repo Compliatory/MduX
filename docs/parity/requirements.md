@@ -117,6 +117,11 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `Stepper` | [A2-DRAFT-B2](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B2 #450 |
 | `RangeSlider` | [A2-DRAFT-B2](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B2 #450 |
 | `MDUX-X007` | [A2-DRAFT-B2](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B2 #450 |
+| `Dropdown` | [A2-DRAFT-B3](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B3 #486 |
+| `WheelPicker` | [A2-DRAFT-B3](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B3 #486 |
+| `OptionList` | [A2-DRAFT-B3](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B3 #486 |
+| `MDUX-X009` | [A2-DRAFT-B3](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B3 #486 |
+| `MDUX-X010` | [A2-DRAFT-B3](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B3 #486 |
 | `Label.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |
 | `NumericDisplay.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |
 | `Clock.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |

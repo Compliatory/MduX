@@ -770,30 +770,31 @@ const mdux::spec::Register everyComponentNamesItself{
     "evidence-unit",
     [] {
         return speclab::Test("medui-schema-payload-kinds")
-            .Given("one node of each of the fourteen kinds", [] {})
+            .Given("one node of each payload alternative", [] {})
             .When("each is asked for its component name and its requirement", [] {})
             .Then("the names are the dictionary's, and an untraced component yields nothing",
                   [] {
                       mdux::spec::Checks checks;
 
                       const std::array<std::string_view, 2>                              states{"STR-OK", "STR-ALARM"};
-                      const std::array<std::pair<ms::NodePayload, std::string_view>, 16> cases{
-                          std::pair{                               ms::NodePayload{ms::PanelSpec{}},           std::string_view{"Panel"}},
-                          std::pair{                               ms::NodePayload{ms::LabelSpec{}},           std::string_view{"Label"}},
-                          std::pair{                               ms::NodePayload{ms::ClockSpec{}},           std::string_view{"Clock"}},
-                          std::pair{                               ms::NodePayload{ms::ImageSpec{}},           std::string_view{"Image"}},
-                          std::pair{                      ms::NodePayload{ms::VulkanViewportSpec{}},  std::string_view{"VulkanViewport"}},
-                          std::pair{                         ms::NodePayload{ms::SignalTraceSpec{}},     std::string_view{"SignalTrace"}},
-                          std::pair{                              ms::NodePayload{ms::ButtonSpec{}},          std::string_view{"Button"}},
-                          std::pair{                      ms::NodePayload{ms::CriticalButtonSpec{}},  std::string_view{"CriticalButton"}},
-                          std::pair{                      ms::NodePayload{ms::NumericDisplaySpec{}},  std::string_view{"NumericDisplay"}},
-                          std::pair{                     ms::NodePayload{ms::StatusIndicatorSpec{}}, std::string_view{"StatusIndicator"}},
-                          std::pair{                           ms::NodePayload{ms::TextInputSpec{}},       std::string_view{"TextInput"}},
-                          std::pair{                           ms::NodePayload{ms::ParagraphSpec{}},       std::string_view{"Paragraph"}},
-                          std::pair{                             ms::NodePayload{ms::DividerSpec{}},         std::string_view{"Divider"}},
-                          std::pair{                                ms::NodePayload{ms::IconSpec{}},            std::string_view{"Icon"}},
-                          std::pair{ms::NodePayload{ms::ChoiceSpec{.kind = ms::ChoiceKind::Switch}},          std::string_view{"Switch"}},
-                          std::pair{ms::NodePayload{ms::RangeSpec{.kind = ms::RangeKind::Stepper}}, std::string_view{"Stepper"}}
+                      const std::array<std::pair<ms::NodePayload, std::string_view>, 17> cases{
+                          std::pair{                                         ms::NodePayload{ms::PanelSpec{}},           std::string_view{"Panel"}},
+                          std::pair{                                         ms::NodePayload{ms::LabelSpec{}},           std::string_view{"Label"}},
+                          std::pair{                                         ms::NodePayload{ms::ClockSpec{}},           std::string_view{"Clock"}},
+                          std::pair{                                         ms::NodePayload{ms::ImageSpec{}},           std::string_view{"Image"}},
+                          std::pair{                                ms::NodePayload{ms::VulkanViewportSpec{}},  std::string_view{"VulkanViewport"}},
+                          std::pair{                                   ms::NodePayload{ms::SignalTraceSpec{}},     std::string_view{"SignalTrace"}},
+                          std::pair{                                        ms::NodePayload{ms::ButtonSpec{}},          std::string_view{"Button"}},
+                          std::pair{                                ms::NodePayload{ms::CriticalButtonSpec{}},  std::string_view{"CriticalButton"}},
+                          std::pair{                                ms::NodePayload{ms::NumericDisplaySpec{}},  std::string_view{"NumericDisplay"}},
+                          std::pair{                               ms::NodePayload{ms::StatusIndicatorSpec{}}, std::string_view{"StatusIndicator"}},
+                          std::pair{                                     ms::NodePayload{ms::TextInputSpec{}},       std::string_view{"TextInput"}},
+                          std::pair{                                     ms::NodePayload{ms::ParagraphSpec{}},       std::string_view{"Paragraph"}},
+                          std::pair{                                       ms::NodePayload{ms::DividerSpec{}},         std::string_view{"Divider"}},
+                          std::pair{                                          ms::NodePayload{ms::IconSpec{}},            std::string_view{"Icon"}},
+                          std::pair{          ms::NodePayload{ms::ChoiceSpec{.kind = ms::ChoiceKind::Switch}},          std::string_view{"Switch"}},
+                          std::pair{           ms::NodePayload{ms::RangeSpec{.kind = ms::RangeKind::Stepper}},         std::string_view{"Stepper"}},
+                          std::pair{ms::NodePayload{ms::SelectionSpec{.kind = ms::SelectionKind::OptionList}},      std::string_view{"OptionList"}}
                       };
 
                       bool everyKindNamed = true;
@@ -985,8 +986,8 @@ const mdux::spec::Register unknownPayloadsAreRefused{
                       // static_asserted in the module, so an alternative added without teaching
                       // kindName() and validatePayload() about it stops the build at the change.
                       // What a test can still show is that no alternative is silently misnamed.
-                      checks.expect(std::variant_size_v<ms::NodePayload> == 16,
-                                    "fourteen single-component alternatives, the five choice controls' one and the three range controls' one");
+                      checks.expect(std::variant_size_v<ms::NodePayload> == 17,
+                                    "fourteen single-component alternatives, and one each for the choice, range and list controls");
 
                       const ms::CompiledNode textInput{
                           .id      = "entry",

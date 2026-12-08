@@ -498,7 +498,8 @@ Result<GoldenExpectation, VerifyError> GoldenExpectation::create(const GoldenEnt
         // A choice or range control is the same composition (#449, #450), and its marks are in that ink
         // whether or not a locale is bound.
         const bool captioned = mdux::medui::buttonFace(node->payload).has_value() && !scope.isLocaleFree() && !entry.textKey.empty();
-        if (captioned || std::holds_alternative<mdux::medui::ChoiceSpec>(node->payload) || std::holds_alternative<mdux::medui::RangeSpec>(node->payload)) {
+        if (captioned || std::holds_alternative<mdux::medui::ChoiceSpec>(node->payload) || std::holds_alternative<mdux::medui::RangeSpec>(node->payload)
+            || std::holds_alternative<mdux::medui::SelectionSpec>(node->payload)) {
             const auto paired = theme.inkOnFace(tint);
             if (!paired.has_value()) {
                 return err(VerifyError::UnresolvedColorToken);
@@ -540,16 +541,23 @@ Result<TextExpectation, VerifyError> TextExpectation::create(const mdux::medui::
     // screen, so nothing the caller states about them is taken on trust.
     const mdux::medui::CompiledNode* owner  = screen.find(node.id);
     bool                             isWord = false;
-    for (std::size_t index = 0; owner != nullptr && owner != &node && !isWord; ++index) {
-        const std::optional<mdux::medui::CompiledNode> word = choiceWord(*owner, index);
-        if (!word.has_value()) {
-            break;
-        }
-        // Compared alternative by alternative: the variant's own `==` instantiates `std::get`, and with it
-        // a `throw`, in a governed object at -O0 (ADR-005).
-        const auto* expected = std::get_if<mdux::medui::ButtonSpec>(&word->payload);
+    // Compared alternative by alternative: the variant's own `==` instantiates `std::get`, and with it
+    // a `throw`, in a governed object at -O0 (ADR-005).
+    const auto matches = [&node](const std::optional<mdux::medui::CompiledNode>& word) noexcept {
+        const auto* expected = word.has_value() ? std::get_if<mdux::medui::ButtonSpec>(&word->payload) : nullptr;
         const auto* given    = std::get_if<mdux::medui::ButtonSpec>(&node.payload);
-        isWord               = word->bounds == node.bounds && expected != nullptr && given != nullptr && *expected == *given;
+        return expected != nullptr && given != nullptr && word->bounds == node.bounds && *expected == *given;
+    };
+    if (owner != nullptr && owner != &node) {
+        for (std::size_t index = 0; !isWord && choiceWord(*owner, index).has_value(); ++index) {
+            isWord = matches(choiceWord(*owner, index));
+        }
+        const auto* selection = std::get_if<mdux::medui::SelectionSpec>(&owner->payload);
+        for (std::size_t row = 0; selection != nullptr && !isWord && row <= selection->visibleRows; ++row) {
+            for (std::size_t option = 0; !isWord && option < selection->keys.size(); ++option) {
+                isWord = matches(selectionWord(*owner, row, option));
+            }
+        }
     }
     if (owner != &node && !isWord) {
         // Not "a node with this id exists" but "this is that node". A caller holding a node from a

@@ -1,0 +1,574 @@
+{
+  "captureNames": [
+    "list-open",
+    "first-page",
+    "middle-page",
+    "last-page",
+    "wheel-stepped",
+    "host-bound"
+  ],
+  "id": "selection-panel-interaction",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 8,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-SP-CATEGORY",
+    "SRS-SP-ITEMS",
+    "SRS-SP-PROFILE"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "selection-panel",
+  "steps": [
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "category"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "items"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "profile"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "first": 0,
+        "kind": "view",
+        "node": "category",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "bind",
+      "node": "category",
+      "value": 2
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "category",
+        "part": "face",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "category",
+        "part": "face",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 0,
+        "kind": "view",
+        "node": "category",
+        "open": true
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "category",
+        "value": 2
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "list-open"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "category",
+        "part": "face",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "category",
+        "part": "face",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 0,
+        "kind": "view",
+        "node": "category",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "category",
+        "value": 2
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "category",
+        "part": "face",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "category",
+        "part": "face",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "category",
+        "part": "forward",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "category",
+        "part": "forward",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 3,
+        "kind": "view",
+        "node": "category",
+        "open": true
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "category",
+        "part": "3",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "category",
+        "part": "3",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "category",
+        "value": 8
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "first": 3,
+        "kind": "view",
+        "node": "category",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "items",
+        "part": "0",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "items",
+        "part": "1",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "items"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "activations",
+        "node": "items"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "items",
+        "part": "0",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "items",
+        "part": "0",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "items",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "first-page"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "items",
+        "part": "forward",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "items",
+        "part": "forward",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 3,
+        "kind": "view",
+        "node": "items",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "items",
+        "part": "4",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "items",
+        "part": "4",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "items",
+        "value": 17
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "middle-page"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "items",
+        "part": "forward",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "items",
+        "part": "forward",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 6,
+        "kind": "view",
+        "node": "items",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "items",
+        "part": "6",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "items",
+        "part": "6",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "items",
+        "value": 17
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "last-page"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "items",
+        "part": "back",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "items",
+        "part": "back",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 3,
+        "kind": "view",
+        "node": "items",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "profile",
+        "part": "forward",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "profile",
+        "part": "forward",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "profile",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "profile",
+        "part": "back",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "profile",
+        "part": "back",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "profile",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "profile",
+        "part": "forward",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "profile",
+        "part": "forward",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "profile",
+        "value": 2
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "wheel-stepped"
+    },
+    {
+      "kind": "bind",
+      "node": "profile",
+      "value": 16
+    },
+    {
+      "kind": "bind",
+      "node": "items"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "profile",
+        "value": 16
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "items"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "host-bound"
+    }
+  ]
+}

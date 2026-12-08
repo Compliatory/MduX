@@ -179,11 +179,17 @@ struct TextTarget {
     /// The value a choice control must be bound to for this word to be drawn: 1 for a `Switch`'s second
     /// word, 0 otherwise.
     std::uint32_t value{0};
+    /// 0 for the static frame; `n` for the frame drawn with `TextTargets::views[n - 1]` in place of its
+    /// control's static view: another page, an open `Dropdown`, another wheel position (#486).
+    std::size_t frame{0};
 };
 
 /// Every `TextTarget` of a screen, in screen order. An expectation points into it.
 struct TextTargets {
     std::vector<TextTarget> targets;
+    /// The views a selection control's words need beyond the static frame; their `nodeId`s point into
+    /// the screen.
+    std::vector<mdux::medui::SelectionSlot> views;
 };
 
 [[nodiscard]] TextTargets textTargets(const mdux::medui::ScreenPackage& screen);
@@ -191,6 +197,14 @@ struct TextTargets {
 /// The values every choice control of `screen` is bound to for a static render: `value` for a
 /// `Switch`, the first for every other, so each control is drawn with a mark and each word is drawn.
 [[nodiscard]] std::vector<mdux::medui::ChoiceSlot> choiceSlots(const mdux::medui::ScreenPackage& screen, std::uint32_t value);
+
+/// The views every selection control of `screen` has in the static render: closed at the first page
+/// with the first option chosen (#486).
+[[nodiscard]] std::vector<mdux::medui::SelectionSlot> selectionSlots(const mdux::medui::ScreenPackage& screen);
+
+/// The views a selection control is shown in by the state matrix: the first, middle and last of its
+/// pages or wheel positions, and for a `Dropdown` closed and open. Empty for another node.
+[[nodiscard]] std::vector<mdux::medui::SelectionSlot> selectionStateViews(const mdux::medui::CompiledNode& node);
 
 /// How many positions a range control is shown at: its minimum, middle and maximum.
 inline constexpr std::uint32_t rangePositions = 3;
@@ -201,15 +215,19 @@ inline constexpr std::uint32_t rangePositions = 3;
 /// Every range control of `screen` at its middle position, for a static render.
 [[nodiscard]] std::vector<mdux::medui::RangeSlot> rangeSlots(const mdux::medui::ScreenPackage& screen);
 
-/// `switchedOn` is the same frame with every `Switch` on, needed only where the screen carries one.
-[[nodiscard]] FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage&          screen,
-                                            std::span<const mdux::verify::GoldenEntry> goldens,
-                                            mdux::verify::RenderScope                  scope,
-                                            const mdux::medui::TextBinding*            binding,
-                                            std::span<const std::byte>                 atlas,
-                                            const mdux::verify::FramebufferView&       frame,
-                                            const mdux::medui::ThemeBinding&           theme      = {},
-                                            const mdux::verify::FramebufferView*       switchedOn = nullptr);
+/// `switchedOn` is the same frame with every `Switch` on, needed only where the screen carries one;
+/// `viewFrames` holds one frame per `TextTargets::views`, in order (#486). A text target named in
+/// `skippedWords` is not checked and needs no frame: a scenario capture shows one view of a control.
+[[nodiscard]] FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage&              screen,
+                                            std::span<const mdux::verify::GoldenEntry>     goldens,
+                                            mdux::verify::RenderScope                      scope,
+                                            const mdux::medui::TextBinding*                binding,
+                                            std::span<const std::byte>                     atlas,
+                                            const mdux::verify::FramebufferView&           frame,
+                                            const mdux::medui::ThemeBinding&               theme      = {},
+                                            const mdux::verify::FramebufferView*           switchedOn = nullptr,
+                                            std::span<const mdux::verify::FramebufferView> viewFrames   = {},
+                                            std::span<const std::string>                   skippedWords = {});
 
 /**
  * @brief One committed artifact the run bound, named by role rather than by filesystem path.

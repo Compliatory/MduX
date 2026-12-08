@@ -126,6 +126,7 @@ keys are rejected. The compile response lists `requiredBindings` with kind, key 
 | `statuses` | StatusIndicator node ID | nonnegative state index |
 | `choices` | Checkbox, Switch, RadioGroup, SegmentedControl or ToggleButton node ID | `0` or `1` for off or on; the option's position for a RadioGroup or SegmentedControl |
 | `ranges` | Slider, Stepper or RangeSlider node ID | `{"value": n}`, with `"upper": n` for a RangeSlider; integers in counts of the control's last fraction digit |
+| `selections` | Dropdown, WheelPicker or OptionList node ID | `{"selected": [indices]}`, or `null` for no selection, with optional `"first"` (the page) and `"open"` (a Dropdown) |
 | `fields` | TextInput node ID | `{text: UTF8_STRING, caret: CODEPOINT_INDEX_OR_NULL}` |
 | `signals` | stream source | `{samples: [FLOAT32_BITS], minimum: FLOAT32_BITS, maximum: FLOAT32_BITS, strokeWidth: INTEGER}` |
 | `viewports` | stream source | `{rows: [[FLOAT32_BITS]], bins: INTEGER, minimum: FLOAT32_BITS, maximum: FLOAT32_BITS, lowColor: RGBA, highColor: RGBA}` |

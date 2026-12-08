@@ -1413,6 +1413,11 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         diagnostics.insert(diagnostics.end(), covered.diagnostics.begin(), covered.diagnostics.end());
         return std::nullopt;
     }
+    const SafetyResult popups = checkPopups(layout, recipe.source);
+    if (!popups.ok()) {
+        diagnostics.insert(diagnostics.end(), popups.diagnostics.begin(), popups.diagnostics.end());
+        return std::nullopt;
+    }
 
     for (const ResolvedNode& node : layout.nodes) {
         if (node.component != "Image") {
