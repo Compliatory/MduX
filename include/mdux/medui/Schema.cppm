@@ -172,6 +172,11 @@ enum class SchemaError : std::uint8_t {
     RangeInconsistent,            ///< a range whose bounds and step do not make a grid
     RangePatternMalformed,        ///< a range's rendering does not hold its values and a unit
     RangeTooSmall,                ///< a range control too small for its readout, or for one pixel per grid step
+    SelectionOptionCount,         ///< a selection control with no option, or more than it may carry
+    SelectionRowsInconsistent,    ///< visible rows out of bounds, even on a wheel, or a selection mode and limit that disagree
+    SelectionTooSmall,            ///< a selection control too small for its rows and buttons
+    SelectionPopupMisplaced,      ///< a Dropdown's list is not where its node and surface put it
+    SelectionPopupCovers,         ///< a Dropdown's list would cover a critical control or a live value
 };
 
 [[nodiscard]] constexpr std::string_view describe(SchemaError error) noexcept {
@@ -288,6 +293,16 @@ enum class SchemaError : std::uint8_t {
             return "a range's rendering does not hold every value it admits, followed by its unit";
         case SchemaError::RangeTooSmall:
             return "a range control is too small for its readout and one pixel per grid step";
+        case SchemaError::SelectionOptionCount:
+            return "a selection control carries a number of options it does not take";
+        case SchemaError::SelectionRowsInconsistent:
+            return "a selection control's visible rows, selection mode and limit are inconsistent";
+        case SchemaError::SelectionTooSmall:
+            return "a selection control is too small for its rows and buttons";
+        case SchemaError::SelectionPopupMisplaced:
+            return "a Dropdown's list is not where its node and surface put it";
+        case SchemaError::SelectionPopupCovers:
+            return "a Dropdown's list would cover a critical control or a live value";
     }
     return "unknown schema error";
 }
@@ -1553,6 +1568,192 @@ inline constexpr std::int32_t rangeStepWidth     = 32;  ///< a `Stepper`'s decre
     return true;
 }
 
+/// Which of the three selection controls a `SelectionSpec` is (#486). `Unspecified` leads for
+/// `ClockFormat`'s reason.
+enum class SelectionKind : std::uint8_t {
+    Unspecified,
+    Dropdown,
+    WheelPicker,
+    OptionList,
+};
+
+/// The dictionary name of a selection control, empty for `Unspecified` or an out-of-range cast.
+[[nodiscard]] constexpr std::string_view toWire(SelectionKind kind) noexcept {
+    switch (kind) {
+        case SelectionKind::Dropdown:
+            return "Dropdown";
+        case SelectionKind::WheelPicker:
+            return "WheelPicker";
+        case SelectionKind::OptionList:
+            return "OptionList";
+        case SelectionKind::Unspecified:
+            break;
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<SelectionKind> selectionKindFromWire(std::string_view wire) noexcept {
+    for (const SelectionKind kind : {SelectionKind::Dropdown, SelectionKind::WheelPicker, SelectionKind::OptionList}) {
+        if (toWire(kind) == wire) {
+            return kind;
+        }
+    }
+    return std::nullopt;
+}
+
+/// Whether an `OptionList` takes one entry or several. `Dropdown` and `WheelPicker` take one.
+enum class SelectionMode : std::uint8_t {
+    Unspecified,
+    Single,
+    Multiple,
+};
+
+[[nodiscard]] constexpr std::string_view toWire(SelectionMode mode) noexcept {
+    switch (mode) {
+        case SelectionMode::Single:
+            return "Single";
+        case SelectionMode::Multiple:
+            return "Multiple";
+        case SelectionMode::Unspecified:
+            break;
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<SelectionMode> selectionModeFromWire(std::string_view wire) noexcept {
+    for (const SelectionMode mode : {SelectionMode::Single, SelectionMode::Multiple}) {
+        if (toWire(mode) == wire) {
+            return mode;
+        }
+    }
+    return std::nullopt;
+}
+
+/// The most options one list may carry, so a set of chosen entries is one 32-bit mask.
+inline constexpr std::size_t maxSelectionOptions = 32;
+/// The most rows a list may show at once.
+inline constexpr std::size_t maxVisibleRows = 8;
+
+/**
+ * @brief A choice from a closed list that writes device state (#486, ADR-043).
+ *
+ * `keys` is the list. `visibleRows` is how many entries are shown at once: the page of an
+ * `OptionList` or an open `Dropdown`, and the odd window of a `WheelPicker`, whose centre row is the
+ * selection. `mode` and `maxSelected` are an `OptionList`'s; the other two kinds are `Single`.
+ * `popup` is where a `Dropdown` opens, in surface pixels, and empty for the other kinds. Nothing
+ * here is the chosen value: that is the host's.
+ */
+struct SelectionSpec {
+    SelectionKind                     kind{SelectionKind::Unspecified};
+    std::string_view                  requirement{};   ///< required: the control writes device state
+    std::string_view                  source{};
+    std::string_view                  colorToken{};    ///< the face; words and marks take the ink paired with it
+    SelectionMode                     mode{SelectionMode::Unspecified};
+    std::uint8_t                      maxSelected{0};  ///< only for `Multiple`; 0 otherwise
+    std::uint8_t                      visibleRows{0};
+    NodeRect                          popup{};
+    std::span<const std::string_view> keys{};
+
+    [[nodiscard]] constexpr bool operator==(const SelectionSpec& other) const noexcept {
+        return kind == other.kind && requirement == other.requirement && source == other.source && colorToken == other.colorToken && mode == other.mode
+               && maxSelected == other.maxSelected && visibleRows == other.visibleRows && popup == other.popup && std::ranges::equal(keys, other.keys);
+    }
+};
+
+// The geometry inside a selection control, governed for the choice controls' reason.
+inline constexpr std::int32_t selectionButtonHeight = choiceCellHeight;  ///< a paging or step button's height
+inline constexpr std::int32_t selectionRowHeight    = choiceCellHeight;  ///< the least height of one row
+/// The least width of a row: its mark, and at least a pixel of word.
+inline constexpr std::int32_t selectionRowWidth = choiceMarkExtent + choiceGap + 2 * choiceInset + 1;
+
+/// Whether the number of visible rows is one the kind takes: odd on a wheel, so one row is centred.
+[[nodiscard]] constexpr bool selectionRowsConsistent(SelectionKind kind, std::size_t visibleRows) noexcept {
+    return visibleRows >= 1 && visibleRows <= maxVisibleRows && (kind != SelectionKind::WheelPicker || visibleRows % 2 == 1);
+}
+
+/// Whether the list is longer than what it shows, so it has paging buttons. A wheel never pages.
+[[nodiscard]] constexpr bool selectionPaged(const SelectionSpec& spec) noexcept {
+    return spec.kind != SelectionKind::WheelPicker && spec.keys.size() > spec.visibleRows;
+}
+
+/// Where a `Dropdown` of these dimensions opens: under its node, or over it where the surface has no
+/// room under. Nothing where neither holds the whole list, which is a build error.
+[[nodiscard]] constexpr std::optional<NodeRect>
+dropdownPopup(NodeRect bounds, std::size_t options, std::size_t visibleRows, std::int32_t surfaceHeight) noexcept {
+    const std::int64_t height = static_cast<std::int64_t>(bounds.height) * static_cast<std::int64_t>(visibleRows)
+                                + (options > visibleRows ? selectionButtonHeight : 0);
+    if (height <= 0) {
+        return std::nullopt;
+    }
+    if (static_cast<std::int64_t>(bounds.y) + bounds.height + height <= surfaceHeight) {
+        return NodeRect{.x = bounds.x, .y = bounds.y + bounds.height, .width = bounds.width, .height = static_cast<std::int32_t>(height)};
+    }
+    if (static_cast<std::int64_t>(bounds.y) - height >= 0) {
+        return NodeRect{.x = bounds.x, .y = static_cast<std::int32_t>(bounds.y - height), .width = bounds.width, .height = static_cast<std::int32_t>(height)};
+    }
+    return std::nullopt;
+}
+
+/// The area the rows divide between them.
+[[nodiscard]] constexpr NodeRect selectionRows(const SelectionSpec& spec, NodeRect bounds) noexcept {
+    if (spec.kind == SelectionKind::WheelPicker) {
+        return NodeRect{.x = bounds.x, .y = bounds.y + selectionButtonHeight, .width = bounds.width, .height = bounds.height - 2 * selectionButtonHeight};
+    }
+    const NodeRect area = spec.kind == SelectionKind::Dropdown ? spec.popup : bounds;
+    return NodeRect{.x = area.x, .y = area.y, .width = area.width, .height = area.height - (selectionPaged(spec) ? selectionButtonHeight : 0)};
+}
+
+/// The rectangle of visible row `row`, which must be below `visibleRows`.
+[[nodiscard]] constexpr NodeRect selectionRow(const SelectionSpec& spec, NodeRect bounds, std::size_t row) noexcept {
+    const NodeRect     area  = selectionRows(spec, bounds);
+    const std::int64_t count = spec.visibleRows > 0 ? spec.visibleRows : 1;
+    const auto         from  = static_cast<std::int32_t>(area.height * static_cast<std::int64_t>(row) / count);
+    const auto         to    = static_cast<std::int32_t>(area.height * static_cast<std::int64_t>(row + 1) / count);
+    return NodeRect{.x = area.x, .y = area.y + from, .width = area.width, .height = to - from};
+}
+
+/// A paging button (`OptionList`, open `Dropdown`) or a step button (`WheelPicker`): `forward` is the
+/// right half of the pager, or the strip under the wheel.
+[[nodiscard]] constexpr NodeRect selectionButton(const SelectionSpec& spec, NodeRect bounds, bool forward) noexcept {
+    if (spec.kind == SelectionKind::WheelPicker) {
+        return NodeRect{.x      = bounds.x,
+                        .y      = forward ? bounds.y + bounds.height - selectionButtonHeight : bounds.y,
+                        .width  = bounds.width,
+                        .height = selectionButtonHeight};
+    }
+    const NodeRect     area = spec.kind == SelectionKind::Dropdown ? spec.popup : bounds;
+    const std::int32_t half = area.width / 2;
+    return NodeRect{.x      = forward ? area.x + half : area.x,
+                    .y      = area.y + area.height - selectionButtonHeight,
+                    .width  = forward ? area.width - half : half,
+                    .height = selectionButtonHeight};
+}
+
+/// Where a row, and a closed `Dropdown`'s face, write their word. One width for both, so each key is
+/// budgeted once and fits wherever it is shown.
+[[nodiscard]] constexpr NodeRect selectionLabel(NodeRect row, bool face) noexcept {
+    const std::int32_t left = row.x + choiceInset + (face ? 0 : choiceMarkExtent + choiceGap);
+    return NodeRect{.x      = left,
+                    .y      = row.y + choiceInset,
+                    .width  = row.width - 2 * choiceInset - choiceMarkExtent - choiceGap,
+                    .height = row.height - 2 * choiceInset};
+}
+
+/// Whether the node (and a `Dropdown`'s popup) can hold the rows and buttons.
+[[nodiscard]] constexpr bool selectionFits(const SelectionSpec& spec, NodeRect bounds) noexcept {
+    if (spec.visibleRows == 0 || bounds.width < selectionRowWidth || bounds.height < selectionRowHeight) {
+        return false;
+    }
+    if (selectionPaged(spec) && bounds.width < 2 * selectionButtonHeight) {
+        return false;
+    }
+    if (spec.kind == SelectionKind::Dropdown) {
+        return true;  // every popup row is as high as the node
+    }
+    const NodeRect rows = selectionRows(spec, bounds);
+    return rows.height >= static_cast<std::int32_t>(spec.visibleRows) * selectionRowHeight;
+}
+
 /**
  * @brief The payload of one compiled node: exactly one component's spec.
  *
@@ -1580,7 +1781,24 @@ using NodePayload = std::variant<PanelSpec,
                                  DividerSpec,
                                  IconSpec,
                                  ChoiceSpec,
-                                 RangeSpec>;
+                                 RangeSpec,
+                                 SelectionSpec>;
+
+/// Whether an open `Dropdown`'s list may be drawn over a node of this payload. Never over a critical
+/// control, a live value or a live picture. A later alarm component (#388 E1) is refused here too.
+[[nodiscard]] constexpr bool popupMayCover(NodePayload payload) noexcept {
+    return !std::holds_alternative<CriticalButtonSpec>(payload) && !std::holds_alternative<SignalTraceSpec>(payload)
+           && !std::holds_alternative<VulkanViewportSpec>(payload) && !std::holds_alternative<NumericDisplaySpec>(payload)
+           && !std::holds_alternative<ClockSpec>(payload) && !std::holds_alternative<StatusIndicatorSpec>(payload);
+}
+
+/// Whether two rectangles share at least one pixel.
+[[nodiscard]] constexpr bool sharesPixel(const NodeRect& a, const NodeRect& b) noexcept {
+    return static_cast<std::int64_t>(a.x) < static_cast<std::int64_t>(b.x) + b.width
+           && static_cast<std::int64_t>(b.x) < static_cast<std::int64_t>(a.x) + a.width
+           && static_cast<std::int64_t>(a.y) < static_cast<std::int64_t>(b.y) + b.height
+           && static_cast<std::int64_t>(b.y) < static_cast<std::int64_t>(a.y) + a.height;
+}
 
 /// How many separately operated parts a node has: the options of an exclusive choice, the buttons of a
 /// `Stepper`, the limits of a `RangeSlider`; one for every other node.
@@ -1590,6 +1808,10 @@ using NodePayload = std::variant<PanelSpec,
     }
     if (const auto* range = std::get_if<RangeSpec>(&payload)) {
         return rangeParts(range->kind);
+    }
+    // Its options, two buttons and a face; which of them is shown depends on the view (#486).
+    if (const auto* selection = std::get_if<SelectionSpec>(&payload)) {
+        return selection->keys.size() + 3U;
     }
     return 1;
 }
@@ -1687,6 +1909,9 @@ struct CompiledNode {
         if (const auto* range = std::get_if<RangeSpec>(&payload)) {
             return toWire(range->kind);
         }
+        if (const auto* selection = std::get_if<SelectionSpec>(&payload)) {
+            return toWire(selection->kind);
+        }
     }
     // An alternative this function does not know, or a valueless payload. Named as nothing rather
     // than as the last kind checked: labelling an unknown component `TextInput` is how a package
@@ -1697,7 +1922,7 @@ struct CompiledNode {
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 16, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 17, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -1738,6 +1963,9 @@ static_assert(std::variant_size_v<NodePayload> == 16, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<RangeSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<SelectionSpec>(&payload)) {
         return spec->requirement;
     }
     return {};
@@ -2237,6 +2465,42 @@ template <typename Member>
         }
         return requireColor(spec->colorToken);
     }
+    if (const auto* spec = std::get_if<SelectionSpec>(&payload)) {
+        if (const auto member = requireMember(spec->kind); !member.has_value()) {
+            return member;
+        }
+        if (const auto member = requireMember(spec->mode); !member.has_value()) {
+            return member;
+        }
+        for (const std::string_view name : {spec->requirement, spec->source}) {
+            if (const auto named = require(name); !named.has_value()) {
+                return named;
+            }
+        }
+        const std::size_t keys = spec->keys.size();
+        if (keys < 1 || keys > maxSelectionOptions) {
+            return mdux::core::err(SchemaError::SelectionOptionCount);
+        }
+        for (std::size_t index = 0; index < keys; ++index) {
+            if (const auto named = require(spec->keys[index]); !named.has_value()) {
+                return named;
+            }
+            for (std::size_t earlier = 0; earlier < index; ++earlier) {
+                if (spec->keys[earlier] == spec->keys[index]) {
+                    return mdux::core::err(SchemaError::DuplicateChoiceKey);
+                }
+            }
+        }
+        const bool multiple = spec->mode == SelectionMode::Multiple;
+        if (!selectionRowsConsistent(spec->kind, spec->visibleRows) || (multiple && spec->kind != SelectionKind::OptionList)
+            || (multiple ? spec->maxSelected < 1 || spec->maxSelected > keys : spec->maxSelected != 0)) {
+            return mdux::core::err(SchemaError::SelectionRowsInconsistent);
+        }
+        if (spec->kind != SelectionKind::Dropdown && spec->popup != NodeRect{}) {
+            return mdux::core::err(SchemaError::SelectionPopupMisplaced);
+        }
+        return requireColor(spec->colorToken);
+    }
     // Fail closed. An earlier revision returned success here, which made this a fail-open contract:
     // a payload left valueless by an exceptional emplacement, or an alternative added without
     // teaching this function about it, would have been accepted as a valid node by the one function
@@ -2289,7 +2553,7 @@ template <typename Member>
     return std::holds_alternative<LabelSpec>(payload) || std::holds_alternative<ClockSpec>(payload) || std::holds_alternative<ButtonSpec>(payload)
            || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<NumericDisplaySpec>(payload)
            || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
-           || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload)
+           || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
            || std::holds_alternative<RangeSpec>(payload);
 }
 
@@ -2459,6 +2723,26 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
 
         if (const auto* range = std::get_if<RangeSpec>(&payload); range != nullptr && !rangeFits(*range, node.bounds)) {
             return err(SchemaError::RangeTooSmall);
+        }
+
+        if (const auto* selection = std::get_if<SelectionSpec>(&payload);
+            selection != nullptr && selectionRowsConsistent(selection->kind, selection->visibleRows)) {
+            if (selection->kind == SelectionKind::Dropdown) {
+                const auto placed = dropdownPopup(node.bounds, selection->keys.size(), selection->visibleRows, surfaceHeight);
+                if (!placed.has_value() || *placed != selection->popup) {
+                    return err(SchemaError::SelectionPopupMisplaced);
+                }
+                // The part of the covering rule a package can be checked for; the compiler also keeps
+                // the list off every node with a golden reference, which a package does not record.
+                for (const CompiledNode& other : nodes) {
+                    if (&other != &node && !popupMayCover(other.payload) && sharesPixel(selection->popup, other.bounds)) {
+                        return err(SchemaError::SelectionPopupCovers);
+                    }
+                }
+            }
+            if (!selectionFits(*selection, node.bounds)) {
+                return err(SchemaError::SelectionTooSmall);
+            }
         }
 
         if (const std::uint8_t fontIndex = fontIndexOf(payload); fontIndex != 0 && fontIndex >= fontSheet.fonts.size()) {

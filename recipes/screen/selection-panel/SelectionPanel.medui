@@ -1,0 +1,46 @@
+// The three controls that choose from a closed list (#486).
+//
+// Each writes device state, so each names the requirement its press is traced to. The values are the
+// host's: a control it binds no value for shows no selection, which is not "the first entry". The
+// Dropdown's list opens over the OptionList, which the compiler allows: it covers no verified node,
+// no critical control and no live value.
+Screen SelectionPanel {
+    layout: Vertical { spacing: 4px; padding: 0px; }
+    surface: 480px, 276px;
+
+    Dropdown {
+        id: category;
+        width: 480px;
+        height: 28px;
+        options: [t("STR-SP-CAT-1"), t("STR-SP-CAT-2"), t("STR-SP-CAT-3"), t("STR-SP-CAT-4"), t("STR-SP-CAT-5")];
+        source: "panel.category";
+        requirement: "SRS-SP-CATEGORY";
+        visible_rows: 3;
+        color: Theme.Colors.Title;
+    }
+
+    OptionList {
+        id: items;
+        width: 480px;
+        height: 108px;
+        options: [t("STR-SP-ITEM-1"), t("STR-SP-ITEM-2"), t("STR-SP-ITEM-3"), t("STR-SP-ITEM-4"), t("STR-SP-ITEM-5"), t("STR-SP-ITEM-6"), t("STR-SP-ITEM-7")];
+        source: "panel.items";
+        requirement: "SRS-SP-ITEMS";
+        visible_rows: 3;
+        selection: Multiple;
+        max_selected: 2;
+        color: Theme.Colors.Title;
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    WheelPicker {
+        id: profile;
+        width: 480px;
+        height: 132px;
+        options: [t("STR-SP-PROFILE-1"), t("STR-SP-PROFILE-2"), t("STR-SP-PROFILE-3"), t("STR-SP-PROFILE-4"), t("STR-SP-PROFILE-5")];
+        source: "panel.profile";
+        requirement: "SRS-SP-PROFILE";
+        visible_rows: 3;
+        color: Theme.Colors.Title;
+    }
+}

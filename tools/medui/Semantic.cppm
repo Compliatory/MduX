@@ -64,6 +64,8 @@ enum class FieldDomain : std::uint8_t {
     WrapName,
     /// Local extension (A2-DRAFT-F2): `Theme.Typography.<Role>`, a governed typography role.
     TypographyToken,
+    /// Local extension (A2-DRAFT-B3): whether an `OptionList` takes one entry or several.
+    SelectionName,
 };
 
 /// One field admitted by a component and the value form that field accepts.

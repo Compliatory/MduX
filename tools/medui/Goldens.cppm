@@ -199,6 +199,15 @@ struct SafetyResult {
 [[nodiscard]] SafetyResult checkCoveredNodes(const LayoutResult& layout, std::string file);
 
 /**
+ * @brief Checks where each `Dropdown`'s list opens (#486, ADR-043).
+ *
+ * The list opens below its node, or above where the surface has no room below; neither fitting is
+ * `MEDUI-E051`. It may cover static content and ordinary controls, and never a node with a golden
+ * reference, a `CriticalButton`, a live value or a live picture (`MDUX-X010`).
+ */
+[[nodiscard]] SafetyResult checkPopups(const LayoutResult& layout, std::string file);
+
+/**
  * @brief Derives the golden set from a resolved screen.
  *
  * Entries follow resolved-node order, which is the order the compiled package lists its nodes in,

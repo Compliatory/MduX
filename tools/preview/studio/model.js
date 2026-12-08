@@ -171,6 +171,7 @@ export function parseValue(domain, raw) {
         case "OverflowName":
         case "OrientationName":
         case "WrapName":
+        case "SelectionName":
             if (!identifier.test(text)) throw new Error("expected an unquoted name");
             return { kind: "Identifier", text };
         case "Number":

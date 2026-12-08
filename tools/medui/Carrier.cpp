@@ -83,14 +83,17 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
     for (const ms::CompiledNode& node : screen.nodes) {
         // Two options, or a switch's two states, that draw the same words cannot be told apart by an
         // operator whatever their keys are (#449).
-        if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node.payload); choice != nullptr) {
+        const auto* choice    = std::get_if<ms::ChoiceSpec>(&node.payload);
+        const auto* selection = std::get_if<ms::SelectionSpec>(&node.payload);
+        if (choice != nullptr || selection != nullptr) {
+            const std::span<const std::string_view> listed = choice != nullptr ? choice->keys : selection->keys;
             const auto source = std::ranges::find_if(layout.nodes, [&](const ResolvedNode& candidate) {
                 return candidate.id == node.id;
             });
             for (const LocaleText& locale : locales) {
                 std::vector<std::vector<Mark>> drawn;
-                drawn.reserve(choice->keys.size());
-                for (const std::string_view key : choice->keys) {
+                drawn.reserve(listed.size());
+                for (const std::string_view key : listed) {
                     drawn.push_back(drawnAs(font, locale, key));
                 }
                 for (std::size_t later = 1; later < drawn.size(); ++later) {
@@ -105,8 +108,8 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
                                                        source != layout.nodes.end() ? source->source.position.column : 0,
                                                        std::format("node '{}': '{}' and '{}' draw the same text in locale '{}'",
                                                                    node.id,
-                                                                   choice->keys[earlier],
-                                                                   choice->keys[later],
+                                                                   listed[earlier],
+                                                                   listed[later],
                                                                    std::string_view{locale.package->locale})));
                         break;
                     }

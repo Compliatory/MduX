@@ -1,0 +1,117 @@
+{
+  "atlas": "dejavu-ui",
+  "id": "selection-panel-en-us",
+  "kind": "text",
+  "locale": "en-US",
+  "normalization": "NFC",
+  "runs": [
+    {
+      "byteLength": 60,
+      "byteOffset": 0,
+      "id": "STR-SP-CAT-1",
+      "sha256": "8cf23e63221981c959b8eabb1424376b28546254609e252c841a4c7a7396c902"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 60,
+      "id": "STR-SP-CAT-2",
+      "sha256": "fedc614554a4ced876dbc427f1582fecdfe6e6a6f21517b75515aceca1cb861e"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 120,
+      "id": "STR-SP-CAT-3",
+      "sha256": "2d5b7fcbda16b6ab23af791a07f0e330887688e12eecd63cf9e6ed0c2af2a7eb"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 180,
+      "id": "STR-SP-CAT-4",
+      "sha256": "9444eb9b3d9e0332f4d137c72fb65463ba8708500eadceb976db1db482e94a54"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 240,
+      "id": "STR-SP-CAT-5",
+      "sha256": "7cd78afa7df52318327d13199dd8490435ef94744e62da1b594893a207c3231e"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 300,
+      "id": "STR-SP-ITEM-1",
+      "sha256": "7a84666f6beb1ec22cb5b62723936ef6bf39e5ecef62ae4ac2ef849df62492ac"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 336,
+      "id": "STR-SP-ITEM-2",
+      "sha256": "06e935f3422690be13db8e1285e26cf260b2368f881fea14c1adb5e08145e30b"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 372,
+      "id": "STR-SP-ITEM-3",
+      "sha256": "8ddf5add12d0735f81848f9b9fc9f410773c53d89675a9b4eed1dae09a6bfcd7"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 408,
+      "id": "STR-SP-ITEM-4",
+      "sha256": "3e7b6f4d3eb72230b482ff96ebe682f5677ced1378ab67bdd7d368788e81f2c1"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 444,
+      "id": "STR-SP-ITEM-5",
+      "sha256": "89d36d6dd431fae77f9d92c102ed695fb288a836c64329e4489760fad2ed099f"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 480,
+      "id": "STR-SP-ITEM-6",
+      "sha256": "01eb0e26ecda65a9bb5318cd20fb40f78936a2ce7ce6f6834946a53466370dab"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 516,
+      "id": "STR-SP-ITEM-7",
+      "sha256": "22180926c6e73d894167dc441d81388463a52877b59522e283854c2bebce03c2"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 552,
+      "id": "STR-SP-PROFILE-1",
+      "sha256": "cbea636c9b54912faa87750368b826532430daef7294c7adad182373ca264824"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 606,
+      "id": "STR-SP-PROFILE-2",
+      "sha256": "07d3f96906c7012add4f83c65256f1775436619880ad6143f23ca514a37d7dc4"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 660,
+      "id": "STR-SP-PROFILE-3",
+      "sha256": "7c498e211e5e2edbe5cb901860b80f63188a70812d857102644db9c9970dadab"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 714,
+      "id": "STR-SP-PROFILE-4",
+      "sha256": "b83847bc94610c1bc165dd344e0d1272de591bee23a8495f76ed82fd4af2fa48"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 768,
+      "id": "STR-SP-PROFILE-5",
+      "sha256": "8ad8b397aa0785e605d894bd34e62b82e9268c699f0091998b4e66e10ce7a5d7"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 822,
+    "path": "runs.bin",
+    "sha256": "189ac668b2e366665c6ea87739670826b84a6562dcf49f461592c6eb0f6cd954"
+  }
+}

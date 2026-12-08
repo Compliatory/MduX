@@ -1,0 +1,15 @@
+# The words of the `selection-panel` screen (#486) in ru-RU.
+#
+# The screen has its own text packages so that changing a word on it does not re-bake the monitor.
+# None of these words names a clinical function: the screen demonstrates the three list controls.
+
+[package]
+id      = "selection-panel-ru-ru"
+atlas   = "dejavu-ui"
+locale  = "ru-RU"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-SP-CAT-1", "STR-SP-CAT-2", "STR-SP-CAT-3", "STR-SP-CAT-4", "STR-SP-CAT-5", "STR-SP-ITEM-1", "STR-SP-ITEM-2", "STR-SP-ITEM-3", "STR-SP-ITEM-4", "STR-SP-ITEM-5", "STR-SP-ITEM-6", "STR-SP-ITEM-7", "STR-SP-PROFILE-1", "STR-SP-PROFILE-2", "STR-SP-PROFILE-3", "STR-SP-PROFILE-4", "STR-SP-PROFILE-5"]
+values = ["Категория 1", "Категория 2", "Категория 3", "Категория 4", "Категория 5", "Пункт 1", "Пункт 2", "Пункт 3", "Пункт 4", "Пункт 5", "Пункт 6", "Пункт 7", "Профиль 1", "Профиль 2", "Профиль 3", "Профиль 4", "Профиль 5"]

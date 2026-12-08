@@ -490,14 +490,15 @@ namespace {
 
 }  // namespace
 
-FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage& screen,
-                              std::span<const mv::GoldenEntry>  goldens,
-                              mv::RenderScope                   scope,
-                              const mdux::medui::TextBinding*   binding,
-                              std::span<const std::byte>        atlas,
-                              const mv::FramebufferView&        frame,
-                              const mdux::medui::ThemeBinding&  theme,
-                              const mv::FramebufferView*        switchedOn) {
+FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage&    screen,
+                              std::span<const mv::GoldenEntry>     goldens,
+                              mv::RenderScope                      scope,
+                              const mdux::medui::TextBinding*      binding,
+                              std::span<const std::byte>           atlas,
+                              const mv::FramebufferView&           frame,
+                              const mdux::medui::ThemeBinding&     theme,
+                              const mv::FramebufferView*           switchedOn,
+                              std::span<const mv::FramebufferView> viewFrames) {
     FrameEvaluation result;
     const bool      hasText = binding != nullptr;
 
@@ -540,7 +541,11 @@ FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage& screen,
                 result.failure = "node '" + std::string{node.id} + "' needs a frame with its switch on, and none was rendered";
                 return result;
             }
-            const mv::FramebufferView& drawn       = word.value != 0 ? *switchedOn : frame;
+            if (word.frame > viewFrames.size()) {
+                result.failure = "node '" + std::string{node.id} + "' needs a frame with another view of its list, and none was rendered";
+                return result;
+            }
+            const mv::FramebufferView& drawn       = word.value != 0 ? *switchedOn : word.frame != 0 ? viewFrames[word.frame - 1] : frame;
             const TextGround           textGround  = textGroundFor(screen, node, theme);
             const auto       expectation = mv::TextExpectation::create(screen, node, *binding, atlas, scope, textGround.color, textGround.composites, theme);
             if (!expectation.has_value()) {
@@ -557,11 +562,95 @@ FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage& screen,
     return result;
 }
 
+std::vector<mdux::medui::SelectionSlot> selectionSlots(const mdux::medui::ScreenPackage& screen) {
+    std::vector<mdux::medui::SelectionSlot> slots;
+    for (const mdux::medui::CompiledNode& node : screen.nodes) {
+        if (std::holds_alternative<mdux::medui::SelectionSpec>(node.payload)) {
+            slots.push_back({.nodeId = node.id, .selected = 1U});
+        }
+    }
+    return slots;
+}
+
+std::vector<mdux::medui::SelectionSlot> selectionStateViews(const mdux::medui::CompiledNode& node) {
+    std::vector<mdux::medui::SelectionSlot> views;
+    const auto*                             spec = std::get_if<mdux::medui::SelectionSpec>(&node.payload);
+    if (spec == nullptr || spec->keys.empty() || spec->visibleRows == 0) {
+        return views;
+    }
+    const auto count = static_cast<std::uint32_t>(spec->keys.size());
+    const auto add   = [&](const mdux::medui::SelectionSlot& view) {
+        const bool held = std::ranges::any_of(views, [&](const mdux::medui::SelectionSlot& other) {
+            return other.selected == view.selected && other.first == view.first && other.open == view.open;
+        });
+        if (!held) {
+            views.push_back(view);
+        }
+    };
+    if (spec->kind == mdux::medui::SelectionKind::WheelPicker) {
+        for (const std::uint32_t option : {0U, (count - 1U) / 2U, count - 1U}) {
+            add({.nodeId = node.id, .selected = 1U << option});
+        }
+        return views;
+    }
+    const std::uint32_t pages    = (count + spec->visibleRows - 1U) / spec->visibleRows;
+    const bool          dropdown = spec->kind == mdux::medui::SelectionKind::Dropdown;
+    if (dropdown) {
+        add({.nodeId = node.id, .selected = 1U});
+    }
+    for (const std::uint32_t page : {0U, (pages - 1U) / 2U, pages - 1U}) {
+        add({.nodeId = node.id, .selected = 1U, .first = page * spec->visibleRows, .open = dropdown});
+    }
+    return views;
+}
+
+namespace {
+
+/// One target per word a selection control can show: every option in its row on its page, at the
+/// centre of a wheel, and for a `Dropdown` on its face as well as in its open list (#486).
+void addSelectionTargets(TextTargets& result, const mdux::medui::CompiledNode& node, const mdux::medui::SelectionSpec& spec) {
+    const auto add = [&](std::size_t row, std::uint32_t option, const mdux::medui::SelectionSlot& view, std::string id) {
+        const auto word = mv::selectionWord(node, row, option);
+        if (!word.has_value()) {
+            return;
+        }
+        std::size_t frame = 0;
+        if (view.selected != 1U || view.first != 0 || view.open) {
+            const auto found = std::ranges::find_if(result.views, [&](const mdux::medui::SelectionSlot& held) {
+                return held.nodeId == view.nodeId && held.selected == view.selected && held.first == view.first && held.open == view.open;
+            });
+            frame            = static_cast<std::size_t>(found - result.views.begin()) + 1;
+            if (found == result.views.end()) {
+                result.views.push_back(view);
+            }
+        }
+        result.targets.push_back({.node = *word, .owner = node.id, .id = std::move(id), .value = 0, .frame = frame});
+    };
+    for (std::uint32_t option = 0; option < spec.keys.size() && option < mdux::medui::maxSelectionOptions; ++option) {
+        if (spec.kind == mdux::medui::SelectionKind::WheelPicker) {
+            add(spec.visibleRows / 2U, option, {.nodeId = node.id, .selected = 1U << option}, std::format("{}/{}", node.id, option));
+            continue;
+        }
+        const std::uint32_t row      = option % spec.visibleRows;
+        const bool          dropdown = spec.kind == mdux::medui::SelectionKind::Dropdown;
+        add(row, option, {.nodeId = node.id, .selected = 1U, .first = option - row, .open = dropdown}, std::format("{}/{}", node.id, option));
+        if (dropdown) {
+            add(spec.visibleRows, option, {.nodeId = node.id, .selected = 1U << option}, std::format("{}/face/{}", node.id, option));
+        }
+    }
+}
+
+}  // namespace
+
 TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
     TextTargets result;
     for (const mdux::medui::CompiledNode& node : screen.nodes) {
         if (!mv::textKeyOf(node).empty()) {
             result.targets.push_back({.node = node, .owner = node.id, .id = std::string{node.id}, .value = 0});
+            continue;
+        }
+        if (const auto* selection = std::get_if<mdux::medui::SelectionSpec>(&node.payload); selection != nullptr) {
+            addSelectionTargets(result, node, *selection);
             continue;
         }
         const auto* choice = std::get_if<mdux::medui::ChoiceSpec>(&node.payload);
@@ -846,8 +935,9 @@ namespace {
 
 /// The values a state case shows beneath its mark: a choice control's value or a range control's position.
 struct Shown {
-    std::vector<mdux::medui::ChoiceSlot> choices;
-    std::vector<mdux::medui::RangeSlot>  ranges;
+    std::vector<mdux::medui::ChoiceSlot>    choices;
+    std::vector<mdux::medui::RangeSlot>     ranges;
+    std::vector<mdux::medui::SelectionSlot> selections;
 };
 
 [[nodiscard]] Shown valuesOf(const mdux::medui::ScreenPackage& screen, std::string_view nodeId, std::optional<std::uint32_t> value) {
@@ -860,6 +950,8 @@ struct Shown {
         values.choices.push_back({.nodeId = node->id, .value = *value});
     } else if (const auto slot = rangeSlot(*node, *value); slot.has_value()) {
         values.ranges.push_back(*slot);
+    } else if (const auto views = selectionStateViews(*node); *value < views.size()) {
+        values.selections.push_back(views[*value]);
     }
     return values;
 }
@@ -887,14 +979,28 @@ std::vector<StateCase> stateCases(const mdux::medui::ScreenPackage& screen) {
         const std::array<mdux::medui::StateSlot, 1> slot{
             mdux::medui::StateSlot{.nodeId = node.id, .interaction = interaction, .quality = quality, .option = option}
         };
+        const bool onePart = interaction == static_cast<std::uint8_t>(mdux::medui::InteractionState::Focused)
+                             || interaction == static_cast<std::uint8_t>(mdux::medui::InteractionState::Pressed);
+        // A selection control shows only some of its parts in a given view (#486).
+        std::optional<mdux::medui::NodeRect> shownPart;
+        if (const auto* selection = std::get_if<mdux::medui::SelectionSpec>(&node.payload); selection != nullptr && onePart) {
+            mdux::medui::SelectionSlot view{.nodeId = node.id};
+            if (const auto views = selectionStateViews(node); value.has_value() && *value < views.size()) {
+                view = views[*value];
+            }
+            shownPart = mdux::medui::selectionPartArea(*selection, node.bounds, view, option);
+            if (!shownPart.has_value()) {
+                return;
+            }
+        }
         // The runtime's own rule for which kind of node shows which kind of state, asked rather
         // than copied.
         if (mdux::medui::StateBinding::create(screen, slot).has_value()) {
             // A focus or press on a control with several parts is of one of them, so its mark is held to it.
             mdux::medui::NodeRect area = node.bounds;
-            if (mdux::medui::controlParts(node.payload) > 1
-                && (interaction == static_cast<std::uint8_t>(mdux::medui::InteractionState::Focused)
-                    || interaction == static_cast<std::uint8_t>(mdux::medui::InteractionState::Pressed))) {
+            if (shownPart.has_value()) {
+                area = *shownPart;
+            } else if (mdux::medui::controlParts(node.payload) > 1 && onePart) {
                 area = mdux::medui::controlPart(node.payload, node.bounds, option);
             }
             cases.push_back(StateCase{.nodeId      = std::string{node.id},
@@ -923,6 +1029,9 @@ std::vector<StateCase> stateCases(const mdux::medui::ScreenPackage& screen) {
             for (std::uint32_t value = 0; value < mdux::medui::valueCount(*choice); ++value) {
                 values.emplace_back(value);
             }
+        }
+        for (std::uint32_t view = 0; view < selectionStateViews(node).size(); ++view) {
+            values.emplace_back(view);
         }
         if (const auto* indicator = std::get_if<mdux::medui::StatusIndicatorSpec>(&node.payload); indicator != nullptr) {
             for (std::uint32_t shown = 0; shown < indicator->colorTokens.size(); ++shown) {
@@ -1029,17 +1138,19 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             const Shown values = valuesOf(screen, item.nodeId, item.value);
             const auto  chosen = mdux::medui::ChoiceBinding::create(screen, values.choices).value_or(mdux::medui::ChoiceBinding{});
             const auto  ranged = mdux::medui::RangeBinding::create(screen, values.ranges).value_or(mdux::medui::RangeBinding{});
+            const auto  listed = mdux::medui::SelectionBinding::create(screen, values.selections).value_or(mdux::medui::SelectionBinding{});
             const auto font = values.ranges.empty() ? mdux::medui::TextBinding{} : words;
             base->reset();
-            const bool  unmarkedDrawn = mdux::medui::render(screen, *base, font, {}, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged).has_value();
+            const bool unmarkedDrawn =
+                mdux::medui::render(screen, *base, font, {}, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged, listed).has_value();
             StateGolden golden{.theme = theme.id, .nodeId = item.nodeId, .state = item.label};
             const std::array<mdux::medui::StateSlot, 1> slot{
                 mdux::medui::StateSlot{.nodeId = item.nodeId, .interaction = item.interaction, .quality = item.quality, .option = item.option}
             };
             const auto states = mdux::medui::StateBinding::create(screen, slot);
             marked->reset();
-            const auto drawn =
-                mdux::medui::render(screen, *marked, font, {}, {}, {}, shown, {}, {}, theme.binding, states.value_or(mdux::medui::StateBinding{}), chosen, ranged);
+            const auto drawn = mdux::medui::
+                render(screen, *marked, font, {}, {}, {}, shown, {}, {}, theme.binding, states.value_or(mdux::medui::StateBinding{}), chosen, ranged, listed);
             if (!unmarkedDrawn || !drawn.has_value()) {
                 golden.refused = drawn.has_value() ? std::string{"the unmarked frame was refused"} : std::string{mdux::medui::describe(drawn.error())};
                 goldens.push_back(std::move(golden));
@@ -1183,7 +1294,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                          || std::holds_alternative<mdux::medui::TextInputSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::IconSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::ChoiceSpec>(node.payload)
-                                         || std::holds_alternative<mdux::medui::RangeSpec>(node.payload);
+                                         || std::holds_alternative<mdux::medui::RangeSpec>(node.payload)
+                                         || std::holds_alternative<mdux::medui::SelectionSpec>(node.payload);
                               });
     if (drawsAnyText && result.textCentiRatio == 0) {
         report(result.diagnostics,
@@ -1443,11 +1555,13 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         const auto                                 on       = mdux::medui::ChoiceBinding::create(screen, onSlots);
         const std::vector<mdux::medui::RangeSlot>  setSlots = rangeSlots(screen);
         const auto                                 set      = mdux::medui::RangeBinding::create(screen, setSlots);
-        if (!off.has_value() || !on.has_value() || !set.has_value()) {
-            report(result.diagnostics, packagePath, "VUI008", "the screen's choice and range controls cannot be bound");
+        const std::vector<mdux::medui::SelectionSlot> listSlots = selectionSlots(screen);
+        const auto                                    listed    = mdux::medui::SelectionBinding::create(screen, listSlots);
+        if (!off.has_value() || !on.has_value() || !set.has_value() || !listed.has_value()) {
+            report(result.diagnostics, packagePath, "VUI008", "the screen's choice, range and selection controls cannot be bound");
             return result;
         }
-        const auto renderStatic = [&](const mdux::medui::ChoiceBinding& chosen) {
+        const auto renderStatic = [&](const mdux::medui::ChoiceBinding& chosen, const mdux::medui::SelectionBinding* view = nullptr) {
             drawList->reset();
             return mdux::medui::render(screen,
                                        *drawList,
@@ -1461,7 +1575,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                        theme,
                                        {},
                                        chosen,
-                                       *set);
+                                       *set,
+                                       view != nullptr ? *view : *listed);
         };
         const bool needsOn = std::ranges::any_of(words.targets, [](const TextTarget& word) {
             return word.value != 0;
@@ -1527,6 +1642,49 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             }
         }
         const auto switchedOn = mv::FramebufferView::createPacked(switchedPixels, screen.surfaceWidth, screen.surfaceHeight);
+        // One more frame per view a selection control's words need: its static view replaced by that one.
+        std::vector<std::vector<mdux::core::ColorRgba8>> viewPixels;
+        viewPixels.reserve(hasText ? words.views.size() : 0U);
+        for (std::size_t index = 0; hasText && index < words.views.size(); ++index) {
+            std::vector<mdux::medui::SelectionSlot> slots = listSlots;
+            std::ranges::replace_if(
+                slots,
+                [&](const mdux::medui::SelectionSlot& slot) {
+                    return slot.nodeId == words.views[index].nodeId;
+                },
+                words.views[index]);
+            const auto view = mdux::medui::SelectionBinding::create(screen, slots);
+            if (!view.has_value() || !renderStatic(*off, &*view).has_value()) {
+                report(result.diagnostics,
+                       packagePath,
+                       "VUI008",
+                       "screen runtime refused a view of selection control '" + std::string{words.views[index].nodeId} + "'");
+                return result;
+            }
+            Recording another{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+            auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &another);
+            if (another.error.has_value() || !read.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "verification render/readback of a selection view failed");
+                return result;
+            }
+            viewPixels.emplace_back(read->begin(), read->end());
+        }
+        std::vector<mv::FramebufferView> viewFrames;
+        viewFrames.reserve(viewPixels.size());
+        for (const auto& held : viewPixels) {
+            const auto view = mv::FramebufferView::createPacked(held, screen.surfaceWidth, screen.surfaceHeight);
+            if (!view.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "a selection view cannot form a framebuffer");
+                return result;
+            }
+            viewFrames.push_back(*view);
+        }
+        if (!viewPixels.empty()) {
+            if (const auto again = renderStatic(*off); !again.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused the frame: " + std::string{mdux::medui::describe(again.error())});
+                return result;
+            }
+        }
         // Each range control drawn alone, which is what its readout must still look like in the frame
         // of the whole screen. Taken before that frame, for the same reason as the one above.
         std::vector<std::pair<const mdux::medui::CompiledNode*, std::vector<mdux::core::ColorRgba8>>> alone;
@@ -1586,7 +1744,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                        hasText ? std::span<const std::byte>{locale->atlas} : std::span<const std::byte>{},
                                        *framebuffer,
                                        theme,
-                                       needsOn && switchedOn.has_value() ? &*switchedOn : nullptr);
+                                       needsOn && switchedOn.has_value() ? &*switchedOn : nullptr,
+                                       viewFrames);
         if (evaluated.failure.has_value()) {
             report(result.diagnostics, packagePath, "VUI008", std::move(*evaluated.failure));
             return result;
@@ -1608,7 +1767,13 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                     continue;  // evaluateFrame() above would already have failed the run
                 }
                 const double required = std::max(contrastMinimumOf(result, word.owner) / 100.0, options.minContrast);
-                const auto   measured = measureTextContrast(word.value != 0 ? *switchedOn : *framebuffer, *expectation);
+                if (word.frame > viewFrames.size()) {
+                    continue;
+                }
+                const auto measured = measureTextContrast(word.value != 0   ? *switchedOn
+                                                          : word.frame != 0 ? viewFrames[word.frame - 1]
+                                                                            : *framebuffer,
+                                                          *expectation);
                 if (!measured.has_value() || measured->ratio < required) {
                     illegible.push_back(word.id);
                     report(result.diagnostics,
@@ -1754,7 +1919,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             const auto shown  = mdux::medui::StatusBinding::create(screen, shownSlots);
             const auto chosen = mdux::medui::ChoiceBinding::create(screen, values.choices);
             const auto ranged = mdux::medui::RangeBinding::create(screen, values.ranges);
-            if (!states.has_value() || !shown.has_value() || !chosen.has_value() || !ranged.has_value()) {
+            const auto listing = mdux::medui::SelectionBinding::create(screen, values.selections);
+            if (!states.has_value() || !shown.has_value() || !chosen.has_value() || !ranged.has_value() || !listing.has_value()) {
                 return Marked{};
             }
             drawList->reset();
@@ -1770,7 +1936,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                                    theme,
                                                    *states,
                                                    *chosen,
-                                                   *ranged);
+                                                   *ranged,
+                                                   *listing);
             if (!drawn.has_value()) {
                 return Marked{};
             }
@@ -1857,6 +2024,23 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                     });
                     std::ranges::copy(chosen.choices, std::back_inserter(selection.chosen.choices));
                     std::ranges::copy(chosen.ranges, std::back_inserter(selection.chosen.ranges));
+                    std::erase_if(selection.chosen.selections, [&](const mdux::medui::SelectionSlot& held) {
+                        return held.nodeId == cases[index].nodeId;
+                    });
+                    // Only one list can be open, so a costlier open one displaces an earlier one and its mark.
+                    if (std::ranges::any_of(chosen.selections, &mdux::medui::SelectionSlot::open)) {
+                        for (const mdux::medui::SelectionSlot& held : selection.chosen.selections) {
+                            if (held.open) {
+                                std::erase_if(selection.slots, [&](const mdux::medui::StateSlot& marked) {
+                                    return marked.nodeId == held.nodeId;
+                                });
+                            }
+                        }
+                        std::erase_if(selection.chosen.selections, [](const mdux::medui::SelectionSlot& held) {
+                            return held.open;
+                        });
+                    }
+                    std::ranges::copy(chosen.selections, std::back_inserter(selection.chosen.selections));
                 }
                 frames.push_back(std::move(*rendered));
             }
@@ -1925,6 +2109,11 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                              worst[resource].chosen.ranges,
                                              [](const mdux::medui::RangeSlot& a, const mdux::medui::RangeSlot& b) {
                                                  return a.nodeId == b.nodeId && a.value == b.value && a.upper == b.upper;
+                                             })
+                       && std::ranges::equal(earlier.chosen.selections,
+                                             worst[resource].chosen.selections,
+                                             [](const mdux::medui::SelectionSlot& a, const mdux::medui::SelectionSlot& b) {
+                                                 return a.nodeId == b.nodeId && a.selected == b.selected && a.first == b.first && a.open == b.open;
                                              });
             });
             if (taken) {

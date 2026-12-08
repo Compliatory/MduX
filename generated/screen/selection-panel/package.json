@@ -1,0 +1,146 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "selection-panel-en-us",
+      "packageSha256": "59a4ac8cd82f1275e85d7e41faf5ad81088775fa0e754f39f2e9c94fd23d21f9"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "selection-panel-fr-fr",
+      "packageSha256": "86410bce3dbacf5dc0caaecb25b6556306f6e6c9fe19517ec97194e9c08db7e6"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "selection-panel-ru-ru",
+      "packageSha256": "f1d43632f85994a1fa858e266af9844a4f4dfcc875f11e087fea01fd4cad9b11"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "selection-panel-vi-vn",
+      "packageSha256": "9583917001c8a2e922cf2787d1b2fb6de87ddd22576a2cccd051fb9b07c884f5"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 64,
+    "maxIndices": 12288,
+    "maxVertices": 8192
+  },
+  "id": "selection-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 28,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
+      "id": "category",
+      "kind": "Dropdown",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-SP-CAT-1",
+          "STR-SP-CAT-2",
+          "STR-SP-CAT-3",
+          "STR-SP-CAT-4",
+          "STR-SP-CAT-5"
+        ],
+        "maxSelected": 0,
+        "mode": "Single",
+        "popup": {
+          "height": 108,
+          "width": 480,
+          "x": 0,
+          "y": 28
+        },
+        "requirement": "SRS-SP-CATEGORY",
+        "source": "panel.category",
+        "visibleRows": 3
+      }
+    },
+    {
+      "bounds": {
+        "height": 108,
+        "width": 480,
+        "x": 0,
+        "y": 32
+      },
+      "id": "items",
+      "kind": "OptionList",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-SP-ITEM-1",
+          "STR-SP-ITEM-2",
+          "STR-SP-ITEM-3",
+          "STR-SP-ITEM-4",
+          "STR-SP-ITEM-5",
+          "STR-SP-ITEM-6",
+          "STR-SP-ITEM-7"
+        ],
+        "maxSelected": 2,
+        "mode": "Multiple",
+        "popup": {
+          "height": 0,
+          "width": 0,
+          "x": 0,
+          "y": 0
+        },
+        "requirement": "SRS-SP-ITEMS",
+        "source": "panel.items",
+        "visibleRows": 3
+      }
+    },
+    {
+      "bounds": {
+        "height": 132,
+        "width": 480,
+        "x": 0,
+        "y": 144
+      },
+      "id": "profile",
+      "kind": "WheelPicker",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-SP-PROFILE-1",
+          "STR-SP-PROFILE-2",
+          "STR-SP-PROFILE-3",
+          "STR-SP-PROFILE-4",
+          "STR-SP-PROFILE-5"
+        ],
+        "maxSelected": 0,
+        "mode": "Single",
+        "popup": {
+          "height": 0,
+          "width": 0,
+          "x": 0,
+          "y": 0
+        },
+        "requirement": "SRS-SP-PROFILE",
+        "source": "panel.profile",
+        "visibleRows": 3
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 276,
+  "surfaceWidth": 480
+}

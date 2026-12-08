@@ -202,7 +202,8 @@ V requirements(const ms::ScreenPackage& screen) {
         else if (auto viewport = std::get_if<ms::VulkanViewportSpec>(&n.payload))
             key = viewport->streamSource;
         else if (kind != "NumericDisplay" && kind != "Clock" && kind != "StatusIndicator" && kind != "TextInput"
-                 && !std::holds_alternative<ms::ChoiceSpec>(n.payload) && !std::holds_alternative<ms::RangeSpec>(n.payload))
+                 && !std::holds_alternative<ms::ChoiceSpec>(n.payload) && !std::holds_alternative<ms::RangeSpec>(n.payload)
+                 && !std::holds_alternative<ms::SelectionSpec>(n.payload))
             continue;
         V item = V::emptyObject();
         put(item, "kind", V::string(std::string(kind)));
@@ -220,6 +221,7 @@ struct Fixtures {
     std::vector<ms::ViewportSlot>  viewports;
     std::vector<ms::ChoiceSlot>    choices;
     std::vector<ms::RangeSlot>     ranges;
+    std::vector<ms::SelectionSlot> selections;
     std::deque<std::vector<float>> samples;
     std::deque<ms::SampleRing>     rings;
     std::deque<ms::WaterfallGrid>  grids;
@@ -227,7 +229,7 @@ struct Fixtures {
     std::optional<ms::CivilTime>   now;
     std::string                    clockColor;
     Fixtures(const ms::ScreenPackage& screen, const md::Recipe& recipe, const V& fixture) {
-        keys(fixture, {"readings", "statuses", "choices", "ranges", "fields", "signals", "viewports", "clock"});
+        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "fields", "signals", "viewports", "clock"});
         std::set<std::pair<std::string, std::string>> used;
         auto                                          lookup = [&](std::string_view category, std::string_view key) -> const V& {
             const auto& table = member(fixture, category);
@@ -272,6 +274,34 @@ struct Fixtures {
                 if (range->kind == ms::RangeKind::RangeSlider)
                     slot.upper = integer("upper");
                 ranges.push_back(slot);
+            } else if (std::holds_alternative<ms::SelectionSpec>(n.payload)) {
+                // `selected` is the chosen option indices, or null for no binding at all.
+                const auto& v = lookup("selections", n.id);
+                keys(v, {"selected", "first", "open"});
+                ms::SelectionSlot slot{.nodeId = n.id};
+                if (const auto& chosen = member(v, "selected"); chosen.kind() != V::Kind::Null) {
+                    std::uint32_t mask = 0;
+                    for (const auto& entry : array(chosen)) {
+                        auto index = entry.asUInt();
+                        if (!index || *index >= ms::maxSelectionOptions || (mask & (1U << *index)) != 0)
+                            fail("invalid selection index");
+                        mask |= 1U << *index;
+                    }
+                    slot.selected = mask;
+                }
+                if (const auto* first = v.find("first")) {
+                    auto index = first->asUInt();
+                    if (!index || *index > std::numeric_limits<std::uint32_t>::max())
+                        fail("invalid selection page");
+                    slot.first = static_cast<std::uint32_t>(*index);
+                }
+                if (const auto* open = v.find("open")) {
+                    auto value = open->asBool();
+                    if (!value)
+                        fail("selection open must be a boolean");
+                    slot.open = *value;
+                }
+                selections.push_back(slot);
             } else if (std::holds_alternative<ms::TextInputSpec>(n.payload)) {
                 const auto& v = lookup("fields", n.id);
                 keys(v, {"text", "caret"});
@@ -416,6 +446,7 @@ void render(V&                            out,
     auto                                 fields    = checked(ms::TextInputBinding::create(screen, f.fields));
     auto                                 choices   = checked(ms::ChoiceBinding::create(screen, f.choices));
     auto                                 ranges    = checked(ms::RangeBinding::create(screen, f.ranges));
+    auto                                 listed    = checked(ms::SelectionBinding::create(screen, f.selections));
     auto                                 clear     = color(member(request, "clearColor"));
     std::vector<mdux::draw::UiVertex>    vertices(screen.budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(screen.budget.maxIndices);
@@ -423,7 +454,7 @@ void render(V&                            out,
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, screen.budget);
     if (!list)
         fail("invalid draw storage");
-    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, {}, choices, ranges);
+    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, {}, choices, ranges, listed);
     if (!frame)
         fail("runtime refused frame: " + std::string(ms::describe(frame.error())));
     auto shader = va::loadShader(inputs.root / "generated", ds, reader);
@@ -683,7 +714,7 @@ Response handle(const Service& service, std::string_view route, std::string_view
         put(out, "schemaVersion", V::integer(1));
         if (route == "catalog") {
             put(out, "grammar", md::grammar());
-            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"choices\",\"ranges\",\"fields\",\"signals\",\"viewports\",\"clock\"]"));
+            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"choices\",\"ranges\",\"selections\",\"fields\",\"signals\",\"viewports\",\"clock\"]"));
             put(out, "irSchemaVersion", V::unsignedInteger(md::irSchemaVersion));
             put(out,
                 "previewDiagnostics",

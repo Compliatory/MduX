@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 39> table{
+constexpr std::array<CodeInfo, 41> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -212,7 +212,8 @@ constexpr std::array<CodeInfo, 39> table{
          "MDUX-X005",
          Severity::Error,
          "a list has a length its component does not take",
-         "a Switch's states are exactly two keys, off then on; a RadioGroup or SegmentedControl takes at most eight options. "
+         "a Switch's states are exactly two keys, off then on; a RadioGroup or SegmentedControl takes at most eight options, a "
+         "Dropdown, WheelPicker or OptionList at most thirty-two. "
          "A local extension of this compiler (ADR-037), not part of the shared contract"},
      {Code::DuplicateListMember,
          "MDUX-X006",
@@ -223,9 +224,11 @@ constexpr std::array<CodeInfo, 39> table{
      {Code::RangeInconsistent,
          "MDUX-X007",
          Severity::Error,
-         "a range's min, max and step do not make a grid",
+         "a field's numbers do not agree with each other",
          "write min below max, a positive step that divides the distance between them, and the same number of fraction digits "
-         "in all three. A local extension of this compiler (ADR-038), not part of the shared contract"},
+         "in all three (ADR-038); give a list 1 to 8 visible_rows, an odd number on a WheelPicker, and a max_selected only "
+         "where selection is Multiple and no larger than the options (ADR-043). A local extension of this compiler, not part "
+         "of the shared contract"},
      {Code::TypographyRoleUnserved,
          "MDUX-X008",
          Severity::Error,
@@ -233,6 +236,19 @@ constexpr std::array<CodeInfo, 39> table{
          "list the role and its font package under [text] 'roles' and 'rolePackages', and bake the text keys the role draws "
          "against that font with the text recipe's [fonts] table. A local extension of this compiler (ADR-040), not part of "
          "the shared contract"},
+     {Code::ConditionalFieldMissing,
+         "MDUX-X009",
+         Severity::Error,
+         "a field another field's value requires is missing",
+         "give a list with selection: Multiple its max_selected. A local extension of this compiler (ADR-043), not part of the "
+         "shared contract"},
+     {Code::PopupCovers,
+         "MDUX-X010",
+         Severity::Error,
+         "a Dropdown's open list would cover something that must stay visible",
+         "move the Dropdown, or show fewer rows: its list opens below it, or above where there is no room below, and may not "
+         "cover a CriticalButton, a node with a golden reference, a live value or a live picture. A local extension of this "
+         "compiler (ADR-043), not part of the shared contract"},
      }
 };
 

@@ -853,6 +853,9 @@ struct GoldenEntry {
     if (const auto* range = std::get_if<mdux::medui::RangeSpec>(&node.payload); range != nullptr) {
         return range->colorToken;
     }
+    if (const auto* selection = std::get_if<mdux::medui::SelectionSpec>(&node.payload); selection != nullptr) {
+        return selection->colorToken;
+    }
     return {};
 }
 
@@ -1172,6 +1175,34 @@ struct PlacedGlyph {
 }
 
 /**
+ * @brief One word of a selection control (#486), as `choiceWord()` states a choice's.
+ *
+ * `row` is a visible row, or `visibleRows` for a closed `Dropdown`'s face; `option` is the key it
+ * shows there. The rectangle is the one the runtime draws it in. `std::nullopt` for a node that is no
+ * selection control, a key it lacks, or a row it does not have.
+ */
+[[nodiscard]] constexpr std::optional<mdux::medui::CompiledNode>
+selectionWord(const mdux::medui::CompiledNode& node, std::size_t row, std::size_t option) noexcept {
+    const auto* selection = std::get_if<mdux::medui::SelectionSpec>(&node.payload);
+    if (selection == nullptr || option >= selection->keys.size() || row > selection->visibleRows) {
+        return std::nullopt;
+    }
+    const bool face = row == selection->visibleRows;
+    if (face && selection->kind != mdux::medui::SelectionKind::Dropdown) {
+        return std::nullopt;
+    }
+    const mdux::medui::NodeRect area = face ? node.bounds : mdux::medui::selectionRow(*selection, node.bounds, row);
+    return mdux::medui::CompiledNode{
+        .id      = node.id,
+        .bounds  = mdux::medui::selectionLabel(area, face),
+        .payload = mdux::medui::ButtonSpec{.labelKey    = selection->keys[option],
+                                           .colorToken  = selection->colorToken,
+                                           .source      = selection->source,
+                                           .requirement = selection->requirement}
+    };
+}
+
+/**
  * @brief One compiled text node, in one approved locale, with the run that locale binds to it.
  *
  * The mandatory pair's view. It carries no golden entry and needs none: a `textKey` node's two
@@ -1222,8 +1253,8 @@ public:
      * @param ground  what this node's rectangle shows where the run paints nothing
      * @param groundComposites how many device composites produced that ground; see below
      *
-     * `node` is one of `screen`'s, or exactly a `choiceWord()` of one (#449), which the caller keeps
-     * alive as long as the expectation.
+     * `node` is one of `screen`'s, or exactly a `choiceWord()` (#449) or `selectionWord()` (#486) of
+     * one, which the caller keeps alive as long as the expectation.
      *
      * Refuses an unbound binding, a binding the screen does not approve, a node the screen does not
      * contain, a scope naming a different locale from the bound package's, a node carrying no text

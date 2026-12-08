@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "352e022f534daa4b5182f9b480a9bb47750d72330b82d9ca23641797a51d6acd"
+      "sha256": "39e77b233dab728db4eaa7a94fd7a984ff5ffac2b972efd406205ee8af057174"
     }
   ],
   "options": {
@@ -16,11 +16,11 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "c18b3928aa201f0da40e821b3b1aaf8052271a952256c9069d8eabb2ce4cc764"
+      "sha256": "fd99052ea1806169df53c529e45473a7fdac5f98e8e09602cb81e9dc022e5d13"
     },
     {
       "path": "runs.bin",
-      "sha256": "40ac752a442ea29693b32508218afff89776a48a19bbb4a760cf6b4cc5e8b9bf"
+      "sha256": "64f9d9ea328beef5ce650640c6105c50d84c5864555afa4fa4eace171a633a2a"
     }
   ],
   "recipe": {

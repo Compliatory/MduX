@@ -319,6 +319,17 @@ quantity). A slider needs at least one pixel of track per step and about 48px of
 twice that, a `Stepper` about 40px (`MEDUI-E051`). The host binds the value (`RangeBinding`) in counts of
 the last digit; an impossible one is refused. The committed example is `recipes/screen/range-panel/`.
 
+## List controls (local extensions, ADR-043)
+
+`Dropdown`, `WheelPicker` and `OptionList` take `options: [...]` (at most 32), `source`, `requirement`,
+`visible_rows` (1 to 8, odd on a `WheelPicker`) and `color`; an `OptionList` also `selection: Single` or
+`Multiple`, and `Multiple` requires `max_selected` (`MDUX-X009`). Rows need 24px of height
+(`MEDUI-E051`): an `OptionList` is its rows plus a 24px pager if paged, a `WheelPicker` its rows plus
+two 24px buttons, and a `Dropdown` node is one row. A `Dropdown` opens below its node, else above, and
+its list may not cover a critical control, live data or a verified node (`MDUX-X010`). The host binds
+the selection, page and open state (`SelectionBinding`). The committed example is
+`recipes/screen/selection-panel/`.
+
 ## Closed named values: `format:` and `on_press:`
 
 Two fields take a member of a fixed set rather than any identifier. The sets are the shared

@@ -57,6 +57,22 @@
       "sha256": "afba207ce79be322b30aaa1c3d802de82889a48f7f91dd55cbb2af546666ef39"
     },
     {
+      "path": "recipes/text/selection-panel-en-us.toml",
+      "sha256": "332ce5d0ad86ae545093fb8004d7298c552602361b959eb1842793b2bc09d5f0"
+    },
+    {
+      "path": "recipes/text/selection-panel-fr-fr.toml",
+      "sha256": "a904b76327cbc70c16b0c43f2857eb0a2f4c50c0a600484b78c5d10d6578bb25"
+    },
+    {
+      "path": "recipes/text/selection-panel-ru-ru.toml",
+      "sha256": "1a8b4a3b65c6786bb2b8924045716dc8e6bf4c5c15599f722513349e5814349f"
+    },
+    {
+      "path": "recipes/text/selection-panel-vi-vn.toml",
+      "sha256": "bac98c5c789f0395a450bb99630bec43e5153c9fd3e42dca05288a3b7e51232c"
+    },
+    {
       "path": "recipes/text/typography-panel-en-us.toml",
       "sha256": "508aa3e95afaff5275b0fceca9ba1cb6be8a51266765f468753dcebf864bfea1"
     },
@@ -834,6 +850,19 @@
         ]
       },
       {
+        "codePoint": 201,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:selection-panel-fr-fr/STR-SP-ITEM-1",
+          "text:selection-panel-fr-fr/STR-SP-ITEM-2",
+          "text:selection-panel-fr-fr/STR-SP-ITEM-3",
+          "text:selection-panel-fr-fr/STR-SP-ITEM-4",
+          "text:selection-panel-fr-fr/STR-SP-ITEM-5",
+          "text:selection-panel-fr-fr/STR-SP-ITEM-6",
+          "text:selection-panel-fr-fr/STR-SP-ITEM-7"
+        ]
+      },
+      {
         "codePoint": 202,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
@@ -896,6 +925,18 @@
           "text:endoscope-monitor-fr-fr/STR-EM-NOTICE",
           "text:endoscope-monitor-fr-fr/STR-EM-ADVICE",
           "text:range-panel-fr-fr/STR-RP-TITLE",
+          "text:selection-panel-fr-fr/STR-SP-CAT-1",
+          "text:selection-panel-fr-fr/STR-SP-CAT-2",
+          "text:selection-panel-fr-fr/STR-SP-CAT-3",
+          "text:selection-panel-fr-fr/STR-SP-CAT-4",
+          "text:selection-panel-fr-fr/STR-SP-CAT-5",
+          "text:selection-panel-fr-fr/STR-SP-ITEM-1",
+          "text:selection-panel-fr-fr/STR-SP-ITEM-2",
+          "text:selection-panel-fr-fr/STR-SP-ITEM-3",
+          "text:selection-panel-fr-fr/STR-SP-ITEM-4",
+          "text:selection-panel-fr-fr/STR-SP-ITEM-5",
+          "text:selection-panel-fr-fr/STR-SP-ITEM-6",
+          "text:selection-panel-fr-fr/STR-SP-ITEM-7",
           "text:typography-panel-fr-fr/STR-TY-LABEL"
         ]
       },
@@ -970,7 +1011,12 @@
         "codePoint": 417,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:selection-panel-vi-vn/STR-SP-PROFILE-1",
+          "text:selection-panel-vi-vn/STR-SP-PROFILE-2",
+          "text:selection-panel-vi-vn/STR-SP-PROFILE-3",
+          "text:selection-panel-vi-vn/STR-SP-PROFILE-4",
+          "text:selection-panel-vi-vn/STR-SP-PROFILE-5"
         ]
       },
       {
@@ -1028,7 +1074,12 @@
           "text:endoscope-monitor-ru-ru/STR-EM-CLASS-1",
           "text:endoscope-monitor-ru-ru/STR-EM-CLASS-2",
           "text:endoscope-monitor-ru-ru/STR-EM-CLASS-3",
-          "text:endoscope-monitor-ru-ru/STR-EM-FREEZE"
+          "text:endoscope-monitor-ru-ru/STR-EM-FREEZE",
+          "text:selection-panel-ru-ru/STR-SP-CAT-1",
+          "text:selection-panel-ru-ru/STR-SP-CAT-2",
+          "text:selection-panel-ru-ru/STR-SP-CAT-3",
+          "text:selection-panel-ru-ru/STR-SP-CAT-4",
+          "text:selection-panel-ru-ru/STR-SP-CAT-5"
         ]
       },
       {
@@ -1067,7 +1118,19 @@
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-HALT",
           "text:endoscope-monitor-ru-ru/STR-EM-FREEZE",
-          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE"
+          "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-1",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-2",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-3",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-4",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-5",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-6",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-7",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-1",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-2",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-3",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-4",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-5"
         ]
       },
       {
@@ -1121,6 +1184,11 @@
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:range-panel-ru-ru/STR-RP-TITLE",
+          "text:selection-panel-ru-ru/STR-SP-CAT-1",
+          "text:selection-panel-ru-ru/STR-SP-CAT-2",
+          "text:selection-panel-ru-ru/STR-SP-CAT-3",
+          "text:selection-panel-ru-ru/STR-SP-CAT-4",
+          "text:selection-panel-ru-ru/STR-SP-CAT-5",
           "text:typography-panel-ru-ru/STR-TY-LABEL"
         ]
       },
@@ -1144,6 +1212,17 @@
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:range-panel-ru-ru/STR-RP-TITLE",
           "text:typography-panel-ru-ru/STR-TY-FALLBACK"
+        ]
+      },
+      {
+        "codePoint": 1075,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:selection-panel-ru-ru/STR-SP-CAT-1",
+          "text:selection-panel-ru-ru/STR-SP-CAT-2",
+          "text:selection-panel-ru-ru/STR-SP-CAT-3",
+          "text:selection-panel-ru-ru/STR-SP-CAT-4",
+          "text:selection-panel-ru-ru/STR-SP-CAT-5"
         ]
       },
       {
@@ -1174,6 +1253,11 @@
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:range-panel-ru-ru/STR-RP-TITLE",
+          "text:selection-panel-ru-ru/STR-SP-CAT-1",
+          "text:selection-panel-ru-ru/STR-SP-CAT-2",
+          "text:selection-panel-ru-ru/STR-SP-CAT-3",
+          "text:selection-panel-ru-ru/STR-SP-CAT-4",
+          "text:selection-panel-ru-ru/STR-SP-CAT-5",
           "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
       },
@@ -1210,6 +1294,16 @@
           "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:selection-panel-ru-ru/STR-SP-CAT-1",
+          "text:selection-panel-ru-ru/STR-SP-CAT-2",
+          "text:selection-panel-ru-ru/STR-SP-CAT-3",
+          "text:selection-panel-ru-ru/STR-SP-CAT-4",
+          "text:selection-panel-ru-ru/STR-SP-CAT-5",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-1",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-2",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-3",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-4",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-5",
           "text:typography-panel-ru-ru/STR-TY-LABEL",
           "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
@@ -1234,7 +1328,14 @@
           "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
-          "text:range-panel-ru-ru/STR-RP-TITLE"
+          "text:range-panel-ru-ru/STR-RP-TITLE",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-1",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-2",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-3",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-4",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-5",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-6",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-7"
         ]
       },
       {
@@ -1250,7 +1351,12 @@
           "text:endoscope-monitor-ru-ru/STR-EM-CLASS-3",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
-          "text:range-panel-ru-ru/STR-RP-TITLE"
+          "text:range-panel-ru-ru/STR-RP-TITLE",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-1",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-2",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-3",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-4",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-5"
         ]
       },
       {
@@ -1276,6 +1382,13 @@
           "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-1",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-2",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-3",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-4",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-5",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-6",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-7",
           "text:typography-panel-ru-ru/STR-TY-LABEL",
           "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
@@ -1290,6 +1403,16 @@
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:range-panel-ru-ru/STR-RP-TITLE",
+          "text:selection-panel-ru-ru/STR-SP-CAT-1",
+          "text:selection-panel-ru-ru/STR-SP-CAT-2",
+          "text:selection-panel-ru-ru/STR-SP-CAT-3",
+          "text:selection-panel-ru-ru/STR-SP-CAT-4",
+          "text:selection-panel-ru-ru/STR-SP-CAT-5",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-1",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-2",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-3",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-4",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-5",
           "text:typography-panel-ru-ru/STR-TY-LABEL"
         ]
       },
@@ -1317,6 +1440,16 @@
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:range-panel-ru-ru/STR-RP-TITLE",
+          "text:selection-panel-ru-ru/STR-SP-CAT-1",
+          "text:selection-panel-ru-ru/STR-SP-CAT-2",
+          "text:selection-panel-ru-ru/STR-SP-CAT-3",
+          "text:selection-panel-ru-ru/STR-SP-CAT-4",
+          "text:selection-panel-ru-ru/STR-SP-CAT-5",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-1",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-2",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-3",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-4",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-5",
           "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
       },
@@ -1345,6 +1478,18 @@
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:range-panel-ru-ru/STR-RP-TITLE",
+          "text:selection-panel-ru-ru/STR-SP-CAT-1",
+          "text:selection-panel-ru-ru/STR-SP-CAT-2",
+          "text:selection-panel-ru-ru/STR-SP-CAT-3",
+          "text:selection-panel-ru-ru/STR-SP-CAT-4",
+          "text:selection-panel-ru-ru/STR-SP-CAT-5",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-1",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-2",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-3",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-4",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-5",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-6",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-7",
           "text:typography-panel-ru-ru/STR-TY-LABEL",
           "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
@@ -1355,7 +1500,14 @@
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
-          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-1",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-2",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-3",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-4",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-5",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-6",
+          "text:selection-panel-ru-ru/STR-SP-ITEM-7"
         ]
       },
       {
@@ -1364,6 +1516,11 @@
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-1",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-2",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-3",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-4",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-5",
           "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
       },
@@ -1414,7 +1571,12 @@
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
-          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-1",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-2",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-3",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-4",
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-5"
         ]
       },
       {
@@ -1440,6 +1602,11 @@
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:selection-panel-ru-ru/STR-SP-CAT-1",
+          "text:selection-panel-ru-ru/STR-SP-CAT-2",
+          "text:selection-panel-ru-ru/STR-SP-CAT-3",
+          "text:selection-panel-ru-ru/STR-SP-CAT-4",
+          "text:selection-panel-ru-ru/STR-SP-CAT-5",
           "text:typography-panel-ru-ru/STR-TY-LABEL"
         ]
       },
@@ -1496,7 +1663,12 @@
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
-          "text:range-panel-vi-vn/STR-RP-TITLE"
+          "text:range-panel-vi-vn/STR-RP-TITLE",
+          "text:selection-panel-vi-vn/STR-SP-CAT-1",
+          "text:selection-panel-vi-vn/STR-SP-CAT-2",
+          "text:selection-panel-vi-vn/STR-SP-CAT-3",
+          "text:selection-panel-vi-vn/STR-SP-CAT-4",
+          "text:selection-panel-vi-vn/STR-SP-CAT-5"
         ]
       },
       {
@@ -1590,6 +1762,17 @@
         ]
       },
       {
+        "codePoint": 7891,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:selection-panel-vi-vn/STR-SP-PROFILE-1",
+          "text:selection-panel-vi-vn/STR-SP-PROFILE-2",
+          "text:selection-panel-vi-vn/STR-SP-PROFILE-3",
+          "text:selection-panel-vi-vn/STR-SP-PROFILE-4",
+          "text:selection-panel-vi-vn/STR-SP-PROFILE-5"
+        ]
+      },
+      {
         "codePoint": 7893,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
@@ -1634,7 +1817,14 @@
         "codePoint": 7909,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:selection-panel-vi-vn/STR-SP-ITEM-1",
+          "text:selection-panel-vi-vn/STR-SP-ITEM-2",
+          "text:selection-panel-vi-vn/STR-SP-ITEM-3",
+          "text:selection-panel-vi-vn/STR-SP-ITEM-4",
+          "text:selection-panel-vi-vn/STR-SP-ITEM-5",
+          "text:selection-panel-vi-vn/STR-SP-ITEM-6",
+          "text:selection-panel-vi-vn/STR-SP-ITEM-7"
         ]
       },
       {
@@ -1727,6 +1917,10 @@
       "recipes/text/range-panel-fr-fr.toml",
       "recipes/text/range-panel-ru-ru.toml",
       "recipes/text/range-panel-vi-vn.toml",
+      "recipes/text/selection-panel-en-us.toml",
+      "recipes/text/selection-panel-fr-fr.toml",
+      "recipes/text/selection-panel-ru-ru.toml",
+      "recipes/text/selection-panel-vi-vn.toml",
       "recipes/text/typography-panel-en-us.toml",
       "recipes/text/typography-panel-fr-fr.toml",
       "recipes/text/typography-panel-ru-ru.toml",
@@ -1736,16 +1930,16 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "352e022f534daa4b5182f9b480a9bb47750d72330b82d9ca23641797a51d6acd"
+      "sha256": "39e77b233dab728db4eaa7a94fd7a984ff5ffac2b972efd406205ee8af057174"
     },
     {
       "path": "atlas.bin",
-      "sha256": "625010e9819d896367542340ae15fe3a652b5885e28bd21b2ce6287c5ccc8f93"
+      "sha256": "6b95ea96f9ddda14317c5cf1c5ac120fe4f3e7f637bca0bbdc3f5a9390bea28e"
     }
   ],
   "recipe": {
     "path": "recipes/font/dejavu-ui.toml",
-    "sha256": "210e2205d968e4b4e64d0bf07daeb5bf9acc2e2c73ebfacd638f5c1e0ef439af"
+    "sha256": "c9336c54e4226a698704d35cbf2a8f98a20a4a0b9f224403ec23b100dbc9297f"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

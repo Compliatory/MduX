@@ -156,6 +156,8 @@ template <typename Enum, typename Name>
             return "WrapName";
         case FieldDomain::TypographyToken:
             return "TypographyToken";
+        case FieldDomain::SelectionName:
+            return "SelectionName";
     }
     return {};
 }
@@ -211,6 +213,8 @@ template <typename Enum, typename Name>
             return "a member of namedValues.wrap";
         case FieldDomain::TypographyToken:
             return "Theme.Typography.<Role>, a token of themeFamilies.typography";
+        case FieldDomain::SelectionName:
+            return "a member of namedValues.selection";
     }
     return {};
 }
@@ -685,7 +689,7 @@ constexpr std::array<Production, 23> productions{
      {.name    = "list",
       .rule    = "list = \"[\" [ value { \",\" value } ] \"]\" ;",
       .note    = "Used by `states:` and `colors:` on a StatusIndicator, which must pair one to one, by `states:` on a "
-                 "Switch (off, on) and by `options:` on a RadioGroup or SegmentedControl.",
+                 "Switch (off, on) and by `options:` on a RadioGroup, SegmentedControl, Dropdown, WheelPicker or OptionList.",
       .accepts = listAccepts,
       .rejects = noRejects},
      {.name    = "text-key",
@@ -771,12 +775,19 @@ constexpr std::string_view textCheck       = "MDUX-X002: no two states of differ
 constexpr std::string_view markCheck       = "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check";
 
 /// Stated per dictionary entry (ADR-034). A component absent here shows no state.
+constexpr std::string_view selectionMark = "the governed runtime draws chosen and unchosen rows with different shapes (ADR-043); not a source check";
 constexpr std::string_view valueMark = "the governed runtime draws on and off, selected and unselected, as different shapes (ADR-037); not a source check";
 
 constexpr std::string_view rangeMark = "the governed runtime writes the value with its unit, and a slider also places a thumb (ADR-038); not a source check";
 
-constexpr std::array<StateCarrier, 26> stateCarriers{
+constexpr std::array<StateCarrier, 32> stateCarriers{
     {
+     {"Dropdown", ownValue, "keyed-text", "MDUX-X006: no two options draw the same text in any approved locale (ADR-043)"},
+     {"Dropdown", interaction, "shape", markCheck},
+     {"WheelPicker", ownValue, "shape", selectionMark},
+     {"WheelPicker", interaction, "shape", markCheck},
+     {"OptionList", ownValue, "shape", selectionMark},
+     {"OptionList", interaction, "shape", markCheck},
      {"Checkbox", ownValue, "shape", valueMark},
      {"Checkbox", interaction, "shape", markCheck},
      {"Switch", ownStates, "keyed-text", choiceTextCheck},
@@ -836,7 +847,7 @@ constexpr std::array<StateCarrier, 26> stateCarriers{
         // ADR-027: marked for the same reason a local diagnostic is. The containers are described by
         // the `container` production, so only the content components are listed here.
         if (component.name == "Paragraph" || component.name == "Divider" || component.name == "Icon" || mdux::medui::choiceKindFromWire(component.name)
-            || mdux::medui::rangeKindFromWire(component.name)) {
+            || mdux::medui::selectionKindFromWire(component.name) || mdux::medui::rangeKindFromWire(component.name)) {
             put(row, "contract", text("local-extension"));
         }
         rows.push_back(std::move(row));
@@ -886,6 +897,8 @@ constexpr std::array<StateCarrier, 26> stateCarriers{
     put(section, "orientation", spellings(members<mdux::medui::Orientation>(wire)));
     // Local extension (A2-DRAFT-B2), required on a Stepper.
     put(section, "wrap", spellings(members<mdux::medui::WrapPolicy>(wire)));
+    // Local extension (A2-DRAFT-B3), required on an OptionList.
+    put(section, "selection", spellings(members<mdux::medui::SelectionMode>(wire)));
     return section;
 }
 

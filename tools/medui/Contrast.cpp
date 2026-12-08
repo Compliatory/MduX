@@ -104,23 +104,10 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 17> components{"Button",
-                                                          "Checkbox",
-                                                          "Clock",
-                                                          "CriticalButton",
-                                                          "Icon",
-                                                          "Label",
-                                                          "NumericDisplay",
-                                                          "Paragraph",
-                                                          "RadioGroup",
-                                                          "RangeSlider",
-                                                          "SegmentedControl",
-                                                          "Slider",
-                                                          "StatusIndicator",
-                                                          "Stepper",
-                                                          "Switch",
-                                                          "TextInput",
-                                                          "ToggleButton"};
+    constexpr std::array<std::string_view, 20> components{
+        "Button",     "Checkbox",  "Clock",        "CriticalButton", "Dropdown",         "Icon",   "Label",           "NumericDisplay",
+        "OptionList", "Paragraph", "RadioGroup",   "RangeSlider",    "SegmentedControl", "Slider", "StatusIndicator", "Stepper",
+        "Switch",     "TextInput", "ToggleButton", "WheelPicker"};
     return std::ranges::find(components, component) != components.end();
 }
 
@@ -235,6 +222,9 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
             } else if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node.payload)) {
                 // Its words and its value marks are both in the ink paired with the face.
                 face(choice->colorToken);
+            } else if (const auto* selection = std::get_if<ms::SelectionSpec>(&node.payload)) {
+                // Words, marks and buttons are in the ink paired with the face, closed or open.
+                face(selection->colorToken);
             } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node.payload)) {
                 for (const std::string_view token : status->colorTokens) {
                     face(token);

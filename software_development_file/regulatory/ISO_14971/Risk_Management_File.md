@@ -67,6 +67,11 @@ at them rather than copying them:
   why a unit table admits one unit per quantity), a shown value that is not the device's, an unintended
   change of a setting, a number misread through its format, and low and high limits taken for each
   other - the first three with controls implemented and tested by #450, the last two largely open.
+- [ADR-043](../../../docs/adr/ADR-043-selection-from-a-closed-list.md) decision 10 —
+  `HAZ-LIST-001` to `HAZ-LIST-005`: an entry chosen that was not meant, a shown selection that is not
+  the device's, an open list hiding what must be seen, a press falling through it or a halt swallowed
+  by it, and a chosen entry out of sight on another page - the first four with controls implemented
+  and tested by #486, the fifth open.
 
 They are **not** `Hazard` records in a `ComplianceProgram` and carry no severity, probability or
 acceptability; a manufacturer integrating MduX assesses them in its own device context.

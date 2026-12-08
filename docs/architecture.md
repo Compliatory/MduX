@@ -267,6 +267,12 @@ fixed-point counts (#450, [ADR-038](adr/ADR-038-range-controls-over-a-baked-unit
 extensions). The unit comes from a table baked by `mdux-unitbake` and is written into the control's
 rendering. The committed `range-panel` screen carries all three.
 
+`Dropdown`, `WheelPicker` and `OptionList` show part of a closed list of up to 32 entries, page by page,
+and the host binds the selection, the page and whether a list is open (`SelectionBinding`, #486,
+[ADR-043](adr/ADR-043-selection-from-a-closed-list.md); local extensions). The compiler places a
+`Dropdown`'s list and refuses one that would cover what must stay visible. The committed
+`selection-panel` screen carries all three.
+
 An `Image` joins that screen to one approved `mdux.image.schema` package by id, canonical-package
 digest and intrinsic extent. The QOI decoder runs only in `mdux-imagebake`; neither compressed bytes
 nor decoder code enter `MduXCore` or `MduX`. At startup the runtime authenticates the committed RGBA8

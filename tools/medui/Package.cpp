@@ -160,7 +160,8 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                          std::span<const DynamicTextRule>             charsets,
                                          std::span<const mdux::icon::Symbol>          symbols,
                                          std::span<const mdux::tools::unitbake::Unit> units,
-                                         std::span<const std::string_view>            fontRoles) {
+                                         std::span<const std::string_view>            fontRoles,
+                                         std::int32_t                                 surfaceHeight) {
     const ast::Node& source = resolved.source;
     const auto       name   = [&](std::string_view field) {
         return document.intern(textOf(source, field));
@@ -290,6 +291,36 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                               .colorToken  = name("color"),
                               .orientation = orientation,
                               .keys        = document.internList(keys)};
+    }
+    if (const auto kind = ms::selectionKindFromWire(resolved.component); kind.has_value()) {
+        const auto keys = listOf(source, "options");
+        const auto rows = static_cast<std::uint8_t>(numberOf(source, "visible_rows"));
+        // The mode is an `OptionList`'s to choose; the other two take one entry by what they are.
+        const ms::SelectionMode mode = *kind == ms::SelectionKind::OptionList
+                                           ? ms::selectionModeFromWire(textOf(source, "selection")).value_or(ms::SelectionMode::Unspecified)
+                                           : ms::SelectionMode::Single;
+        ms::NodeRect            popup{};
+        if (*kind == ms::SelectionKind::Dropdown) {
+            const ms::NodeRect bounds{.x      = static_cast<std::int32_t>(resolved.bounds.x),
+                                      .y      = static_cast<std::int32_t>(resolved.bounds.y),
+                                      .width  = static_cast<std::int32_t>(resolved.bounds.width),
+                                      .height = static_cast<std::int32_t>(resolved.bounds.height)};
+            const auto         placed = ms::dropdownPopup(bounds, keys.size(), rows, surfaceHeight);
+            if (!placed.has_value()) {
+                throw std::logic_error(std::format("'{}' has no room for its list: the popup check is a required gate", resolved.id));
+            }
+            popup = *placed;
+        }
+        return ms::SelectionSpec{.kind        = *kind,
+                                 .requirement = name("requirement"),
+                                 .source      = name("source"),
+                                 .colorToken  = name("color"),
+                                 .mode        = mode,
+                                 .maxSelected = mode == ms::SelectionMode::Multiple ? static_cast<std::uint8_t>(numberOf(source, "max_selected"))
+                                                                                    : std::uint8_t{0},
+                                 .visibleRows = rows,
+                                 .popup       = popup,
+                                 .keys        = document.internList(keys)};
     }
     if (const auto kind = ms::rangeKindFromWire(resolved.component); kind.has_value()) {
         const auto quantity = [&](std::string_view field) {
@@ -575,6 +606,16 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         put(spec, "step", json::Value::integer(range->step));
         putName(spec, "unitId", range->unitId);
         putName(spec, "wrap", ms::toWire(range->wrap));
+    } else if (const auto* selection = std::get_if<ms::SelectionSpec>(&payload)) {
+        // The node's `kind` already says which of the three this is.
+        putName(spec, "colorToken", selection->colorToken);
+        put(spec, "keys", writeNames(selection->keys));
+        put(spec, "maxSelected", json::Value::unsignedInteger(selection->maxSelected));
+        putName(spec, "mode", ms::toWire(selection->mode));
+        put(spec, "popup", writeRect(selection->popup));
+        putName(spec, "requirement", selection->requirement);
+        putName(spec, "source", selection->source);
+        put(spec, "visibleRows", json::Value::unsignedInteger(selection->visibleRows));
     } else {
         // Unreachable for a validated package: `validate()` refuses an unknown payload, and
         // `writePackage()` validates before rendering.
@@ -727,7 +768,13 @@ ScreenDocument buildPackage(const LayoutResult& layout, PackageInputs inputs) {
                                     .y      = narrow(resolved.bounds.y, "node y"),
                                     .width  = narrow(resolved.bounds.width, "node width"),
                                     .height = narrow(resolved.bounds.height, "node height")},
-            .payload = payloadFor(resolved, document, inputs.charsets, inputs.symbols, inputs.units, inputs.fontRoles)
+            .payload = payloadFor(resolved,
+                                  document,
+                                  inputs.charsets,
+                                  inputs.symbols,
+                                  inputs.units,
+                                  inputs.fontRoles,
+                                  narrow(layout.surfaceHeight, "surface height"))
         });
     }
 
@@ -1430,6 +1477,48 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                  .colorToken  = *colorToken,
                                  .orientation = orientation,
                                  .keys        = document.internList(*keys)};
+        return true;
+    }
+    if (const auto selectionKind = ms::selectionKindFromWire(kind); selectionKind.has_value()) {
+        static constexpr std::array<std::string_view, 8>
+            selectionMembers{"colorToken", "keys", "maxSelected", "mode", "popup", "requirement", "source", "visibleRows"};
+        static constexpr std::array<std::string_view, 4> rectMembers{"height", "width", "x", "y"};
+        if (!expectObject(*spec, where, selectionMembers, sink)) {
+            return false;
+        }
+        const auto         colorToken  = name("colorToken");
+        const auto         keys        = readNames(*spec, "keys", where, sink);
+        const auto         maxSelected = readUInt32(*spec, "maxSelected", where, sink);
+        const auto         written     = name("mode");
+        const auto         requirement = name("requirement");
+        const auto         source      = name("source");
+        const auto         visible     = readUInt32(*spec, "visibleRows", where, sink);
+        const json::Value* popup       = spec->find("popup");
+        if (popup == nullptr || !expectObject(*popup, std::format("{} popup", where), rectMembers, sink)) {
+            return sink.fail(memberWrong, std::format("{} member 'popup' is missing or not a rectangle", where));
+        }
+        const auto x      = readInt32(*popup, "x", where, sink);
+        const auto y      = readInt32(*popup, "y", where, sink);
+        const auto width  = readInt32(*popup, "width", where, sink);
+        const auto height = readInt32(*popup, "height", where, sink);
+        if (!colorToken || !keys || !maxSelected || !written || !requirement || !source || !visible || !x || !y || !width || !height) {
+            return false;
+        }
+        const auto mode = ms::selectionModeFromWire(*written);
+        if (!mode.has_value() || *maxSelected > ms::maxSelectionOptions || *visible > ms::maxVisibleRows) {
+            return sink.fail(memberWrong, std::format("{} names an unknown mode or a count outside a selection control's bounds", where));
+        }
+        payload = ms::SelectionSpec{
+            .kind        = *selectionKind,
+            .requirement = *requirement,
+            .source      = *source,
+            .colorToken  = *colorToken,
+            .mode        = *mode,
+            .maxSelected = static_cast<std::uint8_t>(*maxSelected),
+            .visibleRows = static_cast<std::uint8_t>(*visible),
+            .popup       = ms::NodeRect{.x = *x, .y = *y, .width = *width, .height = *height},
+            .keys        = document.internList(*keys)
+        };
         return true;
     }
     if (kind == "Icon") {
