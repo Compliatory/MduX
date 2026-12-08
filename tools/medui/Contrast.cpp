@@ -104,8 +104,20 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 9> components{
-        "Button", "Clock", "CriticalButton", "Icon", "Label", "NumericDisplay", "Paragraph", "StatusIndicator", "TextInput"};
+    constexpr std::array<std::string_view, 14> components{"Button",
+                                                          "Checkbox",
+                                                          "Clock",
+                                                          "CriticalButton",
+                                                          "Icon",
+                                                          "Label",
+                                                          "NumericDisplay",
+                                                          "Paragraph",
+                                                          "RadioGroup",
+                                                          "SegmentedControl",
+                                                          "StatusIndicator",
+                                                          "Switch",
+                                                          "TextInput",
+                                                          "ToggleButton"};
     return std::ranges::find(components, component) != components.end();
 }
 
@@ -214,6 +226,9 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
                 overGround(icon->colorToken, false);
             } else if (const auto button = ms::buttonFace(node.payload); button.has_value()) {
                 face(button->colorToken);
+            } else if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node.payload)) {
+                // Its words and its value marks are both in the ink paired with the face.
+                face(choice->colorToken);
             } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node.payload)) {
                 for (const std::string_view token : status->colorTokens) {
                     face(token);

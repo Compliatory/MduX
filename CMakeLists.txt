@@ -726,6 +726,76 @@ mdux_compile_screen(
         generated/theme/high-contrast/package.json
 )
 
+# The five choice controls (#449), in every approved theme, with their own words.
+mdux_bake_artifact(
+    KIND text
+    ID choice-panel-en-us
+    TOOL mdux-textbake
+    RECIPE recipes/text/choice-panel-en-us.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID choice-panel-fr-fr
+    TOOL mdux-textbake
+    RECIPE recipes/text/choice-panel-fr-fr.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID choice-panel-ru-ru
+    TOOL mdux-textbake
+    RECIPE recipes/text/choice-panel-ru-ru.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID choice-panel-vi-vn
+    TOOL mdux-textbake
+    RECIPE recipes/text/choice-panel-vi-vn.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+
+mdux_compile_screen(
+    ID choice-panel
+    RECIPE recipes/screen/choice-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/text/choice-panel-en-us/package.json
+        generated/text/choice-panel-en-us/runs.bin
+        generated/text/choice-panel-fr-fr/package.json
+        generated/text/choice-panel-fr-fr/runs.bin
+        generated/text/choice-panel-ru-ru/package.json
+        generated/text/choice-panel-ru-ru/runs.bin
+        generated/text/choice-panel-vi-vn/package.json
+        generated/text/choice-panel-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-ui/atlas.bin
+)
+
 # ...and the generated C++ for it (issue #201). Build-tree only, never committed. This is the last
 # link in the chain the epic set out to build: a `.medui` file becomes a committed artifact, the
 # artifact becomes `constexpr` C++, and a pixel test links that C++ and renders it - so the first
@@ -743,6 +813,10 @@ mdux_emit_screen_package(
 mdux_emit_screen_package(
     ID icon-panel
     OUT_MODULE MDUX_ICON_SCREEN_MODULE
+)
+mdux_emit_screen_package(
+    ID choice-panel
+    OUT_MODULE MDUX_CHOICE_SCREEN_MODULE
 )
 
 # Generated C++ for the mdux-ui shader package (issue #121). Build-tree only, never committed - see

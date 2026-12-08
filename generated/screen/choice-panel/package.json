@@ -1,0 +1,147 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "choice-panel-en-us",
+      "packageSha256": "45f9e2ddb12b4e5502b9b2a9e1a09e5cd7006e32e9c067744cf8a8ae1aa04cf7"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "choice-panel-fr-fr",
+      "packageSha256": "e03eca1cdc790119979a15524e0ae255aa824e05d93472b92e02186658075d39"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "choice-panel-ru-ru",
+      "packageSha256": "6a2d2a8a73608176e8282bab8c7b97c45a03d212506ad46084fa4cc4cc21936d"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "choice-panel-vi-vn",
+      "packageSha256": "3facf748cabc4fc1869ce9d990c268986277d529d9f89ea92f923bfd2b4aaa24"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 32,
+    "maxIndices": 6144,
+    "maxVertices": 4096
+  },
+  "id": "choice-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 28,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
+      "id": "lock",
+      "kind": "Checkbox",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-CP-LOCK"
+        ],
+        "requirement": "SRS-CP-LOCK",
+        "source": "panel.lock"
+      }
+    },
+    {
+      "bounds": {
+        "height": 28,
+        "width": 480,
+        "x": 0,
+        "y": 32
+      },
+      "id": "lamp",
+      "kind": "Switch",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-CP-LAMP-OFF",
+          "STR-CP-LAMP-ON"
+        ],
+        "requirement": "SRS-CP-LAMP",
+        "source": "panel.lamp"
+      }
+    },
+    {
+      "bounds": {
+        "height": 84,
+        "width": 480,
+        "x": 0,
+        "y": 64
+      },
+      "id": "mode",
+      "kind": "RadioGroup",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-CP-MODE-1",
+          "STR-CP-MODE-2",
+          "STR-CP-MODE-3"
+        ],
+        "orientation": "Vertical",
+        "requirement": "SRS-CP-MODE",
+        "source": "panel.mode"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 480,
+        "x": 0,
+        "y": 152
+      },
+      "id": "view",
+      "kind": "SegmentedControl",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-CP-VIEW-1",
+          "STR-CP-VIEW-2",
+          "STR-CP-VIEW-3"
+        ],
+        "requirement": "SRS-CP-VIEW",
+        "source": "panel.view"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 160,
+        "x": 0,
+        "y": 196
+      },
+      "id": "freeze",
+      "kind": "ToggleButton",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-CP-FREEZE"
+        ],
+        "requirement": "SRS-CP-FREEZE",
+        "source": "panel.freeze"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 236,
+  "surfaceWidth": 480
+}

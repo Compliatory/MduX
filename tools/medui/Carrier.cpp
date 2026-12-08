@@ -81,6 +81,39 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
                                                 std::string_view                file) {
     std::vector<cli::Diagnostic> diagnostics;
     for (const ms::CompiledNode& node : screen.nodes) {
+        // Two options, or a switch's two states, that draw the same words cannot be told apart by an
+        // operator whatever their keys are (#449).
+        if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node.payload); choice != nullptr) {
+            const auto source = std::ranges::find_if(layout.nodes, [&](const ResolvedNode& candidate) {
+                return candidate.id == node.id;
+            });
+            for (const LocaleText& locale : locales) {
+                std::vector<std::vector<Mark>> drawn;
+                drawn.reserve(choice->keys.size());
+                for (const std::string_view key : choice->keys) {
+                    drawn.push_back(drawnAs(font, locale, key));
+                }
+                for (std::size_t later = 1; later < drawn.size(); ++later) {
+                    for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                        // One key twice was reported by semantic analysis, which stops the compile.
+                        if (drawn[later] != drawn[earlier]) {
+                            continue;
+                        }
+                        diagnostics.push_back(diagnose(Code::DuplicateListMember,
+                                                       std::string{file},
+                                                       source != layout.nodes.end() ? source->source.position.line : 0,
+                                                       source != layout.nodes.end() ? source->source.position.column : 0,
+                                                       std::format("node '{}': '{}' and '{}' draw the same text in locale '{}'",
+                                                                   node.id,
+                                                                   choice->keys[earlier],
+                                                                   choice->keys[later],
+                                                                   std::string_view{locale.package->locale})));
+                        break;
+                    }
+                }
+            }
+            continue;
+        }
         const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node.payload);
         if (status == nullptr || status->colorTokens.size() != status->stateKeys.size()) {
             continue;

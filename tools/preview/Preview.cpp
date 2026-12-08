@@ -201,7 +201,8 @@ V requirements(const ms::ScreenPackage& screen) {
             key = s->streamSource;
         else if (auto viewport = std::get_if<ms::VulkanViewportSpec>(&n.payload))
             key = viewport->streamSource;
-        else if (kind != "NumericDisplay" && kind != "Clock" && kind != "StatusIndicator" && kind != "TextInput")
+        else if (kind != "NumericDisplay" && kind != "Clock" && kind != "StatusIndicator" && kind != "TextInput"
+                 && !std::holds_alternative<ms::ChoiceSpec>(n.payload))
             continue;
         V item = V::emptyObject();
         put(item, "kind", V::string(std::string(kind)));
@@ -217,6 +218,7 @@ struct Fixtures {
     std::vector<ms::TextInputSlot> fields;
     std::vector<ms::SignalSlot>    signals;
     std::vector<ms::ViewportSlot>  viewports;
+    std::vector<ms::ChoiceSlot>    choices;
     std::deque<std::vector<float>> samples;
     std::deque<ms::SampleRing>     rings;
     std::deque<ms::WaterfallGrid>  grids;
@@ -224,7 +226,7 @@ struct Fixtures {
     std::optional<ms::CivilTime>   now;
     std::string                    clockColor;
     Fixtures(const ms::ScreenPackage& screen, const md::Recipe& recipe, const V& fixture) {
-        keys(fixture, {"readings", "statuses", "fields", "signals", "viewports", "clock"});
+        keys(fixture, {"readings", "statuses", "choices", "fields", "signals", "viewports", "clock"});
         std::set<std::pair<std::string, std::string>> used;
         auto                                          lookup = [&](std::string_view category, std::string_view key) -> const V& {
             const auto& table = member(fixture, category);
@@ -246,6 +248,12 @@ struct Fixtures {
                 if (!state || *state > std::numeric_limits<std::uint32_t>::max())
                     fail("invalid status index");
                 statuses.push_back({n.id, static_cast<std::uint32_t>(*state)});
+            } else if (std::holds_alternative<ms::ChoiceSpec>(n.payload)) {
+                const auto& v     = lookup("choices", n.id);
+                auto        value = v.asUInt();
+                if (!value || *value > std::numeric_limits<std::uint32_t>::max())
+                    fail("invalid choice value");
+                choices.push_back({n.id, static_cast<std::uint32_t>(*value)});
             } else if (std::holds_alternative<ms::TextInputSpec>(n.payload)) {
                 const auto& v = lookup("fields", n.id);
                 keys(v, {"text", "caret"});
@@ -387,6 +395,7 @@ void render(V&                            out,
     auto                                 readings  = checked(ms::ReadingBinding::create(screen, f.readings, f.now ? &*f.now : nullptr, f.clockColor));
     auto                                 statuses  = checked(ms::StatusBinding::create(screen, f.statuses));
     auto                                 fields    = checked(ms::TextInputBinding::create(screen, f.fields));
+    auto                                 choices   = checked(ms::ChoiceBinding::create(screen, f.choices));
     auto                                 clear     = color(member(request, "clearColor"));
     std::vector<mdux::draw::UiVertex>    vertices(screen.budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(screen.budget.maxIndices);
@@ -394,7 +403,7 @@ void render(V&                            out,
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, screen.budget);
     if (!list)
         fail("invalid draw storage");
-    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports);
+    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, {}, choices);
     if (!frame)
         fail("runtime refused frame: " + std::string(ms::describe(frame.error())));
     auto shader = va::loadShader(inputs.root / "generated", ds, reader);
@@ -659,7 +668,7 @@ Response handle(const Service& service, std::string_view route, std::string_view
         put(out, "schemaVersion", V::integer(1));
         if (route == "catalog") {
             put(out, "grammar", md::grammar());
-            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"fields\",\"signals\",\"viewports\",\"clock\"]"));
+            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"choices\",\"fields\",\"signals\",\"viewports\",\"clock\"]"));
             put(out, "irSchemaVersion", V::unsignedInteger(md::irSchemaVersion));
             put(out,
                 "previewDiagnostics",

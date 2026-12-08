@@ -182,6 +182,14 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             }
             out += "};\n\n";
         }
+        if (const auto* choice = std::get_if<ms::ChoiceSpec>(&package.nodes[index].payload)) {
+            out += std::format("/// The keys of node '{}'.\n", escape(package.nodes[index].id));
+            out += std::format("inline constexpr std::string_view {}[] = {{", arrayName("choiceKeys", index));
+            for (std::size_t key = 0; key < choice->keys.size(); ++key) {
+                out += std::format("{}{}", key == 0 ? "" : ", ", quoted(choice->keys[key]));
+            }
+            out += "};\n\n";
+        }
         const auto* status = std::get_if<ms::StatusIndicatorSpec>(&package.nodes[index].payload);
         if (status == nullptr) {
             continue;
@@ -375,6 +383,16 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         first = false;
         appendSpan(out, first, "rects", arrayName("iconRects", index));
         appendName(out, first, "requirement", icon->requirement);
+    } else if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node.payload)) {
+        out = "mdux::medui::ChoiceSpec{";
+        appendMember(out, first, "kind", "ChoiceKind", choice->kind);
+        appendName(out, first, "requirement", choice->requirement);
+        appendName(out, first, "source", choice->source);
+        appendName(out, first, "colorToken", choice->colorToken);
+        if (choice->orientation != ms::Orientation::Unspecified) {
+            appendMember(out, first, "orientation", "Orientation", choice->orientation);
+        }
+        appendSpan(out, first, "keys", arrayName("choiceKeys", index));
     } else {
         // Unreachable for a package that validated, which is the only kind that reaches here.
         throw std::logic_error("a node carries a payload this emitter does not know");

@@ -164,13 +164,43 @@ struct FrameEvaluation {
     std::optional<std::string> failure;
 };
 
+/**
+ * @brief One word the verifier looks for in a frame.
+ *
+ * A `Label`, `Paragraph`, `Button` or `CriticalButton` has one, and it is the node itself. A choice
+ * control (#449) has one per word, in that word's own rectangle: the verifier states each as a
+ * captioned face over `choiceLabel()`, which is what the runtime draws there, so the button's
+ * predicates apply unchanged.
+ */
+struct TextTarget {
+    mdux::medui::CompiledNode node{};   ///< the node, or `choiceWord()` of it
+    std::string_view          owner{};  ///< the screen node the word belongs to
+    std::string               id{};     ///< the obligation's: the node's id, or `<node>/<n>` for a choice word
+    /// The value a choice control must be bound to for this word to be drawn: 1 for a `Switch`'s second
+    /// word, 0 otherwise.
+    std::uint32_t value{0};
+};
+
+/// Every `TextTarget` of a screen, in screen order. An expectation points into it.
+struct TextTargets {
+    std::vector<TextTarget> targets;
+};
+
+[[nodiscard]] TextTargets textTargets(const mdux::medui::ScreenPackage& screen);
+
+/// The values every choice control of `screen` is bound to for a static render: `value` for a
+/// `Switch`, the first for every other, so each control is drawn with a mark and each word is drawn.
+[[nodiscard]] std::vector<mdux::medui::ChoiceSlot> choiceSlots(const mdux::medui::ScreenPackage& screen, std::uint32_t value);
+
+/// `switchedOn` is the same frame with every `Switch` on, needed only where the screen carries one.
 [[nodiscard]] FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage&          screen,
                                             std::span<const mdux::verify::GoldenEntry> goldens,
                                             mdux::verify::RenderScope                  scope,
                                             const mdux::medui::TextBinding*            binding,
                                             std::span<const std::byte>                 atlas,
                                             const mdux::verify::FramebufferView&       frame,
-                                            const mdux::medui::ThemeBinding&           theme = {});
+                                            const mdux::medui::ThemeBinding&           theme      = {},
+                                            const mdux::verify::FramebufferView*       switchedOn = nullptr);
 
 /**
  * @brief One committed artifact the run bound, named by role rather than by filesystem path.
@@ -208,6 +238,11 @@ struct StateCase {
     /// For a `StatusIndicator`, the state it shows beneath the mark - each has its own face colour -
     /// or nothing for the deferred indicator. Empty for every other node.
     std::optional<std::uint32_t> status{};
+    /// For a choice control, the value it shows beneath the mark, or nothing for the unbound control,
+    /// which draws no value mark. Empty for every other node.
+    std::optional<std::uint32_t> choice{};
+    /// The option a `Focused` or `Pressed` mark is on; `bounds` is then that option's cell.
+    std::uint8_t option{0};
 
     [[nodiscard]] bool operator==(const StateCase&) const = default;
 };

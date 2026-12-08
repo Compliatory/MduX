@@ -157,7 +157,7 @@ DESCRIBE_SEVERITY_RE = re.compile(
 RECIPE_SCHEMAS = (
     ("shader", "docs/recipes/shader.schema.json", ()),
     ("font", "docs/recipes/font.schema.json", ()),
-    ("text", "docs/recipes/text.schema.json", ()),
+    ("text", "docs/recipes/text.schema.json", ("lineAdvance", "wrap")),  # present only with a [wrap] table
     ("icon", "docs/recipes/icon.schema.json", ()),
     ("image", "docs/recipes/image.schema.json", ()),
     ("theme", "docs/recipes/theme.schema.json", ()),

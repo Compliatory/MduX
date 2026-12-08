@@ -81,6 +81,7 @@ import mdux.evidence.json;
 import mdux.draw;
 import mdux.medui.field;
 import mdux.medui.generated.screen_endoscope_monitor;
+import mdux.medui.generated.screen_choice_panel;
 import mdux.medui.generated.screen_icon_panel;
 import mdux.medui.generated.screen_paragraph_panel;
 import mdux.medui.schema;
@@ -1429,4 +1430,67 @@ TEST_CASE("An icon screen paints exactly its symbols' rectangles, in the theme's
         wrong += static_cast<std::size_t>((*pixels)[at] != expected[at]);
     }
     CHECK_MESSAGE(wrong == 0, std::format("{} pixels differ from the compiled geometry", wrong));
+}
+
+TEST_CASE("A choice control's value is on the pixels: a mark's probe is the face when off and the ink when on", "pixel") {
+    const medui::ScreenPackage package = mdux::medui::generated::screen_choice_panel::package();
+    const core::Extent2D       surface = surfaceOf(package);
+
+    const auto& gpu    = sharedDevice();
+    auto        target = OffscreenTarget::create(gpu.device(), gpu.physicalDevice(), surface, gpu.queueFamilyIndex());
+    REQUIRE(target.has_value());
+
+    VulkanRenderContext context;
+    context.device           = gpu.device();
+    context.physicalDevice   = gpu.physicalDevice();
+    context.renderPass       = target->renderPass();
+    context.queue            = gpu.queue();
+    context.queueFamilyIndex = gpu.queueFamilyIndex();
+    context.viewport         = surface;
+
+    auto renderer = UiRenderer::create(context, mdux::shader::generated::mdux_ui::package(), package.budget);
+    REQUIRE(renderer.has_value());
+
+    const medui::ThemeBinding theme;
+    const auto                title = theme.resolve("Theme.Colors.Title");
+    REQUIRE(title.has_value());
+    const core::ColorRgba8 face = medui::quantise(*title);
+    const auto             ink  = theme.inkOnFace(face);
+    REQUIRE(ink.has_value());
+
+    // -1 binds nothing; 0 and 1 bind every control to that value.
+    for (const int value : {-1, 0, 1}) {
+        std::vector<medui::ChoiceSlot> slots;
+        for (const medui::CompiledNode& node : package.nodes) {
+            if (value >= 0) {
+                slots.push_back({.nodeId = node.id, .value = static_cast<std::uint32_t>(value)});
+            }
+        }
+        const auto binding = medui::ChoiceBinding::create(package, slots);
+        REQUIRE(binding.has_value());
+
+        Frame frame;
+        auto  list = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, package.budget);
+        REQUIRE(list.has_value());
+        REQUIRE(medui::render(package, *list, {}, {}, {}, {}, {}, {}, {}, {}, {}, *binding).has_value());
+
+        RecordContext recording{.renderer = &*renderer, .list = &*list};
+        auto          pixels = target->renderAndRead(gpu.queue(), background, recordFrame, &recording);
+        REQUIRE(pixels.has_value());
+
+        for (const medui::CompiledNode& node : package.nodes) {
+            const auto* choice = std::get_if<medui::ChoiceSpec>(&node.payload);
+            REQUIRE(choice != nullptr);
+            for (std::size_t option = 0; option < medui::optionCount(*choice); ++option) {
+                const medui::NodeRect mark = medui::choiceMark(choice->kind, medui::choiceCell(*choice, node.bounds, option));
+                // Inside the tick for a check box, the centre of the mark for every other control.
+                const bool     tick = choice->kind == medui::ChoiceKind::Checkbox;
+                const core::Px x    = mark.x + (tick ? 6 : mark.width / 2);
+                const core::Px y    = mark.y + (tick ? 11 : mark.height / 2);
+                const bool     on   = value >= 0 && (medui::isExclusive(choice->kind) ? static_cast<std::size_t>(value) == option : value == 1);
+                CHECK_MESSAGE((*pixels)[static_cast<std::size_t>(y) * surface.width + static_cast<std::size_t>(x)] == (on ? *ink : face),
+                              std::format("'{}' option {} at value {}", node.id, option, value));
+            }
+        }
+    }
 }

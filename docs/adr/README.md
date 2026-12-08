@@ -43,6 +43,7 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-034](ADR-034-colour-is-never-the-only-carrier-of-a-state.md) | Colour is never the only carrier of a state | **Proposed** (maintainer acceptance) | 2026-12-07 |
 | [ADR-035](ADR-035-paragraph-divider-and-build-time-truncation.md) | Paragraphs, dividers, and truncation decided at build time | **Proposed** (maintainer acceptance) | 2026-12-07 |
 | [ADR-036](ADR-036-icons-over-a-baked-symbol-package.md) | Icons over a baked symbol package | **Proposed** (maintainer acceptance) | 2026-12-07 |
+| [ADR-037](ADR-037-binary-and-exclusive-choice.md) | Binary and exclusive choice controls | **Proposed** (maintainer acceptance) | 2026-12-08 |
 
 Every number from 001 to 029 appears exactly once. A superseded decision keeps its number and its
 file — the trail is only useful if the abandoned turns are still visible.

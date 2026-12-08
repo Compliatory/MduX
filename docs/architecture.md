@@ -254,6 +254,12 @@ geometry into the screen and records the package's digest, so a device reads no 
 size must be a baked one (`MDUX-X004`), and a symbol is held to the text contrast minima. The committed
 `icon-panel` screen draws four.
 
+`Checkbox`, `Switch`, `RadioGroup`, `SegmentedControl` and `ToggleButton` show a setting the host binds
+(`ChoiceBinding`) and resolve a press to a node and an option (#449,
+[ADR-037](adr/ADR-037-binary-and-exclusive-choice.md); local extensions). The runtime holds no value:
+an impossible one is refused, and an unbound control shows no mark. The committed `choice-panel` screen
+carries all five.
+
 An `Image` joins that screen to one approved `mdux.image.schema` package by id, canonical-package
 digest and intrinsic extent. The QOI decoder runs only in `mdux-imagebake`; neither compressed bytes
 nor decoder code enter `MduXCore` or `MduX`. At startup the runtime authenticates the committed RGBA8

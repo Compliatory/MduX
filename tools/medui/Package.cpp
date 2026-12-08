@@ -252,6 +252,29 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                             .rects       = document.internIconRects(found->rects),
                             .requirement = name("requirement")};
     }
+    if (const auto kind = ms::choiceKindFromWire(resolved.component); kind.has_value()) {
+        ms::Orientation orientation = ms::Orientation::Unspecified;
+        if (*kind == ms::ChoiceKind::RadioGroup) {
+            // The default is resolved here, so a compiled screen always states the axis: a radio group
+            // runs down its node unless it says otherwise.
+            const std::string_view written = name("orientation");
+            orientation = written.empty() ? ms::Orientation::Vertical : ms::orientationFromWire(written).value_or(ms::Orientation::Unspecified);
+        }
+        std::vector<std::string> keys;
+        if (*kind == ms::ChoiceKind::Switch) {
+            keys = listOf(source, "states");
+        } else if (ms::isExclusive(*kind)) {
+            keys = listOf(source, "options");
+        } else {
+            keys.push_back(std::string{textOf(source, "label")});
+        }
+        return ms::ChoiceSpec{.kind        = *kind,
+                              .requirement = name("requirement"),
+                              .source      = name("source"),
+                              .colorToken  = name("color"),
+                              .orientation = orientation,
+                              .keys        = document.internList(keys)};
+    }
     // `Row` reaches here only if the solver stopped flattening: a Row contributes its children and
     // at most one synthetic background, never itself. Anything else is a component semantic
     // analysis would have refused.
@@ -468,6 +491,13 @@ template <typename Rect>
         putName(spec, "iconId", icon->iconId);
         put(spec, "rects", writeIconRects(icon->rects));
         putName(spec, "requirement", icon->requirement);
+    } else if (const auto* choice = std::get_if<ms::ChoiceSpec>(&payload)) {
+        // The node's `kind` already says which of the five this is.
+        putName(spec, "colorToken", choice->colorToken);
+        put(spec, "keys", writeNames(choice->keys));
+        putName(spec, "orientation", ms::toWire(choice->orientation));
+        putName(spec, "requirement", choice->requirement);
+        putName(spec, "source", choice->source);
     } else {
         // Unreachable for a validated package: `validate()` refuses an unknown payload, and
         // `writePackage()` validates before rendering.
@@ -1179,6 +1209,35 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
             return sink.fail(memberWrong, std::format("{} member 'orientation' names unknown Orientation '{}'", where, *written));
         }
         payload = ms::DividerSpec{.colorToken = *colorToken, .orientation = *orientation, .requirement = *requirement};
+        return true;
+    }
+    if (const auto choiceKind = ms::choiceKindFromWire(kind); choiceKind.has_value()) {
+        static constexpr std::array<std::string_view, 5> choiceMembers{"colorToken", "keys", "orientation", "requirement", "source"};
+        if (!expectObject(*spec, where, choiceMembers, sink)) {
+            return false;
+        }
+        const auto colorToken  = name("colorToken");
+        const auto keys        = readNames(*spec, "keys", where, sink);
+        const auto written     = name("orientation");
+        const auto requirement = name("requirement");
+        const auto source      = name("source");
+        if (!colorToken.has_value() || !keys.has_value() || !written.has_value() || !requirement.has_value() || !source.has_value()) {
+            return false;
+        }
+        ms::Orientation orientation = ms::Orientation::Unspecified;
+        if (!written->empty()) {
+            const auto read = ms::orientationFromWire(*written);
+            if (!read.has_value()) {
+                return sink.fail(memberWrong, std::format("{} member 'orientation' names unknown Orientation '{}'", where, *written));
+            }
+            orientation = *read;
+        }
+        payload = ms::ChoiceSpec{.kind        = *choiceKind,
+                                 .requirement = *requirement,
+                                 .source      = *source,
+                                 .colorToken  = *colorToken,
+                                 .orientation = orientation,
+                                 .keys        = document.internList(*keys)};
         return true;
     }
     if (kind == "Icon") {

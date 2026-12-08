@@ -791,8 +791,9 @@ struct GoldenEntry {
 ///
 /// The governed counterpart of the compiler's `textKeyOf()`, over a `CompiledNode` rather than an
 /// AST node, and selecting the same fields: a `Label`'s or `Paragraph`'s `textKey` and a `Button`'s or
-/// `CriticalButton`'s `labelKey`. A `StatusIndicator`'s `states:` is a list and is deliberately not
-/// read - the state on screen is the varying part - and a `TextInput`'s `source:` names live data
+/// `CriticalButton`'s `labelKey`. A choice control's words are several, each in its own cell, so a
+/// driver derives one expectation per word instead (#449). A `StatusIndicator`'s `states:` is a list and
+/// is deliberately not read - the state on screen is the varying part - and a `TextInput`'s `source:` names live data
 /// rather than a key.
 [[nodiscard]] constexpr std::string_view textKeyOf(const mdux::medui::CompiledNode& node) noexcept {
     if (const auto* label = std::get_if<mdux::medui::LabelSpec>(&node.payload); label != nullptr) {
@@ -845,6 +846,9 @@ struct GoldenEntry {
     }
     if (const auto* input = std::get_if<mdux::medui::TextInputSpec>(&node.payload); input != nullptr) {
         return input->colorToken;
+    }
+    if (const auto* choice = std::get_if<mdux::medui::ChoiceSpec>(&node.payload); choice != nullptr) {
+        return choice->colorToken;
     }
     return {};
 }
@@ -1141,6 +1145,30 @@ struct PlacedGlyph {
 };
 
 /**
+ * @brief One word of a choice control, stated as the captioned face the runtime draws it as (#449).
+ *
+ * A choice control carries a word per option (or per state of a `Switch`), each over its own rectangle,
+ * `choiceLabel()`, on the face its token names. The result has the control's id, that rectangle, and a
+ * `Button` payload carrying the key and the face token, so the text checks and the contrast measurement
+ * apply to it unchanged. `std::nullopt` for a node that is no choice control, or a word it lacks.
+ */
+[[nodiscard]] constexpr std::optional<mdux::medui::CompiledNode> choiceWord(const mdux::medui::CompiledNode& node, std::size_t index) noexcept {
+    const auto* choice = std::get_if<mdux::medui::ChoiceSpec>(&node.payload);
+    if (choice == nullptr || index >= choice->keys.size() || index >= mdux::medui::maxChoiceOptions) {
+        return std::nullopt;
+    }
+    const std::size_t option = mdux::medui::isExclusive(choice->kind) ? index : 0;
+    return mdux::medui::CompiledNode{
+        .id      = node.id,
+        .bounds  = mdux::medui::choiceLabel(choice->kind, mdux::medui::choiceCell(*choice, node.bounds, option)),
+        .payload = mdux::medui::ButtonSpec{.labelKey    = choice->keys[index],
+                                           .colorToken  = choice->colorToken,
+                                           .source      = choice->source,
+                                           .requirement = choice->requirement}
+    };
+}
+
+/**
  * @brief One compiled text node, in one approved locale, with the run that locale binds to it.
  *
  * The mandatory pair's view. It carries no golden entry and needs none: a `textKey` node's two
@@ -1189,6 +1217,9 @@ public:
      * @param scope   the render scope; must name the locale the binding carries
      * @param ground  what this node's rectangle shows where the run paints nothing
      * @param groundComposites how many device composites produced that ground; see below
+     *
+     * `node` is one of `screen`'s, or exactly a `choiceWord()` of one (#449), which the caller keeps
+     * alive as long as the expectation.
      *
      * Refuses an unbound binding, a binding the screen does not approve, a node the screen does not
      * contain, a scope naming a different locale from the bound package's, a node carrying no text

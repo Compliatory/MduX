@@ -747,6 +747,306 @@
       ],
       "name": "Icon",
       "stateCarriers": []
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "TextKey",
+          "name": "label",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "Checkbox",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws on and off, selected and unselected, as different shapes (ADR-037); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "states",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "Switch",
+      "stateCarriers": [
+        {
+          "carrier": "keyed-text",
+          "check": "MDUX-X006: the two words differ in every approved locale (ADR-037)",
+          "states": "its states: list"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws on and off, selected and unselected, as different shapes (ADR-037); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "options",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "OrientationName",
+          "name": "orientation",
+          "required": false
+        }
+      ],
+      "name": "RadioGroup",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws on and off, selected and unselected, as different shapes (ADR-037); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "options",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "SegmentedControl",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws on and off, selected and unselected, as different shapes (ADR-037); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "TextKey",
+          "name": "label",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "ToggleButton",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws on and off, selected and unselected, as different shapes (ADR-037); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
     }
   ],
   "diagnostics": [
@@ -963,6 +1263,20 @@
       "fixHint": "give the node one of the symbol's baked sizes, or add a bitmap of that size to the symbol recipe; nothing is scaled. A local extension of this compiler (ADR-036), not part of the shared contract",
       "severity": "error",
       "summary": "an Icon's size is not one its symbol was baked at"
+    },
+    {
+      "code": "MDUX-X005",
+      "contract": "local-extension",
+      "fixHint": "a Switch's states are exactly two keys, off then on; a RadioGroup or SegmentedControl takes at most eight options. A local extension of this compiler (ADR-037), not part of the shared contract",
+      "severity": "error",
+      "summary": "a list has a length its component does not take"
+    },
+    {
+      "code": "MDUX-X006",
+      "contract": "local-extension",
+      "fixHint": "give every option and state its own key, and its own words in every approved locale. A local extension of this compiler (ADR-037), not part of the shared contract",
+      "severity": "error",
+      "summary": "one list names two members an operator cannot tell apart"
     }
   ],
   "fieldDomains": [
@@ -1296,7 +1610,7 @@
         "Screen Listed {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    StatusIndicator {\n        id: state;\n        width: 100px;\n        height: 20px;\n        requirement: \"REQ-1\";\n        source: \"STATE\";\n        states: [t(\"STR-OK\"), t(\"STR-ALARM\")];\n        colors: [Theme.Colors.Nominal, Theme.Colors.Fault];\n    }\n}\n"
       ],
       "name": "list",
-      "note": "Used by `states:` and `colors:` on a StatusIndicator, which must pair one to one.",
+      "note": "Used by `states:` and `colors:` on a StatusIndicator, which must pair one to one, by `states:` on a Switch (off, on) and by `options:` on a RadioGroup or SegmentedControl.",
       "rejects": [],
       "rule": "list = \"[\" [ value { \",\" value } ] \"]\" ;"
     },

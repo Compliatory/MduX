@@ -223,6 +223,19 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
             empty = {"readings": {}, "statuses": {}, "fields": {}, "signals": {}, "viewports": {}}
             status, frame = call("frame", {**icons, "locale": None, "fixture": empty, "clearColor": {"r": 0, "g": 0, "b": 0, "a": 255}})
             assert status == 200 and (frame["width"], frame["height"]) == (168, 48), frame
+        # The choice controls (#449): each needs its value, and an impossible one is refused.
+        choices = {"schemaVersion": 1, "recipe": "recipes/screen/choice-panel.toml"}
+        status, choice_screen = call("compile", choices)
+        assert status == 200 and len(choice_screen["requiredBindings"]) == 5, choice_screen
+        values = {binding["key"]: 0 for binding in choice_screen["requiredBindings"]}
+        chosen = {**choices, "locale": "en-US", "fixture": {"choices": values}, "clearColor": {"r": 0, "g": 0, "b": 0, "a": 255}}
+        for refused in ({**values, "mode": 3}, {**values, "lock": 2}, {k: v for k, v in values.items() if k != "view"}):
+            assert call("frame", {**chosen, "fixture": {"choices": refused}})[0] == 422, refused
+        if mode == "pixel":
+            status, off = call("frame", chosen)
+            assert status == 200, off
+            status, on = call("frame", {**chosen, "fixture": {"choices": {**values, "mode": 2}}})
+            assert status == 200 and on["pngBase64"] != off["pngBase64"], on
         if mode == "no-device":
             status, failure = call("frame", request)
             assert status == 503 and "PRV004" in json.dumps(failure), failure

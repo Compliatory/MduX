@@ -3,7 +3,7 @@
 // Created: 2026-12-07
 //
 // MduX — tests/medui
-// Role: BDD scenarios for the colour-only state check, from a file alone and through a recipe (issue #446).
+// Role: BDD scenarios for the colour-only state check (#446) and the choice-list refusals (#449), from a file and through a recipe.
 // Zone: test | Alloc: unrestricted | Throws: allowed
 // Compliance: ADR-034 Colour is never the only carrier of a state
 // LLM: The coinciding translation is made by rewriting one committed run in memory, with both digests recomputed;
@@ -179,5 +179,82 @@ const mdux::spec::Register keysThatReadAlikeInOneLocaleAreRefused{
                 checks.expect(unified.produced, std::format("one colour is not this rule, got {}", firstMessage(unified.diagnostics)));
                 checks.raise();
             })
+            .Execute();
+    }};
+
+namespace {
+
+[[nodiscard]] std::string choiceScreen(std::string_view component, std::string_view body) {
+    return std::format("Screen CarrierProbe {{\n    layout: Vertical {{ spacing: 0px; padding: 0px; }}\n    surface: 400px, 200px;\n"
+                       "    {} {{ id: choice; width: 400px; height: 96px; source: \"S\"; color: Theme.Colors.Title;\n        {}\n    }}\n}}\n",
+                       component,
+                       body);
+}
+
+[[nodiscard]] std::size_t coded(std::span<const cli::Diagnostic> diagnostics, std::string_view code, std::string_view needle = {}) {
+    return static_cast<std::size_t>(std::ranges::count_if(diagnostics, [&](const cli::Diagnostic& diagnostic) {
+        return diagnostic.code == code && diagnostic.message.contains(needle);
+    }));
+}
+
+}  // namespace
+
+const mdux::spec::Register choiceListsAreHeld{
+    "A choice list of the wrong length, a repeated key and a missing requirement are refused",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-choice-lists")
+            .Given("choice controls written with each fault", [] {})
+            .When("the file is linted", [] {})
+            .Then("each fault has its own diagnostic",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         lint = [](std::string_view component, std::string_view body) {
+                          return md::checkScreen(choiceScreen(component, body), "choice.medui").diagnostics;
+                      };
+                      const std::string traced = "requirement: \"REQ-1\"; ";
+                      const auto        expect = [&](std::string_view component, const std::string& body, std::string_view code) {
+                          const auto found = lint(component, body);
+                          checks.expect(coded(found, code) == 1, std::format("{} {}: expected {}, got {}", component, body, code, firstMessage(found)));
+                      };
+                      expect("Switch", traced + "states: [t(\"A\")];", "MDUX-X005");
+                      expect("Switch", traced + "states: [t(\"A\"), t(\"B\"), t(\"C\")];", "MDUX-X005");
+                      expect("RadioGroup",
+                             traced + "options: [t(\"A\"), t(\"B\"), t(\"C\"), t(\"D\"), t(\"E\"), t(\"F\"), t(\"G\"), t(\"H\"), t(\"I\")];",
+                             "MDUX-X005");
+                      expect("RadioGroup", traced + "options: [t(\"A\"), t(\"A\")];", "MDUX-X006");
+                      expect("SegmentedControl", traced + "options: [t(\"A\"), t(\"B\"), t(\"A\")];", "MDUX-X006");
+                      expect("Switch", traced + "states: [t(\"A\"), t(\"A\")];", "MDUX-X006");
+                      expect("Checkbox", "label: t(\"A\");", "MEDUI-E012");
+                      checks.expect(
+                          !md::checkScreen(choiceScreen("SegmentedControl", traced + "options: [t(\"A\"), t(\"B\")]; orientation: Vertical;"), "choice.medui")
+                               .ok(),
+                          "only a RadioGroup takes an orientation");
+                      checks.expect(
+                          md::checkScreen(choiceScreen("RadioGroup", traced + "options: [t(\"A\"), t(\"B\")]; orientation: Horizontal;"), "choice.medui").ok(),
+                          "and a RadioGroup does");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register optionsThatReadAlikeAreRefused{
+    "Two options that draw the same text in one approved locale fail the build and name that locale",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-choice-same-translation")
+            .Given("a SegmentedControl, and an fr-FR package whose two option words draw alike", [] {})
+            .When("the screen is compiled over each package", [] {})
+            .Then("only the altered package is MDUX-X006",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const std::string  source = choiceScreen("SegmentedControl", std::format("requirement: \"REQ-1\"; options: [{}];", twoKeys));
+                      const Compiled     clean  = compile(source);
+                      checks.expect(clean.produced, std::format("the committed words differ, got {}", firstMessage(clean.diagnostics)));
+                      const Compiled alike = compile(source, frenchReadingAlike(0));
+                      checks.expect(!alike.produced && coded(alike.diagnostics, "MDUX-X006", "locale 'fr-FR'") == 1,
+                                    std::format("one diagnostic names fr-FR, got {}", firstMessage(alike.diagnostics)));
+                      checks.raise();
+                  })
             .Execute();
     }};

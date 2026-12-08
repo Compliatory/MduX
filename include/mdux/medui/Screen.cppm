@@ -384,6 +384,10 @@ enum class ScreenError : std::uint8_t {
     StateNodeTooSmall,             ///< a node is too small to hold the mark its state is drawn with
     FieldNotLegible,               ///< a text input's ink reaches 4.5:1 on none of the field fills the theme offers it
     StateNotLegible,               ///< no mark colour in the theme stands clear of the colours the node is drawn in
+    UnknownChoiceNode,             ///< a choice slot names no choice control on this screen
+    DuplicateChoice,               ///< two choice slots name the same node
+    ChoiceOutOfRange,              ///< a choice slot's value is not a boolean, or not a position in the node's options
+    UntracedControl,               ///< a pressed choice control declares no requirement to trace its action to
 };
 
 // The two token failures are kept apart because the schema keeps them apart, and for its reason: a
@@ -1175,6 +1179,65 @@ private:
 // `TextBinding`'s static_assert, for its reason.
 static_assert(!std::is_aggregate_v<StatusBinding>, "a StatusBinding must only be obtainable through create()");
 
+/// The live value one choice control shows (#449): 0 or 1 for a `Checkbox`, `Switch` or
+/// `ToggleButton` (off, on), and an option's position for a `RadioGroup` or `SegmentedControl`.
+struct ChoiceSlot {
+    std::string_view nodeId{};
+    std::uint32_t    value{0};
+};
+
+/**
+ * @brief The live values a screen's choice controls show, once the join is proved.
+ *
+ * `StatusBinding`'s sibling, checked the same way: every slot names a distinct choice control of this
+ * screen and carries a value inside `[0, valueCount)`. A value outside it is refused, never clamped,
+ * wrapped or defaulted: any of those shows a setting the device is not in. `render()` proves the
+ * slots again before it draws, and refuses a slot retargeted since.
+ *
+ * A control with **no** slot is not deferred: its face and its labels are drawn, because that
+ * rectangle is a press target, and **no value mark** at all. That is a different shape from "off",
+ * which is an empty box, an empty dot, a knob at rest or an outlined bar.
+ */
+class ChoiceBinding {
+public:
+    constexpr ChoiceBinding() noexcept = default;
+
+    /// Proves every slot names a distinct choice control on `screen` and a value it can take.
+    [[nodiscard]] static mdux::core::Result<ChoiceBinding, ScreenError> create(const ScreenPackage& screen, std::span<const ChoiceSlot> slots) noexcept;
+
+    [[nodiscard]] constexpr bool bound() const noexcept {
+        return !slots_.empty();
+    }
+    [[nodiscard]] constexpr std::span<const ChoiceSlot> slots() const noexcept {
+        return slots_;
+    }
+    [[nodiscard]] constexpr const ChoiceSlot* find(std::string_view nodeId) const noexcept {
+        for (const ChoiceSlot& slot : slots_) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+    [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
+        return !bound() || screen.id == screenId_;
+    }
+    /// Whether `other` joins the same nodes, slot for slot. `StatusBinding::sameTargetsAs()`'s rule.
+    [[nodiscard]] constexpr bool sameTargetsAs(const ChoiceBinding& other) const noexcept {
+        return targets_ == other.targets_;
+    }
+
+private:
+    constexpr ChoiceBinding(std::string_view screenId, std::span<const ChoiceSlot> slots, const mdux::evidence::Digest& targets) noexcept
+        : slots_{slots}, screenId_{screenId}, targets_{targets} {}
+
+    std::span<const ChoiceSlot> slots_{};
+    std::string_view            screenId_{};
+    mdux::evidence::Digest      targets_{};
+};
+
+static_assert(!std::is_aggregate_v<ChoiceBinding>, "a ChoiceBinding must only be obtainable through create()");
+
 /**
  * @brief The closed set of appearances an actionable control can be in (#399).
  *
@@ -1231,7 +1294,7 @@ inline constexpr std::size_t dataQualityCount = 4;
  * `create()` and `render()` must refuse, and an `enum class` would have let it through as undefined
  * behaviour at the switch.
  *
- * `interaction` applies to a `Button`, `CriticalButton` or `TextInput`; `quality` to a
+ * `interaction` applies to a `Button`, `CriticalButton`, `TextInput` or choice control; `quality` to a
  * `NumericDisplay`, `Clock`, `StatusIndicator`, `SignalTrace` or `VulkanViewport`. A non-default
  * value offered to a node of another kind is `StateNotApplicable`: a "disabled" label would otherwise
  * be accepted and silently never shown.
@@ -1240,6 +1303,11 @@ struct StateSlot {
     std::string_view nodeId{};        ///< the node this state is for
     std::uint8_t     interaction{0};  ///< an `InteractionState` position
     std::uint8_t     quality{0};      ///< a `DataQuality` position
+    /// Which option of a `RadioGroup` or `SegmentedControl` a `Focused` or `Pressed` mark is drawn on
+    /// (#449): `KeyboardOperator::focusedOption()` or the armed `PressAction::option`. Those two states
+    /// are about one option; every other state is about the whole node and takes 0, as every other
+    /// node does.
+    std::uint8_t option{0};
 };
 
 /**
@@ -1450,6 +1518,7 @@ struct FrameStats {
     std::uint32_t states{0};      ///< `StatusIndicator` nodes whose bound state was drawn
     std::uint32_t fields{0};      ///< `TextInput` nodes whose bound value was drawn
     std::uint32_t decorated{0};   ///< nodes a non-default interaction state or data quality was drawn on (#399)
+    std::uint32_t choices{0};     ///< choice controls whose bound value was drawn (#449)
 
     [[nodiscard]] constexpr bool operator==(const FrameStats&) const noexcept = default;
 };
@@ -1514,7 +1583,8 @@ struct FrameStats {
                                                                  const TextInputBinding& inputs    = {},
                                                                  const ViewportBinding&  viewports = {},
                                                                  const ThemeBinding&     theme     = {},
-                                                                 const StateBinding&     states    = {}) noexcept;
+                                                                 const StateBinding&     states    = {},
+                                                                 const ChoiceBinding&    choices   = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.
@@ -1548,8 +1618,11 @@ struct FrameStats {
 struct PressAction {
     std::string_view           nodeId{};       ///< the control the press landed on
     std::string_view           requirement{};  ///< empty only for a `Button` that declares none
-    std::string_view           source{};       ///< a `Button`'s action name; empty on a critical one
-    std::optional<SystemEvent> event{};        ///< a `CriticalButton`'s closed action; `nullopt` on a `Button`
+    std::string_view           source{};       ///< a `Button`'s action name or a choice control's binding; empty on a critical one
+    std::optional<SystemEvent> event{};        ///< a `CriticalButton`'s closed action; `nullopt` otherwise
+    /// The option pressed on a `RadioGroup` or `SegmentedControl` (#449); 0 for every other control.
+    /// A boolean choice carries no new value: the host owns it and decides what the press means.
+    std::uint32_t option{0};
 
     [[nodiscard]] constexpr bool operator==(const PressAction&) const noexcept = default;
 };
@@ -1609,9 +1682,12 @@ struct KeyboardCommit {
  * @brief Keyboard operation of a compiled screen: which node is focused and which button a held
  *        `Enter` has armed (ADR-018, keyboard amendment).
  *
- * A focusable node is a `Button`, `CriticalButton` or `TextInput` that is not listed in
- * `ineligible` and that a pointer can reach: at least one pixel of it, inside the surface, is not
+ * A focusable node is a `Button`, `CriticalButton`, `TextInput` or choice control that is not
+ * listed in `ineligible` and that a pointer can reach: at least one pixel of it, inside the surface, is not
  * covered by a later node. Traversal follows the compiled node order. Nothing is focused at start.
+ *
+ * A `RadioGroup` and a `SegmentedControl` are one stop per option, in option order, so `Enter` acts on
+ * the option focus names (#449); each option must itself be reachable by a pointer.
  *
  * The pointer latch stays `PressLatch`; the host reports pointer presses and releases here too,
  * because a press moves focus and a release withdraws a key arm. A key release never touches the
@@ -1630,6 +1706,10 @@ public:
     [[nodiscard]] constexpr std::string_view armed() const noexcept {
         return armed_;
     }  ///< empty = none
+    /// The focused option of a `RadioGroup` or `SegmentedControl`; 0 for any other node or none.
+    [[nodiscard]] constexpr std::uint32_t focusedOption() const noexcept {
+        return option_;
+    }
 
     /// Focuses the next focusable node, wrapping, and clears the arm.
     void focusNext(const ScreenPackage& screen, Ineligible ineligible = {}) noexcept;
@@ -1655,6 +1735,7 @@ public:
     constexpr void blur() noexcept {
         focused_ = {};
         armed_   = {};
+        option_  = 0;
     }
     /// Clears focus and the arm if the focused node was removed or is no longer eligible.
     void revalidate(const ScreenPackage& screen, Ineligible ineligible = {}) noexcept;
@@ -1674,6 +1755,7 @@ private:
 
     std::string_view focused_{};
     std::string_view armed_{};
+    std::uint32_t    option_{0};
 };
 
 }  // namespace mdux::medui

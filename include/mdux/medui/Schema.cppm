@@ -164,6 +164,9 @@ enum class SchemaError : std::uint8_t {
     MissingIconPackageApproval,   ///< an Icon on a screen that approves no symbol package
     InvalidIconApproval,          ///< an unnamed, undigested or duplicated symbol-package approval
     TooManyApprovedIconPackages,  ///< more than `maxApprovedIconPackages`
+    ChoiceKeyCount,               ///< a choice control with a number of keys its kind does not take
+    DuplicateChoiceKey,           ///< a choice control naming one key twice
+    ChoiceCellTooSmall,           ///< an option too small to hold its mark and a label
 };
 
 [[nodiscard]] constexpr std::string_view describe(SchemaError error) noexcept {
@@ -264,6 +267,12 @@ enum class SchemaError : std::uint8_t {
             return "the screen approves more symbol packages than are admitted";
         case SchemaError::TooManyApprovedThemes:
             return "the screen approves more themes than the closed selector admits";
+        case SchemaError::ChoiceKeyCount:
+            return "a choice control carries a number of keys its kind does not take";
+        case SchemaError::DuplicateChoiceKey:
+            return "a choice control names one key twice";
+        case SchemaError::ChoiceCellTooSmall:
+            return "an option of a choice control is too small for its mark and a label";
     }
     return "unknown schema error";
 }
@@ -1121,6 +1130,167 @@ struct IconSpec {
 };
 
 /**
+ * @brief Which of the five choice controls a `ChoiceSpec` is (#449).
+ *
+ * One payload for five dictionary names: they share every field and differ in how many keys they
+ * carry and how their value is shown. `Unspecified` leads for `ClockFormat`'s reason.
+ */
+enum class ChoiceKind : std::uint8_t {
+    Unspecified,  ///< never valid in a compiled screen; the aggregate default
+    Checkbox,
+    Switch,
+    RadioGroup,
+    SegmentedControl,
+    ToggleButton,
+};
+
+/// The dictionary name of a choice control, empty for `Unspecified` or an out-of-range cast.
+[[nodiscard]] constexpr std::string_view toWire(ChoiceKind kind) noexcept {
+    switch (kind) {
+        case ChoiceKind::Checkbox:
+            return "Checkbox";
+        case ChoiceKind::Switch:
+            return "Switch";
+        case ChoiceKind::RadioGroup:
+            return "RadioGroup";
+        case ChoiceKind::SegmentedControl:
+            return "SegmentedControl";
+        case ChoiceKind::ToggleButton:
+            return "ToggleButton";
+        case ChoiceKind::Unspecified:
+            return {};
+    }
+    return {};
+}
+
+/// The inverse. Nothing for a name that is not one of the five.
+[[nodiscard]] constexpr std::optional<ChoiceKind> choiceKindFromWire(std::string_view wire) noexcept {
+    for (const ChoiceKind kind : {ChoiceKind::Checkbox, ChoiceKind::Switch, ChoiceKind::RadioGroup, ChoiceKind::SegmentedControl, ChoiceKind::ToggleButton}) {
+        if (toWire(kind) == wire) {
+            return kind;
+        }
+    }
+    return std::nullopt;
+}
+
+/// The most options a `RadioGroup` or `SegmentedControl` may carry: the bound on what one such node
+/// records and on what a press searches.
+inline constexpr std::size_t maxChoiceOptions = 8;
+
+/**
+ * @brief A binary or exclusive choice that writes device state (#449, ADR-037).
+ *
+ * `keys` is what the kind shows: one label (`Checkbox`, `ToggleButton`), the off and on words
+ * (`Switch`), or one key per option (`RadioGroup`, `SegmentedControl`). `orientation` is a
+ * `RadioGroup`'s axis and `Unspecified` for every other kind. The value is the host's and is never
+ * compiled: a screen carries what can be chosen, not what is chosen.
+ */
+struct ChoiceSpec {
+    ChoiceKind                        kind{ChoiceKind::Unspecified};
+    std::string_view                  requirement{};  ///< required: the control writes device state
+    std::string_view                  source{};
+    std::string_view                  colorToken{};   ///< the face; labels and marks take the ink paired with it
+    Orientation                       orientation{Orientation::Unspecified};
+    std::span<const std::string_view> keys{};
+
+    [[nodiscard]] constexpr bool operator==(const ChoiceSpec& other) const noexcept {
+        return kind == other.kind && requirement == other.requirement && source == other.source && colorToken == other.colorToken
+               && orientation == other.orientation && std::ranges::equal(keys, other.keys);
+    }
+};
+
+/// Whether the kind is one choice among `keys`, rather than a boolean.
+[[nodiscard]] constexpr bool isExclusive(ChoiceKind kind) noexcept {
+    return kind == ChoiceKind::RadioGroup || kind == ChoiceKind::SegmentedControl;
+}
+
+/// How many press targets the control has: one per option of an exclusive choice, one otherwise.
+[[nodiscard]] constexpr std::size_t optionCount(const ChoiceSpec& spec) noexcept {
+    return isExclusive(spec.kind) ? spec.keys.size() : 1U;
+}
+
+/// How many values a binding may offer: `[0, valueCount)`. A boolean is 0 (off) or 1 (on).
+[[nodiscard]] constexpr std::size_t valueCount(const ChoiceSpec& spec) noexcept {
+    return isExclusive(spec.kind) ? spec.keys.size() : 2U;
+}
+
+// The geometry inside a choice control, in surface pixels. Governed constants for the reason the
+// length tokens are: the compiler budgets each label against these rectangles, the runtime draws in
+// them and the verifier looks in them, so they cannot be three opinions.
+inline constexpr std::int32_t choiceInset      = 4;                                   ///< `Theme.Spacing.Small`, kept clear at each edge
+inline constexpr std::int32_t choiceGap        = 8;                                   ///< `Theme.Spacing.Medium`, between a mark and its label
+inline constexpr std::int32_t choiceMarkExtent = 16;                                  ///< a check box's or radio dot's side
+inline constexpr std::int32_t choiceTrackWidth = 32;                                  ///< a switch track's width; its height is `choiceMarkExtent`
+inline constexpr std::int32_t choiceBarHeight  = 6;                                   ///< the bar a segment or toggle button shows its value with
+inline constexpr std::int32_t choiceCellHeight = choiceMarkExtent + 2 * choiceInset;  ///< the least height of one option
+
+/// The least width of one option's cell: room for the mark, and at least a pixel of label.
+[[nodiscard]] constexpr std::int32_t choiceCellWidth(ChoiceKind kind) noexcept {
+    switch (kind) {
+        case ChoiceKind::Switch:
+            return choiceTrackWidth + choiceGap + 2 * choiceInset + 1;
+        case ChoiceKind::Checkbox:
+        case ChoiceKind::RadioGroup:
+            return choiceMarkExtent + choiceGap + 2 * choiceInset + 1;
+        case ChoiceKind::SegmentedControl:
+        case ChoiceKind::ToggleButton:
+        case ChoiceKind::Unspecified:
+            break;
+    }
+    return choiceCellHeight;
+}
+
+/// Whether the options run down the node rather than along it.
+[[nodiscard]] constexpr bool stacksVertically(const ChoiceSpec& spec) noexcept {
+    return spec.orientation == Orientation::Vertical;
+}
+
+/// The rectangle of option `option`: the press target, and where its mark and label are drawn. The
+/// cells partition the node exactly, so no pixel of it belongs to two options or to none. `option`
+/// must be below `optionCount(spec)`.
+[[nodiscard]] constexpr NodeRect choiceCell(const ChoiceSpec& spec, NodeRect bounds, std::size_t option) noexcept {
+    const auto count = static_cast<std::int64_t>(optionCount(spec));
+    if (count <= 1) {
+        return bounds;
+    }
+    const auto         index = static_cast<std::int64_t>(option);
+    const std::int64_t whole = stacksVertically(spec) ? bounds.height : bounds.width;
+    const auto         from  = static_cast<std::int32_t>(whole * index / count);
+    const auto         to    = static_cast<std::int32_t>(whole * (index + 1) / count);
+    if (stacksVertically(spec)) {
+        return NodeRect{.x = bounds.x, .y = bounds.y + from, .width = bounds.width, .height = to - from};
+    }
+    return NodeRect{.x = bounds.x + from, .y = bounds.y, .width = to - from, .height = bounds.height};
+}
+
+/// Where a cell shows the value: a box, a dot, a switch track, or a bar.
+[[nodiscard]] constexpr NodeRect choiceMark(ChoiceKind kind, NodeRect cell) noexcept {
+    if (kind == ChoiceKind::SegmentedControl || kind == ChoiceKind::ToggleButton) {
+        return NodeRect{.x      = cell.x + choiceInset,
+                        .y      = cell.y + cell.height - choiceInset - choiceBarHeight,
+                        .width  = cell.width - 2 * choiceInset,
+                        .height = choiceBarHeight};
+    }
+    return NodeRect{.x      = cell.x + choiceInset,
+                    .y      = cell.y + choiceInset,
+                    .width  = kind == ChoiceKind::Switch ? choiceTrackWidth : choiceMarkExtent,
+                    .height = choiceMarkExtent};
+}
+
+/// Where a cell draws its word, and the box the compiler budgets that word against.
+[[nodiscard]] constexpr NodeRect choiceLabel(ChoiceKind kind, NodeRect cell) noexcept {
+    if (kind == ChoiceKind::SegmentedControl || kind == ChoiceKind::ToggleButton) {
+        return NodeRect{.x      = cell.x + choiceInset,
+                        .y      = cell.y + choiceInset,
+                        .width  = cell.width - 2 * choiceInset,
+                        .height = cell.height - 3 * choiceInset - choiceBarHeight};
+    }
+    const NodeRect     mark = choiceMark(kind, cell);
+    const std::int32_t left = mark.x + mark.width + choiceGap;
+    return NodeRect{.x = left, .y = cell.y + choiceInset, .width = cell.x + cell.width - choiceInset - left, .height = cell.height - 2 * choiceInset};
+}
+
+/**
  * @brief The payload of one compiled node: exactly one component's spec.
  *
  * `std::variant` rather than a hand-rolled union, and accessed only through `std::holds_alternative`
@@ -1145,7 +1315,8 @@ using NodePayload = std::variant<PanelSpec,
                                  TextInputSpec,
                                  ParagraphSpec,
                                  DividerSpec,
-                                 IconSpec>;
+                                 IconSpec,
+                                 ChoiceSpec>;
 
 /**
  * @brief One compiled node: where it is, and everything the device needs to draw it.
@@ -1213,6 +1384,12 @@ struct CompiledNode {
     if (std::holds_alternative<IconSpec>(node.payload)) {
         return "Icon";
     }
+    {
+        const NodePayload payload = node.payload;  // by value, for `validatePayload()`'s reason
+        if (const auto* choice = std::get_if<ChoiceSpec>(&payload)) {
+            return toWire(choice->kind);
+        }
+    }
     // An alternative this function does not know, or a valueless payload. Named as nothing rather
     // than as the last kind checked: labelling an unknown component `TextInput` is how a package
     // acquires a plausible wrong answer, and `validate()` refuses the same case outright.
@@ -1222,12 +1399,12 @@ struct CompiledNode {
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 14, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 15, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
  *
- * Eight components can carry one, and #196 refuses `@safety_critical` without it - so this is the
+ * Thirteen components can carry one, and #196 refuses `@safety_critical` without it - so this is the
  * function a traceability export walks rather than a field every node pretends to have.
  */
 [[nodiscard]] constexpr std::string_view requirementOf(const CompiledNode& node) noexcept {
@@ -1257,6 +1434,9 @@ static_assert(std::variant_size_v<NodePayload> == 14, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<IconSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<ChoiceSpec>(&payload)) {
         return spec->requirement;
     }
     return {};
@@ -1646,6 +1826,41 @@ template <typename Member>
         }
         return requireColor(spec->colorToken);
     }
+    if (const auto* spec = std::get_if<ChoiceSpec>(&payload)) {
+        if (const auto member = requireMember(spec->kind); !member.has_value()) {
+            return member;
+        }
+        for (const std::string_view name : {spec->requirement, spec->source}) {
+            if (const auto named = require(name); !named.has_value()) {
+                return named;
+            }
+        }
+        const std::size_t keys = spec->keys.size();
+        const bool        fits = isExclusive(spec->kind) ? keys >= 1 && keys <= maxChoiceOptions : keys == (spec->kind == ChoiceKind::Switch ? 2U : 1U);
+        if (!fits) {
+            return mdux::core::err(SchemaError::ChoiceKeyCount);
+        }
+        for (std::size_t index = 0; index < keys; ++index) {
+            if (const auto named = require(spec->keys[index]); !named.has_value()) {
+                return named;
+            }
+            for (std::size_t earlier = 0; earlier < index; ++earlier) {
+                if (spec->keys[earlier] == spec->keys[index]) {
+                    return mdux::core::err(SchemaError::DuplicateChoiceKey);
+                }
+            }
+        }
+        // A `RadioGroup` states its axis and a `SegmentedControl` runs along its node. Anything else
+        // has one cell and no axis to state.
+        if (spec->kind == ChoiceKind::RadioGroup) {
+            if (const auto member = requireMember(spec->orientation); !member.has_value()) {
+                return member;
+            }
+        } else if (spec->orientation != Orientation::Unspecified) {
+            return mdux::core::err(SchemaError::NamedValueOutOfRange);
+        }
+        return requireColor(spec->colorToken);
+    }
     // Fail closed. An earlier revision returned success here, which made this a fail-open contract:
     // a payload left valueless by an exceptional emplacement, or an alternative added without
     // teaching this function about it, would have been accepted as a valid node by the one function
@@ -1698,7 +1913,7 @@ template <typename Member>
     return std::holds_alternative<LabelSpec>(payload) || std::holds_alternative<ClockSpec>(payload) || std::holds_alternative<ButtonSpec>(payload)
            || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<NumericDisplaySpec>(payload)
            || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
-           || std::holds_alternative<ParagraphSpec>(payload);
+           || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload);
 }
 
 /// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or
@@ -1826,6 +2041,17 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
             for (const IconRect& rect : icon->rects) {
                 if (rect.width == 0 || rect.height == 0 || rect.x + rect.width > node.bounds.width || rect.y + rect.height > node.bounds.height) {
                     return err(SchemaError::IconGeometryOutsideNode);
+                }
+            }
+        }
+
+        if (const auto* choice = std::get_if<ChoiceSpec>(&payload);
+            choice != nullptr && optionCount(*choice) >= 1 && optionCount(*choice) <= maxChoiceOptions) {
+            // Every cell, so a press target and its marks are never smaller than they are drawn.
+            for (std::size_t option = 0; option < optionCount(*choice); ++option) {
+                const NodeRect cell = choiceCell(*choice, node.bounds, option);
+                if (cell.width < choiceCellWidth(choice->kind) || cell.height < choiceCellHeight) {
+                    return err(SchemaError::ChoiceCellTooSmall);
                 }
             }
         }

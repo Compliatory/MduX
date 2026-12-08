@@ -495,7 +495,7 @@ struct SurfaceMapping {
 // ===========================================================================
 
 /**
- * @brief The one-slot press state machine: at most one armed node id at a time.
+ * @brief The one-slot press state machine: at most one armed node id (and option) at a time.
  *
  * A `PointerKind::Down` that `resolvePress()` resolved to a control arms that control's node id. A
  * `PointerKind::Up` activates — the caller acts on the `PressAction` — only if it resolves to the
@@ -512,15 +512,18 @@ public:
     constexpr PressLatch() noexcept = default;
 
     /// Arms `nodeId`. A previous arm is replaced. An empty id is not a valid control and is
-    /// treated as "arm nothing".
-    constexpr void arm(std::string_view nodeId) noexcept {
+    /// treated as "arm nothing". `option` is the `PressAction`'s: the option of an exclusive choice,
+    /// 0 for every other control (#449).
+    constexpr void arm(std::string_view nodeId, std::uint32_t option = 0) noexcept {
         armed_    = nodeId;
+        option_   = option;
         hasArmed_ = !nodeId.empty();
     }
 
     /// Clears any pending target: cancellation, focus loss, a screen-storage rebuild, overflow.
     constexpr void cancel() noexcept {
         armed_    = {};
+        option_   = 0;
         hasArmed_ = false;
     }
 
@@ -530,14 +533,15 @@ public:
     /// A release on `nodeId`. Returns `true` (activate) iff a target is armed and `nodeId` is the
     /// same non-empty id; `false` otherwise (nothing armed, or a different target). The latch is
     /// disarmed either way.
-    [[nodiscard]] constexpr bool release(std::string_view nodeId) noexcept {
-        const bool activate = hasArmed_ && !nodeId.empty() && nodeId == armed_;
+    [[nodiscard]] constexpr bool release(std::string_view nodeId, std::uint32_t option = 0) noexcept {
+        const bool activate = hasArmed_ && !nodeId.empty() && nodeId == armed_ && option == option_;
         cancel();
         return activate;
     }
 
 private:
     std::string_view armed_{};
+    std::uint32_t    option_{0};
     bool             hasArmed_{false};
 };
 

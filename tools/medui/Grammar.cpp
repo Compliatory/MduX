@@ -650,7 +650,8 @@ constexpr std::array<Production, 21> productions{
       .rejects = noRejects},
      {.name    = "list",
       .rule    = "list = \"[\" [ value { \",\" value } ] \"]\" ;",
-      .note    = "Used by `states:` and `colors:` on a StatusIndicator, which must pair one to one.",
+      .note    = "Used by `states:` and `colors:` on a StatusIndicator, which must pair one to one, by `states:` on a "
+                 "Switch (off, on) and by `options:` on a RadioGroup or SegmentedControl.",
       .accepts = listAccepts,
       .rejects = noRejects},
      {.name    = "text-key",
@@ -716,23 +717,40 @@ struct StateCarrier {
 };
 
 constexpr std::string_view ownStates       = "its states: list";
+constexpr std::string_view ownValue        = "its bound value";
+constexpr std::string_view choiceTextCheck = "MDUX-X006: the two words differ in every approved locale (ADR-037)";
 constexpr std::string_view interaction     = "InteractionState";
 constexpr std::string_view dataQuality     = "DataQuality";
 constexpr std::string_view textCheck       = "MDUX-X002: no two states of different colours draw the same text, in any approved locale (ADR-034)";
 constexpr std::string_view markCheck       = "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check";
 
 /// Stated per dictionary entry (ADR-034). A component absent here shows no state.
-constexpr std::array<StateCarrier, 9> stateCarriers{{
-    {"CriticalButton", interaction, "shape", markCheck},
-    {"Button", interaction, "shape", markCheck},
-    {"TextInput", interaction, "shape", markCheck},
-    {"VulkanViewport", dataQuality, "shape", markCheck},
-    {"SignalTrace", dataQuality, "shape", markCheck},
-    {"NumericDisplay", dataQuality, "shape", markCheck},
-    {"StatusIndicator", ownStates, "keyed-text", textCheck},
-    {"StatusIndicator", dataQuality, "shape", markCheck},
-    {"Clock", dataQuality, "shape", markCheck},
-}};
+constexpr std::string_view valueMark = "the governed runtime draws on and off, selected and unselected, as different shapes (ADR-037); not a source check";
+
+constexpr std::array<StateCarrier, 20> stateCarriers{
+    {
+     {"Checkbox", ownValue, "shape", valueMark},
+     {"Checkbox", interaction, "shape", markCheck},
+     {"Switch", ownStates, "keyed-text", choiceTextCheck},
+     {"Switch", ownValue, "shape", valueMark},
+     {"Switch", interaction, "shape", markCheck},
+     {"RadioGroup", ownValue, "shape", valueMark},
+     {"RadioGroup", interaction, "shape", markCheck},
+     {"SegmentedControl", ownValue, "shape", valueMark},
+     {"SegmentedControl", interaction, "shape", markCheck},
+     {"ToggleButton", ownValue, "shape", valueMark},
+     {"ToggleButton", interaction, "shape", markCheck},
+     {"CriticalButton", interaction, "shape", markCheck},
+     {"Button", interaction, "shape", markCheck},
+     {"TextInput", interaction, "shape", markCheck},
+     {"VulkanViewport", dataQuality, "shape", markCheck},
+     {"SignalTrace", dataQuality, "shape", markCheck},
+     {"NumericDisplay", dataQuality, "shape", markCheck},
+     {"StatusIndicator", ownStates, "keyed-text", textCheck},
+     {"StatusIndicator", dataQuality, "shape", markCheck},
+     {"Clock", dataQuality, "shape", markCheck},
+     }
+};
 
 [[nodiscard]] json::Value componentSection() {
     std::vector<json::Value> rows;
@@ -763,7 +781,7 @@ constexpr std::array<StateCarrier, 9> stateCarriers{{
         put(row, "stateCarriers", json::Value::array(std::move(carriers)));
         // ADR-027: marked for the same reason a local diagnostic is. The containers are described by
         // the `container` production, so only the content components are listed here.
-        if (component.name == "Paragraph" || component.name == "Divider" || component.name == "Icon") {
+        if (component.name == "Paragraph" || component.name == "Divider" || component.name == "Icon" || mdux::medui::choiceKindFromWire(component.name)) {
             put(row, "contract", text("local-extension"));
         }
         rows.push_back(std::move(row));

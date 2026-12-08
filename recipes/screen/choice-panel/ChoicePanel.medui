@@ -1,0 +1,59 @@
+// The five binary and exclusive choice controls (#449).
+//
+// Each writes device state, so each names the requirement its press is traced to. The values are the
+// host's: a control it binds no value for is drawn with no mark at all, which is not "off".
+Screen ChoicePanel {
+    layout: Vertical { spacing: 4px; padding: 0px; }
+    surface: 480px, 236px;
+
+    Checkbox {
+        id: lock;
+        width: 480px;
+        height: 28px;
+        label: t("STR-CP-LOCK");
+        source: "panel.lock";
+        requirement: "SRS-CP-LOCK";
+        color: Theme.Colors.Title;
+    }
+
+    Switch {
+        id: lamp;
+        width: 480px;
+        height: 28px;
+        states: [t("STR-CP-LAMP-OFF"), t("STR-CP-LAMP-ON")];
+        source: "panel.lamp";
+        requirement: "SRS-CP-LAMP";
+        color: Theme.Colors.Title;
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    RadioGroup {
+        id: mode;
+        width: 480px;
+        height: 84px;
+        options: [t("STR-CP-MODE-1"), t("STR-CP-MODE-2"), t("STR-CP-MODE-3")];
+        source: "panel.mode";
+        requirement: "SRS-CP-MODE";
+        color: Theme.Colors.Title;
+    }
+
+    SegmentedControl {
+        id: view;
+        width: 480px;
+        height: 40px;
+        options: [t("STR-CP-VIEW-1"), t("STR-CP-VIEW-2"), t("STR-CP-VIEW-3")];
+        source: "panel.view";
+        requirement: "SRS-CP-VIEW";
+        color: Theme.Colors.Title;
+    }
+
+    ToggleButton {
+        id: freeze;
+        width: 160px;
+        height: 40px;
+        label: t("STR-CP-FREEZE");
+        source: "panel.freeze";
+        requirement: "SRS-CP-FREEZE";
+        color: Theme.Colors.Title;
+    }
+}

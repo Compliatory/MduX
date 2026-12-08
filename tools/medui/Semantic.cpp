@@ -156,7 +156,42 @@ constexpr std::array iconFields{field("id", true, Identifier),
                                 field("position", false, Point),
                                 field("requirement", false, String)};
 
-constexpr std::array<ComponentRule, 17> componentRules{
+// The choice controls (#449, A2-DRAFT-B1). Each writes device state, so `requirement` is required.
+constexpr std::array checkboxFields{field("id", true, Identifier),
+                                    field("width", true, Size),
+                                    field("height", true, Size),
+                                    field("label", true, TextKey),
+                                    field("source", true, String),
+                                    field("requirement", true, String),
+                                    field("color", true, ColorToken),
+                                    field("position", false, Point)};
+constexpr std::array switchFields{field("id", true, Identifier),
+                                  field("width", true, Size),
+                                  field("height", true, Size),
+                                  field("states", true, TextKeyList),
+                                  field("source", true, String),
+                                  field("requirement", true, String),
+                                  field("color", true, ColorToken),
+                                  field("position", false, Point)};
+constexpr std::array radioGroupFields{field("id", true, Identifier),
+                                      field("width", true, Size),
+                                      field("height", true, Size),
+                                      field("options", true, TextKeyList),
+                                      field("source", true, String),
+                                      field("requirement", true, String),
+                                      field("color", true, ColorToken),
+                                      field("position", false, Point),
+                                      field("orientation", false, OrientationName)};
+constexpr std::array segmentedFields{field("id", true, Identifier),
+                                     field("width", true, Size),
+                                     field("height", true, Size),
+                                     field("options", true, TextKeyList),
+                                     field("source", true, String),
+                                     field("requirement", true, String),
+                                     field("color", true, ColorToken),
+                                     field("position", false, Point)};
+
+constexpr std::array<ComponentRule, 22> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -175,6 +210,11 @@ constexpr std::array<ComponentRule, 17> componentRules{
      {"Paragraph", paragraphFields},
      {"Divider", dividerFields},
      {"Icon", iconFields},
+     {"Checkbox", checkboxFields},
+     {"Switch", switchFields},
+     {"RadioGroup", radioGroupFields},
+     {"SegmentedControl", segmentedFields},
+     {"ToggleButton", checkboxFields},
      }
 };
 
@@ -564,6 +604,35 @@ private:
         }
     }
 
+    /// The two list rules of the choice controls (#449): a length the component fixes (MDUX-X005) and a
+    /// key named twice (MDUX-X006). A list of the wrong kind is its own diagnostic.
+    void analyzeChoiceList(const ast::Node& node) {
+        const bool isSwitch = node.component == "Switch";
+        if (!isSwitch && node.component != "RadioGroup" && node.component != "SegmentedControl") {
+            return;
+        }
+        const ast::Field* list = fieldFor(node, isSwitch ? "states" : "options");
+        if (list == nullptr || list->value == nullptr || !listContains(*list->value, ast::ValueKind::TextKey)) {
+            return;
+        }
+        const auto& keys = list->value->list;
+        if (isSwitch && keys.size() != 2) {
+            report(Code::ListLengthMismatch, list->value->position, std::format("'states' of a Switch is exactly two keys, off then on, not {}", keys.size()));
+        } else if (!isSwitch && keys.size() > mdux::medui::maxChoiceOptions) {
+            report(Code::ListLengthMismatch,
+                   list->value->position,
+                   std::format("'options' holds {} keys; {} takes at most {}", keys.size(), node.component, mdux::medui::maxChoiceOptions));
+        }
+        for (std::size_t later = 1; later < keys.size(); ++later) {
+            for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                if (keys[later]->text == keys[earlier]->text) {
+                    report(Code::DuplicateListMember, keys[later]->position, std::format("'{}' names the key '{}' twice", list->name, keys[later]->text));
+                    return;
+                }
+            }
+        }
+    }
+
     void analyzeNode(const ast::Node& node) {
         const ComponentRule* component = ruleFor(node.component);
         if (component == nullptr) {
@@ -576,6 +645,7 @@ private:
             }
 
             analyzeStateColors(node);
+            analyzeChoiceList(node);
             // Local extension (ADR-035): a property of the source alone, so reported here where
             // `mdux-medui-check` sees it, whether or not any locale would have needed the cut.
             if (const ast::Field* overflow = fieldFor(node, "overflow");

@@ -34,3 +34,10 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # local-extension: Divider A2-DRAFT-C1
 # local-extension: Icon A2-DRAFT-C2
 # local-extension: MDUX-X004 A2-DRAFT-C2
+# local-extension: Checkbox A2-DRAFT-B1
+# local-extension: Switch A2-DRAFT-B1
+# local-extension: RadioGroup A2-DRAFT-B1
+# local-extension: SegmentedControl A2-DRAFT-B1
+# local-extension: ToggleButton A2-DRAFT-B1
+# local-extension: MDUX-X005 A2-DRAFT-B1
+# local-extension: MDUX-X006 A2-DRAFT-B1
