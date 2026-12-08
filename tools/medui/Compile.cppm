@@ -113,6 +113,18 @@ struct NumericTemplate {
     std::string unit{};  ///< the unit-table id whose symbol ends `rendering` (#496); empty for a bare number
 };
 
+/// `[samples]` (#496, ADR-051): the fixed values `mdux-verify-ui` draws, one set per `NumericDisplay` and
+/// `Message`, and the time every `Clock` shows. No clock is read, so a verification is reproducible.
+struct Samples {
+    struct Reading {
+        std::string               nodeId;
+        std::vector<std::int64_t> values{};  ///< one for a `NumericDisplay`; a `Message`'s in slot order
+    };
+    std::vector<Reading> readings{};
+    std::string          clock{};       ///< `YYYY-MM-DDTHH:MM:SS`, or empty for a screen with no `Clock`
+    std::string          clockColor{};  ///< the theme token the clock is drawn in, with `clock`
+};
+
 /**
  * @brief A parsed and resolved screen recipe.
  *
@@ -143,6 +155,7 @@ struct Recipe {
     std::vector<DynamicText>     dynamicText;       ///< the product's governed dynamic-text table
     std::vector<NumericTemplate> numericTemplates;  ///< the product's numeric-template table (#258)
     std::optional<ContrastMinimum> contrast;        ///< `[contrast]`; required by a screen that draws text (ADR-033)
+    std::optional<Samples>         samples;         ///< `[samples]`; required by a screen with a `Message` or a locale-resolved clock
 
     std::optional<std::uint32_t> pixelPitchMicrometres;  ///< `[panel]`; required by a screen with a touch target (ADR-049)
     std::optional<TouchProfile>  touchProfile;           ///< `[touch]`; required with it

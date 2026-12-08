@@ -204,6 +204,51 @@
         }
       }
     },
+    "samples": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "readings"
+      ],
+      "description": "The fixed values `mdux-verify-ui` draws in every approved locale (ADR-051): required of a screen with a `Message` or a locale-resolved clock. No clock is read.",
+      "properties": {
+        "clock": {
+          "type": "string",
+          "description": "YYYY-MM-DDTHH:MM:SS, present exactly when the screen has a `Clock`."
+        },
+        "clockColor": {
+          "type": "string",
+          "description": "The theme token the sample clock is drawn in."
+        },
+        "readings": {
+          "type": "array",
+          "description": "One entry per `NumericDisplay` and `Message`.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "nodeId",
+              "values"
+            ],
+            "properties": {
+              "nodeId": {
+                "type": "string"
+              },
+              "rendering": {
+                "type": "string",
+                "description": "A `NumericDisplay`'s template rendering."
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "contrast": {
       "type": "object",
       "additionalProperties": false,

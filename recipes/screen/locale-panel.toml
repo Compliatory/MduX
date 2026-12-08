@@ -42,6 +42,14 @@ names      = ["TPL-TEMPERATURE"]
 renderings = ["##.# °C"]
 units      = ["degC"]
 
+# What mdux-verify-ui draws, in every approved locale (ADR-051). Fixed, so a verification is
+# reproducible: 37.5 °C, five pending messages, saline at 12.5 mL/h, and an afternoon.
+[samples]
+nodes      = ["temperature", "pending", "infusion"]
+values     = ["375", "5", "125,0"]
+clock      = "2026-12-08T15:04:09"
+clockColor = "Theme.Colors.Title"
+
 # The same demonstration pitch, profile and viewing distance as the other committed screens (ADR-049,
 # ADR-050); they describe no product.
 [panel]

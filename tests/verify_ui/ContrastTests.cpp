@@ -342,7 +342,7 @@ const mdux::spec::Register renderedMessage{
                         "[contrast]\ntextCentiRatio = 450\nsafetyCriticalCentiRatio = 455\n\n[panel]\npixelPitchMicrometres = 2000\n\n[viewing]\ndistanceMillimetres = 100\n\n"
                         "[text]\nfontPackage = \"generated/font/dejavu-ui/package.json\"\npackages = [\"generated/text/locale-panel-en-us/package.json\", "
                         "\"generated/text/locale-panel-fr-fr/package.json\", \"generated/text/locale-panel-ru-ru/package.json\", "
-                        "\"generated/text/locale-panel-vi-vn/package.json\"]\n",
+                        "\"generated/text/locale-panel-vi-vn/package.json\"]\n\n[samples]\nnodes = [\"m\"]\nvalues = [\"5\"]\n",
                         id);
                     std::vector<cli::Diagnostic> diagnostics;
                     const auto                   recipe = md::parseRecipe(recipeText, "virtual/worded.toml", diagnostics);
@@ -373,6 +373,72 @@ const mdux::spec::Register renderedMessage{
                                                                                                            && d.message.contains("painted over");
                                                                                                 }),
                               "the covered message is refused");
+                checks.raise();
+            })
+            .Execute();
+    }};
+
+const mdux::spec::Register renderedSamples{
+    "mdux-verify-ui draws a sampled reading and clock, and fails each when painted over",
+    "verify",
+    [] {
+        return speclab::Test("verify-ui-rendered-samples")
+            .Given("a reading and a 12-hour clock with declared samples, and the same under a bar", [] {})
+            .When("the production driver verifies both", [] {})
+            .Then("the first passes and the second is refused as VUI013 naming each", [] {
+                mdux::spec::Checks             checks;
+                mdux::test::TemporaryDirectory root{"mdux-verify-ui-samples"};
+                const auto                     verified = [&](std::string_view id, std::string_view name, std::string_view over) {
+                    const std::string source = std::format(
+                        "Screen {} {{\n    layout: Vertical {{ spacing: 0px; padding: 0px; }}\n    surface: 400px, 100px;\n"
+                        "    @safety_critical(cv_check: [Bounds])\n"
+                        "    ProgressBar {{ id: anchor; width: 400px; height: 20px; source: \"A\"; requirement: \"REQ-1\"; min: 0; max: 100; color: Theme.Colors.Title; }}\n"
+                        "    Overlay {{ id: o; width: 400px; height: 40px;\n"
+                        "        NumericDisplay {{ id: n; width: 400px; height: 20px; source: \"N\"; requirement: \"REQ-2\"; template: \"TPL\"; color: Theme.Colors.Title; }}\n{}    }}\n"
+                        "    Overlay {{ id: o2; width: 400px; height: 40px;\n"
+                        "        Clock {{ id: m; width: 400px; height: 40px; format: Time12; }}\n{}    }}\n}}\n",
+                        name,
+                        over,
+                        over.empty() ? std::string{} : std::string{"        ProgressBar { id: q; width: 400px; height: 40px; source: \"T\"; min: 0; max: 100; color: Theme.Colors.Title; }\n"});
+                    const std::string recipeText = std::format(
+                        "[package]\nid = \"{}\"\nsource = \"virtual/Worded.medui\"\nsurfaceWidth = 400\nsurfaceHeight = 100\n\n"
+                        "[budget]\nmaxVertices = 2048\nmaxIndices = 3072\nmaxCommands = 32\n\n"
+                        "[contrast]\ntextCentiRatio = 450\nsafetyCriticalCentiRatio = 455\n\n[panel]\npixelPitchMicrometres = 2000\n\n[viewing]\ndistanceMillimetres = 100\n\n"
+                        "[text]\nfontPackage = \"generated/font/dejavu-ui/package.json\"\npackages = [\"generated/text/locale-panel-en-us/package.json\", "
+                        "\"generated/text/locale-panel-fr-fr/package.json\", \"generated/text/locale-panel-ru-ru/package.json\", "
+                        "\"generated/text/locale-panel-vi-vn/package.json\"]\n\n[samples]\nnodes = [\"n\"]\nvalues = [\"42\"]\nclock = \"2026-12-08T15:04:09\"\nclockColor = \"Theme.Colors.Title\"\n\n[numericTemplates]\nnames = [\"TPL\"]\nrenderings = [\"##\"]\n",
+                        id);
+                    std::vector<cli::Diagnostic> diagnostics;
+                    const auto                   recipe = md::parseRecipe(recipeText, "virtual/worded.toml", diagnostics);
+                    Assertions::require(recipe.has_value(), "the recipe parses");
+                    const mdux::tools::InputReader reader = [&](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
+                        if (path.generic_string().ends_with("virtual/Worded.medui")) {
+                            const auto bytes = std::as_bytes(std::span{source});
+                            return std::vector<std::byte>{bytes.begin(), bytes.end()};
+                        }
+                        return md::readFile(path);
+                    };
+                    const auto outputs = md::run(*recipe, "virtual/worded.toml", std::as_bytes(std::span{recipeText}), repoRoot(), diagnostics, nullptr, reader);
+                    Assertions::require(outputs.has_value(), "the screen compiles: {}", diagnostics.empty() ? std::string{} : diagnostics.front().message);
+                    const std::filesystem::path bundle = root.path() / "screen" / std::string{id};
+                    Assertions::require(md::write(*outputs, bundle, diagnostics), "the bundle is written");
+                    return vu::run(bundle, vu::RunOptions{.artifactRoot = repoRoot() / "generated"});
+                };
+                const vu::RunResult clear = verified("samples-clear", "SamplesClear", "");
+                checks.expect(clear.state == vu::RunState::Passed,
+                              std::format("the two alone pass ({})", clear.diagnostics.empty() ? std::string{} : clear.diagnostics.front().message));
+                const vu::RunResult covered = verified(
+                    "samples-covered",
+                    "SamplesCovered",
+                    "        ProgressBar { id: p; width: 400px; height: 40px; source: \"S\"; min: 0; max: 100; color: Theme.Colors.Title; }\n");
+                for (const std::string_view node : {"'n'", "'m'"}) {
+                    checks.expect(covered.state == vu::RunState::ChecksFailed && std::ranges::any_of(covered.diagnostics,
+                                                                                                    [node](const cli::Diagnostic& d) {
+                                                                                                        return d.code == "VUI013" && d.message.contains(node)
+                                                                                                               && d.message.contains("painted over");
+                                                                                                    }),
+                                  std::format("the covered value of {} is refused", node));
+                }
                 checks.raise();
             })
             .Execute();

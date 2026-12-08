@@ -247,6 +247,10 @@ slot through a `ReadingSlot`'s `values`. Locale clocks come from `[calendar]`. B
 Body font only, and the device formats nothing. See ADR-051; `recipes/screen/locale-panel/` is the
 example.
 
+A screen with either one declares `[samples]` in its recipe: parallel `nodes` and `values` (comma-separated
+whole numbers; one entry per `NumericDisplay` and `Message`), and `clock` (`YYYY-MM-DDTHH:MM:SS`) with
+`clockColor` when it has a `Clock`. `mdux-verify-ui` draws those fixed values in every approved locale.
+
 ### `Paragraph` and `Divider`
 
 ```

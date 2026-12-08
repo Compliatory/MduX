@@ -82,6 +82,32 @@
     "panel": {
       "pixelPitchMicrometres": 420
     },
+    "samples": {
+      "clock": "2026-12-08T15:04:09",
+      "clockColor": "Theme.Colors.Title",
+      "readings": [
+        {
+          "nodeId": "temperature",
+          "rendering": "##.# °C",
+          "values": [
+            375
+          ]
+        },
+        {
+          "nodeId": "pending",
+          "values": [
+            5
+          ]
+        },
+        {
+          "nodeId": "infusion",
+          "values": [
+            125,
+            0
+          ]
+        }
+      ]
+    },
     "source": "recipes/screen/locale-panel/LocalePanel.medui",
     "surfaceHeight": 268,
     "surfaceWidth": 480,
@@ -138,7 +164,7 @@
   ],
   "recipe": {
     "path": "recipes/screen/locale-panel.toml",
-    "sha256": "42c31231af51c2e7a4183683f948e212dcef1c23dfcb08472efe284e45d455bf"
+    "sha256": "7411e4fc6c7afdad4a2a09b0c06e96650ba726609dbd5b41c8210e489139150d"
   },
   "schemaVersion": 1,
   "stages": [

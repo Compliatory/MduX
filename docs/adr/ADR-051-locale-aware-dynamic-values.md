@@ -83,10 +83,12 @@ a comma, orders a date differently or inflects a word for a count could not be s
 - A text package grows `numberFormat` and `messages`; a package with neither keeps its bytes.
 - Numbers in `number` slots and clock fields are zero-padded (`07`, `05 December`); only a `count`
   blanks its zeros.
-- `mdux-verify-ui` renders each `Message` with its values at zero and refuses one that is painted over
-  or below the declared contrast. It binds no reading or clock, so their glyphs, and the other values of
-  a message, are covered by the compiler's measurement and by tests over the committed screen, not by a
-  frame comparison.
+- A screen recipe's `[samples]` gives the values `mdux-verify-ui` draws: one set per `NumericDisplay` and
+  `Message`, and the time every `Clock` shows, with its colour. They are fixed in the recipe and recorded in
+  `report.json`; no clock is read. A screen with a `Message` or a locale-resolved clock must declare them, and
+  the verifier refuses a value that is painted over or below the declared contrast in any approved locale.
+  One set per node is drawn: the other values are covered by the compiler's measurement and by tests.
+- A screen without `[samples]` that holds only `NumericDisplay` or ISO 8601 clocks keeps drawing them unbound.
 
 ## References
 

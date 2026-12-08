@@ -21,6 +21,7 @@ import mdux.medui.reading;
 import mdux.medui.schema;
 import mdux.medui.screen;
 import mdux.tools.cli;
+import mdux.tools.medui.compile;
 import mdux.tools.medui.package;
 import mdux.tools.verify.artifacts;
 
@@ -255,6 +256,38 @@ const mdux::spec::Register slotWidthWithKerning{
                 }
                 const auto ink = ms::measurePattern(font, "##", ms::PatternKind::Numeric);
                 Assertions::require(ink && ink->left == -1 && ink->width == 15 && ink->top == -7, "ink from -1 to 14 px");
+            })
+            .Execute();
+    }};
+
+const mdux::spec::Register samplesRequired{
+    "A screen with a message or a locale clock compiles only with samples for every value it shows",
+    "evidence-unit",
+    [] {
+        return speclab::Test("locale-samples-required")
+            .Given("the committed locale panel recipe", [] {})
+            .When("its samples are removed or one is left out", [] {})
+            .Then("neither compiles", [] {
+                namespace mc = mdux::tools::medui;
+                mdux::spec::Checks checks;
+                const std::string  committed = contentsOf(root() / "recipes/screen/locale-panel.toml");
+                const auto         compiles  = [](const std::string& text) {
+                    std::vector<mdux::tools::cli::Diagnostic> diagnostics;
+                    const auto                                recipe = mc::parseRecipe(text, "recipes/screen/locale-panel.toml", diagnostics);
+                    Assertions::require(recipe.has_value(), "the recipe parses");
+                    return mc::run(*recipe, "recipes/screen/locale-panel.toml", std::as_bytes(std::span{text}), root(), diagnostics).has_value();
+                };
+                const auto edited = [&committed](std::string_view from, std::string_view to) {
+                    std::string text = committed;
+                    const auto  at   = text.find(from);
+                    Assertions::require(at != std::string::npos, "the recipe holds '{}'", from);
+                    return text.replace(at, from.size(), to);
+                };
+                checks.expect(compiles(committed), "the committed recipe compiles");
+                checks.expect(!compiles(edited("[samples]", "[unread]")), "no samples");
+                checks.expect(!compiles(edited(R"("pending", "infusion"])", R"("pending", "pending"])")), "a node left out");
+                checks.expect(!compiles(edited("clock      = ", "unread     = ")), "no clock");
+                checks.raise();
             })
             .Execute();
     }};
