@@ -496,8 +496,17 @@ int runCheck(const mx::GalleryAssets& assets) {
     expect(valueOf("level") == 100 && app->verdict() == mx::GalleryVerdict::AtEnd, "a step past the end is refused");
     press(app->shellScreen(), "state-next");
     expect(app->verdict() == mx::GalleryVerdict::Accepted, "the slider shows Disabled");
+    const auto activations = [&](std::string_view nodeId) {
+        std::uint32_t count = 0;
+        for (const ms::NamedControl& control : app->observe()) {
+            count += control.nodeId == nodeId ? control.activations : 0U;
+        }
+        return count;
+    };
+    const std::uint32_t before = activations("level");
     press(app->pageScreen(), "level");
     expect(valueOf("level") == 100 && app->log()[0] == "ignored: level is disabled", "a disabled control is not operated");
+    expect(activations("level") == before, "nor counted as activated");
     press(app->shellScreen(), "reset");
     expect(valueOf("level") == 40, "reset restores the page");
 

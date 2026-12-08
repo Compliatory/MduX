@@ -758,14 +758,14 @@ private:
     /// Applies what a press asks. A request the governed functions refuse changes nothing.
     void activate(const mdux::medui::PressAction& action, Outcome& outcome) {
         namespace ms = mdux::medui;
+        if (disabled(action.nodeId)) {
+            outcome.withheld = action.nodeId;
+            return;  // not an activation, so not counted as one
+        }
         for (ms::NamedControl& control : controls_) {
             if (control.nodeId == action.nodeId) {
                 ++control.activations;
             }
-        }
-        if (disabled(action.nodeId)) {
-            outcome.withheld = action.nodeId;
-            return;
         }
         outcome.pressed                    = action;
         const ms::CompiledNode* const node = screen_->find(action.nodeId);

@@ -1119,15 +1119,22 @@ private:
                 states.push_back({.nodeId = nodeId, .interaction = chosen.interaction, .quality = chosen.quality});
             }
         }
-        // Where the keyboard is. A node that cannot show an interaction state is left as it is.
+        // Where the keyboard is. A node that cannot show an interaction state is left as it is, and one whose
+        // interaction state was chosen shows that one; a chosen data quality is kept beside the focus.
         if (const std::string_view focused = page.host->focused(); !focused.empty()) {
-            const ms::CompiledNode* const node = page.screen.find(focused);
-            if (node != nullptr && std::ranges::find(states, node->id, &ms::StateSlot::nodeId) == states.end()) {
-                const ms::StateSlot slot{.nodeId      = node->id,
-                                         .interaction = static_cast<std::uint8_t>(ms::InteractionState::Focused),
-                                         .option      = static_cast<std::uint8_t>(page.host->focusedOption())};
-                if (ms::StateBinding::create(page.screen, std::span{&slot, 1})) {
-                    states.push_back(slot);
+            if (const ms::CompiledNode* const node = page.screen.find(focused)) {
+                const auto    held = std::ranges::find(states, node->id, &ms::StateSlot::nodeId);
+                ms::StateSlot slot = held != states.end() ? *held : ms::StateSlot{.nodeId = node->id};
+                if (slot.interaction == 0) {
+                    slot.interaction = static_cast<std::uint8_t>(ms::InteractionState::Focused);
+                    slot.option      = static_cast<std::uint8_t>(page.host->focusedOption());
+                    if (ms::StateBinding::create(page.screen, std::span{&slot, 1})) {
+                        if (held != states.end()) {
+                            *held = slot;
+                        } else {
+                            states.push_back(slot);
+                        }
+                    }
                 }
             }
         }
