@@ -1,0 +1,139 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/range-panel/RangePanel.medui",
+      "sha256": "14b367cf0398e0cccd6ec488f0c49e728a4c50e208b96e5c6fda164ae95584dc"
+    },
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "f853b595980dafa689694c0dfcfc2969cfd4ee6914e27b45a4c4eeec17be2d10"
+    },
+    {
+      "path": "generated/text/range-panel-en-us/package.json",
+      "sha256": "d882fdd21cbf7d35dc8842dc29aa2f563e355d0f921c8045e997681b56ddab8d"
+    },
+    {
+      "path": "generated/text/range-panel-en-us/runs.bin",
+      "sha256": "b2f69f0da292fefb320310443362e12c2ae1a2612956013fb219c7f61dafffeb"
+    },
+    {
+      "path": "generated/text/range-panel-fr-fr/package.json",
+      "sha256": "de64ef9f0fe0e656afeac4ca79bf58701ce5c81f8ceefa622cacef935ba61c43"
+    },
+    {
+      "path": "generated/text/range-panel-fr-fr/runs.bin",
+      "sha256": "f0635f7c4ca9f1bacce6d271125830200b8c4b4629cff219711cff9d6ec4be7f"
+    },
+    {
+      "path": "generated/text/range-panel-ru-ru/package.json",
+      "sha256": "0da4051dedcb7528d94f3b7987cb6eafa6eb38eedd6883ad1645069761c6e001"
+    },
+    {
+      "path": "generated/text/range-panel-ru-ru/runs.bin",
+      "sha256": "b4c993437b12d560ec565b01c7d257f1a655a69c7722b194c6337383fb12c3d3"
+    },
+    {
+      "path": "generated/text/range-panel-vi-vn/package.json",
+      "sha256": "3ed47ad2f0d4e77c2a9702ddc0dd549aa08007386e5250d082dc26d07ea088c1"
+    },
+    {
+      "path": "generated/text/range-panel-vi-vn/runs.bin",
+      "sha256": "692f22b5c96729743e07345b2ee117529d76786688d7b195a71be99e9716461c"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    },
+    {
+      "path": "generated/unit/ui-units/package.json",
+      "sha256": "ece790616961b6f1c52061c1d3df12ddf9ddfce3770251e556c4413248073db0"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 32,
+      "maxIndices": 6144,
+      "maxVertices": 4096
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [
+        "flow-rate"
+      ],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-ui/package.json",
+    "id": "range-panel",
+    "imagePackages": [],
+    "numericTemplates": [],
+    "source": "recipes/screen/range-panel/RangePanel.medui",
+    "surfaceHeight": 244,
+    "surfaceWidth": 480,
+    "textPackages": [
+      "generated/text/range-panel-en-us/package.json",
+      "generated/text/range-panel-fr-fr/package.json",
+      "generated/text/range-panel-ru-ru/package.json",
+      "generated/text/range-panel-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "unitTable": "generated/unit/ui-units/package.json",
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "392e3e20cf13f767a607c42dabc46ccfd9d1cb334a91be9c1f3ccb2942f387a4"
+    },
+    {
+      "path": "package.json",
+      "sha256": "bf0d6fa2f5e08f3c7487a430b980dd5b2f7682fef4e13ed8620f4f6be9b8f283"
+    },
+    {
+      "path": "states.json",
+      "sha256": "1dc9adf72e8167c862615e111ddbeadd805affaa2a861f09636343ec3cb784d0"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "1bd75f9e252fb9c19735604268f3cc044e9bbfece76966a1ff8464178dd716f8"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/range-panel.toml",
+    "sha256": "e0b39214c1fa31b9de25960c58d8142d0695c4fbd4f6571adb7976e5dd703381"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

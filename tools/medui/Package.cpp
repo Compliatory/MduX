@@ -66,6 +66,7 @@ constexpr std::string_view schemaRefused = "SCP005";
         case ast::ValueKind::TextKey:
         case ast::ValueKind::ImageRef:
         case ast::ValueKind::IconRef:
+        case ast::ValueKind::UnitRef:
         case ast::ValueKind::ColorToken:
         case ast::ValueKind::Identifier:
             return field->value->text;
@@ -157,7 +158,8 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
 [[nodiscard]] ms::NodePayload payloadFor(const ResolvedNode&                resolved,
                                          ScreenDocument&                    document,
                                          std::span<const DynamicTextRule>   charsets,
-                                         std::span<const mdux::icon::Symbol> symbols) {
+                                         std::span<const mdux::icon::Symbol> symbols,
+                                         std::span<const mdux::tools::unitbake::Unit> units) {
     const ast::Node& source = resolved.source;
     const auto       name   = [&](std::string_view field) {
         return document.intern(textOf(source, field));
@@ -274,6 +276,44 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                               .colorToken  = name("color"),
                               .orientation = orientation,
                               .keys        = document.internList(keys)};
+    }
+    if (const auto kind = ms::rangeKindFromWire(resolved.component); kind.has_value()) {
+        const auto quantity = [&](std::string_view field) {
+            const ast::Field* found = fieldFor(source, field);
+            const auto        read  = found != nullptr && found->value != nullptr ? ast::quantityOf(*found->value) : std::nullopt;
+            if (!read.has_value()) {
+                throw std::logic_error(std::format("field '{}' on {} does not hold a quantity: semantic analysis is a required gate", field, source.component));
+            }
+            return *read;
+        };
+        const std::string_view unitId = textOf(source, "unit");
+        const auto             unit   = std::ranges::find(units, unitId, &mdux::tools::unitbake::Unit::id);
+        if (unit == units.end()) {
+            throw std::logic_error(std::format("{} '{}' names a unit the table does not hold: semantic analysis is a required gate", source.component, resolved.id));
+        }
+        const ast::Quantity minimum = quantity("min");
+        const ast::Quantity maximum = quantity("max");
+        const bool          stepper = *kind == ms::RangeKind::Stepper;
+        // The default is resolved here, so a compiled slider always states its axis.
+        const std::string_view written = textOf(source, "orientation");
+        const ms::Orientation  orientation =
+            stepper ? ms::Orientation::Unspecified
+                    : (written.empty() ? ms::Orientation::Horizontal : ms::orientationFromWire(written).value_or(ms::Orientation::Unspecified));
+        const bool pair = *kind == ms::RangeKind::RangeSlider;
+        return ms::RangeSpec{.kind           = *kind,
+                             .requirement    = name("requirement"),
+                             .source         = name(pair ? "low_source" : "source"),
+                             .highSource     = pair ? name("high_source") : std::string_view{},
+                             .colorToken     = name("color"),
+                             .orientation    = orientation,
+                             .wrap           = stepper ? ms::wrapPolicyFromWire(textOf(source, "wrap")).value_or(ms::WrapPolicy::Unspecified)
+                                                       : ms::WrapPolicy::Unspecified,
+                             .minimum        = minimum.value,
+                             .maximum        = maximum.value,
+                             .step           = quantity("step").value,
+                             .fractionDigits = minimum.fractionDigits,
+                             .unitId         = name("unit"),
+                             .pattern        = document.intern(ast::rangePattern(minimum.value, maximum.value, minimum.fractionDigits, unit->symbol))};
     }
     // `Row` reaches here only if the solver stopped flattening: a Row contributes its children and
     // at most one synthetic background, never itself. Anything else is a component semantic
@@ -498,6 +538,19 @@ template <typename Rect>
         putName(spec, "orientation", ms::toWire(choice->orientation));
         putName(spec, "requirement", choice->requirement);
         putName(spec, "source", choice->source);
+    } else if (const auto* range = std::get_if<ms::RangeSpec>(&payload)) {
+        putName(spec, "colorToken", range->colorToken);
+        put(spec, "fractionDigits", json::Value::unsignedInteger(range->fractionDigits));
+        putName(spec, "highSource", range->highSource);
+        put(spec, "maximum", json::Value::integer(range->maximum));
+        put(spec, "minimum", json::Value::integer(range->minimum));
+        putName(spec, "orientation", ms::toWire(range->orientation));
+        putName(spec, "pattern", range->pattern);
+        putName(spec, "requirement", range->requirement);
+        putName(spec, "source", range->source);
+        put(spec, "step", json::Value::integer(range->step));
+        putName(spec, "unitId", range->unitId);
+        putName(spec, "wrap", ms::toWire(range->wrap));
     } else {
         // Unreachable for a validated package: `validate()` refuses an unknown payload, and
         // `writePackage()` validates before rendering.
@@ -631,7 +684,7 @@ ScreenDocument buildPackage(const LayoutResult& layout, PackageInputs inputs) {
                                     .y      = narrow(resolved.bounds.y, "node y"),
                                     .width  = narrow(resolved.bounds.width, "node width"),
                                     .height = narrow(resolved.bounds.height, "node height")},
-            .payload = payloadFor(resolved, document, inputs.charsets, inputs.symbols)
+            .payload = payloadFor(resolved, document, inputs.charsets, inputs.symbols, inputs.units)
         });
     }
 
@@ -1209,6 +1262,50 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
             return sink.fail(memberWrong, std::format("{} member 'orientation' names unknown Orientation '{}'", where, *written));
         }
         payload = ms::DividerSpec{.colorToken = *colorToken, .orientation = *orientation, .requirement = *requirement};
+        return true;
+    }
+    if (const auto rangeKind = ms::rangeKindFromWire(kind); rangeKind.has_value()) {
+        static constexpr std::array<std::string_view, 12> rangeMembers{
+            "colorToken", "fractionDigits", "highSource", "maximum", "minimum", "orientation", "pattern", "requirement", "source", "step", "unitId", "wrap"};
+        if (!expectObject(*spec, where, rangeMembers, sink)) {
+            return false;
+        }
+        const auto colorToken  = name("colorToken");
+        const auto highSource  = name("highSource");
+        const auto written     = name("orientation");
+        const auto pattern     = name("pattern");
+        const auto requirement = name("requirement");
+        const auto source      = name("source");
+        const auto unitId      = name("unitId");
+        const auto wrap        = name("wrap");
+        const auto fraction    = readInteger(*spec, "fractionDigits", where, sink);
+        const auto maximum     = readInteger(*spec, "maximum", where, sink);
+        const auto minimum     = readInteger(*spec, "minimum", where, sink);
+        const auto step        = readInteger(*spec, "step", where, sink);
+        if (!colorToken || !highSource || !written || !pattern || !requirement || !source || !unitId || !wrap || !fraction || !maximum || !minimum || !step) {
+            return false;
+        }
+        if (*fraction < 0 || *fraction > 9) {
+            return sink.fail(memberWrong, std::format("{} member 'fractionDigits' is not 0 to 9", where));
+        }
+        const auto orientation = written->empty() ? std::optional{ms::Orientation::Unspecified} : ms::orientationFromWire(*written);
+        const auto policy      = wrap->empty() ? std::optional{ms::WrapPolicy::Unspecified} : ms::wrapPolicyFromWire(*wrap);
+        if (!orientation || !policy) {
+            return sink.fail(memberWrong, std::format("{} names an unknown Orientation or WrapPolicy", where));
+        }
+        payload = ms::RangeSpec{.kind           = *rangeKind,
+                                .requirement    = *requirement,
+                                .source         = *source,
+                                .highSource     = *highSource,
+                                .colorToken     = *colorToken,
+                                .orientation    = *orientation,
+                                .wrap           = *policy,
+                                .minimum        = *minimum,
+                                .maximum        = *maximum,
+                                .step           = *step,
+                                .fractionDigits = static_cast<std::uint8_t>(*fraction),
+                                .unitId         = *unitId,
+                                .pattern        = *pattern};
         return true;
     }
     if (const auto choiceKind = ms::choiceKindFromWire(kind); choiceKind.has_value()) {

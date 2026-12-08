@@ -1,0 +1,33 @@
+{
+  "inputs": [
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "f853b595980dafa689694c0dfcfc2969cfd4ee6914e27b45a4c4eeec17be2d10"
+    }
+  ],
+  "options": {
+    "atlas": "dejavu-ui",
+    "font": "generated/font/dejavu-ui/package.json",
+    "id": "range-panel-vi-vn",
+    "locale": "vi-VN",
+    "sidecar": "runs.bin",
+    "strings": 1
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "3ed47ad2f0d4e77c2a9702ddc0dd549aa08007386e5250d082dc26d07ea088c1"
+    },
+    {
+      "path": "runs.bin",
+      "sha256": "692f22b5c96729743e07345b2ee117529d76786688d7b195a71be99e9716461c"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/text/range-panel-vi-vn.toml",
+    "sha256": "afba207ce79be322b30aaa1c3d802de82889a48f7f91dd55cbb2af546666ef39"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

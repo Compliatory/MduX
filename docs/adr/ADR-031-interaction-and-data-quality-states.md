@@ -38,7 +38,8 @@ Three constraints from earlier decisions shape the answer:
 
 1. **Two closed sets, with stable numeric positions.** `InteractionState` (`Enabled`, `Disabled`,
    `Focused`, `Pressed`, `Selected`, `Invalid`) applies to a `Button`, `CriticalButton`,
-   `TextInput` or, since #449, a choice control ([ADR-037](ADR-037-binary-and-exclusive-choice.md)). `DataQuality` (`Valid`, `Stale`, `Invalid`, `OutOfRange`) applies to a
+   `TextInput` or, since #449, a choice control ([ADR-037](ADR-037-binary-and-exclusive-choice.md)), or, since #450, a range control
+   ([ADR-038](ADR-038-range-controls-over-a-baked-unit-table.md)). `DataQuality` (`Valid`, `Stale`, `Invalid`, `OutOfRange`) applies to a
    `NumericDisplay`, `Clock`, `StatusIndicator`, `SignalTrace` or `VulkanViewport`. A member is only
    ever appended, because a host stores the number.
 2. **The host supplies the state; the runtime never infers it.** `StateSlot` carries a node id and two

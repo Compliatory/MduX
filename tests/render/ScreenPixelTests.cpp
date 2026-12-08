@@ -84,6 +84,7 @@ import mdux.medui.generated.screen_endoscope_monitor;
 import mdux.medui.generated.screen_choice_panel;
 import mdux.medui.generated.screen_icon_panel;
 import mdux.medui.generated.screen_paragraph_panel;
+import mdux.medui.generated.screen_range_panel;
 import mdux.medui.schema;
 import mdux.medui.screen;
 import mdux.medui.viewport;
@@ -198,11 +199,11 @@ struct BoundText {
 
 /// Loads them from `generated/`, which is the point: the pixels below come from the same bytes
 /// `ctest -L evidence` compares, not from a fixture written to make this scenario pass.
-[[nodiscard]] BoundText loadCommittedText() {
+[[nodiscard]] BoundText loadCommittedText(std::string_view textId = "endoscope-monitor-en-us") {
     BoundText bound;
     bound.fontJson = committed("font", "dejavu-ui", "package.json");
-    bound.textJson = committed("text", "endoscope-monitor-en-us", "package.json");
-    bound.runs     = committed("text", "endoscope-monitor-en-us", "runs.bin");
+    bound.textJson = committed("text", textId, "package.json");
+    bound.runs     = committed("text", textId, "runs.bin");
     bound.atlas    = committed("font", "dejavu-ui", "atlas.bin");
 
     auto font = mdux::font::FontPackage::parse(asText(bound.fontJson));
@@ -1492,5 +1493,72 @@ TEST_CASE("A choice control's value is on the pixels: a mark's probe is the face
                               std::format("'{}' option {} at value {}", node.id, option, value));
             }
         }
+    }
+}
+
+TEST_CASE("A range control's value is on the pixels: the thumb is where the grid puts it", "pixel") {
+    const medui::ScreenPackage package = mdux::medui::generated::screen_range_panel::package();
+    const core::Extent2D       surface = surfaceOf(package);
+    const BoundText            bound   = loadCommittedText("range-panel-en-us");
+
+    const auto& gpu    = sharedDevice();
+    auto        target = OffscreenTarget::create(gpu.device(), gpu.physicalDevice(), surface, gpu.queueFamilyIndex());
+    REQUIRE(target.has_value());
+
+    VulkanRenderContext context;
+    context.device           = gpu.device();
+    context.physicalDevice   = gpu.physicalDevice();
+    context.renderPass       = target->renderPass();
+    context.queue            = gpu.queue();
+    context.queueFamilyIndex = gpu.queueFamilyIndex();
+    context.viewport         = surface;
+
+    // The icon atlas slot is unused here; the committed image is passed because the overload takes one.
+    const BoundImage image    = loadCommittedImage();
+    auto             renderer = UiRenderer::createWithAtlases(context,
+                                                  mdux::shader::generated::mdux_ui::package(),
+                                                  package.budget,
+                                                  bound.atlas,
+                                                  bound.font.atlas.width,
+                                                  bound.font.atlas.height,
+                                                  image.pixels,
+                                                  image.image.width,
+                                                  image.image.height);
+    REQUIRE(renderer.has_value());
+
+    const medui::ThemeBinding theme;
+    const auto                title = theme.resolve("Theme.Colors.Title");
+    REQUIRE(title.has_value());
+    const core::ColorRgba8 face = medui::quantise(*title);
+    const auto             ink  = theme.inkOnFace(face);
+    REQUIRE(ink.has_value());
+
+    const medui::CompiledNode* node = package.find("pressure-limit");
+    REQUIRE(node != nullptr);
+    const auto* slider = std::get_if<medui::RangeSpec>(&node->payload);
+    REQUIRE(slider != nullptr);
+
+    for (const std::int64_t value : {slider->minimum, slider->maximum}) {
+        const std::array<medui::RangeSlot, 1> slots{medui::RangeSlot{.nodeId = node->id, .value = value}};
+        const auto                            binding = medui::RangeBinding::create(package, slots);
+        REQUIRE(binding.has_value());
+
+        Frame frame;
+        auto  list = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, package.budget);
+        REQUIRE(list.has_value());
+        REQUIRE(medui::render(package, *list, bound.binding(package), {}, {}, {}, {}, {}, {}, {}, {}, {}, *binding).has_value());
+
+        RecordContext recording{.renderer = &*renderer, .list = &*list};
+        auto          pixels = target->renderAndRead(gpu.queue(), background, recordFrame, &recording);
+        REQUIRE(pixels.has_value());
+
+        // A probe near the top of the thumb at each end, above the rail: ink where the thumb is.
+        const auto probe = [&](std::int64_t index) {
+            const medui::NodeRect thumb = medui::rangeThumb(*slider, node->bounds, 0, index);
+            return (*pixels)[static_cast<std::size_t>(thumb.y + 2) * surface.width + static_cast<std::size_t>(thumb.x + thumb.width / 2)];
+        };
+        const bool low = value == slider->minimum;
+        CHECK_MESSAGE(probe(0) == (low ? *ink : face), std::format("the minimum position at value {}", value));
+        CHECK_MESSAGE(probe(medui::rangeIntervals(*slider)) == (low ? face : *ink), std::format("the maximum position at value {}", value));
     }
 }

@@ -80,6 +80,7 @@ export function valueText(value) {
         case "TextKey": return `t(${JSON.stringify(value.text)})`;
         case "ImageRef": return `img(${JSON.stringify(value.text)})`;
         case "IconRef": return `icon(${JSON.stringify(value.text)})`;
+        case "UnitRef": return `unit(${JSON.stringify(value.text)})`;
         case "Number": return String(value.number);
         case "List": return `[${value.items.map(valueText).join(", ")}]`;
         default: return value.text;
@@ -148,6 +149,15 @@ export function parseValue(domain, raw) {
             if (!id) throw new Error("expected a symbol id");
             return { kind: "IconRef", text: id };
         }
+        case "UnitRef": {
+            const id = unwrap(text, "unit");
+            if (!id) throw new Error("expected a unit id");
+            return { kind: "UnitRef", text: id };
+        }
+        case "Quantity":
+            if (/^\d+$/.test(text)) return { kind: "Number", number: magnitude(text, "a number") };
+            if (!/^-?\d+(\.\d+)?$/.test(text)) throw new Error("expected a number");
+            return { kind: "Decimal", text };
         case "ColorToken":
             if (!colourToken.test(text)) throw new Error("expected Theme.Colors.<Token>");
             return { kind: "ColorToken", text };
@@ -156,6 +166,7 @@ export function parseValue(domain, raw) {
         case "SystemEventName":
         case "OverflowName":
         case "OrientationName":
+        case "WrapName":
             if (!identifier.test(text)) throw new Error("expected an unquoted name");
             return { kind: "Identifier", text };
         case "Number":

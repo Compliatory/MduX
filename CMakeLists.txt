@@ -532,6 +532,18 @@ mdux_bake_artifact(
         report.json
 )
 
+# The unit table (#450). Before the screens, which write a unit's symbol into each range control's
+# rendering.
+mdux_bake_artifact(
+    KIND unit
+    ID ui-units
+    TOOL mdux-unitbake
+    RECIPE recipes/unit/ui-units.toml
+    OUTPUTS
+        package.json
+        report.json
+)
+
 # The first committed text package (#235), and the artifact that lets a screen carry text at all.
 #
 # `SOURCES` names a file under generated/ deliberately. The input is the *committed* font package,
@@ -796,6 +808,77 @@ mdux_compile_screen(
         generated/font/dejavu-ui/atlas.bin
 )
 
+# The three range controls (#450), in every approved theme, over the baked unit table.
+mdux_bake_artifact(
+    KIND text
+    ID range-panel-en-us
+    TOOL mdux-textbake
+    RECIPE recipes/text/range-panel-en-us.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID range-panel-fr-fr
+    TOOL mdux-textbake
+    RECIPE recipes/text/range-panel-fr-fr.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID range-panel-ru-ru
+    TOOL mdux-textbake
+    RECIPE recipes/text/range-panel-ru-ru.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID range-panel-vi-vn
+    TOOL mdux-textbake
+    RECIPE recipes/text/range-panel-vi-vn.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+
+mdux_compile_screen(
+    ID range-panel
+    RECIPE recipes/screen/range-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/text/range-panel-en-us/package.json
+        generated/text/range-panel-en-us/runs.bin
+        generated/text/range-panel-fr-fr/package.json
+        generated/text/range-panel-fr-fr/runs.bin
+        generated/text/range-panel-ru-ru/package.json
+        generated/text/range-panel-ru-ru/runs.bin
+        generated/text/range-panel-vi-vn/package.json
+        generated/text/range-panel-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/unit/ui-units/package.json
+)
+
 # ...and the generated C++ for it (issue #201). Build-tree only, never committed. This is the last
 # link in the chain the epic set out to build: a `.medui` file becomes a committed artifact, the
 # artifact becomes `constexpr` C++, and a pixel test links that C++ and renders it - so the first
@@ -817,6 +900,10 @@ mdux_emit_screen_package(
 mdux_emit_screen_package(
     ID choice-panel
     OUT_MODULE MDUX_CHOICE_SCREEN_MODULE
+)
+mdux_emit_screen_package(
+    ID range-panel
+    OUT_MODULE MDUX_RANGE_SCREEN_MODULE
 )
 
 # Generated C++ for the mdux-ui shader package (issue #121). Build-tree only, never committed - see

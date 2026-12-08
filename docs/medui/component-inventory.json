@@ -270,6 +270,10 @@
     {
       "entry": "MDUX-X006",
       "proposal": "A2-DRAFT-B1"
+    },
+    {
+      "entry": "MDUX-X007",
+      "proposal": "A2-DRAFT-B2"
     }
   ],
   "components": [
@@ -1835,18 +1839,260 @@
     },
     {
       "name": "Slider",
-      "status": "proposed",
-      "workstream": "B2"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-B2",
+      "workstream": "B2",
+      "issue": 450,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "unmet",
+          "closedBy": "H2",
+          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/RangeTests.cpp"
+          ]
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "A8",
+          "note": "a press resolves node, part and value, and the keyboard operates every part; no compiled focus order"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "tests/medui/RangeTests.cpp",
+            "docs/adr/ADR-038-range-controls-over-a-baked-unit-table.md",
+            "generated/screen/range-panel/states.json",
+            "generated/screen/range-panel/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "rendered, its number and state marks checked on a committed screen, but no committed golden names it"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit, noheap and pixel tests exist, and wrap and drag scenarios run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "Stepper",
-      "status": "proposed",
-      "workstream": "B2"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-B2",
+      "workstream": "B2",
+      "issue": 450,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "unmet",
+          "closedBy": "H2",
+          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/RangeTests.cpp"
+          ]
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "A8",
+          "note": "a press resolves node, part and value, and the keyboard operates every part; no compiled focus order"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "tests/medui/RangeTests.cpp",
+            "docs/adr/ADR-038-range-controls-over-a-baked-unit-table.md",
+            "generated/screen/range-panel/states.json",
+            "generated/screen/range-panel/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/range-panel/goldens.json",
+            "generated/screen/range-panel/verification.json"
+          ]
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit, noheap and pixel tests exist, and wrap and drag scenarios run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "RangeSlider",
-      "status": "proposed",
-      "workstream": "B2"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-B2",
+      "workstream": "B2",
+      "issue": 450,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "unmet",
+          "closedBy": "H2",
+          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/RangeTests.cpp"
+          ]
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "A8",
+          "note": "a press resolves node, part and value, and the keyboard operates every part; no compiled focus order"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "tests/medui/RangeTests.cpp",
+            "docs/adr/ADR-038-range-controls-over-a-baked-unit-table.md",
+            "generated/screen/range-panel/states.json",
+            "generated/screen/range-panel/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "rendered, its number and state marks checked on a committed screen, but no committed golden names it"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit, noheap and pixel tests exist, and wrap and drag scenarios run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "Dropdown",

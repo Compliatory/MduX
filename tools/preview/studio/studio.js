@@ -16,6 +16,7 @@ const fixtureTables = {
     SignalTrace: "signals", VulkanViewport: "viewports", Clock: "clock",
     Checkbox: "choices", Switch: "choices", RadioGroup: "choices",
     SegmentedControl: "choices", ToggleButton: "choices",
+    Slider: "ranges", Stepper: "ranges", RangeSlider: "ranges",
 };
 
 const state = {

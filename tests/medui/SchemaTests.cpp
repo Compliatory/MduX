@@ -777,7 +777,7 @@ const mdux::spec::Register everyComponentNamesItself{
                       mdux::spec::Checks checks;
 
                       const std::array<std::string_view, 2>                              states{"STR-OK", "STR-ALARM"};
-                      const std::array<std::pair<ms::NodePayload, std::string_view>, 15> cases{
+                      const std::array<std::pair<ms::NodePayload, std::string_view>, 16> cases{
                           std::pair{                               ms::NodePayload{ms::PanelSpec{}},           std::string_view{"Panel"}},
                           std::pair{                               ms::NodePayload{ms::LabelSpec{}},           std::string_view{"Label"}},
                           std::pair{                               ms::NodePayload{ms::ClockSpec{}},           std::string_view{"Clock"}},
@@ -792,7 +792,8 @@ const mdux::spec::Register everyComponentNamesItself{
                           std::pair{                           ms::NodePayload{ms::ParagraphSpec{}},       std::string_view{"Paragraph"}},
                           std::pair{                             ms::NodePayload{ms::DividerSpec{}},         std::string_view{"Divider"}},
                           std::pair{                                ms::NodePayload{ms::IconSpec{}},            std::string_view{"Icon"}},
-                          std::pair{ms::NodePayload{ms::ChoiceSpec{.kind = ms::ChoiceKind::Switch}},          std::string_view{"Switch"}}
+                          std::pair{ms::NodePayload{ms::ChoiceSpec{.kind = ms::ChoiceKind::Switch}},          std::string_view{"Switch"}},
+                          std::pair{ms::NodePayload{ms::RangeSpec{.kind = ms::RangeKind::Stepper}}, std::string_view{"Stepper"}}
                       };
 
                       bool everyKindNamed = true;
@@ -984,7 +985,8 @@ const mdux::spec::Register unknownPayloadsAreRefused{
                       // static_asserted in the module, so an alternative added without teaching
                       // kindName() and validatePayload() about it stops the build at the change.
                       // What a test can still show is that no alternative is silently misnamed.
-                      checks.expect(std::variant_size_v<ms::NodePayload> == 15, "fourteen single-component alternatives and the five choice controls' one");
+                      checks.expect(std::variant_size_v<ms::NodePayload> == 16,
+                                    "fourteen single-component alternatives, the five choice controls' one and the three range controls' one");
 
                       const ms::CompiledNode textInput{
                           .id      = "entry",

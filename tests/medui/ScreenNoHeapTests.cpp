@@ -175,6 +175,182 @@ const mdux::spec::Register choicesAllocateNothing{
 
 }  // namespace
 
+const mdux::spec::Register rangesAllocateNothing{
+    "Binding, drawing, stepping, pressing and keyboard-operating range controls allocate nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-range")
+            .Given("a screen carrying a Slider, a Stepper and a RangeSlider", [] {})
+            .When("their values advance, every pixel is pressed and every stop is traversed", [] {})
+            .Then("the allocation counter does not move",
+                  [] {
+                      mdux::spec::Checks checks;
+
+                      // Printable ASCII, so any unit symbol the unit table admits is drawable.
+                      static const mdux::font::FontPackage font = [] {
+                          mdux::font::FontPackage built;
+                          built.id                     = "noheap-range";
+                          built.unitsPerEm             = 1000;
+                          built.pixelSize              = 10;
+                          built.locales                = {"en-US"};
+                          built.atlas.path             = "atlas.bin";
+                          built.atlas.width            = 64;
+                          built.atlas.height           = 64;
+                          built.atlas.byteLength       = 64 * 64;
+                          built.atlas.sha256           = std::string(64, 'a');
+                          built.atlas.occupancyPercent = 25;
+                          for (char32_t point = U' '; point <= U'z'; ++point) {
+                              const auto slot  = static_cast<std::uint32_t>(built.glyphs.size());
+                              const bool blank = point == U' ';
+                              built.glyphs.push_back(mdux::font::GlyphRecord{.codePoint       = point,
+                                                                             .glyphIndex      = static_cast<std::uint16_t>(slot + 1),
+                                                                             .advanceWidth    = 600,
+                                                                             .leftSideBearing = 0,
+                                                                             .x               = blank ? 0 : (slot % 16) * 4,
+                                                                             .y               = blank ? 0 : (slot / 16) * 6,
+                                                                             .width           = static_cast<std::uint16_t>(blank ? 0 : 4),
+                                                                             .height          = static_cast<std::uint16_t>(blank ? 0 : 6),
+                                                                             .bitmapOriginX   = 0,
+                                                                             .bitmapOriginY   = static_cast<std::int16_t>(blank ? 0 : 6)});
+                          }
+                          built.restrictedCharset = {{.first = U' ', .last = U'z'}};
+                          return built;
+                      }();
+                      static const std::array<std::byte, 6> records{};
+                      static const mdux::text::TextPackage  text = [] {
+                          mdux::text::TextPackage built;
+                          built.header.id         = "noheap-range-text";
+                          built.header.kind       = std::string{mdux::text::packageKind};
+                          built.atlasId           = "noheap-range";
+                          built.locale            = "en-US";
+                          built.sidecarPath       = "runs.bin";
+                          built.sidecarByteLength = records.size();
+                          built.sidecarSha256     = mdux::evidence::sha256(records);
+                          built.runs.push_back(
+                              mdux::text::TextRun{.id = "STR-UNUSED", .byteOffset = 0, .byteLength = records.size(), .sha256 = mdux::evidence::sha256(records)});
+                          return built;
+                      }();
+                      const auto canonical = text.write();
+                      if (!canonical.has_value()) {
+                          checks.expect(false, "the fixture package serializes");
+                          checks.raise();
+                          return;
+                      }
+                      const std::array approvals{
+                          ms::TextPackageApproval{.locale        = text.locale,
+                                                  .packageId     = text.header.id,
+                                                  .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{canonical->data(), canonical->size()}))}
+                      };
+                      static constexpr std::array<ms::CompiledNode, 3> rangeNodes{
+                          ms::CompiledNode{.id      = "slider",
+                                           .bounds  = {0, 0, 200, 48},
+                                           .payload = ms::RangeSpec{.kind        = ms::RangeKind::Slider,
+                                                                    .requirement = "REQ-NH-RG",
+                                                                    .source      = "A",
+                                                                    .colorToken  = "Theme.Colors.Title",
+                                                                    .orientation = ms::Orientation::Horizontal,
+                                                                    .minimum     = 0,
+                                                                    .maximum     = 30,
+                                                                    .step        = 1,
+                                                                    .unitId      = "mmHg",
+                                                                    .pattern     = "## mmHg"}},
+                          ms::CompiledNode{.id      = "stepper",
+                                           .bounds  = {0, 50, 200, 40},
+                                           .payload = ms::RangeSpec{.kind           = ms::RangeKind::Stepper,
+                                                                    .requirement    = "REQ-NH-RG",
+                                                                    .source         = "B",
+                                                                    .colorToken     = "Theme.Colors.Title",
+                                                                    .wrap           = ms::WrapPolicy::Wrap,
+                                                                    .minimum        = -50,
+                                                                    .maximum        = 125,
+                                                                    .step           = 5,
+                                                                    .fractionDigits = 1,
+                                                                    .unitId         = "mmHg",
+                                                                    .pattern        = " ##.# mmHg"}},
+                          ms::CompiledNode{.id      = "band",
+                                           .bounds  = {0, 92, 200, 96},
+                                           .payload = ms::RangeSpec{.kind        = ms::RangeKind::RangeSlider,
+                                                                    .requirement = "REQ-NH-RG",
+                                                                    .source      = "C",
+                                                                    .highSource  = "D",
+                                                                    .colorToken  = "Theme.Colors.Title",
+                                                                    .orientation = ms::Orientation::Horizontal,
+                                                                    .minimum     = 0,
+                                                                    .maximum     = 100,
+                                                                    .step        = 5,
+                                                                    .unitId      = "percent",
+                                                                    .pattern     = "### %"}}
+                      };
+                      static constexpr mdux::draw::DrawBudget roomy{.maxVertices = 2048, .maxIndices = 3072, .maxCommands = 32};
+                      const ms::ScreenPackage                 rangeScreen{.id                   = "noheap-range",
+                                                                          .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                                                          .surfaceWidth         = 200,
+                                                                          .surfaceHeight        = 190,
+                                                                          .approvedTextPackages = approvals,
+                                                                          .nodes                = rangeNodes,
+                                                                          .budget               = roomy};
+                      const auto textBound =
+                          ms::TextBinding::create(rangeScreen, font, text, std::as_bytes(std::span{canonical->data(), canonical->size()}), records);
+                      static std::array<mdux::draw::UiVertex, 2048>  vertices{};
+                      static std::array<mdux::draw::Index, 3072>     indices{};
+                      static std::array<mdux::draw::DrawCommand, 32> commands{};
+                      auto                                           created = mdux::draw::DrawList::create(vertices, indices, commands, roomy);
+                      if (!textBound.has_value() || !created.has_value()) {
+                          checks.expect(false, "the fixture binds");
+                          checks.raise();
+                          return;
+                      }
+                      const ms::TextBinding textBinding = *textBound;
+                      mdux::draw::DrawList  list        = std::move(*created);
+
+                      std::array<ms::RangeSlot, 3> slots{ms::RangeSlot{.nodeId = "slider"},
+                                                         ms::RangeSlot{.nodeId = "stepper", .value = -50},
+                                                         ms::RangeSlot{.nodeId = "band", .value = 0, .upper = 50}};
+                      const auto&                  slider   = std::get<ms::RangeSpec>(rangeNodes[0].payload);
+                      const auto&                  stepper  = std::get<ms::RangeSpec>(rangeNodes[1].payload);
+                      std::size_t                  drawn    = 0;
+                      std::size_t                  refused  = 0;
+                      std::size_t                  resolved = 0;
+                      ms::KeyboardOperator         keys;
+                      const std::size_t            before = allocations();
+                      for (std::int64_t value = 0; value < 33; ++value) {
+                          slots[0].value     = value;
+                          const auto binding = ms::RangeBinding::create(rangeScreen, slots);
+                          if (!binding.has_value()) {
+                              refused += binding.error() == ms::ScreenError::RangeValueOutOfBounds ? 1U : 0U;
+                              continue;
+                          }
+                          list.reset();
+                          if (ms::render(rangeScreen, list, textBinding, {}, {}, {}, {}, {}, {}, {}, {}, {}, *binding).has_value()) {
+                              ++drawn;
+                          }
+                          if (const auto next = ms::steppedValue(stepper, slots[1].value, true); next.has_value()) {
+                              slots[1].value = *next;
+                          }
+                          (void)ms::rangeKey(slider, slots[0].value, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::CaretRight});
+                      }
+                      for (std::int32_t y = 0; y < rangeScreen.surfaceHeight; ++y) {
+                          for (std::int32_t x = 0; x < rangeScreen.surfaceWidth; ++x) {
+                              const auto press = ms::resolvePress(rangeScreen, x, y);
+                              resolved        += press.has_value() && press->has_value() ? 1U : 0U;
+                          }
+                      }
+                      for (int stop = 0; stop < 5; ++stop) {
+                          keys.focusNext(rangeScreen);
+                          (void)keys.enterDown(rangeScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit});
+                          (void)keys.enterUp(rangeScreen, {.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit});
+                      }
+                      const std::size_t after = allocations();
+
+                      checks.expect(drawn == 31, std::format("each value of the slider is drawn, got {}", drawn));
+                      checks.expect(refused == 2, std::format("the two values past the end are refused, got {}", refused));
+                      checks.expect(resolved > 0, "the controls resolve presses");
+                      checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register theCounterMoves{"The allocation counter moves when something allocates", "noheap", [] {
                                                return speclab::Test("medui-screen-noheap-selftest")
                                                    .Given("the interposed operator new", [] {})

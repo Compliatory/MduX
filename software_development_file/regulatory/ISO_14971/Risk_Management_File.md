@@ -62,6 +62,11 @@ at them rather than copying them:
   the wrong node, and marks hiding the value they qualify - the third and fourth with controls
   implemented and tested by #399, the others resting on the host's rule or on contrast checks that do
   not exist yet.
+- [ADR-038](../../../docs/adr/ADR-038-range-controls-over-a-baked-unit-table.md) decision 10 —
+  `HAZ-RANGE-001` to `HAZ-RANGE-005`: a value read in the wrong unit (the mmHg/kPa confusion, which is
+  why a unit table admits one unit per quantity), a shown value that is not the device's, an unintended
+  change of a setting, a number misread through its format, and low and high limits taken for each
+  other - the first three with controls implemented and tested by #450, the last two largely open.
 
 They are **not** `Hazard` records in a `ComplianceProgram` and carry no severity, probability or
 acceptability; a manufacturer integrating MduX assesses them in its own device context.

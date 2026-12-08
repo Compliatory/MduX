@@ -1,0 +1,36 @@
+{
+  "inputs": [],
+  "options": {
+    "id": "ui-units",
+    "units": [
+      {
+        "id": "mL-per-h",
+        "quantity": "volume-rate",
+        "symbol": "mL/h"
+      },
+      {
+        "id": "mmHg",
+        "quantity": "pressure",
+        "symbol": "mmHg"
+      },
+      {
+        "id": "percent",
+        "quantity": "fraction",
+        "symbol": "%"
+      }
+    ]
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "ece790616961b6f1c52061c1d3df12ddf9ddfce3770251e556c4413248073db0"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/unit/ui-units.toml",
+    "sha256": "0511d3fde303992552b5868ed1148b17cade54ffcf257b50e2ed3386fa55181a"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-unitbake",
+  "toolVersion": "0.9.0"
+}

@@ -625,6 +625,105 @@ mdux::core::Result<ChoiceBinding, ScreenError> ChoiceBinding::create(const Scree
                          })};
 }
 
+mdux::core::ResultVoid<ScreenError> checkRangeValues(const RangeSpec& spec, std::int64_t value, std::optional<std::int64_t> upper) noexcept {
+    if ((spec.kind == RangeKind::RangeSlider) != upper.has_value()) {
+        return mdux::core::err(ScreenError::RangeUpperMismatch);
+    }
+    for (const std::int64_t offered : {value, upper.value_or(value)}) {
+        if (offered < spec.minimum || offered > spec.maximum) {
+            return mdux::core::err(ScreenError::RangeValueOutOfBounds);
+        }
+        if (!onRangeGrid(spec, offered)) {
+            return mdux::core::err(ScreenError::RangeValueOffGrid);
+        }
+    }
+    if (value > upper.value_or(value)) {
+        return mdux::core::err(ScreenError::RangeCrossed);
+    }
+    return {};
+}
+
+mdux::core::Result<std::int64_t, ScreenError> steppedValue(const RangeSpec& spec, std::int64_t current, bool increase) noexcept {
+    if (current < spec.minimum || current > spec.maximum) {
+        return mdux::core::err(ScreenError::RangeValueOutOfBounds);
+    }
+    if (!onRangeGrid(spec, current)) {
+        return mdux::core::err(ScreenError::RangeValueOffGrid);
+    }
+    if (current == (increase ? spec.maximum : spec.minimum)) {
+        if (spec.wrap == WrapPolicy::Wrap) {
+            return increase ? spec.minimum : spec.maximum;
+        }
+        return mdux::core::err(ScreenError::RangeAtEnd);
+    }
+    return increase ? current + spec.step : current - spec.step;
+}
+
+std::int64_t rangeValueAt(const RangeSpec& spec, NodeRect bounds, std::size_t part, std::int32_t x, std::int32_t y) noexcept {
+    const NodeRect     track  = rangeTrack(spec, bounds, part);
+    const std::int64_t travel = rangeTravel(spec, bounds, part);
+    const std::int64_t steps  = rangeIntervals(spec);
+    if (travel <= 0 || steps <= 0) {
+        return spec.minimum;
+    }
+    const std::int64_t along = spec.orientation == Orientation::Vertical
+                                   ? static_cast<std::int64_t>(track.y) + track.height - rangeThumbExtent / 2 - y
+                                   : static_cast<std::int64_t>(x) - track.x - rangeThumbExtent / 2;
+    const std::int64_t offset = std::clamp<std::int64_t>(along, 0, travel);
+    return spec.minimum + spec.step * ((2 * offset * steps + travel) / (2 * travel));
+}
+
+mdux::core::Result<std::optional<std::int64_t>, ScreenError>
+rangeKey(const RangeSpec& spec, std::int64_t current, const mdux::medui::KeyEvent& event) noexcept {
+    if (event.kind != KeyKind::Down || event.repeat || event.modified) {
+        return std::optional<std::int64_t>{};
+    }
+    switch (event.key) {
+        case KeyCode::CaretLeft:
+        case KeyCode::CaretRight: {
+            const auto stepped = steppedValue(spec, current, event.key == KeyCode::CaretRight);
+            if (!stepped.has_value()) {
+                return mdux::core::err(stepped.error());
+            }
+            return std::optional{*stepped};
+        }
+        case KeyCode::CaretHome:
+            return std::optional{spec.minimum};
+        case KeyCode::CaretEnd:
+            return std::optional{spec.maximum};
+        default:
+            return std::optional<std::int64_t>{};
+    }
+}
+
+mdux::core::Result<RangeBinding, ScreenError> RangeBinding::create(const ScreenPackage& screen, std::span<const RangeSlot> slots) noexcept {
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        const RangeSlot& slot = slots[index];
+
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (slots[earlier].nodeId == slot.nodeId) {
+                return mdux::core::err(ScreenError::DuplicateRange);
+            }
+        }
+        const CompiledNode* node = screen.find(slot.nodeId);
+        if (node == nullptr) {
+            return mdux::core::err(ScreenError::UnknownRangeNode);
+        }
+        const NodePayload payload = node->payload;
+        const auto*       range   = std::get_if<RangeSpec>(&payload);
+        if (range == nullptr) {
+            return mdux::core::err(ScreenError::UnknownRangeNode);
+        }
+        if (const auto accepted = checkRangeValues(*range, slot.value, slot.upper); !accepted.has_value()) {
+            return mdux::core::err(accepted.error());
+        }
+    }
+
+    return RangeBinding{screen.id, slots, slotTargets(slots, [](const RangeSlot& slot) noexcept {
+                            return slot.nodeId;
+                        })};
+}
+
 std::string_view name(InteractionState state) noexcept {
     switch (state) {
         case InteractionState::Enabled:
@@ -662,7 +761,7 @@ namespace {
 /// Whether a node of this kind has an interaction state to show: the controls an operator acts on.
 [[nodiscard]] bool hasInteraction(const NodePayload& payload) noexcept {
     return std::holds_alternative<ButtonSpec>(payload) || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
-           || std::holds_alternative<ChoiceSpec>(payload);
+           || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<RangeSpec>(payload);
 }
 
 /// Whether a node of this kind shows a value whose quality can be qualified: the bound readings.
@@ -676,7 +775,7 @@ namespace {
 
 namespace {
 
-/// Whether `interaction` is a state of one option of an exclusive choice rather than of the control.
+/// Whether `interaction` is a state of one part of a control with several rather than of the whole control.
 [[nodiscard]] constexpr bool marksOneOption(std::uint8_t interaction) noexcept {
     return interaction == static_cast<std::uint8_t>(InteractionState::Focused) || interaction == static_cast<std::uint8_t>(InteractionState::Pressed);
 }
@@ -712,11 +811,10 @@ mdux::core::Result<StateBinding, ScreenError> StateBinding::create(const ScreenP
             return mdux::core::err(ScreenError::UnknownStateNode);
         }
         if (slot.option != 0) {
-            const auto* choice = std::get_if<ChoiceSpec>(&payload);
-            if (choice == nullptr || !isExclusive(choice->kind) || !marksOneOption(slot.interaction)) {
+            if (controlParts(payload) <= 1 || !marksOneOption(slot.interaction)) {
                 return mdux::core::err(ScreenError::StateNotApplicable);
             }
-            if (slot.option >= choice->keys.size()) {
+            if (slot.option >= controlParts(payload)) {
                 return mdux::core::err(ScreenError::ChoiceOutOfRange);
             }
         }
@@ -903,7 +1001,21 @@ std::string_view describe(ScreenError error) noexcept {
         case ScreenError::ChoiceOutOfRange:
             return "a choice slot's value is not one this control can take";
         case ScreenError::UntracedControl:
-            return "a pressed choice control declares no requirement to trace its action to";
+            return "a pressed choice or range control declares no requirement to trace its action to";
+        case ScreenError::UnknownRangeNode:
+            return "a range slot names no range control on this screen";
+        case ScreenError::DuplicateRange:
+            return "two range slots name the same node";
+        case ScreenError::RangeValueOutOfBounds:
+            return "a range value is below the control's minimum or above its maximum";
+        case ScreenError::RangeValueOffGrid:
+            return "a range value is not on the control's step grid";
+        case ScreenError::RangeUpperMismatch:
+            return "a RangeSlider needs an upper limit and no other control takes one";
+        case ScreenError::RangeCrossed:
+            return "a RangeSlider's low limit is above its high limit";
+        case ScreenError::RangeAtEnd:
+            return "the value is at the end of a range that does not wrap";
     }
     // Unreachable for a value of the enumeration, and named rather than defaulted so that adding an
     // enumerator without a case here is a warning at this switch instead of a blank string later.
@@ -1135,6 +1247,112 @@ namespace {
     return mdux::core::err(ScreenError::ChoiceOutOfRange);
 }
 
+/// One value and its unit, through the control's one rendering. A negative value is written with its
+/// sign in the column the compiler reserved for it.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordRangeValue(mdux::draw::DrawList&          list,
+                                                                   const RangeSpec&               spec,
+                                                                   const mdux::font::FontPackage& font,
+                                                                   const NodeRect&                box,
+                                                                   std::int64_t                   value,
+                                                                   mdux::core::ColorRgba8         ink,
+                                                                   FrameStats&                    stats) noexcept {
+    std::array<char, maxRangePattern> rendering{};
+    if (spec.pattern.empty() || spec.pattern.size() > rendering.size()) {
+        return mdux::core::err(ScreenError::ReadingOverflowsNode);
+    }
+    std::ranges::copy(spec.pattern, rendering.begin());
+    if (value < 0) {
+        rendering[0] = '-';
+    }
+    const std::size_t before = list.vertices().size();
+    if (const auto recorded =
+            recordNumeric(list, font, toRect(box), std::string_view{rendering.data(), spec.pattern.size()}, value < 0 ? -value : value, ink);
+        !recorded.has_value()) {
+        return mdux::core::err(asScreenError(recorded.error()));
+    }
+    // The compiler measured this box against the font; measured again against what was drawn.
+    if (!readingFitsNode(list, before, box)) {
+        return mdux::core::err(ScreenError::ReadingOverflowsNode);
+    }
+    stats.rects += static_cast<std::uint32_t>((list.vertices().size() - before) / 4);
+    stats.steps += static_cast<std::uint32_t>(spec.pattern.size());
+    return {};
+}
+
+/// The parts of a range control over its face. `slot` and `font` are both null where no value is shown.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordRange(mdux::draw::DrawList&          list,
+                                                              const RangeSpec&               spec,
+                                                              const NodeRect&                bounds,
+                                                              const RangeSlot*               slot,
+                                                              const mdux::font::FontPackage* font,
+                                                              mdux::core::ColorRgba8         ink,
+                                                              FrameStats&                    stats) noexcept {
+    constexpr mdux::core::Px thin    = 2;  // Theme.Stroke.Thin
+    constexpr mdux::core::Px rounded = 4;  // Theme.Radius.Medium
+    constexpr std::int32_t   rail    = 4;
+    const auto               lift    = [&](mdux::core::ResultVoid<mdux::draw::DrawError> recorded) noexcept -> mdux::core::ResultVoid<ScreenError> {
+        if (!recorded.has_value()) {
+            return mdux::core::err(ScreenError::BudgetExhausted);
+        }
+        ++stats.rects;
+        ++stats.steps;
+        return {};
+    };
+
+    if (spec.kind == RangeKind::Stepper) {
+        for (std::size_t part = 0; part < 2; ++part) {
+            const NodeRect         area = rangePart(spec, bounds, part);
+            const mdux::core::Rect button{area.x + rangeInset, area.y + rangeInset, area.width - 2 * rangeInset, area.height - 2 * rangeInset};
+            const std::int32_t     middle = button.x + button.width / 2;
+            const std::int32_t     centre = button.y + button.height / 2;
+            // A button with nowhere to go keeps its sign and loses its outline.
+            const bool spent = slot != nullptr && spec.wrap == WrapPolicy::Stop && slot->value == (part == 0 ? spec.minimum : spec.maximum);
+            if (!spent) {
+                if (const auto outline = lift(list.addBorder(button, rounded, thin, ink)); !outline.has_value()) {
+                    return outline;
+                }
+            }
+            if (const auto bar = lift(list.addSolidRect({middle - 6, centre - 1, 12, 2}, ink)); !bar.has_value()) {
+                return bar;
+            }
+            if (part == 1) {
+                // Two arms rather than a bar across the first, so no pixel is blended twice.
+                for (const std::int32_t top : {centre - 6, centre + 1}) {
+                    if (const auto arm = lift(list.addSolidRect({middle - 1, top, 2, 5}, ink)); !arm.has_value()) {
+                        return arm;
+                    }
+                }
+            }
+        }
+        if (slot != nullptr && font != nullptr) {
+            return recordRangeValue(list, spec, *font, rangeReadout(spec, bounds, 0), slot->value, ink, stats);
+        }
+        return {};
+    }
+
+    for (std::size_t part = 0; part < rangeParts(spec.kind); ++part) {
+        const NodeRect track = rangeTrack(spec, bounds, part);
+        const auto     line  = spec.orientation == Orientation::Vertical
+                                   ? mdux::core::Rect{track.x + (track.width - rail) / 2, track.y, rail, track.height}
+                                   : mdux::core::Rect{track.x, track.y + (track.height - rail) / 2, track.width, rail};
+        if (const auto drawn = lift(list.addSolidRect(line, ink)); !drawn.has_value()) {
+            return drawn;
+        }
+        if (slot == nullptr || font == nullptr) {
+            continue;
+        }
+        const std::int64_t value = part == 0 ? slot->value : slot->upper.value_or(slot->value);
+        const NodeRect     thumb = rangeThumb(spec, bounds, part, (value - spec.minimum) / spec.step);
+        if (const auto drawn = lift(list.addRoundedRect(toRect(thumb), rounded, ink)); !drawn.has_value()) {
+            return drawn;
+        }
+        if (const auto written = recordRangeValue(list, spec, *font, rangeReadout(spec, bounds, part), value, ink, stats); !written.has_value()) {
+            return written;
+        }
+    }
+    return {};
+}
+
 }  // namespace
 
 namespace {
@@ -1344,6 +1562,8 @@ private:
             visit(spec->colorToken);
         } else if (const auto* choice = std::get_if<ChoiceSpec>(&payload_)) {
             visit(choice->colorToken);
+        } else if (const auto* range = std::get_if<RangeSpec>(&payload_)) {
+            visit(range->colorToken);
         } else if (const auto* critical = std::get_if<CriticalButtonSpec>(&payload_)) {
             visit(critical->colorToken);
         } else if (const auto* input = std::get_if<TextInputSpec>(&payload_)) {
@@ -1568,7 +1788,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const ViewportBinding&  viewports,
                                                    const ThemeBinding&     theme,
                                                    const StateBinding&     states,
-                                                   const ChoiceBinding&    choices) noexcept {
+                                                   const ChoiceBinding&    choices,
+                                                   const RangeBinding&     ranges) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -1617,7 +1838,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!states.approvedBy(screen)) {
         return refuse(ScreenError::ScreenNotApproved);
     }
-    if (!choices.approvedBy(screen)) {
+    if (!choices.approvedBy(screen) || !ranges.approvedBy(screen)) {
         return refuse(ScreenError::ScreenNotApproved);
     }
 
@@ -1664,7 +1885,11 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!choicesAgain.has_value()) {
         return refuse(choicesAgain.error());
     }
-    if (!choicesAgain->sameTargetsAs(choices) || !statesAgain->sameTargetsAs(states) || !signalsAgain->sameTargetsAs(signals)
+    const auto rangesAgain = RangeBinding::create(screen, ranges.slots());
+    if (!rangesAgain.has_value()) {
+        return refuse(rangesAgain.error());
+    }
+    if (!rangesAgain->sameTargetsAs(ranges) || !choicesAgain->sameTargetsAs(choices) || !statesAgain->sameTargetsAs(states) || !signalsAgain->sameTargetsAs(signals)
         || !readingsAgain->sameTargetsAs(readings) || !statusAgain->sameTargetsAs(status) || !inputsAgain->sameTargetsAs(inputs)
         || !viewportsAgain->sameTargetsAs(viewports)) {
         return refuse(ScreenError::SlotRetargeted);
@@ -1703,13 +1928,12 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         const bool  live       = signalSpec != nullptr ? signals.find(signalSpec->streamSource) != nullptr
                                                        : readings.find(drawnNode.id) != nullptr && text.bound();
         NodeRect    area       = drawnNode.bounds;
-        if (const auto* choice = std::get_if<ChoiceSpec>(&drawnNode.payload);
-            choice != nullptr && isExclusive(choice->kind) && marksOneOption(slot->interaction)) {
-            // Re-proved by `StateBinding::create()` above, and checked again because it indexes a cell.
-            if (slot->option >= choice->keys.size()) {
+        if (const NodePayload payload = drawnNode.payload; controlParts(payload) > 1 && marksOneOption(slot->interaction)) {
+            // Re-proved by `StateBinding::create()` above, and checked again because it indexes a part.
+            if (slot->option >= controlParts(payload)) {
                 return ScreenError::ChoiceOutOfRange;
             }
-            area = choiceCell(*choice, drawnNode.bounds, slot->option);
+            area = controlPart(payload, drawnNode.bounds, slot->option);
         }
         StateMarks marks{list, screen, drawnNode, area, theme, inputIsDrawn(inputs.find(drawnNode.id), text), status.find(drawnNode.id), live};
         if (!marks.fits()) {
@@ -2085,6 +2309,44 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             continue;
         }
 
+        // A range control (#450): the face its token names; on it the track or the two buttons, and,
+        // where a value is bound and there is a font to write it with, the number with its unit and the
+        // thumb. Never one without the other: a thumb alone would be a value with no unit.
+        if (const auto* range = std::get_if<RangeSpec>(&node.payload); range != nullptr) {
+            const RangeSlot* slot = text.bound() ? ranges.find(node.id) : nullptr;
+            // Proved by `RangeBinding::create()` just above, and checked again because it places pixels.
+            if (slot != nullptr) {
+                if (const auto accepted = checkRangeValues(*range, slot->value, slot->upper); !accepted.has_value()) {
+                    return refuse(accepted.error());
+                }
+            }
+            const auto colour = theme.resolve(range->colorToken);
+            if (!colour.has_value()) {
+                return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+            }
+            const mdux::core::ColorRgba8 face = quantise(*colour);
+            const auto                   ink  = theme.inkOnFace(face);
+            if (!ink.has_value()) {
+                return refuse(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+            }
+            if (const auto recorded = list.addSolidRect(toRect(node.bounds), face); !recorded.has_value()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            ++stats.rects;
+            const auto drawn = recordRange(list, *range, node.bounds, slot, slot != nullptr ? text.font() : nullptr, *ink, stats);
+            if (!drawn.has_value()) {
+                return refuse(drawn.error());
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            if (slot != nullptr) {
+                ++stats.ranges;
+            }
+            ++stats.steps;
+            continue;
+        }
+
         // A `Button` or a `CriticalButton` whose label this caller can draw. Both draw the same
         // thing - the face their single token names, with their label's word over it - and neither
         // is ever deferred, for the reason the module comment gives under "Why a button's rectangle
@@ -2304,23 +2566,22 @@ namespace {
     return std::ranges::find(ineligible, id) == ineligible.end();
 }
 
-/// How many focus stops a node has if it is a control: one per option of an exclusive choice.
+/// How many focus stops a node has if it is a control: one per separately operated part.
 [[nodiscard]] std::size_t stopsOf(const CompiledNode& node) noexcept {
     const NodePayload payload = node.payload;  // copied for the reason `actionOf()` records
-    const auto*       choice  = std::get_if<ChoiceSpec>(&payload);
-    return choice != nullptr && isExclusive(choice->kind) ? choice->keys.size() : 1U;
+    return controlParts(payload);
 }
 
 [[nodiscard]] bool isFocusable(const ScreenPackage& screen, std::size_t index, std::size_t option, KeyboardOperator::Ineligible ineligible) noexcept {
     const CompiledNode& node    = screen.nodes[index];
     const NodePayload   payload = node.payload;  // copied for the reason `actionOf()` records
-    const auto*         choice  = std::get_if<ChoiceSpec>(&payload);
     const bool          control = std::holds_alternative<ButtonSpec>(payload) || std::holds_alternative<CriticalButtonSpec>(payload)
-                         || std::holds_alternative<TextInputSpec>(payload) || choice != nullptr;
+                         || std::holds_alternative<TextInputSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload)
+                         || std::holds_alternative<RangeSpec>(payload);
     if (!control || option >= stopsOf(node) || !isEligible(node.id, ineligible)) {
         return false;
     }
-    return pointerReachable(screen, index, choice != nullptr ? choiceCell(*choice, node.bounds, option) : node.bounds);
+    return pointerReachable(screen, index, controlPressArea(payload, node.bounds, option));
 }
 
 /// The index of `id`, if its `option` is a focusable stop; `screen.nodes.size()` otherwise.
@@ -2334,9 +2595,11 @@ focusableIndex(const ScreenPackage& screen, std::string_view id, std::size_t opt
     return screen.nodes.size();
 }
 
-/// What activating `node` asks for; `nullopt` for a node that is neither a button nor a choice control.
-/// `option` is the option of an exclusive choice, and 0 for every other node.
-[[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError> actionOf(const CompiledNode& node, std::size_t option) noexcept {
+/// What activating `node` asks for; `nullopt` for a node that asks nothing. `option` is the part of a
+/// control with several, and 0 for every other node. A slider asks for a value only a pointer gives, so
+/// `value` is the one under it and `Enter` on a slider asks nothing (`rangeKey()` is its keyboard).
+[[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
+actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_t> value = std::nullopt) noexcept {
     // The payload is copied for `validatePayload()`'s documented reason: `std::get_if` over a
     // subobject of an external `inline` variable is refused during constant evaluation under
     // GCC 16.1 with `-fsanitize=undefined`, and a generated screen has exactly that storage.
@@ -2373,6 +2636,21 @@ focusableIndex(const ScreenPackage& screen, std::string_view id, std::size_t opt
                            .option      = static_cast<std::uint32_t>(option)};
     }
 
+    if (const auto* range = std::get_if<RangeSpec>(&payload); range != nullptr) {
+        if (range->requirement.empty()) {
+            return mdux::core::err(ScreenError::UntracedControl);
+        }
+        if (range->kind != RangeKind::Stepper && !value.has_value()) {
+            return std::optional<PressAction>{};
+        }
+        return PressAction{.nodeId      = node.id,
+                           .requirement = range->requirement,
+                           .source      = range->kind == RangeKind::RangeSlider && option == 1 ? range->highSource : range->source,
+                           .event       = std::nullopt,
+                           .option      = static_cast<std::uint32_t>(option),
+                           .value       = value};
+    }
+
     return std::optional<PressAction>{};
 }
 
@@ -2396,6 +2674,18 @@ mdux::core::Result<std::optional<PressAction>, ScreenError> resolvePress(const S
             for (std::size_t option = 0; option < optionCount(*choice) && option < maxChoiceOptions; ++option) {
                 if (covers(choiceCell(*choice, node.bounds, option), x, y)) {
                     return actionOf(node, option);
+                }
+            }
+            return std::optional<PressAction>{};
+        }
+        if (const auto* range = std::get_if<RangeSpec>(&payload); range != nullptr) {
+            // Only a button or a track operates it: a touch on the number changes nothing.
+            for (std::size_t part = 0; part < rangeParts(range->kind); ++part) {
+                if (covers(controlPressArea(payload, node.bounds, part), x, y)) {
+                    if (range->kind == RangeKind::Stepper) {
+                        return actionOf(node, part);
+                    }
+                    return actionOf(node, part, rangeValueAt(*range, node.bounds, part, x, y));
                 }
             }
             return std::optional<PressAction>{};

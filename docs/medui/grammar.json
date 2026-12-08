@@ -1047,6 +1047,245 @@
           "states": "InteractionState"
         }
       ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "min",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "max",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "step",
+          "required": true
+        },
+        {
+          "domain": "UnitRef",
+          "name": "unit",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "OrientationName",
+          "name": "orientation",
+          "required": false
+        }
+      ],
+      "name": "Slider",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime writes the value with its unit, and a slider also places a thumb (ADR-038); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "min",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "max",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "step",
+          "required": true
+        },
+        {
+          "domain": "UnitRef",
+          "name": "unit",
+          "required": true
+        },
+        {
+          "domain": "WrapName",
+          "name": "wrap",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "Stepper",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime writes the value with its unit, and a slider also places a thumb (ADR-038); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "low_source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "high_source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "min",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "max",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "step",
+          "required": true
+        },
+        {
+          "domain": "UnitRef",
+          "name": "unit",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "OrientationName",
+          "name": "orientation",
+          "required": false
+        }
+      ],
+      "name": "RangeSlider",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime writes the value with its unit, and a slider also places a thumb (ADR-038); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
     }
   ],
   "diagnostics": [
@@ -1277,6 +1516,13 @@
       "fixHint": "give every option and state its own key, and its own words in every approved locale. A local extension of this compiler (ADR-037), not part of the shared contract",
       "severity": "error",
       "summary": "one list names two members an operator cannot tell apart"
+    },
+    {
+      "code": "MDUX-X007",
+      "contract": "local-extension",
+      "fixHint": "write min below max, a positive step that divides the distance between them, and the same number of fraction digits in all three. A local extension of this compiler (ADR-038), not part of the shared contract",
+      "severity": "error",
+      "summary": "a range's min, max and step do not make a grid"
     }
   ],
   "fieldDomains": [
@@ -1351,6 +1597,18 @@
     {
       "form": "icon(\"ID\"), a symbol of an approved symbol package",
       "name": "IconRef"
+    },
+    {
+      "form": "unit(\"ID\"), a unit of the recipe's baked unit table",
+      "name": "UnitRef"
+    },
+    {
+      "form": "an integer or decimal literal, optionally signed, at most ten digits",
+      "name": "Quantity"
+    },
+    {
+      "form": "a member of namedValues.wrap",
+      "name": "WrapName"
     }
   ],
   "language": "medui",
@@ -1386,6 +1644,10 @@
       "Top",
       "Center",
       "Bottom"
+    ],
+    "wrap": [
+      "Stop",
+      "Wrap"
     ]
   },
   "productions": [
@@ -1497,7 +1759,7 @@
           "source": "Screen Values {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    Clock {\n        id: wall;\n        width: 120px;\n        height: 20px;\n        format: HH_MM;\n    }\n}\n"
         }
       ],
-      "rule": "value = pixels | \"Fill\" | number | string | text-key | image-ref | color-token | identifier | point | list ;"
+      "rule": "value = pixels | \"Fill\" | number | string | text-key | image-ref | color-token | identifier | point | list | unit-ref | decimal ;"
     },
     {
       "accepts": [
@@ -1640,6 +1902,24 @@
       "note": "Names a baked image package by id. The screen approves that package's identity and intrinsic extent; no compressed bytes and no decoder reach a device.",
       "rejects": [],
       "rule": "image-ref = \"img\" \"(\" string \")\" ;"
+    },
+    {
+      "accepts": [
+        "Screen Ranged {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    Stepper {\n        id: offset;\n        width: 240px;\n        height: 40px;\n        source: \"offset\";\n        requirement: \"SRS-1\";\n        min: -5.0;\n        max: 12.5;\n        step: 0.5;\n        unit: unit(\"mmHg\");\n        wrap: Stop;\n        color: Theme.Colors.Title;\n    }\n}\n"
+      ],
+      "name": "unit-ref",
+      "note": "Names a unit of the recipe's baked unit table (a local extension, ADR-038). The unit's symbol is written into the control's rendering, so a value is never drawn without it.",
+      "rejects": [],
+      "rule": "unit-ref = \"unit\" \"(\" string \")\" ;"
+    },
+    {
+      "accepts": [
+        "Screen Ranged {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    Stepper {\n        id: offset;\n        width: 240px;\n        height: 40px;\n        source: \"offset\";\n        requirement: \"SRS-1\";\n        min: -5.0;\n        max: 12.5;\n        step: 0.5;\n        unit: unit(\"mmHg\");\n        wrap: Stop;\n        color: Theme.Colors.Title;\n    }\n}\n"
+      ],
+      "name": "decimal",
+      "note": "A range bound or step (a local extension, ADR-038). Nothing separates the sign, the digits and the point, and the number of fraction digits is part of the value.",
+      "rejects": [],
+      "rule": "decimal = [ \"-\" ] number [ \".\" number ] ;"
     },
     {
       "accepts": [

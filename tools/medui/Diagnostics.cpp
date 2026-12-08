@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 37> table{
+constexpr std::array<CodeInfo, 38> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -220,6 +220,12 @@ constexpr std::array<CodeInfo, 37> table{
          "one list names two members an operator cannot tell apart",
          "give every option and state its own key, and its own words in every approved locale. "
          "A local extension of this compiler (ADR-037), not part of the shared contract"},
+     {Code::RangeInconsistent,
+         "MDUX-X007",
+         Severity::Error,
+         "a range's min, max and step do not make a grid",
+         "write min below max, a positive step that divides the distance between them, and the same number of fraction digits "
+         "in all three. A local extension of this compiler (ADR-038), not part of the shared contract"},
      }
 };
 

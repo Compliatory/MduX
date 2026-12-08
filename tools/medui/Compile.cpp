@@ -21,6 +21,7 @@ import mdux.evidence.json;
 import mdux.evidence.report;
 import mdux.font.schema;
 import mdux.icon.schema;
+import mdux.tools.unitbake;
 import mdux.image.schema;
 import mdux.medui.reading;
 import mdux.medui.schema;
@@ -228,6 +229,9 @@ evidence::json::Value Recipe::toOptions() const {
         }
         put(options, "iconPackages", Value::array(std::move(icons)));
     }
+    if (!unitTable.empty()) {
+        put(options, "unitTable", Value::string(unitTable));
+    }
     if (contrast.has_value()) {
         Value minima = Value::emptyObject();
         put(minima, "safetyCriticalCentiRatio", Value::unsignedInteger(contrast->safetyCriticalCentiRatio));
@@ -390,6 +394,20 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
                    error.line(),
                    error.what(),
                    "[icons] needs a 'packages' array of committed symbol package.json files");
+            return std::nullopt;
+        }
+    }
+
+    if (const toml::Table* unitTable = document.table("units"); unitTable != nullptr) {
+        try {
+            recipe.unitTable = unitTable->require("table").asString();
+        } catch (const toml::TomlError& error) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   std::string{recipePath},
+                   error.line(),
+                   error.what(),
+                   "[units] needs a 'table' naming a committed unit table package.json");
             return std::nullopt;
         }
     }
@@ -1164,6 +1182,32 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         iconApprovals.push_back(ms::IconPackageApproval{.packageId = loaded.package.header.id, .packageSha256 = loaded.packageSha256});
     }
 
+    // The unit table a range control's `unit:` resolves against (#450). Read whether or not the screen
+    // uses it, so that a table that is not the baker's bytes is never silently ignored.
+    mdux::tools::unitbake::Table     units;
+    std::vector<std::string_view>    unitIds;
+    if (!recipe.unitTable.empty()) {
+        const auto bytes = readInput(root, recipe.unitTable, diagnostics, reader);
+        if (!bytes.has_value()) {
+            return std::nullopt;
+        }
+        inputs.push_back(fileRecord(recipe.unitTable, *bytes));
+        auto table = mdux::tools::unitbake::readTable(textOf(*bytes));
+        if (!table.has_value() || mdux::tools::unitbake::writeTable(*table) != std::optional<std::string>{std::string{textOf(*bytes)}}) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   recipe.unitTable,
+                   0,
+                   "the unit table is not one mdux-unitbake writes",
+                   "re-bake the unit table instead of editing package.json by hand");
+            return std::nullopt;
+        }
+        units = std::move(*table);
+        for (const mdux::tools::unitbake::Unit& unit : units.units) {
+            unitIds.emplace_back(unit.id);
+        }
+    }
+
     // 2. Semantic analysis. The theme tokens are the governed table the schema publishes, not a
     //    second list: `resolveColorToken()` on a device and this check on the host then agree by
     //    construction rather than by review.
@@ -1195,7 +1239,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     }
 
     const SemanticResult semantic = analyze(
-        screen, recipe.source, {.themeTokens = themeTokens, .textPackages = textPackages, .numericTemplateNames = templateNames, .imageIds = imageIds, .iconIds = iconIds, .charsets = charsetNames});
+        screen, recipe.source, {.themeTokens = themeTokens, .textPackages = textPackages, .numericTemplateNames = templateNames, .imageIds = imageIds, .iconIds = iconIds, .unitIds = unitIds, .charsets = charsetNames});
     if (!semantic.ok()) {
         diagnostics.insert(diagnostics.end(), semantic.diagnostics.begin(), semantic.diagnostics.end());
         return std::nullopt;
@@ -1339,6 +1383,18 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         return std::nullopt;
     }
 
+    const bool hasRange = std::ranges::any_of(layout.nodes, [](const ResolvedNode& node) {
+        return ms::rangeKindFromWire(node.component).has_value();
+    });
+    if (!hasRange && !recipe.unitTable.empty()) {
+        report(diagnostics,
+               Code::RecipeMissingMember,
+               std::string{recipePath},
+               0,
+               "this screen carries no range control, so its recipe must not declare a [units] table");
+        return std::nullopt;
+    }
+
     // A screen that draws text states how readable that text must be (ADR-033). No default: a figure
     // nobody wrote down would not appear in report.json, and nobody would have chosen it.
     const bool hasDrawnText = std::ranges::any_of(layout.nodes, [](const ResolvedNode& node) {
@@ -1378,8 +1434,10 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
             templateRules.push_back(NumericTemplateRule{.name = rule.name, .rendering = rule.rendering});
         }
 
-        const TextBudgetResult budgets =
-            checkTextBudgets(layout, recipe.source, {.font = &*font, .locales = localeTexts, .dynamicText = dynamicRules, .numericTemplates = templateRules});
+        const TextBudgetResult budgets = checkTextBudgets(
+            layout,
+            recipe.source,
+            {.font = &*font, .locales = localeTexts, .dynamicText = dynamicRules, .numericTemplates = templateRules, .units = units.units});
         if (!budgets.diagnostics.empty()) {
             diagnostics.insert(diagnostics.end(), budgets.diagnostics.begin(), budgets.diagnostics.end());
             return std::nullopt;
@@ -1419,7 +1477,8 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                                      .approvedThemes        = themeApprovals,
                                                      .charsets              = dynamicRules,
                                                      .approvedIconPackages  = iconApprovals,
-                                                     .symbols               = symbols});
+                                                     .symbols               = symbols,
+                                                     .units                 = units.units});
     const ms::ScreenPackage package = document.package();
 
     // 8. Contrast, over the compiled package so that the colours resolve through the same
