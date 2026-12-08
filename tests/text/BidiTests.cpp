@@ -381,7 +381,7 @@ const mdux::spec::Register hebrewBake{
                                     "a left-to-right locale with one");
                       checks.expect(mdux::text::isRightToLeftLocale("az-Arab-IR") && !mdux::text::isRightToLeftLocale("ar-Latn")
                                         && !mdux::text::isRightToLeftLocale("fr-FR") && mdux::text::isRightToLeftLocale("HE-il")
-                                        && mdux::text::isRightToLeftLocale("he-hebr-IL") && mdux::text::isRightToLeftLocale("AZ-ARAB"),
+                                        && mdux::text::isRightToLeftLocale("he-hebr-IL") && mdux::text::isRightToLeftLocale("AZ-ARAB") && mdux::text::isRightToLeftLocale("he-1901"),
                                     "the script subtag decides before the language");
                       checks.raise();
                   })

@@ -155,7 +155,8 @@ enum class SchemaError : std::uint8_t {
     if (first != std::string_view::npos) {
         const std::string_view rest   = locale.substr(first + 1);
         const std::string_view script = rest.substr(0, rest.find('-'));
-        if (script.size() == 4) {  // a region subtag is shorter
+        // A script subtag is four letters. A region is shorter, and a four-character variant starts with a digit.
+        if (script.size() == 4 && !(script.front() >= '0' && script.front() <= '9')) {
             for (const std::string_view candidate : {"Adlm", "Arab", "Hebr", "Nkoo", "Rohg", "Syrc", "Thaa"}) {
                 if (same(script, candidate)) {
                     return true;
