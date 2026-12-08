@@ -27,6 +27,7 @@ import mdux.tools.toml;
 import mdux.tools.truetype;
 import mdux.tools.gpos;
 import mdux.tools.normalize;
+import mdux.tools.bidi;
 import mdux.tools.atlaspacker;
 import mdux.text.raster;
 import mdux.font.schema;
@@ -40,6 +41,7 @@ namespace truetype = mdux::tools::truetype;
 namespace gpos     = mdux::tools::gpos;
 namespace normalize = mdux::tools::normalize;
 namespace atlas    = mdux::tools::atlas;
+namespace bidi     = mdux::tools::bidi;
 namespace raster   = mdux::text::raster;
 namespace fontpkg  = mdux::font;
 
@@ -116,6 +118,10 @@ constexpr std::string_view recipeFormatMalformed  = "TXT044";
 constexpr std::string_view recipeMessageMalformed = "TXT045";
 constexpr std::string_view pluralFormsMismatch    = "TXT046";
 constexpr std::string_view messageUnbakeable      = "TXT047";
+// Right-to-left text (#498, ADR-052).
+constexpr std::string_view valueSplit             = "TXT048";
+constexpr std::string_view directionUnbakeable    = "TXT049";
+constexpr std::string_view digitsUndecided        = "TXT050";
 
 void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::size_t line,
              std::string_view code, std::string message, std::string fixHint = {}) {
@@ -1679,6 +1685,15 @@ struct SubsetPlan {
                     points += U'.';  // the ellipsis a truncated run ends in (#447)
                 }
             }
+            if (mdux::text::isRightToLeftLocale(text->locale)) {
+                // A bracket is drawn as its mirror image where the direction turns it round (ADR-052).
+                const std::u32string own = points;
+                for (const char32_t point : own) {
+                    if (bidi::isMirrored(point) && bidi::mirrorOf(point) != 0) {
+                        points += bidi::mirrorOf(point);
+                    }
+                }
+            }
             const std::string who = std::format("text:{}/{}", text->id, entry.key);
             for (const char32_t point : points) {
                 if (within(spec.dynamic, point)) {
@@ -2170,6 +2185,23 @@ constexpr std::array<RepertoireRange, 9> v1Repertoire{{
     });
 }
 
+/// The Hebrew a right-to-left locale may hold (ADR-052): letters and punctuation. Points and cantillation marks need
+/// mark placement this baker does not do for Hebrew, and Arabic needs joining, so neither is here.
+constexpr std::array<RepertoireRange, 6> hebrewRepertoire{{
+    {U'\u05BE', U'\u05BE'},
+    {U'\u05C0', U'\u05C0'},
+    {U'\u05C3', U'\u05C3'},
+    {U'\u05C6', U'\u05C6'},
+    {U'\u05D0', U'\u05EA'},
+    {U'\u05EF', U'\u05F4'},
+}};
+
+[[nodiscard]] constexpr bool inHebrewRepertoire(char32_t point) noexcept {
+    return std::ranges::any_of(hebrewRepertoire, [point](const RepertoireRange& range) noexcept {
+        return point >= range.first && point <= range.last;
+    });
+}
+
 /// Whether a hyphen followed by `point` is a break opportunity: only before a letter or a digit.
 /// ASCII is tested exactly; outside it every code point of the v1 repertoire at or above U+00C0 is a
 /// letter except the two Latin-1 operators, and U+00A0..U+00BF are punctuation and symbols.
@@ -2327,9 +2359,9 @@ struct ShapedLine {
         // Asked before `find()`, on purpose. A code point outside the model is refused whether or not the font happens
         // to bake it, and reporting "the font cannot draw this" for a glyph that is plainly in the atlas would send an
         // author to widen a charset that is already wide enough.
-        if (!inV1Repertoire(point) && !isPositionableMark(point)) {
+        if (!inV1Repertoire(point) && !inHebrewRepertoire(point) && !isPositionableMark(point)) {
             fail(unsupportedRepertoire, std::format("contains U+{:04X}, which this baker's shaping model does not cover", value),
-                 "The scope is Latin, Greek and Cyrillic left to right (ADR-010, ADR-039), with no joining or reordering.");
+                 "The scope is Latin, Greek and Cyrillic, and Hebrew letters in a right-to-left locale (ADR-010, ADR-039, ADR-052).");
             continue;
         }
         const fontpkg::GlyphRecord* glyph = font.find(point);
@@ -2536,15 +2568,96 @@ breakLines(const fontpkg::FontPackage& font, const gpos::MarkPositioning* anchor
     return core.lines;
 }
 
+/// Hebrew in a left-to-right locale would be drawn in the order it is stored, which is backwards.
+[[nodiscard]] bool refuseHebrew(const std::vector<char32_t>& points, std::string_view key, std::string_view recipePath,
+                                std::vector<cli::Diagnostic>& diagnostics) {
+    const auto found = std::ranges::find_if(points, inHebrewRepertoire);
+    if (found == points.end()) {
+        return true;
+    }
+    report(diagnostics, std::string{recipePath}, 0, unsupportedRepertoire,
+           std::format("the value for '{}' contains U+{:04X} in a left-to-right locale", key, static_cast<std::uint32_t>(*found)),
+           "Hebrew is baked only for a locale written right to left (ADR-052).");
+    return false;
+}
+
+/**
+ * @brief Lays a string of a right-to-left locale out for reordering, or says why it cannot be drawn (#498, ADR-052).
+ *
+ * Every character is checked before the algorithm runs: it removes formatting characters from what it returns, and a
+ * string must never lose one silently.
+ */
+[[nodiscard]] std::optional<bidi::RightToLeft> rightToLeft(const std::vector<char32_t>& points, std::span<const std::size_t> opaque,
+                                                           std::string_view key, std::string_view recipePath,
+                                                           std::vector<cli::Diagnostic>& diagnostics) {
+    for (std::size_t i = 0; i < points.size(); ++i) {
+        const char32_t point = points[i];
+        if (std::ranges::find(opaque, i) == opaque.end() && !inV1Repertoire(point) && !inHebrewRepertoire(point) && !isPositionableMark(point)) {
+            report(diagnostics, std::string{recipePath}, 0, unsupportedRepertoire,
+                   std::format("the value for '{}' contains U+{:04X}, which this baker's shaping model does not cover", key,
+                               static_cast<std::uint32_t>(point)),
+                   "Directional formatting characters are not written in a string: the locale gives the direction and the baker isolates values.");
+            return std::nullopt;
+        }
+    }
+    auto text = bidi::RightToLeft::of({points.data(), points.size()}, opaque);
+    if (!text.has_value()) {
+        report(diagnostics, std::string{recipePath}, 0, directionUnbakeable,
+               std::format("the value for '{}' has a bracket pair with one half inside a left-to-right value and one outside", key),
+               "Put the whole bracketed part on one side.");
+        return std::nullopt;
+    }
+    for (std::size_t i = 0; i < points.size(); ++i) {
+        // A mark outside a left-to-right value would be reordered in front of its letter.
+        if (isPositionableMark(points[i]) && std::ranges::none_of(text->islands(), [i](const bidi::Island& island) {
+                return i >= island.begin && i < island.end;
+            })) {
+            report(diagnostics, std::string{recipePath}, 0, directionUnbakeable,
+                   std::format("the value for '{}' puts a combining mark in right-to-left text", key),
+                   "This baker places marks only inside left-to-right words.");
+            return std::nullopt;
+        }
+    }
+    return text;
+}
+
+/// The characters of `[begin, end)` in the order they are drawn, mirrored where the direction asks for it.
+[[nodiscard]] std::optional<std::vector<char32_t>> visualPoints(const bidi::RightToLeft& text, std::size_t begin, std::size_t end,
+                                                                std::string_view key, std::string_view recipePath,
+                                                                std::vector<cli::Diagnostic>& diagnostics) {
+    std::vector<char32_t> out;
+    for (const bidi::Visual& glyph : text.line(begin, end)) {
+        if (glyph.mirrorless) {
+            report(diagnostics, std::string{recipePath}, 0, directionUnbakeable,
+                   std::format("the value for '{}' holds U+{:04X}, which must be mirrored and no character depicts mirrored", key,
+                               static_cast<std::uint32_t>(glyph.point)),
+                   "Drawing it needs the font's 'rtlm' feature, which this baker does not apply.");
+            return std::nullopt;
+        }
+        out.push_back(glyph.point);
+    }
+    return out;
+}
+
 [[nodiscard]] std::optional<std::vector<std::byte>> positionRun(const fontpkg::FontPackage& font, const gpos::MarkPositioning* anchors,
                                                                  const TextString& entry, std::vector<char32_t>& points,
                                                                  std::uint32_t elideAtLines, bool& elided,
                                                                  const std::optional<std::int32_t>& wrapWidth,
                                                                  std::int32_t lineAdvance,
+                                                                 bool rightToLeftLocale,
                                                                  std::string_view recipePath,
                                                                  std::vector<cli::Diagnostic>& diagnostics) {
     std::vector<std::byte> records;
     records.reserve(points.size() * text::recordSize);
+
+    if (!rightToLeftLocale && !refuseHebrew(points, entry.key, recipePath, diagnostics)) {
+        return std::nullopt;
+    }
+    // The values of the string as it was written, to see that a truncation cuts none of them.
+    std::vector<bidi::Island> written;
+    if (rightToLeftLocale) {
+        written = bidi::islandsOf({points.data(), points.size()}).value_or(std::vector<bidi::Island>{});
+    }
 
     // One half-open range of code points per line. Without a wrap width this is the whole string.
     std::vector<std::pair<std::size_t, std::size_t>> lines;
@@ -2562,6 +2675,55 @@ breakLines(const fontpkg::FontPackage& font, const gpos::MarkPositioning* anchor
         }
     } else {
         lines.emplace_back(std::size_t{0}, points.size());
+    }
+
+    // What each line draws, left to right: the stored order, or for a right-to-left locale the reordered one.
+    std::vector<ShapedLine> shapedLines;
+    if (rightToLeftLocale) {
+        const auto text = rightToLeft(points, {}, entry.key, recipePath, diagnostics);
+        if (!text.has_value()) {
+            return std::nullopt;
+        }
+        const std::size_t cut       = elided ? points.size() - 3 : points.size();
+        const auto        splitting = [&](const bidi::Island& island) {
+            if (elided && island.begin < cut && cut < island.end) {
+                return true;
+            }
+            for (std::size_t i = 0; i + 1 < lines.size(); ++i) {
+                if (island.begin < lines[i].second && island.end > lines[i + 1].first) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        if (std::ranges::any_of(written, splitting)) {
+            report(diagnostics, std::string{recipePath}, 0, valueSplit,
+                   std::format("the value for '{}' is broken or truncated inside a left-to-right value", entry.key),
+                   "A value and its unit stay on one line. Widen the box, allow more lines, or reword this locale.");
+            return std::nullopt;
+        }
+        for (const auto& [begin, end] : lines) {
+            const auto drawn = visualPoints(*text, begin, end, entry.key, recipePath, diagnostics);
+            if (!drawn.has_value()) {
+                return std::nullopt;
+            }
+            shapedLines.push_back(shapeLine(font, anchors, *drawn, 0, drawn->size()));
+        }
+        // Lines of one run share their right edge, which is where a right-to-left line starts.
+        std::int64_t widest = 0;
+        for (const ShapedLine& line : shapedLines) {
+            widest = std::max(widest, toPixels(std::max<std::int64_t>(line.pen, 0), font.pixelSize, font.unitsPerEm));
+        }
+        for (ShapedLine& line : shapedLines) {
+            const std::int64_t offset = widest - toPixels(std::max<std::int64_t>(line.pen, 0), font.pixelSize, font.unitsPerEm);
+            for (PlacedGlyph& placed : line.glyphs) {
+                placed.x += offset;
+            }
+        }
+    } else {
+        for (const auto& [begin, end] : lines) {
+            shapedLines.push_back(shapeLine(font, anchors, points, begin, end));
+        }
     }
 
     // The ink of the lines already placed. A recipe chooses its line advance independently of the faces that draw its
@@ -2584,8 +2746,7 @@ breakLines(const fontpkg::FontPackage& font, const gpos::MarkPositioning* anchor
                    "Shorten the string or the line advance.");
             return std::nullopt;
         }
-        const auto [lineBegin, lineEnd] = lines[lineIndex];
-        const ShapedLine line           = shapeLine(font, anchors, points, lineBegin, lineEnd);
+        const ShapedLine& line = shapedLines[lineIndex];
         if (line.failure.has_value()) {
             report(diagnostics, std::string{recipePath}, 0, line.failure->code,
                    std::format("the value for '{}' {}", entry.key, line.failure->what), line.failure->help);
@@ -2778,14 +2939,21 @@ struct PendingRun {
 
         Envelope                envelope;
         std::vector<PendingRun> runs;
-        const auto shape = [&](const std::string& piece, std::int64_t pen, std::string id, std::int64_t& advance) {
+        const bool rtl      = text::isRightToLeftLocale(recipe.locale);
+        const auto composed = [&](const std::string& piece) -> std::optional<std::vector<char32_t>> {
             const auto decoded = decodeUtf8(piece);
             if (!decoded.has_value()) {
-                return refuse(messageUnbakeable, std::format("'{}' is not valid UTF-8", spec.key));
+                return std::nullopt;
             }
-            const std::u32string        composed = normalize::nfc(std::u32string{decoded->begin(), decoded->end()});
-            const std::vector<char32_t> points{composed.begin(), composed.end()};
-            ShapedLine                  line = shapeLine(font, nullptr, points, 0, points.size());
+            const std::u32string form = normalize::nfc(std::u32string{decoded->begin(), decoded->end()});
+            return std::vector<char32_t>{form.begin(), form.end()};
+        };
+        // Shapes characters already in the order they are drawn, and appends their glyphs to `glyphs`.
+        const auto shape = [&](const std::vector<char32_t>& points, std::int64_t pen, std::vector<PlacedGlyph>& glyphs, std::int64_t& advance) {
+            if (!rtl && !refuseHebrew(points, spec.key, recipePath, diagnostics)) {
+                return false;
+            }
+            ShapedLine line = shapeLine(font, nullptr, points, 0, points.size());
             if (line.failure.has_value()) {
                 return refuse(line.failure->code, std::format("the message '{}' {}", spec.key, line.failure->what));
             }
@@ -2799,7 +2967,7 @@ struct PendingRun {
                 }
             }
             advance = toPixels(line.pen, font.pixelSize, font.unitsPerEm);
-            runs.push_back({.id = std::move(id), .glyphs = std::move(line.glyphs)});
+            glyphs.insert(glyphs.end(), line.glyphs.begin(), line.glyphs.end());
             return true;
         };
 
@@ -2808,21 +2976,29 @@ struct PendingRun {
             if (written == spec.forms.end()) {
                 return refuse(pluralFormsMismatch, std::format("'{}' has no '{}' form, which '{}' needs", spec.key, categories[formIndex], recipe.locale));
             }
-            std::vector<text::MessageSegment> segments;
-            std::vector<bool>                 used(spec.slots.size(), false);
-            const std::string&                value = written->value;
-            std::int64_t                      pen   = 0;
+            // The form as written: literal pieces and placeholders, in reading order. `line` is the same with each
+            // placeholder as one character - a digit for a number, which is isolated with what is written against
+            // it, an opaque character for a word.
+            struct Item {
+                std::size_t           begin{0};  ///< into `line`
+                std::vector<char32_t> literal{};
+                std::int32_t          slot{-1};
+            };
+            std::vector<Item>        items;
+            std::vector<char32_t>    line;
+            std::vector<std::size_t> words;
+            std::vector<bool>        used(spec.slots.size(), false);
+            const std::string&       value = written->value;
             for (std::size_t at = 0; at < value.size();) {
-                const std::string prefix = std::format("{}.{}.{}", spec.key, formIndex, segments.size());
                 if (value[at] != '{') {
-                    const std::size_t next    = value.find('{', at);
-                    const std::string piece   = value.substr(at, next == std::string::npos ? std::string::npos : next - at);
-                    std::int64_t      advance = 0;
-                    if (piece.find('}') != std::string::npos || !shape(piece, pen, prefix, advance)) {
+                    const std::size_t next   = value.find('{', at);
+                    const std::string piece  = value.substr(at, next == std::string::npos ? std::string::npos : next - at);
+                    const auto        points = composed(piece);
+                    if (piece.find('}') != std::string::npos || !points.has_value()) {
                         return refuse(messageUnbakeable, std::format("'{}' has a '}}' with no placeholder, or text that cannot be drawn", spec.key));
                     }
-                    segments.push_back({.run = prefix});
-                    pen += advance;
+                    items.push_back({.begin = line.size(), .literal = *points});
+                    line.insert(line.end(), points->begin(), points->end());
                     at = next == std::string::npos ? value.size() : next;
                     continue;
                 }
@@ -2835,26 +3011,111 @@ struct PendingRun {
                 const auto index = static_cast<std::size_t>(slot - spec.slots.begin());
                 used[index]      = true;
                 at               = close + 1;
-                text::MessageSegment segment{.slot = static_cast<std::int32_t>(index)};
+                items.push_back({.begin = line.size(), .slot = static_cast<std::int32_t>(index)});
+                if (slot->kind == "variant") {
+                    words.push_back(line.size());
+                    line.push_back(U'\uFFFC');
+                } else {
+                    line.push_back(U'0');
+                }
+            }
+
+            // What is drawn from left to right: whole items, or for a right-to-left locale the pieces reordering makes.
+            struct Piece {
+                std::size_t           item;
+                std::vector<char32_t> points;
+            };
+            std::vector<Piece> pieces;
+            if (rtl) {
+                const auto text = rightToLeft(line, words, spec.key, recipePath, diagnostics);
+                if (!text.has_value()) {
+                    return false;
+                }
+                for (const bidi::Visual& glyph : text->line(0, line.size())) {
+                    const auto owner = std::prev(std::ranges::upper_bound(items, glyph.index, {}, &Item::begin));
+                    const auto item  = static_cast<std::size_t>(owner - items.begin());
+                    if (glyph.mirrorless) {
+                        return refuse(directionUnbakeable, std::format("'{}' holds a character that must be mirrored and no character depicts mirrored",
+                                                                       spec.key));
+                    }
+                    if (pieces.empty() || pieces.back().item != item) {
+                        pieces.push_back({.item = item, .points = {}});
+                    }
+                    pieces.back().points.push_back(glyph.point);
+                }
+            } else {
+                for (std::size_t item = 0; item < items.size(); ++item) {
+                    pieces.push_back({.item = item, .points = items[item].literal});
+                }
+            }
+
+            std::vector<text::MessageSegment>     segments(items.size());
+            std::vector<std::vector<PendingRun>>  drawn(items.size());
+            std::int64_t                          pen = 0;
+            for (const Piece& piece : pieces) {
+                const Item&       item    = items[piece.item];
+                const std::string prefix  = std::format("{}.{}.{}", spec.key, formIndex, piece.item);
+                std::int64_t      advance = 0;
+                if (item.slot < 0) {
+                    if (drawn[piece.item].empty()) {
+                        drawn[piece.item].push_back({.id = prefix, .glyphs = {}});
+                    }
+                    if (!shape(piece.points, pen, drawn[piece.item].front().glyphs, advance)) {
+                        return false;
+                    }
+                    segments[piece.item] = {.run = prefix};
+                    pen += advance;
+                    continue;
+                }
+                const auto           index = static_cast<std::size_t>(item.slot);
+                const auto*          slot  = &spec.slots[index];
+                text::MessageSegment segment{.slot = item.slot};
                 std::int64_t         widest = 0;
                 if (slot->kind == "variant") {
-                    for (std::size_t word = 0; word < slot->words.size(); ++word) {
-                        const std::string id      = std::format("{}.{}", prefix, word);
-                        std::int64_t      advance = 0;
-                        if (!shape(slot->words[word], pen, id, advance)) {
+                    std::vector<std::vector<char32_t>> shown;
+                    std::vector<std::int64_t>          advances;
+                    for (const std::string& word : slot->words) {
+                        auto points = composed(word);
+                        if (!points.has_value()) {
+                            return refuse(messageUnbakeable, std::format("'{}' is not valid UTF-8", spec.key));
+                        }
+                        if (rtl) {
+                            const auto text = rightToLeft(*points, {}, spec.key, recipePath, diagnostics);
+                            if (!text.has_value()) {
+                                return false;
+                            }
+                            points = visualPoints(*text, 0, points->size(), spec.key, recipePath, diagnostics);
+                            if (!points.has_value()) {
+                                return false;
+                            }
+                        }
+                        std::vector<PlacedGlyph> measured;
+                        std::int64_t             width = 0;
+                        if (!shape(*points, 0, measured, width)) {
                             return false;
                         }
-                        widest = std::max(widest, advance);
+                        widest = std::max(widest, width);
+                        advances.push_back(width);
+                        shown.push_back(std::move(*points));
+                    }
+                    for (std::size_t word = 0; word < shown.size(); ++word) {
+                        const std::string id = std::format("{}.{}", prefix, word);
+                        PendingRun        run{.id = id, .glyphs = {}};
+                        // A word shorter than the box keeps to the side it is read from.
+                        if (!shape(shown[word], pen + (rtl ? widest - advances[word] : 0), run.glyphs, advance)) {
+                            return false;
+                        }
+                        drawn[piece.item].push_back(std::move(run));
                         segment.variantRuns.push_back(id);
                     }
                 } else {
                     const std::string& pattern = message.slots[index].pattern;
-                    const auto         advance = mdux::medui::slotAdvance(font, pattern, format);
-                    if (!advance.has_value()) {
+                    const auto         width   = mdux::medui::slotAdvance(font, pattern, format);
+                    if (!width.has_value()) {
                         return refuse(messageUnbakeable,
-                                      std::format("'{}': slot '{}': {}", spec.key, slot->name, mdux::medui::describe(advance.error())));
+                                      std::format("'{}': slot '{}': {}", spec.key, slot->name, mdux::medui::describe(width.error())));
                     }
-                    widest    = *advance;
+                    widest    = *width;
                     segment.x = static_cast<std::uint32_t>(pen);
                     // The ink of every value the slot can hold, including a glyph that reaches past its advance.
                     const auto ink = mdux::medui::measurePattern(font, pattern, mdux::medui::PatternKind::Numeric, format);
@@ -2867,8 +3128,12 @@ struct PendingRun {
                     }
                 }
                 envelope.cover(pen, 0, pen + widest, 0);
-                segments.push_back(std::move(segment));
+                segments[piece.item] = std::move(segment);
                 pen += widest;
+            }
+            // Runs are recorded in reading order, whatever order the pen met them in.
+            for (std::vector<PendingRun>& made : drawn) {
+                std::ranges::move(made, std::back_inserter(runs));
             }
             // Every slot in every form: a translation that dropped one would state less than the message means.
             if (std::ranges::find(used, false) != used.end()) {
@@ -2990,6 +3255,16 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
     package.atlasId = recipe.atlas;
     package.locale = recipe.locale;
     package.sidecarPath = recipe.sidecar;
+    if (text::isRightToLeftLocale(recipe.locale)) {
+        package.direction = "rtl";
+        // Which digits a right-to-left locale shows is decided and written down, never assumed (ADR-052).
+        if (recipe.numberFormat.empty()) {
+            report(diagnostics, std::string{recipePath}, 0, digitsUndecided,
+                   std::format("the right-to-left locale '{}' declares no [numberFormat]", recipe.locale),
+                   "State the digit set with zeroDigit, '0' for the European digits, with the decimal, group and minus signs.");
+            return std::nullopt;
+        }
+    }
 
     // Every string is composed to one form before anything is measured, so a precomposed and a decomposed spelling
     // bake the same bytes (#451). The package records the form.
@@ -3047,6 +3322,7 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
                                    elided,
                                    wrapWidth,
                                    recipe.wrap.has_value() ? recipe.wrap->lineAdvance : 0,
+                                   text::isRightToLeftLocale(recipe.locale),
                                    recipePath,
                                    diagnostics);
         if (!records.has_value()) {

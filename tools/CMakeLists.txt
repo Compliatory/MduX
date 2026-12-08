@@ -455,6 +455,7 @@ target_sources(MduXTextBakeLib
             text/Truetype.cppm
             text/Gpos.cppm
             text/Normalize.cppm
+            text/Bidi.cppm
             text/AtlasPacker.cppm
             text/Raster.cppm
     PRIVATE
@@ -462,6 +463,7 @@ target_sources(MduXTextBakeLib
         text/Truetype.cpp
         text/Gpos.cpp
         text/Normalize.cpp
+        text/Bidi.cpp
         text/AtlasPacker.cpp
         text/Raster.cpp
 )

@@ -1776,7 +1776,10 @@
         "TXT044",
         "TXT045",
         "TXT046",
-        "TXT047"
+        "TXT047",
+        "TXT048",
+        "TXT049",
+        "TXT050"
       ],
       "entryPoint": "tools/text/TextBakeMain.cpp",
       "grammar": "shared-bake-verify",
