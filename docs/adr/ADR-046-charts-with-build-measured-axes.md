@@ -48,7 +48,7 @@ data. E8 builds on these and relies on a gap staying a gap.
 
 | Id | Failure | Control | Open |
 |---|---|---|---|
-| `HAZ-CHT-001` | A point or bar not where its value is | Ticks re-derived from values; `mdux-verify-ui` compares gridlines, markers and bars (`VUI015`) | One fixed data set, not every value; resolution is one pixel of the plot |
+| `HAZ-CHT-001` | A point or bar not where its value is | Ticks re-derived from values; `mdux-verify-ui` compares gridlines, markers, segments and bars (`VUI015`) | One fixed data set, not every value; resolution is one pixel of the plot |
 | `HAZ-CHT-002` | One series read as another | Marker and pattern per series, besides colour | Dense series overlap their markers; short bars are told apart by place only |
 | `HAZ-CHT-003` | A gap read as data | No marker, bar or segment; the verifier checks it | A gap in a `ScatterChart` is not visible at all |
 | `HAZ-CHT-004` | A saturated sample read as a value at the limit | None beyond the declared range | Saturation is not marked; a host that must show it raises a data-quality state |

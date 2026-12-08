@@ -3303,7 +3303,7 @@
             "generated/screen/chart-panel/goldens.json",
             "generated/screen/chart-panel/verification.json"
           ],
-          "note": "the golden pins bounds; gridlines, markers or bars and gaps are compared by VUI015"
+          "note": "the golden pins bounds; gridlines, markers, segments or bars and gaps are compared by VUI015"
         },
         "AC-09": {
           "status": "partial",
@@ -3391,7 +3391,7 @@
             "generated/screen/chart-panel/goldens.json",
             "generated/screen/chart-panel/verification.json"
           ],
-          "note": "the golden pins bounds; gridlines, markers or bars and gaps are compared by VUI015"
+          "note": "the golden pins bounds; gridlines, markers, segments or bars and gaps are compared by VUI015"
         },
         "AC-09": {
           "status": "partial",
@@ -3479,7 +3479,7 @@
             "generated/screen/chart-panel/goldens.json",
             "generated/screen/chart-panel/verification.json"
           ],
-          "note": "the golden pins bounds; gridlines, markers or bars and gaps are compared by VUI015"
+          "note": "the golden pins bounds; gridlines, markers, segments or bars and gaps are compared by VUI015"
         },
         "AC-09": {
           "status": "partial",

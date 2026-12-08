@@ -1230,6 +1230,26 @@ std::optional<std::string> chartMismatch(const mv::FramebufferView&       empty,
                 }
                 continue;
             }
+            // A `LineChart` joins two present neighbours: halfway between them the series' colour is there,
+            // within the pixel a thin slanted segment may round to. Neighbours closer than their markers
+            // leave nothing between them to look at.
+            if (chart->kind == mm::ChartKind::LineChart && index > 0 && slot.points[index - 1].present) {
+                const std::int32_t fromX = mm::chartColumn(*chart, slot.points[index - 1].x);
+                const std::int32_t fromY = mm::chartRow(*chart, slot.points[index - 1].y);
+                const std::int32_t toX   = mm::chartColumn(*chart, point.x);
+                const std::int32_t toY   = mm::chartRow(*chart, point.y);
+                if (std::max(std::abs(toX - fromX), std::abs(toY - fromY)) > mm::chartMarkerSize + 2) {
+                    bool joined = false;
+                    for (std::int32_t dy = -1; dy <= 1; ++dy) {
+                        for (std::int32_t dx = -1; dx <= 1; ++dx) {
+                            joined = joined || frame.pixelAt((fromX + toX) / 2 + dx, (fromY + toY) / 2 + dy) == colour;
+                        }
+                    }
+                    if (!joined) {
+                        return std::format("the segment to point {} of series {} is not in the frame", index, slot.series);
+                    }
+                }
+            }
             const mm::ChartShape shape = mm::chartMarker(slot.series, mm::chartColumn(*chart, point.x), mm::chartRow(*chart, point.y));
             for (const mm::NodeRect& part : shape.parts | std::views::take(shape.count)) {
                 for (std::int32_t y = part.y; y < part.y + part.height; ++y) {

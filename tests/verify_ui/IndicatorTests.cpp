@@ -254,7 +254,7 @@ constexpr std::array<ms::CompiledNode, 1> chartNodes{
 }
 
 const mdux::spec::Register chartFrames{
-    "The chart check accepts the frame of the data and refuses a moved marker, a bridged gap or a lost gridline",
+    "The chart check accepts the frame of the data and refuses a lost marker or segment, a bridged gap or a lost gridline",
     "evidence-unit",
     [] {
         return speclab::Test("verify-ui-chart-mismatch")
@@ -281,8 +281,24 @@ const mdux::spec::Register chartFrames{
                       checks.expect(check(empty, empty).has_value(), "a frame with no markers is refused");
                       checks.expect(check(empty, charted(joined)).has_value(), "a line across the gap is refused");
 
-                      const ms::ChartSpec spec    = chartSpec();
-                      auto                missing = empty;
+                      const ms::ChartSpec spec = chartSpec();
+                      data.points.front().assign(joined.begin(), joined.end());
+                      data.slots.front().points = data.points.front();
+                      const auto whole          = check(empty, charted(joined));
+                      checks.expect(!whole.has_value(), "the joined data's frame agrees: " + whole.value_or(""));
+                      auto       unjoined = charted(joined);
+                      const auto middleX  = (ms::chartColumn(spec, 5) + ms::chartColumn(spec, 20)) / 2;
+                      const auto middleY  = ms::chartRow(spec, 60);
+                      for (int y = middleY - 1; y <= middleY + 1; ++y) {
+                          for (int x = middleX - 1; x <= middleX + 1; ++x) {
+                              unjoined[static_cast<std::size_t>(y) * 200 + static_cast<std::size_t>(x)] = empty[static_cast<std::size_t>(y) * 200 + static_cast<std::size_t>(x)];
+                          }
+                      }
+                      checks.expect(check(empty, unjoined).has_value(), "a missing segment is refused");
+                      data.points.front().assign(gapped.begin(), gapped.end());
+                      data.slots.front().points = data.points.front();
+
+                      auto missing = empty;
                       const auto          row     = static_cast<std::size_t>(spec.yTicks[1].position);
                       missing[row * 200 + static_cast<std::size_t>(spec.plot.x + 3)] = ms::ThemeBinding{}.ground();
                       checks.expect(check(missing, charted(gapped)).has_value(), "a gridline with a hole is refused");
