@@ -1856,6 +1856,36 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 return result;
             }
         }
+        // Each numbered `Scale` with only what is painted before it, which is what its numbers must still
+        // look like in the frame of the whole screen (#490).
+        std::vector<std::pair<const mdux::medui::CompiledNode*, std::vector<mdux::core::ColorRgba8>>> numbered;
+        for (std::size_t index = 0; hasText && index < screen.nodes.size(); ++index) {
+            const auto* scale = std::get_if<mdux::medui::ScaleSpec>(&screen.nodes[index].payload);
+            if (scale == nullptr || scale->labels != mdux::medui::ScaleLabels::Major) {
+                continue;
+            }
+            mdux::medui::ScreenPackage beneath = screen;
+            beneath.nodes                      = screen.nodes.first(index + 1);
+            drawList->reset();
+            if (!mdux::medui::render(beneath, *drawList, *binding, imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{}, {}, {}, {}, {}, {}, theme)
+                     .has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused scale '" + std::string{screen.nodes[index].id} + "' on its ground");
+                return result;
+            }
+            Recording single{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+            auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &single);
+            if (single.error.has_value() || !read.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "verification render/readback of a scale failed");
+                return result;
+            }
+            numbered.emplace_back(&screen.nodes[index], std::vector<mdux::core::ColorRgba8>{read->begin(), read->end()});
+        }
+        if (!numbered.empty()) {
+            if (const auto again = renderStatic(*off); !again.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused the frame: " + std::string{mdux::medui::describe(again.error())});
+                return result;
+            }
+        }
         // Every scalar indicator at its minimum and at its maximum; the static frame has the middle (#490).
         std::vector<std::pair<std::uint32_t, std::vector<mdux::core::ColorRgba8>>> extremes;
         for (const std::uint32_t position : {0U, rangePositions - 1}) {
@@ -2038,6 +2068,54 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             if (wrong.has_value()) {
                 illegible.push_back(node.id);
                 report(result.diagnostics, packagePath, "VUI015", std::format("node '{}', scope '{}': {}", node.id, scope.name(), *wrong));
+            }
+        }
+
+        // A scale's numbers are text with no key either: each must be in the frame as the scale draws it,
+        // in a colour that meets the minimum against what is beneath.
+        for (const auto& [node, reference] : numbered) {
+            if (std::ranges::contains(illegible, node->id)) {
+                continue;
+            }
+            const auto& scale  = std::get<mdux::medui::ScaleSpec>(node->payload);
+            const auto  colour = theme.resolve(scale.colorToken);
+            const auto  drawn  = mv::FramebufferView::createPacked(reference, screen.surfaceWidth, screen.surfaceHeight);
+            if (!colour.has_value() || !drawn.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "scale '" + std::string{node->id} + "' cannot be measured");
+                return result;
+            }
+            const mdux::core::ColorRgba8 ink       = mdux::medui::quantise(*colour);
+            bool                         repainted = false;
+            bool                         inked     = true;
+            for (const mdux::medui::ScaleTick& tick : scale.ticks) {
+                if (tick.pattern.empty()) {
+                    continue;
+                }
+                std::size_t solid = 0;
+                for (mdux::core::Px y = tick.label.y; y < tick.label.y + tick.label.height; ++y) {
+                    for (mdux::core::Px x = tick.label.x; x < tick.label.x + tick.label.width; ++x) {
+                        const auto expected = drawn->pixelAt(x, y);
+                        repainted           = repainted || framebuffer->pixelAt(x, y) != expected;
+                        solid               += expected == std::optional{ink} ? 1U : 0U;
+                    }
+                }
+                inked = inked && solid > 0;
+            }
+            const double required = std::max(contrastMinimumOf(result, node->id) / 100.0, options.minContrast);
+            const double ratio    = inked ? mdux::medui::inkContrast(ink, groundFor(screen, *node, theme)) : 1.0;
+            if (repainted || ratio < required) {
+                illegible.push_back(node->id);
+                report(result.diagnostics,
+                       packagePath,
+                       "VUI013",
+                       repainted ? std::format("node '{}', scope '{}': a number is not as the scale draws it in the rendered frame, so it was painted over",
+                                               node->id,
+                                               scope.name())
+                                 : std::format("node '{}', scope '{}': the numbers measure {}:1 against the ground, below the declared minimum {}:1",
+                                               node->id,
+                                               scope.name(),
+                                               hundredths(ratio),
+                                               hundredths(required)));
             }
         }
 

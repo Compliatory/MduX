@@ -65,7 +65,8 @@ the value.
 - `render()` takes a `ScalarBinding`, and `NodePayload` gains three alternatives.
 - A node with zones has no single tint, so it takes no `ColorHash` golden; its bands are checked by
   `VUI015` instead.
-- A numbered `Scale` draws text, so its screen declares contrast minima and an approved text package.
+- A numbered `Scale` draws text, so its screen declares contrast minima and an approved text package,
+  and `mdux-verify-ui` refuses a number painted over or below the minimum (`VUI013`).
   A labelled linear axis is inset further than a bar's track: an author who wants them to line up
   makes the scale wider than the bar by that room, as `scalar-panel` does.
 - A scalar indicator's data-quality mark is chosen against what lies beneath it, as for a live trace:
