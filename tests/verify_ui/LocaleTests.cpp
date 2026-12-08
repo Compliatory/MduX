@@ -217,6 +217,31 @@ const mdux::spec::Register localeSlotOrder{
             .Execute();
     }};
 
+const mdux::spec::Register slotWidthWithKerning{
+    "A message's numeric slot is as wide as its kerned digits can be drawn",
+    "evidence-unit",
+    [] {
+        return speclab::Test("locale-slot-kerning")
+            .Given("a font whose pair '1' '1' pushes apart", [] {})
+            .When("the box of a two-digit slot is asked for", [] {})
+            .Then("it holds the widest drawing, and a pair that pulls together does not shrink it", [] {
+                mdux::font::FontPackage font;
+                font.unitsPerEm = 1000;
+                font.pixelSize  = 10;
+                for (char32_t point = U'0'; point <= U'9'; ++point) {
+                    font.glyphs.push_back({.codePoint = point, .advanceWidth = 600});
+                }
+                const auto plain = ms::slotAdvance(font, "##", {});
+                font.kerning     = {{.left = U'1', .right = U'1', .adjustment = 400}};
+                const auto apart = ms::slotAdvance(font, "##", {});
+                font.kerning     = {{.left = U'1', .right = U'1', .adjustment = -400}};
+                const auto close = ms::slotAdvance(font, "##", {});
+                Assertions::require(plain && apart && close, "the slot measures");
+                Assertions::require(*plain == 12 && *apart == 16 && *close == 12, "12, 16 and 12 px, got {} {} {}", *plain, *apart, *close);
+            })
+            .Execute();
+    }};
+
 const mdux::spec::Register weekdays{
     "The weekday is computed from the proleptic Gregorian date",
     "evidence-unit",

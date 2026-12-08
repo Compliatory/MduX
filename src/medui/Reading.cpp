@@ -536,19 +536,34 @@ slotAdvance(const mdux::font::FontPackage& font, std::string_view pattern, const
         return mdux::core::err(checked.error());
     }
     const PatternPositions positions = patternPositions(pattern, PatternKind::Numeric, format);
-    std::int64_t    pen{0};
+    const auto             choices   = [&positions](std::size_t index) noexcept {
+        return positions.slot[index] ? std::size_t{10} : std::size_t{1};
+    };
+    const auto pointAt = [&positions, &format](std::size_t index, std::size_t candidate) noexcept {
+        return positions.slot[index] ? format.zeroDigit + static_cast<char32_t>(candidate) : positions.points[index];
+    };
+    std::int64_t pen{0};
     for (std::size_t index = 0; index < positions.count; ++index) {
-        const std::size_t points = positions.slot[index] ? 10 : 1;
-        std::int64_t      widest{0};
-        for (std::size_t candidate = 0; candidate < points; ++candidate) {
-            const char32_t point = positions.slot[index] ? format.zeroDigit + static_cast<char32_t>(candidate) : positions.points[index];
-            const mdux::font::GlyphRecord* glyph = font.find(point);
+        std::int64_t widest{0};
+        for (std::size_t candidate = 0; candidate < choices(index); ++candidate) {
+            const mdux::font::GlyphRecord* glyph = font.find(pointAt(index, candidate));
             if (glyph == nullptr) {
                 return mdux::core::err(ReadingError::GlyphNotInPackage);
             }
             widest = std::max(widest, static_cast<std::int64_t>(glyph->advanceWidth));
         }
         pen += widest;
+        // The drawing walk applies kerning, so a pair that pushes apart widens the box. One that pulls
+        // together is not subtracted: the box is a bound for every value.
+        if (index + 1 < positions.count) {
+            std::int64_t apart{0};
+            for (std::size_t left = 0; left < choices(index); ++left) {
+                for (std::size_t right = 0; right < choices(index + 1); ++right) {
+                    apart = std::max(apart, static_cast<std::int64_t>(font.kerningFor(pointAt(index, left), pointAt(index + 1, right))));
+                }
+            }
+            pen += apart;
+        }
     }
     return toPixels(pen, font);
 }
