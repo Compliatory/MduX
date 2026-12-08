@@ -247,6 +247,7 @@ public:
     /// What one update resolved, beside the values it changed.
     struct Outcome {
         std::optional<mdux::medui::PressAction> pressed{};  ///< the last action activated, as it was resolved
+        std::optional<mdux::medui::InputError>  editRefusal{};  ///< why the last refused edit was
         std::optional<mdux::medui::ActionTrace> criticalAction{};
         std::string_view                        buttonNode{};
         std::string_view                        buttonSource{};
@@ -305,14 +306,18 @@ public:
                     }
                 }
             } else if (const auto* text = std::get_if<ms::TextEvent>(&*event)) {
-                if (ms::FieldEditor* const field = editing(); field != nullptr && !field->handleText(*text)) {
-                    ++outcome.refusedEdits;
+                if (ms::FieldEditor* const field = editing()) {
+                    if (const auto typed = field->handleText(*text); !typed) {
+                        ++outcome.refusedEdits;
+                        outcome.editRefusal = typed.error();
+                    }
                 }
             } else if (const auto* key = std::get_if<ms::KeyEvent>(&*event)) {
                 if (ms::FieldEditor* const field = editing()) {
                     const auto edited = field->handleKey(*key);
                     if (!edited) {
                         ++outcome.refusedEdits;
+                        outcome.editRefusal = edited.error();
                         continue;
                     }
                     if (*edited) {
@@ -681,6 +686,7 @@ private:
         }
         if (!edited) {
             ++outcome.refusedEdits;
+            outcome.editRefusal = edited.error();
         }
     }
 

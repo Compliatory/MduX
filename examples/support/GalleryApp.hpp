@@ -102,6 +102,10 @@ public:
     [[nodiscard]] const mdux::medui::ScreenPackage& shellScreen() const noexcept {
         return shell_;
     }
+    /// What the last request was answered with.
+    [[nodiscard]] GalleryVerdict verdict() const noexcept {
+        return verdict_;
+    }
     /// The log's newest line first.
     [[nodiscard]] const std::array<std::string, 2>& log() const noexcept {
         return log_;
@@ -480,9 +484,35 @@ private:
         }
     }
 
+    /// A line of the log. The two fields hold 64 cells each; standard output has the whole line.
+    void note(const std::string& line) {
+        std::println("{}", line);
+        if (line.size() <= 64) {
+            log_[1] = std::move(log_[0]);
+            log_[0] = line;
+        } else {
+            log_[0] = line.substr(0, 64);
+            log_[1] = line.substr(64, 64);
+        }
+    }
+
+    /// A refused edit is shown as refused, with the field's own reason.
+    void refuseEdit(std::string_view nodeId, mdux::medui::InputError error) {
+        using enum mdux::medui::InputError;
+        verdict_ = error == ScalarNotInFont || error == ScalarNotPermitted ? GalleryVerdict::Character
+                   : error == FieldAtCapacity                              ? GalleryVerdict::FieldFull
+                   : error == EmptyEdit                                    ? GalleryVerdict::AtEnd
+                                                                           : GalleryVerdict::Other;
+        note(std::format("refused {}: {}", nodeId.empty() ? "edit" : nodeId, mdux::medui::describe(error)));
+    }
+
     /// Logs what a press resolved to. Nothing is executed.
     void report(const PanelHost::Outcome& outcome) {
         namespace ms = mdux::medui;
+        if (outcome.editRefusal) {
+            // The field being typed into: the focused one, or the target of the on-screen key pressed.
+            refuseEdit(pages_[page_]->host->focused(), *outcome.editRefusal);
+        }
         if (!outcome.pressed) {
             return;
         }
@@ -501,10 +531,7 @@ private:
         if (!action.requirement.empty()) {
             line += std::format(" req={}", action.requirement);
         }
-        std::println("press: {}", line);
-        log_[1] = std::move(log_[0]);
-        // The field holds 64 cells; the whole line is on standard output.
-        log_[0] = line.substr(0, 64);
+        note("press: " + line);
     }
 
     [[nodiscard]] std::vector<mdux::medui::StateSlot> pageStates(const Page& page) const {

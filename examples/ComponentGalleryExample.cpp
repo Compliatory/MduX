@@ -420,7 +420,7 @@ int runCheck(const mx::GalleryAssets& assets) {
 
     press(app->pageScreen(), "lock");
     expect(valueOf("lock") == 0, "a press toggles the checkbox");
-    expect(app->log()[0] == "lock source=gallery.lock option=0 req=SRS-GA-LOCK", "the press is logged with its requirement");
+    expect(app->log()[0] == "press: lock source=gallery.lock option=0 req=SRS-GA-LOCK", "the press is logged with its requirement");
     press(app->shellScreen(), "language");
     expect(valueOf("lock") == 0, "a value outlives a language change");
 
@@ -431,9 +431,16 @@ int runCheck(const mx::GalleryAssets& assets) {
     step();
     expect(valueOf("lock") == 1, "Enter operates the focused control");
 
+    // A field's refusal is shown: the masked code holds eight digits and takes no letter.
+    expect(app->show(5, 0, 0, false), "the entry page");
+    press(app->pageScreen(), "code");
+    static_cast<void>(queue.push(ms::TextEvent{.scalar = U'A'}));
+    step();
+    expect(app->verdict() == mx::GalleryVerdict::Character && app->log()[0].starts_with("refused code:"), "a refused character is shown as refused");
+
     expect(app->show(1, 0, 0, false), "the actions page");
     press(app->pageScreen(), "halt");
-    expect(app->log()[0] == "halt event=TriggerHalt req=SRS-GA-HALT", "a critical press is traced and logged");
+    expect(app->log()[0] == "press: halt event=TriggerHalt req=SRS-GA-HALT", "a critical press is traced and logged");
 
     if (passed) {
         std::println("gallery check: every page recorded in every locale, theme and arrangement; the shell, the "
