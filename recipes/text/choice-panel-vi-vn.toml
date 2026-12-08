@@ -1,0 +1,15 @@
+# The words of the `choice-panel` screen (#449) in vi-VN.
+#
+# The screen has its own text packages so that changing a word on it does not re-bake the monitor.
+# None of these words names a clinical function: the screen demonstrates the five choice controls.
+
+[package]
+id      = "choice-panel-vi-vn"
+atlas   = "dejavu-ui"
+locale  = "vi-VN"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-CP-LOCK", "STR-CP-LAMP-OFF", "STR-CP-LAMP-ON", "STR-CP-MODE-1", "STR-CP-MODE-2", "STR-CP-MODE-3", "STR-CP-VIEW-1", "STR-CP-VIEW-2", "STR-CP-VIEW-3", "STR-CP-FREEZE"]
+values = ["Khóa điều khiển", "Đèn tắt", "Đèn bật", "Chế độ 1", "Chế độ 2", "Chế độ 3", "Khung 1", "Khung 2", "Khung 3", "Dừng hình"]

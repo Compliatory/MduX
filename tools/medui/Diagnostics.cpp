@@ -31,134 +31,197 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 35> table{{
-    {Code::RecipeUnreadable, "MEDUI-E000", Severity::Error,
-     "the recipe file could not be opened",
-     "check the path passed on the command line, and that the file is readable"},
-    {Code::RecipeUnparsed, "MEDUI-E001", Severity::Error,
-     "the recipe is not valid TOML in the subset mdux.tools.toml accepts",
-     "see recipes/font/dejavu-ui.toml for the accepted shape; there is no [[table]] support"},
-    {Code::RecipeMissingMember, "MEDUI-E002", Severity::Error,
-     "the recipe is missing a member the compiler requires",
-     "add the named key; every recipe knob is required because a defaulted one would not appear "
-     "in report.json (ADR-007)"},
-    {Code::SourceUnreadable, "MEDUI-E003", Severity::Error,
-     "the .medui source named by the recipe could not be opened", "check the path in the recipe"},
-    {Code::SourceNotUtf8, "MEDUI-E004", Severity::Error,
-     "the .medui source is not valid UTF-8", "re-save the file as UTF-8 without a byte-order mark"},
+constexpr std::array<CodeInfo, 37> table{
+    {
+     {Code::RecipeUnreadable,
+         "MEDUI-E000",
+         Severity::Error,
+         "the recipe file could not be opened",
+         "check the path passed on the command line, and that the file is readable"},
+     {Code::RecipeUnparsed,
+         "MEDUI-E001",
+         Severity::Error,
+         "the recipe is not valid TOML in the subset mdux.tools.toml accepts",
+         "see recipes/font/dejavu-ui.toml for the accepted shape; there is no [[table]] support"},
+     {Code::RecipeMissingMember,
+         "MEDUI-E002",
+         Severity::Error,
+         "the recipe is missing a member the compiler requires",
+         "add the named key; every recipe knob is required because a defaulted one would not appear "
+         "in report.json (ADR-007)"},
+     {Code::SourceUnreadable, "MEDUI-E003", Severity::Error, "the .medui source named by the recipe could not be opened", "check the path in the recipe"},
+     {Code::SourceNotUtf8, "MEDUI-E004", Severity::Error, "the .medui source is not valid UTF-8", "re-save the file as UTF-8 without a byte-order mark"},
 
-    {Code::UnexpectedToken, "MEDUI-E010", Severity::Error,
-     "the parser found a token that cannot appear here", ""},
-    {Code::UnknownComponent, "MEDUI-E011", Severity::Error,
-     "the component name is not in the dictionary",
-     "see the component table in the medui-authoring skill; the dictionary is closed"},
-    {Code::MissingRequiredField, "MEDUI-E012", Severity::Error,
-     "a component is missing a field its dictionary entry requires", ""},
-    {Code::UnknownField, "MEDUI-E013", Severity::Error,
-     "a component carries a field its dictionary entry does not define",
-     "check the spelling; unknown fields are rejected rather than ignored, so a typo cannot "
-     "silently do nothing"},
-    {Code::DuplicateNodeId, "MEDUI-E014", Severity::Error,
-     "two nodes in one screen share an id",
-     "ids address nodes in golden references and requirement traces, so they must be unique "
-     "within a screen"},
-    {Code::NestedRow, "MEDUI-E015", Severity::Error,
-     "a Row contains another Row",
-     "flatten the inner Row into its parent. Row is a single level so that layout stays one "
-     "flattening pass (ADR-011 decision 5)"},
-    {Code::ForbiddenConstruct, "MEDUI-E016", Severity::Error,
-     "the source uses a loop, conditional, recursion or scripting construct",
-     "express the screen at its maximum extent and hide what is unused. These make the primitive "
-     "count depend on data the compiler cannot see, so DrawBudget could not be computed exactly "
-     "(ADR-011 decision 5)"},
-    {Code::HardcodedString, "MEDUI-E017", Severity::Error,
-     "a literal string appears where a text key is required",
-     "use t(\"STR-KEY\") against an approved text package. A hardcoded string cannot be validated "
-     "against every approved locale, which is what the budget check needs"},
+     {Code::UnexpectedToken, "MEDUI-E010", Severity::Error, "the parser found a token that cannot appear here", ""},
+     {Code::UnknownComponent,
+         "MEDUI-E011",
+         Severity::Error,
+         "the component name is not in the dictionary",
+         "see the component table in the medui-authoring skill; the dictionary is closed"},
+     {Code::MissingRequiredField, "MEDUI-E012", Severity::Error, "a component is missing a field its dictionary entry requires", ""},
+     {Code::UnknownField,
+         "MEDUI-E013",
+         Severity::Error,
+         "a component carries a field its dictionary entry does not define",
+         "check the spelling; unknown fields are rejected rather than ignored, so a typo cannot "
+         "silently do nothing"},
+     {Code::DuplicateNodeId,
+         "MEDUI-E014",
+         Severity::Error,
+         "two nodes in one screen share an id",
+         "ids address nodes in golden references and requirement traces, so they must be unique "
+         "within a screen"},
+     {Code::NestedRow,
+         "MEDUI-E015",
+         Severity::Error,
+         "a Row contains another Row",
+         "flatten the inner Row into its parent. Row is a single level so that layout stays one "
+         "flattening pass (ADR-011 decision 5)"},
+     {Code::ForbiddenConstruct,
+         "MEDUI-E016",
+         Severity::Error,
+         "the source uses a loop, conditional, recursion or scripting construct",
+         "express the screen at its maximum extent and hide what is unused. These make the primitive "
+         "count depend on data the compiler cannot see, so DrawBudget could not be computed exactly "
+         "(ADR-011 decision 5)"},
+     {Code::HardcodedString,
+         "MEDUI-E017",
+         Severity::Error,
+         "a literal string appears where a text key is required",
+         "use t(\"STR-KEY\") against an approved text package. A hardcoded string cannot be validated "
+         "against every approved locale, which is what the budget check needs"},
 
-    {Code::UnknownColorToken, "MEDUI-E030", Severity::Error,
-     "a Theme.Colors token is not in the governed table",
-     "check the spelling against the theme token table. Unknown tokens are a compile error rather "
-     "than a fallback colour, because a fallback would render something nobody approved"},
-    {Code::UnknownTextKey, "MEDUI-E031", Severity::Error,
-     "a text key is not in the approved text package at all", ""},
-    {Code::TextKeyMissingForLocale, "MEDUI-E032", Severity::Error,
-     "a text key exists but is missing from at least one approved locale",
-     "add the translation, or remove the locale from the recipe's approved list. A key present in "
-     "one locale and absent in another is a screen that renders blank on a shipped device"},
-    {Code::FieldValueKind, "MEDUI-E033", Severity::Error,
-     "a field value has the wrong semantic kind",
-     "use the value form assigned to this field in the shared component model"},
-    {Code::NamedValueOutsideSet, "MEDUI-E034", Severity::Error,
-     "a named value is outside the closed set its field admits",
-     "use one of the members the shared component model lists for this field. This is not "
-     "MEDUI-E033: the value is a well-formed identifier, so its kind is right and only its "
-     "membership is wrong"},
-    {Code::UnknownResourceId, "MEDUI-E035", Severity::Error,
-     "an img() or template identifier does not resolve to a baked resource",
-     "the identifiers a screen may use are the ones the product baked; declare the image package "
-     "or the numeric-template table entry, or correct the name"},
+     {Code::UnknownColorToken,
+         "MEDUI-E030",
+         Severity::Error,
+         "a Theme.Colors token is not in the governed table",
+         "check the spelling against the theme token table. Unknown tokens are a compile error rather "
+         "than a fallback colour, because a fallback would render something nobody approved"},
+     {Code::UnknownTextKey, "MEDUI-E031", Severity::Error, "a text key is not in the approved text package at all", ""},
+     {Code::TextKeyMissingForLocale,
+         "MEDUI-E032",
+         Severity::Error,
+         "a text key exists but is missing from at least one approved locale",
+         "add the translation, or remove the locale from the recipe's approved list. A key present in "
+         "one locale and absent in another is a screen that renders blank on a shipped device"},
+     {Code::FieldValueKind,
+         "MEDUI-E033",
+         Severity::Error,
+         "a field value has the wrong semantic kind",
+         "use the value form assigned to this field in the shared component model"},
+     {Code::NamedValueOutsideSet,
+         "MEDUI-E034",
+         Severity::Error,
+         "a named value is outside the closed set its field admits",
+         "use one of the members the shared component model lists for this field. This is not "
+         "MEDUI-E033: the value is a well-formed identifier, so its kind is right and only its "
+         "membership is wrong"},
+     {Code::UnknownResourceId,
+         "MEDUI-E035",
+         Severity::Error,
+         "an img() or template identifier does not resolve to a baked resource",
+         "the identifiers a screen may use are the ones the product baked; declare the image package "
+         "or the numeric-template table entry, or correct the name"},
 
-    {Code::StateColorCountMismatch, "MEDUI-E036", Severity::Error,
-     "a `colors` list does not hold one colour per entry of `states`",
-     "write one `Theme.Colors.<Token>` for each state, or omit `colors` (MEDUI-DEC-015)"},
-    {Code::AnnotationNotAllowed, "MEDUI-E037", Severity::Error,
-     "an annotation on a component that cannot be annotated",
-     "remove the annotation from the Row; annotate the components it holds instead (MEDUI-DEC-015)"},
-    {Code::TextBudgetExceeded, "MEDUI-E050", Severity::Error,
-     "a component's bounds cannot contain the widest approved translation",
-     "widen the component or shorten the translation. The check is against the widest approved "
-     "locale, not the authoring one"},
-    {Code::LayoutOverflow, "MEDUI-E051", Severity::Error,
-     "a node does not fit the space its parent allows",
-     "the solver reports overflow rather than clamping, because a clamped layout renders "
-     "something the author did not describe"},
-    {Code::SurfaceExceeded, "MEDUI-E052", Severity::Error,
-     "a node falls outside the declared surface", ""},
-    {Code::CharsetEscape, "MEDUI-E053", Severity::Error,
-     "dynamic text could produce a character outside the restricted charset",
-     "restrict the format, or extend the charset in the font recipe and re-bake. The charset is "
-     "what makes \"no shaping on device\" checkable rather than conventional (ADR-010)"},
-    {Code::PositionRequiresFixedSize, "MEDUI-E054", Severity::Error,
-     "a positioned node has Fill for its width or height",
-     "give a positioned node fixed pixel dimensions. Distinct from MEDUI-E051: nothing overflowed, "
-     "the node's geometry simply cannot be resolved out of flow"},
+     {Code::StateColorCountMismatch,
+         "MEDUI-E036",
+         Severity::Error,
+         "a `colors` list does not hold one colour per entry of `states`",
+         "write one `Theme.Colors.<Token>` for each state, or omit `colors` (MEDUI-DEC-015)"},
+     {Code::AnnotationNotAllowed,
+         "MEDUI-E037",
+         Severity::Error,
+         "an annotation on a component that cannot be annotated",
+         "remove the annotation from the Row; annotate the components it holds instead (MEDUI-DEC-015)"},
+     {Code::TextBudgetExceeded,
+         "MEDUI-E050",
+         Severity::Error,
+         "a component's bounds cannot contain the widest approved translation",
+         "widen the component or shorten the translation. The check is against the widest approved "
+         "locale, not the authoring one"},
+     {Code::LayoutOverflow,
+         "MEDUI-E051",
+         Severity::Error,
+         "a node does not fit the space its parent allows",
+         "the solver reports overflow rather than clamping, because a clamped layout renders "
+         "something the author did not describe"},
+     {Code::SurfaceExceeded, "MEDUI-E052", Severity::Error, "a node falls outside the declared surface", ""},
+     {Code::CharsetEscape,
+         "MEDUI-E053",
+         Severity::Error,
+         "dynamic text could produce a character outside the restricted charset",
+         "restrict the format, or extend the charset in the font recipe and re-bake. The charset is "
+         "what makes \"no shaping on device\" checkable rather than conventional (ADR-010)"},
+     {Code::PositionRequiresFixedSize,
+         "MEDUI-E054",
+         Severity::Error,
+         "a positioned node has Fill for its width or height",
+         "give a positioned node fixed pixel dimensions. Distinct from MEDUI-E051: nothing overflowed, "
+         "the node's geometry simply cannot be resolved out of flow"},
 
-    {Code::ImageSizeMismatch, "MEDUI-E055", Severity::Error,
-     "an Image's width and height differ from the intrinsic size of the image it names",
-     "an image renders at its intrinsic size; write that width and height, or name another image (MEDUI-DEC-015)"},
-    {Code::SafetyCriticalWithoutRequirement, "MEDUI-E070", Severity::Error,
-     "a @safety_critical node carries no requirement:",
-     "add requirement:, or remove the annotation. A safety-critical node with no requirement "
-     "cannot be traced, and tracing is what the annotation is for"},
-    {Code::UnknownCvCheck, "MEDUI-E071", Severity::Error,
-     "a cv_check names a verification this compiler does not emit", ""},
-    {Code::NodeCovered, "MEDUI-E072", Severity::Error,
-     "node with a golden reference, or a critical button, covered by a later node",
-     "move the covering node out of the verified node's rectangle, or put the two in different children "
-     "of an Overlay with the verified one later. A press would resolve to the cover, and rendered "
-     "evidence would measure the cover's pixels (MEDUI-DEC-011)"},
-    {Code::CvCheckNotApplicable, "MEDUI-E073", Severity::Error,
-     "CV check not applicable to the annotated node",
-     "a container's golden is its background and only `Bounds` applies: its children paint other "
-     "colours inside the rectangle (MEDUI-DEC-011)"},
-    {Code::ContrastBelowMinimum, "MDUX-X001", Severity::Error,
-     "text does not reach the declared contrast minimum against its ground in an approved theme",
-     "change the node's colour token, what lies beneath it or the theme's colours; the minimum is the "
-     "recipe's [contrast] table. A local extension of this compiler (ADR-033), not part of the shared contract"},
-    {Code::ColorOnlyState, "MDUX-X002", Severity::Error,
-     "two states of a closed set are told apart by colour alone",
-     "give each state its own words in every approved locale: colour may repeat what the word says, never replace it. "
-     "A local extension of this compiler (ADR-034), not part of the shared contract"},
-    {Code::TextTruncationRefused, "MDUX-X003", Severity::Error,
-     "truncated text where truncation is not authorised",
-     "only a Paragraph with overflow: Ellipsis, not @safety_critical, may show a run the text baker cut, and its max_lines "
-     "must equal the [elide] line count of every locale that was cut. A local extension of this compiler (ADR-035), not part of the shared contract"},
-    {Code::IconSizeUnbaked, "MDUX-X004", Severity::Error,
-     "an Icon's size is not one its symbol was baked at",
-     "give the node one of the symbol's baked sizes, or add a bitmap of that size to the symbol recipe; nothing is scaled. "
-     "A local extension of this compiler (ADR-036), not part of the shared contract"},
-}};
+     {Code::ImageSizeMismatch,
+         "MEDUI-E055",
+         Severity::Error,
+         "an Image's width and height differ from the intrinsic size of the image it names",
+         "an image renders at its intrinsic size; write that width and height, or name another image (MEDUI-DEC-015)"},
+     {Code::SafetyCriticalWithoutRequirement,
+         "MEDUI-E070",
+         Severity::Error,
+         "a @safety_critical node carries no requirement:",
+         "add requirement:, or remove the annotation. A safety-critical node with no requirement "
+         "cannot be traced, and tracing is what the annotation is for"},
+     {Code::UnknownCvCheck, "MEDUI-E071", Severity::Error, "a cv_check names a verification this compiler does not emit", ""},
+     {Code::NodeCovered,
+         "MEDUI-E072",
+         Severity::Error,
+         "node with a golden reference, or a critical button, covered by a later node",
+         "move the covering node out of the verified node's rectangle, or put the two in different children "
+         "of an Overlay with the verified one later. A press would resolve to the cover, and rendered "
+         "evidence would measure the cover's pixels (MEDUI-DEC-011)"},
+     {Code::CvCheckNotApplicable,
+         "MEDUI-E073",
+         Severity::Error,
+         "CV check not applicable to the annotated node",
+         "a container's golden is its background and only `Bounds` applies: its children paint other "
+         "colours inside the rectangle (MEDUI-DEC-011)"},
+     {Code::ContrastBelowMinimum,
+         "MDUX-X001",
+         Severity::Error,
+         "text does not reach the declared contrast minimum against its ground in an approved theme",
+         "change the node's colour token, what lies beneath it or the theme's colours; the minimum is the "
+         "recipe's [contrast] table. A local extension of this compiler (ADR-033), not part of the shared contract"},
+     {Code::ColorOnlyState,
+         "MDUX-X002",
+         Severity::Error,
+         "two states of a closed set are told apart by colour alone",
+         "give each state its own words in every approved locale: colour may repeat what the word says, never replace it. "
+         "A local extension of this compiler (ADR-034), not part of the shared contract"},
+     {Code::TextTruncationRefused,
+         "MDUX-X003",
+         Severity::Error,
+         "truncated text where truncation is not authorised",
+         "only a Paragraph with overflow: Ellipsis, not @safety_critical, may show a run the text baker cut, and its max_lines "
+         "must equal the [elide] line count of every locale that was cut. A local extension of this compiler (ADR-035), not part of the shared contract"},
+     {Code::IconSizeUnbaked,
+         "MDUX-X004",
+         Severity::Error,
+         "an Icon's size is not one its symbol was baked at",
+         "give the node one of the symbol's baked sizes, or add a bitmap of that size to the symbol recipe; nothing is scaled. "
+         "A local extension of this compiler (ADR-036), not part of the shared contract"},
+     {Code::ListLengthMismatch,
+         "MDUX-X005",
+         Severity::Error,
+         "a list has a length its component does not take",
+         "a Switch's states are exactly two keys, off then on; a RadioGroup or SegmentedControl takes at most eight options. "
+         "A local extension of this compiler (ADR-037), not part of the shared contract"},
+     {Code::DuplicateListMember,
+         "MDUX-X006",
+         Severity::Error,
+         "one list names two members an operator cannot tell apart",
+         "give every option and state its own key, and its own words in every approved locale. "
+         "A local extension of this compiler (ADR-037), not part of the shared contract"},
+     }
+};
 
 }  // namespace
 

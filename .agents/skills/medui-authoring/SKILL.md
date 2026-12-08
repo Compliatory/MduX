@@ -294,6 +294,19 @@ its licence, origin and `directional` flag, add it to the `mdux_bake_artifact()`
 `mdux-bake-update`. An `Icon` has no state and binds nothing (ADR-036). The committed example is
 `recipes/screen/icon-panel/`.
 
+## Choice controls (local extensions, ADR-037)
+
+`Checkbox` and `ToggleButton` take `label`; `Switch` takes `states: [t("..."), t("...")]`, off then on;
+`RadioGroup` and `SegmentedControl` take `options: [...]`, at most eight, and a `RadioGroup` may say
+`orientation: Horizontal` (it is `Vertical` otherwise). All five require `source`, `requirement` and
+`color`, the face their words and marks are drawn on in the paired ink, so they need a `[contrast]` table.
+
+Each option needs a cell of at least 24px of height and enough width for its mark and word
+(`MEDUI-E051`); a segment or toggle button also needs room for the bar under its word, so give it about
+40px. A wrong list length is `MDUX-X005`, and a repeated key, or two keys that read the same in a locale,
+is `MDUX-X006`. The host binds the value (`ChoiceBinding`); the screen never states one. The committed
+example is `recipes/screen/choice-panel/`.
+
 ## Closed named values: `format:` and `on_press:`
 
 Two fields take a member of a fixed set rather than any identifier. The sets are the shared

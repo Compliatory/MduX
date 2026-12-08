@@ -1,0 +1,74 @@
+{
+  "atlas": "dejavu-ui",
+  "id": "choice-panel-vi-vn",
+  "kind": "text",
+  "locale": "vi-VN",
+  "runs": [
+    {
+      "byteLength": 90,
+      "byteOffset": 0,
+      "id": "STR-CP-LOCK",
+      "sha256": "500d6259080b861ef2275ceab6a33260bdd8d2ed22dc9faa15a5d38b8eee1d96"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 90,
+      "id": "STR-CP-LAMP-OFF",
+      "sha256": "a7b4a56cb3cfc862918becd09f17a6a43c16639e4fd83053eade04fb90fb41be"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 132,
+      "id": "STR-CP-LAMP-ON",
+      "sha256": "ac8b910c55faa5bbe366215dfb333d7f4c0d4fafbac168db31affd78cd438129"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 174,
+      "id": "STR-CP-MODE-1",
+      "sha256": "48cd5e117c94bc1627fd4fba4498ad852ba7dd78d13f308b9df7faedf26d599f"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 222,
+      "id": "STR-CP-MODE-2",
+      "sha256": "8ff5cb26584d250bb1bc980dab3cdeaf9f2e1dea001968db2389148fd1514f16"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 270,
+      "id": "STR-CP-MODE-3",
+      "sha256": "8c68f6f08015418d40b593bf338169157dcbf54e0b9b0580810545726be3d625"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 318,
+      "id": "STR-CP-VIEW-1",
+      "sha256": "ab590ff372e8e1e471ca754a95b415dddc6e4b7215291097782e544b75b82cbe"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 360,
+      "id": "STR-CP-VIEW-2",
+      "sha256": "383b978d691558f84f174dbfb2aaf5ea0a80cea523f14492708b8b184262c576"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 402,
+      "id": "STR-CP-VIEW-3",
+      "sha256": "a888880ba8efc70904fceee4255d80ca4812180b04a2d30b41adbab4fc2a0b02"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 444,
+      "id": "STR-CP-FREEZE",
+      "sha256": "f1c8e9f97d779302e1858267c30da092a0e6b97a6f1633f27eadb8a1eed9516c"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 498,
+    "path": "runs.bin",
+    "sha256": "a7cedaf5483e647122c6847ef430ebba714d39eab4a23af9335adcfcf0ef10b2"
+  }
+}

@@ -1,0 +1,34 @@
+# The five binary and exclusive choice controls (#449, A2-DRAFT-B1), in every approved theme.
+
+[package]
+id            = "choice-panel"
+source        = "recipes/screen/choice-panel/ChoicePanel.medui"
+surfaceWidth  = 480
+surfaceHeight = 236
+
+[budget]
+maxVertices = 4096
+maxIndices  = 6144
+maxCommands = 32
+
+[text]
+fontPackage = "generated/font/dejavu-ui/package.json"
+packages    = [
+    "generated/text/choice-panel-en-us/package.json",
+    "generated/text/choice-panel-fr-fr/package.json",
+    "generated/text/choice-panel-ru-ru/package.json",
+    "generated/text/choice-panel-vi-vn/package.json",
+]
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]
+
+# The same provisional minima as the other committed screens (ADR-033); neither has been clinically
+# validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455

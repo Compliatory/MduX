@@ -418,6 +418,10 @@ private:
         if (component == nullptr) {
             return;
         }
+        if (const auto kind = mdux::medui::choiceKindFromWire(node.source.component); kind.has_value()) {
+            checkChoice(node, *kind);
+            return;
+        }
 
         for (const ast::Field& field : node.source.fields) {
             const FieldRule* fieldRule = ruleFor(*component, field.name);
@@ -444,6 +448,72 @@ private:
             } else if (namesDynamicText(node.source.component, field.name)) {
                 checkDynamicText(field, *field.value);
             }
+        }
+    }
+
+    /// A choice control's words are drawn inside its option cells, not across the node (#449), so
+    /// each key is budgeted against the label rectangle the runtime draws it in. A cell too small to
+    /// hold its mark is `MEDUI-E051`.
+    void checkChoice(const ResolvedNode& node, mdux::medui::ChoiceKind kind) {
+        const ast::Field* list = nullptr;
+        for (const ast::Field& field : node.source.fields) {
+            if (field.name == "label" || field.name == "states" || field.name == "options") {
+                list = &field;
+            }
+        }
+        if (list == nullptr || list->value == nullptr) {
+            return;  // MEDUI-E012, already reported
+        }
+        std::vector<const ast::Value*> values;
+        if (list->value->kind == ast::ValueKind::List) {
+            for (const std::shared_ptr<ast::Value>& element : list->value->list) {
+                if (element != nullptr) {
+                    values.push_back(element.get());
+                }
+            }
+        } else {
+            values.push_back(list->value.get());
+        }
+        if (values.empty() || values.size() > mdux::medui::maxChoiceOptions) {
+            return;  // MEDUI-E033 or MDUX-X005, already reported
+        }
+
+        const std::vector<std::string_view> keys(values.size());
+        const ast::Value*                   written = fieldValue(node, "orientation");
+        const mdux::medui::ChoiceSpec       spec{.kind        = kind,
+                                                 .orientation = kind != mdux::medui::ChoiceKind::RadioGroup
+                                                                    ? mdux::medui::Orientation::Unspecified
+                                                                    : (written != nullptr && written->text == "Horizontal" ? mdux::medui::Orientation::Horizontal
+                                                                                                                           : mdux::medui::Orientation::Vertical),
+                                                 .keys        = keys};
+        const mdux::medui::NodeRect         bounds{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                                   .y      = static_cast<std::int32_t>(node.bounds.y),
+                                                   .width  = static_cast<std::int32_t>(node.bounds.width),
+                                                   .height = static_cast<std::int32_t>(node.bounds.height)};
+        for (std::size_t option = 0; option < mdux::medui::optionCount(spec); ++option) {
+            const mdux::medui::NodeRect cell = mdux::medui::choiceCell(spec, bounds, option);
+            if (cell.width < mdux::medui::choiceCellWidth(kind) || cell.height < mdux::medui::choiceCellHeight) {
+                report(Code::LayoutOverflow,
+                       node.source.position,
+                       std::format("'{}' gives an option {}x{}px, and a {} needs at least {}x{}px for each",
+                                   node.id,
+                                   cell.width,
+                                   cell.height,
+                                   node.source.component,
+                                   mdux::medui::choiceCellWidth(kind),
+                                   mdux::medui::choiceCellHeight));
+                return;
+            }
+        }
+        for (std::size_t index = 0; index < values.size(); ++index) {
+            const std::size_t           option = mdux::medui::isExclusive(kind) ? index : 0;
+            const mdux::medui::NodeRect label  = mdux::medui::choiceLabel(kind, mdux::medui::choiceCell(spec, bounds, option));
+            ResolvedNode                boxed  = node;
+            boxed.bounds.x                     = label.x;
+            boxed.bounds.y                     = label.y;
+            boxed.bounds.width                 = label.width;
+            boxed.bounds.height                = label.height;
+            keyed(boxed, *list, *values[index]);
         }
     }
 

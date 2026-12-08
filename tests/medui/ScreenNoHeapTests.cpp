@@ -24,6 +24,7 @@ import mdux.evidence.digest;
 import mdux.evidence.report;
 import mdux.draw;
 import mdux.font.schema;
+import mdux.medui.input;
 import mdux.medui.schema;
 import mdux.medui.reading;
 import mdux.medui.screen;
@@ -80,6 +81,97 @@ constexpr ms::ScreenPackage screen{.id                   = "noheap",
                                    .approvedIconPackages = iconApprovals};
 
 static_assert(screen.validate().has_value(), "the screen under measurement must be one a device could hold");
+
+const mdux::spec::Register choicesAllocateNothing{
+    "Binding, drawing, pressing and keyboard-operating choice controls allocate nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-choice")
+            .Given("a screen carrying a Switch and a RadioGroup", [] {})
+            .When("every value is bound and drawn, every pixel is pressed and every option is traversed", [] {})
+            .Then("the allocation counter does not move",
+                  [] {
+                      mdux::spec::Checks                               checks;
+                      static constexpr std::array<std::string_view, 2> states{"STR-OFF", "STR-ON"};
+                      static constexpr std::array<std::string_view, 3> options{"STR-1", "STR-2", "STR-3"};
+                      static constexpr std::array<ms::CompiledNode, 2> choiceNodes{
+                          ms::CompiledNode{.id      = "lamp",
+                                           .bounds  = {0, 0, 100, 28},
+                                           .payload = ms::ChoiceSpec{.kind        = ms::ChoiceKind::Switch,
+                                           .requirement = "REQ-NH-CH",
+                                           .source      = "LAMP",
+                                           .colorToken  = "Theme.Colors.Title",
+                                           .keys        = states} },
+                          ms::CompiledNode{.id      = "mode",
+                                           .bounds  = {0, 30, 100, 84},
+                                           .payload = ms::ChoiceSpec{.kind        = ms::ChoiceKind::RadioGroup,
+                                           .requirement = "REQ-NH-CH",
+                                           .source      = "MODE",
+                                           .colorToken  = "Theme.Colors.Title",
+                                           .orientation = ms::Orientation::Vertical,
+                                           .keys        = options}}
+                      };
+                      // Rings and knobs are tessellated, so these take more than the plain rectangles do.
+                      static constexpr mdux::draw::DrawBudget roomy{.maxVertices = 2048, .maxIndices = 3072, .maxCommands = 16};
+                      static constexpr ms::ScreenPackage      choiceScreen{.id                   = "noheap-choice",
+                                                                           .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                                                           .surfaceWidth         = 100,
+                                                                           .surfaceHeight        = 120,
+                                                                           .approvedTextPackages = defaultApprovals,
+                                                                           .nodes                = choiceNodes,
+                                                                           .budget               = roomy};
+                      static_assert(choiceScreen.validate().has_value(), "the no-heap choice screen must be one a device could hold");
+
+                      static std::array<mdux::draw::UiVertex, 2048>  vertices{};
+                      static std::array<mdux::draw::Index, 3072>     indices{};
+                      static std::array<mdux::draw::DrawCommand, 16> commands{};
+                      auto                                           created = mdux::draw::DrawList::create(vertices, indices, commands, roomy);
+                      if (!created.has_value()) {
+                          checks.expect(false, "the storage satisfies the budget");
+                          checks.raise();
+                          return;
+                      }
+                      mdux::draw::DrawList list = std::move(*created);
+
+                      std::array<ms::ChoiceSlot, 2> slots{ms::ChoiceSlot{.nodeId = "lamp"}, ms::ChoiceSlot{.nodeId = "mode"}};
+                      std::size_t                   drawn    = 0;
+                      std::size_t                   refused  = 0;
+                      std::size_t                   resolved = 0;
+                      ms::KeyboardOperator          keys;
+                      const std::size_t             before = allocations();
+                      for (std::uint32_t value = 0; value < 4; ++value) {
+                          slots[1].value     = value;
+                          const auto binding = ms::ChoiceBinding::create(choiceScreen, slots);
+                          if (!binding.has_value()) {
+                              refused += binding.error() == ms::ScreenError::ChoiceOutOfRange ? 1U : 0U;
+                              continue;
+                          }
+                          list.reset();
+                          if (ms::render(choiceScreen, list, {}, {}, {}, {}, {}, {}, {}, {}, {}, *binding).has_value()) {
+                              ++drawn;
+                          }
+                      }
+                      for (std::int32_t y = 0; y < choiceScreen.surfaceHeight; ++y) {
+                          for (std::int32_t x = 0; x < choiceScreen.surfaceWidth; ++x) {
+                              const auto press = ms::resolvePress(choiceScreen, x, y);
+                              resolved        += press.has_value() && press->has_value() ? 1U : 0U;
+                          }
+                      }
+                      for (int stop = 0; stop < 8; ++stop) {
+                          keys.focusNext(choiceScreen);
+                          (void)keys.enterDown(choiceScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit});
+                          (void)keys.enterUp(choiceScreen, {.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit});
+                      }
+                      const std::size_t after = allocations();
+
+                      checks.expect(drawn == 3, std::format("the group's three values are drawn, got {}", drawn));
+                      checks.expect(refused == 1, std::format("the fourth option is refused, got {}", refused));
+                      checks.expect(resolved == 100 * (28 + 84), std::format("every pixel of the controls resolves, got {}", resolved));
+                      checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
 
 }  // namespace
 

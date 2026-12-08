@@ -1,0 +1,15 @@
+# The words of the `choice-panel` screen (#449) in fr-FR.
+#
+# The screen has its own text packages so that changing a word on it does not re-bake the monitor.
+# None of these words names a clinical function: the screen demonstrates the five choice controls.
+
+[package]
+id      = "choice-panel-fr-fr"
+atlas   = "dejavu-ui"
+locale  = "fr-FR"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-CP-LOCK", "STR-CP-LAMP-OFF", "STR-CP-LAMP-ON", "STR-CP-MODE-1", "STR-CP-MODE-2", "STR-CP-MODE-3", "STR-CP-VIEW-1", "STR-CP-VIEW-2", "STR-CP-VIEW-3", "STR-CP-FREEZE"]
+values = ["Verrouiller les commandes", "Lampe éteinte", "Lampe allumée", "Mode 1", "Mode 2", "Mode 3", "Vue 1", "Vue 2", "Vue 3", "Figer"]

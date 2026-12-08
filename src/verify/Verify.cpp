@@ -495,7 +495,10 @@ Result<GoldenExpectation, VerifyError> GoldenExpectation::create(const GoldenEnt
         // only where the word is drawn. A locale-free render paints the opaque face alone, and a
         // button with no label key has no word in any scope, so a pixel of the ink there is a
         // painting nothing explains and must stay `ForeignColour`.
-        if (mdux::medui::buttonFace(node->payload).has_value() && !scope.isLocaleFree() && !entry.textKey.empty()) {
+        // A choice control is the same composition (#449), and its value mark is in that ink whether or
+        // not a locale is bound.
+        const bool captioned = mdux::medui::buttonFace(node->payload).has_value() && !scope.isLocaleFree() && !entry.textKey.empty();
+        if (captioned || std::holds_alternative<mdux::medui::ChoiceSpec>(node->payload)) {
             const auto paired = theme.inkOnFace(tint);
             if (!paired.has_value()) {
                 return err(VerifyError::UnresolvedColorToken);
@@ -533,7 +536,18 @@ Result<TextExpectation, VerifyError> TextExpectation::create(const mdux::medui::
         // against the manifest rather than a second hash.
         return err(VerifyError::BindingNotApproved);
     }
-    if (screen.find(node.id) != &node) {
+    // Or exactly one of the words of that node: `choiceWord()` derives the rectangle and key from the
+    // screen, so nothing the caller states about them is taken on trust.
+    const mdux::medui::CompiledNode* owner  = screen.find(node.id);
+    bool                             isWord = false;
+    for (std::size_t index = 0; owner != nullptr && owner != &node && !isWord; ++index) {
+        const std::optional<mdux::medui::CompiledNode> word = choiceWord(*owner, index);
+        if (!word.has_value()) {
+            break;
+        }
+        isWord = word->bounds == node.bounds && word->payload == node.payload;
+    }
+    if (owner != &node && !isWord) {
         // Not "a node with this id exists" but "this is that node". A caller holding a node from a
         // different screen would otherwise have its bounds verified against a manifest that never
         // mentioned it.

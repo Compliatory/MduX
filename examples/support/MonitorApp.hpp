@@ -324,13 +324,14 @@ struct MonitorUpdateOutcome {
                         }
                         const auto             press = ms::resolvePress(screen, value.x, value.y);
                         const std::string_view node  = (press && press->has_value()) ? (*press)->nodeId : std::string_view{};
+                        const std::uint32_t    option = (press && press->has_value()) ? (*press)->option : 0U;
                         if (value.kind == ms::PointerKind::Down) {
-                            latch.arm(node);
+                            latch.arm(node, option);
                             state.keyboard.pointerPressed(screen, value.x, value.y);
                             state.followFocus();
                         } else if (value.kind == ms::PointerKind::Up) {
                             state.keyboard.pointerReleased();
-                            if (latch.release(node) && press && press->has_value()) {
+                            if (latch.release(node, option) && press && press->has_value()) {
                                 activate(**press);
                             }
                         }

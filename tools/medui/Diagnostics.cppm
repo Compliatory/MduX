@@ -117,6 +117,8 @@ enum class Code : std::uint8_t {
     ColorOnlyState,
     TextTruncationRefused,
     IconSizeUnbaked,
+    ListLengthMismatch,
+    DuplicateListMember,
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.
