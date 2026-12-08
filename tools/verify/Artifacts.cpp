@@ -251,7 +251,7 @@ std::optional<LocaleAssets> loadLocale(const mdux::medui::TextPackageApproval& a
     // the order the screen records. Anything that would move a page is refused.
     const auto matches = [&](const mdux::medui::FontApproval& approved, const mdux::font::FontPackage& font) {
         return approved.packageId == font.id && approved.pixelSize == font.pixelSize && approved.pageCount == font.atlas.pageCount
-               && sheet.pageWidth == font.atlas.width && sheet.pageHeight == font.atlas.height;
+               && sheet.pageWidth == font.atlas.width && sheet.pageHeight == font.atlas.height && mdux::font::layoutDigest(font) == approved.layoutSha256;
     };
     if (!matches(sheet.fonts.front(), assets.font)) {
         report(diagnostics,

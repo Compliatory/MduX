@@ -45,24 +45,28 @@
     "fonts": [
       {
         "firstPage": 0,
+        "layoutSha256": "c3cb48db5bd09206cbcae0e1048d03277bfa374981ede33efdc65b3f9a63c52d",
         "packageId": "dejavu-ui",
         "pageCount": 1,
         "pixelSize": 16
       },
       {
         "firstPage": 1,
+        "layoutSha256": "5672e63c205727e1449651df91521f766e1a25a4008770c2ea479115a6ffa892",
         "packageId": "dejavu-ui-12",
         "pageCount": 1,
         "pixelSize": 12
       },
       {
         "firstPage": 2,
+        "layoutSha256": "5289fea48933649991271c8050f24d8b56df9b8f67fb7f493599bd56d7fe415c",
         "packageId": "dejavu-ui-bold-24",
         "pageCount": 2,
         "pixelSize": 24
       },
       {
         "firstPage": 4,
+        "layoutSha256": "04799c90b362f6ff8b714bb3f98e867be920bf48a26889ac43df0e960f061943",
         "packageId": "dejavu-digits-bold-40",
         "pageCount": 1,
         "pixelSize": 40

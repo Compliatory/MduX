@@ -910,9 +910,17 @@ const mdux::spec::Register drawingInTwoFontsAllocatesNothing{
                         }
                         return built;
                     }();
-                    static constexpr std::array<ms::FontApproval, 2> sheetFonts{
-                        ms::FontApproval{      .packageId = "noheap-reading", .pixelSize = 10, .firstPage = 0, .pageCount = 1},
-                        ms::FontApproval{.packageId = "noheap-reading-large", .pixelSize = 10, .firstPage = 1, .pageCount = 2}
+                    static const std::array<ms::FontApproval, 2> sheetFonts{
+                        ms::FontApproval{      .packageId    = "noheap-reading",
+                                         .pixelSize    = 10,
+                                         .firstPage    = 0,
+                                         .pageCount    = 1,
+                                         .layoutSha256 = mdux::font::layoutDigest(font) },
+                        ms::FontApproval{.packageId    = "noheap-reading-large",
+                                         .pixelSize    = 10,
+                                         .firstPage    = 1,
+                                         .pageCount    = 2,
+                                         .layoutSha256 = mdux::font::layoutDigest(large)}
                     };
 
                     static const std::array<std::byte, 6> records{};

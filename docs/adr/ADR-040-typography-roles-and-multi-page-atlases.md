@@ -33,7 +33,8 @@ not fit one page could not be baked.
    one-page package is written as before.
 3. **A screen's fonts form one coverage sheet.** Their pages, all of one extent, are stacked in the
    order of the governed table, `Body` first, at most sixteen pages and 4096 rows. The compiled screen
-   records the fonts and their first pages (`fontSheet`), and a node its `fontIndex`. The device
+   records the fonts, their first pages and a digest of each glyph table (`fontSheet`), and a node its
+   `fontIndex`; a binding given a package with another digest is refused. The device
    uploads the concatenated atlases as one R8 image, so the renderer, the draw list and the draw
    budget are unchanged: a glyph is one quad whatever its page. A screen drawn in `Body` alone records
    neither field and its artifact does not move.
@@ -66,8 +67,8 @@ not fit one page could not be baked.
 - Changing a font size means a new package, and every key of that role is re-baked.
 
 ### Risks
-- A screen does not approve its fonts by digest, as it did not for the one font before: identity is
-  the package id, size and page count, and the evidence labels hold the committed bytes.
+- A screen drawn in the `Body` font alone still records no digest of it, as before this decision:
+  extending the approval there would move every committed screen and is left to a later change.
 - The `fr-FR`, `ru-RU` and `vi-VN` demonstrator strings have had no native reader.
 
 ## Implementation Notes

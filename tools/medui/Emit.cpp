@@ -303,11 +303,18 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
     std::string out = "/// The fonts of this screen, in the order their pages are stacked in its coverage sheet.\n"
                       "inline constexpr mdux::medui::FontApproval sheetFonts[] = {\n";
     for (const ms::FontApproval& font : package.fontSheet.fonts) {
-        out += std::format("    {{.packageId = {}, .pixelSize = {}, .firstPage = {}, .pageCount = {}}},\n",
+        out += std::format("    {{.packageId = {}, .pixelSize = {}, .firstPage = {}, .pageCount = {}, .layoutSha256 = {{",
                            quoted(font.packageId),
                            font.pixelSize,
                            font.firstPage,
                            font.pageCount);
+        for (std::size_t index = 0; index < font.layoutSha256.size(); ++index) {
+            if (index != 0) {
+                out += ", ";
+            }
+            out += std::to_string(font.layoutSha256[index]);
+        }
+        out += "}},\n";
     }
     out += "};\n\n";
     return out;

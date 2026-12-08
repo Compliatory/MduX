@@ -669,8 +669,11 @@ void ScreenDocument::setFontSheet(const ms::FontSheet& sheet) {
     std::vector<ms::FontApproval> replacements;
     replacements.reserve(sheet.fonts.size());
     for (const ms::FontApproval& font : sheet.fonts) {
-        replacements.push_back(
-            ms::FontApproval{.packageId = intern(font.packageId), .pixelSize = font.pixelSize, .firstPage = font.firstPage, .pageCount = font.pageCount});
+        replacements.push_back(ms::FontApproval{.packageId    = intern(font.packageId),
+                                                .pixelSize    = font.pixelSize,
+                                                .firstPage    = font.firstPage,
+                                                .pageCount    = font.pageCount,
+                                                .layoutSha256 = font.layoutSha256});
     }
     fontPageWidth  = sheet.pageWidth;
     fontPageHeight = sheet.pageHeight;
@@ -778,6 +781,7 @@ std::string writePackage(const ms::ScreenPackage& package) {
         for (const ms::FontApproval& font : package.fontSheet.fonts) {
             json::Value entry = json::Value::emptyObject();
             put(entry, "firstPage", json::Value::unsignedInteger(font.firstPage));
+            put(entry, "layoutSha256", json::Value::string(hexOf(font.layoutSha256)));
             put(entry, "packageId", json::Value::string(std::string{font.packageId}));
             put(entry, "pageCount", json::Value::unsignedInteger(font.pageCount));
             put(entry, "pixelSize", json::Value::unsignedInteger(font.pixelSize));
@@ -1656,7 +1660,7 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
     // Optional on the same terms: absent is a screen drawn in the Body font alone (#452).
     if (const json::Value* sheetValue = root.find("fontSheet"); sheetValue != nullptr) {
         static constexpr std::array<std::string_view, 3> sheetMembers{"fonts", "pageHeight", "pageWidth"};
-        static constexpr std::array<std::string_view, 4> fontMembers{"firstPage", "packageId", "pageCount", "pixelSize"};
+        static constexpr std::array<std::string_view, 5> fontMembers{"firstPage", "layoutSha256", "packageId", "pageCount", "pixelSize"};
         if (!expectObject(*sheetValue, "the font sheet", sheetMembers, sink)) {
             return result;
         }
@@ -1682,11 +1686,16 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
             const auto pixelSize = readUInt32(entry, "pixelSize", what, sink);
             const auto firstPage = readUInt32(entry, "firstPage", what, sink);
             const auto pageCount = readUInt32(entry, "pageCount", what, sink);
-            if (!packageId.has_value() || !pixelSize.has_value() || !firstPage.has_value() || !pageCount.has_value()) {
+            const auto layout    = readDigest(entry, "layoutSha256", what, sink);
+            if (!packageId.has_value() || !pixelSize.has_value() || !firstPage.has_value() || !pageCount.has_value() || !layout.has_value()) {
                 return result;
             }
             names.push_back(*packageId);
-            approved.push_back(ms::FontApproval{.packageId = names.back(), .pixelSize = *pixelSize, .firstPage = *firstPage, .pageCount = *pageCount});
+            approved.push_back(ms::FontApproval{.packageId    = names.back(),
+                                                .pixelSize    = *pixelSize,
+                                                .firstPage    = *firstPage,
+                                                .pageCount    = *pageCount,
+                                                .layoutSha256 = *layout});
         }
         document.setFontSheet({.pageWidth = *pageWidth, .pageHeight = *pageHeight, .fonts = approved});
     }

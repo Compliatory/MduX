@@ -1897,6 +1897,8 @@ struct FontApproval {
     std::uint32_t    pixelSize{0};
     std::uint32_t    firstPage{0};
     std::uint32_t    pageCount{0};
+    /// `mdux::font::layoutDigest()` of the package the screen was compiled against.
+    mdux::evidence::Digest layoutSha256{};
 
     [[nodiscard]] constexpr bool operator==(const FontApproval&) const noexcept = default;
 };
@@ -2350,7 +2352,8 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
         std::uint64_t next = 0;
         for (std::size_t index = 0; index < fontSheet.fonts.size(); ++index) {
             const FontApproval& font = fontSheet.fonts[index];
-            if (font.packageId.empty() || font.pixelSize == 0 || font.pageCount == 0 || font.firstPage != next) {
+            if (font.packageId.empty() || font.pixelSize == 0 || font.pageCount == 0 || font.firstPage != next
+                || font.layoutSha256 == mdux::evidence::Digest{}) {
                 return err(SchemaError::MalformedFontSheet);
             }
             for (std::size_t earlier = 0; earlier < index; ++earlier) {

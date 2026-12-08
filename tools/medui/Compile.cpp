@@ -1653,8 +1653,11 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         std::uint32_t nextPage{0};
         const auto    add = [&](std::string_view token, const mdux::font::FontPackage& sheetFont) {
             sheetRoles.push_back(token);
-            sheetFonts.push_back(
-                ms::FontApproval{.packageId = sheetFont.id, .pixelSize = sheetFont.pixelSize, .firstPage = nextPage, .pageCount = sheetFont.atlas.pageCount});
+            sheetFonts.push_back(ms::FontApproval{.packageId    = sheetFont.id,
+                                                  .pixelSize    = sheetFont.pixelSize,
+                                                  .firstPage    = nextPage,
+                                                  .pageCount    = sheetFont.atlas.pageCount,
+                                                  .layoutSha256 = mdux::font::layoutDigest(sheetFont)});
             nextPage += sheetFont.atlas.pageCount;
         };
         add(ms::themeTypography.front().token, *font);

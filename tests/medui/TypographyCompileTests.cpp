@@ -205,6 +205,13 @@ const mdux::spec::Register binding{
             const auto missing = create({});
             checks.expect(!missing.has_value() && missing.error() == ms::ScreenError::FontSheetMismatch, "missing role fonts are refused");
 
+            // The same id, size and pages, and one glyph that moved: what a re-bake would look like.
+            mdux::font::FontPackage rebaked = heading;
+            rebaked.glyphs.back().x        += 1;
+            const std::array<const mdux::font::FontPackage*, 3> stale{&caption, &rebaked, &value};
+            const auto                                          changed = create(stale);
+            checks.expect(!changed.has_value() && changed.error() == ms::ScreenError::FontSheetMismatch, "a changed glyph table is refused");
+
             ms::ScreenPackage without = screen;
             without.fontSheet         = {};
             const auto unknown        = without.validate();

@@ -231,7 +231,8 @@ mdux::core::Result<TextBinding, ScreenError> TextBinding::create(const ScreenPac
         const mdux::font::FontPackage* bound    = index == 0 ? &font : roleFonts[index - 1];
         const FontApproval&            approval = sheet.fonts[index];
         if (bound == nullptr || bound->id != approval.packageId || bound->pixelSize != approval.pixelSize || bound->atlas.width != sheet.pageWidth
-            || bound->atlas.height != sheet.pageHeight || bound->atlas.pageCount != approval.pageCount) {
+            || bound->atlas.height != sheet.pageHeight || bound->atlas.pageCount != approval.pageCount
+            || mdux::font::layoutDigest(*bound) != approval.layoutSha256) {
             return mdux::core::err(ScreenError::FontSheetMismatch);
         }
         if (index != 0) {

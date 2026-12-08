@@ -21,6 +21,7 @@ module mdux.font.schema;
 
 import std;
 import mdux.core.result;
+import mdux.evidence.digest;
 import mdux.evidence.json;
 
 namespace mdux::font {
@@ -266,6 +267,53 @@ std::string_view describe(SchemaError error) noexcept {
             return "the atlas sha256 is not 64 lowercase hexadecimal characters";
     }
     return "unknown font schema error";
+}
+
+mdux::evidence::Digest layoutDigest(const FontPackage& package) noexcept {
+    mdux::evidence::Sha256 hash;
+    const auto             number = [&hash](std::uint64_t value) {
+        std::array<std::byte, 8> bytes{};
+        for (std::size_t index = 0; index < bytes.size(); ++index) {
+            bytes[index] = static_cast<std::byte>((value >> (8 * index)) & 0xFFU);
+        }
+        hash.update(bytes);
+    };
+    const auto signedNumber = [&number](std::int64_t value) {
+        number(static_cast<std::uint64_t>(value));
+    };
+    const auto text = [&](std::string_view value) {
+        number(value.size());
+        hash.update(std::as_bytes(std::span{value.data(), value.size()}));
+    };
+
+    text(package.id);
+    number(package.unitsPerEm);
+    number(package.pixelSize);
+    number(package.atlas.width);
+    number(package.atlas.height);
+    number(package.atlas.pageCount);
+    number(package.atlas.byteLength);
+    text(package.atlas.sha256);
+    number(package.glyphs.size());
+    for (const GlyphRecord& glyph : package.glyphs) {
+        number(static_cast<std::uint32_t>(glyph.codePoint));
+        number(glyph.glyphIndex);
+        number(glyph.advanceWidth);
+        signedNumber(glyph.leftSideBearing);
+        number(glyph.x);
+        number(glyph.y);
+        number(glyph.width);
+        number(glyph.height);
+        signedNumber(glyph.bitmapOriginX);
+        signedNumber(glyph.bitmapOriginY);
+        number(glyph.page);
+    }
+    number(package.restrictedCharset.size());
+    for (const CharsetRange& range : package.restrictedCharset) {
+        number(static_cast<std::uint32_t>(range.first));
+        number(static_cast<std::uint32_t>(range.last));
+    }
+    return hash.finish();
 }
 
 ResultVoid<SchemaError> FontPackage::validate() const noexcept {

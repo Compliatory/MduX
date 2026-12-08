@@ -79,6 +79,7 @@ export module mdux.font.schema;
 
 import std;
 import mdux.core.result;
+import mdux.evidence.digest;
 import mdux.evidence.json;
 
 export namespace mdux::font {
@@ -258,5 +259,15 @@ struct FontPackage {
     /// an optional: "no adjustment" and "an adjustment of zero" mean the same thing to a pen.
     [[nodiscard]] std::int16_t kerningFor(char32_t left, char32_t right) const noexcept;
 };
+
+/**
+ * @brief The identity of what positioned text and a coverage sheet depend on (#452, ADR-040).
+ *
+ * SHA-256 over the id, the scale, the atlas extent and digest, every glyph record and the restricted charset, each
+ * integer as eight little-endian bytes and each string prefixed by its length. A run is a list of indices into
+ * `glyphs`, so a screen records this for each font of its sheet and a binding refuses a package that differs:
+ * a re-baked font of the same id and extent would otherwise draw other characters. It allocates nothing.
+ */
+[[nodiscard]] mdux::evidence::Digest layoutDigest(const FontPackage& package) noexcept;
 
 }  // namespace mdux::font
