@@ -1,0 +1,420 @@
+{
+  "captureNames": [
+    "held-stepper",
+    "released"
+  ],
+  "id": "button-panel-repeat",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 8,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-BP-LEVEL",
+    "SRS-BP-MODE"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "button-panel",
+  "steps": [
+    {
+      "kind": "bind",
+      "node": "level",
+      "value": 10
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "level",
+        "value": 10
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "activations",
+        "node": "scroll"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 240,
+        "y": 196
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "scroll"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "button",
+        "node": "scroll",
+        "source": "panel.advance"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "latch",
+        "node": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 499
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "scroll"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 2,
+        "kind": "activations",
+        "node": "scroll"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 200
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 3,
+        "kind": "activations",
+        "node": "scroll"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 2000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 4,
+        "kind": "activations",
+        "node": "scroll"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 240,
+        "y": 196
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 4,
+        "kind": "activations",
+        "node": "scroll"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "level",
+        "part": "increase",
+        "transition": "Down"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "level",
+        "value": 15
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "level",
+        "value": 20
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 250
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "level",
+        "value": 25
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "held-stepper"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Cancel",
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "level",
+        "value": 25
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 3,
+        "kind": "activations",
+        "node": "level"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "level",
+        "part": "decrease",
+        "transition": "Down"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "level",
+        "value": 20
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Move",
+        "x": 240,
+        "y": 196
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 2000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "level",
+        "part": "decrease",
+        "transition": "Move"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 2000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "level",
+        "value": 20
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "level",
+        "part": "decrease",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "level",
+        "value": 20
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "modes",
+        "part": "4",
+        "transition": "Down"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 5000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "activations",
+        "node": "modes"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "modes",
+        "part": "4",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "modes"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "button",
+        "node": "modes",
+        "source": "panel.mode"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "released"
+    }
+  ]
+}

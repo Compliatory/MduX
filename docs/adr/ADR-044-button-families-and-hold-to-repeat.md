@@ -66,8 +66,8 @@ deliberately left out.
 - `PressAction` carries the control's `HoldRepeat`; a host that wants repetition passes the action to
   a `HeldRepeat` and calls `advance()` with its time. A host that ignores it gets single presses.
 - `NodePayload` gains two alternatives and `ButtonSpec` and `RangeSpec` a member.
-- The `.scenario` language cannot hold a pointer over injected time, so the repeat sequences are unit
-  scenarios, not committed replays.
+- The press, delay, interval, release, cancellation and leaving sequences are a committed replay over
+  injected time (`generated/scenario/button-panel-repeat/`, the `wait` directive of ADR-020).
 - A golden on an `IconButton`, `Checkbox` or `ToggleButton` no longer expects a `textKey` of the node:
   its words occupy part of it and are checked as words.
 

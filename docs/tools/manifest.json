@@ -670,6 +670,36 @@
     {
       "bakes": [
         {
+          "id": "button-panel-repeat",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/button-panel-repeat.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/button-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/button-panel-en-us/package.json",
+            "generated/text/button-panel-en-us/runs.bin",
+            "generated/text/button-panel-fr-fr/package.json",
+            "generated/text/button-panel-fr-fr/runs.bin",
+            "generated/text/button-panel-ru-ru/package.json",
+            "generated/text/button-panel-ru-ru/runs.bin",
+            "generated/text/button-panel-vi-vn/package.json",
+            "generated/text/button-panel-vi-vn/runs.bin",
+            "recipes/scenario/button-panel-repeat/repeat.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
           "id": "endoscope-monitor-basics",
           "kind": "scenario",
           "outputs": [
@@ -1906,6 +1936,36 @@
     },
     {
       "bakes": [
+        {
+          "id": "button-panel-repeat",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/button-panel-repeat.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/button-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/button-panel-en-us/package.json",
+            "generated/text/button-panel-en-us/runs.bin",
+            "generated/text/button-panel-fr-fr/package.json",
+            "generated/text/button-panel-fr-fr/runs.bin",
+            "generated/text/button-panel-ru-ru/package.json",
+            "generated/text/button-panel-ru-ru/runs.bin",
+            "generated/text/button-panel-vi-vn/package.json",
+            "generated/text/button-panel-vi-vn/runs.bin",
+            "recipes/scenario/button-panel-repeat/repeat.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
         {
           "id": "endoscope-monitor-basics",
           "kind": "scenario",

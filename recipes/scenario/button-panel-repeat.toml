@@ -1,0 +1,13 @@
+# The button panel's hold-to-repeat scenario (#487, ADR-044), compiled and verified as the endoscope
+# monitor's scenarios are. `mdux-verify-scenario` replays it over a generic host of the screen's controls.
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/button-panel-repeat/.
+
+[package]
+id     = "button-panel-repeat"
+source = "recipes/scenario/button-panel-repeat/repeat.scenario"
+screen = "button-panel"

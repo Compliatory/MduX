@@ -14,7 +14,8 @@
 // `ScenarioReplay.hpp` replays the endoscope monitor, which is one application with its own state.
 // A screen of controls needs no application of its own: its values are bound by the scenario, and a
 // press changes them only as the governed `selection*()` and `steppedValue()` functions say. A request
-// they refuse (a step past an end, one choice too many) changes nothing. **No GPU is required.**
+// they refuse (a step past an end, one choice too many) changes nothing. A control that declares
+// `repeat` is held by `HeldRepeat` over the runner's injected time (#487). **No GPU is required.**
 //
 // ## Include order
 //
@@ -126,12 +127,13 @@ public:
     };
 
     /// Drains one accepted batch and applies it, in ADR-018's order.
-    [[nodiscard]] Outcome update(mdux::medui::EventQueue& queue, bool overflowed) {
+    [[nodiscard]] Outcome update(mdux::medui::EventQueue& queue, bool overflowed, std::uint64_t nowMs) {
         namespace ms = mdux::medui;
         Outcome outcome;
         if (overflowed) {
             queue.clear();
             latch_.cancel();
+            held_.cancel();
             keyboard_.cancel();
             outcome.droppedBatch = true;
             return outcome;
@@ -140,6 +142,7 @@ public:
             if (const auto* pointer = std::get_if<ms::PointerEvent>(&*event)) {
                 if (pointer->kind == ms::PointerKind::Cancel) {
                     latch_.cancel();
+                    held_.cancel();
                     keyboard_.cancel();
                     continue;
                 }
@@ -149,10 +152,19 @@ public:
                 const std::string_view node   = hit ? (*press)->nodeId : std::string_view{};
                 const std::uint32_t    option = hit ? (*press)->option : 0U;
                 if (pointer->kind == ms::PointerKind::Down) {
-                    latch_.arm(node, option);
                     keyboard_.pointerPressed(*screen_, pointer->x, pointer->y, {}, views);
+                    // A repeating control activates at the press and is never also activated on release.
+                    if (const auto now = held_.press(hit ? *press : std::nullopt, nowMs); now.has_value()) {
+                        latch_.cancel();
+                        activate(*now, outcome);
+                    } else {
+                        latch_.arm(node, option);
+                    }
+                } else if (pointer->kind == ms::PointerKind::Move) {
+                    held_.moved(hit ? *press : std::nullopt);
                 } else if (pointer->kind == ms::PointerKind::Up) {
                     keyboard_.pointerReleased();
+                    held_.release();
                     if (latch_.release(node, option) && hit) {
                         activate(**press, outcome);
                     }
@@ -185,9 +197,13 @@ public:
                     keyboard_.focus(*screen_, focus->nodeId, {}, selectionBinding());
                 } else {
                     latch_.cancel();
+                    held_.cancel();
                     keyboard_.blur();
                 }
             }
+        }
+        if (const auto due = held_.advance(nowMs); due.has_value()) {
+            activate(*due, outcome);
         }
         return outcome;
     }
@@ -347,6 +363,7 @@ private:
     std::vector<mdux::medui::RangeSlot>     ranges_{};
     std::vector<mdux::medui::NamedControl>  controls_{};
     mdux::medui::PressLatch                 latch_{};
+    mdux::medui::HeldRepeat                 held_{};
     mdux::medui::KeyboardOperator           keyboard_{};
     std::uint64_t                           sequence_{0};
 };
@@ -384,7 +401,7 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
 
         PanelHost::Outcome batch{};
         for (std::uint32_t frame = 0; frame < runner.framesThisAdvance(); ++frame) {
-            const auto outcome = host.update(queue, frame == 0 && load.queueTooSmall);
+            const auto outcome = host.update(queue, frame == 0 && load.queueTooSmall, runner.nowMs());
             if (frame == 0) {
                 batch = outcome;
             }
