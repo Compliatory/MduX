@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "recipes/scenario/entry-panel-typing/typing.scenario",
-      "sha256": "82d2a8c466ef4c7826c69f8277e53e4091d949d73adab517841b8f69ec6b6d36"
+      "sha256": "d13b5dc8180c418536adf61fddfaf5fea09e8831ee9647ca9656f098d6395c21"
     },
     {
       "path": "generated/screen/entry-panel/package.json",
@@ -29,11 +29,11 @@
   "outputs": [
     {
       "path": "scenario.json",
-      "sha256": "86a8d06f3b3e0dfab0e3bdae468c466b7730a1647055714463f9742b2adb5b31"
+      "sha256": "6b36aff52e70e20cd9b493c33049a19ec7bb0eab2a1215a562c2c7aa6b9893fe"
     },
     {
       "path": "scenario-verification.json",
-      "sha256": "8a28a7de53498a4fa0226a02814a2432208be8ef64b9e7d68f747f7ce6755c34"
+      "sha256": "06952a0a5fea9fa0ad027fef3d7f56b2cf07b74b4f6da70ab2dd34064b58916e"
     }
   ],
   "recipe": {

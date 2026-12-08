@@ -478,11 +478,86 @@
       "name": "russian"
     },
     {
+      "key": {
+        "code": "Cancel",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "kind": "text",
+      "scalar": 122
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "refused"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "field",
+        "value": [
+          1025,
+          1083,
+          1082,
+          1080,
+          1085,
+          32,
+          1049,
+          1086
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "FocusNext",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "kind": "text",
+      "scalar": 122
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "caret": 9,
+        "kind": "field",
+        "value": [
+          1025,
+          1083,
+          1082,
+          1080,
+          1085,
+          32,
+          1049,
+          1086,
+          122
+        ]
+      },
+      "kind": "expect"
+    },
+    {
       "focus": {
         "node": "operator-name",
         "transition": "Leave"
       },
       "kind": "focus"
+    },
+    {
+      "kind": "text",
+      "scalar": 122
     },
     {
       "frames": 1,
@@ -499,7 +574,8 @@
           1085,
           32,
           1049,
-          1086
+          1086,
+          122
         ]
       },
       "kind": "expect"

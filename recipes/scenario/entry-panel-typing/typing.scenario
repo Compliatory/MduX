@@ -83,6 +83,20 @@ expect refused 0
 expect field "\u{0401}лкин \u{0419}о" caret 8
 capture russian
 
-focus leave operator-name
+# Escape takes the keyboard away from the field: what is typed then reaches nothing.
+key Cancel
+text "z"
 advance
+expect refused 0
 expect field "\u{0401}лкин \u{0419}о"
+
+# Traversal comes back to the only field, with the caret after its last letter.
+key FocusNext
+text "z"
+advance
+expect field "\u{0401}лкин \u{0419}оz" caret 9
+
+focus leave operator-name
+text "z"
+advance
+expect field "\u{0401}лкин \u{0419}оz"

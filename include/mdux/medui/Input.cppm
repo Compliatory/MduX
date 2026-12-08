@@ -734,6 +734,15 @@ public:
     }
 
     /**
+     * @brief Closes the letter just entered, so no later mark can join it (ADR-053).
+     *
+     * For a host that lost events or moved on without an edit this editor saw: a dropped batch.
+     */
+    constexpr void interrupt() noexcept {
+        baseOpen_ = false;
+    }
+
+    /**
      * @brief Applies one edit, or refuses it without mutating anything.
      *
      * `NotFocused` when the field is not being edited; `MalformedEditOp` for an `Unspecified`

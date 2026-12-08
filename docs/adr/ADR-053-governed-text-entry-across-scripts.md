@@ -23,7 +23,8 @@ tables generated from the committed Unicode 16.0.0 data (`tools/text/generate_co
 
 - A letter that NFC would replace (U+212B, U+2126, U+1F71) is held as NFC writes it.
 - A combining mark composes with **the letter the edit just before it entered**, and with no other. A caret move, a
-  deletion, a focus change, a key, or a refused edit closes that letter. A mark with no open letter is refused
+  deletion, a focus change, a key, or a refused edit closes that letter, and a host that dropped input closes it
+  with `FieldEditor::interrupt()`. A mark with no open letter is refused
   (`MarkWithoutBase`), never attached to whatever happens to stand left of the caret.
 - The letter and its marks are decomposed, put in canonical order and recomposed, so `e`, circumflex, dot below and
   `e`, dot below, circumflex both give `ệ`.

@@ -182,10 +182,15 @@ public:
             latch_.cancel();
             held_.cancel();
             keyboard_.cancel();
+            // Events were lost, perhaps between a letter and its mark.
+            for (Field& field : fields_) {
+                field.editor->interrupt();
+            }
             outcome.droppedBatch = true;
             return outcome;
         }
         while (const auto event = queue.pop()) {
+            followKeyboardFocus();  // as the event before this one left it
             if (const auto* pointer = std::get_if<ms::PointerEvent>(&*event)) {
                 if (pointer->kind == ms::PointerKind::Cancel) {
                     latch_.cancel();
@@ -232,9 +237,6 @@ public:
                     if (*edited) {
                         continue;
                     }
-                    if (key->kind == ms::KeyKind::Down && (key->key == ms::KeyCode::FocusNext || key->key == ms::KeyCode::FocusPrev)) {
-                        field->focus({.kind = ms::FocusKind::Leave, .nodeId = field->nodeId()});
-                    }
                 }
                 const auto views = selectionBinding();
                 const bool down  = key->kind == ms::KeyKind::Down;
@@ -259,14 +261,9 @@ public:
                     }
                 }
             } else if (const auto* focus = std::get_if<ms::FocusEvent>(&*event)) {
-                for (std::size_t index = 0; index < fields_.size(); ++index) {
-                    ms::FieldEditor& field = *fields_[index].editor;
-                    if (field.focus(*focus) && focus->kind == ms::FocusKind::Enter) {
-                        current_ = index;
-                    } else if (focus->kind == ms::FocusKind::Enter) {
-                        // One field is edited at a time.
-                        field.focus({.kind = ms::FocusKind::Leave, .nodeId = field.nodeId()});
-                    }
+                // A field entered again puts its caret after the last scalar.
+                for (Field& field : fields_) {
+                    field.editor->focus(*focus);
                 }
                 if (focus->kind == ms::FocusKind::Enter) {
                     keyboard_.focus(*screen_, focus->nodeId, {}, selectionBinding(), tableBinding());
@@ -277,6 +274,7 @@ public:
                 }
             }
         }
+        followKeyboardFocus();
         // The pointer may not have moved while a list opened over it, by a key or by the host.
         if (held_.holding()) {
             const auto under = ms::resolvePress(*screen_, at_.x, at_.y, selectionBinding(), tableBinding());
@@ -390,6 +388,22 @@ private:
         std::array<char32_t, mdux::medui::maxFieldCells> storage{};
         std::optional<mdux::medui::FieldEditor>          editor{};
     };
+
+    /// The field the keyboard focus names is the one being edited, and no other: a press, a traversal
+    /// key, Escape and the host's own focus events all move that focus.
+    void followKeyboardFocus() noexcept {
+        namespace ms = mdux::medui;
+        for (std::size_t index = 0; index < fields_.size(); ++index) {
+            ms::FieldEditor& field  = *fields_[index].editor;
+            const bool       wanted = field.nodeId() == keyboard_.focused();
+            if (wanted != field.editing()) {
+                field.focus({.kind = wanted ? ms::FocusKind::Enter : ms::FocusKind::Leave, .nodeId = field.nodeId()});
+            }
+            if (wanted) {
+                current_ = index;
+            }
+        }
+    }
 
     [[nodiscard]] mdux::medui::FieldEditor* editing() noexcept {
         for (Field& field : fields_) {

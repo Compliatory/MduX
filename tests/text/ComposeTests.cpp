@@ -159,6 +159,10 @@ const mdux::spec::Register aMarkFollowsOnlyTheLetterJustTyped{
                       checks.expect(editor.handleKey({.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit}).has_value(), "a commit key");
                       refused(0x0301, ms::InputError::MarkWithoutBase, "a key between a letter and a mark separates them");
 
+                      checks.expect(editor.apply({.kind = ms::EditKind::DeleteBack}).has_value() && type(U'u').has_value(), "type u once more");
+                      editor.interrupt();
+                      refused(0x0301, ms::InputError::MarkWithoutBase, "dropped input closes the letter");
+
                       checks.expect(editor.apply({.kind = ms::EditKind::DeleteBack}).has_value() && type(0x212B).has_value(), "type the angstrom sign");
                       checks.expect(editor.value().back() == 0x00C5, "it is held as the letter NFC writes");
 

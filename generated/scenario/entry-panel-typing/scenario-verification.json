@@ -8,7 +8,7 @@
     {
       "id": "entry-panel-typing",
       "role": "scenarioPackage",
-      "sha256": "86a8d06f3b3e0dfab0e3bdae468c466b7730a1647055714463f9742b2adb5b31"
+      "sha256": "6b36aff52e70e20cd9b493c33049a19ec7bb0eab2a1215a562c2c7aa6b9893fe"
     },
     {
       "id": "entry-panel",
@@ -261,11 +261,32 @@
       "step": 74
     },
     {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 79
+    },
+    {
       "expectKind": "field",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 78
+      "step": 80
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 84
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 88
     },
     {
       "capture": "vietnamese-decomposed",
@@ -464,11 +485,32 @@
       "step": 74
     },
     {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 79
+    },
+    {
       "expectKind": "field",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 78
+      "step": 80
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 84
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 88
     },
     {
       "capture": "vietnamese-decomposed",
@@ -667,11 +709,32 @@
       "step": 74
     },
     {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 79
+    },
+    {
       "expectKind": "field",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 78
+      "step": 80
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 84
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 88
     },
     {
       "capture": "vietnamese-decomposed",
@@ -870,11 +933,32 @@
       "step": 74
     },
     {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 79
+    },
+    {
       "expectKind": "field",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 78
+      "step": 80
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 84
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 88
     },
     {
       "capture": "vietnamese-decomposed",
