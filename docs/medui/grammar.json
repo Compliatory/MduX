@@ -2816,6 +2816,13 @@
       "fixHint": "enlarge the control or move it away from its neighbour; the minima are in millimetres at the pixel pitch [panel] declares, for the profile [touch] selects, and stricter for a safety-critical control. They are provisional and not clinically validated. A local extension of this compiler (ADR-049), not part of the shared contract",
       "severity": "error",
       "summary": "a touch target is smaller, or nearer its neighbour, than the product's profile allows"
+    },
+    {
+      "code": "MDUX-X016",
+      "contract": "local-extension",
+      "fixHint": "draw it in a larger typography role; the minimum is a cap height, as a visual angle at the distance [viewing] declares on the pixel pitch [panel] declares, stricter for safety-critical text. The figures are provisional and not clinically validated, and a script with none is refused. A local extension of this compiler (ADR-050), not part of the shared contract",
+      "severity": "error",
+      "summary": "a text is too small to be read at the product's declared viewing distance, or its script has no recorded minimum"
     }
   ],
   "fieldDomains": [

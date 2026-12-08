@@ -56,7 +56,7 @@ constexpr std::string_view percent = "min: 0; max: 100;";
 
 [[nodiscard]] std::string recipe(bool text, bool contrast = true) {
     std::string out = std::format("[package]\nid = \"scalar-probe\"\nsource = \"{}\"\nsurfaceWidth = 480\nsurfaceHeight = 300\n\n", probeSource);
-    out            += "[panel]\npixelPitchMicrometres = 2000\n\n[touch]\nprofile = \"standard\"\n\n[budget]\nmaxVertices = 8192\nmaxIndices = 12288\nmaxCommands = 64\n\n";
+    out            += "[viewing]\ndistanceMillimetres = 100\n\n[panel]\npixelPitchMicrometres = 2000\n\n[touch]\nprofile = \"standard\"\n\n[budget]\nmaxVertices = 8192\nmaxIndices = 12288\nmaxCommands = 64\n\n";
     if (contrast && text) {
         out += "[contrast]\ntextCentiRatio = 450\nsafetyCriticalCentiRatio = 455\n\n";
     }

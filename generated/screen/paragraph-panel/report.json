@@ -71,6 +71,9 @@
     "id": "paragraph-panel",
     "imagePackages": [],
     "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
     "source": "recipes/screen/paragraph-panel/ParagraphPanel.medui",
     "surfaceHeight": 114,
     "surfaceWidth": 480,
@@ -92,6 +95,11 @@
         "ru-RU",
         "vi-VN"
       ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
     }
   },
   "outputs": [
@@ -114,7 +122,7 @@
   ],
   "recipe": {
     "path": "recipes/screen/paragraph-panel.toml",
-    "sha256": "c639d71e068e19345243681396b65b6bf2b64f4ad6cda3a21363df540de98f6a"
+    "sha256": "be6dd53859e661263db2218365709f1f98cfc7bbc2ad1c537e5bbf7b81e22d1f"
   },
   "schemaVersion": 1,
   "stages": [

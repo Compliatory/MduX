@@ -46,3 +46,7 @@ pixelPitchMicrometres = 420
 
 [touch]
 profile = "standard"
+
+# A demonstration viewing distance (ADR-050); it describes no product, and the minima are provisional.
+[viewing]
+distanceMillimetres = 700

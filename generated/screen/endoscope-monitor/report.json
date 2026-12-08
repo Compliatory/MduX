@@ -132,6 +132,11 @@
         "ru-RU",
         "vi-VN"
       ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
     }
   },
   "outputs": [
@@ -154,7 +159,7 @@
   ],
   "recipe": {
     "path": "recipes/screen/endoscope-monitor.toml",
-    "sha256": "3a80a207fc74402d4db507009d49d82c283ee569929f67b681f2e13389b12b07"
+    "sha256": "017d07252021d08ffa754453c39da11ddfb4bd9836f046ea0241a08b21efff0b"
   },
   "schemaVersion": 1,
   "stages": [

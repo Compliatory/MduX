@@ -102,6 +102,11 @@
         "ru-RU",
         "vi-VN"
       ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
     }
   },
   "outputs": [
@@ -124,7 +129,7 @@
   ],
   "recipe": {
     "path": "recipes/screen/selection-panel.toml",
-    "sha256": "935b076661b5e303361e0fa5a75aef5527a8b7141e2ba8c8368fd1887937041e"
+    "sha256": "a7f1c1afcec1a7bf24d93324ea1703f1e1fdd475d1c50cc1e929e5af29ab3d46"
   },
   "schemaVersion": 1,
   "stages": [

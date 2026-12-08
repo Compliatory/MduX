@@ -121,7 +121,7 @@ const mdux::spec::Register renderedContrastFailsAnUnreadableScreen{
                 const std::string recipeText =
                     "[package]\nid = \"faint-label\"\nsource = \"virtual/FaintLabel.medui\"\nsurfaceWidth = 400\nsurfaceHeight = 100\n\n"
                     "[budget]\nmaxVertices = 1024\nmaxIndices = 1536\nmaxCommands = 16\n\n"
-                    "[contrast]\ntextCentiRatio = 100\nsafetyCriticalCentiRatio = 100\n\n"
+                    "[contrast]\ntextCentiRatio = 100\nsafetyCriticalCentiRatio = 100\n\n[panel]\npixelPitchMicrometres = 2000\n\n[viewing]\ndistanceMillimetres = 100\n\n"
                     "[text]\nfontPackage = \"generated/font/dejavu-ui/package.json\"\npackages = [\"generated/text/endoscope-monitor-en-us/package.json\", "
                     "\"generated/text/endoscope-monitor-fr-fr/package.json\", \"generated/text/endoscope-monitor-ru-ru/package.json\", "
                     "\"generated/text/endoscope-monitor-vi-vn/package.json\"]\n";
@@ -278,7 +278,7 @@ const mdux::spec::Register renderedScaleNumbers{
                     const std::string recipeText = std::format(
                         "[package]\nid = \"{}\"\nsource = \"virtual/Numbered.medui\"\nsurfaceWidth = 400\nsurfaceHeight = 60\n\n"
                         "[budget]\nmaxVertices = 2048\nmaxIndices = 3072\nmaxCommands = 32\n\n"
-                        "[contrast]\ntextCentiRatio = 450\nsafetyCriticalCentiRatio = 455\n\n"
+                        "[contrast]\ntextCentiRatio = 450\nsafetyCriticalCentiRatio = 455\n\n[panel]\npixelPitchMicrometres = 2000\n\n[viewing]\ndistanceMillimetres = 100\n\n"
                         "[text]\nfontPackage = \"generated/font/dejavu-ui/package.json\"\npackages = [\"generated/text/scalar-panel-en-us/package.json\", "
                         "\"generated/text/scalar-panel-fr-fr/package.json\", \"generated/text/scalar-panel-ru-ru/package.json\", "
                         "\"generated/text/scalar-panel-vi-vn/package.json\"]\n",

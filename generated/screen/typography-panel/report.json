@@ -102,6 +102,9 @@
         "rendering": "###"
       }
     ],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
     "source": "recipes/screen/typography-panel/TypographyPanel.medui",
     "surfaceHeight": 180,
     "surfaceWidth": 360,
@@ -123,6 +126,11 @@
         "ru-RU",
         "vi-VN"
       ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
     }
   },
   "outputs": [
@@ -145,7 +153,7 @@
   ],
   "recipe": {
     "path": "recipes/screen/typography-panel.toml",
-    "sha256": "e1ab621c2941f4e4b203dcc9446b6bcad93bcae26b90309d52a508b2444b3f31"
+    "sha256": "a148e76d4d0ef97837bc2f509e7460083c16a9ac3cc537565d21ecc45f706601"
   },
   "schemaVersion": 1,
   "stages": [

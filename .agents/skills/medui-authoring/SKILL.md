@@ -557,3 +557,18 @@ options of one control whose centres are closer than size plus spacing, and a ta
 node. `@safety_critical` and `CriticalButton` get the stricter figures. Paging and step buttons are 24 px
 high and fixed, so a fine-pitch panel cannot use the paged controls.
 
+## Legibility (local extension, ADR-050)
+
+A screen that draws text declares its panel and the distance it is read from; neither has a default:
+
+```toml
+[panel]
+pixelPitchMicrometres = 420
+
+[viewing]
+distanceMillimetres = 700
+```
+
+`MDUX-X016` refuses a text whose cap height, measured in the baked font that draws it, is below 16 arc
+minutes at that distance (20 for `@safety_critical` and `CriticalButton`), and any script with no
+recorded figure. Use a larger typography role. The figures are provisional and not clinically validated.

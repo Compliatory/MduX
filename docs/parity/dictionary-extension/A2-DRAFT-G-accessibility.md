@@ -124,3 +124,39 @@ code is allocated on filing.
 The figures; whether non-square pixels need two pitches; whether the part heights a component fixes
 should follow the density instead of limiting it.
 
+---
+
+## A2-DRAFT-G4 — Minimum text size at a declared viewing distance (R2)
+
+Implemented by MduX ahead of the pin ([#495](https://github.com/Compliatory/MduX/issues/495),
+[ADR-050](../../adr/ADR-050-minimum-text-size-at-a-declared-viewing-distance.md)), so a local extension
+under ADR-027 D3.
+
+### Grammar
+
+No component, field or named value changes. The viewing distance and the panel's pixel pitch are
+properties of the product: a consumer takes them from the build configuration of the screen (MduX: the
+recipe's `[viewing]` and `[panel]` tables). Neither has a default.
+
+### Rule
+
+Every text a screen draws, in every approved locale and typography role, measures at least its
+script's minimum visual angle at the declared distance, by a measure taken from the font that draws it
+(cap height for Latin, Greek and Cyrillic). A safety-critical node is held to a stricter figure. A
+script with no recorded figure is refused. The contract does not fix the figures.
+
+### Diagnostics
+
+One new **text-below-legible-size** diagnostic (safety capability), naming the node, role, locale,
+script, measured height and minimum. MduX emits it as `MDUX-X016`; the `MEDUI-E` code is allocated on
+filing.
+
+### Conformance cases
+
+- safety: a rejection and an acceptance either side of the minimum in a Latin and a Cyrillic locale,
+  for a safety-critical node, and a rejection for a missing distance or density.
+
+### Open for review
+
+The figures; whether x-height should be checked beside cap height; the measure and figure of each
+script that has none.

@@ -45,7 +45,7 @@ constexpr std::string_view contrast = "[contrast]\ntextCentiRatio = 450\nsafetyC
 
 [[nodiscard]] std::string recipeWith(std::string_view tables) {
     return std::format("[package]\nid = \"icon-probe\"\nsource = \"{}\"\nsurfaceWidth = 100\nsurfaceHeight = 100\n\n"
-                       "[panel]\npixelPitchMicrometres = 2000\n\n[touch]\nprofile = \"standard\"\n\n[budget]\nmaxVertices = 1024\nmaxIndices = 1536\nmaxCommands = 8\n\n{}",
+                       "[viewing]\ndistanceMillimetres = 100\n\n[panel]\npixelPitchMicrometres = 2000\n\n[touch]\nprofile = \"standard\"\n\n[budget]\nmaxVertices = 1024\nmaxIndices = 1536\nmaxCommands = 8\n\n{}",
                        probeSource,
                        tables);
 }

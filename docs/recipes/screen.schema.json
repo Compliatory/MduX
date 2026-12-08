@@ -138,13 +138,36 @@
       "required": [
         "pixelPitchMicrometres"
       ],
-      "description": "The panel this product draws on (ADR-049). Required by a screen with something to press; there is no default.",
+      "description": "The panel this product draws on (ADR-049). Required by a screen with something to press or text to read; there is no default.",
       "properties": {
         "pixelPitchMicrometres": {
           "type": "integer",
           "description": "The pitch of a square pixel.",
           "minimum": 50,
           "maximum": 2000
+        }
+      }
+    },
+    "viewing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "criticalMinCapHeightArcMinutes",
+        "distanceMillimetres",
+        "minCapHeightArcMinutes"
+      ],
+      "description": "The distance the screen is read from and the figures applied at it (ADR-050). The recipe names the distance only; the figures are the compiler's, and provisional.",
+      "properties": {
+        "distanceMillimetres": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 10000
+        },
+        "minCapHeightArcMinutes": {
+          "type": "integer"
+        },
+        "criticalMinCapHeightArcMinutes": {
+          "type": "integer"
         }
       }
     },

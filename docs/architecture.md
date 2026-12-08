@@ -301,6 +301,10 @@ A screen with anything to press declares its panel's pixel pitch and a touch pro
 refuses a pressable rectangle below the profile's size or spacing in millimetres (#494,
 [ADR-049](adr/ADR-049-touch-target-minima-in-physical-units.md); `mdux.tools.medui.touch`, host-side).
 
+A screen that draws text also declares the distance it is read from, and the compiler refuses a cap
+height, measured in the baked font, below its script's minimum at that distance (#495,
+[ADR-050](adr/ADR-050-minimum-text-size-at-a-declared-viewing-distance.md); `mdux.tools.medui.legibility`).
+
 An `Image` joins that screen to one approved `mdux.image.schema` package by id, canonical-package
 digest and intrinsic extent. The QOI decoder runs only in `mdux-imagebake`; neither compressed bytes
 nor decoder code enter `MduXCore` or `MduX`. At startup the runtime authenticates the committed RGBA8

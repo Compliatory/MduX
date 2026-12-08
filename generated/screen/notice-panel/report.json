@@ -57,6 +57,9 @@
     "id": "notice-panel",
     "imagePackages": [],
     "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
     "source": "recipes/screen/notice-panel/NoticePanel.medui",
     "surfaceHeight": 64,
     "surfaceWidth": 480,
@@ -74,6 +77,11 @@
         "ru-RU",
         "vi-VN"
       ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
     }
   },
   "outputs": [
@@ -96,7 +104,7 @@
   ],
   "recipe": {
     "path": "recipes/screen/notice-panel.toml",
-    "sha256": "d668b30d17050f50c045d2d940d4efc6fed44106611015a51e71f7b83288567d"
+    "sha256": "66c4e01b72626af41fbe6ebe462cb82898fe96b4e7a9862f4f8da590369a441a"
   },
   "schemaVersion": 1,
   "stages": [
