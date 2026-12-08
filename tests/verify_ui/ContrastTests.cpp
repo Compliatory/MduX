@@ -185,6 +185,32 @@ const mdux::spec::Register renderedContrastFailsAnUnreadableScreen{
             .Execute();
     }};
 
+const mdux::spec::Register aRangeValueIsMeasuredAsDrawn{
+    "mdux-verify-ui measures a range control's value, which no text key names (#450)",
+    "verify",
+    [] {
+        return speclab::Test("verify-ui-range-contrast")
+            .Given("the committed range-panel bundle", [] {})
+            .When("it is verified at its declared minima, then at 21:1", [] {})
+            .Then("the first passes and the second names each range control",
+                  [] {
+                      mdux::spec::Checks          checks;
+                      const std::filesystem::path bundle = repoRoot() / "generated" / "screen" / "range-panel";
+                      const vu::RunResult         held   = vu::run(bundle, vu::RunOptions{.artifactRoot = repoRoot() / "generated"});
+                      checks.expect(held.state == vu::RunState::Passed, "the committed screen passes");
+                      const vu::RunResult strict = vu::run(bundle, vu::RunOptions{.artifactRoot = repoRoot() / "generated", .minContrast = 21.0});
+                      for (const std::string_view node : {"'pressure-limit'", "'flow-rate'", "'alarm-band'"}) {
+                          checks.expect(std::ranges::any_of(strict.diagnostics,
+                                                            [&](const cli::Diagnostic& d) {
+                                                                return d.code == "VUI013" && d.message.contains(node) && d.message.contains("the value measures");
+                                                            }),
+                                        std::format("{} is measured", node));
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register aSymbolIsMeasuredAsDrawn{
     "The rendered check measures a symbol's rectangles against what surrounds them (#448)",
     "evidence-unit",

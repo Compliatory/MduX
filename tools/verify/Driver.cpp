@@ -1002,7 +1002,8 @@ struct BudgetStorage {
 
 }  // namespace
 
-std::vector<StateGolden> stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateTheme> themes) {
+std::vector<StateGolden>
+stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateTheme> themes, const mdux::medui::TextBinding& words) {
     std::vector<StateGolden>     goldens;
     const std::vector<StateCase> cases = stateCases(screen);
     if (cases.empty()) {
@@ -1016,8 +1017,9 @@ std::vector<StateGolden> stateGoldens(const mdux::medui::ScreenPackage& screen, 
         if (!base.has_value() || !marked.has_value()) {
             return goldens;
         }
-        // No text, image or live binding: a mark depends on none of them, and without them the
-        // golden is the same for every locale.
+        // No text, image or live binding, since a mark depends on none of them - except a range
+        // control's, whose value is drawn only with a font. Without them the golden is the same for
+        // every locale.
         for (const StateCase& item : cases) {
             const std::array<mdux::medui::StatusSlot, 1> shownSlot{
                 mdux::medui::StatusSlot{.nodeId = item.nodeId, .state = item.status.value_or(0)}
@@ -1027,8 +1029,9 @@ std::vector<StateGolden> stateGoldens(const mdux::medui::ScreenPackage& screen, 
             const Shown values = valuesOf(screen, item.nodeId, item.value);
             const auto  chosen = mdux::medui::ChoiceBinding::create(screen, values.choices).value_or(mdux::medui::ChoiceBinding{});
             const auto  ranged = mdux::medui::RangeBinding::create(screen, values.ranges).value_or(mdux::medui::RangeBinding{});
+            const auto font = values.ranges.empty() ? mdux::medui::TextBinding{} : words;
             base->reset();
-            const bool  unmarkedDrawn = mdux::medui::render(screen, *base, {}, {}, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged).has_value();
+            const bool  unmarkedDrawn = mdux::medui::render(screen, *base, font, {}, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged).has_value();
             StateGolden golden{.theme = theme.id, .nodeId = item.nodeId, .state = item.label};
             const std::array<mdux::medui::StateSlot, 1> slot{
                 mdux::medui::StateSlot{.nodeId = item.nodeId, .interaction = item.interaction, .quality = item.quality, .option = item.option}
@@ -1036,7 +1039,7 @@ std::vector<StateGolden> stateGoldens(const mdux::medui::ScreenPackage& screen, 
             const auto states = mdux::medui::StateBinding::create(screen, slot);
             marked->reset();
             const auto drawn =
-                mdux::medui::render(screen, *marked, {}, {}, {}, {}, shown, {}, {}, theme.binding, states.value_or(mdux::medui::StateBinding{}), chosen, ranged);
+                mdux::medui::render(screen, *marked, font, {}, {}, {}, shown, {}, {}, theme.binding, states.value_or(mdux::medui::StateBinding{}), chosen, ranged);
             if (!unmarkedDrawn || !drawn.has_value()) {
                 golden.refused = drawn.has_value() ? std::string{"the unmarked frame was refused"} : std::string{mdux::medui::describe(drawn.error())};
                 goldens.push_back(std::move(golden));
@@ -1296,7 +1299,20 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             stateThemes.push_back(StateTheme{.id = std::string{screen.approvedThemes[index].id}, .binding = std::move(*made)});
         }
     }
-    result.stateGoldens = stateGoldens(screen, stateThemes);
+    const bool hasRange = std::ranges::any_of(screen.nodes, [](const mdux::medui::CompiledNode& node) {
+        return std::holds_alternative<mdux::medui::RangeSpec>(node.payload);
+    });
+    mdux::medui::TextBinding rangeFont;
+    if (hasRange && !locales.empty()) {
+        const LocaleAssets& first = locales.front();
+        auto made = mdux::medui::TextBinding::create(screen, first.font, first.text, std::as_bytes(std::span{first.textJson}), first.runs);
+        if (!made.has_value()) {
+            report(result.diagnostics, packagePath, "VUI007", "cannot authenticate the text binding the range controls draw with");
+            return result;
+        }
+        rangeFont = *made;
+    }
+    result.stateGoldens = stateGoldens(screen, stateThemes, rangeFont);
 
     // Validate every artifact-derived expectation before creating a device or rendering a frame.
     for (std::size_t scopeIndex = 0; scopeIndex < (hasText ? locales.size() : 1U); ++scopeIndex) {
@@ -1499,6 +1515,38 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             }
         }
         const auto switchedOn = mv::FramebufferView::createPacked(switchedPixels, screen.surfaceWidth, screen.surfaceHeight);
+        // Each range control drawn alone, which is what its readout must still look like in the frame
+        // of the whole screen. Taken before that frame, for the same reason as the one above.
+        std::vector<std::pair<const mdux::medui::CompiledNode*, std::vector<mdux::core::ColorRgba8>>> alone;
+        for (const mdux::medui::CompiledNode& node : screen.nodes) {
+            const auto slot = rangeSlot(node, 1);
+            if (!hasText || !slot.has_value()) {
+                continue;
+            }
+            mdux::medui::ScreenPackage only = screen;
+            only.nodes                      = std::span{&node, 1};
+            const std::array<mdux::medui::RangeSlot, 1> slots{*slot};
+            const auto                                  ranged = mdux::medui::RangeBinding::create(only, slots);
+            drawList->reset();
+            if (!ranged.has_value()
+                || !mdux::medui::render(only, *drawList, *binding, {}, {}, {}, {}, {}, {}, theme, {}, {}, *ranged).has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused range control '" + std::string{node.id} + "' alone");
+                return result;
+            }
+            Recording single{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+            auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &single);
+            if (single.error.has_value() || !read.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "verification render/readback of a range control failed");
+                return result;
+            }
+            alone.emplace_back(&node, std::vector<mdux::core::ColorRgba8>{read->begin(), read->end()});
+        }
+        if (!alone.empty()) {
+            if (const auto again = renderStatic(*off); !again.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused the frame: " + std::string{mdux::medui::describe(again.error())});
+                return result;
+            }
+        }
         Recording  recording{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
         auto       pixels = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &recording);
         if (recording.error.has_value() || !pixels.has_value()) {
@@ -1595,6 +1643,53 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                    scope.name(),
                                    measured.has_value() ? hundredths(measured->ratio) : std::string{"1.00"},
                                    hundredths(required)));
+            }
+        }
+
+        // A range control's number and unit are text with no key, so no text target covers them: each
+        // readout must be in the frame exactly as the control draws it, in an ink that meets the minimum.
+        for (const auto& [node, reference] : alone) {
+            if (std::ranges::contains(illegible, node->id)) {
+                continue;
+            }
+            const auto& range = std::get<mdux::medui::RangeSpec>(node->payload);
+            const auto  face  = theme.resolve(range.colorToken);
+            const auto  ink   = face.has_value() ? theme.inkOnFace(mdux::medui::quantise(*face)) : theme.inkOnFace({});
+            const auto  drawn = mv::FramebufferView::createPacked(reference, screen.surfaceWidth, screen.surfaceHeight);
+            if (!face.has_value() || !ink.has_value() || !drawn.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "range control '" + std::string{node->id} + "' cannot be measured");
+                return result;
+            }
+            const std::size_t readouts = range.kind == mdux::medui::RangeKind::Stepper ? 1U : mdux::medui::rangeParts(range.kind);
+            bool              repainted = false;
+            bool              inked     = true;
+            for (std::size_t part = 0; part < readouts; ++part) {
+                const mdux::medui::NodeRect box   = mdux::medui::rangeReadout(range, node->bounds, part);
+                std::size_t                 solid = 0;
+                for (mdux::core::Px y = box.y; y < box.y + box.height; ++y) {
+                    for (mdux::core::Px x = box.x; x < box.x + box.width; ++x) {
+                        const auto expected = drawn->pixelAt(x, y);
+                        repainted           = repainted || framebuffer->pixelAt(x, y) != expected;
+                        solid               += expected == std::optional{*ink} ? 1U : 0U;
+                    }
+                }
+                inked = inked && solid > 0;
+            }
+            const double required = std::max(contrastMinimumOf(result, node->id) / 100.0, options.minContrast);
+            const double ratio    = inked ? mdux::medui::inkContrast(*ink, mdux::medui::quantise(*face)) : 1.0;
+            if (repainted || ratio < required) {
+                illegible.push_back(node->id);
+                report(result.diagnostics,
+                       packagePath,
+                       "VUI013",
+                       repainted ? std::format("node '{}', scope '{}': its value is not as the control draws it in the rendered frame, so it was painted over",
+                                               node->id,
+                                               scope.name())
+                                 : std::format("node '{}', scope '{}': the value measures {}:1 against its face, below the declared minimum {}:1",
+                                               node->id,
+                                               scope.name(),
+                                               hundredths(ratio),
+                                               hundredths(required)));
             }
         }
 

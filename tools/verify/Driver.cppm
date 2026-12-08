@@ -304,7 +304,12 @@ struct StateTheme {
 };
 
 /// The golden of every case in every theme, in theme order then case order. Device-free.
-[[nodiscard]] std::vector<StateGolden> stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateTheme> themes);
+///
+/// `words` is one authenticated locale, used for a range control only: without a font it draws neither
+/// number nor thumb. A golden holds the mark's vertices, so which locale it is does not change it.
+[[nodiscard]] std::vector<StateGolden> stateGoldens(const mdux::medui::ScreenPackage& screen,
+                                                    std::span<const StateTheme>       themes,
+                                                    const mdux::medui::TextBinding&   words = {});
 
 struct RunResult {
     RunState                                  state{RunState::CouldNotRun};

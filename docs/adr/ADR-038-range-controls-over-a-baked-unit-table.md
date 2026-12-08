@@ -66,6 +66,8 @@ the device, and what a press asks for can change one.
 
 - The verifier binds every range control to its middle value for the static frame, and the state
   matrix renders each state over the minimum, middle and maximum.
+- A readout has no text key, so `mdux-verify-ui` compares each with the control drawn alone (painted over
+  is a failure) and holds its ink against the screen's declared contrast minimum.
 - Preview fixtures gain `ranges`, integers in the control's own counts.
 - A recipe that lists `[units]` for a screen with no range control is refused.
 
