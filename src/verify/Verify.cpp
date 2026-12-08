@@ -562,6 +562,18 @@ Result<TextExpectation, VerifyError> TextExpectation::create(const mdux::medui::
                 isWord = matches(selectionWord(*owner, row, option));
             }
         }
+        // A table cell's word: any key of either list, in any visible cell (#492).
+        const auto* table = std::get_if<mdux::medui::TableSpec>(&owner->payload);
+        for (std::size_t row = 0; table != nullptr && !isWord && row < table->rowsPerPage; ++row) {
+            for (std::size_t column = 0; !isWord && column < mdux::medui::tableColumns(*table); ++column) {
+                for (const std::string_view key : table->textKeys) {
+                    isWord = isWord || matches(tableWord(*owner, row, column, key));
+                }
+                for (const std::string_view key : table->stateKeys) {
+                    isWord = isWord || matches(tableWord(*owner, row, column, key));
+                }
+            }
+        }
     }
     if (owner != &node && !isWord) {
         // Not "a node with this id exists" but "this is that node". A caller holding a node from a

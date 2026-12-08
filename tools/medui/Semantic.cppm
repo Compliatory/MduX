@@ -82,6 +82,12 @@ enum class FieldDomain : std::uint8_t {
     ScaleLabelsName,
     /// Local extension (A2-DRAFT-C4): `None | Major | MajorMinor`.
     ChartGridName,
+    /// Local extension (A2-DRAFT-C5): a cell kind, `Text | Numeric | State`.
+    CellKindName,
+    /// Local extension (A2-DRAFT-C5): a non-empty list of cell kinds, one per column.
+    CellKindList,
+    /// Local extension (A2-DRAFT-C5): a non-empty list of quoted strings.
+    StringList,
 };
 
 /// One field admitted by a component and the value form that field accepts.

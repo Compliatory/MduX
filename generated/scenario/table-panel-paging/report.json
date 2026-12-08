@@ -1,0 +1,56 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/table-panel-paging/paging.scenario",
+      "sha256": "a29eae6abf0cb04bf1e22a5cfe8449c77ca5cc2813d88dc3441954f120a9ff90"
+    },
+    {
+      "path": "generated/screen/table-panel/package.json",
+      "sha256": "a89686938eb54fd62492142956a4a9ef3b2a49c378ebc8f2688bf77e8c4d47aa"
+    }
+  ],
+  "options": {
+    "id": "table-panel-paging",
+    "screen": "table-panel",
+    "source": "recipes/scenario/table-panel-paging/paging.scenario",
+    "verification": {
+      "captures": [
+        "first-page",
+        "middle-page",
+        "last-page",
+        "one-page",
+        "no-rows"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "b453c2d755db201a5e20eca3273e6d409a9b2a0996073eb9735d50f39936ebff"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "e2a6d73037a19df91dfd9c076ac592d1d217438a549aaa1ff24f4d8809dbeb78"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/table-panel-paging.toml",
+    "sha256": "b47606b8e7e66ffd61f70949b91f6230c5ed62ed6f5720688960b74c367ec2f2"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

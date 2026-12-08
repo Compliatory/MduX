@@ -693,6 +693,96 @@ mdux::core::Result<ScalarBinding, ScreenError> ScalarBinding::create(const Scree
                          })};
 }
 
+mdux::core::ResultVoid<ScreenError> checkTable(const TableSpec& spec, const TableSlot& slot) noexcept {
+    if (!tableShaped(spec)) {
+        return mdux::core::err(ScreenError::UnknownTableNode);
+    }
+    if (slot.rows > spec.maxRows) {
+        return mdux::core::err(ScreenError::TableTooManyRows);
+    }
+    const std::size_t columns = tableColumns(spec);
+    if (slot.cells.size() != static_cast<std::size_t>(slot.rows) * columns) {
+        return mdux::core::err(ScreenError::TableCellCountMismatch);
+    }
+    if (slot.first % spec.rowsPerPage != 0 || (slot.first != 0 && slot.first >= slot.rows)) {
+        return mdux::core::err(ScreenError::TablePageInvalid);
+    }
+    // The package is the caller's object, so its patterns are held to the reading rules again.
+    for (const std::string_view pattern : spec.templatePatterns) {
+        const std::size_t digits = countSlots(pattern, PatternKind::Numeric);
+        if (pattern.size() > maxPatternLength || digits == 0 || digits > maxDigitsPerField) {
+            return mdux::core::err(ScreenError::TableRenderingMismatch);
+        }
+    }
+    // Every row, not only the shown page: a bad cell is refused when it is offered, not when paged to.
+    for (std::size_t index = 0; index < slot.cells.size(); ++index) {
+        const TableCell& cell = slot.cells[index];
+        if (cell.quality >= dataQualityCount) {
+            return mdux::core::err(ScreenError::UnknownDataQuality);
+        }
+        if (!cell.value.has_value()) {
+            continue;
+        }
+        const std::int64_t value  = *cell.value;
+        const std::size_t  column = index % columns;
+        if (value < 0) {
+            return mdux::core::err(ScreenError::TableCellOutOfRange);
+        }
+        const CellKind kind = spec.columnKinds[column];
+        if (kind != CellKind::Numeric) {
+            const std::size_t members = kind == CellKind::Text ? spec.textKeys.size() : spec.stateKeys.size();
+            if (static_cast<std::uint64_t>(value) >= members) {
+                return mdux::core::err(ScreenError::TableCellOutOfRange);
+            }
+            continue;
+        }
+        std::int64_t remaining = value;
+        for (std::size_t digit = countSlots(spec.templatePatterns[tableNumericIndex(spec, column)], PatternKind::Numeric); digit > 0; --digit) {
+            remaining /= 10;
+        }
+        if (remaining != 0) {
+            return mdux::core::err(ScreenError::TableCellOutOfRange);
+        }
+    }
+    return {};
+}
+
+mdux::core::Result<std::uint32_t, ScreenError> tablePage(const TableSpec& spec, std::uint32_t rows, std::uint32_t first, bool forward) noexcept {
+    if (spec.rowsPerPage == 0 || rows > spec.maxRows || first % spec.rowsPerPage != 0 || (first != 0 && first >= rows)) {
+        return mdux::core::err(ScreenError::TablePageInvalid);
+    }
+    if (forward ? first + spec.rowsPerPage >= rows : first == 0) {
+        return mdux::core::err(ScreenError::TableAtEnd);
+    }
+    return forward ? first + spec.rowsPerPage : first - spec.rowsPerPage;
+}
+
+mdux::core::Result<TableBinding, ScreenError> TableBinding::create(const ScreenPackage& screen, std::span<const TableSlot> slots) noexcept {
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        const TableSlot& slot = slots[index];
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (slots[earlier].nodeId == slot.nodeId) {
+                return mdux::core::err(ScreenError::DuplicateTable);
+            }
+        }
+        const CompiledNode* node = screen.find(slot.nodeId);
+        if (node == nullptr) {
+            return mdux::core::err(ScreenError::UnknownTableNode);
+        }
+        const NodePayload payload = node->payload;
+        const auto*       spec    = std::get_if<TableSpec>(&payload);
+        if (spec == nullptr) {
+            return mdux::core::err(ScreenError::UnknownTableNode);
+        }
+        if (const auto checked = checkTable(*spec, slot); !checked.has_value()) {
+            return mdux::core::err(checked.error());
+        }
+    }
+    return TableBinding{screen.id, slots, slotTargets(slots, [](const TableSlot& slot) noexcept {
+                            return slot.nodeId;
+                        })};
+}
+
 mdux::core::ResultVoid<ScreenError> checkChartSeries(const ChartSpec& spec, const ChartSlot& slot) noexcept {
     if (slot.series >= spec.series) {
         return mdux::core::err(ScreenError::ChartSeriesOutOfRange);
@@ -1042,11 +1132,17 @@ std::string_view name(DataQuality quality) noexcept {
 
 namespace {
 
+/// A table that has a pager is operated; one that fits its rows on one page is only read.
+[[nodiscard]] bool pagedTable(const NodePayload& payload) noexcept {
+    const auto* table = std::get_if<TableSpec>(&payload);
+    return table != nullptr && tablePaged(*table);
+}
+
 /// Whether a node of this kind has an interaction state to show: the controls an operator acts on.
 [[nodiscard]] bool hasInteraction(const NodePayload& payload) noexcept {
     return std::holds_alternative<ButtonSpec>(payload) || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
            || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
-           || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload);
+           || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload) || pagedTable(payload);
 }
 
 /// Whether a node of this kind shows a value whose quality can be qualified: the bound readings.
@@ -1310,6 +1406,22 @@ std::string_view describe(ScreenError error) noexcept {
             return "a chart point's x is outside the x axis";
         case ScreenError::ChartAbscissaNotIncreasing:
             return "a line series does not increase along x";
+        case ScreenError::UnknownTableNode:
+            return "a table slot names no Table or List on this screen";
+        case ScreenError::DuplicateTable:
+            return "two table slots name the same node";
+        case ScreenError::TableTooManyRows:
+            return "a table slot holds more rows than the node's max_rows";
+        case ScreenError::TableCellCountMismatch:
+            return "a table slot does not hold one cell per column for each row";
+        case ScreenError::TableCellOutOfRange:
+            return "a cell's index is past its list, or its number does not fit its template";
+        case ScreenError::TableRenderingMismatch:
+            return "a table slot does not carry one usable rendering per Numeric column";
+        case ScreenError::TablePageInvalid:
+            return "a first row that is not the start of a page of these rows";
+        case ScreenError::TableAtEnd:
+            return "a page step past an end of the rows";
         case ScreenError::UnknownRangeNode:
             return "a range slot names no range control on this screen";
         case ScreenError::UnknownSelectionNode:
@@ -2544,6 +2656,13 @@ private:
             visit(traceSpec->colorToken);
             faced  = !liveContent_;
             ownInk = liveContent_;
+        } else if (const auto* table = std::get_if<TableSpec>(&payload_)) {
+            // An opaque face when its rows are drawn; with none it draws nothing at all (#492).
+            if (liveContent_) {
+                visit(table->colorToken);
+            } else {
+                faced = false;
+            }
         } else if (const auto* chart = std::get_if<ChartSpec>(&payload_)) {
             // A frame, axes and plotted marks over whatever is beneath.
             visit(chart->axisColorToken);
@@ -2745,6 +2864,120 @@ private:
     std::uint32_t         recorded_{0};
 };
 
+/// A table's or list's shown page: header, rows, each cell's data quality, and the pager.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordTable(mdux::draw::DrawList& list,
+                                                              const ScreenPackage&  screen,
+                                                              const CompiledNode&   node,
+                                                              const TableSpec&      spec,
+                                                              const TableSlot&      slot,
+                                                              const TextBinding&    text,
+                                                              const ThemeBinding&   theme,
+                                                              FrameStats&           stats) noexcept {
+    const auto colour = theme.resolve(spec.colorToken);
+    if (!colour.has_value()) {
+        return mdux::core::err(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    const mdux::core::ColorRgba8 face = quantise(*colour);
+    const auto                   ink  = theme.inkOnFace(face);
+    if (!ink.has_value()) {
+        return mdux::core::err(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    if (const auto drawn = recordSolid(list, node.bounds, face, stats); !drawn.has_value()) {
+        return drawn;
+    }
+    const std::size_t columns = tableColumns(spec);
+    if (spec.kind == TableKind::Table) {
+        for (std::size_t column = 0; column < columns; ++column) {
+            const NodeRect box = tableLabel(tableHeaderCell(spec, node.bounds, column));
+            if (const auto drawn = recordCaptionedField(list, text, box, spec.columnKeys[column], *colour, theme, stats); !drawn.has_value()) {
+                return drawn;
+            }
+        }
+        const NodeRect body = tableBody(spec, node.bounds);
+        if (const auto drawn = recordSolid(list, NodeRect{body.x, body.y - tableHeaderRule, body.width, tableHeaderRule}, *ink, stats); !drawn.has_value()) {
+            return drawn;
+        }
+    }
+    for (std::uint32_t row = 0; row < spec.rowsPerPage; ++row) {
+        // A rule under every row, filled or not, so a value is never read along another row.
+        const NodeRect strip = tableRow(spec, node.bounds, row);
+        if (const auto drawn = recordSolid(list, NodeRect{strip.x, strip.y + strip.height - 1, strip.width, 1}, *ink, stats); !drawn.has_value()) {
+            return drawn;
+        }
+        const std::uint64_t shown = static_cast<std::uint64_t>(slot.first) + row;
+        if (shown >= slot.rows) {
+            continue;
+        }
+        for (std::size_t column = 0; column < columns; ++column) {
+            const TableCell& cell = slot.cells[static_cast<std::size_t>(shown) * columns + column];
+            const NodeRect   area = tableCell(spec, node.bounds, row, column);
+            const NodeRect   box  = tableLabel(area);
+            if (cell.value.has_value()) {
+                const auto value = static_cast<std::uint64_t>(*cell.value);
+                if (spec.columnKinds[column] == CellKind::Numeric) {
+                    const std::string_view rendering = spec.templatePatterns[tableNumericIndex(spec, column)];
+                    const std::size_t      before    = list.vertices().size();
+                    if (const auto recorded =
+                            recordNumeric(list, *text.font(), toRect(box), rendering, *cell.value, *ink, text.windowAt(0));
+                        !recorded.has_value()) {
+                        return mdux::core::err(asScreenError(recorded.error()));
+                    }
+                    if (!readingFitsNode(list, before, box)) {
+                        return mdux::core::err(ScreenError::ReadingOverflowsNode);
+                    }
+                    stats.rects += static_cast<std::uint32_t>((list.vertices().size() - before) / 4);
+                    stats.steps += static_cast<std::uint32_t>(rendering.size());
+                } else {
+                    const auto words = spec.columnKinds[column] == CellKind::Text ? spec.textKeys : spec.stateKeys;
+                    if (value >= words.size()) {
+                        return mdux::core::err(ScreenError::TableCellOutOfRange);
+                    }
+                    if (const auto drawn = recordCaptionedField(list, text, box, words[value], *colour, theme, stats); !drawn.has_value()) {
+                        return drawn;
+                    }
+                }
+            }
+            if (cell.quality != 0) {
+                StateMarks marks{list, screen, node, area, theme, false, nullptr, true};
+                if (!marks.fits()) {
+                    return mdux::core::err(ScreenError::StateNodeTooSmall);
+                }
+                if (const auto drawn = marks.draw(static_cast<DataQuality>(cell.quality)); !drawn.has_value()) {
+                    return drawn;
+                }
+                stats.rects += marks.recorded();
+                ++stats.decorated;
+            }
+            ++stats.steps;
+        }
+    }
+    if (!tablePaged(spec)) {
+        return {};
+    }
+    // A button with nowhere to go keeps its chevron and loses its outline, as a selection's does.
+    for (const bool forward : {false, true}) {
+        const NodeRect area = tableButton(node.bounds, forward);
+        if (tablePage(spec, slot.rows, slot.first, forward).has_value()) {
+            if (const auto outline = list.addBorder({area.x + 2, area.y + 2, area.width - 4, area.height - 4}, 4, 2, *ink); !outline.has_value()) {
+                return mdux::core::err(ScreenError::BudgetExhausted);
+            }
+            ++stats.rects;
+            ++stats.steps;
+        }
+        if (const auto drawn =
+                recordChevron(list, area.x + area.width / 2, area.y + area.height / 2, forward ? Chevron::Right : Chevron::Left, *ink, stats);
+            !drawn.has_value()) {
+            return drawn;
+        }
+    }
+    if (const auto outline = list.addBorder(toRect(tableTrack(node.bounds)), 0, 1, *ink); !outline.has_value()) {
+        return mdux::core::err(ScreenError::BudgetExhausted);
+    }
+    ++stats.rects;
+    ++stats.steps;
+    return recordSolid(list, tableThumb(spec, node.bounds, slot.rows, slot.first), *ink, stats);
+}
+
 }  // namespace
 
 mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    screen,
@@ -2762,7 +2995,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const RangeBinding&     ranges,
                                                    const SelectionBinding& selections,
                                                    const ScalarBinding&    scalars,
-                                                   const ChartBinding&     charts) noexcept {
+                                                   const ChartBinding&     charts,
+                                                   const TableBinding&     tables) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -2811,7 +3045,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!states.approvedBy(screen)) {
         return refuse(ScreenError::ScreenNotApproved);
     }
-    if (!choices.approvedBy(screen) || !ranges.approvedBy(screen) || !selections.approvedBy(screen) || !scalars.approvedBy(screen) || !charts.approvedBy(screen)) {
+    if (!choices.approvedBy(screen) || !ranges.approvedBy(screen) || !selections.approvedBy(screen) || !scalars.approvedBy(screen) || !charts.approvedBy(screen)
+        || !tables.approvedBy(screen)) {
         return refuse(ScreenError::ScreenNotApproved);
     }
 
@@ -2874,7 +3109,11 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!chartsAgain.has_value()) {
         return refuse(chartsAgain.error());
     }
-    if (!chartsAgain->sameTargetsAs(charts) || !scalarsAgain->sameTargetsAs(scalars) || !selectionsAgain->sameTargetsAs(selections) || !rangesAgain->sameTargetsAs(ranges) || !choicesAgain->sameTargetsAs(choices)
+    const auto tablesAgain = TableBinding::create(screen, tables.slots());
+    if (!tablesAgain.has_value()) {
+        return refuse(tablesAgain.error());
+    }
+    if (!tablesAgain->sameTargetsAs(tables) || !chartsAgain->sameTargetsAs(charts) || !scalarsAgain->sameTargetsAs(scalars) || !selectionsAgain->sameTargetsAs(selections) || !rangesAgain->sameTargetsAs(ranges) || !choicesAgain->sameTargetsAs(choices)
         || !statesAgain->sameTargetsAs(states) || !signalsAgain->sameTargetsAs(signals) || !readingsAgain->sameTargetsAs(readings)
         || !statusAgain->sameTargetsAs(status) || !inputsAgain->sameTargetsAs(inputs) || !viewportsAgain->sameTargetsAs(viewports)) {
         return refuse(ScreenError::SlotRetargeted);
@@ -2911,7 +3150,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         ++stats.steps;
         const auto* signalSpec = std::get_if<SignalTraceSpec>(&drawnNode.payload);
         const bool  live       = signalSpec != nullptr ? signals.find(signalSpec->streamSource) != nullptr
-                                                       : readings.find(drawnNode.id) != nullptr && text.bound();
+                                                       : (readings.find(drawnNode.id) != nullptr || tables.find(drawnNode.id) != nullptr) && text.bound();
         NodeRect    area       = drawnNode.bounds;
         const NodePayload payload    = drawnNode.payload;
         if (const auto* selection = std::get_if<SelectionSpec>(&payload); selection != nullptr && marksOneOption(slot->interaction)) {
@@ -3396,6 +3635,22 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             ++stats.steps;
             continue;
         }
+        if (const auto* table = std::get_if<TableSpec>(&node.payload); table != nullptr) {
+            const TableSlot* slot = tables.find(node.id);
+            if (slot == nullptr || !text.bound()) {
+                ++stats.deferred;
+                continue;
+            }
+            if (const auto drawn = recordTable(list, screen, node, *table, *slot, text, theme, stats); !drawn.has_value()) {
+                return refuse(drawn.error());
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            ++stats.tables;
+            ++stats.steps;
+            continue;
+        }
         if (const auto* scale = std::get_if<ScaleSpec>(&node.payload); scale != nullptr) {
             const auto colour = theme.resolve(scale->colorToken);
             if (!colour.has_value()) {
@@ -3785,7 +4040,8 @@ namespace {
                                std::size_t                  index,
                                std::size_t                  option,
                                KeyboardOperator::Ineligible ineligible,
-                               const SelectionBinding&      selections) noexcept {
+                               const SelectionBinding&      selections,
+                               const TableBinding&          tables) noexcept {
     const CompiledNode& node    = screen.nodes[index];
     const NodePayload   payload = node.payload;  // copied for the reason `actionOf()` records
     const bool          control = hasInteraction(payload);
@@ -3795,6 +4051,10 @@ namespace {
     // While a list is open the keyboard stays in it, or on a critical control, as the pointer does.
     const SelectionSlot* open = selections.open();
     if (open != nullptr && open->nodeId != node.id && !std::holds_alternative<CriticalButtonSpec>(payload)) {
+        return false;
+    }
+    // An unbound table is not drawn, so its pager is not a stop.
+    if (std::holds_alternative<TableSpec>(payload) && tables.find(node.id) == nullptr) {
         return false;
     }
     if (const auto* selection = std::get_if<SelectionSpec>(&payload); selection != nullptr) {
@@ -3814,10 +4074,11 @@ namespace {
                                          std::string_view             id,
                                          std::size_t                  option,
                                          KeyboardOperator::Ineligible ineligible,
-                                         const SelectionBinding&      selections) noexcept {
+                                         const SelectionBinding&      selections,
+                               const TableBinding&          tables) noexcept {
     for (std::size_t index = 0; index < screen.nodes.size(); ++index) {
         if (!id.empty() && screen.nodes[index].id == id) {
-            return isFocusable(screen, index, option, ineligible, selections) ? index : screen.nodes.size();
+            return isFocusable(screen, index, option, ineligible, selections, tables) ? index : screen.nodes.size();
         }
     }
     return screen.nodes.size();
@@ -3915,6 +4176,17 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
                            .command     = command};
     }
 
+    // A pager button asks for a page and writes no device state, so it needs no requirement. Whether
+    // the page exists is `tablePage()`'s answer, which refuses at either end (#492).
+    if (const auto* table = std::get_if<TableSpec>(&payload); table != nullptr && tablePaged(*table) && option < 2) {
+        return PressAction{.nodeId      = node.id,
+                           .requirement = table->requirement,
+                           .source      = table->source,
+                           .event       = std::nullopt,
+                           .option      = static_cast<std::uint32_t>(option),
+                           .command     = option == 1 ? SelectionCommand::NextPage : SelectionCommand::PreviousPage};
+    }
+
     return std::optional<PressAction>{};
 }
 
@@ -3929,6 +4201,21 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
         return mdux::core::err(again.error());
     }
     if (!again->sameTargetsAs(selections)) {
+        return mdux::core::err(ScreenError::SlotRetargeted);
+    }
+    return {};
+}
+
+/// The same for the tables: a pager is operated only from rows `render()` would draw.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> stillAccepted(const ScreenPackage& screen, const TableBinding& tables) noexcept {
+    if (!tables.approvedBy(screen)) {
+        return mdux::core::err(ScreenError::ScreenNotApproved);
+    }
+    const auto again = TableBinding::create(screen, tables.slots());
+    if (!again.has_value()) {
+        return mdux::core::err(again.error());
+    }
+    if (!again->sameTargetsAs(tables)) {
         return mdux::core::err(ScreenError::SlotRetargeted);
     }
     return {};
@@ -3949,8 +4236,11 @@ selectionPress(const CompiledNode& node, const SelectionSpec& spec, std::int32_t
 }  // namespace
 
 mdux::core::Result<std::optional<PressAction>, ScreenError>
-resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y, const SelectionBinding& selections) noexcept {
+resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y, const SelectionBinding& selections, const TableBinding& tables) noexcept {
     if (const auto accepted = stillAccepted(screen, selections); !accepted.has_value()) {
+        return mdux::core::err(accepted.error());
+    }
+    if (const auto accepted = stillAccepted(screen, tables); !accepted.has_value()) {
         return mdux::core::err(accepted.error());
     }
     // An open list lies over every node. A press outside it asks to cancel and reaches nothing
@@ -4025,13 +4315,23 @@ resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y, const 
         if (const auto* selection = std::get_if<SelectionSpec>(&payload); selection != nullptr) {
             return selectionPress(node, *selection, x, y, selections);
         }
+        if (const auto* table = std::get_if<TableSpec>(&payload); table != nullptr) {
+            // Only a pager button is pressed: a touch on a row asks nothing, and so does one where an
+            // unbound table would have its pager, which nobody can see.
+            for (std::size_t part = 0; tablePaged(*table) && tables.find(node.id) != nullptr && part < 2; ++part) {
+                if (covers(tableButton(node.bounds, part == 1), x, y)) {
+                    return actionOf(node, part, std::nullopt, selections);
+                }
+            }
+            return std::optional<PressAction>{};
+        }
         return actionOf(node, 0, std::nullopt, selections);
     }
 
     return std::optional<PressAction>{};
 }
 
-void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, bool forward) noexcept {
+void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, bool forward) noexcept {
     // The stops in order: every node, and every option of an exclusive choice within it.
     std::size_t count = 0;
     std::size_t from  = 0;
@@ -4057,7 +4357,7 @@ void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligib
             stop -= stopsOf(screen.nodes[index]);
             ++index;
         }
-        if (isFocusable(screen, index, stop, ineligible, selections)) {
+        if (isFocusable(screen, index, stop, ineligible, selections, tables)) {
             focused_ = screen.nodes[index].id;
             option_  = static_cast<std::uint32_t>(stop);
             return;
@@ -4067,16 +4367,16 @@ void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligib
     option_  = 0;
 }
 
-void KeyboardOperator::focusNext(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections) noexcept {
-    traverse(screen, ineligible, selections, true);
+void KeyboardOperator::focusNext(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
+    traverse(screen, ineligible, selections, tables, true);
 }
 
-void KeyboardOperator::focusPrevious(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections) noexcept {
-    traverse(screen, ineligible, selections, false);
+void KeyboardOperator::focusPrevious(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
+    traverse(screen, ineligible, selections, tables, false);
 }
 
-void KeyboardOperator::focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible, const SelectionBinding& selections) noexcept {
-    if (!nodeId.empty() && nodeId == focused_ && focusableIndex(screen, focused_, option_, ineligible, selections) < screen.nodes.size()) {
+void KeyboardOperator::focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
+    if (!nodeId.empty() && nodeId == focused_ && focusableIndex(screen, focused_, option_, ineligible, selections, tables) < screen.nodes.size()) {
         return;  // already there: the option and the arm stand
     }
     std::string_view target{};
@@ -4084,7 +4384,7 @@ void KeyboardOperator::focus(const ScreenPackage& screen, std::string_view nodeI
     if (const CompiledNode* node = screen.find(nodeId); node != nullptr) {
         // The first option a pointer can reach.
         for (std::size_t candidate = 0; candidate < stopsOf(*node) && target.empty(); ++candidate) {
-            if (focusableIndex(screen, nodeId, candidate, ineligible, selections) < screen.nodes.size()) {
+            if (focusableIndex(screen, nodeId, candidate, ineligible, selections, tables) < screen.nodes.size()) {
                 target = node->id;
                 option = candidate;
             }
@@ -4118,8 +4418,8 @@ void KeyboardOperator::pointerPressed(const ScreenPackage&    screen,
     }
 }
 
-void KeyboardOperator::revalidate(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections) noexcept {
-    if (!focused_.empty() && focusableIndex(screen, focused_, option_, ineligible, selections) == screen.nodes.size()) {
+void KeyboardOperator::revalidate(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
+    if (!focused_.empty() && focusableIndex(screen, focused_, option_, ineligible, selections, tables) == screen.nodes.size()) {
         blur();
     }
 }
@@ -4127,12 +4427,12 @@ void KeyboardOperator::revalidate(const ScreenPackage& screen, Ineligible inelig
 std::optional<KeyboardCommit> KeyboardOperator::enterDown(const ScreenPackage&         screen,
                                                           const mdux::medui::KeyEvent& event,
                                                           Ineligible                   ineligible,
-                                                          const SelectionBinding&      selections) noexcept {
+                                                          const SelectionBinding&      selections, const TableBinding& tables) noexcept {
     if (event.key != KeyCode::Commit || event.kind != KeyKind::Down || event.repeat || event.modified) {
         return std::nullopt;
     }
-    revalidate(screen, ineligible, selections);
-    const std::size_t index = focusableIndex(screen, focused_, option_, ineligible, selections);
+    revalidate(screen, ineligible, selections, tables);
+    const std::size_t index = focusableIndex(screen, focused_, option_, ineligible, selections, tables);
     if (index == screen.nodes.size()) {
         return std::nullopt;
     }
@@ -4145,7 +4445,7 @@ std::optional<KeyboardCommit> KeyboardOperator::enterDown(const ScreenPackage&  
 }
 
 mdux::core::Result<std::optional<PressAction>, ScreenError>
-KeyboardOperator::enterUp(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible, const SelectionBinding& selections) noexcept {
+KeyboardOperator::enterUp(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
     if (event.key != KeyCode::Commit || event.kind != KeyKind::Up) {
         return std::optional<PressAction>{};
     }
@@ -4153,9 +4453,13 @@ KeyboardOperator::enterUp(const ScreenPackage& screen, const mdux::medui::KeyEve
         armed_ = {};
         return mdux::core::err(accepted.error());
     }
-    revalidate(screen, ineligible, selections);
+    if (const auto accepted = stillAccepted(screen, tables); !accepted.has_value()) {
+        armed_ = {};
+        return mdux::core::err(accepted.error());
+    }
+    revalidate(screen, ineligible, selections, tables);
     const std::string_view armed = std::exchange(armed_, {});
-    const std::size_t      index = focusableIndex(screen, focused_, option_, ineligible, selections);
+    const std::size_t      index = focusableIndex(screen, focused_, option_, ineligible, selections, tables);
     if (event.modified || armed.empty() || armed != focused_ || index == screen.nodes.size()) {
         return std::optional<PressAction>{};
     }

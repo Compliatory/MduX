@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "c552a7418bb19af228c30d1f945a4cc7809506f084d30dead7e6af96b1984b80"
+      "sha256": "cb725cb849316d2f0eddadb8285afccc8564d55bd7655dc6f892257c2ea39eb9"
     },
     {
       "path": "generated/text/scalar-panel-en-us/package.json",
@@ -34,11 +34,11 @@
     },
     {
       "path": "generated/text/scalar-panel-vi-vn/package.json",
-      "sha256": "23a1f1d299025e52131808ba6cb6389b7bbd65c0f8589fa7bfd8a4b94d0484d8"
+      "sha256": "8b3e1afcf09b55c3720e5a3c08c7de3746f0592bd00317f77c73cfc1edf8e827"
     },
     {
       "path": "generated/text/scalar-panel-vi-vn/runs.bin",
-      "sha256": "e066bed221c08b021cf30b221f1f0b355337d2eebfeb40260aa484e72c886192"
+      "sha256": "c3658aeba1fc8fb82a2d2576b4f7f830e8c4c41863a2e9d04c3da6e17818e178"
     },
     {
       "path": "generated/theme/light/package.json",
@@ -104,7 +104,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "2c9702a04e6137ff4e3f17c96b498f2be8460f564c6f8492e68b1ada77fb8861"
+      "sha256": "c1e73f415b4d791f5b27668cd2a02ffeda9575969a6b87d054c5a52c3eef4a7a"
     },
     {
       "path": "states.json",
@@ -112,7 +112,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "a5867d7f86f94ce808724d9ca5fc3dea6ad558bcc67b2d93af24be15f995a874"
+      "sha256": "6413506509e3cb46e3e1e0521ad76681103e7a480c0adb19fb0440d10d800267"
     }
   ],
   "recipe": {

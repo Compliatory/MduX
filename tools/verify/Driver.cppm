@@ -190,7 +190,35 @@ struct TextTargets {
     /// The views a selection control's words need beyond the static frame; their `nodeId`s point into
     /// the screen.
     std::vector<mdux::medui::SelectionSlot> views;
+    /// The tables whose cell words need other values than the static frame's (#492). Their frames
+    /// follow `views`'.
+    struct TableView {
+        std::string_view nodeId{};
+        std::uint32_t    shift{0};
+    };
+    std::vector<TableView> tableViews;
 };
+
+/**
+ * @brief The rows a verification run binds to a screen's tables (#492), and the storage under them.
+ *
+ * Every table holds `max_rows` rows. A word cell shows word `(row + column + shift)`, a numeric cell
+ * a number of at most two digits that its column's rendering holds.
+ */
+struct TableData {
+    std::deque<std::vector<mdux::medui::TableCell>> cells;
+    std::vector<mdux::medui::TableSlot>             slots;
+};
+
+/// What a `TableData` shows.
+struct TablePage {
+    bool             last{false};       ///< the last page rather than the first
+    bool             qualities{false};  ///< cells carry each data-quality member in turn
+    std::string_view shiftedNode{};     ///< the one table whose words are moved by `shift`
+    std::uint32_t    shift{0};
+};
+
+[[nodiscard]] TableData tableData(const mdux::medui::ScreenPackage& screen, const TablePage& page = {});
 
 [[nodiscard]] TextTargets textTargets(const mdux::medui::ScreenPackage& screen);
 

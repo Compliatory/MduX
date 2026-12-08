@@ -520,6 +520,40 @@
           ]
         },
         {
+          "id": "table-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/table-panel.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/table-panel-en-us/package.json",
+            "generated/text/table-panel-en-us/runs.bin",
+            "generated/text/table-panel-fr-fr/package.json",
+            "generated/text/table-panel-fr-fr/runs.bin",
+            "generated/text/table-panel-ru-ru/package.json",
+            "generated/text/table-panel-ru-ru/runs.bin",
+            "generated/text/table-panel-vi-vn/package.json",
+            "generated/text/table-panel-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/table-panel/TablePanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "typography-panel",
           "kind": "screen",
           "outputs": [
@@ -864,6 +898,36 @@
             "mdux-scenariobake",
             "mdux-verify-scenario-bake"
           ]
+        },
+        {
+          "id": "table-panel-paging",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/table-panel-paging.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/table-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/table-panel-en-us/package.json",
+            "generated/text/table-panel-en-us/runs.bin",
+            "generated/text/table-panel-fr-fr/package.json",
+            "generated/text/table-panel-fr-fr/runs.bin",
+            "generated/text/table-panel-ru-ru/package.json",
+            "generated/text/table-panel-ru-ru/runs.bin",
+            "generated/text/table-panel-vi-vn/package.json",
+            "generated/text/table-panel-vi-vn/runs.bin",
+            "recipes/scenario/table-panel-paging/paging.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
         }
       ],
       "diagnosticCodes": [
@@ -1167,6 +1231,10 @@
             "recipes/text/selection-panel-fr-fr.toml",
             "recipes/text/selection-panel-ru-ru.toml",
             "recipes/text/selection-panel-vi-vn.toml",
+            "recipes/text/table-panel-en-us.toml",
+            "recipes/text/table-panel-fr-fr.toml",
+            "recipes/text/table-panel-ru-ru.toml",
+            "recipes/text/table-panel-vi-vn.toml",
             "recipes/text/typography-panel-en-us.toml",
             "recipes/text/typography-panel-fr-fr.toml",
             "recipes/text/typography-panel-ru-ru.toml",
@@ -1984,6 +2052,40 @@
           ]
         },
         {
+          "id": "table-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/table-panel.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/table-panel-en-us/package.json",
+            "generated/text/table-panel-en-us/runs.bin",
+            "generated/text/table-panel-fr-fr/package.json",
+            "generated/text/table-panel-fr-fr/runs.bin",
+            "generated/text/table-panel-ru-ru/package.json",
+            "generated/text/table-panel-ru-ru/runs.bin",
+            "generated/text/table-panel-vi-vn/package.json",
+            "generated/text/table-panel-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/table-panel/TablePanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "typography-panel",
           "kind": "screen",
           "outputs": [
@@ -2205,6 +2307,36 @@
             "generated/text/selection-panel-vi-vn/package.json",
             "generated/text/selection-panel-vi-vn/runs.bin",
             "recipes/scenario/selection-panel-interaction/interaction.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "table-panel-paging",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/table-panel-paging.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/table-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/table-panel-en-us/package.json",
+            "generated/text/table-panel-en-us/runs.bin",
+            "generated/text/table-panel-fr-fr/package.json",
+            "generated/text/table-panel-fr-fr/runs.bin",
+            "generated/text/table-panel-ru-ru/package.json",
+            "generated/text/table-panel-ru-ru/runs.bin",
+            "generated/text/table-panel-vi-vn/package.json",
+            "generated/text/table-panel-vi-vn/runs.bin",
+            "recipes/scenario/table-panel-paging/paging.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",

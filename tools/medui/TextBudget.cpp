@@ -472,6 +472,11 @@ private:
             return;
         }
 
+        if (mdux::medui::tableKindFromWire(node.source.component).has_value()) {
+            checkTable(node);
+            return;
+        }
+
         for (const ast::Field& field : node.source.fields) {
             const FieldRule* fieldRule = ruleFor(*component, field.name);
             if (fieldRule == nullptr || field.value == nullptr) {
@@ -785,6 +790,66 @@ private:
                 return;
             }
             placed.emplace_back(place.value, box);
+        }
+    }
+
+    /// A table or list (#492): every header, cell word and template against the narrowest cell it can
+    /// be written in, since any row and any column of its kind may show it. The node's size is the
+    /// compiler's `MEDUI-E051`.
+    void checkTable(const ResolvedNode& node) {
+        const auto geometry = tableGeometry(node);
+        if (!geometry.has_value()) {
+            return;
+        }
+        const mdux::medui::TableSpec spec   = geometry->spec();
+        const mdux::medui::NodeRect  bounds = rectOf(node);
+        if (!mdux::medui::tableFits(spec, bounds)) {
+            return;
+        }
+        const auto fieldNamed = [&node](std::string_view name) -> const ast::Field* {
+            const auto found = std::ranges::find(node.source.fields, name, &ast::Field::name);
+            return found == node.source.fields.end() || found->value == nullptr ? nullptr : &*found;
+        };
+        // Rows and columns divide the node by integers, so the smallest cell is the one to fit.
+        const auto smallest = [&](std::size_t column) {
+            mdux::medui::NodeRect box = mdux::medui::tableLabel(mdux::medui::tableCell(spec, bounds, 0, column));
+            for (std::size_t row = 1; row < spec.rowsPerPage; ++row) {
+                box.height = std::min(box.height, mdux::medui::tableLabel(mdux::medui::tableCell(spec, bounds, row, column)).height);
+            }
+            return box;
+        };
+        if (const ast::Field* columns = fieldNamed("columns"); columns != nullptr) {
+            for (std::size_t column = 0; column < columns->value->list.size() && column < mdux::medui::tableColumns(spec); ++column) {
+                keyed(boxedIn(node, mdux::medui::tableLabel(mdux::medui::tableHeaderCell(spec, bounds, column))), *columns, *columns->value->list[column]);
+            }
+        }
+        for (const auto& [name, kind] : {std::pair{std::string_view{"texts"}, mdux::medui::CellKind::Text},
+                                         std::pair{std::string_view{"states"}, mdux::medui::CellKind::State}}) {
+            const ast::Field*                    words = fieldNamed(name);
+            std::optional<mdux::medui::NodeRect> box;
+            for (std::size_t column = 0; column < mdux::medui::tableColumns(spec); ++column) {
+                if (spec.columnKinds[column] == kind && (!box.has_value() || smallest(column).width < box->width)) {
+                    box = smallest(column);
+                }
+            }
+            if (words == nullptr || !box.has_value()) {
+                continue;
+            }
+            for (const std::shared_ptr<ast::Value>& element : words->value->list) {
+                if (element != nullptr) {
+                    keyed(boxedIn(node, *box), *words, *element);
+                }
+            }
+        }
+        const ast::Field* templates = fieldNamed("templates");
+        if (templates == nullptr || inputs_.lineMetrics.has_value()) {
+            return;  // a font question, which logical measurements do not answer
+        }
+        for (std::size_t column = 0; column < mdux::medui::tableColumns(spec); ++column) {
+            const std::size_t index = mdux::medui::tableNumericIndex(spec, column);
+            if (spec.columnKinds[column] == mdux::medui::CellKind::Numeric && index < templates->value->list.size()) {
+                checkNumericTemplate(boxedIn(node, smallest(column)), *templates, *templates->value->list[index]);
+            }
         }
     }
 
@@ -1396,6 +1461,54 @@ TextBudgetResult checkTextBudgets(const LayoutResult& layout, std::string file, 
 }
 
 
+std::optional<TableGeometry> tableGeometry(const ResolvedNode& node) {
+    namespace ms    = mdux::medui;
+    const auto kind = ms::tableKindFromWire(node.component);
+    if (!kind.has_value()) {
+        return std::nullopt;
+    }
+    const auto value = [&node](std::string_view name) -> const ast::Value* {
+        const auto found = std::ranges::find(node.source.fields, name, &ast::Field::name);
+        return found == node.source.fields.end() ? nullptr : found->value.get();
+    };
+    const auto names = [&value](std::string_view name) {
+        std::vector<std::string_view> out;
+        if (const ast::Value* list = value(name); list != nullptr && list->kind == ast::ValueKind::List) {
+            for (const std::shared_ptr<ast::Value>& element : list->list) {
+                if (element != nullptr) {
+                    out.emplace_back(element->text);
+                }
+            }
+        }
+        return out;
+    };
+    const auto bounded = [&value](std::string_view name, std::size_t most) -> std::uint8_t {
+        const ast::Value* written = value(name);
+        const bool usable = written != nullptr && written->kind == ast::ValueKind::Number && written->number > 0 && written->number <= static_cast<std::int64_t>(most);
+        return usable ? static_cast<std::uint8_t>(written->number) : std::uint8_t{0};
+    };
+    TableGeometry geometry{.kind        = *kind,
+                           .maxRows     = bounded("max_rows", ms::maxTableRows),
+                           .rowsPerPage = bounded("rows_per_page", ms::maxTableRowsPerPage),
+                           .columns     = names("columns"),
+                           .texts       = names("texts"),
+                           .states      = names("states"),
+                           .templates   = names("templates")};
+    if (*kind == ms::TableKind::List) {
+        const ast::Value* item = value("item_kind");
+        geometry.kinds.push_back(item == nullptr ? ms::CellKind::Unspecified : ms::cellKindFromWire(item->text).value_or(ms::CellKind::Unspecified));
+        geometry.columns.clear();
+    } else {
+        for (const std::string_view name : names("column_kinds")) {
+            geometry.kinds.push_back(ms::cellKindFromWire(name).value_or(ms::CellKind::Unspecified));
+        }
+    }
+    if (!ms::tableShaped(geometry.spec())) {
+        return std::nullopt;
+    }
+    return geometry;
+}
+
 std::optional<mdux::medui::ChartSpec> chartGeometry(const ResolvedNode& node) {
     namespace ms    = mdux::medui;
     const auto kind = ms::chartKindFromWire(node.component);
@@ -1479,6 +1592,10 @@ bool needsTextBudget(const ast::Screen& screen) {
         for (const ast::Field& field : node.fields) {
             // A numbered `Scale` writes its numbers with the font (#490).
             if (node.component == "Scale" && field.name == "labels" && field.value != nullptr && field.value->text == "Major") {
+                return true;
+            }
+            // A table's numbers are written with the font even where it has no word (#492).
+            if (mdux::medui::tableKindFromWire(node.component).has_value()) {
                 return true;
             }
             // A chart numbers its axes (#491).

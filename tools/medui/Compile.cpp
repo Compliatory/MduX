@@ -1114,6 +1114,27 @@ void checkIndicatorGeometry(const LayoutResult& layout, std::string_view source,
                                                        chart->plot.height)));
             continue;
         }
+        // A table or list (#492): its header, a page of rows and its pager.
+        if (const auto table = tableGeometry(node); table.has_value()) {
+            const ms::NodeRect bounds{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                      .y      = static_cast<std::int32_t>(node.bounds.y),
+                                      .width  = static_cast<std::int32_t>(node.bounds.width),
+                                      .height = static_cast<std::int32_t>(node.bounds.height)};
+            if (!ms::tableFits(table->spec(), bounds)) {
+                diagnostics.push_back(diagnose(Code::LayoutOverflow,
+                                               std::string{source},
+                                               node.source.position.line,
+                                               node.source.position.column,
+                                               std::format("'{}' is {}x{}px, too small for a {} with {} column(s) and {} rows a page",
+                                                           node.id,
+                                                           node.bounds.width,
+                                                           node.bounds.height,
+                                                           node.component,
+                                                           table->kinds.size(),
+                                                           table->rowsPerPage)));
+            }
+            continue;
+        }
         const auto kind  = ms::scalarKindFromWire(node.component);
         const bool scale = node.component == "Scale";
         if (!kind.has_value() && !scale && node.component != "ActivityIndicator") {
@@ -1819,6 +1840,11 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     }
 
     // 7. The compiled screen and its bytes.
+    std::vector<NumericTemplateRule> compiledTemplates;
+    compiledTemplates.reserve(recipe.numericTemplates.size());
+    for (const NumericTemplate& rule : recipe.numericTemplates) {
+        compiledTemplates.push_back(NumericTemplateRule{.name = rule.name, .rendering = rule.rendering});
+    }
     const ScreenDocument    document = buildPackage(layout,
                                                     {.id                    = recipe.id,
                                                      .budget                = recipe.budget,
@@ -1826,6 +1852,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                                      .approvedImagePackages = imageApprovals,
                                                      .approvedThemes        = themeApprovals,
                                                      .charsets              = dynamicRules,
+                                                     .numericTemplates      = compiledTemplates,
                                                      .approvedIconPackages  = iconApprovals,
                                                      .symbols               = symbols,
                                                      .units                 = units.units,
@@ -1860,6 +1887,64 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                 chartCommands += glyphs * mdux::draw::quadCost.commands;
             }
         }
+    }
+    // A table's fullest page, likewise (#492): the longest word of each list in any approved locale, or
+    // the widest template, one quad a glyph.
+    std::uint64_t tableVertices = 0;
+    std::uint64_t tableIndices  = 0;
+    std::uint64_t tableCommands = 0;
+    for (const ms::CompiledNode& node : package.nodes) {
+        const auto* table = std::get_if<ms::TableSpec>(&node.payload);
+        if (table == nullptr) {
+            continue;
+        }
+        const auto longest = [&textPackages](std::string_view key) {
+            std::size_t glyphs = 0;
+            for (const mdux::text::TextPackage& text : textPackages) {
+                for (const mdux::text::TextRun& run : text.runs) {
+                    if (run.id == key) {
+                        glyphs = std::max(glyphs, static_cast<std::size_t>(run.byteLength / mdux::text::recordSize));
+                    }
+                }
+            }
+            return glyphs;
+        };
+        std::size_t glyphs = 0;
+        for (const std::string_view key : table->columnKeys) {
+            glyphs += longest(key);
+        }
+        for (std::size_t column = 0; column < ms::tableColumns(*table); ++column) {
+            std::size_t cell = 0;
+            if (table->columnKinds[column] == ms::CellKind::Numeric) {
+                cell = table->templatePatterns[ms::tableNumericIndex(*table, column)].size();
+            } else {
+                for (const std::string_view key : table->columnKinds[column] == ms::CellKind::Text ? table->textKeys : table->stateKeys) {
+                    cell = std::max(cell, longest(key));
+                }
+            }
+            glyphs += cell * table->rowsPerPage;
+        }
+        const auto cost = ms::tableCost(*table);
+        tableVertices += cost.vertices + glyphs * mdux::draw::quadCost.vertices;
+        tableIndices += cost.indices + glyphs * mdux::draw::quadCost.indices;
+        tableCommands += cost.commands + glyphs * mdux::draw::quadCost.commands;
+    }
+    if (tableVertices != 0
+        && (chartVertices + tableVertices > recipe.budget.maxVertices || chartIndices + tableIndices > recipe.budget.maxIndices
+            || chartCommands + tableCommands > recipe.budget.maxCommands)) {
+        report(diagnostics,
+               Code::DeclaredBoundExceedsLimit,
+               std::string{recipePath},
+               0,
+               std::format("the screen's tables and charts need {} vertices, {} indices and {} commands with every page full, beyond the declared budget of {}, {} and {}",
+                           chartVertices + tableVertices,
+                           chartIndices + tableIndices,
+                           chartCommands + tableCommands,
+                           recipe.budget.maxVertices,
+                           recipe.budget.maxIndices,
+                           recipe.budget.maxCommands),
+               "raise [budget] in the recipe, or show fewer rows a page");
+        return std::nullopt;
     }
     if (chartVertices > recipe.budget.maxVertices || chartIndices > recipe.budget.maxIndices || chartCommands > recipe.budget.maxCommands) {
         report(diagnostics,

@@ -181,6 +181,7 @@ export function parseValue(domain, raw) {
         case "ScaleShapeName":
         case "ScaleLabelsName":
         case "ChartGridName":
+        case "CellKindName":
             if (!identifier.test(text)) throw new Error("expected an unquoted name");
             return { kind: "Identifier", text };
         case "Duration": {
@@ -207,8 +208,10 @@ export function parseValue(domain, raw) {
             if (!/^\d+$/.test(text)) throw new Error("expected a positive integer");
             return { kind: "Number", number: magnitude(text, "a positive integer") };
         case "TextKeyList":
-        case "ColorTokenList": {
-            const element = domain === "TextKeyList" ? "TextKey" : "ColorToken";
+        case "ColorTokenList":
+        case "CellKindList":
+        case "StringList": {
+            const element = { TextKeyList: "TextKey", ColorTokenList: "ColorToken", CellKindList: "CellKindName", StringList: "String" }[domain];
             const parts = text.split(",").map((p) => p.trim()).filter((p) => p.length > 0);
             if (parts.length === 0) throw new Error("expected a non-empty list");
             return { kind: "List", items: parts.map((p) => parseValue(element, p)) };

@@ -150,6 +150,8 @@ struct PackageInputs {
     /// stages resolving one name through two tables is exactly the drift that would make a screen's
     /// compile-time check and its run-time check disagree.
     std::span<const DynamicTextRule> charsets{};
+    /// The recipe's numeric templates (#492): a `Table` carries the rendering of each it names.
+    std::span<const NumericTemplateRule> numericTemplates{};
 
     /// The approved symbol packages, by id and digest, and the symbols they hold (#448). An `Icon`
     /// node's geometry is copied from the symbol of its id and size, so a device reads no package.
@@ -229,6 +231,7 @@ public:
     [[nodiscard]] std::span<const mdux::medui::ScaleZone> internZones(std::span<const mdux::medui::ScaleZone> zones);
     [[nodiscard]] std::span<const mdux::medui::ScaleTick> internTicks(std::span<const mdux::medui::ScaleTick> ticks);
     [[nodiscard]] std::span<const mdux::medui::ChartTick> internChartTicks(std::span<const mdux::medui::ChartTick> ticks);
+    [[nodiscard]] std::span<const mdux::medui::CellKind>  internCellKinds(std::span<const mdux::medui::CellKind> kinds);
 
 private:
     std::deque<std::string>                           text_;
@@ -242,6 +245,7 @@ private:
     std::deque<std::vector<mdux::medui::ScaleZone>>   storedZones;
     std::deque<std::vector<mdux::medui::ScaleTick>>   storedTicks;
     std::deque<std::vector<mdux::medui::ChartTick>>   storedChartTicks;
+    std::deque<std::vector<mdux::medui::CellKind>>    storedCellKinds;
     std::vector<mdux::medui::CompiledNode>            nodes_;
     std::vector<mdux::medui::FontApproval>            storedFonts;
     std::uint32_t                                     fontPageWidth{0};

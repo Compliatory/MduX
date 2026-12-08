@@ -104,8 +104,8 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 25> components{
-        "BarChart",   "LineChart",   "ScatterChart",
+    constexpr std::array<std::string_view, 27> components{
+        "BarChart",   "LineChart",   "ScatterChart", "Table",  "List",
         "Button",     "ButtonGroup", "Checkbox",  "Clock",        "CriticalButton", "Dropdown",       "Icon",             "IconButton",
         "Label",      "NumericDisplay",           "OptionList",   "Paragraph",      "RadioGroup",     "RangeSlider",      "SegmentedControl",
         "Slider",     "StatusIndicator",          "Stepper",      "Switch",         "TextInput",      "ToggleButton",     "WheelPicker"};
@@ -244,6 +244,9 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
             } else if (const auto* selection = std::get_if<ms::SelectionSpec>(&node.payload)) {
                 // Words, marks and buttons are in the ink paired with the face, closed or open.
                 face(selection->colorToken);
+            } else if (const auto* table = std::get_if<ms::TableSpec>(&node.payload)) {
+                // Headers, cell words, numbers, rules and the pager are all in the ink paired with the face.
+                face(table->colorToken);
             } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node.payload)) {
                 for (const std::string_view token : status->colorTokens) {
                     face(token);

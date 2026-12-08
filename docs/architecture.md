@@ -288,6 +288,10 @@ placed at build time (#491, [ADR-046](adr/ADR-046-charts-with-build-measured-axe
 extensions). A gap stays a gap and each series has a marker or bar pattern of its own. The committed
 `chart-panel` screen carries them.
 
+`Table` and `List` show caller-owned rows a page at a time, with data quality per cell (#492,
+[ADR-047](adr/ADR-047-paged-tables-and-lists-with-per-cell-data-quality.md); local extensions). Paging
+refuses at either end and an unbound table draws nothing. The committed `table-panel` screen carries them.
+
 An `Image` joins that screen to one approved `mdux.image.schema` package by id, canonical-package
 digest and intrinsic extent. The QOI decoder runs only in `mdux-imagebake`; neither compressed bytes
 nor decoder code enter `MduXCore` or `MduX`. At startup the runtime authenticates the committed RGBA8

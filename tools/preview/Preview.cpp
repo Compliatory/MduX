@@ -203,7 +203,7 @@ V requirements(const ms::ScreenPackage& screen) {
             key = viewport->streamSource;
         else if (kind != "NumericDisplay" && kind != "Clock" && kind != "StatusIndicator" && kind != "TextInput"
                  && !std::holds_alternative<ms::ChoiceSpec>(n.payload) && !std::holds_alternative<ms::RangeSpec>(n.payload)
-                 && !std::holds_alternative<ms::SelectionSpec>(n.payload) && !std::holds_alternative<ms::ScalarSpec>(n.payload) && !std::holds_alternative<ms::ChartSpec>(n.payload))
+                 && !std::holds_alternative<ms::SelectionSpec>(n.payload) && !std::holds_alternative<ms::ScalarSpec>(n.payload) && !std::holds_alternative<ms::ChartSpec>(n.payload) && !std::holds_alternative<ms::TableSpec>(n.payload))
             continue;
         V item = V::emptyObject();
         put(item, "kind", V::string(std::string(kind)));
@@ -225,6 +225,8 @@ struct Fixtures {
     std::vector<ms::ScalarSlot>    scalars;
     std::vector<ms::ChartSlot>     charts;
     std::deque<std::vector<ms::ChartPoint>> chartPoints;
+    std::vector<ms::TableSlot>              tables;
+    std::deque<std::vector<ms::TableCell>>  tableCells;
     std::deque<std::vector<float>> samples;
     std::deque<ms::SampleRing>     rings;
     std::deque<ms::WaterfallGrid>  grids;
@@ -232,7 +234,7 @@ struct Fixtures {
     std::optional<ms::CivilTime>   now;
     std::string                    clockColor;
     Fixtures(const ms::ScreenPackage& screen, const md::Recipe& recipe, const V& fixture) {
-        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "fields", "signals", "viewports", "clock"});
+        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock"});
         std::set<std::pair<std::string, std::string>> used;
         auto                                          lookup = [&](std::string_view category, std::string_view key) -> const V& {
             const auto& table = member(fixture, category);
@@ -319,6 +321,38 @@ struct Fixtures {
                     }
                     charts.push_back({n.id, static_cast<std::uint8_t>(series), points});
                 }
+            } else if (const auto* table = std::get_if<ms::TableSpec>(&n.payload)) {
+                // `rows` is one list of cells per row, `first` the first row of the shown page. A cell is
+                // null, an integer, or `{value, quality}`. The whole fixture null binds nothing.
+                const auto& v = lookup("tables", n.id);
+                if (v.kind() == V::Kind::Null)
+                    continue;
+                keys(v, {"rows", "first"});
+                const auto listed = array(member(v, "rows"));
+                if (listed.size() > ms::maxTableRows)
+                    fail("too many table rows");
+                auto& cells = tableCells.emplace_back();
+                for (const auto& row : listed) {
+                    const auto entries = array(row);
+                    if (entries.size() != ms::tableColumns(*table))
+                        fail("table row width mismatch");
+                    for (const auto& entry : entries) {
+                        ms::TableCell cell;
+                        const V*      value = &entry;
+                        if (entry.kind() == V::Kind::Object) {
+                            keys(entry, {"value", "quality"});
+                            value      = &member(entry, "value");
+                            cell.quality = static_cast<std::uint8_t>(number(entry, "quality", ms::dataQualityCount - 1));
+                        }
+                        if (value->kind() != V::Kind::Null)
+                            cell.value = integer(*value);
+                        cells.push_back(cell);
+                    }
+                }
+                ms::TableSlot slot{.nodeId = n.id, .cells = cells, .rows = static_cast<std::uint32_t>(listed.size())};
+                if (v.find("first"))
+                    slot.first = static_cast<std::uint32_t>(number(v, "first", ms::maxTableRows));
+                tables.push_back(slot);
             } else if (std::holds_alternative<ms::SelectionSpec>(n.payload)) {
                 // `selected` is the chosen option indices, or null for no binding at all.
                 const auto& v = lookup("selections", n.id);
@@ -494,6 +528,7 @@ void render(V&                            out,
     auto                                 listed    = checked(ms::SelectionBinding::create(screen, f.selections));
     auto                                 gauged    = checked(ms::ScalarBinding::create(screen, f.scalars));
     auto                                 plotted   = checked(ms::ChartBinding::create(screen, f.charts));
+    auto                                 paged     = checked(ms::TableBinding::create(screen, f.tables));
     auto                                 clear     = color(member(request, "clearColor"));
     std::vector<mdux::draw::UiVertex>    vertices(screen.budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(screen.budget.maxIndices);
@@ -501,7 +536,7 @@ void render(V&                            out,
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, screen.budget);
     if (!list)
         fail("invalid draw storage");
-    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, {}, choices, ranges, listed, gauged, plotted);
+    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, {}, choices, ranges, listed, gauged, plotted, paged);
     if (!frame)
         fail("runtime refused frame: " + std::string(ms::describe(frame.error())));
     auto shader = va::loadShader(inputs.root / "generated", ds, reader);

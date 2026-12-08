@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "c552a7418bb19af228c30d1f945a4cc7809506f084d30dead7e6af96b1984b80"
+      "sha256": "cb725cb849316d2f0eddadb8285afccc8564d55bd7655dc6f892257c2ea39eb9"
     },
     {
       "path": "generated/text/chart-panel-en-us/package.json",
@@ -34,11 +34,11 @@
     },
     {
       "path": "generated/text/chart-panel-vi-vn/package.json",
-      "sha256": "d2af573055b9e54fc53f9359716f413d309f7e13bfd3375e1120bdf9051fc7c7"
+      "sha256": "fddc03d53ac88d83f6dfe52f33b6c5b98b5c72a76afa82870acc9c566e367f5c"
     },
     {
       "path": "generated/text/chart-panel-vi-vn/runs.bin",
-      "sha256": "48fe26646ba270e51d5a11559279f8bf611b963c3ecebea8a276adc21a453f93"
+      "sha256": "dac736aa834b79865352395a883a564a359f3e922129ffa01b5780f7dfb6282f"
     },
     {
       "path": "generated/theme/light/package.json",
@@ -102,7 +102,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "3537b8e3f74fb8dfb4d889f28b1110578782677e19a5ef3a4881bd595295f6b4"
+      "sha256": "bed9fb6efa293c7e67d822389233357ad913880e8c34cb2f2340a151ad451c5a"
     },
     {
       "path": "states.json",
@@ -110,7 +110,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "17f61d0f6d774c8837ede6fe5c337e3700bdf8a7c991b709c650d8a293de2b7c"
+      "sha256": "9b6fba9c6ec4b4b1482e9f55c61251b2c8977b04efdeeb0db925ccec3c5f75c3"
     }
   ],
   "recipe": {

@@ -86,12 +86,20 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
         const auto* choice    = std::get_if<ms::ChoiceSpec>(&node.payload);
         const auto* selection = std::get_if<ms::SelectionSpec>(&node.payload);
         const auto* group     = std::get_if<ms::ButtonGroupSpec>(&node.payload);
-        if (choice != nullptr || selection != nullptr || group != nullptr) {
-            // Nor two keys of a matrix that read the same (#487).
-            const std::span<const std::string_view> listed = choice != nullptr ? choice->keys : selection != nullptr ? selection->keys : group->keys;
+        const auto* table     = std::get_if<ms::TableSpec>(&node.payload);
+        if (choice != nullptr || selection != nullptr || group != nullptr || table != nullptr) {
+            // Nor two keys of a matrix that read the same (#487), nor two column headers, cell words or
+            // cell states of a table (#492).
+            std::array<std::span<const std::string_view>, 3> lists{};
+            if (table != nullptr) {
+                lists = {table->columnKeys, table->textKeys, table->stateKeys};
+            } else {
+                lists[0] = choice != nullptr ? choice->keys : selection != nullptr ? selection->keys : group->keys;
+            }
             const auto source = std::ranges::find_if(layout.nodes, [&](const ResolvedNode& candidate) {
                 return candidate.id == node.id;
             });
+            for (const std::span<const std::string_view> listed : lists) {
             for (const LocaleText& locale : locales) {
                 std::vector<std::vector<Mark>> drawn;
                 drawn.reserve(listed.size());
@@ -116,6 +124,7 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
                         break;
                     }
                 }
+            }
             }
             continue;
         }

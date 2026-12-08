@@ -1,0 +1,84 @@
+# The paged table and list under a host's hand (#492, ADR-047, ADR-020).
+#
+# The value of a table is how many rows its host holds, and its view the first row of the page shown.
+# A press asks for the next or previous page and `tablePage()` refuses past either end: the page does
+# not wrap and does not move part of a page. A table nobody bound draws nothing, which is not a table
+# with no rows. The compiler refuses a row count above `max_rows`.
+
+scenario table-panel-paging
+screen table-panel
+version 1
+clock 2026-12-08 08:00:00
+requirement SRS-TB-RECORDS
+
+advance
+expect value records none
+expect value channels none
+
+bind records 10
+bind channels 6
+advance
+expect value records 10
+expect view records 0 closed
+capture first-page
+
+# Backward from the first page is refused.
+pointer down records back
+pointer up records back
+advance
+expect view records 0 closed
+expect activations records 1
+
+# A release outside the armed button pages nothing.
+pointer down records forward
+pointer up records back
+advance
+expect view records 0 closed
+expect activations records 1
+
+pointer down records forward
+pointer up records forward
+advance
+expect view records 4 closed
+capture middle-page
+
+pointer down records forward
+pointer up records forward
+advance
+expect view records 8 closed
+capture last-page
+
+# Forward from the last page is refused, though two rows of it are empty.
+pointer down records forward
+pointer up records forward
+advance
+expect view records 8 closed
+
+pointer down channels forward
+pointer up channels forward
+advance
+expect view channels 4 closed
+expect view records 8 closed
+
+# Fewer rows than the page shown: this host returns to the first.
+bind records 3
+advance
+expect value records 3
+expect view records 0 closed
+pointer down records forward
+pointer up records forward
+advance
+expect view records 0 closed
+capture one-page
+
+# No rows is drawn as an empty grid.
+bind records 0
+advance
+expect value records 0
+expect view records 0 closed
+capture no-rows
+
+# Unbound draws nothing, so there is no frame region to check: it is not captured.
+bind channels none
+advance
+expect value channels none

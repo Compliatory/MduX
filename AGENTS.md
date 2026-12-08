@@ -138,6 +138,9 @@ range without recolouring anything; read [ADR-045](docs/adr/ADR-045-scalar-indic
 `#491` has added `LineChart`, `BarChart` and `ScatterChart`, local extensions whose axes are measured at build
 time: a gap is never bridged, only a finite y is saturated at the rail, and series differ by marker or bar pattern
 as well as colour; read [ADR-046](docs/adr/ADR-046-charts-with-build-measured-axes.md) first.
+`#492` has added `Table` and `List`, local extensions that are paged and never scrolled: rows above `max_rows`
+and a page past either end are refused, an unbound table draws nothing, and data quality is per cell; read
+[ADR-047](docs/adr/ADR-047-paged-tables-and-lists-with-per-cell-data-quality.md) first.
 
 Treat any AGENTS.md section below that describes current architecture as authoritative for *today's
 code*; treat this subsection as the direction that code is moving in.

@@ -649,6 +649,136 @@ const mdux::spec::Register chartsAllocateNothing{
             .Execute();
     }};
 
+const mdux::spec::Register tablesAllocateNothing{
+    "Binding, paging and drawing a table allocate nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-tables")
+            .Given("a screen carrying a paged table with a font bound", [] {})
+            .When("every page is bound with every data quality and drawn", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks checks;
+                      static const mdux::font::FontPackage font = [] {
+                          mdux::font::FontPackage built;
+                          built.id                     = "noheap-tables";
+                          built.unitsPerEm             = 1000;
+                          built.pixelSize              = 10;
+                          built.locales                = {"en-US"};
+                          built.atlas.path             = "atlas.bin";
+                          built.atlas.width            = 64;
+                          built.atlas.height           = 64;
+                          built.atlas.byteLength       = 64 * 64;
+                          built.atlas.sha256           = std::string(64, 'a');
+                          built.atlas.occupancyPercent = 25;
+                          for (char32_t point = U' '; point <= U'z'; ++point) {
+                              const auto slot  = static_cast<std::uint32_t>(built.glyphs.size());
+                              const bool blank = point == U' ';
+                              built.glyphs.push_back(mdux::font::GlyphRecord{.codePoint       = point,
+                                                                             .glyphIndex      = static_cast<std::uint16_t>(slot + 1),
+                                                                             .advanceWidth    = 600,
+                                                                             .leftSideBearing = 0,
+                                                                             .x               = blank ? 0 : (slot % 16) * 4,
+                                                                             .y               = blank ? 0 : (slot / 16) * 6,
+                                                                             .width           = static_cast<std::uint16_t>(blank ? 0 : 4),
+                                                                             .height          = static_cast<std::uint16_t>(blank ? 0 : 6),
+                                                                             .bitmapOriginX   = 0,
+                                                                             .bitmapOriginY   = static_cast<std::int16_t>(blank ? 0 : 6)});
+                          }
+                          built.restrictedCharset = {{.first = U' ', .last = U'z'}};
+                          return built;
+                      }();
+                      static const std::array<std::byte, 6> records{};
+                      static const mdux::text::TextPackage  text = [] {
+                          mdux::text::TextPackage built;
+                          built.header.id         = "noheap-tables-text";
+                          built.header.kind       = std::string{mdux::text::packageKind};
+                          built.atlasId           = "noheap-tables";
+                          built.locale            = "en-US";
+                          built.sidecarPath       = "runs.bin";
+                          built.sidecarByteLength = records.size();
+                          built.sidecarSha256     = mdux::evidence::sha256(records);
+                          built.runs.push_back(
+                              mdux::text::TextRun{.id = "STR-A", .byteOffset = 0, .byteLength = records.size(), .sha256 = mdux::evidence::sha256(records)});
+                          return built;
+                      }();
+                      const auto canonical = text.write();
+                      if (!canonical.has_value()) {
+                          checks.expect(false, "the fixture package serializes");
+                          checks.raise();
+                          return;
+                      }
+                      const std::array approvals{
+                          ms::TextPackageApproval{.locale        = text.locale,
+                                                  .packageId     = text.header.id,
+                                                  .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{canonical->data(), canonical->size()}))}
+                      };
+                                            static constexpr std::array<std::string_view, 2> headers{"STR-A", "STR-A"};
+                      static constexpr std::array<ms::CellKind, 2>     kinds{ms::CellKind::State, ms::CellKind::Numeric};
+                      static constexpr std::array<std::string_view, 1> vocabulary{"STR-A"};
+                      static constexpr std::array<std::string_view, 1> templates{"COUNT"};
+                      static constexpr std::array<std::string_view, 1> patterns{"##"};
+                      static constexpr ms::TableSpec                   spec{.kind        = ms::TableKind::Table,
+                                                                            .source      = "s",
+                                                                            .colorToken  = "Theme.Colors.TopbarBackground",
+                                                                            .maxRows     = 10,
+                                                                            .rowsPerPage = 4,
+                                                                            .columnKeys  = headers,
+                                                                            .columnKinds = kinds,
+                                                                            .stateKeys   = vocabulary,
+                                                                            .templateIds      = templates,
+                                                                            .templatePatterns = patterns};
+                      static constexpr std::array<ms::CompiledNode, 1> tableNodes{ms::CompiledNode{.id = "records", .bounds = {0, 0, 200, 152}, .payload = spec}};
+                      static constexpr mdux::draw::DrawBudget          tableBudget{.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 1024};
+                      const ms::ScreenPackage                          tableScreen{.id                   = "noheap-tables",
+                                                                                   .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                                                                   .surfaceWidth         = 200,
+                                                                                   .surfaceHeight        = 160,
+                                                                                   .approvedTextPackages = approvals,
+                                                                                   .nodes                = tableNodes,
+                                                                                   .budget               = tableBudget};
+                      const auto words_ =
+                          ms::TextBinding::create(tableScreen, font, text, std::as_bytes(std::span{canonical->data(), canonical->size()}), records);
+                      std::vector<mdux::draw::UiVertex>    vertices(tableBudget.maxVertices);
+                      std::vector<mdux::draw::Index>       indices(tableBudget.maxIndices);
+                      std::vector<mdux::draw::DrawCommand> commands(tableBudget.maxCommands);
+                      auto                                 created = mdux::draw::DrawList::create(vertices, indices, commands, tableBudget);
+                      checks.expect(words_.has_value() && created.has_value(), "the bindings and the list are created");
+                      if (!words_.has_value() || !created.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      auto&                         list = *created;
+                      std::array<ms::TableCell, 20> cells{};
+                      std::size_t                   drawn  = 0;
+                      std::uint32_t                 first  = 0;
+                      const std::size_t             before = allocations();
+                      for (std::uint8_t quality = 0; quality < ms::dataQualityCount; ++quality) {
+                          for (std::size_t index = 0; index < cells.size(); ++index) {
+                              cells[index] = {.value = static_cast<std::int64_t>(index % 2 == 0 ? 0 : index), .quality = quality};
+                          }
+                          first = 0;
+                          for (;;) {
+                              const std::array slots{ms::TableSlot{.nodeId = "records", .cells = cells, .rows = 10, .first = first}};
+                              const auto       bound = ms::TableBinding::create(tableScreen, slots);
+                              list.reset();
+                              if (bound && ms::render(tableScreen, list, *words_, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *bound)) {
+                                  ++drawn;
+                              }
+                              const auto next = ms::tablePage(spec, 10, first, true);
+                              if (!next) {
+                                  break;
+                              }
+                              first = *next;
+                          }
+                      }
+                      checks.expect(allocations() == before, "binding, paging and drawing allocate nothing");
+                      checks.expect(drawn == 3U * ms::dataQualityCount, std::format("every page was drawn, got {}", drawn));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register selectionsAllocateNothing{
     "Binding, drawing, paging, pressing and keyboard-operating list controls allocate nothing",
     "noheap",

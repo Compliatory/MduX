@@ -1,0 +1,134 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "table-panel-en-us",
+      "packageSha256": "da20f78f2b5d9c0c153609876970f6d9c397b06fc9b4cadcbcc873e8682cc3fc"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "table-panel-fr-fr",
+      "packageSha256": "d61a5ba073e77f469010a95e361426594aa3ce78a027ce39a3866f9acec0f268"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "table-panel-ru-ru",
+      "packageSha256": "a88c6421bef0c93bd522b78cd33f925e13e56a4b6d1c2297ee8b37935d45aeac"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "table-panel-vi-vn",
+      "packageSha256": "f94c4ed20de3d984ebcc951ca2007b6ed1f14fae50d789991527a7d919b02488"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 12288,
+    "maxVertices": 8192
+  },
+  "id": "table-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 464,
+        "x": 8,
+        "y": 8
+      },
+      "id": "title",
+      "kind": "Label",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-TB-TITLE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 152,
+        "width": 464,
+        "x": 8,
+        "y": 40
+      },
+      "id": "records",
+      "kind": "Table",
+      "spec": {
+        "colorToken": "Theme.Colors.TopbarBackground",
+        "columnKeys": [
+          "STR-TB-TYPE",
+          "STR-TB-VALUE",
+          "STR-TB-STATE"
+        ],
+        "columnKinds": [
+          "Text",
+          "Numeric",
+          "State"
+        ],
+        "maxRows": 10,
+        "requirement": "SRS-TB-RECORDS",
+        "rowsPerPage": 4,
+        "source": "panel.records",
+        "stateKeys": [
+          "STR-TB-ON",
+          "STR-TB-OFF"
+        ],
+        "templateIds": [
+          "COUNT"
+        ],
+        "templatePatterns": [
+          "###"
+        ],
+        "textKeys": [
+          "STR-TB-A",
+          "STR-TB-B",
+          "STR-TB-C"
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 128,
+        "width": 228,
+        "x": 8,
+        "y": 200
+      },
+      "id": "channels",
+      "kind": "List",
+      "spec": {
+        "colorToken": "Theme.Colors.TopbarBackground",
+        "columnKeys": [],
+        "columnKinds": [
+          "State"
+        ],
+        "maxRows": 6,
+        "rowsPerPage": 4,
+        "source": "panel.channels",
+        "stateKeys": [
+          "STR-TB-ON",
+          "STR-TB-OFF"
+        ],
+        "templateIds": [],
+        "templatePatterns": [],
+        "textKeys": []
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 360,
+  "surfaceWidth": 480
+}

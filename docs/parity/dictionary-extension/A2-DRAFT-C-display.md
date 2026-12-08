@@ -170,8 +170,8 @@ or bar pattern as well as colour, and a `BarChart`'s range holds zero
 
 | Component | Required fields | Optional fields |
 |---|---|---|
-| `Table` | `source`, `columns`, `column_kinds`, `max_rows`, `rows_per_page`, `color` | `requirement` |
-| `List` | `source`, `item_kind`, `max_rows`, `rows_per_page`, `color` | `requirement` |
+| `Table` | `source`, `columns`, `column_kinds`, `max_rows`, `rows_per_page`, `color` | `texts`, `templates`, `states`, `requirement` |
+| `List` | `source`, `item_kind`, `max_rows`, `rows_per_page`, `color` | `texts`, `templates`, `states`, `requirement` |
 
 ### Domains and named values
 
@@ -180,6 +180,8 @@ or bar pattern as well as colour, and a `BarChart`'s range holds zero
 | `columns` | TextKeyList — the column headers |
 | `column_kinds`, `item_kind` | closed set `cell_kind`: `Text` (a key from a closed list), `Numeric` (a build-measured template), `State` (an index into a closed list) |
 | `max_rows`, `rows_per_page` | Number |
+| `texts`, `states` | TextKeyList — the closed words of the `Text` and `State` cells |
+| `templates` | StringList — one build-measured template per `Numeric` column |
 
 ### Diagnostics
 
@@ -193,6 +195,10 @@ or bar pattern as well as colour, and a `BarChart`'s range holds zero
 - BINDING: a row count above `max_rows` is refused; each cell carries an R2 data-quality member.
 - INTERACTION: paging forward and back, and its refusal at either end.
 - PRESENTATION: first and last page; a cell in each data-quality state.
+
+`texts`, `templates` and `states` were added at implementation (#492): each is required by the cell kinds
+that use it, since a word or a number cannot be measured without it. Limits: 6 columns, 64 rows, 12 a
+page, 32 words per list ([ADR-047](../../adr/ADR-047-paged-tables-and-lists-with-per-cell-data-quality.md)).
 
 Open for review: whether a `Text` cell may carry dynamic text from a charset (as `TextInput` does)
 or only keys; the draft admits only keys.

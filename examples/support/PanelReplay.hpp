@@ -37,6 +37,9 @@ public:
             if (std::holds_alternative<mdux::medui::SelectionSpec>(node.payload)) {
                 selections_.push_back(mdux::medui::SelectionSlot{.nodeId = node.id});
             }
+            if (const auto* table = std::get_if<mdux::medui::TableSpec>(&node.payload)) {
+                hold(node.id, *table);
+            }
         }
     }
 
@@ -47,7 +50,32 @@ public:
         if (node == nullptr) {
             return false;
         }
-        if (const auto* spec = std::get_if<ms::SelectionSpec>(&node->payload)) {
+        if (const auto* held = std::get_if<ms::TableSpec>(&node->payload)) {
+            // The value is the row count; the host's own storage already holds `max_rows` rows of it.
+            // `none` takes the binding away, which is not the same as a table with no rows.
+            ms::TableSlot& slot = *table(node->id);
+            TableRows&     rows = *tableRows(node->id);
+            if (!bound.hasValue) {
+                rows.bound = false;
+                slot.first = 0;
+                return true;
+            }
+            if (bound.value < 0 || bound.value > held->maxRows) {
+                return false;
+            }
+            ms::TableSlot next = slot;
+            next.rows          = static_cast<std::uint32_t>(bound.value);
+            next.cells         = std::span{rows.cells}.first(static_cast<std::size_t>(next.rows) * ms::tableColumns(*held));
+            // A page the new rows no longer reach goes back to the first: the host's choice, not a clamp.
+            if (next.first >= next.rows) {
+                next.first = 0;
+            }
+            if (!ms::checkTable(*held, next).has_value()) {
+                return false;
+            }
+            slot       = next;
+            rows.bound = true;
+        } else if (const auto* spec = std::get_if<ms::SelectionSpec>(&node->payload)) {
             ms::SelectionSlot& slot = *selection(node->id);
             ms::SelectionSlot  next = slot;
             next.selected           = bound.hasValue ? std::optional{static_cast<std::uint32_t>(bound.value)} : std::nullopt;
@@ -90,7 +118,12 @@ public:
         const bool numbered     = error == std::errc{} && end == part.data() + part.size();
 
         std::optional<ms::NodeRect> area;
-        if (const auto* spec = std::get_if<ms::SelectionSpec>(&node->payload)) {
+        if (std::holds_alternative<ms::TableSpec>(node->payload)) {
+            if (part != "back" && part != "forward") {
+                return std::nullopt;
+            }
+            area = ms::controlPressArea(node->payload, node->bounds, part == "forward" ? 1U : 0U);
+        } else if (const auto* spec = std::get_if<ms::SelectionSpec>(&node->payload)) {
             if (part == "back") {
                 number = ms::selectionBackPart(*spec);
             } else if (part == "forward") {
@@ -148,7 +181,8 @@ public:
                 }
                 at_                           = ms::SurfacePoint{.x = pointer->x, .y = pointer->y};
                 const auto             views  = selectionBinding();
-                const auto             press  = ms::resolvePress(*screen_, pointer->x, pointer->y, views);
+                const auto             tables = tableBinding();
+                const auto             press  = ms::resolvePress(*screen_, pointer->x, pointer->y, views, tables);
                 const bool             hit    = press.has_value() && press->has_value();
                 const std::string_view node   = hit ? (*press)->nodeId : std::string_view{};
                 const std::uint32_t    option = hit ? (*press)->option : 0U;
@@ -175,15 +209,15 @@ public:
                 const bool down  = key->kind == ms::KeyKind::Down;
                 if (key->key == ms::KeyCode::Commit) {
                     if (down) {
-                        static_cast<void>(keyboard_.enterDown(*screen_, *key, {}, views));
-                    } else if (const auto action = keyboard_.enterUp(*screen_, *key, {}, views); action && action->has_value()) {
+                        static_cast<void>(keyboard_.enterDown(*screen_, *key, {}, views, tableBinding()));
+                    } else if (const auto action = keyboard_.enterUp(*screen_, *key, {}, views, tableBinding()); action && action->has_value()) {
                         activate(**action, outcome);
                     }
                 } else if (down && (key->key == ms::KeyCode::FocusNext || key->key == ms::KeyCode::FocusPrev)) {
                     if (key->key == ms::KeyCode::FocusNext) {
-                        keyboard_.focusNext(*screen_, {}, views);
+                        keyboard_.focusNext(*screen_, {}, views, tableBinding());
                     } else {
-                        keyboard_.focusPrevious(*screen_, {}, views);
+                        keyboard_.focusPrevious(*screen_, {}, views, tableBinding());
                     }
                     latch_.cancel();
                 } else if (down && key->key == ms::KeyCode::Cancel) {
@@ -195,7 +229,7 @@ public:
                 }
             } else if (const auto* focus = std::get_if<ms::FocusEvent>(&*event)) {
                 if (focus->kind == ms::FocusKind::Enter) {
-                    keyboard_.focus(*screen_, focus->nodeId, {}, selectionBinding());
+                    keyboard_.focus(*screen_, focus->nodeId, {}, selectionBinding(), tableBinding());
                 } else {
                     latch_.cancel();
                     held_.cancel();
@@ -205,7 +239,7 @@ public:
         }
         // The pointer may not have moved while a list opened over it, by a key or by the host.
         if (held_.holding()) {
-            const auto under = ms::resolvePress(*screen_, at_.x, at_.y, selectionBinding());
+            const auto under = ms::resolvePress(*screen_, at_.x, at_.y, selectionBinding(), tableBinding());
             held_.moved(under.has_value() ? *under : std::nullopt);
         }
         if (const auto due = held_.advance(nowMs); due.has_value()) {
@@ -224,6 +258,12 @@ public:
                 control.value    = slot->selected.value_or(0);
                 control.first    = slot->first;
                 control.open     = slot->open;
+            }
+            if (const mdux::medui::TableSlot* slot = table(control.nodeId); slot != nullptr) {
+                control.hasValue = tableRows(control.nodeId)->bound;
+                control.value    = control.hasValue ? slot->rows : 0;
+                control.first    = slot->first;
+                control.open     = false;
             }
             for (const mdux::medui::RangeSlot& slot : ranges_) {
                 if (slot.nodeId == control.nodeId) {
@@ -272,8 +312,12 @@ public:
         if (!selections) {
             return mdux::core::err(selections.error());
         }
+        const auto tables = ms::TableBinding::create(*screen_, boundTables());
+        if (!tables) {
+            return mdux::core::err(tables.error());
+        }
         const auto recorded =
-            ms::render(*screen_, *list, textBinding, imageBinding, {}, {}, {}, {}, {}, {}, *states, *choices, *ranges, *selections);
+            ms::render(*screen_, *list, textBinding, imageBinding, {}, {}, {}, {}, {}, {}, *states, *choices, *ranges, *selections, {}, {}, *tables);
         if (!recorded) {
             return mdux::core::err(recorded.error());
         }
@@ -284,6 +328,49 @@ public:
     }
 
 private:
+    /// One table's rows, which the host owns and the library only reads.
+    struct TableRows {
+        bool                                bound{false};
+        std::vector<mdux::medui::TableCell> cells{};
+    };
+
+    /// Synthetic rows: word cells walk their list, numbers count up, and the last cell of every third
+    /// row is stale, so a replayed frame shows a mark on one cell and not on its neighbours.
+    void hold(std::string_view nodeId, const mdux::medui::TableSpec& spec) {
+        namespace ms              = mdux::medui;
+        const std::size_t columns = ms::tableColumns(spec);
+        TableRows         rows;
+        for (std::size_t row = 0; row < spec.maxRows; ++row) {
+            for (std::size_t column = 0; column < columns; ++column) {
+                const ms::CellKind kind  = spec.columnKinds[column];
+                const std::size_t  words = kind == ms::CellKind::Text ? spec.textKeys.size() : kind == ms::CellKind::State ? spec.stateKeys.size() : 10U;
+                const bool         stale = row % 3 == 2 && column + 1 == columns;
+                rows.cells.push_back({.value   = static_cast<std::int64_t>((row + column) % words),
+                                      .quality = stale ? static_cast<std::uint8_t>(ms::DataQuality::Stale) : std::uint8_t{0}});
+            }
+        }
+        tableRows_.push_back(std::move(rows));
+        tables_.push_back(ms::TableSlot{.nodeId = nodeId, .cells = {}, .rows = 0, .first = 0});
+    }
+
+    [[nodiscard]] mdux::medui::TableSlot* table(std::string_view nodeId) noexcept {
+        for (mdux::medui::TableSlot& slot : tables_) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+
+    [[nodiscard]] TableRows* tableRows(std::string_view nodeId) noexcept {
+        for (std::size_t index = 0; index < tables_.size(); ++index) {
+            if (tables_[index].nodeId == nodeId) {
+                return &tableRows_[index];
+            }
+        }
+        return nullptr;
+    }
+
     [[nodiscard]] mdux::medui::SelectionSlot* selection(std::string_view nodeId) noexcept {
         for (mdux::medui::SelectionSlot& slot : selections_) {
             if (slot.nodeId == nodeId) {
@@ -291,6 +378,22 @@ private:
             }
         }
         return nullptr;
+    }
+
+    /// The slots of the tables that hold rows, in the host's own storage, which a binding views.
+    [[nodiscard]] std::span<const mdux::medui::TableSlot> boundTables() const {
+        shownTables_.clear();
+        for (std::size_t index = 0; index < tables_.size(); ++index) {
+            if (tableRows_[index].bound) {
+                shownTables_.push_back(tables_[index]);
+            }
+        }
+        return shownTables_;
+    }
+
+    [[nodiscard]] mdux::medui::TableBinding tableBinding() const {
+        const auto made = mdux::medui::TableBinding::create(*screen_, boundTables());
+        return made ? *made : mdux::medui::TableBinding{};
     }
 
     [[nodiscard]] mdux::medui::SelectionBinding selectionBinding() const noexcept {
@@ -308,6 +411,16 @@ private:
         }
         const ms::CompiledNode* const node = screen_->find(action.nodeId);
         if (node == nullptr) {
+            return;
+        }
+        if (const auto* spec = std::get_if<ms::TableSpec>(&node->payload); spec != nullptr && action.command.has_value()) {
+            // A press past either end is refused by `tablePage()` and moves nothing.
+            ms::TableSlot& slot = *table(node->id);
+            if (tableRows(node->id)->bound) {
+                if (const auto first = ms::tablePage(*spec, slot.rows, slot.first, *action.command == ms::SelectionCommand::NextPage)) {
+                    slot.first = *first;
+                }
+            }
             return;
         }
         if (const auto* spec = std::get_if<ms::SelectionSpec>(&node->payload); spec != nullptr && action.command.has_value()) {
@@ -365,6 +478,9 @@ private:
 
     const mdux::medui::ScreenPackage*       screen_;
     std::vector<mdux::medui::SelectionSlot> selections_{};
+    std::vector<mdux::medui::TableSlot>     tables_{};
+    std::deque<TableRows>                   tableRows_{};
+    mutable std::vector<mdux::medui::TableSlot> shownTables_{};
     std::vector<mdux::medui::ChoiceSlot>    choices_{};
     std::vector<mdux::medui::RangeSlot>     ranges_{};
     std::vector<mdux::medui::NamedControl>  controls_{};

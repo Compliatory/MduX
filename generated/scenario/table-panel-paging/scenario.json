@@ -1,0 +1,394 @@
+{
+  "captureNames": [
+    "first-page",
+    "middle-page",
+    "last-page",
+    "one-page",
+    "no-rows"
+  ],
+  "id": "table-panel-paging",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 8,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-TB-RECORDS"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "table-panel",
+  "steps": [
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "records"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "channels"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "bind",
+      "node": "records",
+      "value": 10
+    },
+    {
+      "kind": "bind",
+      "node": "channels",
+      "value": 6
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "records",
+        "value": 10
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "first": 0,
+        "kind": "view",
+        "node": "records",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "first-page"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "records",
+        "part": "back",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "records",
+        "part": "back",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 0,
+        "kind": "view",
+        "node": "records",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "records"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "records",
+        "part": "forward",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "records",
+        "part": "back",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 0,
+        "kind": "view",
+        "node": "records",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "records"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "records",
+        "part": "forward",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "records",
+        "part": "forward",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 4,
+        "kind": "view",
+        "node": "records",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "middle-page"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "records",
+        "part": "forward",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "records",
+        "part": "forward",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 8,
+        "kind": "view",
+        "node": "records",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "last-page"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "records",
+        "part": "forward",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "records",
+        "part": "forward",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 8,
+        "kind": "view",
+        "node": "records",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "channels",
+        "part": "forward",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "channels",
+        "part": "forward",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 4,
+        "kind": "view",
+        "node": "channels",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "first": 8,
+        "kind": "view",
+        "node": "records",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "bind",
+      "node": "records",
+      "value": 3
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "records",
+        "value": 3
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "first": 0,
+        "kind": "view",
+        "node": "records",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "records",
+        "part": "forward",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "records",
+        "part": "forward",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 0,
+        "kind": "view",
+        "node": "records",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "one-page"
+    },
+    {
+      "kind": "bind",
+      "node": "records",
+      "value": 0
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "records",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "first": 0,
+        "kind": "view",
+        "node": "records",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "no-rows"
+    },
+    {
+      "kind": "bind",
+      "node": "channels"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "channels"
+      },
+      "kind": "expect"
+    }
+  ]
+}

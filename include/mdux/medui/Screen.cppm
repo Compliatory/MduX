@@ -404,6 +404,14 @@ enum class ScreenError : std::uint8_t {
     ChartNonFiniteSample,         ///< a plotted sample is a NaN or an infinity
     ChartAbscissaOutOfRange,      ///< a point's x lies outside the x axis
     ChartAbscissaNotIncreasing,   ///< a `LineChart` series goes back, or stands still, along x
+    UnknownTableNode,             ///< a table slot names no `Table` or `List` on this screen
+    DuplicateTable,               ///< two table slots name the same node
+    TableTooManyRows,             ///< more rows than the node's `max_rows`
+    TableCellCountMismatch,       ///< the cells bound are not one per column for each row
+    TableCellOutOfRange,          ///< a word or state index past its list, or a number its template cannot hold
+    TableRenderingMismatch,       ///< not one usable rendering per `Numeric` column
+    TablePageInvalid,             ///< a first row that is not the start of a page holding a row
+    TableAtEnd,                   ///< a page step past an end of the rows
     UnknownRangeNode,              ///< a range slot names no range control on this screen
     DuplicateRange,                ///< two range slots name the same node
     RangeValueOutOfBounds,         ///< a range value below the minimum or above the maximum
@@ -1562,6 +1570,84 @@ private:
 static_assert(!std::is_aggregate_v<ChartBinding>, "a ChartBinding must only be obtainable through create()");
 
 /**
+ * @brief One cell of a table row (#492): its value and how good that value is.
+ *
+ * `value` is read by the column's kind: an index into the node's `texts` or `states` list, or a
+ * non-negative number in the template's fixed-point units. Absent, the cell shows nothing. `quality`
+ * is a raw `DataQuality` position, for `StateSlot`'s reason, and is the host's decision: a cell the
+ * host does not mark is shown as current.
+ */
+struct TableCell {
+    std::optional<std::int64_t> value{};
+    std::uint8_t                quality{0};
+};
+
+/**
+ * @brief The rows one `Table` or `List` shows and where its pages stand, over caller-owned storage.
+ *
+ * `cells` is row-major, `rows` times the column count. `first` is the first row of the shown page, a
+ * multiple of `rows_per_page`. A `Numeric` cell is written in the rendering the compiled screen
+ * carries for its column; the host supplies the value only.
+ */
+struct TableSlot {
+    std::string_view                  nodeId{};
+    std::span<const TableCell>        cells{};
+    std::uint32_t                     rows{0};
+    std::uint32_t                     first{0};
+};
+
+/// The checks a slot must pass for `spec`. Nothing is clamped, truncated or dropped.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> checkTable(const TableSpec& spec, const TableSlot& slot) noexcept;
+
+/// The first row of the page before or after `first` among `rows` rows, or `TableAtEnd`.
+[[nodiscard]] mdux::core::Result<std::uint32_t, ScreenError>
+tablePage(const TableSpec& spec, std::uint32_t rows, std::uint32_t first, bool forward) noexcept;
+
+/**
+ * @brief The rows a screen's tables and lists show, once the join is proved.
+ *
+ * `render()` proves the slots again before it draws. A node with no slot draws nothing at all: an
+ * empty grid would read as "no entries", which is not "not known yet".
+ */
+class TableBinding {
+public:
+    constexpr TableBinding() noexcept = default;
+
+    [[nodiscard]] static mdux::core::Result<TableBinding, ScreenError> create(const ScreenPackage& screen, std::span<const TableSlot> slots) noexcept;
+
+    [[nodiscard]] constexpr bool bound() const noexcept {
+        return !slots_.empty();
+    }
+    [[nodiscard]] constexpr std::span<const TableSlot> slots() const noexcept {
+        return slots_;
+    }
+    [[nodiscard]] constexpr const TableSlot* find(std::string_view nodeId) const noexcept {
+        for (const TableSlot& slot : slots_) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+    [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
+        return !bound() || screen.id == screenId_;
+    }
+    [[nodiscard]] constexpr bool sameTargetsAs(const TableBinding& other) const noexcept {
+        return targets_ == other.targets_;
+    }
+
+private:
+    constexpr TableBinding(std::string_view screenId, std::span<const TableSlot> slots, const mdux::evidence::Digest& targets) noexcept
+        : slots_{slots}, screenId_{screenId}, targets_{targets} {}
+
+    std::span<const TableSlot> slots_{};
+    std::string_view           screenId_{};
+    mdux::evidence::Digest     targets_{};
+};
+
+static_assert(!std::is_aggregate_v<TableBinding>, "a TableBinding must only be obtainable through create()");
+
+/**
  * @brief What one selection control shows (#486): the chosen options and where the list stands.
  *
  * `selected` is the chosen set, bit `i` standing for option `i`; absent means the host does not know
@@ -1958,6 +2044,7 @@ struct FrameStats {
     std::uint32_t ranges{0};      ///< range controls whose bound value was drawn (#450)
     std::uint32_t scalars{0};     ///< scalar indicators whose bound value was drawn (#490)
     std::uint32_t charts{0};      ///< chart series plotted (#491)
+    std::uint32_t tables{0};      ///< tables and lists whose bound page was drawn (#492)
 
     [[nodiscard]] constexpr bool operator==(const FrameStats&) const noexcept = default;
 };
@@ -2027,7 +2114,8 @@ struct FrameStats {
                                                                  const RangeBinding&     ranges     = {},
                                                                  const SelectionBinding& selections = {},
                                                                  const ScalarBinding&    scalars    = {},
-                                                                 const ChartBinding&     charts     = {}) noexcept;
+                                                                 const ChartBinding&     charts     = {},
+                                                                 const TableBinding&     tables     = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.
@@ -2137,7 +2225,11 @@ struct PressAction {
 /// on a row or a pager of its list chooses or pages and one elsewhere inside the list does nothing; a
 /// press outside the list resolves to its `Cancel` and to nothing beneath, except a `CriticalButton`, whose action is never swallowed by an open list.
 [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
-resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y, const SelectionBinding& selections = {}) noexcept;
+resolvePress(const ScreenPackage& screen,
+             std::int32_t         x,
+             std::int32_t         y,
+             const SelectionBinding& selections = {},
+             const TableBinding&     tables     = {}) noexcept;
 
 /**
  * @brief Hold-to-repeat of one held pointer press, driven by injected time (#487, ADR-044).
@@ -2252,7 +2344,8 @@ struct KeyboardCommit {
  * A selection control (#486) is one stop per part shown now: the rows and paging buttons of an
  * `OptionList`, the two buttons of a `WheelPicker`, a `Dropdown`'s face and, while it is open, its
  * list. While a list is open the stops are its own and the `CriticalButton`s, as for a pointer, and
- * `escape()` asks to cancel it. Every call that depends on the view takes the `SelectionBinding`.
+ * `escape()` asks to cancel it. Every call that depends on the view takes the `SelectionBinding`, and a
+ * paged table is a stop only where the `TableBinding` passed binds it: unbound, it is not drawn.
  *
  * The pointer latch stays `PressLatch`; the host reports pointer presses and releases here too,
  * because a press moves focus and a release withdraws a key arm. A key release never touches the
@@ -2277,12 +2370,12 @@ public:
     }
 
     /// Focuses the next focusable node, wrapping, and clears the arm.
-    void focusNext(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
+    void focusNext(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
     /// `focusNext()` backwards. An MduX addition: the keyboard rules name only the forward step.
-    void focusPrevious(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
+    void focusPrevious(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
 
     /// Focuses `nodeId` on the host's request; clears focus if it names no focusable node.
-    void focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
+    void focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
 
     /// A primary pointer press at a surface coordinate: focuses the eligible `TextInput` it hits,
     /// and clears focus otherwise.
@@ -2304,25 +2397,28 @@ public:
         option_  = 0;
     }
     /// Clears focus and the arm if the focused node was removed or is no longer eligible.
-    void revalidate(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
+    void revalidate(const ScreenPackage& screen,
+                    Ineligible              ineligible = {},
+                    const SelectionBinding& selections = {},
+                    const TableBinding&     tables     = {}) noexcept;
 
     /// `Enter` (`KeyCode::Commit`) going down. Arms a focused button, or returns the commit of a
     /// focused `TextInput`. A repeated or modified press does neither.
     [[nodiscard]] std::optional<KeyboardCommit>
-    enterDown(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
+    enterDown(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
 
     /// `Enter` going up. Yields the armed button's action if that button is still focused and
     /// eligible and no modifier is held; clears the arm either way. Refuses a `CriticalButton`
     /// exactly as `resolvePress()` does.
     [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
-    enterUp(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
+    enterUp(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
 
     /// Escape (`KeyCode::Cancel`) going down while a `Dropdown` is open: its `Cancel`. Nothing otherwise.
     [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
     escape(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, const SelectionBinding& selections) noexcept;
 
 private:
-    void traverse(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, bool forward) noexcept;
+    void traverse(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, bool forward) noexcept;
 
     std::string_view focused_{};
     std::string_view armed_{};

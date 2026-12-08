@@ -66,6 +66,8 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # local-extension: LineChart A2-DRAFT-C4
 # local-extension: BarChart A2-DRAFT-C4
 # local-extension: ScatterChart A2-DRAFT-C4
+# local-extension: Table A2-DRAFT-C5
+# local-extension: List A2-DRAFT-C5
 # local-extension: Label.typography A2-DRAFT-F2
 # local-extension: NumericDisplay.typography A2-DRAFT-F2
 # local-extension: Clock.typography A2-DRAFT-F2
