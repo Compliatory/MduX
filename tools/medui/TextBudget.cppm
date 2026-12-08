@@ -292,10 +292,10 @@ struct TextMeasurement {
 /// One text a screen can draw: which characters, of which font, in which approved locale. What the
 /// legibility check holds to a minimum size (ADR-050).
 struct DrawnText {
-    std::string                    nodeId;
-    std::string                    what;    ///< the text key, or the rendering the device composes
-    std::string                    role;    ///< the typography role it is drawn in
-    std::string                    locale;  ///< empty for a value composed on the device, the same in every locale
+    std::string                    nodeId{};
+    std::string                    what{};    ///< the text key, or the rendering the device composes
+    std::string                    role{};    ///< the typography role it is drawn in
+    std::string                    locale{};  ///< empty for a value composed on the device, the same in every locale
     const mdux::font::FontPackage* font{nullptr};
     std::vector<char32_t>          codePoints;  ///< sorted, each once
     std::size_t                    line{0};
