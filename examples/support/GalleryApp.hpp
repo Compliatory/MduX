@@ -56,11 +56,6 @@ public:
             const float phase = static_cast<float>(sample % 50) / 50.0F;
             trace_[sample]    = phase < 0.1F ? 1.2F - 6.0F * phase : 0.25F * (1.0F - phase);
         }
-        for (std::size_t row = 0; row < waterfallRows; ++row) {
-            for (std::size_t bin = 0; bin < waterfallBins; ++bin) {
-                waterfall_[row * waterfallBins + bin] = static_cast<float>((row * 3 + bin) % 17) / 16.0F;
-            }
-        }
         const auto screens = galleryPages();
         for (std::size_t index = 0; index < screens.size(); ++index) {
             pages_[index] = std::make_unique<Page>(screens[index]);
@@ -254,10 +249,12 @@ public:
         std::vector<ms::SignalSlot>   signals;
         std::vector<ms::ViewportSlot> viewports;
         const ms::SampleRing          ring{.storage = trace_, .oldest = traceOldest_, .count = trace_.size()};
-        const ms::WaterfallGrid       grid{.storage   = std::span{waterfall_}.first(std::min(waterfallRows * shownBins_, waterfall_.size())),
-                                           .bins      = shownBins_,
-                                           .oldestRow = 0,
-                                           .rowCount  = waterfallRows};
+        // Synthetic rows, laid out at the width asked for: a cell is the same sample whatever the bin count.
+        std::vector<float> cells(waterfallRows * shownBins_);
+        for (std::size_t index = 0; index < cells.size(); ++index) {
+            cells[index] = static_cast<float>((index / shownBins_ * 3 + index % shownBins_) % 17) / 16.0F;
+        }
+        const ms::WaterfallGrid grid{.storage = cells, .bins = shownBins_, .oldestRow = 0, .rowCount = waterfallRows};
         for (const ms::CompiledNode& node : page.screen.nodes) {
             if (const auto* trace = std::get_if<ms::SignalTraceSpec>(&node.payload)) {
                 signals.push_back({
@@ -1170,30 +1167,29 @@ private:
         return std::u32string{text.begin(), text.end()};
     }
 
-    const GalleryAssets*                                 assets_;
-    mdux::medui::ScreenPackage                           shellBase_;
-    mdux::medui::ScreenPackage                           shell_;
-    std::array<std::unique_ptr<Page>, galleryPageCount>  pages_{};
-    std::size_t                                          page_{0};
-    std::size_t                                          locale_{0};
-    std::size_t                                          theme_{0};
-    mdux::medui::LayoutDirection                         direction_{mdux::medui::LayoutDirection::LeftToRight};
-    bool                                                 bound_{false};
-    mdux::medui::TextBinding                             shellText_{};
-    mdux::medui::TextBinding                             pageText_{};
-    mdux::medui::ThemeBinding                            shellTheme_{};
-    mdux::medui::ThemeBinding                            pageTheme_{};
-    mdux::medui::ImageBinding                            image_{};
-    mdux::medui::PressLatch                              shellLatch_{};
-    GalleryVerdict                                       verdict_{GalleryVerdict::Ready};
-    std::array<std::string, 2>                           log_{};
-    std::array<float, 200>                               trace_{};
-    std::size_t                                          traceOldest_{0};
-    std::array<float, waterfallRows*(waterfallBins + 1)> waterfall_{};  ///< room for the refused shape
-    std::size_t                                          shownBins_{waterfallBins};
-    std::array<float, 200>                               initialTrace_{};
-    bool                                                 selectionShown_{false};
-    mdux::medui::CivilTime                               clock_{.year = 2026, .month = 12, .day = 8, .hour = 15, .minute = 4, .second = 9};
+    const GalleryAssets*                                assets_;
+    mdux::medui::ScreenPackage                          shellBase_;
+    mdux::medui::ScreenPackage                          shell_;
+    std::array<std::unique_ptr<Page>, galleryPageCount> pages_{};
+    std::size_t                                         page_{0};
+    std::size_t                                         locale_{0};
+    std::size_t                                         theme_{0};
+    mdux::medui::LayoutDirection                        direction_{mdux::medui::LayoutDirection::LeftToRight};
+    bool                                                bound_{false};
+    mdux::medui::TextBinding                            shellText_{};
+    mdux::medui::TextBinding                            pageText_{};
+    mdux::medui::ThemeBinding                           shellTheme_{};
+    mdux::medui::ThemeBinding                           pageTheme_{};
+    mdux::medui::ImageBinding                           image_{};
+    mdux::medui::PressLatch                             shellLatch_{};
+    GalleryVerdict                                      verdict_{GalleryVerdict::Ready};
+    std::array<std::string, 2>                          log_{};
+    std::array<float, 200>                              trace_{};
+    std::size_t                                         traceOldest_{0};
+    std::size_t                                         shownBins_{waterfallBins};
+    std::array<float, 200>                              initialTrace_{};
+    bool                                                selectionShown_{false};
+    mdux::medui::CivilTime                              clock_{.year = 2026, .month = 12, .day = 8, .hour = 15, .minute = 4, .second = 9};
 };
 
 }  // namespace mdux::examples
