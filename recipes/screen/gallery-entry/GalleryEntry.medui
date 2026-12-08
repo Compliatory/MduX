@@ -16,7 +16,7 @@ Screen GalleryEntry {
     
         Label {
             id: input-caption;
-            width: 400px;
+            width: 616px;
             height: 24px;
             text: t("STR-GA-C-TEXTINPUT");
             color: Theme.Colors.Title;
