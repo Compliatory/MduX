@@ -3988,9 +3988,11 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
            || std::holds_alternative<SelectionSpec>(payload) || std::holds_alternative<TableSpec>(payload);
 }
 
-/// `rect` reflected across a surface `width` pixels wide.
+/// `rect` reflected across a surface `width` pixels wide. Computed wide and narrowed, so a rectangle
+/// read from a file and not yet validated cannot overflow it; `validate()` then refuses the result.
 [[nodiscard]] constexpr NodeRect reflectedAcross(NodeRect rect, std::int32_t width) noexcept {
-    return NodeRect{.x = width - rect.x - rect.width, .y = rect.y, .width = rect.width, .height = rect.height};
+    const std::int64_t x = static_cast<std::int64_t>(width) - rect.x - rect.width;
+    return NodeRect{.x = static_cast<std::int32_t>(x), .y = rect.y, .width = rect.width, .height = rect.height};
 }
 
 /// `part` as a mirrored node draws it: the same distance from `within`'s right edge as it was from its

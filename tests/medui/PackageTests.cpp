@@ -501,6 +501,13 @@ const mdux::spec::Register aMirroredSlotThatIsNotTheReflectionIsRefused{
                           edited.replace(at, 6, "\"x\": 1");
                           checks.expect(!md::readPackage(edited, "package.json").ok(), "the moved slot is refused");
                       }
+                      std::string extreme = md::writePackage(tinyDocument().package());
+                      const auto  first   = extreme.find("\"x\": 0", extreme.find("\"nodes\""));
+                      checks.expect(first != std::string::npos, "the node's slot is written");
+                      if (first != std::string::npos) {
+                          extreme.replace(first, 6, "\"x\": -2147483648");
+                          checks.expect(!md::readPackage(extreme, "package.json").ok(), "an extreme coordinate is refused without overflowing");
+                      }
                       checks.raise();
                   })
             .Execute();

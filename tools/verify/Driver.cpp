@@ -2911,7 +2911,12 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         if (mirrored) {
             const std::vector<mdux::core::ColorRgba8> across{pixels->begin(), pixels->end()};
             drawList->reset();
-            if (!renderArrangement(compiled, *off).has_value()) {
+            // The reference is the compiled order declared right-to-left, so that a right-to-left locale's
+            // words can be drawn on it too: it is a picture to compare with, not a screen a device holds.
+            mdux::medui::ScreenPackage reference = compiled;
+            reference.direction                  = mdux::medui::LayoutDirection::RightToLeft;
+            reference.mirroredNodes              = {};
+            if (!renderArrangement(reference, *off).has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "screen runtime refused the left-to-right frame the mirrored one is compared with");
                 return result;
             }

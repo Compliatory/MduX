@@ -1331,10 +1331,14 @@ void ScreenDocument::arrangeMirrored() {
         ms::CompiledNode other = node;
         other.bounds           = ms::reflectedAcross(node.bounds, surfaceWidth_);
         other.mirrored         = ms::mirrorsContent(node.payload);
-        const std::int32_t shift = other.bounds.x - node.bounds.x;
-        const auto         move  = [shift](ms::NodeRect& rect) {
+        // Wide arithmetic: the reader arranges a package before `validate()` has bounded its coordinates.
+        const std::int64_t shift  = static_cast<std::int64_t>(other.bounds.x) - node.bounds.x;
+        const auto         offset = [shift](std::int32_t& value) {
+            value = static_cast<std::int32_t>(value + shift);
+        };
+        const auto move = [&offset](ms::NodeRect& rect) {
             if (rect != ms::NodeRect{}) {
-                rect.x += shift;
+                offset(rect.x);
             }
         };
         if (auto* selection = std::get_if<ms::SelectionSpec>(&other.payload); selection != nullptr) {
@@ -1345,7 +1349,7 @@ void ScreenDocument::arrangeMirrored() {
             move(chart->plot);
             std::vector<ms::ChartTick> across{chart->xTicks.begin(), chart->xTicks.end()};
             for (ms::ChartTick& tick : across) {
-                tick.position += shift;
+                offset(tick.position);
                 move(tick.label);
             }
             std::vector<ms::ChartTick> up{chart->yTicks.begin(), chart->yTicks.end()};
@@ -1357,8 +1361,8 @@ void ScreenDocument::arrangeMirrored() {
         } else if (auto* scale = std::get_if<ms::ScaleSpec>(&other.payload); scale != nullptr) {
             std::vector<ms::ScaleTick> ticks{scale->ticks.begin(), scale->ticks.end()};
             for (ms::ScaleTick& tick : ticks) {
-                tick.x0 += shift;
-                tick.x1 += shift;
+                offset(tick.x0);
+                offset(tick.x1);
                 move(tick.label);
             }
             scale->ticks = internTicks(ticks);

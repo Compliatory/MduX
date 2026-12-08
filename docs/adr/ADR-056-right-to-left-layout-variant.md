@@ -92,7 +92,9 @@ each directional `Icon` (reflected), `VUI017` otherwise. CTest runs it for every
 - Lines of a multi-line `Paragraph` are placed from the right as one block; the lines inside keep the alignment
   the baker gave them.
 - A number in a mirrored table cell stays left-anchored within its reflected box.
-- Right-to-left runs commit no evidence: `verification.json` records the left-to-right arrangement.
+- Right-to-left runs commit no evidence: `verification.json` records the left-to-right arrangement. A screen that
+  approves a right-to-left locale cannot be verified or baked left-to-right in that locale; how its evidence
+  covers both arrangements is F6's to settle, before such a locale is approved.
 - No right-to-left text was rendered in a mirrored screen, and no native reader has reviewed an arrangement.
   Nothing here is a usability, certification or compliance claim.
 
