@@ -17,12 +17,12 @@
     {
       "id": "selection-panel",
       "role": "screenPackage",
-      "sha256": "5600bf263da96b0f5b76929d232ac4e9fc79b3b21c686f5f86bdbf3aee896e3a"
+      "sha256": "3ce6157e9051267205262eefc5d46e8264628f1f429267cc6c85bea66f2488a1"
     },
     {
       "id": "selection-panel",
       "role": "goldens",
-      "sha256": "61b17187434f7c6f9220b7f4eb69276f766e9f9811f78ce77d648cc9e2a0f72e"
+      "sha256": "867527318cdf39ab9b1b77548213e632e3dc372d6c6ca61e0fb51f65a45239ee"
     },
     {
       "id": "mdux-ui",

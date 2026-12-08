@@ -4,12 +4,12 @@
     {
       "id": "choice-panel",
       "role": "screenPackage",
-      "sha256": "74bd5de262d6d8e79f754906f31e59a6497c98250c4ea8b17853b47372c17239"
+      "sha256": "497686d09b361706a904bd1a3fe168a6e3d97af9fe7e52ac026cedb96051c9fd"
     },
     {
       "id": "choice-panel",
       "role": "goldens",
-      "sha256": "ee452d06f6c16509e892479b69b471c0892e267063d6a772360c62db72eb3eae"
+      "sha256": "663c9ec88bbf67a8b9c4cfe02685fb23403aa8a98f58a4b169f8f36434a4c021"
     },
     {
       "id": "mdux-ui",

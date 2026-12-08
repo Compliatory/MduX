@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "recipes/screen/range-panel/RangePanel.medui",
-      "sha256": "14b367cf0398e0cccd6ec488f0c49e728a4c50e208b96e5c6fda164ae95584dc"
+      "sha256": "7b53df39771c8af38910009cf7fc6975fbad6dfc57f41614957714a86355467d"
     },
     {
       "path": "generated/font/dejavu-ui/package.json",
@@ -75,6 +75,9 @@
     "id": "range-panel",
     "imagePackages": [],
     "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
     "source": "recipes/screen/range-panel/RangePanel.medui",
     "surfaceHeight": 244,
     "surfaceWidth": 480,
@@ -89,6 +92,13 @@
       "generated/theme/dark/package.json",
       "generated/theme/high-contrast/package.json"
     ],
+    "touch": {
+      "criticalMinSizeMicrometres": 10000,
+      "criticalMinSpacingMicrometres": 2000,
+      "minSizeMicrometres": 9000,
+      "minSpacingMicrometres": 1000,
+      "profile": "standard"
+    },
     "unitTable": "generated/unit/ui-units/package.json",
     "verification": {
       "locales": [
@@ -102,24 +112,24 @@
   "outputs": [
     {
       "path": "goldens.json",
-      "sha256": "392e3e20cf13f767a607c42dabc46ccfd9d1cb334a91be9c1f3ccb2942f387a4"
+      "sha256": "03637991c1d0e0a6be305f5dd6c30375cb2a34c2266d7d8e5f1a2591997722c1"
     },
     {
       "path": "package.json",
-      "sha256": "e171d94d67082cddd2e8260b11216e086fd0b0ea08f57a71e159332f510b0762"
+      "sha256": "9cf55b48bb4b3ef49aa2d40a4b950323ed8da0114130212b874c7eb57ce2f23e"
     },
     {
       "path": "states.json",
-      "sha256": "1dc9adf72e8167c862615e111ddbeadd805affaa2a861f09636343ec3cb784d0"
+      "sha256": "bac8692a8da630baea5bd5ef00ba7f2802fb0627ce66a99de0a36fa37d357e77"
     },
     {
       "path": "verification.json",
-      "sha256": "a1bc401cdce2bc15ad40539068347b0903895a4630283c820c94a8d1bdd33e74"
+      "sha256": "053bc6291b5aa6cb957685b9f8aaa800fb5ff41712f0a229c12d13ae4d9b2c4d"
     }
   ],
   "recipe": {
     "path": "recipes/screen/range-panel.toml",
-    "sha256": "e0b39214c1fa31b9de25960c58d8142d0695c4fbd4f6571adb7976e5dd703381"
+    "sha256": "dfda25af374e20fdad1e9a2ed24a87ed7f8d07cd40b23d596f7a6b8d94b90723"
   },
   "schemaVersion": 1,
   "stages": [

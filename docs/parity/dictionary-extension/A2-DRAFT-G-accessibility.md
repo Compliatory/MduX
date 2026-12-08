@@ -85,3 +85,42 @@ states, their colours and, where it is a translation that coincides, the locale.
 
 Whether two states that cannot be told apart at all (same text, same colour) should be refused; whether
 look-alike glyphs count as the same text; and how a component with no text names its carrier.
+
+---
+
+## A2-DRAFT-G3 — Touch target minima in physical units (R2)
+
+Implemented by MduX ahead of the pin ([#494](https://github.com/Compliatory/MduX/issues/494),
+[ADR-049](../../adr/ADR-049-touch-target-minima-in-physical-units.md)), so a local extension under
+ADR-027 D3.
+
+### Grammar
+
+No component, field or named value changes. The panel's pixel pitch and the touch profile are
+properties of the product: a consumer takes them from the build configuration of the screen (MduX: the
+recipe's `[panel]` and `[touch]` tables). Neither has a default: a screen with something to press and
+either missing is refused.
+
+### Rule
+
+Every rectangle a press resolves to measures at least the profile's size in both directions. Two
+controls are at least its spacing apart. Parts of one control may abut, and then their centres are at
+least size plus spacing apart. A target partly under a later node is refused. A safety-critical control
+is held to stricter figures. The contract does not fix the figures.
+
+### Diagnostics
+
+One new **touch-target-below-minimum** diagnostic (safety capability), naming the node, its size or
+distance in physical units, the profile and the minimum. MduX emits it as `MDUX-X015`; the `MEDUI-E`
+code is allocated on filing.
+
+### Conformance cases
+
+- safety: a rejection and an acceptance at exactly the minimum for size, for spacing, for the pitch of
+  the parts of one control, and for a safety-critical control; a rejection for a missing density.
+
+### Open for review
+
+The figures; whether non-square pixels need two pitches; whether the part heights a component fixes
+should follow the density instead of limiting it.
+

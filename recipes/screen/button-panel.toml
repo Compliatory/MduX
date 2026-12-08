@@ -4,7 +4,7 @@
 id            = "button-panel"
 source        = "recipes/screen/button-panel/ButtonPanel.medui"
 surfaceWidth  = 480
-surfaceHeight = 276
+surfaceHeight = 292
 
 [budget]
 maxVertices = 8192
@@ -39,3 +39,12 @@ safetyCriticalCentiRatio = 455
 # The baked unit table the Stepper's `unit("ID")` resolves against (ADR-038).
 [units]
 table = "generated/unit/ui-units/package.json"
+
+# The panel this demonstration screen declares (ADR-049): a coarse pitch, so that the fixed 24 px parts of
+# a paged or stepped control measure 10 mm. A product states its own panel's figure. The touch minima it is
+# held to are provisional and not clinically validated.
+[panel]
+pixelPitchMicrometres = 420
+
+[touch]
+profile = "standard"

@@ -60,7 +60,7 @@
     },
     {
       "bounds": {
-        "height": 48,
+        "height": 56,
         "width": 480,
         "x": 0,
         "y": 28
@@ -85,7 +85,7 @@
         "height": 40,
         "width": 240,
         "x": 0,
-        "y": 80
+        "y": 88
       },
       "id": "flow-rate",
       "kind": "Stepper",
@@ -104,10 +104,10 @@
     },
     {
       "bounds": {
-        "height": 96,
+        "height": 108,
         "width": 480,
         "x": 0,
-        "y": 124
+        "y": 132
       },
       "id": "alarm-band",
       "kind": "RangeSlider",

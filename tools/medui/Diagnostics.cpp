@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 45> table{
+constexpr std::array<CodeInfo, 46> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -278,6 +278,13 @@ constexpr std::array<CodeInfo, 45> table{
          "a QrCode carries printable ASCII up to version 10; a Barcode at most 48 characters, and a GS1_128 payload is written "
          "(AI)data with its check digits correct. Shorten the payload or widen the node: a module is at least one device pixel and "
          "the quiet zone is inside the node. A local extension of this compiler (ADR-048), not part of the shared contract"},
+     {Code::TouchTargetBelowMinimum,
+         "MDUX-X015",
+         Severity::Error,
+         "a touch target is smaller, or nearer its neighbour, than the product's profile allows",
+         "enlarge the control or move it away from its neighbour; the minima are in millimetres at the pixel pitch [panel] declares, "
+         "for the profile [touch] selects, and stricter for a safety-critical control. They are provisional and not clinically "
+         "validated. A local extension of this compiler (ADR-049), not part of the shared contract"},
      }
 };
 

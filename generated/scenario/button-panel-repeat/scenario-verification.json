@@ -8,17 +8,17 @@
     {
       "id": "button-panel-repeat",
       "role": "scenarioPackage",
-      "sha256": "ecc5225ae0293f1241e4384446ade516d63954f6fd9647737d8084f6b5af2bce"
+      "sha256": "7e0d6eb8ca3cc3261c31ad9f9c11e415dbebfb33e788b1c73749be4a8eccf02b"
     },
     {
       "id": "button-panel",
       "role": "screenPackage",
-      "sha256": "47bfa2957d580a2ae8223d51f7d60de1efa0ec55fc38776c185ec302086deb7f"
+      "sha256": "562ee1d6b287d7d9a1bcf09eddeecc2ef15c6e0b1a28b4994bb663c87974ead8"
     },
     {
       "id": "button-panel",
       "role": "goldens",
-      "sha256": "4b004f13f05905abe49716ed912d6fbc7ad16aed4a79afb1d0b199341e5c8966"
+      "sha256": "a30a6e62b633ee286f79272b49f68efe09bf9ca9d42192a8c37e80a6dcc4bee7"
     },
     {
       "id": "mdux-ui",

@@ -59,7 +59,7 @@ constexpr std::string_view fourKeys = "t(\"STR-BP-KEY-1\"), t(\"STR-BP-KEY-2\"),
 
 [[nodiscard]] std::string recipe(bool icons, bool contrast = true) {
     std::string text = std::format("[package]\nid = \"button-probe\"\nsource = \"{}\"\nsurfaceWidth = 480\nsurfaceHeight = 276\n\n", probeSource);
-    text            += "[budget]\nmaxVertices = 8192\nmaxIndices = 12288\nmaxCommands = 64\n\n";
+    text            += "[panel]\npixelPitchMicrometres = 2000\n\n[touch]\nprofile = \"standard\"\n\n[budget]\nmaxVertices = 8192\nmaxIndices = 12288\nmaxCommands = 64\n\n";
     if (contrast) {
         text += "[contrast]\ntextCentiRatio = 450\nsafetyCriticalCentiRatio = 455\n\n";
     }

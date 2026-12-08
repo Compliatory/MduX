@@ -41,7 +41,7 @@ constexpr std::string_view probeRecipe = "tests/medui/virtual/contrast-probe.tom
 
 [[nodiscard]] std::string recipeWith(std::string_view contrast) {
     std::string recipe = std::format("[package]\nid = \"contrast-probe\"\nsource = \"{}\"\nsurfaceWidth = 400\nsurfaceHeight = 200\n\n", probeSource);
-    recipe += "[budget]\nmaxVertices = 1024\nmaxIndices = 1536\nmaxCommands = 16\n\n";
+    recipe += "[panel]\npixelPitchMicrometres = 2000\n\n[touch]\nprofile = \"standard\"\n\n[budget]\nmaxVertices = 1024\nmaxIndices = 1536\nmaxCommands = 16\n\n";
     recipe += "[text]\nfontPackage = \"generated/font/dejavu-ui/package.json\"\npackages = [\"generated/text/endoscope-monitor-en-us/package.json\", "
               "\"generated/text/endoscope-monitor-fr-fr/package.json\", \"generated/text/endoscope-monitor-ru-ru/package.json\", "
               "\"generated/text/endoscope-monitor-vi-vn/package.json\"]\n\n";
@@ -171,6 +171,7 @@ const mdux::spec::Register contrastSafetyCriticalIsStricter{
                 mdux::spec::Checks checks;
                 const std::string  source = screenWith(
                     "    Button { id: plain; width: 240px; height: 40px; label: t(\"STR-EM-HALT\"); color: Theme.Colors.Fault; source: \"X\"; }\n"
+                     "    Label { id: between; width: 240px; height: 40px; text: t(\"STR-EM-TITLE\"); color: Theme.Colors.Title; }\n"
                      "    @safety_critical(cv_check: [Bounds])\n"
                      "    CriticalButton { id: halt; width: 240px; height: 40px; requirement: \"REQ-X\"; label: t(\"STR-EM-HALT\"); color: Theme.Colors.Fault; "
                      "on_press: TriggerHalt; }");

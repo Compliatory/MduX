@@ -31,6 +31,7 @@ import mdux.tools.cli;
 import mdux.tools.medui.ast;
 import mdux.tools.medui.carrier;
 import mdux.tools.medui.contrast;
+import mdux.tools.medui.touch;
 import mdux.tools.medui.diagnostics;
 import mdux.tools.medui.goldens;
 import mdux.tools.medui.ir;
@@ -249,6 +250,22 @@ evidence::json::Value Recipe::toOptions() const {
         put(minima, "textCentiRatio", Value::unsignedInteger(contrast->textCentiRatio));
         put(options, "contrast", std::move(minima));
     }
+    if (pixelPitchMicrometres.has_value()) {
+        Value panel = Value::emptyObject();
+        put(panel, "pixelPitchMicrometres", Value::unsignedInteger(*pixelPitchMicrometres));
+        put(options, "panel", std::move(panel));
+    }
+    // The figures themselves, so a report says what the screen was held to, not only a profile's name.
+    if (touchProfile.has_value()) {
+        const TouchMinima figures = touchMinima(*touchProfile);
+        Value             touch   = Value::emptyObject();
+        put(touch, "criticalMinSizeMicrometres", Value::unsignedInteger(figures.criticalSizeMicrometres));
+        put(touch, "criticalMinSpacingMicrometres", Value::unsignedInteger(figures.criticalSpacingMicrometres));
+        put(touch, "minSizeMicrometres", Value::unsignedInteger(figures.sizeMicrometres));
+        put(touch, "minSpacingMicrometres", Value::unsignedInteger(figures.spacingMicrometres));
+        put(touch, "profile", Value::string(std::string{touchProfileName(*touchProfile)}));
+        put(options, "touch", std::move(touch));
+    }
     return options;
 }
 
@@ -433,6 +450,56 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
                    error.line(),
                    error.what(),
                    "[units] needs a 'table' naming a committed unit table package.json");
+            return std::nullopt;
+        }
+    }
+
+    // The declared panel density and touch profile (ADR-049). Optional as tables; run() requires both of
+    // a screen with a touch target, and neither has a default.
+    if (const toml::Table* panelTable = document.table("panel"); panelTable != nullptr) {
+        try {
+            const toml::Value& pitchValue = panelTable->require("pixelPitchMicrometres");
+            const std::int64_t pitch      = pitchValue.asInteger();
+            if (pitch < minPixelPitchMicrometres || pitch > maxPixelPitchMicrometres) {
+                report(diagnostics,
+                       Code::RecipeMissingMember,
+                       std::string{recipePath},
+                       pitchValue.line(),
+                       std::format("[panel] declares a pixel pitch of {} um, outside {} to {}", pitch, minPixelPitchMicrometres, maxPixelPitchMicrometres),
+                       "give the panel's pixel pitch in micrometres, from its data sheet");
+                return std::nullopt;
+            }
+            recipe.pixelPitchMicrometres = static_cast<std::uint32_t>(pitch);
+        } catch (const toml::TomlError& error) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   std::string{recipePath},
+                   error.line(),
+                   error.what(),
+                   "[panel] needs 'pixelPitchMicrometres', the panel's pixel pitch as a whole number of micrometres");
+            return std::nullopt;
+        }
+    }
+    if (const toml::Table* touchTable = document.table("touch"); touchTable != nullptr) {
+        try {
+            const toml::Value& profileValue = touchTable->require("profile");
+            recipe.touchProfile             = touchProfileFromName(profileValue.asString());
+            if (!recipe.touchProfile.has_value()) {
+                report(diagnostics,
+                       Code::RecipeMissingMember,
+                       std::string{recipePath},
+                       profileValue.line(),
+                       std::format("[touch] names the profile '{}', which is neither 'standard' nor 'gloved'", profileValue.asString()),
+                       "choose 'standard' or 'gloved'");
+                return std::nullopt;
+            }
+        } catch (const toml::TomlError& error) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   std::string{recipePath},
+                   error.line(),
+                   error.what(),
+                   "[touch] needs 'profile', 'standard' or 'gloved'");
             return std::nullopt;
         }
     }
@@ -2052,6 +2119,25 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         std::vector<cli::Diagnostic> illegible = checkContrast(package, layout, *recipe.contrast, themePackages, recipe.source);
         if (!illegible.empty()) {
             diagnostics.insert(diagnostics.end(), illegible.begin(), illegible.end());
+            return std::nullopt;
+        }
+    }
+
+    // 8b. Every rectangle a press can resolve to, in millimetres on the declared panel (ADR-049).
+    if (!touchTargets(package).empty()) {
+        if (!recipe.pixelPitchMicrometres.has_value() || !recipe.touchProfile.has_value()) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   std::string{recipePath},
+                   0,
+                   "this screen has a touch target, and its recipe does not declare both [panel] and [touch]",
+                   "add [panel] with 'pixelPitchMicrometres' and [touch] with 'profile' ('standard' or 'gloved')");
+            return std::nullopt;
+        }
+        std::vector<cli::Diagnostic> small =
+            checkTouchTargets(package, safetyCriticalNodes(layout), *recipe.pixelPitchMicrometres, *recipe.touchProfile, recipe.source);
+        if (!small.empty()) {
+            diagnostics.insert(diagnostics.end(), small.begin(), small.end());
             return std::nullopt;
         }
     }

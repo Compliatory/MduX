@@ -18,7 +18,7 @@ Screen RangePanel {
     Slider {
         id: pressure-limit;
         width: 480px;
-        height: 48px;
+        height: 56px;
         source: "panel.pressure-limit";
         requirement: "SRS-RP-PRESSURE";
         min: 0;
@@ -46,7 +46,7 @@ Screen RangePanel {
     RangeSlider {
         id: alarm-band;
         width: 480px;
-        height: 96px;
+        height: 108px;
         low_source: "panel.band-low";
         high_source: "panel.band-high";
         requirement: "SRS-RP-BAND";

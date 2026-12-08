@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "recipes/screen/endoscope-monitor/EndoscopeMonitor.medui",
-      "sha256": "1f7c9c13af6d4d2d9c14fb638d1d3909ac3421ba1757cbfc8d6b329a48ffeb30"
+      "sha256": "3f05d33cee69d629d36d3cde43e9aea789628ce9ed7cd12b6e2936d3e65c89b8"
     },
     {
       "path": "generated/font/dejavu-ui/package.json",
@@ -101,6 +101,9 @@
         "rendering": "##.# mmHg"
       }
     ],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
     "source": "recipes/screen/endoscope-monitor/EndoscopeMonitor.medui",
     "surfaceHeight": 720,
     "surfaceWidth": 1280,
@@ -115,6 +118,13 @@
       "generated/theme/dark/package.json",
       "generated/theme/high-contrast/package.json"
     ],
+    "touch": {
+      "criticalMinSizeMicrometres": 10000,
+      "criticalMinSpacingMicrometres": 2000,
+      "minSizeMicrometres": 9000,
+      "minSpacingMicrometres": 1000,
+      "profile": "standard"
+    },
     "verification": {
       "locales": [
         "en-US",
@@ -131,20 +141,20 @@
     },
     {
       "path": "package.json",
-      "sha256": "bb48b33017ba29f8f22a1b12b4a132cdba334a064ef4c7af14375ac28218dd74"
+      "sha256": "633881d03a0ddc37e1d4b594bda35d43ae74bfb6f34b50981e407dffbfdad9f1"
     },
     {
       "path": "states.json",
-      "sha256": "02778de52de7ea090d6b91e3359e01fed8828c799d7c2701f79f66f6b0e97c5d"
+      "sha256": "3d608f9ae90dd4d7a5de4b792ff7378f35c4e039b4e042a4095b5bdae78a617e"
     },
     {
       "path": "verification.json",
-      "sha256": "bf9908a4d6e5f30a6962c5ec2882339d2e5304c2dbaffdadfbe3c3a3d23d1fb7"
+      "sha256": "059dd1b947cc0f655097472ddadb3f66c97f636821404f63ca9a917fb4f0d03b"
     }
   ],
   "recipe": {
     "path": "recipes/screen/endoscope-monitor.toml",
-    "sha256": "8367531bf80a1dc00dd6e4e96d069fe13740445c533c1944512e27fbf97b2da8"
+    "sha256": "3a80a207fc74402d4db507009d49d82c283ee569929f67b681f2e13389b12b07"
   },
   "schemaVersion": 1,
   "stages": [

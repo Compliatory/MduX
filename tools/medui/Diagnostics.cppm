@@ -127,6 +127,7 @@ enum class Code : std::uint8_t {
     OverlappingZones,
     DeclaredBoundExceedsLimit,
     PayloadNotEncodable,
+    TouchTargetBelowMinimum,
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

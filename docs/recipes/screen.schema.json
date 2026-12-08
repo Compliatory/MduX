@@ -132,6 +132,55 @@
       },
       "description": "The baked images this screen may name with `img(\"id\")`."
     },
+    "panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pixelPitchMicrometres"
+      ],
+      "description": "The panel this product draws on (ADR-049). Required by a screen with something to press; there is no default.",
+      "properties": {
+        "pixelPitchMicrometres": {
+          "type": "integer",
+          "description": "The pitch of a square pixel.",
+          "minimum": 50,
+          "maximum": 2000
+        }
+      }
+    },
+    "touch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "criticalMinSizeMicrometres",
+        "criticalMinSpacingMicrometres",
+        "minSizeMicrometres",
+        "minSpacingMicrometres",
+        "profile"
+      ],
+      "description": "The touch profile and the figures it applied (ADR-049). The recipe names the profile only; the figures are the compiler's, and provisional.",
+      "properties": {
+        "profile": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "gloved"
+          ]
+        },
+        "minSizeMicrometres": {
+          "type": "integer"
+        },
+        "minSpacingMicrometres": {
+          "type": "integer"
+        },
+        "criticalMinSizeMicrometres": {
+          "type": "integer"
+        },
+        "criticalMinSpacingMicrometres": {
+          "type": "integer"
+        }
+      }
+    },
     "contrast": {
       "type": "object",
       "additionalProperties": false,

@@ -76,6 +76,9 @@
         "rendering": "###"
       }
     ],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
     "source": "recipes/screen/table-panel/TablePanel.medui",
     "surfaceHeight": 360,
     "surfaceWidth": 480,
@@ -90,6 +93,13 @@
       "generated/theme/dark/package.json",
       "generated/theme/high-contrast/package.json"
     ],
+    "touch": {
+      "criticalMinSizeMicrometres": 10000,
+      "criticalMinSpacingMicrometres": 2000,
+      "minSizeMicrometres": 9000,
+      "minSpacingMicrometres": 1000,
+      "profile": "standard"
+    },
     "verification": {
       "locales": [
         "en-US",
@@ -119,7 +129,7 @@
   ],
   "recipe": {
     "path": "recipes/screen/table-panel.toml",
-    "sha256": "1005d4e58a2cbcdbcb50cdf7652d019e489220e225fa0670045378f2773fedbb"
+    "sha256": "efea48fe7c91e50af5cc43afe9a41d7ba02e4661eb3aaed1af5550214c3aa9bc"
   },
   "schemaVersion": 1,
   "stages": [

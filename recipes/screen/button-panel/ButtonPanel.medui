@@ -4,8 +4,8 @@
 // None of these is a critical control: `repeat` is refused on one (MDUX-X011). Only the Button and the
 // Stepper at the bottom repeat; every other control here acts once per press.
 Screen ButtonPanel {
-    layout: Vertical { spacing: 4px; padding: 0px; }
-    surface: 480px, 276px;
+    layout: Vertical { spacing: 8px; padding: 0px; }
+    surface: 480px, 292px;
 
     @safety_critical(cv_check: [Bounds, ColorHash])
     IconButton {

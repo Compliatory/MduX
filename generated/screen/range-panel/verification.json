@@ -4,12 +4,12 @@
     {
       "id": "range-panel",
       "role": "screenPackage",
-      "sha256": "e171d94d67082cddd2e8260b11216e086fd0b0ea08f57a71e159332f510b0762"
+      "sha256": "9cf55b48bb4b3ef49aa2d40a4b950323ed8da0114130212b874c7eb57ce2f23e"
     },
     {
       "id": "range-panel",
       "role": "goldens",
-      "sha256": "392e3e20cf13f767a607c42dabc46ccfd9d1cb334a91be9c1f3ccb2942f387a4"
+      "sha256": "03637991c1d0e0a6be305f5dd6c30375cb2a34c2266d7d8e5f1a2591997722c1"
     },
     {
       "id": "mdux-ui",

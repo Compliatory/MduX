@@ -94,21 +94,8 @@
     {
       "bounds": {
         "height": 72,
-        "width": 110,
-        "x": 482,
-        "y": 0
-      },
-      "id": "wall-clock",
-      "kind": "Clock",
-      "spec": {
-        "format": "TimeSeconds"
-      }
-    },
-    {
-      "bounds": {
-        "height": 72,
         "width": 120,
-        "x": 592,
+        "x": 482,
         "y": 0
       },
       "id": "freeze",
@@ -117,6 +104,19 @@
         "colorToken": "Theme.Colors.Neutral",
         "labelKey": "STR-EM-FREEZE",
         "source": "FREEZE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 72,
+        "width": 110,
+        "x": 602,
+        "y": 0
+      },
+      "id": "wall-clock",
+      "kind": "Clock",
+      "spec": {
+        "format": "TimeSeconds"
       }
     },
     {

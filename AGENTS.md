@@ -144,6 +144,10 @@ and a page past either end are refused, an unbound table draws nothing, and data
 `#493` has added `QrCode` and `Barcode`, local extensions encoded by the compiler and drawn dark on light in
 every theme; `mdux-verify-ui` decodes the rendered frame, and the device holds no encoder; read
 [ADR-048](docs/adr/ADR-048-machine-readable-marks-from-build-time-encoding.md) first.
+`#494` has made every screen with something to press declare its panel's pixel pitch (`[panel]`) and a touch
+profile (`[touch]`), and refuses a target below the profile's size or spacing in millimetres (`MDUX-X015`). The
+figures are provisional. A new actionable component must be added to `touchTargets()`; read
+[ADR-049](docs/adr/ADR-049-touch-target-minima-in-physical-units.md) before touching either.
 
 Treat any AGENTS.md section below that describes current architecture as authoritative for *today's
 code*; treat this subsection as the direction that code is moving in.

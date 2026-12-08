@@ -67,7 +67,7 @@
         "height": 28,
         "width": 480,
         "x": 0,
-        "y": 32
+        "y": 36
       },
       "id": "lamp",
       "kind": "Switch",
@@ -83,10 +83,10 @@
     },
     {
       "bounds": {
-        "height": 84,
+        "height": 90,
         "width": 480,
         "x": 0,
-        "y": 64
+        "y": 72
       },
       "id": "mode",
       "kind": "RadioGroup",
@@ -107,7 +107,7 @@
         "height": 40,
         "width": 480,
         "x": 0,
-        "y": 152
+        "y": 170
       },
       "id": "view",
       "kind": "SegmentedControl",
@@ -127,7 +127,7 @@
         "height": 40,
         "width": 160,
         "x": 0,
-        "y": 196
+        "y": 218
       },
       "id": "freeze",
       "kind": "ToggleButton",
@@ -142,6 +142,6 @@
     }
   ],
   "schemaVersion": 1,
-  "surfaceHeight": 236,
+  "surfaceHeight": 258,
   "surfaceWidth": 480
 }

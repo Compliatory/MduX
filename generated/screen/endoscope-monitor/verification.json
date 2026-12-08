@@ -4,7 +4,7 @@
     {
       "id": "endoscope-monitor",
       "role": "screenPackage",
-      "sha256": "bb48b33017ba29f8f22a1b12b4a132cdba334a064ef4c7af14375ac28218dd74"
+      "sha256": "633881d03a0ddc37e1d4b594bda35d43ae74bfb6f34b50981e407dffbfdad9f1"
     },
     {
       "id": "endoscope-monitor",
@@ -762,105 +762,6 @@
     {
       "check": "StateMarkPresent",
       "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-presence",
-        "version": 1
-      },
-      "scope": "en-US",
-      "state": "quality:Stale"
-    },
-    {
-      "check": "StateMarkContained",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-containment",
-        "version": 1
-      },
-      "scope": "en-US",
-      "state": "quality:Stale"
-    },
-    {
-      "check": "StateMarkDistinct",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-distinction",
-        "version": 1
-      },
-      "scope": "en-US",
-      "state": "quality:Stale"
-    },
-    {
-      "check": "StateMarkPresent",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-presence",
-        "version": 1
-      },
-      "scope": "en-US",
-      "state": "quality:Invalid"
-    },
-    {
-      "check": "StateMarkContained",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-containment",
-        "version": 1
-      },
-      "scope": "en-US",
-      "state": "quality:Invalid"
-    },
-    {
-      "check": "StateMarkDistinct",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-distinction",
-        "version": 1
-      },
-      "scope": "en-US",
-      "state": "quality:Invalid"
-    },
-    {
-      "check": "StateMarkPresent",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-presence",
-        "version": 1
-      },
-      "scope": "en-US",
-      "state": "quality:OutOfRange"
-    },
-    {
-      "check": "StateMarkContained",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-containment",
-        "version": 1
-      },
-      "scope": "en-US",
-      "state": "quality:OutOfRange"
-    },
-    {
-      "check": "StateMarkDistinct",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-distinction",
-        "version": 1
-      },
-      "scope": "en-US",
-      "state": "quality:OutOfRange"
-    },
-    {
-      "check": "StateMarkPresent",
-      "finding": "Held",
       "nodeId": "freeze",
       "observationProfile": {
         "id": "mdux.local/state-mark-presence",
@@ -1022,6 +923,105 @@
       },
       "scope": "en-US",
       "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "quality:Stale"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "quality:Stale"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "quality:Stale"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "quality:Invalid"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "quality:Invalid"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "quality:Invalid"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "quality:OutOfRange"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "quality:OutOfRange"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "quality:OutOfRange"
     },
     {
       "check": "StateMarkPresent",
@@ -2158,105 +2158,6 @@
     {
       "check": "StateMarkPresent",
       "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-presence",
-        "version": 1
-      },
-      "scope": "fr-FR",
-      "state": "quality:Stale"
-    },
-    {
-      "check": "StateMarkContained",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-containment",
-        "version": 1
-      },
-      "scope": "fr-FR",
-      "state": "quality:Stale"
-    },
-    {
-      "check": "StateMarkDistinct",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-distinction",
-        "version": 1
-      },
-      "scope": "fr-FR",
-      "state": "quality:Stale"
-    },
-    {
-      "check": "StateMarkPresent",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-presence",
-        "version": 1
-      },
-      "scope": "fr-FR",
-      "state": "quality:Invalid"
-    },
-    {
-      "check": "StateMarkContained",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-containment",
-        "version": 1
-      },
-      "scope": "fr-FR",
-      "state": "quality:Invalid"
-    },
-    {
-      "check": "StateMarkDistinct",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-distinction",
-        "version": 1
-      },
-      "scope": "fr-FR",
-      "state": "quality:Invalid"
-    },
-    {
-      "check": "StateMarkPresent",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-presence",
-        "version": 1
-      },
-      "scope": "fr-FR",
-      "state": "quality:OutOfRange"
-    },
-    {
-      "check": "StateMarkContained",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-containment",
-        "version": 1
-      },
-      "scope": "fr-FR",
-      "state": "quality:OutOfRange"
-    },
-    {
-      "check": "StateMarkDistinct",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-distinction",
-        "version": 1
-      },
-      "scope": "fr-FR",
-      "state": "quality:OutOfRange"
-    },
-    {
-      "check": "StateMarkPresent",
-      "finding": "Held",
       "nodeId": "freeze",
       "observationProfile": {
         "id": "mdux.local/state-mark-presence",
@@ -2418,6 +2319,105 @@
       },
       "scope": "fr-FR",
       "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "quality:Stale"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "quality:Stale"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "quality:Stale"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "quality:Invalid"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "quality:Invalid"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "quality:Invalid"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "quality:OutOfRange"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "quality:OutOfRange"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "quality:OutOfRange"
     },
     {
       "check": "StateMarkPresent",
@@ -3554,105 +3554,6 @@
     {
       "check": "StateMarkPresent",
       "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-presence",
-        "version": 1
-      },
-      "scope": "ru-RU",
-      "state": "quality:Stale"
-    },
-    {
-      "check": "StateMarkContained",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-containment",
-        "version": 1
-      },
-      "scope": "ru-RU",
-      "state": "quality:Stale"
-    },
-    {
-      "check": "StateMarkDistinct",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-distinction",
-        "version": 1
-      },
-      "scope": "ru-RU",
-      "state": "quality:Stale"
-    },
-    {
-      "check": "StateMarkPresent",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-presence",
-        "version": 1
-      },
-      "scope": "ru-RU",
-      "state": "quality:Invalid"
-    },
-    {
-      "check": "StateMarkContained",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-containment",
-        "version": 1
-      },
-      "scope": "ru-RU",
-      "state": "quality:Invalid"
-    },
-    {
-      "check": "StateMarkDistinct",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-distinction",
-        "version": 1
-      },
-      "scope": "ru-RU",
-      "state": "quality:Invalid"
-    },
-    {
-      "check": "StateMarkPresent",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-presence",
-        "version": 1
-      },
-      "scope": "ru-RU",
-      "state": "quality:OutOfRange"
-    },
-    {
-      "check": "StateMarkContained",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-containment",
-        "version": 1
-      },
-      "scope": "ru-RU",
-      "state": "quality:OutOfRange"
-    },
-    {
-      "check": "StateMarkDistinct",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-distinction",
-        "version": 1
-      },
-      "scope": "ru-RU",
-      "state": "quality:OutOfRange"
-    },
-    {
-      "check": "StateMarkPresent",
-      "finding": "Held",
       "nodeId": "freeze",
       "observationProfile": {
         "id": "mdux.local/state-mark-presence",
@@ -3814,6 +3715,105 @@
       },
       "scope": "ru-RU",
       "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "quality:Stale"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "quality:Stale"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "quality:Stale"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "quality:Invalid"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "quality:Invalid"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "quality:Invalid"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "quality:OutOfRange"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "quality:OutOfRange"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "quality:OutOfRange"
     },
     {
       "check": "StateMarkPresent",
@@ -4950,105 +4950,6 @@
     {
       "check": "StateMarkPresent",
       "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-presence",
-        "version": 1
-      },
-      "scope": "vi-VN",
-      "state": "quality:Stale"
-    },
-    {
-      "check": "StateMarkContained",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-containment",
-        "version": 1
-      },
-      "scope": "vi-VN",
-      "state": "quality:Stale"
-    },
-    {
-      "check": "StateMarkDistinct",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-distinction",
-        "version": 1
-      },
-      "scope": "vi-VN",
-      "state": "quality:Stale"
-    },
-    {
-      "check": "StateMarkPresent",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-presence",
-        "version": 1
-      },
-      "scope": "vi-VN",
-      "state": "quality:Invalid"
-    },
-    {
-      "check": "StateMarkContained",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-containment",
-        "version": 1
-      },
-      "scope": "vi-VN",
-      "state": "quality:Invalid"
-    },
-    {
-      "check": "StateMarkDistinct",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-distinction",
-        "version": 1
-      },
-      "scope": "vi-VN",
-      "state": "quality:Invalid"
-    },
-    {
-      "check": "StateMarkPresent",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-presence",
-        "version": 1
-      },
-      "scope": "vi-VN",
-      "state": "quality:OutOfRange"
-    },
-    {
-      "check": "StateMarkContained",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-containment",
-        "version": 1
-      },
-      "scope": "vi-VN",
-      "state": "quality:OutOfRange"
-    },
-    {
-      "check": "StateMarkDistinct",
-      "finding": "Held",
-      "nodeId": "wall-clock",
-      "observationProfile": {
-        "id": "mdux.local/state-mark-distinction",
-        "version": 1
-      },
-      "scope": "vi-VN",
-      "state": "quality:OutOfRange"
-    },
-    {
-      "check": "StateMarkPresent",
-      "finding": "Held",
       "nodeId": "freeze",
       "observationProfile": {
         "id": "mdux.local/state-mark-presence",
@@ -5210,6 +5111,105 @@
       },
       "scope": "vi-VN",
       "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "quality:Stale"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "quality:Stale"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "quality:Stale"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "quality:Invalid"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "quality:Invalid"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "quality:Invalid"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "quality:OutOfRange"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "quality:OutOfRange"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "wall-clock",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "quality:OutOfRange"
     },
     {
       "check": "StateMarkPresent",

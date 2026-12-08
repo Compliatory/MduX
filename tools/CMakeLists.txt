@@ -526,6 +526,7 @@ target_sources(MduXMeduiLib
             medui/TextBudget.cppm
             medui/Goldens.cppm
             medui/Contrast.cppm
+            medui/Touch.cppm
             medui/Carrier.cppm
             medui/Package.cppm
             medui/Emit.cppm
@@ -544,6 +545,7 @@ target_sources(MduXMeduiLib
         medui/TextBudget.cpp
         medui/Goldens.cpp
         medui/Contrast.cpp
+        medui/Touch.cpp
         medui/Carrier.cpp
         medui/Package.cpp
         medui/Emit.cpp
