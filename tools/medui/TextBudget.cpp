@@ -720,6 +720,15 @@ private:
                                        font_->id));
                     return;
                 }
+                if (!run->atlas.empty() && run->atlasLayoutSha256 != mdux::font::layoutDigest(*font_)) {
+                    report(Code::TypographyRoleUnserved,
+                           value.position,
+                           std::format("text key '{}' in locale '{}' was positioned against another baking of font '{}'; re-bake the text package",
+                                       value.text,
+                                       locale.package->locale,
+                                       font_->id));
+                    return;
+                }
             }
             const TextExtent extent = measure(locale, value.text);
             const std::int64_t lines = linesOf(locale, value.text);

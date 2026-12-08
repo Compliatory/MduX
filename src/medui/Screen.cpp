@@ -258,6 +258,13 @@ mdux::core::Result<TextBinding, ScreenError> TextBinding::create(const ScreenPac
     }
 
     for (const mdux::text::TextRun& run : text.runs) {
+        // A run positioned against a sheet font must have been positioned against this glyph table (#452); the
+        // sheet's own digests were checked against the bound packages above.
+        for (const FontApproval& approval : sheet.fonts) {
+            if (approval.packageId == run.atlas && approval.layoutSha256 != run.atlasLayoutSha256) {
+                return mdux::core::err(ScreenError::RunFontMismatch);
+            }
+        }
         // Subtraction rather than `byteOffset + byteLength`, which wraps: a hand-built package with
         // `byteOffset = UINT64_MAX - 5` and `byteLength = 6` sums to zero and would pass an addition
         // form, then violate `subspan()`'s precondition. This is the form `TextPackage::validate()`

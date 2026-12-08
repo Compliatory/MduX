@@ -10,7 +10,7 @@
     },
     {
       "path": "generated/text/typography-panel-en-us/package.json",
-      "sha256": "ce43f18f63a513156582f520eff5d9e28cc576804299c61c9ccdf49b64a9686d"
+      "sha256": "2a0fe05090d1a4803cf20bb54e09079c49dc04fb9ea273763cb4bbc8578e9bfd"
     },
     {
       "path": "generated/text/typography-panel-en-us/runs.bin",
@@ -18,7 +18,7 @@
     },
     {
       "path": "generated/text/typography-panel-fr-fr/package.json",
-      "sha256": "f7ff0b08f709d06dcf015fa1f2c676f4a45a456155be3da3a55ff3b6bc5097b4"
+      "sha256": "af6086ebd4a37131a6f61869d8d185746908025da01dc23185451b17a593d2d5"
     },
     {
       "path": "generated/text/typography-panel-fr-fr/runs.bin",
@@ -26,7 +26,7 @@
     },
     {
       "path": "generated/text/typography-panel-ru-ru/package.json",
-      "sha256": "8ad156d5d15443a9b3c2bb883a5d1efcebe8dcf078605455b3b103d46fde0fbf"
+      "sha256": "50cbcebb144adafe3d74692a819333654c96bfded9ed9941cddf3c4c8bf72b6d"
     },
     {
       "path": "generated/text/typography-panel-ru-ru/runs.bin",
@@ -34,7 +34,7 @@
     },
     {
       "path": "generated/text/typography-panel-vi-vn/package.json",
-      "sha256": "cb50f6749abd682cc0c6d8056001e4dc2870b670ac5306a6ed59804ba501c256"
+      "sha256": "d5667c1a8181d2c61bc9b89d6fcadb0ddb112ac18eeec03cf029d7828b943240"
     },
     {
       "path": "generated/text/typography-panel-vi-vn/runs.bin",
@@ -132,7 +132,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "75a8437c81b4084307db25b4fec56a0edccbd86aa314ba61bf7d17afd3e225e8"
+      "sha256": "40523344f067f28069dea9b8c7ce1dff05e3367b6e50bb39bcaca94232d8f80e"
     },
     {
       "path": "states.json",
@@ -140,7 +140,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "fe36d248bfe4d7758f88817615bcbd0a8219e893e1b4ff85bf560c84ecadad43"
+      "sha256": "a648d687e277257877c2dfc19a6f27159346547301072223c411c18973bdcc4b"
     }
   ],
   "recipe": {

@@ -4,22 +4,22 @@
     {
       "locale": "en-US",
       "packageId": "typography-panel-en-us",
-      "packageSha256": "ce43f18f63a513156582f520eff5d9e28cc576804299c61c9ccdf49b64a9686d"
+      "packageSha256": "2a0fe05090d1a4803cf20bb54e09079c49dc04fb9ea273763cb4bbc8578e9bfd"
     },
     {
       "locale": "fr-FR",
       "packageId": "typography-panel-fr-fr",
-      "packageSha256": "f7ff0b08f709d06dcf015fa1f2c676f4a45a456155be3da3a55ff3b6bc5097b4"
+      "packageSha256": "af6086ebd4a37131a6f61869d8d185746908025da01dc23185451b17a593d2d5"
     },
     {
       "locale": "ru-RU",
       "packageId": "typography-panel-ru-ru",
-      "packageSha256": "8ad156d5d15443a9b3c2bb883a5d1efcebe8dcf078605455b3b103d46fde0fbf"
+      "packageSha256": "50cbcebb144adafe3d74692a819333654c96bfded9ed9941cddf3c4c8bf72b6d"
     },
     {
       "locale": "vi-VN",
       "packageId": "typography-panel-vi-vn",
-      "packageSha256": "cb50f6749abd682cc0c6d8056001e4dc2870b670ac5306a6ed59804ba501c256"
+      "packageSha256": "d5667c1a8181d2c61bc9b89d6fcadb0ddb112ac18eeec03cf029d7828b943240"
     }
   ],
   "approvedThemes": [

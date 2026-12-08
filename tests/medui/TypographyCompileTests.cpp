@@ -11,6 +11,7 @@
 
 import std;
 import speclab;
+import mdux.evidence.digest;
 import mdux.font.schema;
 import mdux.medui.schema;
 import mdux.medui.screen;
@@ -211,6 +212,23 @@ const mdux::spec::Register binding{
             const std::array<const mdux::font::FontPackage*, 3> stale{&caption, &rebaked, &value};
             const auto                                          changed = create(stale);
             checks.expect(!changed.has_value() && changed.error() == ms::ScreenError::FontSheetMismatch, "a changed glyph table is refused");
+
+            // A run positioned against another baking of a sheet font is refused even when the fonts are the screen's.
+            mdux::text::TextPackage staleText = *text;
+            for (mdux::text::TextRun& run : staleText.runs) {
+                if (!run.atlas.empty()) {
+                    run.atlasLayoutSha256[0] ^= 1U;
+                }
+            }
+            const auto staleJson = staleText.write();
+            Assertions::require(staleJson.has_value(), "the altered package serializes");
+            std::vector<ms::TextPackageApproval> approvals{screen.approvedTextPackages.begin(), screen.approvedTextPackages.end()};
+            approvals.front().packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{*staleJson}));
+            ms::ScreenPackage reapproved    = screen;
+            reapproved.approvedTextPackages = approvals;
+            const auto staleRuns =
+                ms::TextBinding::create(reapproved, body, staleText, std::as_bytes(std::span{*staleJson}), std::as_bytes(std::span{sidecar}), roles);
+            checks.expect(!staleRuns.has_value() && staleRuns.error() == ms::ScreenError::RunFontMismatch, "a stale run is refused");
 
             ms::ScreenPackage without = screen;
             without.fontSheet         = {};

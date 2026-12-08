@@ -2136,6 +2136,9 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
         positioned.sha256     = evidence::sha256(*records);
         positioned.elidedAtLines = elided ? elideAtLines : 0;
         positioned.atlas         = fontOf[index] == recipe.fontPackage ? std::string{} : drawn.package.id;
+        if (!positioned.atlas.empty()) {
+            positioned.atlasLayoutSha256 = fontpkg::layoutDigest(drawn.package);
+        }
         outputs.sidecar.insert(outputs.sidecar.end(), records->begin(), records->end());
         package.runs.push_back(std::move(positioned));
     }

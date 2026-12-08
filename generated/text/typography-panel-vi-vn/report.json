@@ -34,7 +34,7 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "cb50f6749abd682cc0c6d8056001e4dc2870b670ac5306a6ed59804ba501c256"
+      "sha256": "d5667c1a8181d2c61bc9b89d6fcadb0ddb112ac18eeec03cf029d7828b943240"
     },
     {
       "path": "runs.bin",

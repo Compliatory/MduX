@@ -7,6 +7,7 @@
   "runs": [
     {
       "atlas": "dejavu-ui-bold-24",
+      "atlasLayoutSha256": "5289fea48933649991271c8050f24d8b56df9b8f67fb7f493599bd56d7fe415c",
       "byteLength": 60,
       "byteOffset": 0,
       "id": "STR-TY-HEADING",
@@ -20,6 +21,7 @@
     },
     {
       "atlas": "dejavu-ui-12",
+      "atlasLayoutSha256": "5672e63c205727e1449651df91521f766e1a25a4008770c2ea479115a6ffa892",
       "byteLength": 90,
       "byteOffset": 150,
       "id": "STR-TY-CAPTION",

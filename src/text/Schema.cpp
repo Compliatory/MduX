@@ -356,6 +356,9 @@ Result<json::Value, SchemaError> TextPackage::toJson() const noexcept {
             if (auto done = setMember(entry, "atlas", json::Value::string(run.atlas)); !done.has_value()) {
                 return err(done.error());
             }
+            if (auto done = setMember(entry, "atlasLayoutSha256", digestToJson(run.atlasLayoutSha256)); !done.has_value()) {
+                return err(done.error());
+            }
         }
         if (run.elidedAtLines != 0) {
             // Written only for an elided run, so a package with none keeps the bytes it had.
@@ -419,6 +422,8 @@ Result<evidence::Digest, SchemaError> TextPackage::canonicalSha256() const noexc
             if (!run.atlas.empty()) {
                 writer.text("\"atlas\": ");
                 writer.escaped(run.atlas);
+                writer.text(",\n      \"atlasLayoutSha256\": ");
+                writer.digest(run.atlasLayoutSha256);
                 writer.text(",\n      ");
             }
             writer.text("\"byteLength\": ");
@@ -550,7 +555,14 @@ Result<TextPackage, SchemaError> TextPackage::parse(std::string_view text) noexc
             if (!name.has_value() || name->empty() || *name == package.atlasId) {
                 return err(SchemaError::MalformedPackage);
             }
-            run.atlas = *name;
+            run.atlas   = *name;
+            auto layout = requireDigest(entry, "atlasLayoutSha256");
+            if (!layout.has_value()) {
+                return err(layout.error());
+            }
+            run.atlasLayoutSha256 = *layout;
+        } else if (entry.find("atlasLayoutSha256") != nullptr) {
+            return err(SchemaError::MalformedPackage);
         }
         if (entry.find("elidedAtLines") != nullptr) {
             auto elided = requireUint64(entry, "elidedAtLines");

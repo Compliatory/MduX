@@ -39,7 +39,8 @@ not fit one page could not be baked.
    budget are unchanged: a glyph is one quad whatever its page. A screen drawn in `Body` alone records
    neither field and its artifact does not move.
 4. **A run says which font positioned it.** The text recipe's `[fonts]` table positions chosen keys
-   against another font, and the run records its `atlas`. The compiler refuses a node whose role is not
+   against another font, and the run records its `atlas` and that font's glyph-table digest, which the
+   compiler and the binding compare. The compiler refuses a node whose role is not
    the font its run was baked with (`MDUX-X008`), and `TextBinding` and `mdux-verify-ui` refuse the
    same at run time and verification. One key cannot be drawn in two roles.
 5. **`typography:` on `Label`, `NumericDisplay` and `Clock` only,** a local extension
