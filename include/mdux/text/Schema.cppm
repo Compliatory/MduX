@@ -134,9 +134,22 @@ enum class SchemaError : std::uint8_t {
  * @brief Whether the text of a locale is written right to left (ADR-052).
  *
  * Declared by the locale tag and never guessed from the strings: its script subtag when it has one, else its
- * language. The two lists are closed; a locale outside them is left to right.
+ * language. The two lists are closed; a locale outside them is left to right. A tag's case carries no meaning
+ * (BCP 47), so none is read into it.
  */
 [[nodiscard]] constexpr bool isRightToLeftLocale(std::string_view locale) noexcept {
+    const auto same = [](std::string_view left, std::string_view right) {
+        const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c; };
+        if (left.size() != right.size()) {
+            return false;
+        }
+        for (std::size_t i = 0; i < left.size(); ++i) {
+            if (lower(left[i]) != lower(right[i])) {
+                return false;
+            }
+        }
+        return true;
+    };
     const std::size_t      first    = locale.find('-');
     const std::string_view language = locale.substr(0, first);
     if (first != std::string_view::npos) {
@@ -144,7 +157,7 @@ enum class SchemaError : std::uint8_t {
         const std::string_view script = rest.substr(0, rest.find('-'));
         if (script.size() == 4) {  // a region subtag is shorter
             for (const std::string_view candidate : {"Adlm", "Arab", "Hebr", "Nkoo", "Rohg", "Syrc", "Thaa"}) {
-                if (script == candidate) {
+                if (same(script, candidate)) {
                     return true;
                 }
             }
@@ -152,7 +165,7 @@ enum class SchemaError : std::uint8_t {
         }
     }
     for (const std::string_view candidate : {"ar", "ckb", "dv", "fa", "he", "iw", "ps", "sd", "syr", "ug", "ur", "yi"}) {
-        if (language == candidate) {
+        if (same(language, candidate)) {
             return true;
         }
     }

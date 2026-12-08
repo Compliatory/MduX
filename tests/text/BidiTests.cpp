@@ -380,7 +380,8 @@ const mdux::spec::Register hebrewBake{
                       checks.expect(!wrong.validate().has_value() && wrong.validate().error() == mdux::text::SchemaError::DirectionMismatch,
                                     "a left-to-right locale with one");
                       checks.expect(mdux::text::isRightToLeftLocale("az-Arab-IR") && !mdux::text::isRightToLeftLocale("ar-Latn")
-                                        && !mdux::text::isRightToLeftLocale("fr-FR"),
+                                        && !mdux::text::isRightToLeftLocale("fr-FR") && mdux::text::isRightToLeftLocale("HE-il")
+                                        && mdux::text::isRightToLeftLocale("he-hebr-IL") && mdux::text::isRightToLeftLocale("AZ-ARAB"),
                                     "the script subtag decides before the language");
                       checks.raise();
                   })
@@ -461,6 +462,33 @@ const mdux::spec::Register hebrewMessage{
                       checks.expect(unit != tail.end() && unit->x < head.front().x, "value and unit left of the Hebrew that introduces them");
                       checks.expect(word.back().x < static_cast<std::int32_t>(form[1].x), "the word slot at the far left");
                       checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register mirroredSubset{
+    "A subset font asks for a mirrored glyph only where the string draws one", "evidence-unit", [] {
+        return speclab::Test("bidi-subset")
+            .Given("a subset font and a right-to-left string holding '<' inside a value", [] {})
+            .When("the font is baked without '>'", [] {})
+            .Then("it bakes",
+                  [] {
+                      const std::filesystem::path& root = hebrewRoot();
+                      const std::string            strings = std::format(
+                          "[package]\nid = \"less\"\natlas = \"narrow\"\nlocale = \"he-IL\"\nfont = \"generated/font/narrow/package.json\"\n"
+                          "sidecar = \"runs.bin\"\n\n[strings]\nkeys = [\"K\"]\nvalues = [\"{}\"]\n{}",
+                          escaped(U"א 50 < 100"), digits);
+                      std::ofstream{root / "less.toml", std::ios::binary} << strings;
+                      const std::string font =
+                          "[package]\nid = \"narrow\"\nsource = \"recipes/font/dejavu-ui/DejaVuSans.ttf\"\nsidecar = \"atlas.bin\"\npixelSize = 16\n\n"
+                          "[atlas]\npageWidth = 256\npageHeight = 256\nmaxPages = 4\n\n[locales]\nids = [\"he-IL\"]\n\n"
+                          "[charset]\nnames = [\"to-equals\", \"hebrew\"]\nfirstCodePoints = [32, 1488]\nlastCodePoints = [61, 1514]\n\n"
+                          "[subset]\ntexts = [\"less.toml\"]\nnames = [\"space\"]\nfirstCodePoints = [32]\nlastCodePoints = [32]\n";
+                      std::vector<cli::Diagnostic> diagnostics;
+                      const auto                   recipe = bake::parseRecipe(font, "narrow.toml", diagnostics);
+                      Assertions::require(recipe.has_value(), "the narrow recipe parses");
+                      const auto outputs = bake::run(*recipe, "narrow.toml", std::as_bytes(std::span{font.data(), font.size()}), root, diagnostics);
+                      Assertions::require(outputs.has_value(), "the narrow font bakes: {}", diagnostics.empty() ? "" : diagnostics.front().message);
                   })
             .Execute();
     }};

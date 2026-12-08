@@ -1618,6 +1618,41 @@ struct SubsetPlan {
     std::vector<evidence::FileRecord>            texts;
 };
 
+/**
+ * @brief The characters a right-to-left string draws: a bracket as its mirror image only where the direction turns it.
+ *
+ * U+E000 and U+E001 stand for a message's number and word slots: each orders what is around it as the value will,
+ * and neither is drawn from the string. A string that cannot be laid out asks for what it holds; the text bake refuses it.
+ */
+[[nodiscard]] std::u32string drawnRightToLeft(const std::u32string& points) {
+    constexpr char32_t       number = 0xE000;
+    constexpr char32_t       word   = 0xE001;
+    std::u32string           line   = points;
+    std::vector<std::size_t> numbers;
+    std::vector<std::size_t> words;
+    for (std::size_t i = 0; i < line.size(); ++i) {
+        if (line[i] == number) {
+            line[i] = U'0';
+            numbers.push_back(i);
+        } else if (line[i] == word) {
+            line[i] = U'\uFFFC';
+            words.push_back(i);
+        }
+    }
+    const auto text = bidi::RightToLeft::of(line, words);
+    std::u32string drawn;
+    if (!text.has_value()) {
+        std::ranges::copy_if(points, std::back_inserter(drawn), [](char32_t point) { return point != 0xE000 && point != 0xE001; });
+        return drawn;
+    }
+    for (const bidi::Visual& glyph : text->line(0, line.size())) {
+        if (std::ranges::find(numbers, glyph.index) == numbers.end() && std::ranges::find(words, glyph.index) == words.end()) {
+            drawn.push_back(glyph.point);
+        }
+    }
+    return drawn;
+}
+
 [[nodiscard]] std::optional<SubsetPlan> planSubset(const Recipe& recipe, std::string_view recipePath, const std::filesystem::path& root,
                                                    std::vector<cli::Diagnostic>& diagnostics) {
     const FontSpec&   spec = *recipe.font;
@@ -1649,11 +1684,26 @@ struct SubsetPlan {
         if (text->fontPackage == self) {
             for (const MessageSpec& message : text->messages) {
                 for (const MessageForm& form : message.forms) {
+                    // Left to right, a slot simply leaves the literal. Right to left it keeps a stand-in, which
+                    // decides the direction of what is written around it.
+                    const bool  rtl = mdux::text::isRightToLeftLocale(text->locale);
                     std::string literal;
+                    std::string name;
                     bool        placeholder = false;
                     for (const char character : form.value) {
-                        placeholder = character == '{' || (placeholder && character != '}');
-                        if (!placeholder && character != '}') {
+                        if (character == '{') {
+                            placeholder = true;
+                            name.clear();
+                        } else if (character == '}') {
+                            const auto slot = std::ranges::find(message.slots, name, &MessageSlotSpec::name);
+                            if (rtl && placeholder && slot != message.slots.end()) {
+                                // U+E000 for a number, U+E001 for a word: private use, which composition leaves alone.
+                                literal += slot->kind == "variant" ? "\xEE\x80\x81" : "\xEE\x80\x80";
+                            }
+                            placeholder = false;
+                        } else if (placeholder) {
+                            name += character;
+                        } else {
                             literal += character;
                         }
                     }
@@ -1686,13 +1736,7 @@ struct SubsetPlan {
                 }
             }
             if (mdux::text::isRightToLeftLocale(text->locale)) {
-                // A bracket is drawn as its mirror image where the direction turns it round (ADR-052).
-                const std::u32string own = points;
-                for (const char32_t point : own) {
-                    if (bidi::isMirrored(point) && bidi::mirrorOf(point) != 0) {
-                        points += bidi::mirrorOf(point);
-                    }
-                }
+                points = drawnRightToLeft(points);
             }
             const std::string who = std::format("text:{}/{}", text->id, entry.key);
             for (const char32_t point : points) {
@@ -2474,8 +2518,21 @@ struct ShapedLine {
  * line fail that check. A glyph that cannot be placed counts as zero: positionRun() refuses it with its own diagnostic.
  */
 [[nodiscard]] std::int64_t lineWidthPx(const fontpkg::FontPackage& font, const gpos::MarkPositioning* anchors,
-                                       const std::vector<char32_t>& points, std::size_t begin, std::size_t end) {
-    const ShapedLine line = shapeLine(font, anchors, points, begin, end);
+                                       const std::vector<char32_t>& points, std::size_t begin, std::size_t end,
+                                       bool rightToLeftLocale = false) {
+    ShapedLine line;
+    // Kerning is between neighbours as drawn, so a right-to-left line is measured in the order it is drawn in. A string
+    // that cannot be laid out is measured as stored; positionRun() refuses it with its own diagnostic.
+    const auto text = rightToLeftLocale ? bidi::RightToLeft::of({points.data(), points.size()}) : std::optional<bidi::RightToLeft>{};
+    if (text.has_value()) {
+        std::vector<char32_t> drawn;
+        for (const bidi::Visual& glyph : text->line(begin, end)) {
+            drawn.push_back(glyph.point);
+        }
+        line = shapeLine(font, anchors, drawn, 0, drawn.size());
+    } else {
+        line = shapeLine(font, anchors, points, begin, end);
+    }
     std::int64_t     inkLeft{0};
     std::int64_t     inkRight{0};
     bool             inked{false};
@@ -2502,7 +2559,8 @@ struct ShapedLine {
  */
 [[nodiscard]] bool elide(const fontpkg::FontPackage& font, const gpos::MarkPositioning* anchors, std::vector<char32_t>& points,
                          std::vector<std::pair<std::size_t, std::size_t>>& lines, std::uint32_t limit, std::int32_t maxWidth,
-                         std::string_view key, std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics) {
+                         std::string_view key, std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics,
+                         bool rightToLeftLocale) {
     const auto [begin, fitted] = lines[limit - 1];
     for (std::size_t end = fitted; end > begin; --end) {
         // A word ends where the line did, before a space, or after the hyphen the break rule allows.
@@ -2514,7 +2572,7 @@ struct ShapedLine {
         }
         std::vector<char32_t> candidate(points.begin(), points.begin() + static_cast<std::ptrdiff_t>(end));
         candidate.insert(candidate.end(), 3, U'.');
-        if (lineWidthPx(font, anchors, candidate, begin, candidate.size()) <= maxWidth) {
+        if (lineWidthPx(font, anchors, candidate, begin, candidate.size(), rightToLeftLocale) <= maxWidth) {
             lines.resize(limit);
             lines.back() = {begin, candidate.size()};
             points       = std::move(candidate);
@@ -2546,8 +2604,11 @@ struct ShapedLine {
  */
 [[nodiscard]] std::optional<std::vector<std::pair<std::size_t, std::size_t>>>
 breakLines(const fontpkg::FontPackage& font, const gpos::MarkPositioning* anchors, const std::vector<char32_t>& points,
-           std::int32_t maxWidth, std::string_view key, std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics) {
-    const auto widthPx = [&](std::size_t begin, std::size_t end) { return lineWidthPx(font, anchors, points, begin, end); };
+           std::int32_t maxWidth, std::string_view key, std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics,
+           bool rightToLeftLocale) {
+    const auto widthPx = [&](std::size_t begin, std::size_t end) {
+        return lineWidthPx(font, anchors, points, begin, end, rightToLeftLocale);
+    };
 
     const BreakCore core = breakCore(points, maxWidth, widthPx);
     if (core.stop == BreakCore::Stop::LeadingSpace) {
@@ -2662,13 +2723,13 @@ breakLines(const fontpkg::FontPackage& font, const gpos::MarkPositioning* anchor
     // One half-open range of code points per line. Without a wrap width this is the whole string.
     std::vector<std::pair<std::size_t, std::size_t>> lines;
     if (wrapWidth.has_value()) {
-        auto broken = breakLines(font, anchors, points, *wrapWidth, entry.key, recipePath, diagnostics);
+        auto broken = breakLines(font, anchors, points, *wrapWidth, entry.key, recipePath, diagnostics, rightToLeftLocale);
         if (!broken.has_value()) {
             return std::nullopt;
         }
         lines = std::move(*broken);
         if (elideAtLines != 0 && lines.size() > elideAtLines) {
-            if (!elide(font, anchors, points, lines, elideAtLines, *wrapWidth, entry.key, recipePath, diagnostics)) {
+            if (!elide(font, anchors, points, lines, elideAtLines, *wrapWidth, entry.key, recipePath, diagnostics, rightToLeftLocale)) {
                 return std::nullopt;
             }
             elided = true;
