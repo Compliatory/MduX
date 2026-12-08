@@ -74,7 +74,7 @@
           "variants": 2
         }
       ],
-      "width": 288
+      "width": 287
     },
     {
       "baseline": 12,
@@ -212,7 +212,7 @@
           "pattern": "####"
         }
       ],
-      "width": 235
+      "width": 234
     }
   ],
   "normalization": "NFC",

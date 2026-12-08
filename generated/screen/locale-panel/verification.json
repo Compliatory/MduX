@@ -4,7 +4,7 @@
     {
       "id": "locale-panel",
       "role": "screenPackage",
-      "sha256": "3817ba5e83506a248e49086f6aaafa25bb49ca4084326cf968cf1fe6762f55e6"
+      "sha256": "a9978067b62ab45ac9a62890e4a9b5abd1fcab674fb3140312136cb573175bb9"
     },
     {
       "id": "locale-panel",
@@ -20,7 +20,7 @@
       "id": "locale-panel-en-us",
       "locale": "en-US",
       "role": "textPackage",
-      "sha256": "1ed49854b78818d9982c05176a3931b223c61ecd94556bbaa52c1310aad10933"
+      "sha256": "1241268ba83777ed662857e5544160619385d85b312d53382990b6f845552939"
     },
     {
       "id": "dejavu-ui",
@@ -32,7 +32,7 @@
       "id": "locale-panel-fr-fr",
       "locale": "fr-FR",
       "role": "textPackage",
-      "sha256": "ee52676242ed38f12abf6c53a4f8baad375b4e0bac44d5bdf533257ca4d9658c"
+      "sha256": "1ab8ee9716841582d6010bb6336d56198e87070e8e8ca83c94a145498c9bd283"
     },
     {
       "id": "dejavu-ui",
@@ -44,7 +44,7 @@
       "id": "locale-panel-ru-ru",
       "locale": "ru-RU",
       "role": "textPackage",
-      "sha256": "f03b3271ede34edee34a5e7a46f6f1f5a09bd6bb6c33f464a36be56efacf5b77"
+      "sha256": "668ef9a186f603ddc539ea6c64a077dac35574ebeb3aaf8f6aa16791a8b3ab16"
     },
     {
       "id": "dejavu-ui",
@@ -56,7 +56,7 @@
       "id": "locale-panel-vi-vn",
       "locale": "vi-VN",
       "role": "textPackage",
-      "sha256": "97324765afaa1a459e82f7571e294b89b8793c92a25c213c6205dfd7c359f8cc"
+      "sha256": "1eb2d264f17a9ad49b211c35b28a6112ac5e1718e518bf8fcbd8b71590b362f1"
     },
     {
       "id": "dejavu-ui",

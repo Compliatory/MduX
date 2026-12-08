@@ -244,6 +244,17 @@ const mdux::spec::Register slotWidthWithKerning{
                 const auto close = ms::slotAdvance(font, "##", {});
                 Assertions::require(plain && apart && close, "the slot measures");
                 Assertions::require(*plain == 12 && *apart == 16 && *close == 12, "12, 16 and 12 px, got {} {} {}", *plain, *apart, *close);
+                // A digit whose ink starts left of its pen and ends past its advance widens the ink envelope
+                // the message box is built from.
+                font.kerning = {};
+                for (mdux::font::GlyphRecord& glyph : font.glyphs) {
+                    glyph.width         = 9;
+                    glyph.height        = 7;
+                    glyph.bitmapOriginX = -1;
+                    glyph.bitmapOriginY = 7;
+                }
+                const auto ink = ms::measurePattern(font, "##", ms::PatternKind::Numeric);
+                Assertions::require(ink && ink->left == -1 && ink->width == 15 && ink->top == -7, "ink from -1 to 14 px");
             })
             .Execute();
     }};

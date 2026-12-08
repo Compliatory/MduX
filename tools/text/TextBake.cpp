@@ -2856,21 +2856,14 @@ struct PendingRun {
                     }
                     widest    = *advance;
                     segment.x = static_cast<std::uint32_t>(pen);
-                    // Every glyph the slot can hold, anywhere in its box: a bound, not the ink of one value.
-                    const auto cover = [&](char32_t point) {
-                        if (const auto* glyph = font.find(point); glyph != nullptr && !glyph->isBlank()) {
-                            envelope.cover(pen + std::min<std::int64_t>(glyph->bitmapOriginX, 0),
-                                           -glyph->bitmapOriginY,
-                                           pen + widest + std::max<std::int64_t>(glyph->bitmapOriginX, 0),
-                                           static_cast<std::int64_t>(glyph->height) - glyph->bitmapOriginY);
-                        }
-                    };
-                    for (char32_t digit = 0; digit < 10; ++digit) {
-                        cover(format.zeroDigit + digit);
+                    // The ink of every value the slot can hold, including a glyph that reaches past its advance.
+                    const auto ink = mdux::medui::measurePattern(font, pattern, mdux::medui::PatternKind::Numeric, format);
+                    if (!ink.has_value()) {
+                        return refuse(messageUnbakeable,
+                                      std::format("'{}': slot '{}': {}", spec.key, slot->name, mdux::medui::describe(ink.error())));
                     }
-                    const auto symbols = decodeUtf8(pattern);
-                    for (const char32_t point : *symbols) {
-                        cover(point == U'.' ? format.decimal : point == U',' ? format.group : point);
+                    if (ink->inked) {
+                        envelope.cover(pen + ink->left, ink->top, pen + ink->left + ink->width, ink->top + ink->height);
                     }
                 }
                 envelope.cover(pen, 0, pen + widest, 0);

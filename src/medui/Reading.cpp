@@ -394,6 +394,8 @@ measurePattern(const mdux::font::FontPackage& font, std::string_view pattern, Pa
     if (extent.inked) {
         extent.width  = right - left;
         extent.height = bottom - top;
+        extent.left   = left;
+        extent.top    = top;
     }
     return extent;
 }

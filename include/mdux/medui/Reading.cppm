@@ -188,6 +188,8 @@ struct PatternExtent {
     bool         inked{false};
     std::int64_t width{0};
     std::int64_t height{0};
+    std::int64_t left{0};  ///< where the ink starts, from the pattern's first pen position (#496)
+    std::int64_t top{0};   ///< where the ink starts, from the baseline; negative above it (#496)
 
     [[nodiscard]] constexpr bool operator==(const PatternExtent&) const noexcept = default;
 };
