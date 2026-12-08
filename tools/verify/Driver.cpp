@@ -939,6 +939,16 @@ std::optional<std::string> scanMark(const mv::FramebufferView& frame, const mdux
         }
         return std::nullopt;
     }
+    // The bars take the node's whole height: a clipped barcode may still read here and not on a panel.
+    for (const int row : {0, picture.height - 1}) {
+        bool barred = false;
+        for (int x = 0; x < picture.width && !barred; ++x) {
+            barred = picture.at(x, row);
+        }
+        if (!barred) {
+            return "the bars do not reach the top and bottom of the node";
+        }
+    }
     const auto read = mk::decodeBarcode(picture);
     if (!read.has_value()) {
         return read.error();

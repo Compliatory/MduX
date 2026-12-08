@@ -113,6 +113,16 @@ const mdux::spec::Register markFrames{
                     auto erased = frame;
                     erased[at]  = ColorRgba8{255, 255, 255, 255};
                     checks.expect(scan(erased, screen, node.bounds, *mark).has_value(), std::format("{} refuses a missing pixel", node.id));
+
+                    // A strip of paper painted across the top or the bottom of the node.
+                    for (const mdux::core::Px from : {mdux::core::Px{0}, node.bounds.height - node.bounds.height / 3}) {
+                        auto clipped = frame;
+                        for (mdux::core::Px y = from; y < from + node.bounds.height / 3; ++y) {
+                            const auto row = static_cast<std::size_t>(node.bounds.y + y) * width + static_cast<std::size_t>(node.bounds.x);
+                            std::fill_n(clipped.begin() + static_cast<std::ptrdiff_t>(row), node.bounds.width, ColorRgba8{255, 255, 255, 255});
+                        }
+                        checks.expect(scan(clipped, screen, node.bounds, *mark).has_value(), std::format("{} refuses a clipped mark", node.id));
+                    }
                 }
                 checks.expect(marks == 3, "one QR symbol and two barcodes are committed");
 
