@@ -6,11 +6,11 @@ source = "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf"
 sidecar = "atlas.bin"
 pixelSize = 40
 
-# Pages of the size the Body font's one sheet has, so that a screen using several roles can stack every
+# Pages of the Body font's page size, so that a screen using several roles can stack every
 # font's pages into one coverage image (#452, ADR-040). `maxPages` is this product's bound.
 [atlas]
-pageWidth  = 512
-pageHeight = 256
+pageWidth  = 256
+pageHeight = 128
 maxPages   = 1
 
 [locales]

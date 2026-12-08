@@ -47,6 +47,7 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-038](ADR-038-range-controls-over-a-baked-unit-table.md) | Range controls over a baked unit table | **Proposed** (maintainer acceptance) | 2026-12-08 |
 | [ADR-039](ADR-039-mark-positioning-and-normalisation.md) | Mark positioning and normalisation in the text baker | **Proposed** (maintainer acceptance) | 2026-12-08 |
 | [ADR-040](ADR-040-typography-roles-and-multi-page-atlases.md) | Typography roles over several baked fonts, and multi-page atlases | **Proposed** (maintainer acceptance) | 2026-12-08 |
+| [ADR-041](ADR-041-static-text-is-subset-at-bake-time.md) | Static text is subset at bake time; dynamic charsets are never subset | **Proposed** (maintainer acceptance) | 2026-12-08 |
 
 Every number from 001 to 029 appears exactly once. A superseded decision keeps its number and its
 file — the trail is only useful if the abandoned turns are still visible.

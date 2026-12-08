@@ -67,6 +67,14 @@ sidecar = "atlas.bin"
 # silently changed default must not leave every report looking unchanged (ADR-007).
 pixelSize = 16
 
+# A fixed page extent, shared by every font a screen can stack (#452). Fixed rather than chosen by the packer
+# because a subset atlas (#453) changes size with the strings, and one string must not move the page extent
+# the other fonts of a screen have to match. A set outgrowing a page spills to the next.
+[atlas]
+pageWidth  = 256
+pageHeight = 128
+maxPages   = 4
+
 # Locales this package is approved for. Declared rather than inferred: the .medui compiler (#15)
 # checks a screen's locale against this list, and a font that happens to contain a glyph is not
 # the same as a font a manufacturer approved for that locale. `fr-FR` was added by #318, together
@@ -99,3 +107,32 @@ lastCodePoints  = [126, 255, 383, 417, 432, 539, 7929, 902, 906, 908, 929, 974, 
 names           = ["grave-to-macron", "breve-to-caron", "dot-below", "comma-below-to-ogonek"]
 firstCodePoints = [768, 774, 803, 806]
 lastCodePoints  = [772, 780, 803, 808]
+
+# Glyph subsetting (#453, ADR-041). The atlas holds the dynamic ranges below whole, and of everything else
+# [charset] and [marks] approve only what the strings of these text recipes need; report.json records which
+# string required each. A recipe added to the product is added here, or its first new character fails its bake.
+#
+# The ranges are what a device may compose at run time - a field's characters, a reading's digits and unit, a
+# clock - and are never subset. They are the package's restricted charset.
+[subset]
+texts = [
+    "recipes/text/choice-panel-en-us.toml",
+    "recipes/text/choice-panel-fr-fr.toml",
+    "recipes/text/choice-panel-ru-ru.toml",
+    "recipes/text/choice-panel-vi-vn.toml",
+    "recipes/text/endoscope-monitor-en-us.toml",
+    "recipes/text/endoscope-monitor-fr-fr.toml",
+    "recipes/text/endoscope-monitor-ru-ru.toml",
+    "recipes/text/endoscope-monitor-vi-vn.toml",
+    "recipes/text/range-panel-en-us.toml",
+    "recipes/text/range-panel-fr-fr.toml",
+    "recipes/text/range-panel-ru-ru.toml",
+    "recipes/text/range-panel-vi-vn.toml",
+    "recipes/text/typography-panel-en-us.toml",
+    "recipes/text/typography-panel-fr-fr.toml",
+    "recipes/text/typography-panel-ru-ru.toml",
+    "recipes/text/typography-panel-vi-vn.toml",
+]
+names           = ["basic-latin-printable"]
+firstCodePoints = [32]
+lastCodePoints  = [126]

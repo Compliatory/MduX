@@ -65,7 +65,8 @@ not fit one page could not be baked.
 - Headings, readings and footnotes are specifiable, and each is budget-checked and rendered-checked.
 
 ### Negative
-- The coverage image grows with each role (the committed panel: five 512×256 pages).
+- The coverage image grows with each role (since the subsetting of ADR-041, the committed panel: four
+  256×128 pages).
 - Changing a font size means a new package, and every key of that role is re-baked.
 
 ### Risks

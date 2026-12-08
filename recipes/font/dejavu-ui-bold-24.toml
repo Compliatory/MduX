@@ -9,11 +9,11 @@ source = "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf"
 sidecar = "atlas.bin"
 pixelSize = 24
 
-# Pages of the size the Body font's one sheet has, so that a screen using several roles can stack every
+# Pages of the Body font's page size, so that a screen using several roles can stack every
 # font's pages into one coverage image (#452, ADR-040). `maxPages` is this product's bound.
 [atlas]
-pageWidth  = 512
-pageHeight = 256
+pageWidth  = 256
+pageHeight = 128
 maxPages   = 4
 
 [locales]
@@ -44,3 +44,20 @@ lastCodePoints  = [126, 255, 383, 417, 432, 539, 7929, 902, 906, 908, 929, 974, 
 names           = ["grave-to-macron", "breve-to-caron", "dot-below", "comma-below-to-ogonek"]
 firstCodePoints = [768, 774, 803, 806]
 lastCodePoints  = [772, 780, 803, 808]
+
+# Glyph subsetting (#453, ADR-041). The atlas holds the dynamic ranges below whole, and of everything else
+# [charset] and [marks] approve only what the strings of these text recipes need; report.json records which
+# string required each. A recipe added to the product is added here, or its first new character fails its bake.
+#
+# The ranges are what a device may compose at run time - a field's characters, a reading's digits and unit, a
+# clock - and are never subset. They are the package's restricted charset.
+[subset]
+texts = [
+    "recipes/text/typography-panel-en-us.toml",
+    "recipes/text/typography-panel-fr-fr.toml",
+    "recipes/text/typography-panel-ru-ru.toml",
+    "recipes/text/typography-panel-vi-vn.toml",
+]
+names           = ["space", "sign-separators-digits-colon"]
+firstCodePoints = [32, 43]
+lastCodePoints  = [32, 58]

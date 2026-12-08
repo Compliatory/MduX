@@ -477,6 +477,23 @@ mdux_bake_artifact(
     RECIPE recipes/font/dejavu-ui.toml
     SOURCES
         recipes/font/dejavu-ui/DejaVuSans.ttf
+        # The strings the atlas is subset to (#453): the recipe's [subset] table lists them, and the bake reads each.
+        recipes/text/choice-panel-en-us.toml
+        recipes/text/choice-panel-fr-fr.toml
+        recipes/text/choice-panel-ru-ru.toml
+        recipes/text/choice-panel-vi-vn.toml
+        recipes/text/endoscope-monitor-en-us.toml
+        recipes/text/endoscope-monitor-fr-fr.toml
+        recipes/text/endoscope-monitor-ru-ru.toml
+        recipes/text/endoscope-monitor-vi-vn.toml
+        recipes/text/range-panel-en-us.toml
+        recipes/text/range-panel-fr-fr.toml
+        recipes/text/range-panel-ru-ru.toml
+        recipes/text/range-panel-vi-vn.toml
+        recipes/text/typography-panel-en-us.toml
+        recipes/text/typography-panel-fr-fr.toml
+        recipes/text/typography-panel-ru-ru.toml
+        recipes/text/typography-panel-vi-vn.toml
     OUTPUTS
         package.json
         report.json
@@ -485,24 +502,50 @@ mdux_bake_artifact(
 
 # The other typography roles' fonts (#452, ADR-040): one package per (font, size, weight), each its own
 # evidence entry, all in 512x256 pages so that a screen's fonts stack into one coverage image.
-foreach(role_font IN ITEMS "dejavu-ui-12:DejaVuSans.ttf" "dejavu-ui-bold-24:DejaVuSans-Bold.ttf"
-        "dejavu-digits-bold-40:DejaVuSans-Bold.ttf")
-    string(REPLACE ":" ";" role_font "${role_font}")
-    list(GET role_font 0 role_font_id)
-    list(GET role_font 1 role_font_file)
-    mdux_bake_artifact(
-        KIND font
-        ID ${role_font_id}
-        TOOL mdux-textbake
-        RECIPE recipes/font/${role_font_id}.toml
-        SOURCES
-            recipes/font/dejavu-ui/${role_font_file}
-        OUTPUTS
-            package.json
-            report.json
-            atlas.bin
-    )
-endforeach()
+mdux_bake_artifact(
+    KIND font
+    ID dejavu-ui-12
+    TOOL mdux-textbake
+    RECIPE recipes/font/dejavu-ui-12.toml
+    SOURCES
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+        recipes/text/typography-panel-en-us.toml
+        recipes/text/typography-panel-fr-fr.toml
+        recipes/text/typography-panel-ru-ru.toml
+        recipes/text/typography-panel-vi-vn.toml
+    OUTPUTS
+        package.json
+        report.json
+        atlas.bin
+)
+mdux_bake_artifact(
+    KIND font
+    ID dejavu-ui-bold-24
+    TOOL mdux-textbake
+    RECIPE recipes/font/dejavu-ui-bold-24.toml
+    SOURCES
+        recipes/font/dejavu-ui/DejaVuSans-Bold.ttf
+        recipes/text/typography-panel-en-us.toml
+        recipes/text/typography-panel-fr-fr.toml
+        recipes/text/typography-panel-ru-ru.toml
+        recipes/text/typography-panel-vi-vn.toml
+    OUTPUTS
+        package.json
+        report.json
+        atlas.bin
+)
+mdux_bake_artifact(
+    KIND font
+    ID dejavu-digits-bold-40
+    TOOL mdux-textbake
+    RECIPE recipes/font/dejavu-digits-bold-40.toml
+    SOURCES
+        recipes/font/dejavu-ui/DejaVuSans-Bold.ttf
+    OUTPUTS
+        package.json
+        report.json
+        atlas.bin
+)
 
 # The first governed raster image (#256). QOI decoding exists only in MduXImageBakeLib; the
 # device-facing libraries consume this committed package and raw RGBA8 sidecar and never link the

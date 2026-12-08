@@ -7,31 +7,31 @@
   "runs": [
     {
       "atlas": "dejavu-ui-bold-24",
-      "atlasLayoutSha256": "5289fea48933649991271c8050f24d8b56df9b8f67fb7f493599bd56d7fe415c",
+      "atlasLayoutSha256": "a5e6f659c8e948fc44ff544355fe075f6d6909a4a5828abe508ae12eff41c02f",
       "byteLength": 54,
       "byteOffset": 0,
       "id": "STR-TY-HEADING",
-      "sha256": "2240da51d0bff3df80c70b91f8ee96b24813b3d0694010fd322384e1f402a4b8"
+      "sha256": "300ab04ad37064460c08284a2d1d032962ad5efed4c36d6fe9a48ad5a44b53ce"
     },
     {
       "byteLength": 48,
       "byteOffset": 54,
       "id": "STR-TY-LABEL",
-      "sha256": "1ac4caca3502d0e8920fe14912f698268e6ae0e6e4792853d3d712b39159601c"
+      "sha256": "a64bec49c768a7947717e762e8060c8654a39fb6ce15949523d8dfbaf06678c6"
     },
     {
       "atlas": "dejavu-ui-12",
-      "atlasLayoutSha256": "5672e63c205727e1449651df91521f766e1a25a4008770c2ea479115a6ffa892",
+      "atlasLayoutSha256": "4dd30a3b9adb52ecfafeeab7c6eec69ccd2977da67bc772a47a8959dc72c0f7e",
       "byteLength": 96,
       "byteOffset": 102,
       "id": "STR-TY-CAPTION",
-      "sha256": "fe4e000ef37c6aa0ce172f3bcc514985a52e236a37c913a1a229076fead078a9"
+      "sha256": "b4f9cb59632526dd96a87c3d56b7aae7389422fd164a2b82b558d2568dfeaa24"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 198,
     "path": "runs.bin",
-    "sha256": "9bdebdfdad8b4b03a8c02febb068cd7c3fc66c0f50e91e7686cd19a990a05978"
+    "sha256": "c498dcbce7559497d0f2f547b788896bef1c7e53d4175942f68405500b9cbfc8"
   }
 }

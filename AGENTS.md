@@ -113,6 +113,9 @@ under a font recipe's `[marks]` and kept out of the restricted charset; read
 one baked font per size and weight, and multi-page atlases; a screen's fonts are stacked into one coverage sheet and a
 run records the font that positioned it; read
 [ADR-040](docs/adr/ADR-040-typography-roles-and-multi-page-atlases.md) before touching any of them.
+`#453` has since subset every product atlas to what its strings and declared dynamic ranges need, so a
+changed string re-bakes the font; read
+[ADR-041](docs/adr/ADR-041-static-text-is-subset-at-bake-time.md) before touching a `[subset]` table.
 `#449` has added `Checkbox`, `Switch`, `RadioGroup`, `SegmentedControl` and `ToggleButton`, local
 extensions whose values the host binds: a value outside the set is refused and an unbound control shows no
 mark, which is not "off"; read [ADR-037](docs/adr/ADR-037-binary-and-exclusive-choice.md) before touching them.

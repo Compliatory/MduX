@@ -957,6 +957,24 @@ private:
             return;
         }
 
+        // Holding a glyph is not enough: a subset font (#453) also bakes what today's static strings need, outside its
+        // restricted charset, and a value composed on the device must not depend on one.
+        for (const char character : pattern) {
+            const mdux::medui::PatternSlot slot = mdux::medui::slotAt(character, kind);
+            for (std::size_t candidate = 0; candidate < slot.count; ++candidate) {
+                if (!font_->permits(slot.points[candidate])) {
+                    report(Code::CharsetEscape,
+                           value.position,
+                           std::format("{} renders '{}', which can produce U+{:04X}, outside the restricted charset of font package '{}'",
+                                       what,
+                                       pattern,
+                                       static_cast<std::uint32_t>(slot.points[candidate]),
+                                       font_->id));
+                    return;
+                }
+            }
+        }
+
         if (measured->width > node.bounds.width) {
             report(Code::TextBudgetExceeded,
                    value.position,

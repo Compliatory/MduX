@@ -153,6 +153,14 @@ struct FontSpec {
     std::uint32_t pageHeight{0};
     std::uint32_t maxPages{0};
 
+    /// `[subset]` (#453): the text recipes whose static strings this font draws. With the table, the atlas holds the
+    /// `dynamic` ranges whole plus exactly the code points those strings need; `charset` and `marks` stay the approved
+    /// repertoire they must come from. Empty when the recipe has no `[subset]` table.
+    std::vector<std::string> subsetTexts;
+    /// The `[subset]` ranges a device may compose at run time (field charsets, digit patterns, clock formats, units).
+    /// Never subset, and the package's restricted charset.
+    std::vector<CharsetRange> dynamic;
+
     /// Total code points across every range of both lists, which is the glyph count before any are found
     /// missing from the font.
     [[nodiscard]] std::uint32_t codePointCount() const noexcept;

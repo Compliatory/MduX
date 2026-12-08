@@ -361,7 +361,7 @@ struct CommittedPackageParsesState {
 }  // namespace
 
 const mdux::spec::Register committedPackageParses{
-    "The committed dejavu-ui package parses and permits exactly its charset",
+    "The committed dejavu-ui package parses and permits exactly its dynamic ranges",
     "evidence-unit",
     [] {
         // The end-to-end assertion: the artifact this repository ships is one this module accepts.
@@ -384,47 +384,23 @@ const mdux::spec::Register committedPackageParses{
                       }
                       state.package = std::move(*package);
                   })
-            .Then("it carries the Tier 1 repertoire (#318, #401), with tabular digits",
+            .Then("it permits exactly its dynamic ranges and carries the static glyphs its strings need (#453), with tabular digits",
                   [](CommittedPackageParsesState& state) {
                       mdux::spec::Checks checks;
                       const auto&        package = *state.package;
                       checks.expect(package.id == "dejavu-ui", "id");
-                      // 95 printable ASCII + 85 of U+00AB..U+00FF + Latin Extended-A (128) + the
-                      // Vietnamese horns and Romanian comma-below letters (8) + Latin Extended
-                      // Additional (90) + Greek (49 with the tonos letters) + Cyrillic (96 + 2), and the
-                      // 16 combining marks of [marks] (#451), which are outside the charset.
-                      // The exact total is pinned so a font swap that quietly dropped a composite is
-                      // visible in the diff.
-                      checks.expect(package.glyphs.size() == 589, std::format("589 glyphs, got {}", package.glyphs.size()));
-                      checks.expect(package.find(0x0301) != nullptr && !package.permits(0x0301),
-                                    "a combining mark is baked but no dynamic text may produce it");
-                      // Every code point in each approved range, not just the ends: a package
-                      // missing an interior one could still pass an endpoint check.
-                      bool     everyPointPresent = true;
-                      char32_t firstMissing      = 0;
-                      const auto require = [&](char32_t lo, char32_t hi) {
-                          for (char32_t point = lo; point <= hi && everyPointPresent; ++point) {
-                              if (!package.permits(point) || package.find(point) == nullptr) {
-                                  everyPointPresent = false;
-                                  firstMissing      = point;
-                              }
-                          }
-                      };
-                      require(U' ', U'~');
-                      require(U'«', U'ÿ');
-                      require(U'Ā', U'ſ');
-                      require(U'Ạ', U'ỹ');
-                      require(U'Α', U'Ρ');
-                      require(U'Σ', U'ω');
-                      require(U'Ѐ', U'џ');
-                      checks.expect(everyPointPresent,
-                                    everyPointPresent ? "every approved point is permitted and baked"
-                                                      : std::format("U+{:04X} is missing", static_cast<std::uint32_t>(firstMissing)));
-                      checks.expect(package.permits(U'é') && package.find(U'é') != nullptr,
-                                    "a composite accented letter is now baked (#318)");
-                      checks.expect(!package.permits(U'א'), "a letter outside the approved ranges is still refused");
-                      checks.expect(package.permits(U'ẫ') && package.permits(U'я') && package.permits(U'ă'),
-                                    "a stacked-mark Vietnamese letter, a Cyrillic one and a Romanian one are baked");
+                      // 95 printable ASCII, the dynamic range, and the glyphs outside it that the committed
+                      // strings use. The exact total is pinned so a changed string or a font swap is visible
+                      // in the diff; report.json says which string required each.
+                      checks.expect(package.glyphs.size() == 176, std::format("176 glyphs, got {}", package.glyphs.size()));
+                      bool everyDynamicPoint = true;
+                      for (char32_t point = U' '; point <= U'~'; ++point) {
+                          everyDynamicPoint = everyDynamicPoint && package.permits(point) && package.find(point) != nullptr;
+                      }
+                      checks.expect(everyDynamicPoint, "every dynamic code point is permitted and baked, used by a string or not");
+                      checks.expect(package.find(U'é') != nullptr && !package.permits(U'é'),
+                                    "an accented letter of a French string is baked, and no dynamic text may produce it");
+                      checks.expect(!package.permits(U'א') && package.find(U'א') == nullptr, "a letter outside the approved ranges is not baked");
                       // The tabular rule already passed inside validate(); this pins the value so a
                       // future font swap that quietly broke it is visible in the diff.
                       const auto* zero = package.find(U'0');

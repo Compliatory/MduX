@@ -98,6 +98,10 @@ constexpr std::string_view shapingSourceUnusable   = "TXT034";
 // `[atlas]` or `[fonts]` (#452) is not well formed.
 constexpr std::string_view recipePagesMalformed = "TXT035";
 constexpr std::string_view recipeFontsMalformed = "TXT036";
+// `[subset]` (#453): the table, a text recipe it lists, and a string reaching outside the approved repertoire.
+constexpr std::string_view recipeSubsetMalformed = "TXT037";
+constexpr std::string_view subsetTextUnusable    = "TXT038";
+constexpr std::string_view subsetNotApproved     = "TXT039";
 
 void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::size_t line,
              std::string_view code, std::string message, std::string fixHint = {}) {
@@ -277,6 +281,22 @@ json::Value Recipe::toOptions() const {
             }
             static_cast<void>(options.set("marks", json::Value::array(std::move(markValues))));
         }
+        if (!font->subsetTexts.empty()) {
+            std::vector<json::Value> texts;
+            for (const std::string& path : font->subsetTexts) {
+                texts.push_back(json::Value::string(path));
+            }
+            std::vector<json::Value> dynamicValues;
+            for (const CharsetRange& range : font->dynamic) {
+                json::Value entry = json::Value::emptyObject();
+                static_cast<void>(entry.set("name", json::Value::string(range.name)));
+                static_cast<void>(entry.set("first", json::Value::integer(range.first)));
+                static_cast<void>(entry.set("last", json::Value::integer(range.last)));
+                dynamicValues.push_back(std::move(entry));
+            }
+            static_cast<void>(options.set("subsetTexts", json::Value::array(std::move(texts))));
+            static_cast<void>(options.set("dynamic", json::Value::array(std::move(dynamicValues))));
+        }
     }
     return options;
 }
@@ -401,6 +421,56 @@ namespace {
             }
             previous = static_cast<char32_t>(last);
             spec.marks.push_back(CharsetRange{.name = names[i].asString(), .first = static_cast<char32_t>(first), .last = previous});
+        }
+    } catch (const toml::TomlError& error) {
+        return refuse(error.line(), error.what());
+    }
+    return true;
+}
+
+/// Reads the optional `[subset]` table (#453): the text recipes and the dynamic ranges, each range inside `[charset]`.
+[[nodiscard]] bool parseSubset(const toml::Document& document, FontSpec& spec, std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics) {
+    const toml::Table* table = document.table("subset");
+    if (table == nullptr) {
+        return true;
+    }
+    const auto refuse = [&](std::size_t line, std::string message) {
+        report(diagnostics,
+               std::string{recipePath},
+               line,
+               recipeSubsetMalformed,
+               std::move(message),
+               "[subset] takes 'texts', and 'names', 'firstCodePoints' and 'lastCodePoints' for the dynamic ranges inside [charset].");
+        return false;
+    };
+    try {
+        for (const toml::Value& value : table->require("texts").asArray()) {
+            if (std::ranges::find(spec.subsetTexts, value.asString()) != spec.subsetTexts.end()) {
+                return refuse(0, std::format("[subset] lists '{}' twice", value.asString()));
+            }
+            spec.subsetTexts.push_back(value.asString());
+        }
+        const auto names  = table->require("names").asArray();
+        const auto firsts = table->require("firstCodePoints").asArray();
+        const auto lasts  = table->require("lastCodePoints").asArray();
+        if (spec.subsetTexts.empty() || names.empty() || names.size() != firsts.size() || names.size() != lasts.size()) {
+            return refuse(0, "[subset] needs a non-empty 'texts' and three non-empty arrays of equal length");
+        }
+        std::int64_t previous = -1;
+        for (std::size_t i = 0; i < names.size(); ++i) {
+            const std::int64_t first = firsts[i].asInteger();
+            const std::int64_t last  = lasts[i].asInteger();
+            if (first <= previous || first > last || last > 0x10FFFF) {
+                return refuse(0, std::format("[subset] range {} ({}..{}) is not ascending and disjoint", i, first, last));
+            }
+            previous = last;
+            for (std::int64_t point = first; point <= last; ++point) {
+                const auto scalar = static_cast<char32_t>(point);
+                if (std::ranges::none_of(spec.charset, [scalar](const CharsetRange& range) { return scalar >= range.first && scalar <= range.last; })) {
+                    return refuse(0, std::format("[subset] declares U+{:04X}, which [charset] does not approve", static_cast<std::uint32_t>(scalar)));
+                }
+            }
+            spec.dynamic.push_back(CharsetRange{.name = names[i].asString(), .first = static_cast<char32_t>(first), .last = static_cast<char32_t>(last)});
         }
     } catch (const toml::TomlError& error) {
         return refuse(error.line(), error.what());
@@ -567,7 +637,8 @@ namespace {
             return std::nullopt;
         }
     }
-    if (!parseMarks(document, spec, recipePath, diagnostics) || !parsePages(document, spec, recipePath, diagnostics)) {
+    if (!parseMarks(document, spec, recipePath, diagnostics) || !parsePages(document, spec, recipePath, diagnostics)
+        || !parseSubset(document, spec, recipePath, diagnostics)) {
         return std::nullopt;
     }
     return spec;
@@ -944,8 +1015,11 @@ struct BakedGlyph {
 /// Order matters and is the recipe's, not the font's: the packer sorts by size and then by id, so
 /// its output does not depend on this order - but `package.json`'s glyph list is emitted in it,
 /// and a reviewer reading a diff should see the charset they wrote.
+///
+/// `wanted` narrows what is rasterised (`[subset]`, #453); every code point of the ranges is still looked up, so an
+/// approved repertoire the font cannot draw fails the bake whether or not a string reaches it today.
 [[nodiscard]] std::optional<std::vector<BakedGlyph>> rasteriseCharset(const truetype::Font& font, const FontSpec& spec,
-                                                                      std::string_view recipePath,
+                                                                      const std::set<char32_t>* wanted, std::string_view recipePath,
                                                                       std::vector<cli::Diagnostic>& diagnostics) {
     std::vector<BakedGlyph> baked;
     baked.reserve(spec.codePointCount());
@@ -965,6 +1039,9 @@ struct BakedGlyph {
                        std::format("range '{}': the font has no glyph for U+{:04X}", range.name, static_cast<std::uint32_t>(point)),
                        "Narrow the range, or bake a font that covers it.");
                 failed = true;
+                continue;
+            }
+            if (wanted != nullptr && !wanted->contains(point)) {
                 continue;
             }
             auto metrics = truetype::metricsFor(font, *glyphIndex);
@@ -1176,8 +1253,11 @@ using SlotIndex = std::vector<const atlas::GlyphSlot*>;
     // will check a dynamic-text format against, and validate() refuses a package whose charset
     // names a code point it has no glyph for - so the table cannot promise more than the atlas
     // delivers.
-    package.restrictedCharset.reserve(spec.charset.size());
-    for (const CharsetRange& range : spec.charset) {
+    // A subset font's restricted charset is its dynamic ranges (#453): the static-only glyphs beside them depend on
+    // today's strings, so nothing composed on the device may rely on one.
+    const std::vector<CharsetRange>& admitted = spec.subsetTexts.empty() ? spec.charset : spec.dynamic;
+    package.restrictedCharset.reserve(admitted.size());
+    for (const CharsetRange& range : admitted) {
         package.restrictedCharset.push_back(fontpkg::CharsetRange{.first = range.first, .last = range.last});
     }
     std::sort(package.restrictedCharset.begin(), package.restrictedCharset.end(),
@@ -1188,6 +1268,98 @@ using SlotIndex = std::vector<const atlas::GlyphSlot*>;
     // from an empty one. Populating it is future work; ADR-010's rule is that whatever is not
     // here does not apply, because no runtime lookup can find it.
     return package;
+}
+
+[[nodiscard]] std::optional<std::vector<char32_t>> decodeUtf8(std::string_view input);
+
+/// Why each glyph of a subset font is baked (#453): the dynamic range that declares it, or every static string that
+/// needs it. `texts` receives each listed recipe's file record, in list order.
+struct SubsetPlan {
+    std::map<char32_t, std::vector<std::string>> required;
+    std::set<char32_t>                           wanted;
+    std::vector<evidence::FileRecord>            texts;
+};
+
+[[nodiscard]] std::optional<SubsetPlan> planSubset(const Recipe& recipe, std::string_view recipePath, const std::filesystem::path& root,
+                                                   std::vector<cli::Diagnostic>& diagnostics) {
+    const FontSpec&   spec = *recipe.font;
+    const std::string self = std::format("generated/font/{}/package.json", recipe.id);
+    SubsetPlan        plan;
+    const auto        within = [](const std::vector<CharsetRange>& ranges, char32_t point) {
+        return std::ranges::any_of(ranges, [point](const CharsetRange& range) { return point >= range.first && point <= range.last; });
+    };
+    for (const CharsetRange& range : spec.dynamic) {
+        for (char32_t point = range.first; point <= range.last; ++point) {
+            plan.required[point].push_back("dynamic:" + range.name);
+        }
+    }
+    for (const std::string& path : spec.subsetTexts) {
+        const auto resolved = confine(root, path);
+        const auto bytes    = resolved.has_value() ? readFile(*resolved) : std::nullopt;
+        if (!bytes.has_value()) {
+            report(diagnostics, std::string{recipePath}, 0, subsetTextUnusable, std::format("cannot read the listed text recipe '{}'", path));
+            return std::nullopt;
+        }
+        const auto text = parseRecipe({reinterpret_cast<const char*>(bytes->data()), bytes->size()}, path, diagnostics);
+        if (!text.has_value() || text->font.has_value()) {
+            report(diagnostics, std::string{recipePath}, 0, subsetTextUnusable, std::format("'{}' is not a text recipe", path));
+            return std::nullopt;
+        }
+        bool positioned = false;
+        for (const TextString& entry : text->strings) {
+            const auto other = std::ranges::find(text->fontOverrides, entry.key, &FontOverride::key);
+            if ((other == text->fontOverrides.end() ? text->fontPackage : other->fontPackage) != self) {
+                continue;
+            }
+            positioned         = true;
+            const auto decoded = decodeUtf8(entry.text);
+            if (!decoded.has_value()) {
+                report(diagnostics, std::string{path}, 0, recipeStringsMalformed, std::format("the value for '{}' is not valid UTF-8", entry.key));
+                return std::nullopt;
+            }
+            // The same composed form the text bake positions, so both ask for the same glyphs.
+            std::u32string points = normalize::nfc(std::u32string{decoded->begin(), decoded->end()});
+            if (text->wrap.has_value()) {
+                const auto at = static_cast<std::size_t>(std::ranges::find(text->wrap->keys, entry.key) - text->wrap->keys.begin());
+                if (at < text->wrap->elideAtLines.size() && text->wrap->elideAtLines[at] != 0) {
+                    points += U'.';  // the ellipsis a truncated run ends in (#447)
+                }
+            }
+            const std::string who = std::format("text:{}/{}", text->id, entry.key);
+            for (const char32_t point : points) {
+                if (within(spec.dynamic, point)) {
+                    continue;
+                }
+                if (!within(spec.charset, point) && !within(spec.marks, point)) {
+                    report(diagnostics,
+                           std::string{recipePath},
+                           0,
+                           subsetNotApproved,
+                           std::format("'{}' of '{}' needs U+{:04X}, which this font recipe does not approve", entry.key, path, static_cast<std::uint32_t>(point)),
+                           "Add the code point to [charset] (or [marks]) if the font can draw it, or change the string.");
+                    return std::nullopt;
+                }
+                std::vector<std::string>& needers = plan.required[point];
+                if (needers.empty() || needers.back() != who) {
+                    needers.push_back(who);
+                }
+            }
+        }
+        if (!positioned) {
+            report(diagnostics,
+                   std::string{recipePath},
+                   0,
+                   subsetTextUnusable,
+                   std::format("'{}' positions no string against '{}'", path, self),
+                   "List only the text recipes that draw in this font.");
+            return std::nullopt;
+        }
+        plan.texts.push_back(fileRecord(path, *bytes));
+    }
+    for (const auto& [point, needers] : plan.required) {
+        plan.wanted.insert(point);
+    }
+    return plan;
 }
 
 /// The font half of `run()`.
@@ -1220,7 +1392,15 @@ using SlotIndex = std::vector<const atlas::GlyphSlot*>;
         return std::nullopt;
     }
 
-    auto glyphs = rasteriseCharset(*font, spec, recipePath, diagnostics);
+    std::optional<SubsetPlan> subset;
+    if (!spec.subsetTexts.empty()) {
+        subset = planSubset(recipe, recipePath, root, diagnostics);
+        if (!subset.has_value()) {
+            return std::nullopt;
+        }
+    }
+
+    auto glyphs = rasteriseCharset(*font, spec, subset.has_value() ? &subset->wanted : nullptr, recipePath, diagnostics);
     if (!glyphs.has_value()) {
         return std::nullopt;
     }
@@ -1278,6 +1458,23 @@ using SlotIndex = std::vector<const atlas::GlyphSlot*>;
     bakeReport.recipe      = fileRecord(std::string{recipePath}, recipeBytes);
     bakeReport.inputs      = {fileRecord(spec.source, *fontBytes)};
     bakeReport.options     = recipe.toOptions();
+    if (subset.has_value()) {
+        // The strings are inputs, so a changed one re-bakes the atlas; the source face stays first, which is how a text
+        // bake finds it. Which glyphs were baked, and what required each, is recorded for a reviewer.
+        bakeReport.inputs.insert(bakeReport.inputs.end(), subset->texts.begin(), subset->texts.end());
+        std::vector<json::Value> glyphValues;
+        for (const auto& [point, needers] : subset->required) {
+            std::vector<json::Value> who;
+            for (const std::string& needer : needers) {
+                who.push_back(json::Value::string(needer));
+            }
+            json::Value entry = json::Value::emptyObject();
+            static_cast<void>(entry.set("codePoint", json::Value::integer(point)));
+            static_cast<void>(entry.set("requiredBy", json::Value::array(std::move(who))));
+            glyphValues.push_back(std::move(entry));
+        }
+        static_cast<void>(bakeReport.options.set("glyphs", json::Value::array(std::move(glyphValues))));
+    }
     bakeReport.outputs     = {fileRecord("package.json", asBytes(outputs.packageJson)),
                               fileRecord(outputs.sidecarName, outputs.sidecar)};
 
@@ -1481,8 +1678,8 @@ struct ShapingSource {
         return refuse(std::format("cannot read the font package's report '{}'", reportName));
     }
     const auto bake = evidence::BakeReport::parse({reinterpret_cast<const char*>(reportBytes->data()), reportBytes->size()});
-    if (!bake.has_value() || bake->inputs.size() != 1) {
-        return refuse(std::format("'{}' is not a font bake report with one input", reportName));
+    if (!bake.has_value() || bake->inputs.empty()) {
+        return refuse(std::format("'{}' is not a font bake report with a source face", reportName));
     }
     const evidence::Digest packageDigest = evidence::sha256(font.bytes);
     if (!std::ranges::any_of(bake->outputs, [&packageDigest](const evidence::FileRecord& output) {
@@ -1729,7 +1926,8 @@ struct ShapedLine {
             // Fail rather than substitute. ADR-010 leaves the runtime no fallback, so a glyph this baker cannot place
             // is one that would be missing on the device.
             fail(stringNotDrawable, std::format("contains U+{:04X}, which the font package '{}' cannot draw", value, font.id),
-                 "Widen the font recipe's charset or [marks], or write the string with characters it bakes.");
+                 "Widen the font recipe's charset or [marks], or write the string with characters it bakes. A [subset] font draws only what "
+                 "the recipes its [subset] texts list need: list this one there and re-bake the font.");
             continue;
         }
 

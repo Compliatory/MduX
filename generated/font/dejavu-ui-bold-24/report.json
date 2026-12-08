@@ -3,6 +3,22 @@
     {
       "path": "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf",
       "sha256": "e1d733afbbfce842a1b43dced0c9885a76a4e67290dc7e690c4e9b76ebfc7d23"
+    },
+    {
+      "path": "recipes/text/typography-panel-en-us.toml",
+      "sha256": "db9ca8599a04a901c8744e9796274a7cddf34bd9459a068ead5b15875bbf8a36"
+    },
+    {
+      "path": "recipes/text/typography-panel-fr-fr.toml",
+      "sha256": "f8cfc54424d6864eba23510cf95e9f0b68d3a297e24e61e09f1423dd1e88fc0f"
+    },
+    {
+      "path": "recipes/text/typography-panel-ru-ru.toml",
+      "sha256": "1b18d2dac59e9e80dda20536b5c235617294ad21a051cbfc93a153097e358cef"
+    },
+    {
+      "path": "recipes/text/typography-panel-vi-vn.toml",
+      "sha256": "76a081ecc6beed2efd4d8ad864400c4a19c9370211d9f13c83bb27798f049d6f"
     }
   ],
   "options": {
@@ -79,6 +95,263 @@
         "name": "cyrillic-ghe-upturn"
       }
     ],
+    "dynamic": [
+      {
+        "first": 32,
+        "last": 32,
+        "name": "space"
+      },
+      {
+        "first": 43,
+        "last": 58,
+        "name": "sign-separators-digits-colon"
+      }
+    ],
+    "glyphs": [
+      {
+        "codePoint": 32,
+        "requiredBy": [
+          "dynamic:space"
+        ]
+      },
+      {
+        "codePoint": 43,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 44,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 45,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 46,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 47,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 48,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 49,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 50,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 51,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 52,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 53,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 54,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 55,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 56,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 57,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 58,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 84,
+        "requiredBy": [
+          "text:typography-panel-vi-vn/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 86,
+        "requiredBy": [
+          "text:typography-panel-en-us/STR-TY-HEADING",
+          "text:typography-panel-fr-fr/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 97,
+        "requiredBy": [
+          "text:typography-panel-en-us/STR-TY-HEADING",
+          "text:typography-panel-fr-fr/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 101,
+        "requiredBy": [
+          "text:typography-panel-en-us/STR-TY-HEADING",
+          "text:typography-panel-fr-fr/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 103,
+        "requiredBy": [
+          "text:typography-panel-vi-vn/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 104,
+        "requiredBy": [
+          "text:typography-panel-vi-vn/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 105,
+        "requiredBy": [
+          "text:typography-panel-en-us/STR-TY-HEADING",
+          "text:typography-panel-fr-fr/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 107,
+        "requiredBy": [
+          "text:typography-panel-vi-vn/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 108,
+        "requiredBy": [
+          "text:typography-panel-en-us/STR-TY-HEADING",
+          "text:typography-panel-fr-fr/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 110,
+        "requiredBy": [
+          "text:typography-panel-en-us/STR-TY-HEADING",
+          "text:typography-panel-fr-fr/STR-TY-HEADING",
+          "text:typography-panel-vi-vn/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 111,
+        "requiredBy": [
+          "text:typography-panel-en-us/STR-TY-HEADING",
+          "text:typography-panel-fr-fr/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 116,
+        "requiredBy": [
+          "text:typography-panel-en-us/STR-TY-HEADING",
+          "text:typography-panel-fr-fr/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 237,
+        "requiredBy": [
+          "text:typography-panel-vi-vn/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 244,
+        "requiredBy": [
+          "text:typography-panel-vi-vn/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 1042,
+        "requiredBy": [
+          "text:typography-panel-ru-ru/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 1077,
+        "requiredBy": [
+          "text:typography-panel-ru-ru/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 1080,
+        "requiredBy": [
+          "text:typography-panel-ru-ru/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 1083,
+        "requiredBy": [
+          "text:typography-panel-ru-ru/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 1085,
+        "requiredBy": [
+          "text:typography-panel-ru-ru/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 1090,
+        "requiredBy": [
+          "text:typography-panel-ru-ru/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 1094,
+        "requiredBy": [
+          "text:typography-panel-ru-ru/STR-TY-HEADING"
+        ]
+      },
+      {
+        "codePoint": 1103,
+        "requiredBy": [
+          "text:typography-panel-ru-ru/STR-TY-HEADING"
+        ]
+      }
+    ],
     "id": "dejavu-ui-bold-24",
     "locale": "",
     "locales": [
@@ -110,25 +383,31 @@
       }
     ],
     "maxPages": 4,
-    "pageHeight": 256,
-    "pageWidth": 512,
+    "pageHeight": 128,
+    "pageWidth": 256,
     "pixelSize": 24,
     "sidecar": "atlas.bin",
-    "source": "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf"
+    "source": "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf",
+    "subsetTexts": [
+      "recipes/text/typography-panel-en-us.toml",
+      "recipes/text/typography-panel-fr-fr.toml",
+      "recipes/text/typography-panel-ru-ru.toml",
+      "recipes/text/typography-panel-vi-vn.toml"
+    ]
   },
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "9a70d0fdb1509366b2017227c21161d1ae1f49692dc8a7a51c9319c77c97933b"
+      "sha256": "0caeb72362e6240b490ff4bea81964530515e682eac49ab7d33fdcd3125803c2"
     },
     {
       "path": "atlas.bin",
-      "sha256": "6996353878ada205d75f1df05d9faf683e54d2afde50363e97580c763e440701"
+      "sha256": "cc353700de6e2dc3b1a483743c43ac73e9507714f1f55bdcb2ae3b21b14abdce"
     }
   ],
   "recipe": {
     "path": "recipes/font/dejavu-ui-bold-24.toml",
-    "sha256": "209daebcd5343a32ab708c74bae930d47852c895aeb224e55012f010bc379ff8"
+    "sha256": "e000494d63dfa4462cb6b7b887647cd583b89872842336f3975e7afe8518ca0c"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

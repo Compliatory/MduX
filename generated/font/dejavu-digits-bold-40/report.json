@@ -28,8 +28,8 @@
       "ru-RU"
     ],
     "maxPages": 1,
-    "pageHeight": 256,
-    "pageWidth": 512,
+    "pageHeight": 128,
+    "pageWidth": 256,
     "pixelSize": 40,
     "sidecar": "atlas.bin",
     "source": "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf"
@@ -37,16 +37,16 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "cf7e086cd99bb82ed93d6d32613e40230ce6c0e305cf7c030c8493fc9b0b9dba"
+      "sha256": "49ea227e6c15e6f5933e8b2c81be55413f0139fe5d2ea90669444eab5d59e0d6"
     },
     {
       "path": "atlas.bin",
-      "sha256": "76488aab44ca6877a0fd130b28a4ec018643bc6d1699ecce2207f037218b6d7b"
+      "sha256": "30596fc4e1c89ed3bdd3dfffb2d6f5c75ddfee2c57c0063be899258d9f2eb7ab"
     }
   ],
   "recipe": {
     "path": "recipes/font/dejavu-digits-bold-40.toml",
-    "sha256": "3da9f0e7396c9bad61d80431b58ee58f057253d2ac0c6bd1434c885df55646cd"
+    "sha256": "191410306923682f96943b525d75c33c43a33c33f4e72cbaab5c86202a89abfe"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",
