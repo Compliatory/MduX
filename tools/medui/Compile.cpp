@@ -32,6 +32,7 @@ import mdux.tools.medui.ast;
 import mdux.tools.medui.carrier;
 import mdux.tools.medui.contrast;
 import mdux.tools.medui.touch;
+import mdux.tools.medui.legibility;
 import mdux.tools.medui.diagnostics;
 import mdux.tools.medui.goldens;
 import mdux.tools.medui.ir;
@@ -265,6 +266,15 @@ evidence::json::Value Recipe::toOptions() const {
         put(touch, "minSpacingMicrometres", Value::unsignedInteger(figures.spacingMicrometres));
         put(touch, "profile", Value::string(std::string{touchProfileName(*touchProfile)}));
         put(options, "touch", std::move(touch));
+    }
+    // Likewise the figures (ADR-050): one pair, shared by every script that has one.
+    if (viewingDistanceMillimetres.has_value()) {
+        const LegibilityMinima figures = *legibilityMinima(LegibilityScript::Latin);
+        Value                  viewing = Value::emptyObject();
+        put(viewing, "criticalMinCapHeightArcMinutes", Value::unsignedInteger(figures.criticalArcMinutes));
+        put(viewing, "distanceMillimetres", Value::unsignedInteger(*viewingDistanceMillimetres));
+        put(viewing, "minCapHeightArcMinutes", Value::unsignedInteger(figures.arcMinutes));
+        put(options, "viewing", std::move(viewing));
     }
     return options;
 }
@@ -500,6 +510,36 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
                    error.line(),
                    error.what(),
                    "[touch] needs 'profile', 'standard' or 'gloved'");
+            return std::nullopt;
+        }
+    }
+
+    // The declared viewing distance (ADR-050). Optional as a table; run() requires it, with [panel], of
+    // a screen that draws text, and it has no default.
+    if (const toml::Table* viewingTable = document.table("viewing"); viewingTable != nullptr) {
+        try {
+            const toml::Value& distanceValue = viewingTable->require("distanceMillimetres");
+            const std::int64_t distance      = distanceValue.asInteger();
+            if (distance < minViewingDistanceMillimetres || distance > maxViewingDistanceMillimetres) {
+                report(diagnostics,
+                       Code::RecipeMissingMember,
+                       std::string{recipePath},
+                       distanceValue.line(),
+                       std::format("[viewing] declares a distance of {} mm, outside {} to {}",
+                                   distance,
+                                   minViewingDistanceMillimetres,
+                                   maxViewingDistanceMillimetres),
+                       "give the farthest distance an operator reads this screen from, in millimetres");
+                return std::nullopt;
+            }
+            recipe.viewingDistanceMillimetres = static_cast<std::uint32_t>(distance);
+        } catch (const toml::TomlError& error) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   std::string{recipePath},
+                   error.line(),
+                   error.what(),
+                   "[viewing] needs 'distanceMillimetres', a whole number of millimetres");
             return std::nullopt;
         }
     }
@@ -1564,6 +1604,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     // Filled by the budget stage below when this screen carries text, and left empty when it does
     // not - which is a screen with no measurement rather than a screen whose measurement is unknown.
     std::vector<TextMeasurement> measurements;
+    std::vector<DrawnText>       drawnText;
 
     // The working, as soon as there is any. A stage after this one may still refuse the screen, and
     // the box tree is exactly what an author needs to see when it does - so the IR is handed over
@@ -1906,6 +1947,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         // measured against, and a compiler that discarded it would leave an author inferring the
         // extent that failed from the diagnostic's prose.
         measurements = budgets.measurements;
+        drawnText    = budgets.drawn;
         captureIr();
     }
 
@@ -2138,6 +2180,32 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
             checkTouchTargets(package, safetyCriticalNodes(layout), *recipe.pixelPitchMicrometres, *recipe.touchProfile, recipe.source);
         if (!small.empty()) {
             diagnostics.insert(diagnostics.end(), small.begin(), small.end());
+            return std::nullopt;
+        }
+    }
+
+    // 8c. Every text, in the font and locale it is drawn in, at the declared viewing distance (ADR-050).
+    //     The fonts it points into are the ones the budget stage measured, still loaded here.
+    if (!drawnText.empty()) {
+        if (!recipe.pixelPitchMicrometres.has_value() || !recipe.viewingDistanceMillimetres.has_value()) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   std::string{recipePath},
+                   0,
+                   "this screen draws text, and its recipe does not declare both [panel] and [viewing]",
+                   "add [panel] with 'pixelPitchMicrometres' and [viewing] with 'distanceMillimetres'");
+            return std::nullopt;
+        }
+        std::vector<std::string> strict = safetyCriticalNodes(layout);
+        for (const ms::CompiledNode& node : package.nodes) {
+            if (std::holds_alternative<ms::CriticalButtonSpec>(node.payload)) {
+                strict.emplace_back(node.id);
+            }
+        }
+        std::vector<cli::Diagnostic> illegible =
+            checkLegibility(drawnText, strict, *recipe.pixelPitchMicrometres, *recipe.viewingDistanceMillimetres, recipe.source);
+        if (!illegible.empty()) {
+            diagnostics.insert(diagnostics.end(), illegible.begin(), illegible.end());
             return std::nullopt;
         }
     }

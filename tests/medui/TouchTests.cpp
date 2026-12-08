@@ -71,7 +71,7 @@ constexpr std::string_view glovedPanel   = "[panel]\npixelPitchMicrometres = 250
               "\"generated/text/endoscope-monitor-vi-vn/package.json\"]\n\n";
     recipe += "[themes]\npackages = [\"generated/theme/light/package.json\", \"generated/theme/dark/package.json\", "
               "\"generated/theme/high-contrast/package.json\"]\n\n";
-    recipe += "[contrast]\ntextCentiRatio = 450\nsafetyCriticalCentiRatio = 455\n\n";
+    recipe += "[contrast]\ntextCentiRatio = 450\nsafetyCriticalCentiRatio = 455\n\n[viewing]\ndistanceMillimetres = 100\n\n";
     recipe += panel;
     return recipe;
 }
@@ -237,7 +237,8 @@ const mdux::spec::Register touchDeclarationRequired{
                     checks.expect(!compileOn(press, panel).outputs.has_value(), std::format("refused: {}", panel));
                 }
                 const Compiled words =
-                    compileOn("    Label { id: title; width: 240px; height: 40px; text: t(\"STR-EM-TITLE\"); color: Theme.Colors.Title; }\n", "");
+                    compileOn("    Label { id: title; width: 240px; height: 40px; text: t(\"STR-EM-TITLE\"); color: Theme.Colors.Title; }\n",
+                              "[panel]\npixelPitchMicrometres = 250\n");
                 checks.expect(words.outputs.has_value(), std::format("no target, nothing to declare, got {}", words.first()));
                 const Compiled held = compileOn(press, glovedPanel);
                 if (held.outputs.has_value()) {

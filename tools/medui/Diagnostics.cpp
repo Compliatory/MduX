@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 46> table{
+constexpr std::array<CodeInfo, 47> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -285,6 +285,13 @@ constexpr std::array<CodeInfo, 46> table{
          "enlarge the control or move it away from its neighbour; the minima are in millimetres at the pixel pitch [panel] declares, "
          "for the profile [touch] selects, and stricter for a safety-critical control. They are provisional and not clinically "
          "validated. A local extension of this compiler (ADR-049), not part of the shared contract"},
+     {Code::TextBelowLegibleSize,
+         "MDUX-X016",
+         Severity::Error,
+         "a text is too small to be read at the product's declared viewing distance, or its script has no recorded minimum",
+         "draw it in a larger typography role; the minimum is a cap height, as a visual angle at the distance [viewing] declares on the "
+         "pixel pitch [panel] declares, stricter for safety-critical text. The figures are provisional and not clinically validated, and a "
+         "script with none is refused. A local extension of this compiler (ADR-050), not part of the shared contract"},
      }
 };
 

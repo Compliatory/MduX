@@ -251,8 +251,9 @@ public:
         }
         if (!diagnostics_.empty()) {
             measurements_.clear();
+            drawn_.clear();
         }
-        return TextBudgetResult{.measurements = std::move(measurements_), .diagnostics = std::move(diagnostics_)};
+        return TextBudgetResult{.measurements = std::move(measurements_), .diagnostics = std::move(diagnostics_), .drawn = std::move(drawn_)};
     }
 
 private:
@@ -1107,6 +1108,7 @@ private:
                 }
             }
             const TextExtent extent = measure(locale, value.text);
+            drew(node, value, std::format("text key '{}'", value.text), std::string{locale.package->locale}, runCodePoints(locale, value.text));
             const std::int64_t lines = linesOf(locale, value.text);
             worstLines              = std::max(worstLines, lines);
             checkLines(node, value, locale, lines);
@@ -1142,6 +1144,36 @@ private:
 
         measurements_.push_back(
             TextMeasurement{.nodeId = node.id, .field = field.name, .textKey = value.text, .locale = std::move(widestLocale), .extent = worst, .lines = worstLines});
+    }
+
+    /// Records one text the node draws, in the font the node is being checked in.
+    void drew(const ResolvedNode& node, const ast::Value& value, std::string what, std::string locale, std::vector<char32_t> points) {
+        std::ranges::sort(points);
+        const auto repeats = std::ranges::unique(points);
+        points.erase(repeats.begin(), repeats.end());
+        const ast::Value* role = fieldValue(node, "typography");
+        drawn_.push_back(DrawnText{.nodeId     = node.id,
+                                   .what       = std::move(what),
+                                   .role       = role != nullptr ? role->text : std::string{"Theme.Typography.Body"},
+                                   .locale     = std::move(locale),
+                                   .font       = font_,
+                                   .codePoints = std::move(points),
+                                   .line       = value.position.line,
+                                   .column     = value.position.column});
+    }
+
+    /// The code points of the glyphs one locale's run places; `measure()` has proved the run in range.
+    [[nodiscard]] std::vector<char32_t> runCodePoints(const LocaleText& locale, std::string_view key) const {
+        const mdux::text::TextRun* run   = locale.package->find(key);
+        const auto                 bytes = locale.sidecar.subspan(static_cast<std::size_t>(run->byteOffset), static_cast<std::size_t>(run->byteLength));
+        std::vector<char32_t>      points;
+        for (std::size_t offset = 0; offset + mdux::text::recordSize <= bytes.size(); offset += mdux::text::recordSize) {
+            const auto placement = mdux::text::draw::decodeRecord(bytes.subspan(offset, mdux::text::recordSize));
+            if (placement.has_value() && placement->packageIndex < font_->glyphs.size() && !font_->glyphs[placement->packageIndex].isBlank()) {
+                points.push_back(font_->glyphs[placement->packageIndex].codePoint);
+            }
+        }
+        return points;
     }
 
     /// The line count of one key in one locale; `measure()` has already proved the run is in range.
@@ -1294,6 +1326,15 @@ private:
             return;
         }
 
+        // A field can show whatever its font permits: a narrower `charset:` never adds a character.
+        std::vector<char32_t> typed;
+        for (const mdux::font::CharsetRange& range : font_->restrictedCharset) {
+            for (std::uint32_t point = range.first; point <= static_cast<std::uint32_t>(range.last); ++point) {
+                typed.push_back(static_cast<char32_t>(point));
+            }
+        }
+        drew(node, value, "typed text", {}, std::move(typed));
+
         if (measured->width > node.bounds.width) {
             report(Code::TextBudgetExceeded,
                    value.position,
@@ -1332,6 +1373,15 @@ private:
                    std::format("{} renders '{}', which font package '{}' cannot draw: {}", what, pattern, font_->id, mdux::medui::describe(measured.error())));
             return;
         }
+
+        std::vector<char32_t> composed;
+        for (const char character : pattern) {
+            const mdux::medui::PatternSlot slot = mdux::medui::slotAt(character, kind);
+            for (std::size_t candidate = 0; candidate < slot.count; ++candidate) {
+                composed.push_back(slot.points[candidate]);
+            }
+        }
+        drew(node, value, std::format("{}", what), {}, std::move(composed));
 
         // Holding a glyph is not enough: a subset font (#453) also bakes what today's static strings need, outside its
         // restricted charset, and a value composed on the device must not depend on one.
@@ -1452,6 +1502,7 @@ private:
     const mdux::font::FontPackage* font_{nullptr};  ///< the font of the node being checked
     std::vector<TextMeasurement> measurements_;
     std::vector<cli::Diagnostic> diagnostics_;
+    std::vector<DrawnText>       drawn_;
 };
 
 }  // namespace

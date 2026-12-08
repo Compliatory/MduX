@@ -1126,6 +1126,7 @@ add_executable(medui_tools_spec
     medui/GoldenTests.cpp
     medui/ContrastTests.cpp
     medui/TouchTests.cpp
+    medui/LegibilityTests.cpp
     medui/IconTests.cpp
     medui/MarkCodecTests.cpp
     medui/MarkCompileTests.cpp

@@ -65,6 +65,7 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # local-extension: MDUX-X013 A2-DRAFT-C3
 # local-extension: MDUX-X014 A2-DRAFT-C6
 # local-extension: MDUX-X015 A2-DRAFT-G3
+# local-extension: MDUX-X016 A2-DRAFT-G4
 # local-extension: LineChart A2-DRAFT-C4
 # local-extension: BarChart A2-DRAFT-C4
 # local-extension: ScatterChart A2-DRAFT-C4

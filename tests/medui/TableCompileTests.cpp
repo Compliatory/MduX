@@ -61,7 +61,7 @@ constexpr std::string_view paging  = "max_rows: 10; rows_per_page: 4;";
 [[nodiscard]] std::string recipe(std::uint32_t commands) {
     return std::format(
         "[package]\nid = \"table-probe\"\nsource = \"{}\"\nsurfaceWidth = 480\nsurfaceHeight = 300\n\n"
-        "[panel]\npixelPitchMicrometres = 2000\n\n[touch]\nprofile = \"standard\"\n\n[budget]\nmaxVertices = 16384\nmaxIndices = 24576\nmaxCommands = {}\n\n"
+        "[viewing]\ndistanceMillimetres = 100\n\n[panel]\npixelPitchMicrometres = 2000\n\n[touch]\nprofile = \"standard\"\n\n[budget]\nmaxVertices = 16384\nmaxIndices = 24576\nmaxCommands = {}\n\n"
         "[contrast]\ntextCentiRatio = 450\nsafetyCriticalCentiRatio = 455\n\n"
         "[numericTemplates]\nnames = [\"COUNT\", \"LONG\"]\nrenderings = [\"###\", \"##########\"]\n\n"
         "[text]\nfontPackage = \"generated/font/dejavu-ui/package.json\"\npackages = [\"generated/text/table-panel-en-us/package.json\", "

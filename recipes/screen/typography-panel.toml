@@ -45,3 +45,11 @@ safetyCriticalCentiRatio = 455
 [numericTemplates]
 names      = ["TPL-RATE"]
 renderings = ["###"]
+
+# The same demonstration pitch as the other committed screens (ADR-049); it describes no product.
+[panel]
+pixelPitchMicrometres = 420
+
+# A demonstration viewing distance (ADR-050); it describes no product, and the minima are provisional.
+[viewing]
+distanceMillimetres = 700

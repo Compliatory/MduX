@@ -128,6 +128,7 @@ enum class Code : std::uint8_t {
     DeclaredBoundExceedsLimit,
     PayloadNotEncodable,
     TouchTargetBelowMinimum,
+    TextBelowLegibleSize,
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

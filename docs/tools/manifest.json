@@ -92,6 +92,7 @@
     {
       "bakes": [],
       "diagnosticCodes": [
+        "HIEFKLTXZ147",
         "MDC001",
         "MDC002",
         "MDC003",
@@ -110,6 +111,7 @@
         "MDUX-X013",
         "MDUX-X014",
         "MDUX-X015",
+        "MDUX-X016",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -621,6 +623,7 @@
         }
       ],
       "diagnosticCodes": [
+        "HIEFKLTXZ147",
         "MDC001",
         "MDC002",
         "MDC003",
@@ -639,6 +642,7 @@
         "MDUX-X013",
         "MDUX-X014",
         "MDUX-X015",
+        "MDUX-X016",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -1028,6 +1032,7 @@
     {
       "bakes": [],
       "diagnosticCodes": [
+        "HIEFKLTXZ147",
         "MDC001",
         "MDC002",
         "MDC003",
@@ -1046,6 +1051,7 @@
         "MDUX-X013",
         "MDUX-X014",
         "MDUX-X015",
+        "MDUX-X016",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",

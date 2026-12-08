@@ -148,6 +148,9 @@ every theme; `mdux-verify-ui` decodes the rendered frame, and the device holds n
 profile (`[touch]`), and refuses a target below the profile's size or spacing in millimetres (`MDUX-X015`). The
 figures are provisional. A new actionable component must be added to `touchTargets()`; read
 [ADR-049](docs/adr/ADR-049-touch-target-minima-in-physical-units.md) before touching either.
+`#495` has likewise made every screen that draws text declare a viewing distance (`[viewing]`) beside its panel,
+and refuses a cap height below its script's minimum at that distance (`MDUX-X016`); a script with no recorded
+figure is refused. Read [ADR-050](docs/adr/ADR-050-minimum-text-size-at-a-declared-viewing-distance.md).
 
 Treat any AGENTS.md section below that describes current architecture as authoritative for *today's
 code*; treat this subsection as the direction that code is moving in.

@@ -42,6 +42,9 @@
     "id": "icon-panel",
     "imagePackages": [],
     "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
     "source": "recipes/screen/icon-panel/IconPanel.medui",
     "surfaceHeight": 48,
     "surfaceWidth": 168,
@@ -55,6 +58,11 @@
       "locales": [
         "(locale-free)"
       ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
     }
   },
   "outputs": [
@@ -77,7 +85,7 @@
   ],
   "recipe": {
     "path": "recipes/screen/icon-panel.toml",
-    "sha256": "5683866b9676cc3bd183142f80c2df20776cb08af3b0f7bf73466ce014ba033f"
+    "sha256": "5838b15e993ca8de4d25918a320d995dd5c4653117f7b8cb0db22d48313ca747"
   },
   "schemaVersion": 1,
   "stages": [

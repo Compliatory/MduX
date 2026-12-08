@@ -74,6 +74,9 @@
     "id": "scalar-panel",
     "imagePackages": [],
     "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
     "source": "recipes/screen/scalar-panel/ScalarPanel.medui",
     "surfaceHeight": 300,
     "surfaceWidth": 480,
@@ -95,6 +98,11 @@
         "ru-RU",
         "vi-VN"
       ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
     }
   },
   "outputs": [
@@ -117,7 +125,7 @@
   ],
   "recipe": {
     "path": "recipes/screen/scalar-panel.toml",
-    "sha256": "4123eb9b6c5f71f17ebc02d697a204781fbbb1390e9b772ed606c03afce93ecd"
+    "sha256": "f99afef96373144cfa55741160be8cc2849d8da6e98498b528f4cf3d8024121a"
   },
   "schemaVersion": 1,
   "stages": [

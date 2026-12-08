@@ -72,6 +72,9 @@
     "id": "chart-panel",
     "imagePackages": [],
     "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
     "source": "recipes/screen/chart-panel/ChartPanel.medui",
     "surfaceHeight": 360,
     "surfaceWidth": 480,
@@ -93,6 +96,11 @@
         "ru-RU",
         "vi-VN"
       ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
     }
   },
   "outputs": [
@@ -115,7 +123,7 @@
   ],
   "recipe": {
     "path": "recipes/screen/chart-panel.toml",
-    "sha256": "fdfbdf953c7b4aa190be5e74b7ce35f88efd7331df592063d1f5177555aca98d"
+    "sha256": "e8d8ce377bea6ac969f77c7d88773a4cd88827846c1553c20968b108a5b5c7f5"
   },
   "schemaVersion": 1,
   "stages": [
