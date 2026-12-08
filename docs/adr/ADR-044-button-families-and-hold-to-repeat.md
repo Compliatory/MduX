@@ -42,8 +42,9 @@ deliberately left out.
    `@safety_critical` node, are refused (`MDUX-X011`). A key of a `ButtonGroup` does not repeat.
 6. **Time is injected.** `HeldRepeat` activates at the press, once after the delay, then once per
    interval, from the milliseconds the caller passes (ADR-018, ADR-020), so a replay reproduces it.
-   One call yields at most one activation and a late call restarts the cadence from then: a stalled
-   host never produces a burst. Release, cancel, the pointer leaving the pressed part, the control
+   One call yields at most one activation, and the next is counted from the call that made it: two
+   repeats are never closer than the interval, so a stalled or late host produces no burst. A host
+   whose calls do not fall on the deadlines therefore repeats slightly slower than authored. Release, cancel, the pointer leaving the pressed part, the control
    becoming ineligible, and time running backwards each end the hold; none of them resumes it.
 7. **Pointer hold only.** ADR-018 leaves host key repeat to the platform and A8 owns the keyboard
    policy. A held `Enter` activates once, as before.

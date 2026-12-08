@@ -159,6 +159,9 @@ const mdux::spec::Register heldRepeats{
             checks.expect(activations == std::vector<std::uint64_t>{1500, 1700, 1900, 2100}, "then after 500 ms and every 200 ms");
             checks.expect(held.advance(9000).has_value() && !held.advance(9000).has_value(), "a stalled host gets one activation, not a burst");
             checks.expect(!held.advance(9100).has_value() && held.advance(9200).has_value(), "and the cadence restarts from then");
+            checks.expect(held.advance(9449).has_value() && !held.advance(9450).has_value() && !held.advance(9648).has_value()
+                              && held.advance(9649).has_value(),
+                          "a call late by less than an interval does not bring the next one closer");
             held.release();
             checks.expect(!held.holding() && !held.advance(20000).has_value(), "release stops it");
         });

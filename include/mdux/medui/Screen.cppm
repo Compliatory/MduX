@@ -2000,10 +2000,8 @@ public:
         if (nowMs < due_) {
             return std::nullopt;
         }
-        due_ += held_->repeat.intervalMs;
-        if (due_ <= nowMs) {
-            due_ = nowMs + held_->repeat.intervalMs;
-        }
+        // From now, not from the old deadline: a late call must not bring the next activation closer.
+        due_ = nowMs + held_->repeat.intervalMs;
         return held_;
     }
 
