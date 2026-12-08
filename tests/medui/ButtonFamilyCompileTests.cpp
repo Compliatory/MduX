@@ -57,10 +57,12 @@ constexpr std::string_view probeRecipe = "tests/medui/virtual/button-probe.toml"
 
 constexpr std::string_view fourKeys = "t(\"STR-BP-KEY-1\"), t(\"STR-BP-KEY-2\"), t(\"STR-BP-KEY-3\"), t(\"STR-BP-KEY-4\")";
 
-[[nodiscard]] std::string recipe(bool icons) {
+[[nodiscard]] std::string recipe(bool icons, bool contrast = true) {
     std::string text = std::format("[package]\nid = \"button-probe\"\nsource = \"{}\"\nsurfaceWidth = 480\nsurfaceHeight = 276\n\n", probeSource);
     text            += "[budget]\nmaxVertices = 8192\nmaxIndices = 12288\nmaxCommands = 64\n\n";
-    text            += "[contrast]\ntextCentiRatio = 450\nsafetyCriticalCentiRatio = 455\n\n";
+    if (contrast) {
+        text += "[contrast]\ntextCentiRatio = 450\nsafetyCriticalCentiRatio = 455\n\n";
+    }
     if (icons) {
         text += "[icons]\npackages = [\"generated/icon/ui-symbols/package.json\"]\n\n";
     }
@@ -84,9 +86,9 @@ struct Compiled {
     }
 };
 
-[[nodiscard]] Compiled compile(const std::string& source, bool icons = false) {
+[[nodiscard]] Compiled compile(const std::string& source, bool icons = false, bool contrast = true) {
     Compiled          result;
-    const std::string recipeText = recipe(icons);
+    const std::string recipeText = recipe(icons, contrast);
     const auto        parsed     = md::parseRecipe(recipeText, probeRecipe, result.diagnostics);
     Assertions::require(parsed.has_value(), "the probe recipe parses");
     const mdux::tools::InputReader reader = [&](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
@@ -148,6 +150,20 @@ const mdux::spec::Register refusals{
             checks.expect(unknown.coded("MEDUI-E035"), std::format("an unknown symbol is MEDUI-E035 (first: {})", unknown.first()));
             const Compiled tooBig = compile(iconButton("warning", "End", 24), true);
             checks.expect(tooBig.coded("MDUX-X004"), std::format("no baked size that fits is MDUX-X004 (first: {})", tooBig.first()));
+        });
+    }};
+
+const mdux::spec::Register contrastRequired{
+    "A screen whose only words are on these controls still has to declare its contrast minima",
+    "evidence-unit",
+    [] {
+        return scenario("medui-button-contrast", [](mdux::spec::Checks& checks) {
+            const Compiled keys = compile(group(fourKeys, "2"), false, false);
+            checks.expect(!keys.outputs.has_value(), std::format("a ButtonGroup without [contrast] is refused (first: {})", keys.first()));
+            const Compiled symbol = compile(iconButton("check", "End", 40), true, false);
+            checks.expect(!symbol.outputs.has_value(), std::format("an IconButton without [contrast] is refused (first: {})", symbol.first()));
+            checks.expect(compile(group(fourKeys, "2")).outputs.has_value() && compile(iconButton("check", "End", 40), true).outputs.has_value(),
+                          "and both compile with one");
         });
     }};
 

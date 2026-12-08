@@ -104,10 +104,10 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 20> components{
-        "Button",     "Checkbox",  "Clock",        "CriticalButton", "Dropdown",         "Icon",   "Label",           "NumericDisplay",
-        "OptionList", "Paragraph", "RadioGroup",   "RangeSlider",    "SegmentedControl", "Slider", "StatusIndicator", "Stepper",
-        "Switch",     "TextInput", "ToggleButton", "WheelPicker"};
+    constexpr std::array<std::string_view, 22> components{
+        "Button",     "ButtonGroup", "Checkbox",  "Clock",        "CriticalButton", "Dropdown",       "Icon",             "IconButton",
+        "Label",      "NumericDisplay",           "OptionList",   "Paragraph",      "RadioGroup",     "RangeSlider",      "SegmentedControl",
+        "Slider",     "StatusIndicator",          "Stepper",      "Switch",         "TextInput",      "ToggleButton",     "WheelPicker"};
     return std::ranges::find(components, component) != components.end();
 }
 
