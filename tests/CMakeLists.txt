@@ -1846,6 +1846,21 @@ if(MDUX_BUILD_EXAMPLES AND TARGET MedicalScreenMonitorExample)
     set_tests_properties(example.monitor.replay PROPERTIES LABELS "pixel" TIMEOUT 120)
 endif()
 
+# The component gallery (#516). `check` drives its host with no window and no device; `render` writes every
+# page in every locale and theme, and right to left, as images in the build tree for a person to review;
+# `smoke` presents every page in a window, as the monitor's smoke does.
+if(MDUX_BUILD_EXAMPLES AND TARGET ComponentGalleryExample)
+    add_test(NAME example.gallery.check COMMAND ComponentGalleryExample --check)
+    set_tests_properties(example.gallery.check PROPERTIES TIMEOUT 300)
+
+    add_test(NAME example.gallery.render
+             COMMAND ComponentGalleryExample --render=${CMAKE_BINARY_DIR}/gallery-images)
+    set_tests_properties(example.gallery.render PROPERTIES LABELS "pixel" TIMEOUT 600)
+
+    add_test(NAME example.gallery.smoke COMMAND ComponentGalleryExample --smoke-test)
+    set_tests_properties(example.gallery.smoke PROPERTIES TIMEOUT 180)
+endif()
+
 if(MDUX_BUILD_PREVIEW)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     set(previewModes contract pixel)
