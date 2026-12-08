@@ -106,6 +106,16 @@ const mdux::spec::Register inputCompositionAgreesWithTheBaker{
                       for (const char32_t mark : {char32_t{0x05B0}, char32_t{0x064E}, char32_t{0x093F}, char32_t{0x0E31}, char32_t{0x3099}, char32_t{0x1D165}}) {
                           checks.expect(!ms::isNormalisedScalar(mark), std::format("U+{:04X} is a mark of its script", static_cast<std::uint32_t>(mark)));
                       }
+                      for (const char32_t scalar : {char32_t{0x0958}, char32_t{0xF900}, char32_t{0xFB1D}, char32_t{0x1161}, char32_t{0x11A8}, char32_t{0x2F800}}) {
+                          checks.expect(!ms::isNormalisedScalar(scalar), std::format("U+{:04X} is not NFC on its own", static_cast<std::uint32_t>(scalar)));
+                      }
+                      // The tables against the baker, over everything it normalises.
+                      std::size_t disagreeing = 0;
+                      for (const char32_t scalar : letters()) {
+                          const bool stands = normalize::nfc(std::u32string{scalar}) == std::u32string{scalar};
+                          disagreeing += !ms::isCombiningMark(scalar) && ms::isNormalisedScalar(scalar) != stands ? 1U : 0U;
+                      }
+                      checks.expect(disagreeing == 0, std::format("{} letters disagree with the baker", disagreeing));
                       checks.expect(ms::isNormalisedScalar(0x05D0) && ms::isNormalisedScalar(0x0915) && ms::isNormalisedScalar(0x4E00), "letters are not");
                       checks.raise();
                   })

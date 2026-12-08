@@ -30,14 +30,14 @@ struct CanonicalSingleton {
     char32_t replacement;
 };
 
-struct MarkRange {
+struct ScalarRange {
     char32_t first;
     char32_t last;
 };
 
 // BEGIN GENERATED
 // clang-format off
-constexpr std::array<MarkRange, 321> markRanges{{
+constexpr std::array<ScalarRange, 321> markRanges{{
     {0x0300, 0x036F},
     {0x0483, 0x0489},
     {0x0591, 0x05BD},
@@ -359,6 +359,72 @@ constexpr std::array<MarkRange, 321> markRanges{{
     {0x1E8D0, 0x1E8D6},
     {0x1E944, 0x1E94A},
     {0xE0100, 0xE01EF},
+}};
+constexpr std::array<ScalarRange, 64> refusedRanges{{
+    {0x0374, 0x0374},
+    {0x037E, 0x037E},
+    {0x0387, 0x0387},
+    {0x0958, 0x095F},
+    {0x09DC, 0x09DD},
+    {0x09DF, 0x09DF},
+    {0x0A33, 0x0A33},
+    {0x0A36, 0x0A36},
+    {0x0A59, 0x0A5B},
+    {0x0A5E, 0x0A5E},
+    {0x0B5C, 0x0B5D},
+    {0x0F43, 0x0F43},
+    {0x0F4D, 0x0F4D},
+    {0x0F52, 0x0F52},
+    {0x0F57, 0x0F57},
+    {0x0F5C, 0x0F5C},
+    {0x0F69, 0x0F69},
+    {0x1161, 0x1175},
+    {0x11A8, 0x11C2},
+    {0x1F71, 0x1F71},
+    {0x1F73, 0x1F73},
+    {0x1F75, 0x1F75},
+    {0x1F77, 0x1F77},
+    {0x1F79, 0x1F79},
+    {0x1F7B, 0x1F7B},
+    {0x1F7D, 0x1F7D},
+    {0x1FBB, 0x1FBB},
+    {0x1FBE, 0x1FBE},
+    {0x1FC9, 0x1FC9},
+    {0x1FCB, 0x1FCB},
+    {0x1FD3, 0x1FD3},
+    {0x1FDB, 0x1FDB},
+    {0x1FE3, 0x1FE3},
+    {0x1FEB, 0x1FEB},
+    {0x1FEE, 0x1FEF},
+    {0x1FF9, 0x1FF9},
+    {0x1FFB, 0x1FFB},
+    {0x1FFD, 0x1FFD},
+    {0x2000, 0x2001},
+    {0x2126, 0x2126},
+    {0x212A, 0x212B},
+    {0x2329, 0x232A},
+    {0x2ADC, 0x2ADC},
+    {0xF900, 0xFA0D},
+    {0xFA10, 0xFA10},
+    {0xFA12, 0xFA12},
+    {0xFA15, 0xFA1E},
+    {0xFA20, 0xFA20},
+    {0xFA22, 0xFA22},
+    {0xFA25, 0xFA26},
+    {0xFA2A, 0xFA6D},
+    {0xFA70, 0xFAD9},
+    {0xFB1D, 0xFB1D},
+    {0xFB1F, 0xFB1F},
+    {0xFB2A, 0xFB36},
+    {0xFB38, 0xFB3C},
+    {0xFB3E, 0xFB3E},
+    {0xFB40, 0xFB41},
+    {0xFB43, 0xFB44},
+    {0xFB46, 0xFB4E},
+    {0x16D67, 0x16D67},
+    {0x1D15E, 0x1D164},
+    {0x1D1BB, 0x1D1C0},
+    {0x2F800, 0x2FA1D},
 }};
 constexpr std::array<CanonicalPair, 784> canonicalPairs{{
     {0x003C, 0x0338, 0x226E},
@@ -1189,6 +1255,22 @@ constexpr std::array<std::uint8_t, 112> combiningClasses{
 // clang-format on
 // END GENERATED
 
+[[nodiscard]] constexpr bool within(std::span<const ScalarRange> ranges, char32_t scalar) noexcept {
+    std::size_t first = 0;
+    std::size_t last  = ranges.size();
+    while (first < last) {
+        const std::size_t middle = first + (last - first) / 2;
+        if (scalar < ranges[middle].first) {
+            last = middle;
+        } else if (scalar > ranges[middle].last) {
+            first = middle + 1;
+        } else {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// A letter and its marks, at most: the longest canonical decomposition tabled, and one mark more.
 constexpr std::size_t maxSequence = 6;
 
@@ -1204,19 +1286,7 @@ export namespace mdux::medui {
  * @brief Whether `scalar` is a combining mark of any script (general category M), which no value may hold.
  */
 [[nodiscard]] constexpr bool isCombiningMark(char32_t scalar) noexcept {
-    std::size_t first = 0;
-    std::size_t last  = markRanges.size();
-    while (first < last) {
-        const std::size_t middle = first + (last - first) / 2;
-        if (scalar < markRanges[middle].first) {
-            last = middle;
-        } else if (scalar > markRanges[middle].last) {
-            first = middle + 1;
-        } else {
-            return true;
-        }
-    }
-    return false;
+    return within(markRanges, scalar);
 }
 
 /**
@@ -1232,10 +1302,13 @@ export namespace mdux::medui {
 }
 
 /**
- * @brief Whether `scalar` may stand in a bound value: it is what NFC writes, and it is not a mark.
+ * @brief Whether `scalar` may stand in a bound value: it is not a mark, and NFC text can hold it on its own.
+ *
+ * False for every scalar NFC replaces or splits, in any script, and for one NFC would join to what
+ * precedes it, such as a lone Hangul vowel jamo.
  */
 [[nodiscard]] constexpr bool isNormalisedScalar(char32_t scalar) noexcept {
-    return !isCombiningMark(scalar) && normalisedScalar(scalar) == scalar;
+    return !isCombiningMark(scalar) && !within(refusedRanges, scalar);
 }
 
 /**

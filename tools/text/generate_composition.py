@@ -58,10 +58,26 @@ def main() -> int:
         body = "".join("    {" + ", ".join(f"0x{v:04X}" for v in row) + "},\n" for row in rows)
         return f"constexpr std::array<{kind}, {len(rows)}> {name}{{{{\n{body}}}}};\n"
 
+    # Letters no NFC text holds: composition exclusions (singletons, the listed ones, and a decomposition that
+    # starts with a mark), and the non-marks that compose with what precedes them - the Hangul V and T jamo
+    # and the second part of a composite that is not a mark.
+    refused = {p for p, parts in canonical.items() if len(parts) == 1 or p in excluded or combining.get(parts[0])}
+    refused |= {parts[1] for p, parts in canonical.items() if len(parts) == 2 and p not in excluded}
+    refused |= set(range(0x1161, 0x1176)) | set(range(0x11A8, 0x11C3))
+    apart = []
+    for point in sorted(refused):
+        if any(first <= point <= last for first, last in marks):
+            continue
+        if apart and apart[-1][1] == point - 1:
+            apart[-1][1] = point
+        else:
+            apart.append([point, point])
+
     classes = [combining.get(point, 0) for point in range(0x0300, 0x0370)]
     rows = "".join("    " + ", ".join(str(v) for v in classes[i:i + 16]) + ",\n" for i in range(0, len(classes), 16))
     generated = ("// clang-format off\n"
-                 + table("MarkRange", "markRanges", marks)
+                 + table("ScalarRange", "markRanges", marks)
+                 + table("ScalarRange", "refusedRanges", apart)
                  + table("CanonicalPair", "canonicalPairs", sorted(pairs))
                  + table("CanonicalSingleton", "singletons", sorted(resolved))
                  + f"constexpr std::array<std::uint8_t, {len(classes)}> combiningClasses{{\n{rows}}};\n"

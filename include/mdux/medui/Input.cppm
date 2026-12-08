@@ -275,7 +275,7 @@ enum class InputError : std::uint8_t {
         case InputError::ScalarNotPermitted:   return "the scalar is outside the node's charset";
         case InputError::MarkWithoutBase:      return "a combining mark has no letter just entered before it";
         case InputError::NoPrecomposedForm:    return "the letter and the combining mark have no precomposed form";
-        case InputError::NotNormalised:        return "the value is not in NFC without combining marks";
+        case InputError::NotNormalised:        return "NFC text cannot hold the scalar on its own, or it is a combining mark";
         case InputError::FieldAtCapacity:      return "the field already holds max_length scalars";
         case InputError::EmptyEdit:            return "the delete has nothing to remove";
     }
@@ -776,6 +776,9 @@ public:
                     return {};
                 }
                 const char32_t scalar = normalisedScalar(op.scalar);
+                if (!isNormalisedScalar(scalar)) {
+                    return mdux::core::err(InputError::NotNormalised);
+                }
                 if (auto ok = editWouldBeAccepted(scalar, fontCharset_, nodeCharset_, length_, maxLength_); !ok) {
                     return mdux::core::err(ok.error());
                 }

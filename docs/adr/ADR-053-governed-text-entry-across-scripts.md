@@ -21,7 +21,10 @@ said what a combining mark does, or which normalisation form a bound value is in
 A bound value is in NFC and holds no combining mark. `mdux.medui.compose` brings what is typed to that form, over
 tables generated from the committed Unicode 16.0.0 data (`tools/text/generate_composition.py`):
 
-- A letter that NFC would replace (U+212B, U+2126, U+1F71) is held as NFC writes it.
+- A letter of Latin, Greek or Cyrillic that NFC would replace (U+212B, U+2126, U+1F71) is held as NFC writes it.
+  Any other scalar that NFC replaces, splits or joins to what precedes it - U+0958, a CJK compatibility ideograph, a
+  lone Hangul vowel jamo - is refused (`NotNormalised`), in every script, until the child that offers that script says
+  how it is composed.
 - A combining mark composes with **the letter the edit just before it entered**, and with no other. A caret move, a
   deletion, a focus change, a key, or a refused edit closes that letter, and a host that dropped input closes it
   with `FieldEditor::interrupt()`. A mark with no open letter is refused
