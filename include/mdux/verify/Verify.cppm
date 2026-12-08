@@ -1189,11 +1189,12 @@ struct PlacedGlyph {
         }
         return mdux::medui::CompiledNode{
             .id      = node.id,
-            .bounds  = mdux::medui::iconButtonLabel(node.bounds, button->placement),
+            .bounds  = mdux::medui::facing(node, mdux::medui::iconButtonLabel(node.bounds, button->placement)),
             .payload = mdux::medui::ButtonSpec{.labelKey    = button->labelKey,
                                                .colorToken  = button->colorToken,
                                                .source      = button->source,
-                                               .requirement = button->requirement}
+                                               .requirement = button->requirement},
+            .mirrored = node.mirrored
         };
     }
     if (const auto* group = std::get_if<mdux::medui::ButtonGroupSpec>(&node.payload); group != nullptr) {
@@ -1216,11 +1217,12 @@ struct PlacedGlyph {
         }
         return mdux::medui::CompiledNode{
             .id      = node.id,
-            .bounds  = mdux::medui::tableLabel(mdux::medui::tableHeaderCell(*table, node.bounds, index)),
+            .bounds  = mdux::medui::facing(node, mdux::medui::tableLabel(mdux::medui::tableHeaderCell(*table, node.bounds, index))),
             .payload = mdux::medui::ButtonSpec{.labelKey    = table->columnKeys[index],
                                                .colorToken  = table->colorToken,
                                                .source      = table->source,
-                                               .requirement = table->requirement}
+                                               .requirement = table->requirement},
+            .mirrored = node.mirrored
         };
     }
     // A `BarChart`'s category words (#491), each in the ink paired with its face of the axis colour.
@@ -1244,11 +1246,12 @@ struct PlacedGlyph {
     const std::size_t option = mdux::medui::isExclusive(choice->kind) ? index : 0;
     return mdux::medui::CompiledNode{
         .id      = node.id,
-        .bounds  = mdux::medui::choiceLabel(choice->kind, mdux::medui::choiceCell(*choice, node.bounds, option)),
+        .bounds  = mdux::medui::facing(node, mdux::medui::choiceLabel(choice->kind, mdux::medui::choiceCell(*choice, node.bounds, option))),
         .payload = mdux::medui::ButtonSpec{.labelKey    = choice->keys[index],
                                            .colorToken  = choice->colorToken,
                                            .source      = choice->source,
-                                           .requirement = choice->requirement}
+                                           .requirement = choice->requirement},
+        .mirrored = node.mirrored
     };
 }
 
@@ -1266,8 +1269,9 @@ tableWord(const mdux::medui::CompiledNode& node, std::size_t row, std::size_t co
     }
     return mdux::medui::CompiledNode{
         .id      = node.id,
-        .bounds  = mdux::medui::tableLabel(mdux::medui::tableCell(*table, node.bounds, row, column)),
-        .payload = mdux::medui::ButtonSpec{.labelKey = key, .colorToken = table->colorToken, .source = table->source, .requirement = table->requirement}
+        .bounds  = mdux::medui::facing(node, mdux::medui::tableLabel(mdux::medui::tableCell(*table, node.bounds, row, column))),
+        .payload = mdux::medui::ButtonSpec{.labelKey = key, .colorToken = table->colorToken, .source = table->source, .requirement = table->requirement},
+        .mirrored = node.mirrored
     };
 }
 
@@ -1291,11 +1295,12 @@ selectionWord(const mdux::medui::CompiledNode& node, std::size_t row, std::size_
     const mdux::medui::NodeRect area = face ? node.bounds : mdux::medui::selectionRow(*selection, node.bounds, row);
     return mdux::medui::CompiledNode{
         .id      = node.id,
-        .bounds  = mdux::medui::selectionLabel(area, face),
+        .bounds  = mdux::medui::facing(node.mirrored, mdux::medui::selectionLabel(area, face), area),
         .payload = mdux::medui::ButtonSpec{.labelKey    = selection->keys[option],
                                            .colorToken  = selection->colorToken,
                                            .source      = selection->source,
-                                           .requirement = selection->requirement}
+                                           .requirement = selection->requirement},
+        .mirrored = node.mirrored
     };
 }
 

@@ -1324,6 +1324,49 @@ void ScreenDocument::addNode(ms::CompiledNode node) {
     nodes_.push_back(std::move(node));
 }
 
+void ScreenDocument::arrangeMirrored() {
+    mirrored_.clear();
+    mirrored_.reserve(nodes_.size());
+    for (const ms::CompiledNode& node : nodes_) {
+        ms::CompiledNode other = node;
+        other.bounds           = ms::reflectedAcross(node.bounds, surfaceWidth_);
+        other.mirrored         = ms::mirrorsContent(node.payload);
+        const std::int32_t shift = other.bounds.x - node.bounds.x;
+        const auto         move  = [shift](ms::NodeRect& rect) {
+            if (rect != ms::NodeRect{}) {
+                rect.x += shift;
+            }
+        };
+        if (auto* selection = std::get_if<ms::SelectionSpec>(&other.payload); selection != nullptr) {
+            if (selection->popup != ms::NodeRect{}) {
+                selection->popup = ms::reflectedAcross(selection->popup, surfaceWidth_);
+            }
+        } else if (auto* chart = std::get_if<ms::ChartSpec>(&other.payload); chart != nullptr) {
+            move(chart->plot);
+            std::vector<ms::ChartTick> across{chart->xTicks.begin(), chart->xTicks.end()};
+            for (ms::ChartTick& tick : across) {
+                tick.position += shift;
+                move(tick.label);
+            }
+            std::vector<ms::ChartTick> up{chart->yTicks.begin(), chart->yTicks.end()};
+            for (ms::ChartTick& tick : up) {
+                move(tick.label);
+            }
+            chart->xTicks = internChartTicks(across);
+            chart->yTicks = internChartTicks(up);
+        } else if (auto* scale = std::get_if<ms::ScaleSpec>(&other.payload); scale != nullptr) {
+            std::vector<ms::ScaleTick> ticks{scale->ticks.begin(), scale->ticks.end()};
+            for (ms::ScaleTick& tick : ticks) {
+                tick.x0 += shift;
+                tick.x1 += shift;
+                move(tick.label);
+            }
+            scale->ticks = internTicks(ticks);
+        }
+        mirrored_.push_back(std::move(other));
+    }
+}
+
 ms::ScreenPackage ScreenDocument::package() const noexcept {
     return ms::ScreenPackage{
         .id                    = id_,
@@ -1336,7 +1379,8 @@ ms::ScreenPackage ScreenDocument::package() const noexcept {
         .budget                = budget_,
         .approvedThemes        = storedThemes,
         .approvedIconPackages  = storedIconPackages,
-        .fontSheet             = {.pageWidth = fontPageWidth, .pageHeight = fontPageHeight, .fonts = storedFonts}
+        .fontSheet             = {.pageWidth = fontPageWidth, .pageHeight = fontPageHeight, .fonts = storedFonts},
+        .mirroredNodes         = mirrored_
     };
 }
 
@@ -1380,6 +1424,7 @@ ScreenDocument buildPackage(const LayoutResult& layout, PackageInputs inputs) {
                                   inputs.dates)
         });
     }
+    document.arrangeMirrored();
 
     if (const auto valid = document.package().validate(); !valid.has_value()) {
         throw std::logic_error(std::format("the compiled screen does not satisfy its own schema: {}", ms::describe(valid.error())));
@@ -1396,6 +1441,9 @@ std::string writePackage(const ms::ScreenPackage& package) {
         throw std::logic_error(std::format("refusing to write a screen the schema rejects: {}", ms::describe(valid.error())));
     }
 
+    if (package.direction != ms::LayoutDirection::LeftToRight) {
+        throw std::logic_error("a screen artifact is written from its left-to-right arrangement");
+    }
     std::vector<json::Value> nodes;
     nodes.reserve(package.nodes.size());
     for (const ms::CompiledNode& node : package.nodes) {
@@ -1403,6 +1451,8 @@ std::string writePackage(const ms::ScreenPackage& package) {
         put(entry, "bounds", writeRect(node.bounds));
         put(entry, "id", json::Value::string(std::string{node.id}));
         put(entry, "kind", json::Value::string(std::string{ms::kindName(node)}));
+        // The right-to-left slot (ADR-056). Its content rule follows from the kind, so it is not stored.
+        put(entry, "mirroredBounds", writeRect(ms::reflectedAcross(node.bounds, package.surfaceWidth)));
         put(entry, "spec", writeSpec(node.payload));
         nodes.push_back(std::move(entry));
     }
@@ -1718,14 +1768,14 @@ readRanges(const json::Value& object, std::string_view key, std::string_view wha
     return names;
 }
 
-[[nodiscard]] std::optional<ms::NodeRect> readRect(const json::Value& node, std::string_view what, const Sink& sink) {
+[[nodiscard]] std::optional<ms::NodeRect> readRect(const json::Value& node, std::string_view what, const Sink& sink, std::string_view name = "bounds") {
     static constexpr std::array<std::string_view, 4> allowed{"height", "width", "x", "y"};
-    const json::Value*                               member = node.find("bounds");
+    const json::Value*                               member = node.find(name);
     if (member == nullptr) {
-        sink.fail(memberWrong, std::format("{} is missing the member 'bounds'", what));
+        sink.fail(memberWrong, std::format("{} is missing the member '{}'", what, name));
         return std::nullopt;
     }
-    if (!expectObject(*member, std::format("{} bounds", what), allowed, sink)) {
+    if (!expectObject(*member, std::format("{} {}", what, name), allowed, sink)) {
         return std::nullopt;
     }
     const auto x      = readInt32(*member, "x", what, sink);
@@ -2814,7 +2864,7 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
                                                                   "surfaceHeight",
                                                                   "surfaceWidth"};
     static constexpr std::array<std::string_view, 3> budgetMembers{"maxCommands", "maxIndices", "maxVertices"};
-    static constexpr std::array<std::string_view, 4> nodeMembers{"bounds", "id", "kind", "spec"};
+    static constexpr std::array<std::string_view, 5> nodeMembers{"bounds", "id", "kind", "mirroredBounds", "spec"};
     static constexpr std::array<std::string_view, 3> approvalMembers{"locale", "packageId", "packageSha256"};
     static constexpr std::array<std::string_view, 4> imageApprovalMembers{"height", "packageId", "packageSha256", "width"};
     static constexpr std::array<std::string_view, 2>  themeApprovalMembers{"id", "packageSha256"};
@@ -3037,7 +3087,13 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
         const auto nodeId   = readName(entry, "id", what, sink);
         const auto nodeKind = readName(entry, "kind", what, sink);
         const auto bounds   = readRect(entry, what, sink);
-        if (!nodeId.has_value() || !nodeKind.has_value() || !bounds.has_value()) {
+        const auto mirrored = readRect(entry, what, sink, "mirroredBounds");
+        if (!nodeId.has_value() || !nodeKind.has_value() || !bounds.has_value() || !mirrored.has_value()) {
+            return result;
+        }
+        if (*mirrored != ms::reflectedAcross(*bounds, document.package().surfaceWidth)) {
+            sink.fail(schemaRefused, std::format("{} 'mirroredBounds' is not its 'bounds' reflected across the surface", what),
+                      "re-bake the screen from its source rather than editing the artifact");
             return result;
         }
         ms::NodePayload payload;
@@ -3046,6 +3102,8 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
         }
         document.addNode(ms::CompiledNode{.id = document.intern(*nodeId), .bounds = *bounds, .payload = payload});
     }
+
+    document.arrangeMirrored();
 
     // The same check a device runs, and the reason this reader does not repeat the dictionary's
     // required-name rules itself: one authority decides what a compiled screen must contain.

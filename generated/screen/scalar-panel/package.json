@@ -53,6 +53,12 @@
       },
       "id": "title",
       "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 464,
+        "x": 8,
+        "y": 8
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "textKey": "STR-SP-TITLE"
@@ -67,6 +73,12 @@
       },
       "id": "progress",
       "kind": "ProgressBar",
+      "mirroredBounds": {
+        "height": 20,
+        "width": 464,
+        "x": 8,
+        "y": 40
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "fractionDigits": 0,
@@ -89,6 +101,12 @@
       },
       "id": "level",
       "kind": "Bar",
+      "mirroredBounds": {
+        "height": 28,
+        "width": 416,
+        "x": 32,
+        "y": 68
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "fractionDigits": 0,
@@ -122,6 +140,12 @@
       },
       "id": "level-scale",
       "kind": "Scale",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 464,
+        "x": 8,
+        "y": 104
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "fractionDigits": 0,
@@ -404,6 +428,12 @@
       },
       "id": "gauge",
       "kind": "ArcGauge",
+      "mirroredBounds": {
+        "height": 140,
+        "width": 140,
+        "x": 332,
+        "y": 152
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "fractionDigits": 1,
@@ -436,6 +466,12 @@
       },
       "id": "dial",
       "kind": "Scale",
+      "mirroredBounds": {
+        "height": 140,
+        "width": 140,
+        "x": 192,
+        "y": 152
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "fractionDigits": 0,
@@ -712,6 +748,12 @@
       },
       "id": "busy",
       "kind": "ActivityIndicator",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 48,
+        "x": 144,
+        "y": 152
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "requirement": "SRS-SP-BUSY"

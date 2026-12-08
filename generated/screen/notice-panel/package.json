@@ -39,6 +39,12 @@
       },
       "id": "notice",
       "kind": "Label",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "textKey": "STR-EM-NOTICE"

@@ -2851,6 +2851,7 @@
         "VUI014",
         "VUI015",
         "VUI016",
+        "VUI017",
         "VUI101"
       ],
       "entryPoint": "tools/verify/VerifyBakeMain.cpp",
@@ -3189,6 +3190,7 @@
         "VUI014",
         "VUI015",
         "VUI016",
+        "VUI017",
         "VUI101"
       ],
       "entryPoint": "tools/verify/VerifyUiMain.cpp",
@@ -3199,6 +3201,7 @@
       "name": "mdux-verify-ui",
       "options": [
         "--diff-image-dir",
+        "--direction",
         "--format",
         "--frame-image-dir",
         "--help",

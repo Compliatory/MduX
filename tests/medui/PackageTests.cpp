@@ -377,6 +377,12 @@ const mdux::spec::Register theBytesAreExactlyDetermined{
       },
       "id": "title",
       "kind": "Label",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 200,
+        "x": 0,
+        "y": 0
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "textKey": "STR-TITLE"
@@ -477,6 +483,28 @@ const mdux::spec::Register anUndefinedMemberIsRefused{"A member the format does 
                                                                     })
                                                               .Execute();
                                                       }};
+
+const mdux::spec::Register aMirroredSlotThatIsNotTheReflectionIsRefused{
+    "A mirrored slot that is not the reflection of its node is refused (#499)",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-package-mirrored-bounds")
+            .Given("a written package whose mirrored slot was moved by hand", [] {})
+            .When("it is read", [] {})
+            .Then("it is refused",
+                  [] {
+                      mdux::spec::Checks checks;
+                      std::string        edited = md::writePackage(tinyDocument().package());
+                      const std::size_t  at     = edited.find("\"x\": 0", edited.find("\"mirroredBounds\""));
+                      checks.expect(at != std::string::npos, "the mirrored slot is written");
+                      if (at != std::string::npos) {
+                          edited.replace(at, 6, "\"x\": 1");
+                          checks.expect(!md::readPackage(edited, "package.json").ok(), "the moved slot is refused");
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
 
 const mdux::spec::Register versionOneImageApprovalsAreOptional{
     "Version-one screen packages remain readable when image approvals are absent",

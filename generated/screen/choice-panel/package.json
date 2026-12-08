@@ -53,6 +53,12 @@
       },
       "id": "lock",
       "kind": "Checkbox",
+      "mirroredBounds": {
+        "height": 28,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "keys": [
@@ -71,6 +77,12 @@
       },
       "id": "lamp",
       "kind": "Switch",
+      "mirroredBounds": {
+        "height": 28,
+        "width": 480,
+        "x": 0,
+        "y": 36
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "keys": [
@@ -90,6 +102,12 @@
       },
       "id": "mode",
       "kind": "RadioGroup",
+      "mirroredBounds": {
+        "height": 90,
+        "width": 480,
+        "x": 0,
+        "y": 72
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "keys": [
@@ -111,6 +129,12 @@
       },
       "id": "view",
       "kind": "SegmentedControl",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 480,
+        "x": 0,
+        "y": 170
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "keys": [
@@ -131,6 +155,12 @@
       },
       "id": "freeze",
       "kind": "ToggleButton",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 160,
+        "x": 320,
+        "y": 218
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "keys": [

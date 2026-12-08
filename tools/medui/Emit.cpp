@@ -175,6 +175,51 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
     return std::format("{}OfNode{}", what, index);
 }
 
+/// A scale's measured ticks as one array.
+[[nodiscard]] std::string renderScaleTicks(const ms::ScaleSpec& scale, std::string_view name, std::string_view nodeId) {
+    std::string out = std::format("/// The ticks of node '{}', measured at build time.\n", escape(nodeId));
+    out += std::format("inline constexpr mdux::medui::ScaleTick {}[] = {{\n", name);
+    for (const ms::ScaleTick& tick : scale.ticks) {
+        out += std::format("    {{.value = {}, .x0 = {}, .y0 = {}, .x1 = {}, .y1 = {}, .major = {}",
+                           tick.value,
+                           tick.x0,
+                           tick.y0,
+                           tick.x1,
+                           tick.y1,
+                           tick.major ? "true" : "false");
+        if (!tick.pattern.empty()) {
+            out += std::format(", .label = {{.x = {}, .y = {}, .width = {}, .height = {}}}, .pattern = {}",
+                               tick.label.x,
+                               tick.label.y,
+                               tick.label.width,
+                               tick.label.height,
+                               quoted(tick.pattern));
+        }
+        out += "},\n";
+    }
+    return out + "};\n\n";
+}
+
+/// One chart axis's measured ticks as one array; nothing for an axis without ticks.
+[[nodiscard]] std::string renderChartTicks(std::span<const ms::ChartTick> ticks, std::string_view name, std::string_view nodeId) {
+    if (ticks.empty()) {
+        return {};
+    }
+    std::string out = std::format("/// The ticks of one axis of node '{}', measured at build time.\n", escape(nodeId));
+    out += std::format("inline constexpr mdux::medui::ChartTick {}[] = {{\n", name);
+    for (const ms::ChartTick& tick : ticks) {
+        out += std::format("    {{.value = {}, .position = {}, .label = {{.x = {}, .y = {}, .width = {}, .height = {}}}, .pattern = {}}},\n",
+                           tick.value,
+                           tick.position,
+                           tick.label.x,
+                           tick.label.y,
+                           tick.label.width,
+                           tick.label.height,
+                           quoted(tick.pattern));
+    }
+    return out + "};\n\n";
+}
+
 /// The `StatusIndicator` and `TextInput` arrays a screen needs, declared before the node table that
 /// views them. Both are spans in the schema, so both need storage the generated translation unit
 /// owns - which is what makes a compiled screen a value in `.rodata` rather than something built.
@@ -270,27 +315,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             out += "};\n\n";
         }
         if (scale != nullptr) {
-            out += std::format("/// The ticks of node '{}', measured at build time.\n", escape(package.nodes[index].id));
-            out += std::format("inline constexpr mdux::medui::ScaleTick {}[] = {{\n", arrayName("ticks", index));
-            for (const ms::ScaleTick& tick : scale->ticks) {
-                out += std::format("    {{.value = {}, .x0 = {}, .y0 = {}, .x1 = {}, .y1 = {}, .major = {}",
-                                   tick.value,
-                                   tick.x0,
-                                   tick.y0,
-                                   tick.x1,
-                                   tick.y1,
-                                   tick.major ? "true" : "false");
-                if (!tick.pattern.empty()) {
-                    out += std::format(", .label = {{.x = {}, .y = {}, .width = {}, .height = {}}}, .pattern = {}",
-                                       tick.label.x,
-                                       tick.label.y,
-                                       tick.label.width,
-                                       tick.label.height,
-                                       quoted(tick.pattern));
-                }
-                out += "},\n";
-            }
-            out += "};\n\n";
+            out += renderScaleTicks(*scale, arrayName("ticks", index), package.nodes[index].id);
         }
         if (const auto* table = std::get_if<ms::TableSpec>(&package.nodes[index].payload)) {
             const auto names = [&](std::string_view what, std::span<const std::string_view> items, std::string_view array) {
@@ -330,26 +355,8 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             };
             names("series colours", chart->colorTokens, "chartColors");
             names("category keys", chart->categoryKeys, "chartKeys");
-            const auto axis = [&](std::span<const ms::ChartTick> ticks, std::string_view array) {
-                if (ticks.empty()) {
-                    return;
-                }
-                out += std::format("/// The ticks of one axis of node '{}', measured at build time.\n", escape(package.nodes[index].id));
-                out += std::format("inline constexpr mdux::medui::ChartTick {}[] = {{\n", arrayName(array, index));
-                for (const ms::ChartTick& tick : ticks) {
-                    out += std::format("    {{.value = {}, .position = {}, .label = {{.x = {}, .y = {}, .width = {}, .height = {}}}, .pattern = {}}},\n",
-                                       tick.value,
-                                       tick.position,
-                                       tick.label.x,
-                                       tick.label.y,
-                                       tick.label.width,
-                                       tick.label.height,
-                                       quoted(tick.pattern));
-                }
-                out += "};\n\n";
-            };
-            axis(chart->xTicks, "chartXTicks");
-            axis(chart->yTicks, "chartYTicks");
+            out += renderChartTicks(chart->xTicks, arrayName("chartXTicks", index), package.nodes[index].id);
+            out += renderChartTicks(chart->yTicks, arrayName("chartYTicks", index), package.nodes[index].id);
         }
         if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&package.nodes[index].payload)) {
             out += std::format("/// The keys of node '{}'.\n", escape(package.nodes[index].id));
@@ -841,6 +848,9 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
                            package.fontSheet.pageWidth,
                            package.fontSheet.pageHeight);
     }
+    if (!package.mirroredNodes.empty()) {
+        out += "    .mirroredNodes = mirroredNodes,\n";
+    }
     out += "};\n\n";
 
     out += "// The screen is checked where it is defined, so a malformed one is a build failure in\n";
@@ -858,6 +868,49 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
 
 /// Everything between the module or header preamble and its closing brace. One function, so the two
 /// outputs cannot describe different screens or a different contract.
+/// The right-to-left arrangement (ADR-056): the same nodes with their reflected slots. Only a chart's
+/// and a scale's measured ticks need arrays of their own, because those hold absolute positions.
+[[nodiscard]] std::string renderMirrored(const ms::ScreenPackage& package) {
+    if (package.mirroredNodes.empty()) {
+        return {};
+    }
+    std::string out;
+    std::string nodes = "/// The same nodes arranged right to left; `screen.variant()` selects between the two.\n"
+                        "inline constexpr mdux::medui::CompiledNode mirroredNodes[] = {\n";
+    for (std::size_t index = 0; index < package.mirroredNodes.size(); ++index) {
+        const ms::CompiledNode& node    = package.mirroredNodes[index];
+        std::string             payload = renderPayload(node, index);
+        const auto              rename  = [&](std::string_view from, std::string_view to) {
+            const std::string name = arrayName(from, index);
+            // The whole name only: `ticks_1` must not match inside `ticks_10`.
+            for (std::size_t at = payload.find(name); at != std::string::npos; at = payload.find(name, at + 1)) {
+                const std::size_t end = at + name.size();
+                if (end == payload.size() || (std::isalnum(static_cast<unsigned char>(payload[end])) == 0 && payload[end] != '_')) {
+                    payload.replace(at, name.size(), arrayName(to, index));
+                }
+            }
+        };
+        if (const auto* scale = std::get_if<ms::ScaleSpec>(&node.payload); scale != nullptr) {
+            out += renderScaleTicks(*scale, arrayName("mirroredTicks", index), node.id);
+            rename("ticks", "mirroredTicks");
+        }
+        if (const auto* chart = std::get_if<ms::ChartSpec>(&node.payload); chart != nullptr) {
+            out += renderChartTicks(chart->xTicks, arrayName("mirroredChartXTicks", index), node.id);
+            out += renderChartTicks(chart->yTicks, arrayName("mirroredChartYTicks", index), node.id);
+            rename("chartXTicks", "mirroredChartXTicks");
+            rename("chartYTicks", "mirroredChartYTicks");
+        }
+        nodes += std::format("    {{.id = {},\n", quoted(node.id));
+        nodes += std::format("     .bounds = {{.x = {}, .y = {}, .width = {}, .height = {}}},\n",
+                             node.bounds.x,
+                             node.bounds.y,
+                             node.bounds.width,
+                             node.bounds.height);
+        nodes += std::format("     .payload = {},\n     .mirrored = {}}},\n", payload, node.mirrored ? "true" : "false");
+    }
+    return out + nodes + "};\n\n";
+}
+
 [[nodiscard]] std::string renderBody(const ms::ScreenPackage& package, std::string_view identifier) {
     std::string out;
 
@@ -896,6 +949,8 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         out                         += std::format("     .payload = {}}},\n", renderPayload(node, index));
     }
     out += "};\n\n";
+
+    out += renderMirrored(package);
 
     return out + renderTail(package, identifier);
 }

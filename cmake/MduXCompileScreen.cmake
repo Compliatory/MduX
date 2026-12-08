@@ -238,6 +238,17 @@ function(mdux_compile_screen)
     # 77 itself, over a fixture, on hosts that may legitimately have no GPU at all.
     set_tests_properties("verify.screen.${ARG_ID}" PROPERTIES LABELS "verify")
 
+    # The right-to-left arrangement every screen compiles (ADR-056), with the approved left-to-right
+    # locales until a right-to-left one exists: it proves layout, not a translation.
+    add_test(NAME "verify.screen.${ARG_ID}.rtl"
+        COMMAND mdux-verify-ui
+            "--screen=${CMAKE_SOURCE_DIR}/generated/screen/${ARG_ID}"
+            "--locales=all"
+            "--direction=rtl"
+            "--diff-image-dir=${CMAKE_BINARY_DIR}/verify-diff/rtl"
+    )
+    set_tests_properties("verify.screen.${ARG_ID}.rtl" PROPERTIES LABELS "verify")
+
     # One run per approved theme (#398). The driver refuses a theme id the screen's manifest does not
     # carry (VUI012), so a name listed here that the recipe does not approve is a failing test rather
     # than a quietly narrower one, and the committed theme package is authenticated against the

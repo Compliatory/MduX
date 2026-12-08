@@ -175,7 +175,7 @@ public:
             if (part != "back" && part != "forward") {
                 return std::nullopt;
             }
-            area = ms::controlPressArea(node->payload, node->bounds, part == "forward" ? 1U : 0U);
+            area = ms::controlPressArea(*node, part == "forward" ? 1U : 0U);
         } else if (const auto* spec = std::get_if<ms::SelectionSpec>(&node->payload)) {
             if (part == "back") {
                 number = ms::selectionBackPart(*spec);
@@ -186,7 +186,7 @@ public:
             } else if (!numbered || number >= spec->keys.size()) {
                 return std::nullopt;
             }
-            area = ms::selectionPartArea(*spec, node->bounds, *selection(node->id), number);
+            area = ms::selectionPartArea(*spec, node->bounds, *selection(node->id), number, node->mirrored);
         } else {
             if (part == "increase" || part == "high") {
                 number = 1;
@@ -195,7 +195,7 @@ public:
             } else if (!numbered) {
                 return std::nullopt;
             }
-            area = ms::controlPressArea(node->payload, node->bounds, number);
+            area = ms::controlPressArea(*node, number);
         }
         if (!area.has_value()) {
             return std::nullopt;

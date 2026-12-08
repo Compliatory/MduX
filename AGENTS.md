@@ -141,6 +141,9 @@ into its one compiled target, and `mdux-kbdbake` bakes each locale's layout, whi
 `#489` has added `DatePicker`, `TimePicker` and `Calendar`, local extensions: proleptic Gregorian only, field order and
 first day of week baked per locale, and a step that carries, wraps or clamps nothing; read
 [ADR-055](docs/adr/ADR-055-date-and-time-entry.md) before touching them or adding a calendar.
+`#499` has given every compiled screen a right-to-left arrangement the host selects with `ScreenPackage::variant()`:
+slots are reflected at build time and only the closed set in `mirrorsContent()` mirrors inside them - a waveform, an image,
+a range or a keypad never does; read [ADR-056](docs/adr/ADR-056-right-to-left-layout-variant.md) before adding a component.
 `#486` has added `Dropdown`, `WheelPicker` and `OptionList`, local extensions over a closed list shown page by
 page: an open list takes every press but a `CriticalButton`'s, and the compiler decides what it may cover; read
 [ADR-043](docs/adr/ADR-043-selection-from-a-closed-list.md) before touching them or `popupMayCover()`.

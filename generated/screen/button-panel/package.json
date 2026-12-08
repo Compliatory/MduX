@@ -59,6 +59,12 @@
       },
       "id": "next",
       "kind": "IconButton",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "directional": true,
@@ -220,6 +226,12 @@
       },
       "id": "confirm",
       "kind": "IconButton",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 480,
+        "x": 0,
+        "y": 72
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "directional": false,
@@ -422,6 +434,12 @@
       },
       "id": "modes",
       "kind": "ButtonGroup",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 480,
+        "x": 0,
+        "y": 120
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "columns": 3,
@@ -446,6 +464,12 @@
       },
       "id": "scroll",
       "kind": "Button",
+      "mirroredBounds": {
+        "height": 32,
+        "width": 480,
+        "x": 0,
+        "y": 192
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "labelKey": "STR-BP-HOLD",
@@ -463,6 +487,12 @@
       },
       "id": "level",
       "kind": "Stepper",
+      "mirroredBounds": {
+        "height": 60,
+        "width": 480,
+        "x": 0,
+        "y": 232
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "fractionDigits": 0,

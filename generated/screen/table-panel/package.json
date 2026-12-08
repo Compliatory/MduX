@@ -53,6 +53,12 @@
       },
       "id": "title",
       "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 464,
+        "x": 8,
+        "y": 8
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "textKey": "STR-TB-TITLE"
@@ -67,6 +73,12 @@
       },
       "id": "records",
       "kind": "Table",
+      "mirroredBounds": {
+        "height": 152,
+        "width": 464,
+        "x": 8,
+        "y": 40
+      },
       "spec": {
         "colorToken": "Theme.Colors.TopbarBackground",
         "columnKeys": [
@@ -109,6 +121,12 @@
       },
       "id": "channels",
       "kind": "List",
+      "mirroredBounds": {
+        "height": 128,
+        "width": 228,
+        "x": 244,
+        "y": 200
+      },
       "spec": {
         "colorToken": "Theme.Colors.TopbarBackground",
         "columnKeys": [],

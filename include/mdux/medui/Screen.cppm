@@ -370,6 +370,7 @@ enum class ScreenError : std::uint8_t {
     DateValueRefused,              ///< a date or time that does not exist, or outside what the control admits (#489)
     DateStepRefused,               ///< a step past an end of the range, or to a date that does not exist
     DateLocaleMismatch,            ///< the date binding's locale is not the bound text's, or a control has no entry for it
+    LayoutDirectionMismatch,       ///< a right-to-left text package drawn on the left-to-right arrangement (ADR-056)
     KeyboardKeyOutsideFace,        ///< a key legend the bound font cannot draw inside its key
     MalformedTraceStyle,           ///< a slot's sample range is empty or not finite, or its stroke is not 1-3px
     MalformedSampleRing,           ///< a bound ring's oldest index or live count is not a position in it
@@ -1714,7 +1715,8 @@ selectionStepped(const SelectionSpec& spec, std::optional<std::uint32_t> selecte
 
 /// Where part `part` is while the control stands as `view` says (an empty slot is closed at the first
 /// page); nothing for a part that is not shown or cannot be operated now.
-[[nodiscard]] std::optional<NodeRect> selectionPartArea(const SelectionSpec& spec, NodeRect bounds, const SelectionSlot& view, std::uint32_t part) noexcept;
+[[nodiscard]] std::optional<NodeRect>
+selectionPartArea(const SelectionSpec& spec, NodeRect bounds, const SelectionSlot& view, std::uint32_t part, bool mirrored = false) noexcept;
 
 /// The option a row of the control shows under `view`, or nothing for an empty row. On a wheel the
 /// centre row is the selection and the rows around it its neighbours; with no selection the centre

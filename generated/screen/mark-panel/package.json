@@ -32,6 +32,12 @@
       },
       "id": "instructions",
       "kind": "QrCode",
+      "mirroredBounds": {
+        "height": 120,
+        "width": 120,
+        "x": 240,
+        "y": 0
+      },
       "spec": {
         "columns": 29,
         "correction": "M",
@@ -1096,6 +1102,12 @@
       },
       "id": "serial",
       "kind": "Barcode",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 360,
+        "x": 0,
+        "y": 128
+      },
       "spec": {
         "columns": 134,
         "modulePixels": 2,
@@ -1337,6 +1349,12 @@
       },
       "id": "unit",
       "kind": "Barcode",
+      "mirroredBounds": {
+        "height": 56,
+        "width": 360,
+        "x": 0,
+        "y": 184
+      },
       "spec": {
         "columns": 277,
         "modulePixels": 1,

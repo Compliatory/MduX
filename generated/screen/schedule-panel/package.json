@@ -53,6 +53,12 @@
       },
       "id": "title",
       "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "textKey": "STR-SP-TITLE"
@@ -67,6 +73,12 @@
       },
       "id": "appointment",
       "kind": "DatePicker",
+      "mirroredBounds": {
+        "height": 120,
+        "width": 480,
+        "x": 0,
+        "y": 28
+      },
       "spec": {
         "colorToken": "Theme.Colors.TopbarBackground",
         "format": "DateFull",
@@ -124,6 +136,12 @@
       },
       "id": "start-time",
       "kind": "TimePicker",
+      "mirroredBounds": {
+        "height": 192,
+        "width": 136,
+        "x": 344,
+        "y": 152
+      },
       "spec": {
         "colorToken": "Theme.Colors.TopbarBackground",
         "format": "TimeSeconds",
@@ -181,6 +199,12 @@
       },
       "id": "month-view",
       "kind": "Calendar",
+      "mirroredBounds": {
+        "height": 192,
+        "width": 336,
+        "x": 0,
+        "y": 152
+      },
       "spec": {
         "colorToken": "Theme.Colors.TopbarBackground",
         "format": "",

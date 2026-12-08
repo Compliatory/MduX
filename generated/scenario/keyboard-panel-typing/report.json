@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/screen/keyboard-panel/package.json",
-      "sha256": "f1b25c0cc96a3b78085ae7a50b2493ad801d9bda50ebea643f271d1c48b7537f"
+      "sha256": "b6eb1b626ac03db89246ea30ef6572762c230c1a961db2cb5f9c1e5c4bd88aae"
     }
   ],
   "options": {
@@ -34,7 +34,7 @@
     },
     {
       "path": "scenario-verification.json",
-      "sha256": "d4f3b0c6b85142266bd24121fb9f5e8d4e7685b5ded37a28ec69b2a6528df908"
+      "sha256": "4686b1cce1f6b861e403f280d321b9b7b20999518411574ea7fb463d78b70c81"
     }
   ],
   "recipe": {

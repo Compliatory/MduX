@@ -373,6 +373,52 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
         recording.error = result.error();
 }
 
+/// What a mirrored frame must show where the left-to-right one is known (ADR-056): a never-mirrored
+/// node's pixels unchanged in its moved slot, and a directional `Icon`'s reflected. A node something
+/// else is drawn over is left to its own obligations, since the two arrangements cover it differently.
+[[nodiscard]] std::optional<std::string> orientationMismatch(const mdux::medui::ScreenPackage&       forward,
+                                                             const mdux::medui::ScreenPackage&       backward,
+                                                             std::span<const mdux::core::ColorRgba8> left,
+                                                             std::span<const mdux::core::ColorRgba8> right) {
+    const auto width = static_cast<std::size_t>(forward.surfaceWidth);
+    for (std::size_t index = 0; index < forward.nodes.size(); ++index) {
+        const mdux::medui::CompiledNode& before = forward.nodes[index];
+        const mdux::medui::CompiledNode& after  = backward.nodes[index];
+        const auto* icon        = std::get_if<mdux::medui::IconSpec>(&before.payload);
+        const bool  reflected   = icon != nullptr && icon->directional;
+        const bool  fixed       = !mdux::medui::mirrorsContent(before.payload);
+        if (!fixed && !reflected) {
+            continue;
+        }
+        bool covered = false;
+        for (std::size_t other = 0; other < forward.nodes.size() && !covered; ++other) {
+            const mdux::medui::CompiledNode& over = forward.nodes[other];
+            // A face that covers the node whole looks the same under either arrangement.
+            const bool ground = std::holds_alternative<mdux::medui::PanelSpec>(over.payload) && other < index;
+            covered           = other != index && !ground && mdux::medui::sharesPixel(over.bounds, before.bounds);
+        }
+        if (covered) {
+            continue;
+        }
+        for (std::int32_t y = 0; y < before.bounds.height; ++y) {
+            for (std::int32_t x = 0; x < before.bounds.width; ++x) {
+                const std::int32_t from = reflected ? before.bounds.width - 1 - x : x;
+                const auto         a    = left[static_cast<std::size_t>(before.bounds.y + y) * width + static_cast<std::size_t>(before.bounds.x + from)];
+                const auto         b    = right[static_cast<std::size_t>(after.bounds.y + y) * width + static_cast<std::size_t>(after.bounds.x + x)];
+                if (a != b) {
+                    return std::format("'{}' is {} but its pixel ({}, {}) {}",
+                                       before.id,
+                                       reflected ? "a directional icon" : "never mirrored",
+                                       x,
+                                       y,
+                                       reflected ? "is not the reflection of the left-to-right one" : "differs from the left-to-right one");
+                }
+            }
+        }
+    }
+    return std::nullopt;
+}
+
 }  // namespace
 
 // `OwnedGolden` is defined in the module interface (it is exported for the scenario-capture driver,
@@ -981,12 +1027,16 @@ std::optional<MeasuredContrast> measureIconContrast(const mv::FramebufferView&  
                                                     const mdux::medui::NodeRect& node,
                                                     const mdux::medui::IconSpec& icon,
                                                     mdux::core::ColorRgba8       beneath,
-                                                    mdux::core::ColorRgba8       tint) {
+                                                    mdux::core::ColorRgba8       tint,
+                                                    bool                         mirrored) {
     if (!frame.contains(node) || icon.rects.empty()) {
         return std::nullopt;
     }
     using Counts = std::map<std::uint32_t, std::pair<std::size_t, mdux::core::ColorRgba8>>;
-    const auto covered = [&](mdux::core::Px x, mdux::core::Px y) {
+    // A mirrored symbol (ADR-056) covers the reflection of its baked rectangles, so one drawn the
+    // baked way round fails the same test as one painted over.
+    const auto covered = [&](mdux::core::Px at, mdux::core::Px y) {
+        const mdux::core::Px x = mirrored ? node.width - 1 - at : at;
         return std::ranges::any_of(icon.rects, [&](const mdux::medui::IconRect& rect) {
             return x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
         });
@@ -1468,7 +1518,7 @@ std::vector<StateCase> stateCases(const mdux::medui::ScreenPackage& screen) {
             if (const auto views = selectionStateViews(node); value.has_value() && *value < views.size()) {
                 view = views[*value];
             }
-            shownPart = mdux::medui::selectionPartArea(*selection, node.bounds, view, option);
+            shownPart = mdux::medui::selectionPartArea(*selection, node.bounds, view, option, node.mirrored);
             if (!shownPart.has_value()) {
                 return;
             }
@@ -1481,7 +1531,7 @@ std::vector<StateCase> stateCases(const mdux::medui::ScreenPackage& screen) {
             if (shownPart.has_value()) {
                 area = *shownPart;
             } else if (mdux::medui::controlParts(node.payload) > 1 && onePart) {
-                area = mdux::medui::controlPart(node.payload, node.bounds, option);
+                area = mdux::medui::controlPart(node, option);
             }
             cases.push_back(StateCase{.nodeId      = std::string{node.id},
                                                   .bounds      = area,
@@ -2019,7 +2069,7 @@ struct TableFrames {
         std::vector<mm::NodeRect> cells;
         for (std::uint32_t row = 0; row < table->rowsPerPage && first + row < table->maxRows; ++row) {
             for (std::size_t column = 0; column < columns; ++column) {
-                const mm::NodeRect area    = mm::tableCell(*table, node.bounds, row, column);
+                const mm::NodeRect area    = mm::facing(node, mm::tableCell(*table, node.bounds, row, column));
                 const std::size_t  quality = (static_cast<std::size_t>(first + row) * columns + column) % mm::dataQualityCount;
                 cells.push_back(area);
                 if ((quality != 0) != differs(area)) {
@@ -2032,7 +2082,7 @@ struct TableFrames {
                 if (table->columnKinds[column] != mm::CellKind::Numeric) {
                     continue;
                 }
-                const mm::NodeRect box   = mm::tableLabel(area);
+                const mm::NodeRect box   = mm::facing(node, mm::tableLabel(mm::tableCell(*table, node.bounds, row, column)));
                 std::size_t        solid = 0;
                 for (std::int32_t y = box.y; y < box.y + box.height; ++y) {
                     for (std::int32_t x = box.x; x < box.x + box.width; ++x) {
@@ -2081,8 +2131,15 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                   std::make_move_iterator(packageRead.diagnostics.end()));
         return result;
     }
-    const auto screen = packageRead.document.package();
-    if (mdux::tools::medui::writePackage(screen) != *packageText || screenDirectory.filename() != screen.id) {
+    const auto compiled = packageRead.document.package();
+    const auto arranged = compiled.variant(options.direction);
+    const bool mirrored = options.direction == mdux::medui::LayoutDirection::RightToLeft;
+    if (!arranged.has_value()) {
+        report(result.diagnostics, packagePath, "VUI001", "screen package carries no arrangement for the requested direction");
+        return result;
+    }
+    const auto screen = *arranged;
+    if (mdux::tools::medui::writePackage(compiled) != *packageText || screenDirectory.filename() != screen.id) {
         report(result.diagnostics, packagePath, "VUI001", "screen package is non-canonical or its id does not match its directory");
         return result;
     }
@@ -2097,8 +2154,14 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
     result.inputs.push_back({.role = "goldens", .id = std::string{screen.id}, .locale = {}, .sha256 = std::move(goldensDigest)});
     std::vector<mv::GoldenEntry> goldens;
     goldens.reserve(ownedGoldens->size());
-    for (const auto& golden : *ownedGoldens)
+    for (auto& golden : *ownedGoldens) {
+        // The committed goldens are the left-to-right ones; the mirrored rectangles must be their
+        // reflection, which `GoldenExpectation::create()` then holds the package to.
+        if (mirrored) {
+            golden.bounds = mdux::medui::reflectedAcross(golden.bounds, screen.surfaceWidth);
+        }
         goldens.push_back(golden.view());
+    }
 
     const TextTargets words   = textTargets(screen);
     const bool        hasText = needsFont(screen, words);
@@ -2416,13 +2479,14 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             report(result.diagnostics, packagePath, "VUI008", "the screen's sample dates cannot be bound: " + std::string{mdux::medui::describe(dated.error())});
             return result;
         }
-        const auto renderStatic = [&](const mdux::medui::ChoiceBinding&    chosen,
-                                      const mdux::medui::SelectionBinding* view  = nullptr,
-                                      const mdux::medui::ScalarBinding*    gauge = nullptr,
-                                      const mdux::medui::ChartBinding*     plot  = nullptr,
-                                      const mdux::medui::TableBinding*     table = nullptr) {
+        const auto drawArrangement = [&](const mdux::medui::ScreenPackage&    arrangement,
+                                         const mdux::medui::ChoiceBinding&    chosen,
+                                         const mdux::medui::SelectionBinding* view,
+                                         const mdux::medui::ScalarBinding*    gauge,
+                                         const mdux::medui::ChartBinding*     plot,
+                                         const mdux::medui::TableBinding*     table) {
             drawList->reset();
-            return mdux::medui::render(screen,
+            return mdux::medui::render(arrangement,
                                        *drawList,
                                        hasText ? *binding : mdux::medui::TextBinding{},
                                        imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
@@ -2441,6 +2505,16 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                        table != nullptr ? *table : *paged,
                                        {},
                                        *dated);
+        };
+        const auto renderArrangement = [&](const mdux::medui::ScreenPackage& arrangement, const mdux::medui::ChoiceBinding& chosen) {
+            return drawArrangement(arrangement, chosen, nullptr, nullptr, nullptr, nullptr);
+        };
+        const auto renderStatic = [&](const mdux::medui::ChoiceBinding&    chosen,
+                                      const mdux::medui::SelectionBinding* view  = nullptr,
+                                      const mdux::medui::ScalarBinding*    gauge = nullptr,
+                                      const mdux::medui::ChartBinding*     plot  = nullptr,
+                                      const mdux::medui::TableBinding*     table = nullptr) {
+            return drawArrangement(screen, chosen, view, gauge, plot, table);
         };
         const bool needsOn = std::ranges::any_of(words.targets, [](const TextTarget& word) {
             return word.value != 0;
@@ -2832,6 +2906,38 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             report(result.diagnostics, packagePath, "VUI008", "readback cannot form a framebuffer: " + std::string{mv::describe(framebuffer.error())});
             return result;
         }
+        // A right-to-left run holds the never-mirror rule to pixels (ADR-056): the same bindings drawn on
+        // the left-to-right arrangement, compared node by node.
+        if (mirrored) {
+            const std::vector<mdux::core::ColorRgba8> across{pixels->begin(), pixels->end()};
+            drawList->reset();
+            if (!renderArrangement(compiled, *off).has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused the left-to-right frame the mirrored one is compared with");
+                return result;
+            }
+            Recording base{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+            auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &base);
+            if (base.error.has_value() || !read.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "verification render/readback of the left-to-right frame failed");
+                return result;
+            }
+            if (const auto problem = orientationMismatch(compiled, screen, *read, across); problem.has_value()) {
+                result.state = RunState::ChecksFailed;
+                report(result.diagnostics, packagePath, "VUI017", "in scope '" + std::string{scope.name()} + "', " + *problem);
+                return result;
+            }
+            // Every later check reads `pixels` and may redraw, so the mirrored frame is drawn again.
+            if (!renderStatic(*off).has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused the mirrored frame");
+                return result;
+            }
+            Recording again{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+            pixels = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &again);
+            if (again.error.has_value() || !pixels.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "verification render/readback of the mirrored frame failed");
+                return result;
+            }
+        }
         // Where this scope's outcomes begin, so the diff image below marks the failures of the frame
         // it is drawn on rather than every failure the run has accumulated.
         const std::size_t scopeOutcomeBase = result.outcomes.size();
@@ -2902,7 +3008,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 return result;
             }
             const auto measured =
-                measureIconContrast(*framebuffer, node.bounds, *icon, groundFor(screen, node, theme), mdux::medui::quantise(*colour));
+                measureIconContrast(*framebuffer, node.bounds, *icon, groundFor(screen, node, theme), mdux::medui::quantise(*colour), node.mirrored);
             if (measured.has_value() && measured->repainted) {
                 illegible.push_back(node.id);
                 report(result.diagnostics,
@@ -2958,7 +3064,12 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 return result;
             }
             const mdux::medui::IconSpec symbol{.iconId = button->iconId, .colorToken = button->colorToken, .rects = button->rects};
-            const auto                  measured = measureIconContrast(*framebuffer, mdux::medui::iconButtonIcon(*button, node.bounds), symbol, face, *ink);
+            const auto                  measured = measureIconContrast(*framebuffer,
+                                                                       mdux::medui::facing(node, mdux::medui::iconButtonIcon(*button, node.bounds)),
+                                                                       symbol,
+                                                                       face,
+                                                                       *ink,
+                                                                       node.mirrored && button->directional);
             if (!measured.has_value() || measured->repainted || measured->ratio < required) {
                 illegible.push_back(node.id);
                 report(result.diagnostics,
@@ -3499,6 +3610,9 @@ std::string usage() {
                        "--medui-evidence-out names where to write <screen>.medui-evidence.json, the derived\n"
                        "MEDUI-PROFILE-RENDERED E01 envelope for this run. It is an attachment, never a\n"
                        "committed artifact, and never byte-compared.\n\n"
+                       "--direction=rtl renders and checks the screen's right-to-left arrangement (ADR-056):\n"
+                       "the goldens reflected, the same obligations, and every never-mirrored node and\n"
+                       "directional icon held to the left-to-right frame's pixels (VUI017).\n\n"
                        "--theme=<id> renders and checks the screen in one theme its manifest approves,\n"
                        "resolving every token through that committed package. A screen with themes is\n"
                        "verified by one run per theme; a pass names the theme it passed in.\n\n"
@@ -3524,6 +3638,7 @@ Invocation parseArguments(std::span<const std::string_view> arguments) {
     bool       frameSeen   = false;
     bool       evidenceSeen = false;
     bool       themeSeen    = false;
+    bool       directionSeen = false;
     for (std::string_view argument : arguments) {
         if (argument == "--help" || argument == "-h")
             throw cli::UsageError{usage()};
@@ -3582,6 +3697,13 @@ Invocation parseArguments(std::span<const std::string_view> arguments) {
             if (result.minContrast != 0.0 || parsed.ec != std::errc{} || parsed.ptr != text.data() + text.size() || !(value >= 1.0) || value > 21.0)
                 throw cli::UsageError{"--min-contrast must occur at most once, as a ratio from 1 to 21, e.g. 4.5\n\n" + usage()};
             result.minContrast = value;
+            continue;
+        }
+        if (argument.starts_with("--direction=")) {
+            if (directionSeen || (argument != "--direction=ltr" && argument != "--direction=rtl"))
+                throw cli::UsageError{"--direction must occur at most once as ltr or rtl\n\n" + usage()};
+            result.direction = argument.ends_with("rtl") ? mdux::medui::LayoutDirection::RightToLeft : mdux::medui::LayoutDirection::LeftToRight;
+            directionSeen    = true;
             continue;
         }
         if (argument.starts_with("--theme=")) {
