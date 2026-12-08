@@ -1216,8 +1216,8 @@ std::optional<std::string> chartMismatch(const mv::FramebufferView&       under,
                 // No line crosses a gap: halfway between its neighbours the frame is as the empty chart.
                 if (chart->kind == mm::ChartKind::LineChart && index > 0 && index + 1 < slot.points.size() && slot.points[index - 1].present
                     && slot.points[index + 1].present) {
-                    const std::int32_t x = (mm::chartColumn(*chart, slot.points[index - 1].x) + mm::chartColumn(*chart, slot.points[index + 1].x)) / 2;
-                    const std::int32_t y = (mm::chartRow(*chart, slot.points[index - 1].y) + mm::chartRow(*chart, slot.points[index + 1].y)) / 2;
+                    const std::int32_t x = (mm::chartColumn(*chart, static_cast<double>(slot.points[index - 1].x)) + mm::chartColumn(*chart, static_cast<double>(slot.points[index + 1].x))) / 2;
+                    const std::int32_t y = (mm::chartRow(*chart, static_cast<double>(slot.points[index - 1].y)) + mm::chartRow(*chart, static_cast<double>(slot.points[index + 1].y))) / 2;
                     if (frame.pixelAt(x, y) != empty.pixelAt(x, y)) {
                         return std::format("the gap at point {} of series {} is drawn across", index, slot.series);
                     }
@@ -1228,10 +1228,10 @@ std::optional<std::string> chartMismatch(const mv::FramebufferView&       under,
             // within the pixel a thin slanted segment may round to. Neighbours closer than their markers
             // leave nothing between them to look at.
             if (chart->kind == mm::ChartKind::LineChart && index > 0 && slot.points[index - 1].present) {
-                const std::int32_t fromX = mm::chartColumn(*chart, slot.points[index - 1].x);
-                const std::int32_t fromY = mm::chartRow(*chart, slot.points[index - 1].y);
-                const std::int32_t toX   = mm::chartColumn(*chart, point.x);
-                const std::int32_t toY   = mm::chartRow(*chart, point.y);
+                const std::int32_t fromX = mm::chartColumn(*chart, static_cast<double>(slot.points[index - 1].x));
+                const std::int32_t fromY = mm::chartRow(*chart, static_cast<double>(slot.points[index - 1].y));
+                const std::int32_t toX   = mm::chartColumn(*chart, static_cast<double>(point.x));
+                const std::int32_t toY   = mm::chartRow(*chart, static_cast<double>(point.y));
                 if (std::max(std::abs(toX - fromX), std::abs(toY - fromY)) > mm::chartMarkerSize + 2) {
                     bool joined = false;
                     for (std::int32_t dy = -1; dy <= 1; ++dy) {
@@ -1244,7 +1244,7 @@ std::optional<std::string> chartMismatch(const mv::FramebufferView&       under,
                     }
                 }
             }
-            const mm::ChartShape shape = mm::chartMarker(slot.series, mm::chartColumn(*chart, point.x), mm::chartRow(*chart, point.y));
+            const mm::ChartShape shape = mm::chartMarker(slot.series, mm::chartColumn(*chart, static_cast<double>(point.x)), mm::chartRow(*chart, static_cast<double>(point.y)));
             for (const mm::NodeRect& part : shape.parts | std::views::take(shape.count)) {
                 for (std::int32_t y = part.y; y < part.y + part.height; ++y) {
                     for (std::int32_t x = part.x; x < part.x + part.width; ++x) {

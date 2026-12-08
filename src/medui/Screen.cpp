@@ -717,7 +717,7 @@ mdux::core::ResultVoid<ScreenError> checkChartSeries(const ChartSpec& spec, cons
         if (bars) {
             continue;
         }
-        if (!chartHoldsX(spec, point.x)) {
+        if (!chartHoldsX(spec, static_cast<double>(point.x))) {
             return mdux::core::err(ScreenError::ChartAbscissaOutOfRange);
         }
         // Checked across a gap too: a series that goes back is not one trend in two pieces.
@@ -2003,8 +2003,8 @@ namespace {
             if (!from.present || !to.present) {
                 continue;
             }
-            const mdux::draw::Point2F start{static_cast<float>(chartColumn(spec, from.x)) + 0.5F, static_cast<float>(chartRow(spec, from.y)) + 0.5F};
-            const mdux::draw::Point2F end{static_cast<float>(chartColumn(spec, to.x)) + 0.5F, static_cast<float>(chartRow(spec, to.y)) + 0.5F};
+            const mdux::draw::Point2F start{static_cast<float>(chartColumn(spec, static_cast<double>(from.x))) + 0.5F, static_cast<float>(chartRow(spec, static_cast<double>(from.y))) + 0.5F};
+            const mdux::draw::Point2F end{static_cast<float>(chartColumn(spec, static_cast<double>(to.x))) + 0.5F, static_cast<float>(chartRow(spec, static_cast<double>(to.y))) + 0.5F};
             if (start.x == end.x && start.y == end.y) {
                 continue;
             }
@@ -2029,8 +2029,8 @@ namespace {
             if (!point.present) {
                 continue;
             }
-            const ChartShape shape = spec.kind == ChartKind::BarChart ? chartBarShape(series, chartBar(spec, index, series, point.y))
-                                                                      : chartMarker(series, chartColumn(spec, point.x), chartRow(spec, point.y));
+            const ChartShape shape = spec.kind == ChartKind::BarChart ? chartBarShape(series, chartBar(spec, index, series, static_cast<double>(point.y)))
+                                                                      : chartMarker(series, chartColumn(spec, static_cast<double>(point.x)), chartRow(spec, static_cast<double>(point.y)));
             for (std::size_t part = 0; part < shape.count; ++part) {
                 if (const auto drawn = solid(shape.parts[part], *tint); !drawn.has_value()) {
                     return drawn;
