@@ -56,7 +56,14 @@ const mdux::spec::Register markSchema{"A mark whose kind, grid, runs or module s
             refused(wrong, ms::SchemaError::MarkInconsistent, "a QR symbol naming a symbology");
             wrong            = qr();
             wrong.correction = ms::QrCorrection::Unspecified;
-            refused(wrong, ms::SchemaError::MarkInconsistent, "a QR symbol with no correction level");
+            refused(wrong, ms::SchemaError::UnspecifiedNamedValue, "a QR symbol with no correction level");
+            wrong            = qr();
+            wrong.correction = static_cast<ms::QrCorrection>(9);
+            refused(wrong, ms::SchemaError::NamedValueOutOfRange, "a correction level outside the set");
+            wrong           = qr();
+            wrong.kind      = ms::MarkKind::Barcode;
+            wrong.symbology = static_cast<ms::Symbology>(9);
+            refused(wrong, ms::SchemaError::NamedValueOutOfRange, "a symbology outside the set");
             wrong         = qr();
             wrong.modules = {};
             refused(wrong, ms::SchemaError::MarkGeometryOutsideGrid, "no dark module");

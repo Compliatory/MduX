@@ -4170,11 +4170,14 @@ template <typename Member>
         if (const auto named = require(spec->payload); !named.has_value()) {
             return named;
         }
-        const bool qr      = spec->kind == MarkKind::QrCode;
+        const bool qr = spec->kind == MarkKind::QrCode;
+        // The member the kind takes must be one of its set; a value cast from outside it spells nothing.
+        if (const auto member = qr ? requireMember(spec->correction) : requireMember(spec->symbology); !member.has_value()) {
+            return member;
+        }
         const bool grid    = qr ? spec->columns == spec->rows && spec->columns >= 21 && spec->columns <= maxQrModules && (spec->columns - 17) % 4 == 0
                                 : spec->rows == 1 && spec->columns > 0 && spec->columns <= maxBarcodeModules;
-        const bool members = qr ? spec->correction != QrCorrection::Unspecified && spec->symbology == Symbology::Unspecified
-                                : spec->symbology != Symbology::Unspecified && spec->correction == QrCorrection::Unspecified;
+        const bool members = qr ? spec->symbology == Symbology::Unspecified : spec->correction == QrCorrection::Unspecified;
         if (!grid || !members) {
             return mdux::core::err(SchemaError::MarkInconsistent);
         }
