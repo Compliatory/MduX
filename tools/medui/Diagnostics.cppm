@@ -115,6 +115,7 @@ enum class Code : std::uint8_t {
     // `MDUX-X###`: implementation-local diagnostics of local extensions (ADR-027 D3).
     ContrastBelowMinimum,
     ColorOnlyState,
+    TextTruncationRefused,
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

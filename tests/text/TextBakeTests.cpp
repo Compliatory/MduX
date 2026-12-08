@@ -741,6 +741,7 @@ struct FixtureFont {
                                  ///< and an Arabic letter - all of them present, so a refusal
                                  ///< among them cannot be a missing glyph
         WithRunawayKerning,      ///< A->B kerns far enough left to drive the pen past the origin
+        WithFullStop,            ///< also bakes '.', which elision ends a line with
     };
 
     [[nodiscard]] static mdux::font::FontPackage package(Shape shape = Shape::Plain) {
@@ -775,6 +776,12 @@ struct FixtureFont {
         font.kerning           = {{.left = U'A', .right = U'B', .adjustment = kernAB}};
         font.restrictedCharset = {{.first = U' ', .last = U' '}, {.first = U'A', .last = U'B'}};
 
+        if (shape == Shape::WithFullStop) {
+            font.glyphs.insert(font.glyphs.begin() + 1,
+                               {.codePoint = U'.', .glyphIndex = 6, .advanceWidth = 200, .leftSideBearing = 0,
+                                .x = 8, .y = 0, .width = 1, .height = 1, .bitmapOriginX = 0, .bitmapOriginY = 1});
+            font.restrictedCharset.insert(font.restrictedCharset.begin() + 1, {.first = U'.', .last = U'.'});
+        }
         if (shape == Shape::WithExtraScripts) {
             // Five more glyphs, in code-point order, covering both directions of the repertoire
             // rule. Every one of them is bakeable and every one resolves through `find()`, which is
@@ -1507,3 +1514,49 @@ const mdux::spec::Register lineBreakingMatchesTheReferenceVectors{
             .Execute();
     }};
 
+
+const mdux::spec::Register elideTruncatesAtBuildTimeAndMarksTheRun{
+    "An [elide] key is cut after a whole word, ends in '...', and its run says so (#447)", "evidence-unit", [] {
+        return speclab::Test("text-bake-elide")
+            .Given("a two-line string and a recipe allowing it one", [] {})
+            .When("the recipe is baked, then with a line too narrow for any word and the stops", [] {})
+            .Then("the run is one line marked elidedAtLines, the untouched run is not, and the narrow one fails",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         dir      = freshTempDir("elide");
+                      const auto         fontName = FixtureFont::writeInto(dir, FixtureFont::Shape::WithFullStop);
+                      const auto         bakeWith = [&](std::string_view width, std::vector<cli::Diagnostic>& diagnostics) {
+                          const std::string src = wrappedRecipeText(fontName, std::format("lineAdvance = 12\nkeys = [\"MSG\"]\nmaxWidths = [{}]", width))
+                                                  + "[elide]\nkeys = [\"MSG\"]\nmaxLines = [1]\n";
+                          std::optional<bake::BakeOutputs> out;
+                          if (const auto recipe = bake::parseRecipe(src, "fixture.toml", diagnostics); recipe.has_value()) {
+                              out = bake::run(*recipe, "fixture.toml", std::as_bytes(std::span{src.data(), src.size()}), dir, diagnostics);
+                          }
+                          return out;
+                      };
+
+                      std::vector<cli::Diagnostic> diagnostics;
+                      const auto                   out = bakeWith("30", diagnostics);
+                      checks.expect(out.has_value(), "the bake succeeds");
+                      if (out.has_value()) {
+                          const auto package = text::TextPackage::parse(out->packageJson);
+                          checks.expect(package.has_value(), "the package parses");
+                          if (package.has_value()) {
+                              const text::TextRun* msg = package->find("MSG");
+                              const text::TextRun* one = package->find("ONE");
+                              // "AB AB..." does not fit 30px, so the line keeps one word: A B . . .
+                              checks.expect(msg != nullptr && msg->elidedAtLines == 1 && msg->byteLength == 5 * text::recordSize,
+                                            "MSG is five records marked as elided to one line");
+                              checks.expect(one != nullptr && one->elidedAtLines == 0, "ONE is not marked");
+                          }
+                      }
+
+                      std::vector<cli::Diagnostic> narrow;
+                      checks.expect(!bakeWith("15", narrow).has_value() && !narrow.empty() && narrow.front().code == "TXT030",
+                                    "a line with no room for a word and the stops is TXT030");
+                      std::error_code ignored;
+                      std::filesystem::remove_all(dir, ignored);
+                      checks.raise();
+                  })
+            .Execute();
+    }};

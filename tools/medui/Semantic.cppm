@@ -50,6 +50,10 @@ enum class FieldDomain : std::uint8_t {
     DistributeName,
     /// Local extension (A2-DRAFT-A6): vertical placement inside an `Overlay`.
     VerticalAlignName,
+    /// Local extension (A2-DRAFT-C1): what a `Paragraph` does with a text too long for it.
+    OverflowName,
+    /// Local extension (A2-DRAFT-C1): the axis of a `Divider`; `Horizontal` when omitted.
+    OrientationName,
 };
 
 /// One field admitted by a component and the value form that field accepts.

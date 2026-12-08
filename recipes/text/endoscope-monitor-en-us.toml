@@ -63,8 +63,8 @@ sidecar = "runs.bin"
 # `STR-EM-FREEZE` is the `freeze` Button's label (#318). It is an ordinary `Button` - an open
 # `source:` name, not a closed `SystemEvent` - so nothing outside the host knows what "FREEZE"
 # does; the screen owns only where the control is and what it says.
-keys   = ["STR-EM-TITLE", "STR-EM-CLASS-0", "STR-EM-CLASS-1", "STR-EM-CLASS-2", "STR-EM-CLASS-3", "STR-EM-HALT", "STR-EM-FREEZE", "STR-EM-NOTICE"]
-values = ["Endoscope Monitor", "Class 0", "Class 1", "Class 2", "Class 3", "HALT", "FREEZE", "Check the insufflation tubing and its connection to the unit before restarting."]
+keys   = ["STR-EM-TITLE", "STR-EM-CLASS-0", "STR-EM-CLASS-1", "STR-EM-CLASS-2", "STR-EM-CLASS-3", "STR-EM-HALT", "STR-EM-FREEZE", "STR-EM-NOTICE", "STR-EM-ADVICE"]
+values = ["Endoscope Monitor", "Class 0", "Class 1", "Class 2", "Class 3", "HALT", "FREEZE", "Check the insufflation tubing and its connection to the unit before restarting.", "Close the insufflation valve, check that the patient connection is seated, then restart the unit and confirm that the pressure reading returns to the set value before continuing the procedure."]
 
 # Build-time line breaking (#402, F9). `STR-EM-NOTICE` is a message longer than one line, drawn by the
 # `notice-panel` screen. It is broken here, in the baker, at spaces and after hyphens, into lines no
@@ -73,5 +73,12 @@ values = ["Endoscope Monitor", "Class 0", "Class 1", "Class 2", "Class 3", "HALT
 # wider than the line fails the bake rather than being split. Every other key stays on one line.
 [wrap]
 lineAdvance = 20
-keys        = ["STR-EM-NOTICE"]
-maxWidths   = [440]
+keys        = ["STR-EM-NOTICE", "STR-EM-ADVICE"]
+maxWidths   = [440, 440]
+
+# `STR-EM-ADVICE` is longer than the box the `paragraph-panel` screen gives it, on purpose: its
+# `Paragraph` declares `overflow: Ellipsis` with `max_lines: 2` (#447), so the baker keeps two lines,
+# ends the second in `...` after a whole word, and marks the run. No other component may show it.
+[elide]
+keys     = ["STR-EM-ADVICE"]
+maxLines = [2]

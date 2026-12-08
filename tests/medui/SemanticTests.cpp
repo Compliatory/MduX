@@ -761,3 +761,39 @@ const mdux::spec::Register charsetResolvesAgainstDeclaredSets{
                   })
             .Execute();
     }};
+
+const mdux::spec::Register paragraphAndDividerDomains{
+    "Paragraph and Divider take closed sets, and a safety-critical Paragraph may not declare Ellipsis (#447)",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-semantic-paragraph-divider")
+            .Given("a valid pair, a critical Paragraph under Ellipsis, and members outside the sets", [] {})
+            .When("each is analyzed", [] {})
+            .Then("the first is accepted, the second is MDUX-X003 and the others are MEDUI-E034",
+                  [] {
+                      mdux::spec::Checks                           checks;
+                      const std::array<std::string_view, 1>        themes{"Theme.Colors.Title"};
+                      const std::array<mdux::text::TextPackage, 1> packages{package("en-US", {"STR-BODY"})};
+                      const auto screenWith = [](std::string_view annotation, std::string_view overflow, std::string_view orientation) {
+                          return std::format("Screen P {{\n    layout: Vertical {{ spacing: 0px; padding: 0px; }}\n"
+                                             "    {} Paragraph {{ id: body; width: 100px; height: 40px; text: t(\"STR-BODY\"); "
+                                             "color: Theme.Colors.Title; max_lines: 2; overflow: {}; requirement: \"SRS-1\"; }}\n"
+                                             "    Divider {{ id: rule; width: 100px; height: 2px; color: Theme.Colors.Title; orientation: {}; }}\n}}\n",
+                                             annotation,
+                                             overflow,
+                                             orientation);
+                      };
+                      const auto run = [&](std::string_view annotation, std::string_view overflow, std::string_view orientation) {
+                          return analyze(screenWith(annotation, overflow, orientation), themes, packages);
+                      };
+
+                      checks.expect(run("", "Ellipsis", "Vertical").ok(), "a non-critical Ellipsis is accepted");
+                      checks.expect(run("@safety_critical(cv_check: [ColorHash])", "Refuse", "Horizontal").ok(), "a critical Refuse is accepted");
+                      checks.expect(count(run("@safety_critical(cv_check: [ColorHash])", "Ellipsis", "Horizontal"), md::Code::TextTruncationRefused) == 1,
+                                    "a critical Ellipsis is MDUX-X003");
+                      checks.expect(count(run("", "Clip", "Horizontal"), md::Code::NamedValueOutsideSet) == 1, "an unknown policy is MEDUI-E034");
+                      checks.expect(count(run("", "Refuse", "Diagonal"), md::Code::NamedValueOutsideSet) == 1, "an unknown axis is MEDUI-E034");
+                      checks.raise();
+                  })
+            .Execute();
+    }};

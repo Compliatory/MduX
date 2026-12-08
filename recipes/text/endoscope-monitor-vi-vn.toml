@@ -20,8 +20,8 @@ font    = "generated/font/dejavu-ui/package.json"
 sidecar = "runs.bin"
 
 [strings]
-keys   = ["STR-EM-TITLE", "STR-EM-CLASS-0", "STR-EM-CLASS-1", "STR-EM-CLASS-2", "STR-EM-CLASS-3", "STR-EM-HALT", "STR-EM-FREEZE", "STR-EM-NOTICE"]
-values = ["Máy theo dõi nội soi", "Lớp 0", "Lớp 1", "Lớp 2", "Lớp 3", "DỪNG", "ĐÓNG BĂNG", "Kiểm tra ống thổi khí và kết nối của ống với thiết bị trước khi khởi động lại."]
+keys   = ["STR-EM-TITLE", "STR-EM-CLASS-0", "STR-EM-CLASS-1", "STR-EM-CLASS-2", "STR-EM-CLASS-3", "STR-EM-HALT", "STR-EM-FREEZE", "STR-EM-NOTICE", "STR-EM-ADVICE"]
+values = ["Máy theo dõi nội soi", "Lớp 0", "Lớp 1", "Lớp 2", "Lớp 3", "DỪNG", "ĐÓNG BĂNG", "Kiểm tra ống thổi khí và kết nối của ống với thiết bị trước khi khởi động lại.", "Đóng van bơm khí, kiểm tra đầu nối bệnh nhân đã khớp chắc chắn, sau đó khởi động lại thiết bị và xác nhận áp suất trở về giá trị cài đặt trước khi tiếp tục thủ thuật."]
 
 # Build-time line breaking (#402, F9). `STR-EM-NOTICE` is a message longer than one line, drawn by the
 # `notice-panel` screen. It is broken here, in the baker, at spaces and after hyphens, into lines no
@@ -30,5 +30,12 @@ values = ["Máy theo dõi nội soi", "Lớp 0", "Lớp 1", "Lớp 2", "Lớp 3"
 # wider than the line fails the bake rather than being split. Every other key stays on one line.
 [wrap]
 lineAdvance = 20
-keys        = ["STR-EM-NOTICE"]
-maxWidths   = [440]
+keys        = ["STR-EM-NOTICE", "STR-EM-ADVICE"]
+maxWidths   = [440, 440]
+
+# `STR-EM-ADVICE` is longer than the box the `paragraph-panel` screen gives it, on purpose: its
+# `Paragraph` declares `overflow: Ellipsis` with `max_lines: 2` (#447), so the baker keeps two lines,
+# ends the second in `...` after a whole word, and marks the run. No other component may show it.
+[elide]
+keys     = ["STR-EM-ADVICE"]
+maxLines = [2]

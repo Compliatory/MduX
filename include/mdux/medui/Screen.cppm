@@ -280,6 +280,9 @@ export namespace mdux::medui {
     if (const auto* panel = std::get_if<PanelSpec>(&payload); panel != nullptr) {
         return panel->colorToken;
     }
+    if (const auto* divider = std::get_if<DividerSpec>(&payload); divider != nullptr) {
+        return divider->colorToken;
+    }
     if (const auto* numeric = std::get_if<NumericDisplaySpec>(&payload); numeric != nullptr) {
         return numeric->colorToken;
     }

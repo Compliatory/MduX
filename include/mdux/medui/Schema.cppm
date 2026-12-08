@@ -980,6 +980,92 @@ struct TextInputSpec {
 };
 
 /**
+ * @brief What a `Paragraph` does when a locale needs more lines than it allows (#447).
+ *
+ * Both are build-time rules: `Refuse` fails the build, `Ellipsis` lets the text baker cut the string
+ * and mark the run. Nothing on a device reads this to shorten anything. `Unspecified` leads for the
+ * reason it does in `ClockFormat`.
+ */
+enum class TextOverflow : std::uint8_t {
+    Unspecified,  ///< never valid in a compiled screen; the aggregate default
+    Refuse,       ///< a text that does not fit fails the build
+    Ellipsis,     ///< the baker keeps `max_lines` lines and ends the last in `...`
+};
+
+/// The axis a `Divider` is drawn along (#447). It changes no pixel today - the line is the node's
+/// rectangle - and records the author's intent for a mirrored or reflowed layout.
+enum class Orientation : std::uint8_t {
+    Unspecified,  ///< never valid in a compiled screen; the aggregate default
+    Vertical,
+    Horizontal,
+};
+
+[[nodiscard]] constexpr std::string_view toWire(TextOverflow value) noexcept {
+    switch (value) {
+        case TextOverflow::Refuse:
+            return "Refuse";
+        case TextOverflow::Ellipsis:
+            return "Ellipsis";
+        case TextOverflow::Unspecified:
+            return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::string_view toWire(Orientation value) noexcept {
+    switch (value) {
+        case Orientation::Vertical:
+            return "Vertical";
+        case Orientation::Horizontal:
+            return "Horizontal";
+        case Orientation::Unspecified:
+            return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<TextOverflow> textOverflowFromWire(std::string_view wire) noexcept {
+    if (wire == "Refuse") {
+        return TextOverflow::Refuse;
+    }
+    if (wire == "Ellipsis") {
+        return TextOverflow::Ellipsis;
+    }
+    return std::nullopt;
+}
+
+[[nodiscard]] constexpr std::optional<Orientation> orientationFromWire(std::string_view wire) noexcept {
+    if (wire == "Vertical") {
+        return Orientation::Vertical;
+    }
+    if (wire == "Horizontal") {
+        return Orientation::Horizontal;
+    }
+    return std::nullopt;
+}
+
+/// A multi-line message whose line count and overflow behaviour are authored (#447). Drawn exactly as
+/// a `Label` is: the lines are in the baked run.
+struct ParagraphSpec {
+    std::string_view textKey{};
+    std::string_view colorToken{};
+    std::int64_t     maxLines{0};
+    TextOverflow     overflow{TextOverflow::Unspecified};
+    std::string_view requirement{};  ///< optional
+
+    [[nodiscard]] constexpr bool operator==(const ParagraphSpec&) const noexcept = default;
+};
+
+/// A separating line: the node's rectangle, filled with its colour (#447).
+struct DividerSpec {
+    std::string_view colorToken{};
+    Orientation      orientation{Orientation::Unspecified};
+    std::string_view requirement{};  ///< optional
+
+    [[nodiscard]] constexpr bool operator==(const DividerSpec&) const noexcept = default;
+};
+
+/**
  * @brief The payload of one compiled node: exactly one component's spec.
  *
  * `std::variant` rather than a hand-rolled union, and accessed only through `std::holds_alternative`
@@ -1001,7 +1087,9 @@ using NodePayload = std::variant<PanelSpec,
                                  CriticalButtonSpec,
                                  NumericDisplaySpec,
                                  StatusIndicatorSpec,
-                                 TextInputSpec>;
+                                 TextInputSpec,
+                                 ParagraphSpec,
+                                 DividerSpec>;
 
 /**
  * @brief One compiled node: where it is, and everything the device needs to draw it.
@@ -1060,6 +1148,12 @@ struct CompiledNode {
     if (std::holds_alternative<TextInputSpec>(node.payload)) {
         return "TextInput";
     }
+    if (std::holds_alternative<ParagraphSpec>(node.payload)) {
+        return "Paragraph";
+    }
+    if (std::holds_alternative<DividerSpec>(node.payload)) {
+        return "Divider";
+    }
     // An alternative this function does not know, or a valueless payload. Named as nothing rather
     // than as the last kind checked: labelling an unknown component `TextInput` is how a package
     // acquires a plausible wrong answer, and `validate()` refuses the same case outright.
@@ -1069,12 +1163,12 @@ struct CompiledNode {
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 11, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 13, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
  *
- * Five components can carry one, and #196 refuses `@safety_critical` without it - so this is the
+ * Seven components can carry one, and #196 refuses `@safety_critical` without it - so this is the
  * function a traceability export walks rather than a field every node pretends to have.
  */
 [[nodiscard]] constexpr std::string_view requirementOf(const CompiledNode& node) noexcept {
@@ -1095,6 +1189,12 @@ static_assert(std::variant_size_v<NodePayload> == 11, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<TextInputSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<ParagraphSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<DividerSpec>(&payload)) {
         return spec->requirement;
     }
     return {};
@@ -1444,6 +1544,24 @@ template <typename Member>
         }
         return {};
     }
+    if (const auto* spec = std::get_if<ParagraphSpec>(&payload)) {
+        if (const auto named = require(spec->textKey); !named.has_value()) {
+            return named;
+        }
+        if (spec->maxLines <= 0) {
+            return mdux::core::err(SchemaError::NonPositiveMaxLength);
+        }
+        if (const auto member = requireMember(spec->overflow); !member.has_value()) {
+            return member;
+        }
+        return requireColor(spec->colorToken);
+    }
+    if (const auto* spec = std::get_if<DividerSpec>(&payload)) {
+        if (const auto member = requireMember(spec->orientation); !member.has_value()) {
+            return member;
+        }
+        return requireColor(spec->colorToken);
+    }
     // Fail closed. An earlier revision returned success here, which made this a fail-open contract:
     // a payload left valueless by an exceptional emplacement, or an alternative added without
     // teaching this function about it, would have been accepted as a valid node by the one function
@@ -1495,7 +1613,23 @@ template <typename Member>
 [[nodiscard]] constexpr bool needsTextPackageApproval(NodePayload payload) noexcept {
     return std::holds_alternative<LabelSpec>(payload) || std::holds_alternative<ClockSpec>(payload) || std::holds_alternative<ButtonSpec>(payload)
            || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<NumericDisplaySpec>(payload)
-           || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<TextInputSpec>(payload);
+           || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
+           || std::holds_alternative<ParagraphSpec>(payload);
+}
+
+/// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or
+/// empty for any other node. What a node drawn later is seen against: a `Row`'s `Panel` and a
+/// `Divider`. Shared by the runtime, the compiler's contrast check and the verifier so they cannot
+/// disagree about what lies beneath a text.
+[[nodiscard]] constexpr std::string_view backingTokenOf(const CompiledNode& node) noexcept {
+    const NodePayload payload = node.payload;  // by value, for the reason `validatePayload()` gives
+    if (const auto* panel = std::get_if<PanelSpec>(&payload)) {
+        return panel->colorToken;
+    }
+    if (const auto* divider = std::get_if<DividerSpec>(&payload)) {
+        return divider->colorToken;
+    }
+    return {};
 }
 
 constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const noexcept {

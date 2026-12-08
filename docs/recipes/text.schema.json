@@ -70,6 +70,12 @@
             "minimum": 1,
             "maximum": 32767,
             "description": "The widest line, in pixels, a break may produce. A word wider than this fails the bake."
+          },
+          "elideAtLines": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1024,
+            "description": "The line count this string may be elided to, from `[elide]` (#447). Present only for such a key. A string that needed more lines is cut after a whole word, ends in `...`, and its run is marked `elidedAtLines` in package.json."
           }
         }
       }

@@ -231,6 +231,40 @@ Screen NeuroSense500 {
 | `Clock` | `id`, `width`, `height`, `format` | `position` |
 | `Image` | `id`, `width`, `height`, `source` | `position` |
 | `TextInput` | `id`, `width`, `height`, `source`, `max_length`, `color` | `position`, `charset`, `requirement` |
+| `Paragraph` *(local extension)* | `id`, `width`, `height`, `text`, `color`, `max_lines`, `overflow` | `position`, `requirement` |
+| `Divider` *(local extension)* | `id`, `width`, `height`, `color` | `position`, `orientation`, `requirement` |
+
+### `Paragraph` and `Divider`
+
+```
+Paragraph {
+    id: advice;
+    width: 480px;
+    height: 44px;
+    text: t("STR-EM-ADVICE");
+    color: Theme.Colors.Title;
+    max_lines: 2;
+    overflow: Ellipsis;
+}
+
+Divider { id: rule; width: 480px; height: 2px; color: Theme.Colors.Neutral; }
+```
+
+`overflow` is `Refuse` or `Ellipsis`; `orientation` is `Vertical` or `Horizontal` (the default). Lines
+are never computed from the screen: the text recipe breaks a key with `[wrap]`, and a locale needing more
+than `max_lines` lines, or more height than the box, is `MEDUI-E050`. `Ellipsis` also needs the key in the
+text recipe's `[elide]` table, with `maxLines` equal to the paragraph's `max_lines`:
+
+```toml
+[elide]
+keys     = ["STR-EM-ADVICE"]
+maxLines = [2]
+```
+
+A shortened run is refused (`MDUX-X003`) in any other component, under `Refuse`, and on a
+`@safety_critical` node, which may not declare `Ellipsis` at all. Read each locale's shortened text before
+shipping it: the cut falls after a whole word, which says nothing about whether the sentence still means
+the same (ADR-035). The committed example is `recipes/screen/paragraph-panel/`.
 
 ## Closed named values: `format:` and `on_press:`
 

@@ -211,6 +211,9 @@ json::Value Recipe::toOptions() const {
                 json::Value entry = json::Value::emptyObject();
                 static_cast<void>(entry.set("key", json::Value::string(wrap->keys[i])));
                 static_cast<void>(entry.set("maxWidth", json::Value::integer(wrap->maxWidths[i])));
+                if (i < wrap->elideAtLines.size() && wrap->elideAtLines[i] != 0) {
+                    static_cast<void>(entry.set("elideAtLines", json::Value::unsignedInteger(wrap->elideAtLines[i])));
+                }
                 wrapped.push_back(std::move(entry));
             }
             static_cast<void>(options.set("wrap", json::Value::array(std::move(wrapped))));
@@ -486,7 +489,56 @@ namespace {
         spec.keys.push_back(keys[i]);
         spec.maxWidths.push_back(static_cast<std::int32_t>(widths[i]));
     }
+    spec.elideAtLines.assign(spec.keys.size(), 0);
     recipe.wrap = std::move(spec);
+    return true;
+}
+
+/**
+ * @brief Reads an optional `[elide]` table: parallel `keys` / `maxLines` (#447).
+ *
+ * Every key must also be a `[wrap]` key - without a line width there is nothing to count lines
+ * against - and is named once. The truncation it permits happens here, in the baker, and the run is
+ * marked with it, so no screen can show a shortened string without having asked to.
+ */
+[[nodiscard]] bool parseElide(const toml::Document& document, Recipe& recipe, std::string_view recipePath,
+                              std::vector<cli::Diagnostic>& diagnostics) {
+    const toml::Table* table = document.table("elide");
+    if (table == nullptr) {
+        return true;
+    }
+    std::vector<std::string> keys;
+    std::vector<std::int64_t> limits;
+    try {
+        keys = table->require("keys").asStringArray();
+        for (const toml::Value& v : table->require("maxLines").asArray()) {
+            limits.push_back(v.asInteger());
+        }
+    } catch (const toml::TomlError& error) {
+        report(diagnostics, std::string{recipePath}, error.line(), recipeWrapMalformed, error.what(),
+               "[elide] needs parallel 'keys' and 'maxLines' arrays.");
+        return false;
+    }
+    if (keys.empty() || keys.size() != limits.size()) {
+        report(diagnostics, std::string{recipePath}, 0, recipeWrapMalformed,
+               std::format("[elide] has {} keys and {} maxLines", keys.size(), limits.size()),
+               "The two arrays are parallel and non-empty.");
+        return false;
+    }
+    for (std::size_t i = 0; i < keys.size(); ++i) {
+        std::size_t wrapped = 0;
+        const bool  known   = recipe.wrap.has_value() && std::ranges::find(recipe.wrap->keys, keys[i]) != recipe.wrap->keys.end();
+        if (known) {
+            wrapped = static_cast<std::size_t>(std::ranges::find(recipe.wrap->keys, keys[i]) - recipe.wrap->keys.begin());
+        }
+        if (!known || std::ranges::count(keys, keys[i]) != 1 || limits[i] <= 0 || limits[i] > 1024) {
+            report(diagnostics, std::string{recipePath}, 0, recipeWrapMalformed,
+                   std::format("[elide] entry '{}' with maxLines {} is not usable", keys[i], limits[i]),
+                   "Each key is a [wrap] key, named once, with maxLines in 1..1024.");
+            return false;
+        }
+        recipe.wrap->elideAtLines[wrapped] = static_cast<std::uint32_t>(limits[i]);
+    }
     return true;
 }
 
@@ -567,7 +619,7 @@ namespace {
         }
         recipe.strings.push_back(TextString{.key = keys[i], .text = values[i]});
     }
-    return parseWrap(document, recipe, recipePath, diagnostics);
+    return parseWrap(document, recipe, recipePath, diagnostics) && parseElide(document, recipe, recipePath, diagnostics);
 }
 
 }  // namespace
@@ -1327,6 +1379,74 @@ template <typename Width>
 }
 
 /**
+ * @brief How wide `[begin, end)` is as a line, in pixels.
+ *
+ * The larger of the pen after its last glyph and the span of the ink its glyph bitmaps paint. The
+ * ink term is what the text budget measures a box against, so a glyph overhanging its advance cannot
+ * make an accepted line fail that check. A glyph the font lacks counts as zero: positionRun()
+ * refuses it with its own diagnostic.
+ */
+[[nodiscard]] std::int64_t lineWidthPx(const fontpkg::FontPackage& font, const std::vector<char32_t>& points, std::size_t begin,
+                                       std::size_t end) {
+    std::int64_t pen = 0;
+    std::int64_t inkLeft{0};
+    std::int64_t inkRight{0};
+    bool         inked{false};
+    for (std::size_t i = begin; i < end; ++i) {
+        const fontpkg::GlyphRecord* glyph = font.find(points[i]);
+        if (glyph != nullptr) {
+            if (!glyph->isBlank() && pen >= 0) {
+                const std::int64_t x = toPixels(pen, font.pixelSize, font.unitsPerEm) + glyph->bitmapOriginX;
+                inkLeft              = inked ? std::min(inkLeft, x) : x;
+                inkRight             = inked ? std::max(inkRight, x + glyph->width) : x + glyph->width;
+                inked                = true;
+            }
+            pen += glyph->advanceWidth;
+        }
+        if (i + 1 < end) {
+            pen += font.kerningFor(points[i], points[i + 1]);
+        }
+    }
+    const std::int64_t advance = pen < 0 ? std::int64_t{0} : toPixels(pen, font.pixelSize, font.unitsPerEm);
+    return std::max(advance, inked ? inkRight - inkLeft : std::int64_t{0});
+}
+
+/**
+ * @brief Cuts a broken string to `limit` lines, the last ending in `...` (#447).
+ *
+ * The first `limit - 1` lines are kept as broken. The last keeps whole words from where it started,
+ * as many as fit the width with the three full stops after them; a word is never split, so a line
+ * whose first word leaves no room for them is a build error. `...` is U+002E three times rather
+ * than U+2026: every approved font already draws it, so no atlas is re-baked for a punctuation mark.
+ */
+[[nodiscard]] bool elide(const fontpkg::FontPackage& font, std::vector<char32_t>& points,
+                         std::vector<std::pair<std::size_t, std::size_t>>& lines, std::uint32_t limit, std::int32_t maxWidth,
+                         std::string_view key, std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics) {
+    const auto [begin, fitted] = lines[limit - 1];
+    for (std::size_t end = fitted; end > begin; --end) {
+        // A word ends where the line did, before a space, or after the hyphen the break rule allows.
+        const bool wordEnd = points[end - 1] != U' '
+                             && (end == fitted || points[end] == U' '
+                                 || (points[end - 1] == U'-' && end - 1 > begin && points[end - 2] != U' ' && startsWord(points[end])));
+        if (!wordEnd) {
+            continue;
+        }
+        std::vector<char32_t> candidate(points.begin(), points.begin() + static_cast<std::ptrdiff_t>(end));
+        candidate.insert(candidate.end(), 3, U'.');
+        if (lineWidthPx(font, candidate, begin, candidate.size()) <= maxWidth) {
+            lines.resize(limit);
+            lines.back() = {begin, candidate.size()};
+            points       = std::move(candidate);
+            return true;
+        }
+    }
+    report(diagnostics, std::string{recipePath}, 0, wordTooWide,
+           std::format("the value for '{}' cannot be elided to {} lines: no whole word and '...' fit {}px", key, limit, maxWidth),
+           "A word is never split. Allow more lines, widen the box, or reword this locale.");
+    return false;
+}
+
+/**
  * @brief Splits a string into lines no wider than `maxWidth` pixels (#402, F9).
  *
  * The rule is a deliberately small subset of UAX #14 and is the whole algorithm:
@@ -1346,33 +1466,7 @@ template <typename Width>
 [[nodiscard]] std::optional<std::vector<std::pair<std::size_t, std::size_t>>>
 breakLines(const fontpkg::FontPackage& font, const std::vector<char32_t>& points, std::int32_t maxWidth,
            std::string_view key, std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics) {
-    // How wide [begin, end) is as a line: the larger of the pen after its last glyph and the span of
-    // the ink its glyph bitmaps paint, both in pixels. The ink term is what the text budget measures a
-    // box against, so a glyph overhanging its advance cannot make an accepted line fail that check. A
-    // glyph the font lacks counts as zero: positionRun() refuses it with its own diagnostic.
-    const auto widthPx = [&](std::size_t begin, std::size_t end) {
-        std::int64_t pen = 0;
-        std::int64_t inkLeft{0};
-        std::int64_t inkRight{0};
-        bool         inked{false};
-        for (std::size_t i = begin; i < end; ++i) {
-            const fontpkg::GlyphRecord* glyph = font.find(points[i]);
-            if (glyph != nullptr) {
-                if (!glyph->isBlank() && pen >= 0) {
-                    const std::int64_t x = toPixels(pen, font.pixelSize, font.unitsPerEm) + glyph->bitmapOriginX;
-                    inkLeft              = inked ? std::min(inkLeft, x) : x;
-                    inkRight             = inked ? std::max(inkRight, x + glyph->width) : x + glyph->width;
-                    inked                = true;
-                }
-                pen += glyph->advanceWidth;
-            }
-            if (i + 1 < end) {
-                pen += font.kerningFor(points[i], points[i + 1]);
-            }
-        }
-        const std::int64_t advance = pen < 0 ? std::int64_t{0} : toPixels(pen, font.pixelSize, font.unitsPerEm);
-        return std::max(advance, inked ? inkRight - inkLeft : std::int64_t{0});
-    };
+    const auto widthPx = [&](std::size_t begin, std::size_t end) { return lineWidthPx(font, points, begin, end); };
 
     const BreakCore core = breakCore(points, maxWidth, widthPx);
     if (core.stop == BreakCore::Stop::LeadingSpace) {
@@ -1394,11 +1488,12 @@ breakLines(const fontpkg::FontPackage& font, const std::vector<char32_t>& points
 }
 
 [[nodiscard]] std::optional<std::vector<std::byte>> positionRun(const fontpkg::FontPackage& font, const TextString& entry,
+                                                                 std::uint32_t elideAtLines, bool& elided,
                                                                  const std::optional<std::int32_t>& wrapWidth,
                                                                  std::int32_t lineAdvance,
                                                                  std::string_view recipePath,
                                                                  std::vector<cli::Diagnostic>& diagnostics) {
-    const auto points = decodeUtf8(entry.text);
+    auto points = decodeUtf8(entry.text);
     if (!points.has_value()) {
         report(diagnostics, std::string{recipePath}, 0, recipeStringsMalformed,
                std::format("the value for '{}' is not valid UTF-8", entry.key));
@@ -1417,6 +1512,12 @@ breakLines(const fontpkg::FontPackage& font, const std::vector<char32_t>& points
             return std::nullopt;
         }
         lines = std::move(*broken);
+        if (elideAtLines != 0 && lines.size() > elideAtLines) {
+            if (!elide(font, *points, lines, elideAtLines, *wrapWidth, entry.key, recipePath, diagnostics)) {
+                return std::nullopt;
+            }
+            elided = true;
+        }
     } else {
         lines.emplace_back(std::size_t{0}, points->size());
     }
@@ -1565,13 +1666,18 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
 
     for (const TextString& entry : recipe.strings) {
         std::optional<std::int32_t> wrapWidth;
+        std::uint32_t               elideAtLines = 0;
         if (recipe.wrap.has_value()) {
             const auto found = std::ranges::find(recipe.wrap->keys, entry.key);
             if (found != recipe.wrap->keys.end()) {
-                wrapWidth = recipe.wrap->maxWidths[static_cast<std::size_t>(found - recipe.wrap->keys.begin())];
+                const auto at = static_cast<std::size_t>(found - recipe.wrap->keys.begin());
+                wrapWidth     = recipe.wrap->maxWidths[at];
+                elideAtLines  = at < recipe.wrap->elideAtLines.size() ? recipe.wrap->elideAtLines[at] : 0;
             }
         }
-        auto records = positionRun(font->package, entry, wrapWidth, recipe.wrap.has_value() ? recipe.wrap->lineAdvance : 0, recipePath, diagnostics);
+        bool elided  = false;
+        auto records = positionRun(font->package, entry, elideAtLines, elided, wrapWidth,
+                                   recipe.wrap.has_value() ? recipe.wrap->lineAdvance : 0, recipePath, diagnostics);
         if (!records.has_value()) {
             return std::nullopt;
         }
@@ -1584,6 +1690,7 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
         positioned.byteOffset = outputs.sidecar.size();
         positioned.byteLength = records->size();
         positioned.sha256     = evidence::sha256(*records);
+        positioned.elidedAtLines = elided ? elideAtLines : 0;
         outputs.sidecar.insert(outputs.sidecar.end(), records->begin(), records->end());
         package.runs.push_back(std::move(positioned));
     }

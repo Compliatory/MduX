@@ -204,7 +204,7 @@ Eight artifacts are committed today:
 | `generated/scenario/endoscope-monitor-basics/` | `mdux-scenariobake`, then `mdux-verify-scenario-bake` | `scenario.json` + `scenario-verification.json` |
 
 The screen is the one entry whose payload is not opaque bytes, and ADR-012 explains why: a screen
-cannot bake vertices, because five of the eleven components in the dictionary — `NumericDisplay`,
+cannot bake vertices, because five of the components in the dictionary — `NumericDisplay`,
 `SignalTrace`, `StatusIndicator`, `Clock` and `TextInput` — draw from live data, and the *reading*
 they show does not exist until the frame does. What `package.json` carries instead is layout: where each node is,
 how much it may draw, and which validated token and key it draws with.
@@ -237,6 +237,12 @@ A closed set of states is never told apart by colour alone ([ADR-034](adr/ADR-03
 two `StatusIndicator` states in different colours must draw different text in every approved locale
 (`MDUX-X002`, a local extension), and each dictionary entry in `grammar.json` states its non-colour
 carrier. The runtime does not refuse a state bound with no locale, which then shows as a tint.
+
+A `Paragraph` is a `Label` whose author states `max_lines` and an `overflow` policy, and a `Divider` is
+a filled line (#447, [ADR-035](adr/ADR-035-paragraph-divider-and-build-time-truncation.md); both local
+extensions). Truncation happens only in `mdux-textbake` (`[elide]`), which marks the run; the compiler
+refuses a marked run anywhere truncation was not authored, and any truncation on a `@safety_critical`
+node (`MDUX-X003`). The committed `paragraph-panel` screen carries both policies and a divider.
 
 An `Image` joins that screen to one approved `mdux.image.schema` package by id, canonical-package
 digest and intrinsic extent. The QOI decoder runs only in `mdux-imagebake`; neither compressed bytes

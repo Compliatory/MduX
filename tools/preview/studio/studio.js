@@ -501,7 +501,9 @@ function fieldRow(node, spec) {
     const grammar = state.catalog.grammar;
     const choices = spec.domain === "ColorToken" ? grammar.themeTokens
         : spec.domain === "ClockFormatName" ? grammar.namedValues.format
-            : spec.domain === "SystemEventName" ? grammar.namedValues.on_press : null;
+            : spec.domain === "SystemEventName" ? grammar.namedValues.on_press
+                : spec.domain === "OverflowName" ? grammar.namedValues.overflow
+                    : spec.domain === "OrientationName" ? grammar.namedValues.orientation : null;
     let input;
     if (choices) {
         const options = [...choices];

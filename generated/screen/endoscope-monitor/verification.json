@@ -4,7 +4,7 @@
     {
       "id": "endoscope-monitor",
       "role": "screenPackage",
-      "sha256": "287b06cf4fbb776c9f0eaf9b619c0921f7b50678193769fcbbc3e4a41d12b106"
+      "sha256": "f545ca76b0fc0aa886f4ed59a62a2eaf1bbfcfe48378218c6494c6bef7e90e80"
     },
     {
       "id": "endoscope-monitor",
@@ -20,7 +20,7 @@
       "id": "endoscope-monitor-en-us",
       "locale": "en-US",
       "role": "textPackage",
-      "sha256": "71fceb50334bd32b054c1b144b96c4551099f145163b1a14221f4da599db4fe0"
+      "sha256": "673d5ae79ccd42f8bdb65e420903a7547ac429b411c876dd61f6a29ce4eda3a9"
     },
     {
       "id": "dejavu-ui",
@@ -32,7 +32,7 @@
       "id": "endoscope-monitor-fr-fr",
       "locale": "fr-FR",
       "role": "textPackage",
-      "sha256": "55593be13f80d1d5ab4cb171cfbc3e691e4f3fa949fa2dae7005c542300ae9a3"
+      "sha256": "1a606d220c2ce2de86871d65e94898463ef09dc2897fabfef676140d38389ab5"
     },
     {
       "id": "dejavu-ui",
@@ -44,7 +44,7 @@
       "id": "endoscope-monitor-ru-ru",
       "locale": "ru-RU",
       "role": "textPackage",
-      "sha256": "4cb5abff6109660db08096cf2d16ff885eb2e68bbbccbb01e93e5db82e94cd4c"
+      "sha256": "929ec15df19e019199b7ad89f378cfc953863d980cdd6be53f7fa441897f25b3"
     },
     {
       "id": "dejavu-ui",
@@ -56,7 +56,7 @@
       "id": "endoscope-monitor-vi-vn",
       "locale": "vi-VN",
       "role": "textPackage",
-      "sha256": "3afb1a9d2fccf9a76fe572b9e61852f12a2e998565d7283b26892681fa798ba0"
+      "sha256": "fb88b976042d8a4fef71093b32e16cd2b1454ba984c970cb8b2c5aa26090af26"
     },
     {
       "id": "dejavu-ui",

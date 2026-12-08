@@ -343,6 +343,13 @@ Result<json::Value, SchemaError> TextPackage::toJson() const noexcept {
             !done.has_value()) {
             return err(done.error());
         }
+        if (run.elidedAtLines != 0) {
+            // Written only for an elided run, so a package with none keeps the bytes it had.
+            if (auto done = setMember(entry, "elidedAtLines", json::Value::unsignedInteger(run.elidedAtLines));
+                !done.has_value()) {
+                return err(done.error());
+            }
+        }
         if (auto done = setMember(entry, "sha256", digestToJson(run.sha256)); !done.has_value()) {
             return err(done.error());
         }
@@ -394,6 +401,10 @@ Result<evidence::Digest, SchemaError> TextPackage::canonicalSha256() const noexc
             writer.unsignedInteger(run.byteLength);
             writer.text(",\n      \"byteOffset\": ");
             writer.unsignedInteger(run.byteOffset);
+            if (run.elidedAtLines != 0) {
+                writer.text(",\n      \"elidedAtLines\": ");
+                writer.unsignedInteger(run.elidedAtLines);
+            }
             writer.text(",\n      \"id\": ");
             writer.escaped(run.id);
             writer.text(",\n      \"sha256\": ");
@@ -496,6 +507,17 @@ Result<TextPackage, SchemaError> TextPackage::parse(std::string_view text) noexc
             return err(digest.error());
         }
         run.sha256 = *digest;
+        if (entry.find("elidedAtLines") != nullptr) {
+            auto elided = requireUint64(entry, "elidedAtLines");
+            if (!elided.has_value()) {
+                return err(elided.error());
+            }
+            // Zero is spelled by absence, so a written zero is not a canonical package.
+            if (*elided == 0 || *elided > std::numeric_limits<std::uint32_t>::max()) {
+                return err(SchemaError::MalformedPackage);
+            }
+            run.elidedAtLines = static_cast<std::uint32_t>(*elided);
+        }
         package.runs.push_back(std::move(run));
     }
 

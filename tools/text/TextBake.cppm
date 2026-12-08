@@ -170,6 +170,10 @@ struct WrapSpec {
     std::int32_t              lineAdvance{0};
     std::vector<std::string>  keys;
     std::vector<std::int32_t> maxWidths;
+    /// Parallel to `keys`: the line count a key may be elided to (`[elide]`, #447), or 0 when it may
+    /// not. A string that needs more lines keeps the first ones and ends the last in `...` after a
+    /// whole word; one that fits is left alone and is not marked.
+    std::vector<std::uint32_t> elideAtLines{};
 };
 
 /// A parsed and resolved recipe. Every default is expanded here rather than at the point of use,

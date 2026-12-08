@@ -326,6 +326,19 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         if (!input->charsetRanges.empty()) {
             appendSpan(out, first, "charsetRanges", arrayName("charsetRanges", index));
         }
+    } else if (const auto* paragraph = std::get_if<ms::ParagraphSpec>(&node.payload)) {
+        out = "mdux::medui::ParagraphSpec{";
+        appendName(out, first, "textKey", paragraph->textKey);
+        appendName(out, first, "colorToken", paragraph->colorToken);
+        out  += std::format("{}.maxLines = {}", first ? "" : ", ", paragraph->maxLines);
+        first = false;
+        appendMember(out, first, "overflow", "TextOverflow", paragraph->overflow);
+        appendName(out, first, "requirement", paragraph->requirement);
+    } else if (const auto* divider = std::get_if<ms::DividerSpec>(&node.payload)) {
+        out = "mdux::medui::DividerSpec{";
+        appendName(out, first, "colorToken", divider->colorToken);
+        appendMember(out, first, "orientation", "Orientation", divider->orientation);
+        appendName(out, first, "requirement", divider->requirement);
     } else {
         // Unreachable for a package that validated, which is the only kind that reaches here.
         throw std::logic_error("a node carries a payload this emitter does not know");

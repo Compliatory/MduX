@@ -1,0 +1,38 @@
+# A screen with a `Paragraph` under each overflow policy and a `Divider` (#447, A2-DRAFT-C1).
+#
+# It shares the monitor's four locale packages and font: `STR-EM-NOTICE` is wrapped by the text
+# baker, and `STR-EM-ADVICE` is wrapped and elided to two lines (`[elide]` in each
+# `recipes/text/endoscope-monitor-*.toml`).
+
+[package]
+id            = "paragraph-panel"
+source        = "recipes/screen/paragraph-panel/ParagraphPanel.medui"
+surfaceWidth  = 480
+surfaceHeight = 114
+
+[budget]
+maxVertices = 1536
+maxIndices  = 2304
+maxCommands = 16
+
+[text]
+fontPackage = "generated/font/dejavu-ui/package.json"
+packages    = [
+    "generated/text/endoscope-monitor-en-us/package.json",
+    "generated/text/endoscope-monitor-fr-fr/package.json",
+    "generated/text/endoscope-monitor-ru-ru/package.json",
+    "generated/text/endoscope-monitor-vi-vn/package.json",
+]
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]
+
+# The same provisional minima as the other committed screens (ADR-033); neither has been clinically
+# validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455

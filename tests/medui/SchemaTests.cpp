@@ -770,14 +770,14 @@ const mdux::spec::Register everyComponentNamesItself{
     "evidence-unit",
     [] {
         return speclab::Test("medui-schema-payload-kinds")
-            .Given("one node of each of the eleven kinds", [] {})
+            .Given("one node of each of the thirteen kinds", [] {})
             .When("each is asked for its component name and its requirement", [] {})
             .Then("the names are the dictionary's, and an untraced component yields nothing",
                   [] {
                       mdux::spec::Checks checks;
 
                       const std::array<std::string_view, 2>                              states{"STR-OK", "STR-ALARM"};
-                      const std::array<std::pair<ms::NodePayload, std::string_view>, 11> cases{
+                      const std::array<std::pair<ms::NodePayload, std::string_view>, 13> cases{
                           std::pair{          ms::NodePayload{ms::PanelSpec{}},           std::string_view{"Panel"}},
                           std::pair{          ms::NodePayload{ms::LabelSpec{}},           std::string_view{"Label"}},
                           std::pair{          ms::NodePayload{ms::ClockSpec{}},           std::string_view{"Clock"}},
@@ -788,7 +788,9 @@ const mdux::spec::Register everyComponentNamesItself{
                           std::pair{ ms::NodePayload{ms::CriticalButtonSpec{}},  std::string_view{"CriticalButton"}},
                           std::pair{ ms::NodePayload{ms::NumericDisplaySpec{}},  std::string_view{"NumericDisplay"}},
                           std::pair{ms::NodePayload{ms::StatusIndicatorSpec{}}, std::string_view{"StatusIndicator"}},
-                          std::pair{      ms::NodePayload{ms::TextInputSpec{}},       std::string_view{"TextInput"}}
+                          std::pair{      ms::NodePayload{ms::TextInputSpec{}},       std::string_view{"TextInput"}},
+                          std::pair{      ms::NodePayload{ms::ParagraphSpec{}},       std::string_view{"Paragraph"}},
+                          std::pair{        ms::NodePayload{ms::DividerSpec{}},         std::string_view{"Divider"}}
                       };
 
                       bool everyKindNamed = true;
@@ -804,7 +806,7 @@ const mdux::spec::Register everyComponentNamesItself{
                       checks.expect(cases.size() == std::variant_size_v<ms::NodePayload>,
                                     "and the case list covers every alternative, so a new one cannot be added unnoticed");
 
-                      // Five components can be traced; the rest carry no requirement field at all,
+                      // Seven components can be traced; the rest carry no requirement field at all,
                       // which is the distinction the flat node had to fake with an empty string.
                       const ms::CompiledNode traced{
                           .id      = "score",
@@ -980,7 +982,7 @@ const mdux::spec::Register unknownPayloadsAreRefused{
                       // static_asserted in the module, so an alternative added without teaching
                       // kindName() and validatePayload() about it stops the build at the change.
                       // What a test can still show is that no alternative is silently misnamed.
-                      checks.expect(std::variant_size_v<ms::NodePayload> == 11, "the alternative set is the eleven components");
+                      checks.expect(std::variant_size_v<ms::NodePayload> == 13, "the alternative set is the thirteen components");
 
                       const ms::CompiledNode textInput{
                           .id      = "entry",
@@ -1008,6 +1010,28 @@ const mdux::spec::Register unknownPayloadsAreRefused{
                       const auto result = package.validate();
                       checks.expect(!result.has_value() && result.error() == ms::SchemaError::EmptyRequiredName,
                                     "and a required name it does declare is still enforced");
+
+                      const auto refused = [](ms::NodePayload payload, ms::SchemaError expected) {
+                          const auto validated = ms::validatePayload(payload);
+                          return !validated.has_value() && validated.error() == expected;
+                      };
+                      const ms::ParagraphSpec paragraph{.textKey    = "STR-A",
+                                                        .colorToken = "Theme.Colors.Title",
+                                                        .maxLines   = 2,
+                                                        .overflow   = ms::TextOverflow::Refuse};
+                      checks.expect(ms::validatePayload(paragraph).has_value(), "a complete paragraph is accepted");
+                      ms::ParagraphSpec noLines = paragraph;
+                      noLines.maxLines          = 0;
+                      checks.expect(refused(noLines, ms::SchemaError::NonPositiveMaxLength), "a paragraph of no lines is refused");
+                      ms::ParagraphSpec noPolicy = paragraph;
+                      noPolicy.overflow          = ms::TextOverflow::Unspecified;
+                      checks.expect(!ms::validatePayload(noPolicy).has_value(), "a paragraph with no overflow policy is refused");
+                      checks.expect(!ms::validatePayload(ms::DividerSpec{.colorToken = "Theme.Colors.Neutral"}).has_value(),
+                                    "a divider with no axis is refused");
+                      checks.expect(ms::validatePayload(ms::DividerSpec{.colorToken = "Theme.Colors.Neutral",
+                                                                        .orientation = ms::Orientation::Horizontal})
+                                        .has_value(),
+                                    "and accepted with one");
                       checks.raise();
                   })
             .Execute();

@@ -1,0 +1,98 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "endoscope-monitor-en-us",
+      "packageSha256": "673d5ae79ccd42f8bdb65e420903a7547ac429b411c876dd61f6a29ce4eda3a9"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "endoscope-monitor-fr-fr",
+      "packageSha256": "1a606d220c2ce2de86871d65e94898463ef09dc2897fabfef676140d38389ab5"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "endoscope-monitor-ru-ru",
+      "packageSha256": "929ec15df19e019199b7ad89f378cfc953863d980cdd6be53f7fa441897f25b3"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "endoscope-monitor-vi-vn",
+      "packageSha256": "fb88b976042d8a4fef71093b32e16cd2b1454ba984c970cb8b2c5aa26090af26"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 16,
+    "maxIndices": 2304,
+    "maxVertices": 1536
+  },
+  "id": "paragraph-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 60,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
+      "id": "warning",
+      "kind": "Paragraph",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "maxLines": 3,
+        "overflow": "Refuse",
+        "requirement": "SRS-EM-NOTICE",
+        "textKey": "STR-EM-NOTICE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 2,
+        "width": 480,
+        "x": 0,
+        "y": 64
+      },
+      "id": "rule",
+      "kind": "Divider",
+      "spec": {
+        "colorToken": "Theme.Colors.Neutral",
+        "orientation": "Horizontal"
+      }
+    },
+    {
+      "bounds": {
+        "height": 44,
+        "width": 480,
+        "x": 0,
+        "y": 70
+      },
+      "id": "advice",
+      "kind": "Paragraph",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "maxLines": 2,
+        "overflow": "Ellipsis",
+        "textKey": "STR-EM-ADVICE"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 114,
+  "surfaceWidth": 480
+}

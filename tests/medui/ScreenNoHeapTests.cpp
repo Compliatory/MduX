@@ -45,13 +45,18 @@ constexpr mdux::draw::DrawBudget budget{.maxVertices = 512, .maxIndices = 768, .
 constexpr ms::PanelSpec panel{.colorToken = "Theme.Colors.TopbarBackground"};
 constexpr ms::LabelSpec label{.textKey = "STR-TITLE", .colorToken = "Theme.Colors.Title"};
 constexpr ms::ClockSpec clock{.format = ms::ClockFormat::TimeSeconds};
+constexpr ms::DividerSpec   divider{.colorToken = "Theme.Colors.Neutral", .orientation = ms::Orientation::Horizontal};
+constexpr ms::ParagraphSpec paragraph{
+    .textKey = "STR-TITLE", .colorToken = "Theme.Colors.Title", .maxLines = 1, .overflow = ms::TextOverflow::Refuse};
 
-// Every alternative the walk can take: one it draws, and two it defers. A screen of panels alone
+// Every alternative the walk can take: those it draws, and those it defers. A screen of panels alone
 // would leave the deferred branch - the one that touches a variant it does not draw - unmeasured.
-constexpr std::array<ms::CompiledNode, 3> nodes{
+constexpr std::array<ms::CompiledNode, 5> nodes{
     ms::CompiledNode{ .id = "back",  .bounds = {0, 0, 400, 40}, .payload = panel},
     ms::CompiledNode{.id = "title",  .bounds = {8, 8, 200, 24}, .payload = label},
-    ms::CompiledNode{.id = "clock", .bounds = {8, 40, 120, 24}, .payload = clock}
+    ms::CompiledNode{.id = "clock", .bounds = {8, 40, 120, 24}, .payload = clock},
+    ms::CompiledNode{ .id = "rule",  .bounds = {0, 70, 400, 2}, .payload = divider},
+    ms::CompiledNode{ .id = "body", .bounds = {8, 80, 200, 24}, .payload = paragraph}
 };
 
 constexpr std::array defaultApprovals{
@@ -315,7 +320,7 @@ const mdux::spec::Register drawingTextAllocatesNothing{
                     checks.expect(allRecorded, "each frame is recorded");
                     // The label is drawn rather than deferred, so this scenario measures the text
                     // path rather than the same deferred walk the case above measures.
-                    checks.expect(lastRects == 2, std::format("the panel and the glyph, got {}", lastRects));
+                    checks.expect(lastRects == 4, std::format("the panel, the divider and two glyphs, got {}", lastRects));
                     checks.expect(after == before, std::format("no allocation across eight frames, counter went {} to {}", before, after));
                     checks.raise();
                 })
