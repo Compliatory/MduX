@@ -4951,6 +4951,21 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
     return {};
 }
 
+/// The same for dates and times (#489): a part is pressed only on the control `render()` would draw it for.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> stillAccepted(const ScreenPackage& screen, const DateTimeBinding& dates) noexcept {
+    if (!dates.approvedBy(screen)) {
+        return mdux::core::err(ScreenError::ScreenNotApproved);
+    }
+    const auto again = DateTimeBinding::create(screen, dates.slots(), dates.locale());
+    if (!again.has_value()) {
+        return mdux::core::err(again.error());
+    }
+    if (!again->sameTargetsAs(dates)) {
+        return mdux::core::err(ScreenError::SlotRetargeted);
+    }
+    return {};
+}
+
 /// The press on the part of a selection control under a coordinate, or nothing.
 [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
 selectionPress(const CompiledNode& node, const SelectionSpec& spec, std::int32_t x, std::int32_t y, const SelectionBinding& selections) noexcept {
@@ -4973,10 +4988,7 @@ resolvePress(const ScreenPackage&    screen,
              const TableBinding&     tables,
              const KeyboardView&     keyboards,
              const DateTimeBinding&  dates) noexcept {
-    if (!dates.approvedBy(screen)) {
-        return mdux::core::err(ScreenError::ScreenNotApproved);
-    }
-    if (const auto accepted = checkDateSlots(screen, dates.slots(), dates.locale()); !accepted.has_value()) {
+    if (const auto accepted = stillAccepted(screen, dates); !accepted.has_value()) {
         return mdux::core::err(accepted.error());
     }
     if (const auto accepted = stillAccepted(screen, selections); !accepted.has_value()) {

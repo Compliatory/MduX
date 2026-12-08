@@ -164,6 +164,13 @@ const mdux::spec::Register monthViewAndPress{
                     checks.expect(chosen.has_value() && chosen->has_value() && (*chosen)->value == wanted,
                                   std::format("the same cell is another day in {}", locale));
                 }
+                std::array<ms::DateTimeSlot, 1> moving{dateSlot("date", 20270105)};
+                const auto                      held = ms::DateTimeBinding::create(screen, moving, "en-US");
+                speclab::core::Assertions::require(held.has_value(), "the slot binds");
+                moving[0].nodeId       = "month";
+                const auto retargeted = ms::resolvePress(screen, first.x + 4, first.y + 4, {}, {}, {}, *held);
+                checks.expect(!retargeted.has_value() && retargeted.error() == ms::ScreenError::SlotRetargeted,
+                              "a slot moved to another control after binding resolves no press");
                 const auto unbound = ms::resolvePress(screen, first.x + 4, first.y + 4);
                 checks.expect(unbound.has_value() && !unbound->has_value(), "a control nobody bound is not pressed: no value is taken from a clock");
                 checks.raise();

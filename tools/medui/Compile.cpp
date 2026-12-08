@@ -2359,15 +2359,67 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         tableIndices += cost.indices + glyphs * mdux::draw::quadCost.indices;
         tableCommands += cost.commands + glyphs * mdux::draw::quadCost.commands;
     }
-    // A date or time control's fullest frame (#489): its face, its outlined buttons, and at most a month
-    // of two-digit days with its headings. `dateControlQuads` bounds every locale's words.
-    constexpr std::uint64_t dateControlQuads = 256;
+    // A date or time control's fullest frame (#489): its face, its outlined buttons and, in the locale that
+    // writes them longest, its words and digits at one quad a glyph.
     for (const ms::CompiledNode& node : package.nodes) {
-        if (std::holds_alternative<ms::DateTimeSpec>(node.payload)) {
-            tableVertices += dateControlQuads * mdux::draw::quadCost.vertices;
-            tableIndices += dateControlQuads * mdux::draw::quadCost.indices;
-            tableCommands += dateControlQuads * mdux::draw::quadCost.commands;
+        const auto* date = std::get_if<ms::DateTimeSpec>(&node.payload);
+        if (date == nullptr) {
+            continue;
         }
+        const bool        calendar = date->kind == ms::DateTimeKind::Calendar;
+        const std::size_t columns  = calendar ? 0 : ms::pickerColumns(date->kind);
+        std::size_t       glyphs   = 0;
+        for (const mdux::text::TextPackage& text : textPackages) {
+            const auto runGlyphs = [&text](std::string_view id) {
+                const mdux::text::TextRun* const run = text.find(id);
+                return run == nullptr ? std::size_t{0} : static_cast<std::size_t>(run->byteLength / mdux::text::recordSize);
+            };
+            // The fullest line a message can write: its longest form, each slot at its longest.
+            const auto longest = [&](std::string_view id) {
+                std::size_t                          most    = 0;
+                const mdux::text::TextMessage* const message = text.findMessage(id);
+                if (message == nullptr) {
+                    return most;
+                }
+                for (const auto& form : message->forms) {
+                    std::size_t line = 0;
+                    for (const mdux::text::MessageSegment& segment : form) {
+                        if (segment.slot < 0) {
+                            line += runGlyphs(segment.run);
+                        } else if (const auto& slot = message->slots[static_cast<std::size_t>(segment.slot)]; slot.kind == mdux::text::SlotKind::Variant) {
+                            std::size_t word = 0;
+                            for (const std::string& variant : segment.variantRuns) {
+                                word = std::max(word, runGlyphs(variant));
+                            }
+                            line += word;
+                        } else {
+                            line += slot.pattern.size();
+                        }
+                    }
+                    most = std::max(most, line);
+                }
+                return most;
+            };
+            std::size_t here = 0;
+            if (calendar) {
+                // At most 31 days of two digits.
+                here = longest("calendar.title") + ms::calendarColumns * longest("calendar.weekday") + std::size_t{62};
+            } else {
+                // The whole value ("00:00:00" for TimeSeconds), then a caption and a value in each column; a
+                // value of digits is at most four.
+                here = date->format == ms::ClockFormat::TimeSeconds ? std::size_t{8}
+                                                                    : longest(std::format("clock.{}", ms::toWire(date->format)));
+                const std::size_t value = std::max({std::size_t{4}, longest("calendar.month"), longest("calendar.monthShort")});
+                here += columns * (longest("calendar.field") + value);
+            }
+            glyphs = std::max(glyphs, here);
+        }
+        const std::uint64_t buttons  = calendar ? 2 : 2 * columns;
+        const std::uint64_t borders  = buttons + (calendar ? 1 : 0);  // a calendar also frames the date held
+        const std::uint64_t quads    = 1 + 2 * buttons + glyphs;      // the face and each chevron's two strokes
+        tableVertices += quads * mdux::draw::quadCost.vertices + borders * mdux::draw::borderCost.vertices;
+        tableIndices += quads * mdux::draw::quadCost.indices + borders * mdux::draw::borderCost.indices;
+        tableCommands += quads * mdux::draw::quadCost.commands + borders * mdux::draw::borderCost.commands;
     }
     // A mark's cost is fixed by its payload (#493). Beside one, the nodes whose cost the screen also
     // fixes are counted: fields, symbols, images and static words. A control's or a reading's is not.
