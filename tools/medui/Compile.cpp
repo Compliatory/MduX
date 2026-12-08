@@ -1851,7 +1851,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                 for (const mdux::text::TextPackage& text : textPackages) {
                     for (const mdux::text::TextRun& run : text.runs) {
                         if (run.id == key) {
-                            glyphs = std::max(glyphs, run.byteLength / mdux::text::recordSize);
+                            glyphs = std::max(glyphs, static_cast<std::size_t>(run.byteLength / mdux::text::recordSize));
                         }
                     }
                 }
