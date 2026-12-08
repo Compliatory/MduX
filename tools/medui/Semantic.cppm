@@ -92,6 +92,12 @@ enum class FieldDomain : std::uint8_t {
     QrCorrectionName,
     /// Local extension (A2-DRAFT-C6): `Code128 | GS1_128`.
     SymbologyName,
+    /// Local extension (A2-DRAFT-B5): `kbd("ID")`, a keyboard layout the recipe lists per locale.
+    KeyboardRef,
+    /// Local extension (A2-DRAFT-B5): `Digits | DigitsDecimal | DigitsSign`.
+    KeypadKeysName,
+    /// Local extension (A2-DRAFT-B5): `Plain | Masked`.
+    MaskName,
 };
 
 /// One field admitted by a component and the value form that field accepts.
@@ -167,6 +173,7 @@ struct SemanticInputs {
     std::span<const std::string_view>        iconIds{};
     /// The unit ids of the recipe's baked unit table, which a range control's `unit:` names.
     std::span<const std::string_view>        unitIds{};
+    std::span<const std::string_view>        keyboardIds{};  ///< the `[keyboards]` layout ids of the recipe (#488)
     /// The character sets the product declares, by the name a `TextInput` `charset:` writes. A name
     /// outside them is `MEDUI-E035`, under the same `resources` policy as `imageIds`.
     std::span<const std::string_view>        charsets{};

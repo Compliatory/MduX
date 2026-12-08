@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 48> table{
+constexpr std::array<CodeInfo, 50> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -298,7 +298,18 @@ constexpr std::array<CodeInfo, 48> table{
          "an approved locale lacks, or disagrees on, a rendering the screen needs",
          "give every approved locale's text package a [numberFormat], and the message or [calendar] format the screen draws, with the "
          "same slots in each; the device formats nothing and falls back to no other locale. A local extension of this compiler "
-         "(ADR-051), not part of the shared contract"}
+         "(ADR-051), not part of the shared contract"},
+     {Code::ReferenceKindMismatch,
+         "MDUX-X018",
+         Severity::Error,
+         "a field naming another node names none, or one of a kind it does not accept",
+         "name a TextInput or a TextArea of this screen as the keyboard's target. A local extension of this compiler (ADR-054), not part "
+         "of the shared contract"},
+     {Code::KeyboardEscapesCharset,
+         "MDUX-X019",
+         Severity::Error,
+         "a keyboard can produce a scalar its target does not accept, or shows a key it cannot draw",
+         "give the target's charset and the screen's font every scalar the layout of every approved locale types. A local extension of this compiler (ADR-054), not part of the shared contract"}
      }
 };
 

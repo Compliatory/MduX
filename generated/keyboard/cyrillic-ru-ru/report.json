@@ -1,0 +1,287 @@
+{
+  "inputs": [],
+  "options": {
+    "id": "cyrillic-ru-ru",
+    "locale": "ru-RU",
+    "rows": [
+      [
+        {
+          "command": "Scalar",
+          "scalar": 49,
+          "shifted": 0
+        },
+        {
+          "command": "Scalar",
+          "scalar": 50,
+          "shifted": 0
+        },
+        {
+          "command": "Scalar",
+          "scalar": 51,
+          "shifted": 0
+        },
+        {
+          "command": "Scalar",
+          "scalar": 52,
+          "shifted": 0
+        },
+        {
+          "command": "Scalar",
+          "scalar": 53,
+          "shifted": 0
+        },
+        {
+          "command": "Scalar",
+          "scalar": 54,
+          "shifted": 0
+        },
+        {
+          "command": "Scalar",
+          "scalar": 55,
+          "shifted": 0
+        },
+        {
+          "command": "Scalar",
+          "scalar": 56,
+          "shifted": 0
+        },
+        {
+          "command": "Scalar",
+          "scalar": 57,
+          "shifted": 0
+        },
+        {
+          "command": "Scalar",
+          "scalar": 48,
+          "shifted": 0
+        }
+      ],
+      [
+        {
+          "command": "Scalar",
+          "scalar": 1081,
+          "shifted": 1049
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1094,
+          "shifted": 1062
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1091,
+          "shifted": 1059
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1082,
+          "shifted": 1050
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1077,
+          "shifted": 1045
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1085,
+          "shifted": 1053
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1075,
+          "shifted": 1043
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1096,
+          "shifted": 1064
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1097,
+          "shifted": 1065
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1079,
+          "shifted": 1047
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1093,
+          "shifted": 1061
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1098,
+          "shifted": 1066
+        }
+      ],
+      [
+        {
+          "command": "Scalar",
+          "scalar": 1092,
+          "shifted": 1060
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1099,
+          "shifted": 1067
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1074,
+          "shifted": 1042
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1072,
+          "shifted": 1040
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1087,
+          "shifted": 1055
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1088,
+          "shifted": 1056
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1086,
+          "shifted": 1054
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1083,
+          "shifted": 1051
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1076,
+          "shifted": 1044
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1078,
+          "shifted": 1046
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1101,
+          "shifted": 1069
+        }
+      ],
+      [
+        {
+          "command": "Shift",
+          "scalar": 0,
+          "shifted": 0
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1103,
+          "shifted": 1071
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1095,
+          "shifted": 1063
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1089,
+          "shifted": 1057
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1084,
+          "shifted": 1052
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1080,
+          "shifted": 1048
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1090,
+          "shifted": 1058
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1100,
+          "shifted": 1068
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1073,
+          "shifted": 1041
+        },
+        {
+          "command": "Scalar",
+          "scalar": 1102,
+          "shifted": 1070
+        },
+        {
+          "command": "DeleteBack",
+          "scalar": 0,
+          "shifted": 0
+        }
+      ],
+      [
+        {
+          "command": "Scalar",
+          "scalar": 1105,
+          "shifted": 1025
+        },
+        {
+          "command": "Scalar",
+          "scalar": 32,
+          "shifted": 0
+        },
+        {
+          "command": "Scalar",
+          "scalar": 46,
+          "shifted": 0
+        },
+        {
+          "command": "Scalar",
+          "scalar": 44,
+          "shifted": 0
+        },
+        {
+          "command": "Scalar",
+          "scalar": 45,
+          "shifted": 0
+        },
+        {
+          "command": "NewLine",
+          "scalar": 0,
+          "shifted": 0
+        },
+        {
+          "command": "Commit",
+          "scalar": 0,
+          "shifted": 0
+        }
+      ]
+    ]
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "d9a3b79925e2ddc50a5d77ae77ddf5f3f7f03a861b44165ae072413d1a7e49a2"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/keyboard/cyrillic-ru-ru.toml",
+    "sha256": "26abd787ab272eb50f0213903a306e503dd7e194a99e2c25e495eef62cd6d94e"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-kbdbake",
+  "toolVersion": "0.9.0"
+}

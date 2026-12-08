@@ -106,6 +106,11 @@ at them rather than copying them:
   keystroke the operator does not notice (the host's to show; open), an unjoined or spelled-out entry read wrongly
   (Tiers 2 and 4, designed, not implemented), and a value reordered in a right-to-left field (designed control: such a
   field admits right-to-left letters and the space only).
+- [ADR-054](../../../docs/adr/ADR-054-text-entry-components.md) — `HAZ-ENTRY-006` to `HAZ-ENTRY-009`: a key that
+  types into a field other than the one the operator is entering (control: one compiled target), a key whose
+  legend is not what it types or a layout the locale's users do not expect (no native review; open), a masked
+  value entered wrongly and not noticed (open: the mask shows only how many scalars are held), and a note whose
+  line break changes how a number reads (control: nothing wraps).
 
 They are **not** `Hazard` records in a `ComplianceProgram` and carry no severity, probability or
 acceptability; a manufacturer integrating MduX assesses them in its own device context.

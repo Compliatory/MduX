@@ -421,6 +421,54 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
 endif()
 
 # ---------------------------------------------------------------------------
+# mdux-kbdbake (issue #488) - the keyboard layouts on-screen keyboards resolve against
+# ---------------------------------------------------------------------------
+#
+# Host-tools zone, like every baker. The screen compiler reads the layouts and copies each approved
+# locale's keys into the compiled screen; the device reads no layout package.
+add_library(MduXKbdBakeLib)
+add_library(MduX::KbdBakeLib ALIAS MduXKbdBakeLib)
+
+target_sources(MduXKbdBakeLib
+    PUBLIC
+        FILE_SET CXX_MODULES
+        BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}
+        FILES
+            keyboard/KbdBake.cppm
+    PRIVATE
+        keyboard/KbdBake.cpp
+)
+
+target_compile_features(MduXKbdBakeLib PUBLIC cxx_std_23)
+target_link_libraries(MduXKbdBakeLib PUBLIC MduX::ToolsCommon MduX::Core)
+target_link_libraries(MduXKbdBakeLib PRIVATE MduX_warnings)
+set_target_properties(MduXKbdBakeLib PROPERTIES
+    CXX_STANDARD 23
+    CXX_STANDARD_REQUIRED ON
+    CXX_EXTENSIONS OFF
+)
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(MduXKbdBakeLib PROPERTIES CXX_MODULE_STD ON)
+endif()
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(MduXKbdBakeLib PRIVATE /experimental:module /std:c++latest)
+endif()
+
+add_executable(mdux-kbdbake keyboard/KbdBakeMain.cpp)
+target_link_libraries(mdux-kbdbake PRIVATE MduX::KbdBakeLib MduX_warnings)
+set_target_properties(mdux-kbdbake PROPERTIES
+    CXX_STANDARD 23
+    CXX_STANDARD_REQUIRED ON
+    CXX_EXTENSIONS OFF
+)
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(mdux-kbdbake PROPERTIES CXX_MODULE_STD ON)
+endif()
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(mdux-kbdbake PRIVATE /experimental:module /std:c++latest)
+endif()
+
+# ---------------------------------------------------------------------------
 # mdux-textbake (issue #157) - the text pipeline's baker
 # ---------------------------------------------------------------------------
 #
@@ -532,6 +580,7 @@ target_sources(MduXMeduiLib
             medui/Contrast.cppm
             medui/Touch.cppm
             medui/Legibility.cppm
+            medui/Keyboard.cppm
             medui/Carrier.cppm
             medui/Package.cppm
             medui/Emit.cppm
@@ -552,6 +601,7 @@ target_sources(MduXMeduiLib
         medui/Contrast.cpp
         medui/Touch.cpp
         medui/Legibility.cpp
+        medui/Keyboard.cpp
         medui/Carrier.cpp
         medui/Package.cpp
         medui/Emit.cpp
@@ -564,7 +614,7 @@ target_sources(MduXMeduiLib
 )
 
 target_compile_features(MduXMeduiLib PUBLIC cxx_std_23)
-target_link_libraries(MduXMeduiLib PUBLIC MduX::ToolsCommon MduX::UnitBakeLib)
+target_link_libraries(MduXMeduiLib PUBLIC MduX::ToolsCommon MduX::UnitBakeLib MduX::KbdBakeLib)
 target_link_libraries(MduXMeduiLib PRIVATE MduX_warnings)
 
 set_target_properties(MduXMeduiLib

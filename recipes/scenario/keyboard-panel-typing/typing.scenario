@@ -1,0 +1,87 @@
+# On-screen keys (#488, ADR-054, ADR-020).
+#
+# A press on a key delivers one scalar, or one editing command, to the keyboard's own target and to no
+# other field, which it focuses. The replay runs in every approved locale, whose layouts differ, so a key
+# is named by what it does or by a position all four share: the digit row of the keyboard, and the
+# digits of the keypad. `expect field` reads the field focused last. A masked field shows marks and
+# holds the digits.
+
+scenario keyboard-panel-typing
+screen keyboard-panel
+version 1
+clock 2026-12-09 08:00:00
+requirement SRS-EN-ENTRY
+
+# Keypad "1" and "2": into the code, which the keypad targets.
+pointer down code-keys 0
+pointer up code-keys 0
+pointer down code-keys 1
+pointer up code-keys 1
+advance
+expect refused 0
+expect field "12" caret 2
+capture masked-code
+
+# Keyboard "3" and a new line, then "4": into the note.
+pointer down note-keys 2
+pointer up note-keys 2
+pointer down note-keys newline
+pointer up note-keys newline
+pointer down note-keys 3
+pointer up note-keys 3
+advance
+expect refused 0
+expect field "3\u{000A}4" caret 3
+
+# The note holds two lines: a second break is refused and changes nothing.
+pointer down note-keys newline
+pointer up note-keys newline
+advance
+expect refused 1
+expect field "3\u{000A}4" caret 3
+capture two-lines
+
+pointer down note-keys delete
+pointer up note-keys delete
+advance
+expect field "3\u{000A}" caret 2
+
+# The code is as the keypad left it: no key of the keyboard reached it.
+pointer down code-keys 2
+pointer up code-keys 2
+advance
+expect field "123" caret 3
+
+# A release outside the armed key types nothing.
+pointer down code-keys 3
+pointer up code-keys 4
+advance
+expect field "123" caret 3
+
+# Commit leaves editing: what the platform sends next reaches no field.
+pointer down code-keys commit
+pointer up code-keys commit
+text "9"
+advance
+expect refused 0
+expect field "123"
+
+# Eight digits fill the code, and a ninth is refused.
+pointer down code-keys 3
+pointer up code-keys 3
+pointer down code-keys 4
+pointer up code-keys 4
+pointer down code-keys 5
+pointer up code-keys 5
+pointer down code-keys 6
+pointer up code-keys 6
+pointer down code-keys 7
+pointer up code-keys 7
+advance
+expect field "12345678" caret 8
+pointer down code-keys 8
+pointer up code-keys 8
+advance
+expect refused 1
+expect field "12345678" caret 8
+capture full-code

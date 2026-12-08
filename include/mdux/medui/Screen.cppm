@@ -363,6 +363,9 @@ enum class ScreenError : std::uint8_t {
     CharacterOutsideFieldCharset,  ///< a value carries a character its `TextInput`'s `charset:` excludes
     TextInputNotNormalised,        ///< a value carries a combining mark or a scalar NFC would replace (ADR-053)
     FieldOverflowsNode,            ///< a drawn field's ink is wider or taller than the node that holds it
+    UnknownKeyboardNode,           ///< a keyboard view names no keyboard of this screen
+    KeyboardLocaleMismatch,        ///< a keyboard view's locale is not the bound text's, or a keyboard has no keys for it
+    KeyboardKeyOutsideFace,        ///< a key legend the bound font cannot draw inside its key
     MalformedTraceStyle,           ///< a slot's sample range is empty or not finite, or its stroke is not 1-3px
     MalformedSampleRing,           ///< a bound ring's oldest index or live count is not a position in it
     NonFiniteSample,               ///< a live sample is a NaN or an infinity
@@ -532,6 +535,10 @@ public:
     }
     [[nodiscard]] constexpr std::span<const std::byte> runs() const noexcept {
         return runs_;
+    }
+    /// The locale of the bound package, which is the one an on-screen keyboard shows its keys for.
+    [[nodiscard]] constexpr std::string_view locale() const noexcept {
+        return locale_;
     }
 
     /// The font a node of font index `index` is drawn with; the Body font for index 0. Null past the sheet.
@@ -2104,6 +2111,37 @@ struct FrameStats {
  * list can carry several screens; without the second check the screen's declared budget would be
  * decorative, and a mistake in a baked budget would be bypassed rather than observed.
  */
+/**
+ * @brief How the on-screen keyboards of a screen stand (#488, ADR-054): the host's view state.
+ *
+ * `locale` is the bound `TextBinding`'s, so the keys pressed are the keys drawn; empty means no keyboard
+ * can be pressed. `shifted` names the one keyboard showing its shifted keys, or nothing.
+ */
+struct KeyboardView {
+    std::string_view locale{};
+    std::string_view shifted{};
+
+    [[nodiscard]] constexpr bool operator==(const KeyboardView&) const noexcept = default;
+};
+
+/// What one key of a keyboard asks of the host: a scalar for `target`, or a command on it.
+struct KeyStroke {
+    mdux::medui::KeyCommand command{mdux::medui::KeyCommand::Scalar};
+    char32_t                scalar{0};  ///< what to type, as shifted; 0 for a command
+    std::string_view        target{};   ///< the field the keyboard types into, and no other
+
+    [[nodiscard]] constexpr bool operator==(const KeyStroke&) const noexcept = default;
+};
+
+/// Key `key` of keyboard `nodeId` as `view` shows it, or nothing where there is no such key. `key` is a
+/// press's `PressAction::option`. The host applies it: a press changes nothing by itself.
+[[nodiscard]] std::optional<KeyStroke>
+keyStroke(const ScreenPackage& screen, std::string_view nodeId, const KeyboardView& view, std::uint32_t key) noexcept;
+
+/// The scalar drawn on a key: what it types, a letter carrying it for a combining mark, an arrow or a
+/// pilcrow for a command. 0 for the space bar, which is drawn as a bar.
+[[nodiscard]] char32_t keyLegend(const mdux::medui::KeyboardKey& key, bool shifted) noexcept;
+
 [[nodiscard]] mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    screen,
                                                                  mdux::draw::DrawList&   list,
                                                                  const TextBinding&      text       = {},
@@ -2120,7 +2158,8 @@ struct FrameStats {
                                                                  const SelectionBinding& selections = {},
                                                                  const ScalarBinding&    scalars    = {},
                                                                  const ChartBinding&     charts     = {},
-                                                                 const TableBinding&     tables     = {}) noexcept;
+                                                                 const TableBinding&     tables     = {},
+                                                                 const KeyboardView&     keyboards  = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.
@@ -2234,7 +2273,8 @@ resolvePress(const ScreenPackage& screen,
              std::int32_t         x,
              std::int32_t         y,
              const SelectionBinding& selections = {},
-             const TableBinding&     tables     = {}) noexcept;
+             const TableBinding&     tables     = {},
+             const KeyboardView&     keyboards  = {}) noexcept;
 
 /**
  * @brief Hold-to-repeat of one held pointer press, driven by injected time (#487, ADR-044).
@@ -2385,7 +2425,12 @@ public:
     /// A primary pointer press at a surface coordinate: focuses the eligible `TextInput` it hits,
     /// and clears focus otherwise.
     void
-    pointerPressed(const ScreenPackage& screen, std::int32_t x, std::int32_t y, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
+    pointerPressed(const ScreenPackage&    screen,
+                   std::int32_t            x,
+                   std::int32_t            y,
+                   Ineligible              ineligible = {},
+                   const SelectionBinding& selections = {},
+                   const KeyboardView&     keyboards  = {}) noexcept;
     /// A primary pointer release: withdraws a key arm and never activates it.
     constexpr void pointerReleased() noexcept {
         cancel();

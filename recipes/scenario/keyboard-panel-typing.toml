@@ -1,0 +1,6 @@
+# On-screen keyboard and keypad entry (#488, ADR-054), replayed in every approved locale.
+
+[package]
+id     = "keyboard-panel-typing"
+source = "recipes/scenario/keyboard-panel-typing/typing.scenario"
+screen = "keyboard-panel"

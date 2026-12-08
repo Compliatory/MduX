@@ -884,6 +884,7 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
                   scenario,
                   screen,
                   locale.font,
+                  render->textBinding.locale(),
                   outcomeStorage,
                   [&](const mx::PanelCaptureContext& ctx) {
                       captureFrame(leg, CaptureView{.name = ctx.name, .stateSlots = ctx.stateSlots, .record = panelRecord(ctx.host)});

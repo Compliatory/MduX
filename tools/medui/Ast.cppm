@@ -69,6 +69,7 @@ enum class ValueKind : std::uint8_t {
     ImageRef,    ///< `img("IMAGE-ID")`
     IconRef,     ///< `icon("SYMBOL-ID")` (#448)
     UnitRef,     ///< `unit("UNIT-ID")` (#450)
+    KeyboardRef, ///< `kbd("LAYOUT-ID")` (#488)
     ColorToken,  ///< `Theme.Colors.ScoreDigits`, carried unresolved
     Identifier,  ///< `Vertical`, `sedation-index`
     Number,      ///< a bare integer, e.g. `max_length: 16`
@@ -93,7 +94,7 @@ struct Value {
 
     Size size{};                       ///< kind == Size
     Point point{};                     ///< kind == Point
-    std::string text;                  ///< String, TextKey, ImageRef, IconRef, UnitRef, ColorToken, Identifier, Decimal
+    std::string text;                  ///< String, TextKey, ImageRef, IconRef, UnitRef, KeyboardRef, ColorToken, Identifier, Decimal
     std::int64_t number{0};            ///< Number
     std::vector<std::shared_ptr<Value>> list;  ///< List, Zone
 };

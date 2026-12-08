@@ -25,12 +25,12 @@ namespace {
 namespace ms = mdux::medui;
 
 void targetsOfNode(const ms::NodePayload& payload, ms::NodeRect bounds, std::size_t node, std::vector<TouchTarget>& out) {
-    const auto add = [&out, node](std::size_t part, ms::NodeRect area, bool popup = false) {
+    const auto add = [&out, node](std::size_t part, ms::NodeRect area, bool popup = false, std::uint32_t keys = 0) {
         const auto same = [&](const TouchTarget& held) {
-            return held.node == node && held.area == area && held.popup == popup;
+            return held.node == node && held.area == area && held.popup == popup && held.keys == keys;
         };
         if (std::ranges::none_of(out, same)) {
-            out.push_back(TouchTarget{.node = node, .part = static_cast<std::uint32_t>(part), .area = area, .popup = popup});
+            out.push_back(TouchTarget{.node = node, .part = static_cast<std::uint32_t>(part), .area = area, .popup = popup, .keys = keys});
         }
     };
 
@@ -52,6 +52,16 @@ void targetsOfNode(const ms::NodePayload& payload, ms::NodeRect bounds, std::siz
                 if (const auto area = ms::selectionPartArea(*selection, bounds, view, part)) {
                     add(part, *area, dropdown);
                 }
+            }
+        }
+        return;
+    }
+    // Every key of every approved locale (#488): each locale's rows divide the node differently.
+    if (const auto* keyboard = std::get_if<ms::KeyboardSpec>(&payload)) {
+        for (std::uint32_t set = 0; set < keyboard->locales.size(); ++set) {
+            const ms::KeyboardLocale& locale = keyboard->locales[set];
+            for (std::size_t key = 0; key < locale.keys.size(); ++key) {
+                add(key, ms::keyboardCell(locale, bounds, key), false, set);
             }
         }
         return;
@@ -124,7 +134,7 @@ std::vector<mdux::tools::cli::Diagnostic> checkTouchTargets(const ms::ScreenPack
     const auto named = [&](const TouchTarget& target) {
         const ms::NodePayload payload = screen.nodes[target.node].payload;
         std::string           name    = std::format("'{}'", screen.nodes[target.node].id);
-        if (ms::controlParts(payload) > 1) {
+        if (ms::controlParts(payload) > 1 || std::holds_alternative<ms::KeyboardSpec>(payload)) {
             name += std::format(" part {}", target.part);
         }
         return target.popup ? name + " (open list)" : name;
@@ -175,6 +185,10 @@ std::vector<mdux::tools::cli::Diagnostic> checkTouchTargets(const ms::ScreenPack
             const TouchTarget& a    = targets[i];
             const TouchTarget& b    = targets[j];
             const bool         same = a.node == b.node;
+            // Two locales' keys of one keyboard are never shown together.
+            if (same && a.keys != b.keys) {
+                continue;
+            }
             // While a list is open only it and a CriticalButton are pressed: not another list, which
             // cannot be open at the same time, and not any other control, a press on which cancels.
             const auto pressedBesideAList = [&](const TouchTarget& other) {

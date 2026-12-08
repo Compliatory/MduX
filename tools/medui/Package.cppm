@@ -106,6 +106,7 @@ import mdux.tools.unitbake;
 import mdux.medui.schema;
 import mdux.tools.cli;
 import mdux.tools.medui.goldens;
+import mdux.tools.medui.keyboard;
 import mdux.tools.medui.layout;
 import mdux.tools.medui.textbudget;
 
@@ -179,6 +180,10 @@ struct PackageInputs {
     /// it, so a device reads no table.
     std::span<const mdux::tools::unitbake::Unit> units{};
 
+    /// Every `Keyboard` and `NumericKeypad` with its keys per approved locale (#488): the screen
+    /// carries them, so a device reads no layout package.
+    std::span<const ResolvedKeyboard> keyboards{};
+
     /// The screen's font sheet (#452), and the role token each of its fonts serves, in sheet order
     /// with `Theme.Typography.Body` first. Both empty for a screen drawn in the Body font alone,
     /// which then writes no `fontSheet` member at all.
@@ -249,6 +254,9 @@ public:
     [[nodiscard]] std::span<const mdux::medui::ScaleTick> internTicks(std::span<const mdux::medui::ScaleTick> ticks);
     [[nodiscard]] std::span<const mdux::medui::ChartTick> internChartTicks(std::span<const mdux::medui::ChartTick> ticks);
     [[nodiscard]] std::span<const mdux::medui::CellKind>  internCellKinds(std::span<const mdux::medui::CellKind> kinds);
+    [[nodiscard]] std::span<const std::uint8_t>                internRowLengths(std::span<const std::uint8_t> lengths);
+    [[nodiscard]] std::span<const mdux::medui::KeyboardKey>    internKeys(std::span<const mdux::medui::KeyboardKey> keys);
+    [[nodiscard]] std::span<const mdux::medui::KeyboardLocale> internKeyboardLocales(std::span<const mdux::medui::KeyboardLocale> locales);
 
 private:
     std::deque<std::string>                           text_;
@@ -263,6 +271,9 @@ private:
     std::deque<std::vector<mdux::medui::ScaleTick>>   storedTicks;
     std::deque<std::vector<mdux::medui::ChartTick>>   storedChartTicks;
     std::deque<std::vector<mdux::medui::CellKind>>    storedCellKinds;
+    std::deque<std::vector<std::uint8_t>>                storedRowLengths;
+    std::deque<std::vector<mdux::medui::KeyboardKey>>    storedKeys;
+    std::deque<std::vector<mdux::medui::KeyboardLocale>> storedKeyboardLocales;
     std::vector<mdux::medui::CompiledNode>            nodes_;
     std::vector<mdux::medui::FontApproval>            storedFonts;
     std::uint32_t                                     fontPageWidth{0};

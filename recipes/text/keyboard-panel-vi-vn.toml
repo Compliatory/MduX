@@ -1,0 +1,19 @@
+# The words of the `keyboard-panel` screen (#488) in vi-VN. No native reader has reviewed them.
+
+[package]
+id      = "keyboard-panel-vi-vn"
+atlas   = "dejavu-entry"
+locale  = "vi-VN"
+font    = "generated/font/dejavu-entry/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-KB-TITLE"]
+values = ["Nhập liệu"]
+
+# How this locale writes a number (#496, ADR-051): the decimal key of a keypad types this separator.
+[numberFormat]
+decimal   = ","
+group     = "."
+minus     = "-"
+zeroDigit = "0"

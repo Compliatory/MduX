@@ -135,6 +135,9 @@ units, with the paragraph direction declared by the locale; no right-to-left loc
 `#497` has since fixed one form for entered text - NFC with no combining mark, composed on the device over generated
 tables by `mdux.medui.compose` - and designed governed entry for every script tier, implemented for Tier 1 only; read
 [ADR-053](docs/adr/ADR-053-governed-text-entry-across-scripts.md) before touching `FieldEditor` or adding a script.
+`#488` has added `TextArea`, `mask`, `Keyboard` and `NumericKeypad`, local extensions: nothing wraps, a key types
+into its one compiled target, and `mdux-kbdbake` bakes each locale's layout, which the compiled screen copies; read
+[ADR-054](docs/adr/ADR-054-text-entry-components.md) before touching them or adding a layout.
 `#486` has added `Dropdown`, `WheelPicker` and `OptionList`, local extensions over a closed list shown page by
 page: an open list takes every press but a `CriticalButton`'s, and the compiler decides what it may cover; read
 [ADR-043](docs/adr/ADR-043-selection-from-a-closed-list.md) before touching them or `popupMayCover()`.
@@ -334,9 +337,9 @@ look-alike command line; they are not needed to build by hand, and each uses its
 - Libraries: `MduXCore` (alias `MduX::Core`, governed) and `MduX` (alias `MduX::MduX`, adapter;
   PUBLIC-links `MduXCore`)
 - Host-tool libraries and executables: `MduX::ToolsCommon`, `MduX::ShaderBakeLib`,
-  `MduX::MlBakeLib`, `MduX::TextBakeLib`, `MduX::ThemeBakeLib`, `MduX::IconBakeLib`, `MduX::UnitBakeLib`, `MduX::MeduiLib`, `MduX::VerifyUiLib`;
+  `MduX::MlBakeLib`, `MduX::TextBakeLib`, `MduX::ThemeBakeLib`, `MduX::IconBakeLib`, `MduX::UnitBakeLib`, `MduX::KbdBakeLib`, `MduX::MeduiLib`, `MduX::VerifyUiLib`;
   `mdux-shaderbake`, `mdux-shaderemit`, `mdux-mlbake`, `mdux-mlemit`, `mdux-textbake`, `mdux-imagebake`, `mdux-themebake`,
-  `mdux-iconbake`, `mdux-unitbake`, `mdux-meduic`, `mdux-medui-check`, `mdux-screenemit`, `mdux-verify-ui`, and `mdux-verify-bake`.
+  `mdux-iconbake`, `mdux-unitbake`, `mdux-kbdbake`, `mdux-meduic`, `mdux-medui-check`, `mdux-screenemit`, `mdux-verify-ui`, and `mdux-verify-bake`.
   Not exported.
 - Examples: `MedicalUiExample`; `VulkanSCTriangleExample` (built on every supported compiler; the
   GCC 15 ICE guard was removed when the floor rose to GCC 16); `EcgClassifierExample` (epic #18 -

@@ -127,6 +127,7 @@ performs no checking and confers no compliance.
 | `MduXThemeBakeLib` | `tools/theme/` | `mdux-themebake` (#398, [ADR-030](adr/ADR-030-theme-tokens-and-baked-themes.md)): a recipe of eight-bit colours, one per governed token, becomes a committed theme package; it refuses a recipe that omits a token rather than completing it |
 | `MduXIconBakeLib` | `tools/icon/` | `mdux-iconbake` (#448, [ADR-036](adr/ADR-036-icons-over-a-baked-symbol-package.md)): symbol bitmaps become a committed package of solid rectangles, with each symbol's `directional` flag and licence |
 | `MduXUnitBakeLib` | `tools/unit/` | `mdux-unitbake` (#450, [ADR-038](adr/ADR-038-range-controls-over-a-baked-unit-table.md)): the units a range control may name, one per quantity |
+| `MduXKbdBakeLib` | `tools/keyboard/` | `mdux-kbdbake` (#488, [ADR-054](adr/ADR-054-text-entry-components.md)): one on-screen keyboard layout per locale |
 | `MduXMeduiLib` | `tools/medui/` | the `.medui` compiler (#15); the shared `MEDUI-E` diagnostic registry (#191), parser (#192), component/theme/locale semantic analyzer (#193), integer-only bounded layout solver (#194), the text-budget check that measures resolved boxes against the widest approved translation (#195), and the golden references that say where safety-critical content must appear (#196), the canonical package with its two C++ emitters (#197), the compiler driver behind `mdux-meduic` (#198), the machine-readable contract `--grammar` and `--explain` publish (#263), and the canonical `.medui` source serializer `mdux.tools.medui.serialize` (#325, [ADR-023](adr/ADR-023-medui-host-editing-api-and-round-trip-source-contract.md)) that completes the host editing API's round-trip direction, and the versioned AST JSON document `mdux.tools.medui.document` (#327, [ADR-025](adr/ADR-025-medui-studio-editing-and-reviewable-change-proposals.md)) with comment-loss and safety-metadata change detection |
 | `MduXPreviewLib` | `tools/preview/` | Optional `mdux-preview` authenticated loopback service: request-owned source compilation, explicit fixture bindings and production offscreen PNG previews ([ADR-024](adr/ADR-024-local-native-preview-service.md)); the embedded MedUI Studio editor, document routes and opt-in change proposals built with git plumbing in a service-owned repository, never merged ([ADR-025](adr/ADR-025-medui-studio-editing-and-reviewable-change-proposals.md)) |
 | `MduXScenarioLib` | `tools/scenario/` | the interaction-scenario compiler (#319, ADR-020): the closed line-oriented `.scenario` parser with `SCN0NN` diagnostics, `mdux-scenariobake` (a `.scenario` → committed `generated/scenario/<id>/` bundle, byte-verified like a screen), and `mdux-scenarioemit` (that bundle → `constexpr` `mdux.medui.scenario` C++). Reads the committed screen `package.json` to resolve `pointer <node>` directives. Also hosts `mdux.tools.scenario.trace` (#320): the host-side `renderTraceText()` that turns a `ReplayReport` + `CompiledScenario` into a deterministic step-by-step expected/observed trace |
@@ -205,6 +206,7 @@ Eight artifacts are committed today:
 | `generated/theme/{light,dark,high-contrast}/` | `mdux-themebake` | `package.json` only |
 | `generated/icon/ui-symbols/` | `mdux-iconbake` | `package.json` only |
 | `generated/unit/ui-units/` | `mdux-unitbake` | `package.json` only |
+| `generated/keyboard/<id>/` | `mdux-kbdbake` | `package.json` only |
 | `generated/screen/endoscope-monitor/` | `mdux-meduic`, then `mdux-verify-bake` | `package.json` + `goldens.json` + `states.json` + `verification.json` |
 | `generated/scenario/endoscope-monitor-basics/` | `mdux-scenariobake`, then `mdux-verify-scenario-bake` | `scenario.json` + `scenario-verification.json` |
 | `generated/scenario/endoscope-monitor-states/` | `mdux-scenariobake`, then `mdux-verify-scenario-bake` | `scenario.json` + `scenario-verification.json` |
@@ -405,6 +407,11 @@ tint its states are told apart by nothing a frame carries unless a locale happen
 
 `mdux.medui.compose` (#497, ADR-053) brings entered text to NFC at the input boundary: `FieldEditor` composes a
 combining mark with the letter just typed, over generated tables, and refuses it otherwise.
+
+A `TextArea` is the same grid over several lines, none of which wraps, and a `mask: Masked` field draws a square for
+each scalar it holds (#488, ADR-054). A `Keyboard` or `NumericKeypad` carries, in the compiled screen, the keys of
+every approved locale as `mdux-kbdbake` baked them; `keyStroke()` turns a press into one scalar or command for the
+keyboard's one target, and the host applies it.
 
 `mdux.medui.field` (#260) is the fourth join and the one that needed ADR-010 extended a second time.
 A `TextInput`'s value is characters from an open-ended charset, so the pattern form #258 admitted

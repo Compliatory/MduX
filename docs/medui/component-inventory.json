@@ -354,6 +354,18 @@
     {
       "entry": "MDUX-X017",
       "proposal": "A2-DRAFT-F10"
+    },
+    {
+      "entry": "TextInput.mask",
+      "proposal": "A2-DRAFT-B5"
+    },
+    {
+      "entry": "MDUX-X018",
+      "proposal": "A2-DRAFT-B5"
+    },
+    {
+      "entry": "MDUX-X019",
+      "proposal": "A2-DRAFT-B5"
     }
   ],
   "components": [
@@ -1243,7 +1255,8 @@
         "AC-01": {
           "status": "met",
           "evidence": [
-            "medui-conformance.toml"
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
           ]
         },
         "AC-02": {
@@ -2606,18 +2619,261 @@
     },
     {
       "name": "TextArea",
-      "status": "proposed",
-      "workstream": "B5"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-B5",
+      "workstream": "B5",
+      "issue": 488,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "unmet",
+          "closedBy": "H2",
+          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "include/mdux/medui/Input.cppm",
+            "generated/scenario/keyboard-panel-typing/scenario-verification.json"
+          ],
+          "note": "a value past a line, a line count or the charset is refused whole, at creation and per frame"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "A8",
+          "note": "editing and caret exist; no compiled focus order to reach the area without a pointer"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-031-interaction-and-data-quality-states.md",
+            "generated/screen/keyboard-panel/states.json",
+            "generated/screen/keyboard-panel/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "drawn and verified on the committed screen, which pins no golden of it"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F11",
+          "note": "a fixed-pitch grid, which fits neither joining nor stacking scripts"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "Keyboard",
-      "status": "proposed",
-      "workstream": "B5"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-B5",
+      "workstream": "B5",
+      "issue": 488,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "unmet",
+          "closedBy": "H2",
+          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp",
+            "tools/medui/Keyboard.cpp"
+          ],
+          "note": "a keyboard view naming another locale or no keyboard is refused; every key is checked against the target at build time"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "A8",
+          "note": "pointer only by design: a physical keyboard types into the target field, which is the focus stop (ADR-054 decision 3)"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-031-interaction-and-data-quality-states.md",
+            "generated/screen/keyboard-panel/states.json",
+            "generated/screen/keyboard-panel/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "drawn and verified on the committed screen, which pins no golden of it"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F11",
+          "note": "keys follow the bound locale; no layout has had native review and no joining or stacking script has one"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "NumericKeypad",
-      "status": "proposed",
-      "workstream": "B5"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-B5",
+      "workstream": "B5",
+      "issue": 488,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "unmet",
+          "closedBy": "H2",
+          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp",
+            "tools/medui/Keyboard.cpp"
+          ],
+          "note": "a keyboard view naming another locale or no keyboard is refused; every key is checked against the target at build time"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "A8",
+          "note": "pointer only by design: a physical keyboard types into the target field, which is the focus stop (ADR-054 decision 3)"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-031-interaction-and-data-quality-states.md",
+            "generated/screen/keyboard-panel/states.json",
+            "generated/screen/keyboard-panel/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "drawn and verified on the committed screen, which pins no golden of it"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F11",
+          "note": "keys follow the bound locale; no layout has had native review and no joining or stacking script has one"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "DatePicker",

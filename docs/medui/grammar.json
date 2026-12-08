@@ -880,12 +880,166 @@
           "required": false
         },
         {
+          "domain": "MaskName",
+          "name": "mask",
+          "required": false
+        },
+        {
           "domain": "String",
           "name": "requirement",
           "required": false
         }
       ],
       "name": "TextInput",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "Number",
+          "name": "max_length",
+          "required": true
+        },
+        {
+          "domain": "Number",
+          "name": "max_lines",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "Identifier",
+          "name": "charset",
+          "required": false
+        }
+      ],
+      "name": "TextArea",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "KeyboardRef",
+          "name": "layout",
+          "required": true
+        },
+        {
+          "domain": "Identifier",
+          "name": "target",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "Keyboard",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "KeypadKeysName",
+          "name": "keys",
+          "required": true
+        },
+        {
+          "domain": "Identifier",
+          "name": "target",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "NumericKeypad",
       "stateCarriers": [
         {
           "carrier": "shape",
@@ -2883,6 +3037,20 @@
       "fixHint": "give every approved locale's text package a [numberFormat], and the message or [calendar] format the screen draws, with the same slots in each; the device formats nothing and falls back to no other locale. A local extension of this compiler (ADR-051), not part of the shared contract",
       "severity": "error",
       "summary": "an approved locale lacks, or disagrees on, a rendering the screen needs"
+    },
+    {
+      "code": "MDUX-X018",
+      "contract": "local-extension",
+      "fixHint": "name a TextInput or a TextArea of this screen as the keyboard's target. A local extension of this compiler (ADR-054), not part of the shared contract",
+      "severity": "error",
+      "summary": "a field naming another node names none, or one of a kind it does not accept"
+    },
+    {
+      "code": "MDUX-X019",
+      "contract": "local-extension",
+      "fixHint": "give the target's charset and the screen's font every scalar the layout of every approved locale types. A local extension of this compiler (ADR-054), not part of the shared contract",
+      "severity": "error",
+      "summary": "a keyboard can produce a scalar its target does not accept, or shows a key it cannot draw"
     }
   ],
   "fieldDomains": [
@@ -3029,6 +3197,18 @@
     {
       "form": "a member of namedValues.symbology",
       "name": "SymbologyName"
+    },
+    {
+      "form": "kbd(\"ID\"), a layout the recipe lists for every approved locale",
+      "name": "KeyboardRef"
+    },
+    {
+      "form": "a member of namedValues.keys",
+      "name": "KeypadKeysName"
+    },
+    {
+      "form": "a member of namedValues.mask",
+      "name": "MaskName"
     }
   ],
   "language": "medui",
@@ -3068,6 +3248,11 @@
       "Major",
       "MajorMinor"
     ],
+    "keys": [
+      "Digits",
+      "DigitsDecimal",
+      "DigitsSign"
+    ],
     "label_placement": [
       "Below",
       "End"
@@ -3075,6 +3260,10 @@
     "labels": [
       "None",
       "Major"
+    ],
+    "mask": [
+      "Plain",
+      "Masked"
     ],
     "on_press": [
       "NoOp",

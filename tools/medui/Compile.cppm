@@ -152,6 +152,10 @@ struct Recipe {
     std::vector<std::string>     themePackages;     ///< committed theme package.json files, in selector order (#398)
     std::vector<std::string>     iconPackages;      ///< committed symbol package.json files (#448)
     std::string                  unitTable;         ///< `[units]`: the committed unit table package.json, or empty (#450)
+    /// `[keyboards]` `names` and `packages` (#488): the id `kbd("ID")` names, and one committed layout under it,
+    /// position by position. One id is listed once per approved locale.
+    std::vector<std::string>     keyboardNames;
+    std::vector<std::string>     keyboardPackages;
     std::vector<DynamicText>     dynamicText;       ///< the product's governed dynamic-text table
     std::vector<NumericTemplate> numericTemplates;  ///< the product's numeric-template table (#258)
     std::optional<ContrastMinimum> contrast;        ///< `[contrast]`; required by a screen that draws text (ADR-033)

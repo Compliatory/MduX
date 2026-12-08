@@ -176,7 +176,12 @@ enum class FieldError : std::uint8_t {
     EmptyCharset,                  ///< the font package admits no code point, so no cell width can be derived
     CharsetHasNoInk,               ///< every code point it admits is blank, so no field could show anything
     ListRejected,                  ///< `DrawList` refused a rectangle - budget, or a degenerate extent
+    LineTooLong,                   ///< a line of a text area has more characters than a line holds
+    TooManyLines,                  ///< a value has more lines than the text area
 };
+
+/// The mask drawn for one scalar of a masked field: a square of half a cell (#488).
+inline constexpr std::int64_t maskDivisor = 2;
 
 [[nodiscard]] std::string_view describe(FieldError error) noexcept;
 
@@ -310,6 +315,60 @@ struct FieldExtent {
                                                              std::span<const char32_t>                 text,
                                                              std::optional<std::size_t>                caret,
                                                              mdux::core::ColorRgba8                    color,
-                                                             mdux::text::draw::SheetWindow             window = {}) noexcept;
+                                                             mdux::text::draw::SheetWindow             window = {},
+                                                             bool                                      masked = false) noexcept;
+
+/// Where a font's ink stands about the baseline, over its whole charset: what centres every key legend alike.
+struct KeyEnvelope {
+    std::int64_t top{0};  ///< above the baseline is negative
+    std::int64_t height{0};
+};
+
+/// Derived once per keyboard, not once per key: it walks the whole charset.
+[[nodiscard]] mdux::core::Result<KeyEnvelope, FieldError> keyEnvelope(const mdux::font::FontPackage& font) noexcept;
+
+/**
+ * @brief Records the legend of one on-screen key, centred in `face` (#488).
+ *
+ * The baseline comes from the font's envelope, as a field's does, so the legends of one row stand on one
+ * line whatever their shapes. A `legend` of 0 is the space bar and is drawn as a bar. Refused where the
+ * font cannot draw the scalar or the legend would leave the face. Records one rectangle or none.
+ */
+[[nodiscard]] mdux::core::ResultVoid<FieldError> recordKeyLegend(mdux::draw::DrawList&          list,
+                                                                 const mdux::font::FontPackage& font,
+                                                                 const KeyEnvelope&             envelope,
+                                                                 const mdux::core::Rect&        face,
+                                                                 char32_t                       legend,
+                                                                 mdux::core::ColorRgba8         color,
+                                                                 mdux::text::draw::SheetWindow  window = {}) noexcept;
+
+/**
+ * @brief Whether a text area of `lines` lines of `columns` cells can hold `text` with `caret` where it is (#488).
+ *
+ * A line ends only at U+000A, and nothing wraps: a number split over two lines reads as two numbers, so a
+ * line that is too long is refused. `maxLength` bounds the whole value, its line breaks included. `caret`
+ * is a position in the value.
+ */
+[[nodiscard]] mdux::core::ResultVoid<FieldError> textAreaAccepts(std::size_t                maxLength,
+                                                                 std::size_t                columns,
+                                                                 std::size_t                lines,
+                                                                 std::span<const char32_t>  text,
+                                                                 std::optional<std::size_t> caret) noexcept;
+
+/// The ink a text area can occupy at worst: its lines stacked with one pixel between them.
+[[nodiscard]] mdux::core::Result<FieldExtent, FieldError> measureTextArea(const mdux::font::FontPackage& font, std::size_t columns, std::size_t lines) noexcept;
+
+/// Records a text area line by line, each as `recordField()` records a field. All or nothing.
+[[nodiscard]] mdux::core::ResultVoid<FieldError> recordTextArea(mdux::draw::DrawList&                     list,
+                                                                const mdux::font::FontPackage&            font,
+                                                                std::span<const mdux::font::CharsetRange> narrowed,
+                                                                const mdux::core::Rect&                   node,
+                                                                std::size_t                               maxLength,
+                                                                std::size_t                               columns,
+                                                                std::size_t                               lines,
+                                                                std::span<const char32_t>                 text,
+                                                                std::optional<std::size_t>                caret,
+                                                                mdux::core::ColorRgba8                    color,
+                                                                mdux::text::draw::SheetWindow             window = {}) noexcept;
 
 }  // namespace mdux::medui

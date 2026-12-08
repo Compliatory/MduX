@@ -17,7 +17,8 @@
 // they refuse (a step past an end, one choice too many) changes nothing. A control that declares
 // `repeat` is held by `HeldRepeat` over the runner's injected time (#487). A `TextInput` is edited
 // through a `FieldEditor` over the host's own storage (#497): `focus` starts the edit, `text` and the
-// editing keys reach that field alone, and a refused edit is counted. **No GPU is required.**
+// editing keys reach that field alone, and a refused edit is counted. A press on an on-screen key
+// (#488) is applied to the keyboard's own target and nothing else. **No GPU is required.**
 //
 // ## Include order
 //
@@ -34,7 +35,8 @@ namespace mdux::examples {
 class PanelHost {
 public:
     /// `font` is the face the screen's fields are drawn with: its restricted charset bounds what may be typed.
-    PanelHost(const mdux::medui::ScreenPackage& screen, const mdux::font::FontPackage& font) : screen_{&screen} {
+    /// `locale` is the one the screen's words are bound in, and so the one its keyboards show.
+    PanelHost(const mdux::medui::ScreenPackage& screen, const mdux::font::FontPackage& font, std::string_view locale) : screen_{&screen}, locale_{locale} {
         for (const mdux::medui::CompiledNode& node : screen.nodes) {
             controls_.push_back(mdux::medui::NamedControl{.nodeId = node.id});
             if (std::holds_alternative<mdux::medui::SelectionSpec>(node.payload)) {
@@ -46,7 +48,13 @@ public:
             if (const auto* input = std::get_if<mdux::medui::TextInputSpec>(&node.payload)) {
                 Field& field = fields_.emplace_back();
                 auto   made  = mdux::medui::FieldEditor::create(
-                    node.id, field.storage, {}, font.restrictedCharset, input->charsetRanges, static_cast<std::size_t>(input->maxLength));
+                    node.id,
+                    field.storage,
+                    {},
+                    font.restrictedCharset,
+                    input->charsetRanges,
+                    static_cast<std::size_t>(input->maxLength),
+                    static_cast<std::size_t>(input->lines));
                 if (made) {
                     field.editor = *made;
                 } else {
@@ -131,7 +139,24 @@ public:
         const bool numbered     = error == std::errc{} && end == part.data() + part.size();
 
         std::optional<ms::NodeRect> area;
-        if (std::holds_alternative<ms::TableSpec>(node->payload)) {
+        if (const auto* keyboard = std::get_if<ms::KeyboardSpec>(&node->payload)) {
+            // A key is named by its position, or by what it does: layouts differ between locales.
+            const ms::KeyboardLocale* const shown = keyboard->find(locale_);
+            if (shown == nullptr) {
+                return std::nullopt;
+            }
+            if (!numbered) {
+                const auto named = [part](const ms::KeyboardKey& key) {
+                    return (part == "shift" && key.command == ms::KeyCommand::Shift) || (part == "delete" && key.command == ms::KeyCommand::DeleteBack)
+                           || (part == "newline" && key.command == ms::KeyCommand::NewLine) || (part == "commit" && key.command == ms::KeyCommand::Commit)
+                           || (part == "space" && key.command == ms::KeyCommand::Scalar && key.scalar == U' ');
+                };
+                number = static_cast<std::uint32_t>(std::ranges::find_if(shown->keys, named) - shown->keys.begin());
+            }
+            if (number < shown->keys.size()) {
+                area = ms::keyboardCell(*shown, node->bounds, number);
+            }
+        } else if (std::holds_alternative<ms::TableSpec>(node->payload)) {
             if (part != "back" && part != "forward") {
                 return std::nullopt;
             }
@@ -201,12 +226,12 @@ public:
                 at_                           = ms::SurfacePoint{.x = pointer->x, .y = pointer->y};
                 const auto             views  = selectionBinding();
                 const auto             tables = tableBinding();
-                const auto             press  = ms::resolvePress(*screen_, pointer->x, pointer->y, views, tables);
+                const auto             press  = ms::resolvePress(*screen_, pointer->x, pointer->y, views, tables, keyboardView());
                 const bool             hit    = press.has_value() && press->has_value();
                 const std::string_view node   = hit ? (*press)->nodeId : std::string_view{};
                 const std::uint32_t    option = hit ? (*press)->option : 0U;
                 if (pointer->kind == ms::PointerKind::Down) {
-                    keyboard_.pointerPressed(*screen_, pointer->x, pointer->y, {}, views);
+                    keyboard_.pointerPressed(*screen_, pointer->x, pointer->y, {}, views, keyboardView());
                     // A repeating control activates at the press and is never also activated on release.
                     if (const auto now = held_.press(hit ? *press : std::nullopt, nowMs); now.has_value()) {
                         latch_.cancel();
@@ -277,7 +302,7 @@ public:
         followKeyboardFocus();
         // The pointer may not have moved while a list opened over it, by a key or by the host.
         if (held_.holding()) {
-            const auto under = ms::resolvePress(*screen_, at_.x, at_.y, selectionBinding(), tableBinding());
+            const auto under = ms::resolvePress(*screen_, at_.x, at_.y, selectionBinding(), tableBinding(), keyboardView());
             held_.moved(under.has_value() ? *under : std::nullopt);
         }
         if (const auto due = held_.advance(nowMs); due.has_value()) {
@@ -372,7 +397,7 @@ public:
             return mdux::core::err(inputs.error());
         }
         const auto recorded =
-            ms::render(*screen_, *list, textBinding, imageBinding, {}, {}, {}, *inputs, {}, {}, *states, *choices, *ranges, *selections, {}, {}, *tables);
+            ms::render(*screen_, *list, textBinding, imageBinding, {}, {}, {}, *inputs, {}, {}, *states, *choices, *ranges, *selections, {}, {}, *tables, keyboardView());
         if (!recorded) {
             return mdux::core::err(recorded.error());
         }
@@ -385,7 +410,7 @@ public:
 private:
     /// One field's scalars, which the host owns, and the editor over them.
     struct Field {
-        std::array<char32_t, mdux::medui::maxFieldCells> storage{};
+        std::array<char32_t, std::max(mdux::medui::maxFieldCells, static_cast<std::size_t>(mdux::medui::maxTextAreaLength))> storage{};
         std::optional<mdux::medui::FieldEditor>          editor{};
     };
 
@@ -487,6 +512,41 @@ private:
         return made ? *made : mdux::medui::SelectionBinding{};
     }
 
+    [[nodiscard]] mdux::medui::KeyboardView keyboardView() const noexcept {
+        return {.locale = locale_, .shifted = shifted_};
+    }
+
+    /// Applies one on-screen key to its keyboard's target, and to no other field.
+    void type(const mdux::medui::CompiledNode& keyboard, std::uint32_t key, Outcome& outcome) {
+        namespace ms      = mdux::medui;
+        const auto stroke = ms::keyStroke(*screen_, keyboard.id, keyboardView(), key);
+        if (!stroke.has_value()) {
+            return;
+        }
+        // Shift is a lock the host holds, on one keyboard at a time.
+        if (stroke->command == ms::KeyCommand::Shift) {
+            shifted_ = shifted_ == keyboard.id ? std::string_view{} : keyboard.id;
+            return;
+        }
+        const auto field = std::ranges::find_if(fields_, [&](const Field& held) { return held.editor->nodeId() == stroke->target; });
+        if (field == fields_.end() || !field->editor->editing()) {
+            return;
+        }
+        mdux::core::Result<bool, ms::InputError> edited{true};
+        if (stroke->command == ms::KeyCommand::Scalar) {
+            edited = field->editor->handleText({.scalar = stroke->scalar});
+        } else if (stroke->command == ms::KeyCommand::NewLine) {
+            edited = field->editor->handleText({.scalar = U'\n'});
+        } else if (stroke->command == ms::KeyCommand::DeleteBack) {
+            edited = field->editor->handleKey({.kind = ms::KeyKind::Down, .key = ms::KeyCode::DeleteBack});
+        } else {
+            keyboard_.blur();
+        }
+        if (!edited) {
+            ++outcome.refusedEdits;
+        }
+    }
+
     /// Applies what a press asks. A request the governed functions refuse changes nothing.
     void activate(const mdux::medui::PressAction& action, Outcome& outcome) {
         namespace ms = mdux::medui;
@@ -497,6 +557,10 @@ private:
         }
         const ms::CompiledNode* const node = screen_->find(action.nodeId);
         if (node == nullptr) {
+            return;
+        }
+        if (std::holds_alternative<ms::KeyboardSpec>(node->payload)) {
+            type(*node, action.option, outcome);
             return;
         }
         if (const auto* spec = std::get_if<ms::TableSpec>(&node->payload); spec != nullptr && action.command.has_value()) {
@@ -563,6 +627,8 @@ private:
     }
 
     const mdux::medui::ScreenPackage*       screen_;
+    std::string_view locale_{};   ///< the bound text locale: which keys a keyboard shows
+    std::string_view shifted_{};  ///< the keyboard showing its shifted keys, or none
     std::vector<mdux::medui::SelectionSlot> selections_{};
     std::vector<mdux::medui::TableSlot>     tables_{};
     std::deque<TableRows>                   tableRows_{};
@@ -593,12 +659,13 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
 [[nodiscard]] inline mdux::medui::ReplayReport replayPanelScenario(const mdux::medui::CompiledScenario& scenario,
                                                                    const mdux::medui::ScreenPackage&    screen,
                                                                    const mdux::font::FontPackage&       font,
+                                                                   std::string_view                     locale,
                                                                    std::span<mdux::medui::StepOutcome>  outcomeStorage,
                                                                    const PanelCaptureFn&                captureFn,
                                                                    const PanelObserverFn&               frameObserver = {}) {
     namespace ms = mdux::medui;
 
-    PanelHost                                      host{screen, font};
+    PanelHost                                      host{screen, font, locale};
     std::array<ms::InputEvent, ms::maxInputEvents> queueStorage{};
     ms::EventQueue                                 queue{queueStorage};
     ms::ScenarioRunner                             runner{scenario, outcomeStorage};

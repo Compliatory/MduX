@@ -36,6 +36,8 @@ import mdux.tools.medui.legibility;
 import mdux.tools.medui.diagnostics;
 import mdux.tools.medui.goldens;
 import mdux.tools.medui.ir;
+import mdux.tools.medui.keyboard;
+import mdux.tools.kbdbake;
 import mdux.tools.medui.layout;
 import mdux.tools.medui.package;
 import mdux.tools.medui.parser;
@@ -233,6 +235,16 @@ evidence::json::Value Recipe::toOptions() const {
             icons.push_back(Value::string(package));
         }
         put(options, "iconPackages", Value::array(std::move(icons)));
+    }
+    if (!keyboardPackages.empty()) {
+        std::vector<Value> layoutNames;
+        std::vector<Value> layoutPackages;
+        for (std::size_t index = 0; index < keyboardPackages.size(); ++index) {
+            layoutNames.push_back(Value::string(keyboardNames[index]));
+            layoutPackages.push_back(Value::string(keyboardPackages[index]));
+        }
+        put(options, "keyboardNames", Value::array(std::move(layoutNames)));
+        put(options, "keyboardPackages", Value::array(std::move(layoutPackages)));
     }
     if (!unitTable.empty()) {
         put(options, "unitTable", Value::string(unitTable));
@@ -460,6 +472,25 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
                "[text] 'roles' and 'rolePackages' differ in length",
                "list one committed font package per role, in the same order");
         return std::nullopt;
+    }
+
+    if (const toml::Table* keyboardTable = document.table("keyboards"); keyboardTable != nullptr) {
+        try {
+            recipe.keyboardNames    = keyboardTable->require("names").asStringArray();
+            recipe.keyboardPackages = keyboardTable->require("packages").asStringArray();
+        } catch (const toml::TomlError& error) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   std::string{recipePath},
+                   error.line(),
+                   error.what(),
+                   "[keyboards] needs parallel 'names' and 'packages' arrays");
+            return std::nullopt;
+        }
+        if (recipe.keyboardNames.size() != recipe.keyboardPackages.size()) {
+            report(diagnostics, Code::RecipeMissingMember, std::string{recipePath}, 0, "[keyboards] 'names' and 'packages' differ in length");
+            return std::nullopt;
+        }
     }
 
     if (const toml::Table* unitTable = document.table("units"); unitTable != nullptr) {
@@ -1663,6 +1694,41 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         }
     }
 
+    // The keyboard layouts `kbd("ID")` resolves against (#488), each the bytes mdux-kbdbake writes.
+    std::vector<KeyboardLayoutInput> keyboardLayouts;
+    for (std::size_t index = 0; index < recipe.keyboardPackages.size(); ++index) {
+        const std::string& relative = recipe.keyboardPackages[index];
+        const auto         bytes    = readInput(root, relative, diagnostics, reader);
+        if (!bytes.has_value()) {
+            return std::nullopt;
+        }
+        inputs.push_back(fileRecord(relative, *bytes));
+        auto layout = mdux::tools::kbdbake::readLayout(textOf(*bytes));
+        if (!layout.has_value() || mdux::tools::kbdbake::writeLayout(*layout) != std::optional<std::string>{std::string{textOf(*bytes)}}) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   relative,
+                   0,
+                   "the keyboard layout is not one mdux-kbdbake writes",
+                   "re-bake the layout instead of editing package.json by hand");
+            return std::nullopt;
+        }
+        const bool repeated = std::ranges::any_of(keyboardLayouts, [&](const KeyboardLayoutInput& held) {
+            return held.id == recipe.keyboardNames[index] && held.layout.locale == layout->locale;
+        });
+        if (repeated) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   std::string{recipePath},
+                   0,
+                   std::format("[keyboards] gives '{}' two layouts for {}", recipe.keyboardNames[index], layout->locale));
+            return std::nullopt;
+        }
+        keyboardLayouts.push_back(KeyboardLayoutInput{.id = recipe.keyboardNames[index], .layout = std::move(*layout)});
+    }
+    std::vector<std::string_view> keyboardIds{recipe.keyboardNames.begin(), recipe.keyboardNames.end()};
+    std::vector<ResolvedKeyboard> keyboards;
+
     // 2. Semantic analysis. The theme tokens are the governed table the schema publishes, not a
     //    second list: `resolveColorToken()` on a device and this check on the host then agree by
     //    construction rather than by review.
@@ -1694,7 +1760,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     }
 
     const SemanticResult semantic = analyze(
-        screen, recipe.source, {.themeTokens = themeTokens, .textPackages = textPackages, .numericTemplateNames = templateNames, .imageIds = imageIds, .iconIds = iconIds, .unitIds = unitIds, .charsets = charsetNames});
+        screen, recipe.source, {.themeTokens = themeTokens, .textPackages = textPackages, .numericTemplateNames = templateNames, .imageIds = imageIds, .iconIds = iconIds, .unitIds = unitIds, .keyboardIds = keyboardIds, .charsets = charsetNames});
     if (!semantic.ok()) {
         diagnostics.insert(diagnostics.end(), semantic.diagnostics.begin(), semantic.diagnostics.end());
         return std::nullopt;
@@ -2104,6 +2170,31 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         // extent that failed from the diagnostic's prose.
         measurements = budgets.measurements;
         drawnText    = budgets.drawn;
+
+        std::vector<KeyboardLocaleInput> keyboardLocales;
+        for (const mdux::text::TextPackage& text : textPackages) {
+            keyboardLocales.push_back({.locale = text.locale, .numberFormat = text.numberFormat});
+        }
+        KeyboardResult resolved = resolveKeyboards(layout,
+                                                   recipe.source,
+                                                   {.font = &*font, .locales = keyboardLocales, .layouts = keyboardLayouts, .charsets = dynamicRules});
+        if (!resolved.diagnostics.empty()) {
+            diagnostics.insert(diagnostics.end(), resolved.diagnostics.begin(), resolved.diagnostics.end());
+            return std::nullopt;
+        }
+        keyboards = std::move(resolved.keyboards);
+        drawnText.insert(drawnText.end(), std::make_move_iterator(resolved.drawn.begin()), std::make_move_iterator(resolved.drawn.end()));
+        // A listed layout nothing names would be an input the report records and no check ever read.
+        for (const std::string& name : recipe.keyboardNames) {
+            if (std::ranges::none_of(keyboards, [&](const ResolvedKeyboard& keyboard) { return keyboard.layout == name; })) {
+                report(diagnostics,
+                       Code::RecipeMissingMember,
+                       std::string{recipePath},
+                       0,
+                       std::format("[keyboards] lists '{}', and no Keyboard of this screen names it", name));
+                return std::nullopt;
+            }
+        }
         captureIr();
     }
 
@@ -2166,6 +2257,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                                      .approvedIconPackages  = iconApprovals,
                                                      .symbols               = symbols,
                                                      .units                 = units.units,
+                                                     .keyboards             = keyboards,
                                                      .fontSheet             = fontSheet,
                                                      .fontRoles             = sheetRoles,
                                                      .labelFont             = font.has_value() ? &*font : nullptr});

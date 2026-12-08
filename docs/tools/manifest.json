@@ -90,6 +90,82 @@
       "sourceDirectory": "tools/image"
     },
     {
+      "bakes": [
+        {
+          "id": "cyrillic-ru-ru",
+          "kind": "keyboard",
+          "outputs": [
+            "package.json",
+            "report.json"
+          ],
+          "recipe": "recipes/keyboard/cyrillic-ru-ru.toml",
+          "sources": [],
+          "toolchain": [
+            "mdux-kbdbake"
+          ]
+        },
+        {
+          "id": "latin-en-us",
+          "kind": "keyboard",
+          "outputs": [
+            "package.json",
+            "report.json"
+          ],
+          "recipe": "recipes/keyboard/latin-en-us.toml",
+          "sources": [],
+          "toolchain": [
+            "mdux-kbdbake"
+          ]
+        },
+        {
+          "id": "latin-fr-fr",
+          "kind": "keyboard",
+          "outputs": [
+            "package.json",
+            "report.json"
+          ],
+          "recipe": "recipes/keyboard/latin-fr-fr.toml",
+          "sources": [],
+          "toolchain": [
+            "mdux-kbdbake"
+          ]
+        },
+        {
+          "id": "latin-vi-vn",
+          "kind": "keyboard",
+          "outputs": [
+            "package.json",
+            "report.json"
+          ],
+          "recipe": "recipes/keyboard/latin-vi-vn.toml",
+          "sources": [],
+          "toolchain": [
+            "mdux-kbdbake"
+          ]
+        }
+      ],
+      "diagnosticCodes": [
+        "KBB000",
+        "KBB001",
+        "KBB002",
+        "KBB003",
+        "KBB004",
+        "KBB005",
+        "KBB006"
+      ],
+      "entryPoint": "tools/keyboard/KbdBakeMain.cpp",
+      "grammar": "shared-bake-verify",
+      "libraries": [
+        "MduX::KbdBakeLib"
+      ],
+      "name": "mdux-kbdbake",
+      "options": [
+        "--format",
+        "--help"
+      ],
+      "sourceDirectory": "tools/keyboard"
+    },
+    {
       "bakes": [],
       "diagnosticCodes": [
         "HIEFKLTXZ147",
@@ -113,6 +189,8 @@
         "MDUX-X015",
         "MDUX-X016",
         "MDUX-X017",
+        "MDUX-X018",
+        "MDUX-X019",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -386,6 +464,44 @@
             "generated/theme/high-contrast/package.json",
             "generated/theme/light/package.json",
             "recipes/screen/icon-panel/IconPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "keyboard-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/keyboard-panel.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/keyboard/cyrillic-ru-ru/package.json",
+            "generated/keyboard/latin-en-us/package.json",
+            "generated/keyboard/latin-fr-fr/package.json",
+            "generated/keyboard/latin-vi-vn/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/keyboard-panel-en-us/package.json",
+            "generated/text/keyboard-panel-en-us/runs.bin",
+            "generated/text/keyboard-panel-fr-fr/package.json",
+            "generated/text/keyboard-panel-fr-fr/runs.bin",
+            "generated/text/keyboard-panel-ru-ru/package.json",
+            "generated/text/keyboard-panel-ru-ru/runs.bin",
+            "generated/text/keyboard-panel-vi-vn/package.json",
+            "generated/text/keyboard-panel-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/keyboard-panel/KeyboardPanel.medui"
           ],
           "toolchain": [
             "mdux-meduic",
@@ -715,6 +831,8 @@
         "MDUX-X015",
         "MDUX-X016",
         "MDUX-X017",
+        "MDUX-X018",
+        "MDUX-X019",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -1004,6 +1122,36 @@
           ]
         },
         {
+          "id": "keyboard-panel-typing",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/keyboard-panel-typing.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/screen/keyboard-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/keyboard-panel-en-us/package.json",
+            "generated/text/keyboard-panel-en-us/runs.bin",
+            "generated/text/keyboard-panel-fr-fr/package.json",
+            "generated/text/keyboard-panel-fr-fr/runs.bin",
+            "generated/text/keyboard-panel-ru-ru/package.json",
+            "generated/text/keyboard-panel-ru-ru/runs.bin",
+            "generated/text/keyboard-panel-vi-vn/package.json",
+            "generated/text/keyboard-panel-vi-vn/runs.bin",
+            "recipes/scenario/keyboard-panel-typing/typing.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
           "id": "selection-panel-interaction",
           "kind": "scenario",
           "outputs": [
@@ -1155,6 +1303,8 @@
         "MDUX-X015",
         "MDUX-X016",
         "MDUX-X017",
+        "MDUX-X018",
+        "MDUX-X019",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -1344,7 +1494,11 @@
             "recipes/text/entry-panel-en-us.toml",
             "recipes/text/entry-panel-fr-fr.toml",
             "recipes/text/entry-panel-ru-ru.toml",
-            "recipes/text/entry-panel-vi-vn.toml"
+            "recipes/text/entry-panel-vi-vn.toml",
+            "recipes/text/keyboard-panel-en-us.toml",
+            "recipes/text/keyboard-panel-fr-fr.toml",
+            "recipes/text/keyboard-panel-ru-ru.toml",
+            "recipes/text/keyboard-panel-vi-vn.toml"
           ],
           "toolchain": [
             "mdux-textbake"
@@ -2166,6 +2320,44 @@
           ]
         },
         {
+          "id": "keyboard-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/keyboard-panel.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/keyboard/cyrillic-ru-ru/package.json",
+            "generated/keyboard/latin-en-us/package.json",
+            "generated/keyboard/latin-fr-fr/package.json",
+            "generated/keyboard/latin-vi-vn/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/keyboard-panel-en-us/package.json",
+            "generated/text/keyboard-panel-en-us/runs.bin",
+            "generated/text/keyboard-panel-fr-fr/package.json",
+            "generated/text/keyboard-panel-fr-fr/runs.bin",
+            "generated/text/keyboard-panel-ru-ru/package.json",
+            "generated/text/keyboard-panel-ru-ru/runs.bin",
+            "generated/text/keyboard-panel-vi-vn/package.json",
+            "generated/text/keyboard-panel-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/keyboard-panel/KeyboardPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "locale-panel",
           "kind": "screen",
           "outputs": [
@@ -2648,6 +2840,36 @@
             "generated/text/entry-panel-vi-vn/package.json",
             "generated/text/entry-panel-vi-vn/runs.bin",
             "recipes/scenario/entry-panel-typing/typing.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "keyboard-panel-typing",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/keyboard-panel-typing.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/screen/keyboard-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/keyboard-panel-en-us/package.json",
+            "generated/text/keyboard-panel-en-us/runs.bin",
+            "generated/text/keyboard-panel-fr-fr/package.json",
+            "generated/text/keyboard-panel-fr-fr/runs.bin",
+            "generated/text/keyboard-panel-ru-ru/package.json",
+            "generated/text/keyboard-panel-ru-ru/runs.bin",
+            "generated/text/keyboard-panel-vi-vn/package.json",
+            "generated/text/keyboard-panel-vi-vn/runs.bin",
+            "recipes/scenario/keyboard-panel-typing/typing.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",
