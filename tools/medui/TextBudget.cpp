@@ -455,6 +455,15 @@ private:
             return;
         }
 
+        if (node.source.component == "IconButton") {
+            checkIconButton(node);
+            return;
+        }
+        if (node.source.component == "ButtonGroup") {
+            checkButtonGroup(node);
+            return;
+        }
+
         for (const ast::Field& field : node.source.fields) {
             const FieldRule* fieldRule = ruleFor(*component, field.name);
             if (fieldRule == nullptr || field.value == nullptr) {
@@ -479,6 +488,90 @@ private:
                 checkFieldLength(node, *field.value);
             } else if (namesDynamicText(node.source.component, field.name)) {
                 checkDynamicText(field, *field.value);
+            }
+        }
+    }
+
+    /// The rectangle a node resolved to, as the schema's geometry takes it.
+    [[nodiscard]] static mdux::medui::NodeRect rectOf(const ResolvedNode& node) noexcept {
+        return mdux::medui::NodeRect{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                     .y      = static_cast<std::int32_t>(node.bounds.y),
+                                     .width  = static_cast<std::int32_t>(node.bounds.width),
+                                     .height = static_cast<std::int32_t>(node.bounds.height)};
+    }
+
+    [[nodiscard]] static ResolvedNode boxedIn(const ResolvedNode& node, const mdux::medui::NodeRect& box) {
+        ResolvedNode boxed  = node;
+        boxed.bounds.x      = box.x;
+        boxed.bounds.y      = box.y;
+        boxed.bounds.width  = box.width;
+        boxed.bounds.height = box.height;
+        return boxed;
+    }
+
+    /// An `IconButton`'s word is drawn beside or below its symbol (#487), so it is budgeted against
+    /// that rectangle. A node with no room for either is `MEDUI-E051`.
+    void checkIconButton(const ResolvedNode& node) {
+        const ast::Value* written   = fieldValue(node, "label_placement");
+        const auto        placement = written != nullptr ? mdux::medui::labelPlacementFromWire(written->text) : std::nullopt;
+        if (!placement.has_value()) {
+            return;  // MEDUI-E012 or MEDUI-E034, already reported
+        }
+        const mdux::medui::NodeRect area  = mdux::medui::iconButtonIconArea(rectOf(node), *placement);
+        const mdux::medui::NodeRect label = mdux::medui::iconButtonLabel(rectOf(node), *placement);
+        if (area.width <= 0 || area.height <= 0 || label.width <= 0 || label.height <= 0) {
+            report(Code::LayoutOverflow,
+                   node.source.position,
+                   std::format("'{}' is {}x{}px, which leaves no room for a symbol and its label", node.id, node.bounds.width, node.bounds.height));
+            return;
+        }
+        for (const ast::Field& field : node.source.fields) {
+            if (field.name == "label" && field.value != nullptr) {
+                keyed(boxedIn(node, label), field, *field.value);
+            }
+        }
+    }
+
+    /// A `ButtonGroup`'s words are drawn inside its keys (#487): every key holds a control's least
+    /// extent (`MEDUI-E051`), and every word fits the smallest face.
+    void checkButtonGroup(const ResolvedNode& node) {
+        const ast::Field* labels = nullptr;
+        for (const ast::Field& field : node.source.fields) {
+            if (field.name == "labels") {
+                labels = &field;
+            }
+        }
+        const ast::Value* columns = fieldValue(node, "columns");
+        if (labels == nullptr || labels->value == nullptr || columns == nullptr || columns->kind != ast::ValueKind::Number || columns->number <= 0) {
+            return;  // MEDUI-E012 or MEDUI-E033, already reported
+        }
+        const std::size_t count = labels->value->list.size();
+        if (!mdux::medui::buttonGroupShaped(count, static_cast<std::size_t>(columns->number))) {
+            return;  // MDUX-X005 or MDUX-X007, already reported
+        }
+        const std::vector<std::string_view> keys(count);
+        const mdux::medui::ButtonGroupSpec  spec{.columns = static_cast<std::uint8_t>(columns->number), .keys = keys};
+        mdux::medui::NodeRect               smallest = mdux::medui::buttonGroupFace(mdux::medui::buttonGroupCell(spec, rectOf(node), 0), rectOf(node));
+        for (std::size_t key = 0; key < count; ++key) {
+            const mdux::medui::NodeRect cell = mdux::medui::buttonGroupCell(spec, rectOf(node), key);
+            if (cell.width < mdux::medui::choiceCellHeight || cell.height < mdux::medui::choiceCellHeight) {
+                report(Code::LayoutOverflow,
+                       node.source.position,
+                       std::format("'{}' gives a key {}x{}px, and a key needs at least {}x{}px",
+                                   node.id,
+                                   cell.width,
+                                   cell.height,
+                                   mdux::medui::choiceCellHeight,
+                                   mdux::medui::choiceCellHeight));
+                return;
+            }
+            const mdux::medui::NodeRect face = mdux::medui::buttonGroupFace(cell, rectOf(node));
+            smallest.width                   = std::min(smallest.width, face.width);
+            smallest.height                  = std::min(smallest.height, face.height);
+        }
+        for (const std::shared_ptr<ast::Value>& element : labels->value->list) {
+            if (element != nullptr) {
+                keyed(boxedIn(node, smallest), *labels, *element);
             }
         }
     }

@@ -284,6 +284,22 @@
       "proposal": "A2-DRAFT-B3"
     },
     {
+      "entry": "Button.repeat",
+      "proposal": "A2-DRAFT-B4"
+    },
+    {
+      "entry": "Button.repeat_delay",
+      "proposal": "A2-DRAFT-B4"
+    },
+    {
+      "entry": "Button.repeat_interval",
+      "proposal": "A2-DRAFT-B4"
+    },
+    {
+      "entry": "MDUX-X011",
+      "proposal": "A2-DRAFT-B4"
+    },
+    {
       "entry": "Label.typography",
       "proposal": "A2-DRAFT-F2"
     },
@@ -757,7 +773,8 @@
         "AC-01": {
           "status": "met",
           "evidence": [
-            "medui-conformance.toml"
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
           ]
         },
         "AC-02": {
@@ -811,7 +828,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "unit tests of each refusal, a noheap case, a pixel test of its face and a pointer step in a replayed scenario exist; the pinned corpus carries INTERACTION, PRESENTATION and PIXELS vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles"
+          "note": "unit tests of each refusal, a noheap case, a pixel test of its face and a pointer step in a replayed scenario exist; the pinned corpus carries INTERACTION, PRESENTATION and PIXELS vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles; its repeat extension runs as unit scenarios only"
         },
         "AC-11": {
           "status": "partial",
@@ -2381,13 +2398,171 @@
     },
     {
       "name": "IconButton",
-      "status": "proposed",
-      "workstream": "B4"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-B4",
+      "workstream": "B4",
+      "issue": 487,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "unmet",
+          "closedBy": "H2",
+          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "not-applicable",
+          "reason": "its words and symbol are build-time and it draws no caller-supplied value; the press it resolves is AC-06's subject"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "A8",
+          "note": "a press resolves the node and carries its declared repeat, and the keyboard operates every part; no compiled focus order"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "tests/medui/ButtonFamilyTests.cpp",
+            "docs/adr/ADR-044-button-families-and-hold-to-repeat.md",
+            "generated/screen/button-panel/states.json",
+            "generated/screen/button-panel/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/button-panel/goldens.json",
+            "generated/screen/button-panel/verification.json"
+          ]
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit and noheap tests and rendered verification exist, and press and hold sequences run as unit scenarios over injected time; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "ButtonGroup",
-      "status": "proposed",
-      "workstream": "B4"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-B4",
+      "workstream": "B4",
+      "issue": 487,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "unmet",
+          "closedBy": "H2",
+          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "not-applicable",
+          "reason": "its words and symbol are build-time and it draws no caller-supplied value; the press it resolves is AC-06's subject"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "A8",
+          "note": "a press resolves the node and the key index, and the keyboard operates every part; no compiled focus order"
+        },
+        "AC-07": {
+          "status": "met",
+          "evidence": [
+            "tests/medui/ButtonFamilyTests.cpp",
+            "docs/adr/ADR-044-button-families-and-hold-to-repeat.md",
+            "generated/screen/button-panel/states.json",
+            "generated/screen/button-panel/verification.json"
+          ]
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/button-panel/goldens.json",
+            "generated/screen/button-panel/verification.json"
+          ]
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F5",
+          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "unit and noheap tests and rendered verification exist, and press and hold sequences run as unit scenarios over injected time; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+        },
+        "AC-12": {
+          "status": "partial",
+          "closedBy": "H4",
+          "note": "no per-component requirement and hazard record"
+        }
+      }
     },
     {
       "name": "TextArea",

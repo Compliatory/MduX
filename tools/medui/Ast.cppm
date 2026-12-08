@@ -73,6 +73,7 @@ enum class ValueKind : std::uint8_t {
     Identifier,  ///< `Vertical`, `sedation-index`
     Number,      ///< a bare integer, e.g. `max_length: 16`
     Decimal,     ///< a signed or fractional literal, e.g. `-4` or `12.5` (#450); kept as written in `text`
+    Duration,    ///< `500 ms`, `2 s`, `1 min` or `1 h` (#487): `number` as written, `text` the unit
     List,        ///< `[Bounds, ColorHash]`
 };
 
@@ -137,6 +138,20 @@ struct Quantity {
     std::int64_t value{0};
     std::uint8_t fractionDigits{0};
 };
+
+/// The length of a `Duration` literal in milliseconds. Empty for another kind, a number that is not
+/// positive, an unknown unit, or more than a day.
+[[nodiscard]] inline std::optional<std::int64_t> durationMs(const Value& value) {
+    constexpr std::int64_t dayMs = 24LL * 60 * 60 * 1000;
+    if (value.kind != ValueKind::Duration || value.number <= 0 || value.number > dayMs) {
+        return std::nullopt;
+    }
+    const std::int64_t unit = value.text == "ms" ? 1 : value.text == "s" ? 1000 : value.text == "min" ? 60'000 : value.text == "h" ? 3'600'000 : 0;
+    if (unit == 0 || value.number > dayMs / unit) {
+        return std::nullopt;
+    }
+    return value.number * unit;
+}
 
 /// The quantity a `Number` or `Decimal` literal writes. Empty for another kind, and for a literal past
 /// ten digits, which no rendering can hold.

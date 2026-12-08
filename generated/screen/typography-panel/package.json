@@ -4,22 +4,22 @@
     {
       "locale": "en-US",
       "packageId": "typography-panel-en-us",
-      "packageSha256": "8d0cdd2ccd41ff5f80e7473d68fa412fe1c5d4261739762cc752886a716f5686"
+      "packageSha256": "5ae870482bc3e708dde177a756eeff2272fbcd15f8c62e57cb38ee4a606cfeaf"
     },
     {
       "locale": "fr-FR",
       "packageId": "typography-panel-fr-fr",
-      "packageSha256": "10f158372eb999de9debedfeef4096c39b91c50d1ca0b66dbea19bbc14db3af7"
+      "packageSha256": "d7cf97194f1ccc0d829461209035eba8a39a12d8586d11ac17e8a31c6301dec9"
     },
     {
       "locale": "ru-RU",
       "packageId": "typography-panel-ru-ru",
-      "packageSha256": "0ea3a2bc422835af2befff92565177c0eb3851e52cb93485d2f3ce67fef0cc5e"
+      "packageSha256": "7c43764c92dae7792bcf6375f391a4d1fe27a982752516587acc8f3aef8cd6b1"
     },
     {
       "locale": "vi-VN",
       "packageId": "typography-panel-vi-vn",
-      "packageSha256": "1ff26e331d7ff6697a437c51dceb592cb122cec32d2b2d2b26b106daf7db2c85"
+      "packageSha256": "8f511ea4674e9ba34d979b40e0e5e7e8dd7f41d60d0b845064880005e4b0eceb"
     }
   ],
   "approvedThemes": [
@@ -45,7 +45,7 @@
     "fonts": [
       {
         "firstPage": 0,
-        "layoutSha256": "86d6c581448418a6245eecba13462efbf82770923fd759864c82d9c4b8d19cf6",
+        "layoutSha256": "aa154398e44725c7e823a1d83350727397427ce3e1589876e2d4ef74d157ae1d",
         "packageId": "dejavu-ui",
         "pageCount": 1,
         "pixelSize": 16

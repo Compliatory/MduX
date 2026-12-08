@@ -216,6 +216,11 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
                 overGround(icon->colorToken, false);
             } else if (const auto button = ms::buttonFace(node.payload); button.has_value()) {
                 face(button->colorToken);
+            } else if (const auto* iconButton = std::get_if<ms::IconButtonSpec>(&node.payload)) {
+                // Its word and its symbol are both in the ink paired with the face.
+                face(iconButton->colorToken);
+            } else if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&node.payload)) {
+                face(group->colorToken);
             } else if (const auto* range = std::get_if<ms::RangeSpec>(&node.payload)) {
                 // Digits, track and thumb are all in the ink paired with the face.
                 face(range->colorToken);

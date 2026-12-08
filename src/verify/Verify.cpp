@@ -497,7 +497,11 @@ Result<GoldenExpectation, VerifyError> GoldenExpectation::create(const GoldenEnt
         // painting nothing explains and must stay `ForeignColour`.
         // A choice or range control is the same composition (#449, #450), and its marks are in that ink
         // whether or not a locale is bound.
-        const bool captioned = mdux::medui::buttonFace(node->payload).has_value() && !scope.isLocaleFree() && !entry.textKey.empty();
+        // An `IconButton` and a `ButtonGroup` (#487) write their words and symbol only with a locale bound.
+        const bool captioned = !scope.isLocaleFree()
+                               && ((mdux::medui::buttonFace(node->payload).has_value() && !entry.textKey.empty())
+                                   || std::holds_alternative<mdux::medui::IconButtonSpec>(node->payload)
+                                   || std::holds_alternative<mdux::medui::ButtonGroupSpec>(node->payload));
         if (captioned || std::holds_alternative<mdux::medui::ChoiceSpec>(node->payload) || std::holds_alternative<mdux::medui::RangeSpec>(node->payload)
             || std::holds_alternative<mdux::medui::SelectionSpec>(node->payload)) {
             const auto paired = theme.inkOnFace(tint);

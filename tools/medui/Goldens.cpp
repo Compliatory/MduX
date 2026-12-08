@@ -100,6 +100,11 @@ constexpr std::string_view cvCheckArgument = "cv_check";
 /// deliberately not read: the state on screen is the varying part, and a golden that pinned one
 /// would fail whenever the device showed another.
 [[nodiscard]] std::string textKeyOf(const ast::Node& node) {
+    // A word drawn in part of the node, not across it, is verified as that control's word (#449, #487),
+    // not as the node's golden text: the verifier would otherwise be asked to look for it in the node.
+    if (node.component == "Checkbox" || node.component == "ToggleButton" || node.component == "IconButton") {
+        return {};
+    }
     const ast::Field* field = fieldOfDomain(node, FieldDomain::TextKey);
     if (field == nullptr || field->value == nullptr || field->value->kind != ast::ValueKind::TextKey) {
         return {};

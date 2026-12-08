@@ -72,6 +72,10 @@ at them rather than copying them:
   the device's, an open list hiding what must be seen, a press falling through it or a halt swallowed
   by it, and a chosen entry out of sight on another page - the first four with controls implemented
   and tested by #486, the fifth open.
+- [ADR-044](../../../docs/adr/ADR-044-button-families-and-hold-to-repeat.md) decision 8 —
+  `HAZ-BTN-001` to `HAZ-BTN-004`: a symbol read as another action, the wrong key of a matrix, a value
+  stepped past the intent by a held control, and repetition outliving the finger - each with controls
+  implemented and tested by #487 and a residual part left open.
 
 They are **not** `Hazard` records in a `ComplianceProgram` and carry no severity, probability or
 acceptability; a manufacturer integrating MduX assesses them in its own device context.

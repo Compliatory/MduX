@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 41> table{
+constexpr std::array<CodeInfo, 42> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -213,7 +213,7 @@ constexpr std::array<CodeInfo, 41> table{
          Severity::Error,
          "a list has a length its component does not take",
          "a Switch's states are exactly two keys, off then on; a RadioGroup or SegmentedControl takes at most eight options, a "
-         "Dropdown, WheelPicker or OptionList at most thirty-two. "
+         "Dropdown, WheelPicker, OptionList or ButtonGroup at most thirty-two. "
          "A local extension of this compiler (ADR-037), not part of the shared contract"},
      {Code::DuplicateListMember,
          "MDUX-X006",
@@ -227,8 +227,9 @@ constexpr std::array<CodeInfo, 41> table{
          "a field's numbers do not agree with each other",
          "write min below max, a positive step that divides the distance between them, and the same number of fraction digits "
          "in all three (ADR-038); give a list 1 to 8 visible_rows, an odd number on a WheelPicker, and a max_selected only "
-         "where selection is Multiple and no larger than the options (ADR-043). A local extension of this compiler, not part "
-         "of the shared contract"},
+         "where selection is Multiple and no larger than the options (ADR-043); give a ButtonGroup columns that divide its "
+         "labels, and repeat durations only with repeat: Repeat, a delay of 250 ms to 10 s and an interval of 100 ms to 10 s "
+         "(ADR-044). A local extension of this compiler, not part of the shared contract"},
      {Code::TypographyRoleUnserved,
          "MDUX-X008",
          Severity::Error,
@@ -240,8 +241,8 @@ constexpr std::array<CodeInfo, 41> table{
          "MDUX-X009",
          Severity::Error,
          "a field another field's value requires is missing",
-         "give a list with selection: Multiple its max_selected. A local extension of this compiler (ADR-043), not part of the "
-         "shared contract"},
+         "give a list with selection: Multiple its max_selected, and a control with repeat: Repeat its repeat_delay and "
+         "repeat_interval. A local extension of this compiler (ADR-043, ADR-044), not part of the shared contract"},
      {Code::PopupCovers,
          "MDUX-X010",
          Severity::Error,
@@ -249,6 +250,12 @@ constexpr std::array<CodeInfo, 41> table{
          "move the Dropdown, or show fewer rows: its list opens below it, or above where there is no room below, and may not "
          "cover a CriticalButton, a node with a golden reference, a live value or a live picture. A local extension of this "
          "compiler (ADR-043), not part of the shared contract"},
+     {Code::RepeatOnCriticalControl,
+         "MDUX-X011",
+         Severity::Error,
+         "hold-to-repeat on a critical control",
+         "remove repeat and its durations: a CriticalButton and a @safety_critical control act once per press. A local "
+         "extension of this compiler (ADR-044), not part of the shared contract"},
      }
 };
 

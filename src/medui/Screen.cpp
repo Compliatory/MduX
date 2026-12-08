@@ -937,7 +937,8 @@ namespace {
 /// Whether a node of this kind has an interaction state to show: the controls an operator acts on.
 [[nodiscard]] bool hasInteraction(const NodePayload& payload) noexcept {
     return std::holds_alternative<ButtonSpec>(payload) || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
-           || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<SelectionSpec>(payload);
+           || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
+           || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload);
 }
 
 /// Whether a node of this kind shows a value whose quality can be qualified: the bound readings.
@@ -1935,6 +1936,10 @@ private:
         bool ownInk  = false;
         if (const auto* spec = std::get_if<ButtonSpec>(&payload_)) {
             visit(spec->colorToken);
+        } else if (const auto* iconButton = std::get_if<IconButtonSpec>(&payload_)) {
+            visit(iconButton->colorToken);
+        } else if (const auto* group = std::get_if<ButtonGroupSpec>(&payload_)) {
+            visit(group->colorToken);
         } else if (const auto* choice = std::get_if<ChoiceSpec>(&payload_)) {
             visit(choice->colorToken);
         } else if (const auto* range = std::get_if<RangeSpec>(&payload_)) {
@@ -2818,6 +2823,70 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             continue;
         }
 
+        // An `IconButton` (#487): the face its token names, its symbol and its word in the ink paired
+        // with the face. Unbound it falls through to the field path and is its face alone.
+        if (const auto* button = std::get_if<IconButtonSpec>(&node.payload); button != nullptr && text.bound()) {
+            const auto colour = theme.resolve(button->colorToken);
+            if (!colour.has_value()) {
+                return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+            }
+            const mdux::core::ColorRgba8 face = quantise(*colour);
+            const auto                   ink  = theme.inkOnFace(face);
+            if (!ink.has_value()) {
+                return refuse(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+            }
+            if (const auto recorded = list.addSolidRect(toRect(node.bounds), face); !recorded.has_value()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            ++stats.rects;
+            if (const auto captioned =
+                    recordCaptionedField(list, text, iconButtonLabel(node.bounds, button->placement), button->labelKey, *colour, theme, stats);
+                !captioned.has_value()) {
+                return refuse(captioned.error());
+            }
+            const NodeRect symbol = iconButtonIcon(*button, node.bounds);
+            for (const IconRect& rect : button->rects) {
+                const NodeRect placed{.x = symbol.x + rect.x, .y = symbol.y + rect.y, .width = rect.width, .height = rect.height};
+                if (const auto recorded = list.addSolidRect(toRect(placed), *ink); !recorded.has_value()) {
+                    return refuse(ScreenError::BudgetExhausted);
+                }
+                ++stats.rects;
+                ++stats.steps;
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            ++stats.steps;
+            continue;
+        }
+
+        // A `ButtonGroup` (#487): one face per key, each with its word. Unbound, the faces alone, so
+        // every press target is still visible.
+        if (const auto* group = std::get_if<ButtonGroupSpec>(&node.payload); group != nullptr) {
+            const auto colour = theme.resolve(group->colorToken);
+            if (!colour.has_value()) {
+                return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+            }
+            for (std::size_t key = 0; key < group->keys.size() && key < maxButtonGroupKeys; ++key) {
+                const NodeRect face = buttonGroupFace(buttonGroupCell(*group, node.bounds, key), node.bounds);
+                if (text.bound()) {
+                    if (const auto captioned = recordCaptionedField(list, text, face, group->keys[key], *colour, theme, stats); !captioned.has_value()) {
+                        return refuse(captioned.error());
+                    }
+                } else {
+                    if (const auto recorded = list.addSolidRect(toRect(face), quantise(*colour)); !recorded.has_value()) {
+                        return refuse(ScreenError::BudgetExhausted);
+                    }
+                    ++stats.rects;
+                }
+                ++stats.steps;
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            continue;
+        }
+
         // A `SignalTrace` the caller has samples for. Everything else about the node - where it is,
         // which token it draws with - is still the artifact's; what the binding adds is the samples
         // and the scale, which no compiled screen can carry (see `SignalSlot`).
@@ -3050,9 +3119,7 @@ namespace {
                                const SelectionBinding&      selections) noexcept {
     const CompiledNode& node    = screen.nodes[index];
     const NodePayload   payload = node.payload;  // copied for the reason `actionOf()` records
-    const bool          control = std::holds_alternative<ButtonSpec>(payload) || std::holds_alternative<CriticalButtonSpec>(payload)
-                         || std::holds_alternative<TextInputSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload)
-                         || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<SelectionSpec>(payload);
+    const bool          control = hasInteraction(payload);
     if (!control || option >= stopsOf(node) || !isEligible(node.id, ineligible)) {
         return false;
     }
@@ -3098,7 +3165,19 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
     const NodePayload payload = node.payload;
 
     if (const auto* button = std::get_if<ButtonSpec>(&payload); button != nullptr) {
-        return PressAction{.nodeId = node.id, .requirement = button->requirement, .source = button->source, .event = std::nullopt};
+        return PressAction{.nodeId = node.id, .requirement = button->requirement, .source = button->source, .event = std::nullopt, .repeat = button->repeat};
+    }
+
+    if (const auto* button = std::get_if<IconButtonSpec>(&payload); button != nullptr) {
+        return PressAction{.nodeId = node.id, .requirement = button->requirement, .source = button->source, .event = std::nullopt, .repeat = button->repeat};
+    }
+
+    if (const auto* group = std::get_if<ButtonGroupSpec>(&payload); group != nullptr) {
+        return PressAction{.nodeId      = node.id,
+                           .requirement = group->requirement,
+                           .source      = group->source,
+                           .event       = std::nullopt,
+                           .option      = static_cast<std::uint32_t>(option)};
     }
 
     if (const auto* critical = std::get_if<CriticalButtonSpec>(&payload); critical != nullptr) {
@@ -3140,7 +3219,8 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
                            .source      = range->kind == RangeKind::RangeSlider && option == 1 ? range->highSource : range->source,
                            .event       = std::nullopt,
                            .option      = static_cast<std::uint32_t>(option),
-                           .value       = value};
+                           .value       = value,
+                           .repeat      = range->repeat};
     }
 
     if (const auto* selection = std::get_if<SelectionSpec>(&payload); selection != nullptr) {
@@ -3243,6 +3323,15 @@ resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y, const 
         // a viewport or a label drawn over a button covers it, and resolving through to the button
         // underneath would fire a control the operator cannot see.
         const NodePayload payload = node.payload;
+        if (const auto* group = std::get_if<ButtonGroupSpec>(&payload); group != nullptr) {
+            // The cells partition the node, so one of them holds a point the node holds.
+            for (std::size_t key = 0; key < group->keys.size() && key < maxButtonGroupKeys; ++key) {
+                if (covers(buttonGroupCell(*group, node.bounds, key), x, y)) {
+                    return actionOf(node, key, std::nullopt, selections);
+                }
+            }
+            return std::optional<PressAction>{};
+        }
         if (const auto* choice = std::get_if<ChoiceSpec>(&payload); choice != nullptr) {
             // The cells partition the node, so one of them holds a point the node holds.
             for (std::size_t option = 0; option < optionCount(*choice) && option < maxChoiceOptions; ++option) {

@@ -28,6 +28,21 @@ import mdux.tools.medui.textbudget;
 
 namespace mdux::tools::medui {
 
+const mdux::icon::Symbol* iconButtonSymbol(std::span<const mdux::icon::Symbol> symbols,
+                                           std::string_view                    id,
+                                           mdux::medui::NodeRect               bounds,
+                                           mdux::medui::LabelPlacement         placement) noexcept {
+    const mdux::medui::NodeRect area = mdux::medui::iconButtonIconArea(bounds, placement);
+    const mdux::icon::Symbol*   best = nullptr;
+    for (const mdux::icon::Symbol& symbol : symbols) {
+        const bool fits = symbol.id == id && static_cast<std::int64_t>(symbol.width) <= area.width && static_cast<std::int64_t>(symbol.height) <= area.height;
+        if (fits && (best == nullptr || symbol.width * symbol.height > best->width * best->height)) {
+            best = &symbol;
+        }
+    }
+    return best;
+}
+
 namespace {
 
 namespace ms   = mdux::medui;
@@ -208,8 +223,59 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
     if (resolved.component == "SignalTrace") {
         return ms::SignalTraceSpec{.streamSource = name("stream_source"), .colorToken = name("color")};
     }
+    // Absent or `None` is no repeat; semantic analysis has already required both durations otherwise.
+    const auto repeatOf = [&source]() -> ms::HoldRepeat {
+        const ast::Field* repeat = fieldFor(source, "repeat");
+        if (repeat == nullptr || repeat->value == nullptr || repeat->value->text != "Repeat") {
+            return {};
+        }
+        const auto milliseconds = [&source](std::string_view field) {
+            const ast::Field* found  = fieldFor(source, field);
+            const auto        length = found != nullptr && found->value != nullptr ? ast::durationMs(*found->value) : std::nullopt;
+            if (!length.has_value()) {
+                throw std::logic_error(std::format("{} repeats without '{}': semantic analysis is a required gate", source.component, field));
+            }
+            return static_cast<std::uint32_t>(*length);
+        };
+        return ms::HoldRepeat{.delayMs = milliseconds("repeat_delay"), .intervalMs = milliseconds("repeat_interval")};
+    };
     if (resolved.component == "Button") {
-        return ms::ButtonSpec{.labelKey = name("label"), .colorToken = name("color"), .source = name("source"), .requirement = name("requirement")};
+        return ms::ButtonSpec{.labelKey    = name("label"),
+                              .colorToken  = name("color"),
+                              .source      = name("source"),
+                              .requirement = name("requirement"),
+                              .repeat      = repeatOf()};
+    }
+    if (resolved.component == "IconButton") {
+        const std::string_view    id        = name("icon");
+        const auto                placement = ms::labelPlacementFromWire(textOf(source, "label_placement")).value_or(ms::LabelPlacement::Unspecified);
+        const ms::NodeRect        bounds{.x      = static_cast<std::int32_t>(resolved.bounds.x),
+                                         .y      = static_cast<std::int32_t>(resolved.bounds.y),
+                                         .width  = static_cast<std::int32_t>(resolved.bounds.width),
+                                         .height = static_cast<std::int32_t>(resolved.bounds.height)};
+        const mdux::icon::Symbol* symbol = iconButtonSymbol(symbols, id, bounds, placement);
+        // The compiler refuses an unknown id (MEDUI-E035) and a symbol no size of which fits (MDUX-X004) first.
+        if (symbol == nullptr) {
+            throw std::logic_error(std::format("'{}' names no symbol '{}' that fits: symbol resolution is a required gate", resolved.id, id));
+        }
+        return ms::IconButtonSpec{.labelKey    = name("label"),
+                                  .colorToken  = name("color"),
+                                  .source      = name("source"),
+                                  .requirement = name("requirement"),
+                                  .placement   = placement,
+                                  .iconId      = id,
+                                  .directional = symbol->directional,
+                                  .iconWidth   = static_cast<std::uint16_t>(symbol->width),
+                                  .iconHeight  = static_cast<std::uint16_t>(symbol->height),
+                                  .rects       = document.internIconRects(symbol->rects),
+                                  .repeat      = repeatOf()};
+    }
+    if (resolved.component == "ButtonGroup") {
+        return ms::ButtonGroupSpec{.colorToken  = name("color"),
+                                   .source      = name("source"),
+                                   .requirement = name("requirement"),
+                                   .columns     = static_cast<std::uint8_t>(numberOf(source, "columns")),
+                                   .keys        = document.internList(listOf(source, "labels"))};
     }
     if (resolved.component == "CriticalButton") {
         return ms::CriticalButtonSpec{.requirement = name("requirement"),
@@ -358,7 +424,8 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                              .step           = quantity("step").value,
                              .fractionDigits = minimum.fractionDigits,
                              .unitId         = name("unit"),
-                             .pattern        = document.intern(ast::rangePattern(minimum.value, maximum.value, minimum.fractionDigits, unit->symbol))};
+                             .pattern        = document.intern(ast::rangePattern(minimum.value, maximum.value, minimum.fractionDigits, unit->symbol)),
+                             .repeat         = repeatOf()};
     }
     // `Row` reaches here only if the solver stopped flattening: a Row contributes its children and
     // at most one synthetic background, never itself. Anything else is a component semantic
@@ -482,6 +549,14 @@ template <typename Rect>
 }
 
 /// A symbol's rectangles, each as `[x, y, width, height]`, as the symbol package writes them.
+/// Hold-to-repeat is written only where it is declared, so a screen without it is unchanged.
+void putRepeat(json::Value& spec, ms::HoldRepeat repeat) {
+    if (repeat.delayMs != 0 || repeat.intervalMs != 0) {
+        put(spec, "repeatDelayMs", json::Value::unsignedInteger(repeat.delayMs));
+        put(spec, "repeatIntervalMs", json::Value::unsignedInteger(repeat.intervalMs));
+    }
+}
+
 [[nodiscard]] json::Value writeIconRects(std::span<const ms::IconRect> rects) {
     std::vector<json::Value> elements;
     elements.reserve(rects.size());
@@ -538,8 +613,27 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
     } else if (const auto* button = std::get_if<ms::ButtonSpec>(&payload)) {
         putName(spec, "colorToken", button->colorToken);
         putName(spec, "labelKey", button->labelKey);
+        putRepeat(spec, button->repeat);
         putName(spec, "requirement", button->requirement);
         putName(spec, "source", button->source);
+    } else if (const auto* iconButton = std::get_if<ms::IconButtonSpec>(&payload)) {
+        putName(spec, "colorToken", iconButton->colorToken);
+        put(spec, "directional", json::Value::boolean(iconButton->directional));
+        put(spec, "iconHeight", json::Value::unsignedInteger(iconButton->iconHeight));
+        putName(spec, "iconId", iconButton->iconId);
+        put(spec, "iconWidth", json::Value::unsignedInteger(iconButton->iconWidth));
+        putName(spec, "labelKey", iconButton->labelKey);
+        putName(spec, "placement", ms::toWire(iconButton->placement));
+        put(spec, "rects", writeIconRects(iconButton->rects));
+        putRepeat(spec, iconButton->repeat);
+        putName(spec, "requirement", iconButton->requirement);
+        putName(spec, "source", iconButton->source);
+    } else if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&payload)) {
+        putName(spec, "colorToken", group->colorToken);
+        put(spec, "columns", json::Value::unsignedInteger(group->columns));
+        put(spec, "keys", writeNames(group->keys));
+        putName(spec, "requirement", group->requirement);
+        putName(spec, "source", group->source);
     } else if (const auto* critical = std::get_if<ms::CriticalButtonSpec>(&payload)) {
         putName(spec, "colorToken", critical->colorToken);
         putName(spec, "labelKey", critical->labelKey);
@@ -601,6 +695,7 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         put(spec, "minimum", json::Value::integer(range->minimum));
         putName(spec, "orientation", ms::toWire(range->orientation));
         putName(spec, "pattern", range->pattern);
+        putRepeat(spec, range->repeat);
         putName(spec, "requirement", range->requirement);
         putName(spec, "source", range->source);
         put(spec, "step", json::Value::integer(range->step));
@@ -1004,6 +1099,22 @@ private:
     return static_cast<std::uint32_t>(*number);
 }
 
+/// Both repeat durations, or neither; their bounds are `validate()`'s to check.
+[[nodiscard]] std::optional<ms::HoldRepeat> readRepeat(const json::Value& spec, std::string_view what, const Sink& sink) {
+    ms::HoldRepeat repeat{};
+    if (spec.find("repeatDelayMs") == nullptr && spec.find("repeatIntervalMs") == nullptr) {
+        return repeat;
+    }
+    const auto delay    = readUInt32(spec, "repeatDelayMs", what, sink);
+    const auto interval = readUInt32(spec, "repeatIntervalMs", what, sink);
+    if (!delay.has_value() || !interval.has_value()) {
+        return std::nullopt;
+    }
+    repeat.delayMs    = *delay;
+    repeat.intervalMs = *interval;
+    return repeat;
+}
+
 /// A node's `fontIndex`, absent meaning 0, the Body font (#452).
 [[nodiscard]] std::optional<std::uint8_t> readFontIndex(const json::Value& object, std::string_view what, const Sink& sink) {
     if (object.find("fontIndex") == nullptr) {
@@ -1173,7 +1284,7 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
     static constexpr std::array<std::string_view, 1> imageMembers{"source"};
     static constexpr std::array<std::string_view, 1> viewportMembers{"streamSource"};
     static constexpr std::array<std::string_view, 2> traceMembers{"colorToken", "streamSource"};
-    static constexpr std::array<std::string_view, 4> buttonMembers{"colorToken", "labelKey", "requirement", "source"};
+    static constexpr std::array<std::string_view, 6> buttonMembers{"colorToken", "labelKey", "repeatDelayMs", "repeatIntervalMs", "requirement", "source"};
     static constexpr std::array<std::string_view, 4> criticalMembers{"colorToken", "labelKey", "onPress", "requirement"};
     static constexpr std::array<std::string_view, 5> numericMembers{"colorToken", "fontIndex", "requirement", "source", "templateId"};
     static constexpr std::array<std::string_view, 4> statusMembers{"colorTokens", "requirement", "source", "stateKeys"};
@@ -1288,7 +1399,82 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         if (!labelKey.has_value() || !colorToken.has_value() || !source.has_value() || !requirement.has_value()) {
             return false;
         }
-        payload = ms::ButtonSpec{.labelKey = *labelKey, .colorToken = *colorToken, .source = *source, .requirement = *requirement};
+        const auto repeat = readRepeat(*spec, where, sink);
+        if (!repeat.has_value()) {
+            return false;
+        }
+        payload = ms::ButtonSpec{.labelKey = *labelKey, .colorToken = *colorToken, .source = *source, .requirement = *requirement, .repeat = *repeat};
+        return true;
+    }
+    if (kind == "IconButton") {
+        static constexpr std::array<std::string_view, 12> iconButtonMembers{"colorToken",
+                                                                            "directional",
+                                                                            "iconHeight",
+                                                                            "iconId",
+                                                                            "iconWidth",
+                                                                            "labelKey",
+                                                                            "placement",
+                                                                            "rects",
+                                                                            "repeatDelayMs",
+                                                                            "repeatIntervalMs",
+                                                                            "requirement",
+                                                                            "source"};
+        if (!expectObject(*spec, where, iconButtonMembers, sink)) {
+            return false;
+        }
+        const auto         labelKey    = name("labelKey");
+        const auto         colorToken  = name("colorToken");
+        const auto         source      = name("source");
+        const auto         requirement = name("requirement");
+        const auto         iconId      = name("iconId");
+        const auto         written     = name("placement");
+        const auto         rects       = readIconRects(*spec, where, sink);
+        const auto         width       = readUInt32(*spec, "iconWidth", where, sink);
+        const auto         height      = readUInt32(*spec, "iconHeight", where, sink);
+        const auto         repeat      = readRepeat(*spec, where, sink);
+        const json::Value* flag        = spec->find("directional");
+        const auto         directional = flag != nullptr ? flag->asBool() : decltype(flag->asBool()){};
+        if (!labelKey || !colorToken || !source || !requirement || !iconId || !written || !rects || !width || !height || !repeat) {
+            return false;
+        }
+        const auto placement = ms::labelPlacementFromWire(*written);
+        if (!placement.has_value() || flag == nullptr || !directional.has_value() || *width > ms::maxIconExtent || *height > ms::maxIconExtent) {
+            return sink.fail(memberWrong, std::format("{} names an unknown label placement, symbol extent or 'directional'", where));
+        }
+        payload = ms::IconButtonSpec{.labelKey    = *labelKey,
+                                     .colorToken  = *colorToken,
+                                     .source      = *source,
+                                     .requirement = *requirement,
+                                     .placement   = *placement,
+                                     .iconId      = *iconId,
+                                     .directional = *directional,
+                                     .iconWidth   = static_cast<std::uint16_t>(*width),
+                                     .iconHeight  = static_cast<std::uint16_t>(*height),
+                                     .rects       = document.internIconRects(*rects),
+                                     .repeat      = *repeat};
+        return true;
+    }
+    if (kind == "ButtonGroup") {
+        static constexpr std::array<std::string_view, 5> groupMembers{"colorToken", "columns", "keys", "requirement", "source"};
+        if (!expectObject(*spec, where, groupMembers, sink)) {
+            return false;
+        }
+        const auto colorToken  = name("colorToken");
+        const auto columns     = readUInt32(*spec, "columns", where, sink);
+        const auto keys        = readNames(*spec, "keys", where, sink);
+        const auto requirement = name("requirement");
+        const auto source      = name("source");
+        if (!colorToken || !columns || !keys || !requirement || !source) {
+            return false;
+        }
+        if (*columns > ms::maxButtonGroupKeys) {
+            return sink.fail(memberWrong, std::format("{} member 'columns' is outside a ButtonGroup's bounds", where));
+        }
+        payload = ms::ButtonGroupSpec{.colorToken  = *colorToken,
+                                      .source      = *source,
+                                      .requirement = *requirement,
+                                      .columns     = static_cast<std::uint8_t>(*columns),
+                                      .keys        = document.internList(*keys)};
         return true;
     }
     if (kind == "CriticalButton") {
@@ -1407,8 +1593,9 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         return true;
     }
     if (const auto rangeKind = ms::rangeKindFromWire(kind); rangeKind.has_value()) {
-        static constexpr std::array<std::string_view, 12> rangeMembers{
-            "colorToken", "fractionDigits", "highSource", "maximum", "minimum", "orientation", "pattern", "requirement", "source", "step", "unitId", "wrap"};
+        static constexpr std::array<std::string_view, 14> rangeMembers{"colorToken", "fractionDigits", "highSource", "maximum", "minimum",
+                                                                       "orientation", "pattern", "repeatDelayMs", "repeatIntervalMs",
+                                                                       "requirement", "source", "step", "unitId", "wrap"};
         if (!expectObject(*spec, where, rangeMembers, sink)) {
             return false;
         }
@@ -1435,6 +1622,10 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         if (!orientation || !policy) {
             return sink.fail(memberWrong, std::format("{} names an unknown Orientation or WrapPolicy", where));
         }
+        const auto repeat = readRepeat(*spec, where, sink);
+        if (!repeat.has_value()) {
+            return false;
+        }
         payload = ms::RangeSpec{.kind           = *rangeKind,
                                 .requirement    = *requirement,
                                 .source         = *source,
@@ -1447,7 +1638,8 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                 .step           = *step,
                                 .fractionDigits = static_cast<std::uint8_t>(*fraction),
                                 .unitId         = *unitId,
-                                .pattern        = *pattern};
+                                .pattern        = *pattern,
+                                .repeat         = *repeat};
         return true;
     }
     if (const auto choiceKind = ms::choiceKindFromWire(kind); choiceKind.has_value()) {

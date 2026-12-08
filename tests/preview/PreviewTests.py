@@ -257,6 +257,14 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
             assert status == 200, closed
             status, opened = call("frame", {**listed, "fixture": {"selections": {**views, "category": {"selected": [0], "open": True}}}})
             assert status == 200 and opened["pngBase64"] != closed["pngBase64"], opened
+        # The button families (#487): only the repeating Stepper is bound; the buttons need no value.
+        buttons = {"schemaVersion": 1, "recipe": "recipes/screen/button-panel.toml"}
+        status, button_screen = call("compile", buttons)
+        assert status == 200 and [b["key"] for b in button_screen["requiredBindings"]] == ["level"], button_screen
+        if mode == "pixel":
+            status, drawn = call("frame", {**buttons, "locale": "en-US", "fixture": {"ranges": {"level": {"value": 5}}},
+                                           "clearColor": {"r": 0, "g": 0, "b": 0, "a": 255}})
+            assert status == 200, drawn
         # The choice controls (#449): each needs its value, and an impossible one is refused.
         choices = {"schemaVersion": 1, "recipe": "recipes/screen/choice-panel.toml"}
         status, choice_screen = call("compile", choices)

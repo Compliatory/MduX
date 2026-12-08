@@ -1,0 +1,41 @@
+# The button families (#487, A2-DRAFT-B4), in every approved theme.
+
+[package]
+id            = "button-panel"
+source        = "recipes/screen/button-panel/ButtonPanel.medui"
+surfaceWidth  = 480
+surfaceHeight = 276
+
+[budget]
+maxVertices = 8192
+maxIndices  = 12288
+maxCommands = 64
+
+[text]
+fontPackage = "generated/font/dejavu-ui/package.json"
+packages    = [
+    "generated/text/button-panel-en-us/package.json",
+    "generated/text/button-panel-fr-fr/package.json",
+    "generated/text/button-panel-ru-ru/package.json",
+    "generated/text/button-panel-vi-vn/package.json",
+]
+
+[icons]
+packages = ["generated/icon/ui-symbols/package.json"]
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]
+
+# The same provisional minima as the other committed screens (ADR-033); neither has been clinically
+# validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455
+
+# The baked unit table the Stepper's `unit("ID")` resolves against (ADR-038).
+[units]
+table = "generated/unit/ui-units/package.json"

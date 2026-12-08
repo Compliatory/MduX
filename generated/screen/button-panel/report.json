@@ -1,0 +1,147 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/button-panel/ButtonPanel.medui",
+      "sha256": "76cce534dafdafae9d0ebcd8c727bbeca7e620c554abae24b074988fee8f2f7a"
+    },
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "c552a7418bb19af228c30d1f945a4cc7809506f084d30dead7e6af96b1984b80"
+    },
+    {
+      "path": "generated/text/button-panel-en-us/package.json",
+      "sha256": "9b581c0ac3a89137f65d416465c6ccc176c1599a9a15a0d8db9f35790d4b2d56"
+    },
+    {
+      "path": "generated/text/button-panel-en-us/runs.bin",
+      "sha256": "5b68f8001e4e8127972588193a7690408fb6bf3f1cf3e836751175b0d4ae7e7b"
+    },
+    {
+      "path": "generated/text/button-panel-fr-fr/package.json",
+      "sha256": "c045eb1acce816180d86c018353fb9c3d5d2edee4b6086430e979555c2f29f81"
+    },
+    {
+      "path": "generated/text/button-panel-fr-fr/runs.bin",
+      "sha256": "5bd8371fe87be47d03d20b9999827733ce3c44e01414f169e9576b94d2e65d86"
+    },
+    {
+      "path": "generated/text/button-panel-ru-ru/package.json",
+      "sha256": "441a5db0d39efe1d3cc235eb5280b359249cf3bcaeed66e14dbb7a04fb1b6588"
+    },
+    {
+      "path": "generated/text/button-panel-ru-ru/runs.bin",
+      "sha256": "164af852b87cede6005f1bfe7a7952a695d96af94b52c72d7b40ea160d00896f"
+    },
+    {
+      "path": "generated/text/button-panel-vi-vn/package.json",
+      "sha256": "6949763d9a1248571105d394a18ae86b5fd6fc589dd2d6768c19bcaeb9b43b4a"
+    },
+    {
+      "path": "generated/text/button-panel-vi-vn/runs.bin",
+      "sha256": "640e51f864b40e2af7c2164e438cb654c4ef7ec0353b5166d0c8c34f73ad76cd"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    },
+    {
+      "path": "generated/icon/ui-symbols/package.json",
+      "sha256": "4329c4c298842972ad89350a182440253928495af8d7fa9c226e8a25f50adeca"
+    },
+    {
+      "path": "generated/unit/ui-units/package.json",
+      "sha256": "ece790616961b6f1c52061c1d3df12ddf9ddfce3770251e556c4413248073db0"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 64,
+      "maxIndices": 12288,
+      "maxVertices": 8192
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [
+        "next",
+        "modes"
+      ],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-ui/package.json",
+    "iconPackages": [
+      "generated/icon/ui-symbols/package.json"
+    ],
+    "id": "button-panel",
+    "imagePackages": [],
+    "numericTemplates": [],
+    "source": "recipes/screen/button-panel/ButtonPanel.medui",
+    "surfaceHeight": 276,
+    "surfaceWidth": 480,
+    "textPackages": [
+      "generated/text/button-panel-en-us/package.json",
+      "generated/text/button-panel-fr-fr/package.json",
+      "generated/text/button-panel-ru-ru/package.json",
+      "generated/text/button-panel-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "unitTable": "generated/unit/ui-units/package.json",
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "4b004f13f05905abe49716ed912d6fbc7ad16aed4a79afb1d0b199341e5c8966"
+    },
+    {
+      "path": "package.json",
+      "sha256": "773dacd49b379dde2dd05e947d0eefa92c97d2198bdb2fa5b3602a8d12a1f86a"
+    },
+    {
+      "path": "states.json",
+      "sha256": "a5bfe8daa0643f00e9f9192210aa82c2272cb0093cd02380ff1a233d6c1283fd"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "7afad6534178f8b3188b8574479e4841cd9997f29e8b6bce19209fa027087d86"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/button-panel.toml",
+    "sha256": "9e5302cf088f1a2a5d43f71a71287d122ad36f8c494e2f93ad5c5efc50c989d5"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

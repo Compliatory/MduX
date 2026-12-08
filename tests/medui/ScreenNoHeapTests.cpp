@@ -351,6 +351,89 @@ const mdux::spec::Register rangesAllocateNothing{
             .Execute();
     }};
 
+const mdux::spec::Register buttonFamiliesAllocateNothing{
+    "Drawing, pressing, holding and keyboard-operating the button families allocate nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-buttons")
+            .Given("a screen carrying a ButtonGroup and a repeating IconButton", [] {})
+            .When("it is drawn, pressed, held over injected time and operated from the keyboard", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks                               checks;
+                      static constexpr std::array<std::string_view, 4> keys{"STR-1", "STR-2", "STR-3", "STR-4"};
+                      static constexpr std::array<ms::IconRect, 1>     square{
+                          ms::IconRect{.x = 0, .y = 0, .width = 24, .height = 24}
+                      };
+                      static constexpr std::array<ms::CompiledNode, 2> buttonNodes{
+                          ms::CompiledNode{.id      = "modes",
+                                           .bounds  = {0, 0, 200, 60},
+                                           .payload = ms::ButtonGroupSpec{.colorToken = "Theme.Colors.Title", .source = "s", .columns = 2, .keys = keys}},
+                          ms::CompiledNode{ .id      = "next",
+                                           .bounds  = {0, 70, 200, 40},
+                                           .payload = ms::IconButtonSpec{.labelKey   = "STR-1",
+                                           .colorToken = "Theme.Colors.Title",
+                                           .source     = "s",
+                                           .placement  = ms::LabelPlacement::End,
+                                           .iconId     = "i",
+                                           .iconWidth  = 24,
+                                           .iconHeight = 24,
+                                           .rects      = square,
+                                           .repeat     = {.delayMs = 500, .intervalMs = 200}}                                                           }
+                      };
+                      static constexpr std::array<ms::TextPackageApproval, 1> approval{
+                          ms::TextPackageApproval{.locale = "en-US", .packageId = "t", .packageSha256 = {1}}
+                      };
+                      static constexpr std::array<ms::IconPackageApproval, 1> symbols{
+                          ms::IconPackageApproval{.packageId = "ui-symbols", .packageSha256 = {1}}
+                      };
+                      static constexpr mdux::draw::DrawBudget buttonBudget{.maxVertices = 512, .maxIndices = 768, .maxCommands = 16};
+                      const ms::ScreenPackage                 buttonScreen{.id                   = "noheap-buttons",
+                                                                           .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                                                           .surfaceWidth         = 200,
+                                                                           .surfaceHeight        = 110,
+                                                                           .approvedTextPackages = approval,
+                                                                           .nodes                = buttonNodes,
+                                                                           .budget               = buttonBudget,
+                                                                           .approvedIconPackages = symbols};
+                      checks.expect(buttonScreen.validate().has_value(), "the screen is valid");
+
+                      std::vector<mdux::draw::UiVertex>    vertices(buttonBudget.maxVertices);
+                      std::vector<mdux::draw::Index>       indices(buttonBudget.maxIndices);
+                      std::vector<mdux::draw::DrawCommand> commands(buttonBudget.maxCommands);
+                      auto                                 created = mdux::draw::DrawList::create(vertices, indices, commands, buttonBudget);
+                      checks.expect(created.has_value(), "the list is created");
+                      if (!created.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      auto&                list = *created;
+                      ms::KeyboardOperator keyboard;
+                      ms::HeldRepeat       held;
+                      std::size_t          drawn = 0, activations = 0;
+                      const std::size_t    before = allocations();
+                      for (std::uint32_t pass = 0; pass < 8; ++pass) {
+                          list.reset();
+                          drawn             += ms::render(buttonScreen, list).has_value() ? 1U : 0U;
+                          const auto pressed = ms::resolvePress(buttonScreen, 100, 90);
+                          if (pressed.has_value()) {
+                              activations += held.press(*pressed, 0).has_value() ? 1U : 0U;
+                              held.moved(*pressed);
+                              activations += held.advance(500).has_value() ? 1U : 0U;
+                              held.release();
+                          }
+                          keyboard.focusNext(buttonScreen);
+                          (void)keyboard.enterDown(buttonScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit});
+                          (void)keyboard.enterUp(buttonScreen, {.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit});
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(drawn == 8 && activations == 16, std::format("every frame drawn and every hold activated ({}, {})", drawn, activations));
+                      checks.expect(after == before, std::format("{} allocation(s)", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register selectionsAllocateNothing{
     "Binding, drawing, paging, pressing and keyboard-operating list controls allocate nothing",
     "noheap",

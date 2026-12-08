@@ -1506,8 +1506,39 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
             return std::nullopt;
         }
     }
+    // An IconButton takes the largest baked size that fits beside its label (ADR-044).
+    for (const ResolvedNode& node : layout.nodes) {
+        if (node.component != "IconButton") {
+            continue;
+        }
+        const auto icon      = std::ranges::find(node.source.fields, std::string_view{"icon"}, &ast::Field::name);
+        const auto placement = std::ranges::find(node.source.fields, std::string_view{"label_placement"}, &ast::Field::name);
+        if (icon == node.source.fields.end() || icon->value == nullptr || placement == node.source.fields.end() || placement->value == nullptr) {
+            report(diagnostics, Code::RecipeMissingMember, std::string{recipePath}, 0, std::format("IconButton '{}' reached layout without a symbol", node.id));
+            return std::nullopt;
+        }
+        const mdux::medui::NodeRect bounds{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                           .y      = static_cast<std::int32_t>(node.bounds.y),
+                                           .width  = static_cast<std::int32_t>(node.bounds.width),
+                                           .height = static_cast<std::int32_t>(node.bounds.height)};
+        const auto                  written = mdux::medui::labelPlacementFromWire(placement->value->text).value_or(mdux::medui::LabelPlacement::Unspecified);
+        if (iconButtonSymbol(symbols, icon->value->text, bounds, written) == nullptr) {
+            const mdux::medui::NodeRect area = mdux::medui::iconButtonIconArea(bounds, written);
+            diagnostics.push_back(diagnose(Code::IconSizeUnbaked,
+                                           recipe.source,
+                                           icon->value->position.line,
+                                           icon->value->position.column,
+                                           std::format("IconButton '{}' leaves {}x{} for its symbol, and no baked size of '{}' fits it",
+                                                       node.id,
+                                                       area.width,
+                                                       area.height,
+                                                       icon->value->text),
+                                           "make the button larger, or add a smaller bitmap to the symbol recipe"));
+            return std::nullopt;
+        }
+    }
     const bool hasIcon = std::ranges::any_of(layout.nodes, [](const ResolvedNode& node) {
-        return node.component == "Icon";
+        return node.component == "Icon" || node.component == "IconButton";
     });
     if (!hasIcon && !iconApprovals.empty()) {
         report(diagnostics,

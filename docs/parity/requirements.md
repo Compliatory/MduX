@@ -122,6 +122,12 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `OptionList` | [A2-DRAFT-B3](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B3 #486 |
 | `MDUX-X009` | [A2-DRAFT-B3](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B3 #486 |
 | `MDUX-X010` | [A2-DRAFT-B3](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B3 #486 |
+| `IconButton` | [A2-DRAFT-B4](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B4 #487 |
+| `ButtonGroup` | [A2-DRAFT-B4](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B4 #487 |
+| `Button.repeat` | [A2-DRAFT-B4](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B4 #487 |
+| `Button.repeat_delay` | [A2-DRAFT-B4](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B4 #487 |
+| `Button.repeat_interval` | [A2-DRAFT-B4](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B4 #487 |
+| `MDUX-X011` | [A2-DRAFT-B4](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B4 #487 |
 | `Label.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |
 | `NumericDisplay.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |
 | `Clock.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |

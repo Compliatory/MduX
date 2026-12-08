@@ -50,6 +50,7 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-041](ADR-041-static-text-is-subset-at-bake-time.md) | Static text is subset at bake time; dynamic charsets are never subset | **Proposed** (maintainer acceptance) | 2026-12-08 |
 | [ADR-042](ADR-042-font-fallback-chains-resolved-at-bake-time.md) | Font fallback chains are resolved at bake time, inside one font package | **Proposed** (maintainer acceptance) | 2026-12-08 |
 | [ADR-043](ADR-043-selection-from-a-closed-list.md) | Selection from a closed list | **Proposed** (maintainer acceptance) | 2026-12-08 |
+| [ADR-044](ADR-044-button-families-and-hold-to-repeat.md) | Button families and hold-to-repeat | **Proposed** (maintainer acceptance) | 2026-12-08 |
 
 Every number from 001 to 029 appears exactly once. A superseded decision keeps its number and its
 file — the trail is only useful if the abandoned turns are still visible.
@@ -85,7 +86,7 @@ decision record that lists only benefits documents an advertisement rather than 
 ## Writing a new ADR
 
 1. Copy [`template.md`](template.md).
-2. Take the next free number from the index above — currently **ADR-043**.
+2. Take the next free number from the index above — currently **ADR-045**.
 3. Name the file `ADR-NNN-short-description.md`, lowercase and hyphenated.
 4. Add a row to the index in this file. An ADR that is not indexed does not exist.
 5. If it supersedes an earlier decision, set that ADR's status to `Superseded by ADR-NNN`, link

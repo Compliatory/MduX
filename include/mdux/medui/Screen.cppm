@@ -298,6 +298,11 @@ export namespace mdux::medui {
     if (const auto* critical = std::get_if<CriticalButtonSpec>(&payload); critical != nullptr) {
         return critical->colorToken;
     }
+    // Unbound, an `IconButton` is its face alone: a symbol without its word would identify a control by
+    // a glyph (#487).
+    if (const auto* iconButton = std::get_if<IconButtonSpec>(&payload); iconButton != nullptr) {
+        return iconButton->colorToken;
+    }
     return std::nullopt;
 }
 
@@ -1895,6 +1900,8 @@ struct PressAction {
     std::optional<std::int64_t> value{};
     /// On a selection control, what is asked; `option` is then the part pressed. Absent otherwise.
     std::optional<SelectionCommand> command{};
+    /// Inactive unless the control declares hold-to-repeat (#487); `HeldRepeat` is what honours it.
+    HoldRepeat repeat{};
 
     [[nodiscard]] constexpr bool operator==(const PressAction&) const noexcept = default;
 };
@@ -1945,6 +1952,87 @@ struct PressAction {
 /// press outside the list resolves to its `Cancel` and to nothing beneath, except a `CriticalButton`, whose action is never swallowed by an open list.
 [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
 resolvePress(const ScreenPackage& screen, std::int32_t x, std::int32_t y, const SelectionBinding& selections = {}) noexcept;
+
+/**
+ * @brief Hold-to-repeat of one held pointer press, driven by injected time (#487, ADR-044).
+ *
+ * Only a control that declares `repeat` is held here; every other press stays with `PressLatch` and
+ * activates on release. A repeating control activates **at the press**, once more after its delay,
+ * then once per interval while the pointer stays on it. Release, cancellation, the pointer leaving
+ * the control, the control becoming ineligible and time running backwards all stop it, and nothing
+ * resumes it but a new press.
+ *
+ * `advance()` yields at most one activation per call and never catches up: a host that stalls for ten
+ * intervals gets one activation, not ten, so a setting cannot jump further than the operator saw it
+ * move. The class reads no clock: `nowMs` is the time the host injects (ADR-018 clause 6).
+ *
+ * Pointer only. A held `Enter` repeats nothing; the keyboard's repeat policy is A8's to decide.
+ *
+ * Holds `string_view`s into the screen's storage: `cancel()` before that storage is rebuilt.
+ */
+class HeldRepeat {
+public:
+    using Ineligible = std::span<const std::string_view>;
+
+    /// A primary pointer press that resolved to `pressed` at `nowMs`. Returns the activation to perform
+    /// now for a repeating control; nothing for any other, which this object then does not hold.
+    [[nodiscard]] std::optional<PressAction> press(const std::optional<PressAction>& pressed, std::uint64_t nowMs) noexcept {
+        cancel();
+        if (!pressed.has_value() || !pressed->repeat.active()) {
+            return std::nullopt;
+        }
+        held_ = pressed;
+        last_ = nowMs;
+        due_  = nowMs + pressed->repeat.delayMs;
+        return pressed;
+    }
+
+    /// Injected time has reached `nowMs`: the held activation if one is due, at most one per call.
+    [[nodiscard]] std::optional<PressAction> advance(std::uint64_t nowMs, Ineligible ineligible = {}) noexcept {
+        if (!held_.has_value()) {
+            return std::nullopt;
+        }
+        if (nowMs < last_ || std::ranges::contains(ineligible, held_->nodeId)) {
+            cancel();
+            return std::nullopt;
+        }
+        last_ = nowMs;
+        if (nowMs < due_) {
+            return std::nullopt;
+        }
+        due_ += held_->repeat.intervalMs;
+        if (due_ <= nowMs) {
+            due_ = nowMs + held_->repeat.intervalMs;
+        }
+        return held_;
+    }
+
+    /// The pointer moved and now resolves to `under`: leaving the held control, or its part, stops it.
+    void moved(const std::optional<PressAction>& under) noexcept {
+        if (held_.has_value() && (!under.has_value() || under->nodeId != held_->nodeId || under->option != held_->option)) {
+            cancel();
+        }
+    }
+
+    /// Release, cancellation, focus loss, a screen-storage rebuild, a dropped batch.
+    void release() noexcept {
+        cancel();
+    }
+    void cancel() noexcept {
+        held_.reset();
+        last_ = 0;
+        due_  = 0;
+    }
+
+    [[nodiscard]] bool holding() const noexcept {
+        return held_.has_value();
+    }
+
+private:
+    std::optional<PressAction> held_{};
+    std::uint64_t              last_{0};
+    std::uint64_t              due_{0};
+};
 
 /// The request a `TextInput` makes when its value is committed from a keyboard. Like a
 /// `PressAction`, it is a record for the host and executes nothing.

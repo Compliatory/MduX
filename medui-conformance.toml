@@ -50,6 +50,12 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # local-extension: OptionList A2-DRAFT-B3
 # local-extension: MDUX-X009 A2-DRAFT-B3
 # local-extension: MDUX-X010 A2-DRAFT-B3
+# local-extension: IconButton A2-DRAFT-B4
+# local-extension: ButtonGroup A2-DRAFT-B4
+# local-extension: Button.repeat A2-DRAFT-B4
+# local-extension: Button.repeat_delay A2-DRAFT-B4
+# local-extension: Button.repeat_interval A2-DRAFT-B4
+# local-extension: MDUX-X011 A2-DRAFT-B4
 # local-extension: Label.typography A2-DRAFT-F2
 # local-extension: NumericDisplay.typography A2-DRAFT-F2
 # local-extension: Clock.typography A2-DRAFT-F2

@@ -172,6 +172,11 @@ Value valueDocument(const ast::Value& value) {
             put(row, "kind", Value::string("Number"));
             put(row, "number", Value::integer(value.number));
             break;
+        case ast::ValueKind::Duration:
+            put(row, "kind", Value::string("Duration"));
+            put(row, "number", Value::integer(value.number));
+            put(row, "text", Value::string(value.text));
+            break;
         case ast::ValueKind::List: {
             std::vector<Value> items;
             items.reserve(value.list.size());
@@ -274,6 +279,14 @@ std::shared_ptr<ast::Value> readValue(const Value& document, const std::string& 
             || value->text.starts_with("-.") || value->text.ends_with('.') || value->text == "-") {
             refuse(path + ".text", "expected a signed or fractional number");
         }
+    } else if (kind == "Duration") {
+        exactMembers(document, {"kind", "number", "text"}, path);
+        value->kind   = ast::ValueKind::Duration;
+        value->number = magnitude(member(document, "number", path), path + ".number");
+        value->text   = text(member(document, "text", path), path + ".text");
+        if (value->text != "ms" && value->text != "s" && value->text != "min" && value->text != "h") {
+            refuse(path + ".text", "expected a duration unit: ms, s, min or h");
+        }
     } else if (kind == "Number") {
         exactMembers(document, {"kind", "number"}, path);
         value->kind   = ast::ValueKind::Number;
@@ -329,6 +342,8 @@ bool sameValue(const std::shared_ptr<ast::Value>& a, const std::shared_ptr<ast::
             return a->point.x == b->point.x && a->point.y == b->point.y;
         case ast::ValueKind::Number:
             return a->number == b->number;
+        case ast::ValueKind::Duration:
+            return a->number == b->number && a->text == b->text;
         case ast::ValueKind::List:
             return std::ranges::equal(a->list, b->list, sameValue);
         case ast::ValueKind::String:

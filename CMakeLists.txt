@@ -489,12 +489,16 @@ mdux_bake_artifact(
         recipes/text/endoscope-monitor-vi-vn.toml
         recipes/text/range-panel-en-us.toml
         recipes/text/selection-panel-en-us.toml
+        recipes/text/button-panel-en-us.toml
         recipes/text/range-panel-fr-fr.toml
         recipes/text/selection-panel-fr-fr.toml
+        recipes/text/button-panel-fr-fr.toml
         recipes/text/range-panel-ru-ru.toml
         recipes/text/selection-panel-ru-ru.toml
+        recipes/text/button-panel-ru-ru.toml
         recipes/text/range-panel-vi-vn.toml
         recipes/text/selection-panel-vi-vn.toml
+        recipes/text/button-panel-vi-vn.toml
         recipes/text/typography-panel-en-us.toml
         recipes/text/typography-panel-fr-fr.toml
         recipes/text/typography-panel-ru-ru.toml
@@ -943,6 +947,46 @@ mdux_compile_screen(
         generated/text/choice-panel-ru-ru/runs.bin
         generated/text/choice-panel-vi-vn/package.json
         generated/text/choice-panel-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-ui/atlas.bin
+)
+
+# The button families (#487), with their own words.
+foreach(locale en-us fr-fr ru-ru vi-vn)
+    mdux_bake_artifact(
+        KIND text
+        ID button-panel-${locale}
+        TOOL mdux-textbake
+        RECIPE recipes/text/button-panel-${locale}.toml
+        SOURCES
+            generated/font/dejavu-ui/package.json
+            generated/font/dejavu-ui/report.json
+            recipes/font/dejavu-ui/DejaVuSans.ttf
+        OUTPUTS
+            package.json
+            report.json
+            runs.bin
+    )
+endforeach()
+
+mdux_compile_screen(
+    ID button-panel
+    RECIPE recipes/screen/button-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/text/button-panel-en-us/package.json
+        generated/text/button-panel-en-us/runs.bin
+        generated/text/button-panel-fr-fr/package.json
+        generated/text/button-panel-fr-fr/runs.bin
+        generated/text/button-panel-ru-ru/package.json
+        generated/text/button-panel-ru-ru/runs.bin
+        generated/text/button-panel-vi-vn/package.json
+        generated/text/button-panel-vi-vn/runs.bin
+        generated/icon/ui-symbols/package.json
+        generated/unit/ui-units/package.json
         generated/theme/light/package.json
         generated/theme/dark/package.json
         generated/theme/high-contrast/package.json

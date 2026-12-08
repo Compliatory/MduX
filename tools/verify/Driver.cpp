@@ -658,10 +658,8 @@ TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
             continue;
         }
         const auto* choice = std::get_if<mdux::medui::ChoiceSpec>(&node.payload);
-        if (choice == nullptr) {
-            continue;
-        }
-        for (std::size_t index = 0; index < choice->keys.size(); ++index) {
+        for (std::size_t index = 0;; ++index) {
+            // Every word `choiceWord()` knows: a choice's, an `IconButton`'s, a `ButtonGroup`'s keys.
             const auto word = mv::choiceWord(node, index);
             if (!word.has_value()) {
                 break;
@@ -669,7 +667,7 @@ TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
             result.targets.push_back({.node  = *word,
                                       .owner = node.id,
                                       .id    = std::format("{}/{}", node.id, index),
-                                      .value = choice->kind == mdux::medui::ChoiceKind::Switch ? static_cast<std::uint32_t>(index) : 0U});
+                                      .value = choice != nullptr && choice->kind == mdux::medui::ChoiceKind::Switch ? static_cast<std::uint32_t>(index) : 0U});
         }
     }
     return result;
@@ -1823,6 +1821,38 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                    node.id,
                                    scope.name(),
                                    measured.has_value() ? hundredths(measured->ratio) : std::string{"1.00"},
+                                   hundredths(required)));
+            }
+        }
+
+        // An `IconButton`'s symbol (#487) is in the ink paired with its face, and only with a locale bound.
+        for (const auto& node : screen.nodes) {
+            const auto* button = std::get_if<mdux::medui::IconButtonSpec>(&node.payload);
+            if (button == nullptr || scope.isLocaleFree() || std::ranges::contains(illegible, node.id)) {
+                continue;
+            }
+            const double required = std::max(contrastMinimumOf(result, node.id) / 100.0, options.minContrast);
+            const auto   colour   = theme.resolve(button->colorToken);
+            if (!colour.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "icon button '" + std::string{node.id} + "' names a colour the theme does not resolve");
+                return result;
+            }
+            const mdux::core::ColorRgba8 face = mdux::medui::quantise(*colour);
+            const auto                   ink  = theme.inkOnFace(face);
+            if (!ink.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "icon button '" + std::string{node.id} + "' has no ink the theme resolves");
+                return result;
+            }
+            const mdux::medui::IconSpec symbol{.iconId = button->iconId, .colorToken = button->colorToken, .rects = button->rects};
+            const auto                  measured = measureIconContrast(*framebuffer, mdux::medui::iconButtonIcon(*button, node.bounds), symbol, face, *ink);
+            if (!measured.has_value() || measured->repainted || measured->ratio < required) {
+                illegible.push_back(node.id);
+                report(result.diagnostics,
+                       packagePath,
+                       "VUI013",
+                       std::format("node '{}', scope '{}': the button's symbol is not in the frame in its ink at the declared minimum {}:1",
+                                   node.id,
+                                   scope.name(),
                                    hundredths(required)));
             }
         }
