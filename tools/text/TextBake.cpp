@@ -1117,6 +1117,12 @@ namespace {
                     return refuse(std::format("slot {} names no message, repeats a name, or has an unknown kind", index));
                 }
                 MessageSlotSpec slot{.name = names[index], .kind = kinds[index], .pattern = patterns[index], .unit = units[index], .words = splitWords(words[index])};
+                // The runtime's own limits: a longer pattern would bake and then refuse every value.
+                if (slot.pattern.size() > mdux::medui::maxPatternLength
+                    || static_cast<std::size_t>(std::ranges::count(slot.pattern, '#')) > mdux::medui::maxDigitsPerField) {
+                    return refuse(std::format("slot '{}' of '{}' is longer than the runtime draws: at most {} digits in {} characters",
+                                              names[index], owners[index], mdux::medui::maxDigitsPerField, mdux::medui::maxPatternLength));
+                }
                 const bool shaped = !slot.pattern.empty() && slot.pattern.front() == '#' && slot.pattern.back() == '#'
                                     && slot.pattern.find_first_not_of(kinds[index] == "count" ? "#" : "#.,") == std::string::npos;
                 if (variant ? !slot.pattern.empty() || !slot.unit.empty() || slot.words.empty()

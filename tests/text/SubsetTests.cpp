@@ -250,6 +250,8 @@ const mdux::spec::Register messagesAreCompleteOrRefused{
                 expect(english, "Infuse {fluid} at {rate}", "Infuse {fluid} at {rate} {dose}", "TXT047");
                 expect(english, "{hour12}:{minute}:{second} {period}", "{hour12}:{minute}:{second}", "TXT045");
                 expect(english, R"("mL-per-h", ""])", R"("litres", ""])", "TXT045");
+                // Eleven digits is one more than a field draws.
+                expect(english, R"("##", "##.#", ""])", R"("##", "##########.#", ""])", "TXT045");
                 checks.raise();
             })
             .Execute();
