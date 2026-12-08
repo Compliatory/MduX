@@ -28,7 +28,8 @@ data. E8 builds on these and relies on a gap staying a gap.
 2. **Gridlines** are `None`, `Major` (solid) or `MajorMinor` (adds dashed midlines), in `axis_color` at
    reduced alpha, so that no gridline reads as a series or as a line across a gap.
 3. **Limits**: 4 series, 256 points, 12 categories (`MDUX-X013`). The compiler also holds the recipe's
-   budget to the sum of `chartCost()`, which is the cost with every series full.
+   budget to what the charts record with every series full: `chartCost()` and the category words in their
+   longest locale. What the screen's other nodes record is not counted, as no compiler check counts it.
 4. **The binding** is one `ChartSlot` per series over caller-owned `ChartPoint`s, checked at creation
    and again on every frame. Refused: a series outside `series`, more points than `max_points`, a bar
    series not of one entry per category, a non-finite sample, an x outside its axis, and on a

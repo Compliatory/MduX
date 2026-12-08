@@ -271,6 +271,20 @@ const mdux::spec::Register refusals{
         });
     }};
 
+const mdux::spec::Register decimalEnds{
+    "A sample on a decimal end of its axis is inside it, although the float and the decimal differ",
+    "evidence-unit",
+    [] {
+        return scenario("medui-chart-decimal-end", [](mdux::spec::Checks& checks) {
+            ms::ChartSpec tenths   = scatter;
+            tenths.xMaximum        = 2;
+            tenths.xFractionDigits = 1;
+            checks.expect(ms::chartHoldsX(tenths, 0.2F), "0.2F is the end of an axis to 0.2");
+            checks.expect(!ms::chartHoldsX(tenths, 0.21F) && !ms::chartHoldsX(tenths, -0.001F), "what is beyond stays refused");
+            checks.expect(ms::chartColumn(tenths, 0.2F) == tenths.plot.x + tenths.plot.width - 1, "and it stands on the last column");
+        });
+    }};
+
 const mdux::spec::Register rechecked{
     "The caller's points are checked again on every frame, and a slot cannot be retargeted",
     "evidence-unit",

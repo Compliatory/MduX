@@ -3265,13 +3265,9 @@
           ]
         },
         "AC-03": {
-          "status": "met",
-          "evidence": [
-            "tools/medui/Compile.cpp",
-            "tests/medui/ChartTests.cpp",
-            "tests/medui/ChartCompileTests.cpp"
-          ],
-          "note": "chartCost() states the worst case and the compiler holds the recipe's budget to it (MDUX-X013)"
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "chartCost() states the worst case and the compiler holds the recipe's budget to the charts' share (MDUX-X013); what other nodes record is not counted"
         },
         "AC-04": {
           "status": "met",
@@ -3357,13 +3353,9 @@
           ]
         },
         "AC-03": {
-          "status": "met",
-          "evidence": [
-            "tools/medui/Compile.cpp",
-            "tests/medui/ChartTests.cpp",
-            "tests/medui/ChartCompileTests.cpp"
-          ],
-          "note": "chartCost() states the worst case and the compiler holds the recipe's budget to it (MDUX-X013)"
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "chartCost() states the worst case and the compiler holds the recipe's budget to the charts' share (MDUX-X013); what other nodes record is not counted"
         },
         "AC-04": {
           "status": "met",
@@ -3449,13 +3441,9 @@
           ]
         },
         "AC-03": {
-          "status": "met",
-          "evidence": [
-            "tools/medui/Compile.cpp",
-            "tests/medui/ChartTests.cpp",
-            "tests/medui/ChartCompileTests.cpp"
-          ],
-          "note": "chartCost() states the worst case and the compiler holds the recipe's budget to it (MDUX-X013)"
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "chartCost() states the worst case and the compiler holds the recipe's budget to the charts' share (MDUX-X013); what other nodes record is not counted"
         },
         "AC-04": {
           "status": "met",

@@ -2707,8 +2707,11 @@ namespace detail {
 /// Whether an x lies inside the x axis. Outside is refused, never saturated: a point moved along the
 /// axis would read as having been measured then.
 [[nodiscard]] constexpr bool chartHoldsX(const ChartSpec& spec, double x) noexcept {
+    // Compared as floats, which is what a sample is: 0.2F is above the double 0.2, and a point on the
+    // declared end of its axis must not be refused for it.
     const double scale = detail::chartScale(spec.xFractionDigits);
-    return x >= static_cast<double>(spec.xMinimum) / scale && x <= static_cast<double>(spec.xMaximum) / scale;
+    return static_cast<float>(x) >= static_cast<float>(static_cast<double>(spec.xMinimum) / scale)
+           && static_cast<float>(x) <= static_cast<float>(static_cast<double>(spec.xMaximum) / scale);
 }
 
 /// Major tick `index` of an axis without its number: its value, its pixel position and the centre its

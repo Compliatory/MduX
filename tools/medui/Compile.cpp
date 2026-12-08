@@ -1845,6 +1845,20 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
             chartVertices   += cost.vertices;
             chartIndices    += cost.indices;
             chartCommands   += cost.commands;
+            // A category's word is one quad a glyph on top, in the locale that writes it longest.
+            for (const std::string_view key : chart->categoryKeys) {
+                std::size_t glyphs = 0;
+                for (const mdux::text::TextPackage& text : textPackages) {
+                    for (const mdux::text::TextRun& run : text.runs) {
+                        if (run.id == key) {
+                            glyphs = std::max(glyphs, run.byteLength / mdux::text::recordSize);
+                        }
+                    }
+                }
+                chartVertices += glyphs * mdux::draw::quadCost.vertices;
+                chartIndices  += glyphs * mdux::draw::quadCost.indices;
+                chartCommands += glyphs * mdux::draw::quadCost.commands;
+            }
         }
     }
     if (chartVertices > recipe.budget.maxVertices || chartIndices > recipe.budget.maxIndices || chartCommands > recipe.budget.maxCommands) {
