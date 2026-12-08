@@ -2193,7 +2193,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "unit and noheap tests and rendered verification exist, and open, choose, cancel, paging and step sequences run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
+          "note": "unit and noheap tests and rendered verification exist, and generated/scenario/selection-panel-interaction replays open, choose, cancel, paging and step sequences; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
           "status": "partial",
@@ -2280,7 +2280,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "unit and noheap tests and rendered verification exist, and open, choose, cancel, paging and step sequences run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
+          "note": "unit and noheap tests and rendered verification exist, and generated/scenario/selection-panel-interaction replays open, choose, cancel, paging and step sequences; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
           "status": "partial",
@@ -2365,7 +2365,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "unit and noheap tests and rendered verification exist, and open, choose, cancel, paging and step sequences run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
+          "note": "unit and noheap tests and rendered verification exist, and generated/scenario/selection-panel-interaction replays open, choose, cancel, paging and step sequences; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
           "status": "partial",
