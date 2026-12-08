@@ -134,8 +134,12 @@
       "sha256": "f545ca76b0fc0aa886f4ed59a62a2eaf1bbfcfe48378218c6494c6bef7e90e80"
     },
     {
+      "path": "states.json",
+      "sha256": "02778de52de7ea090d6b91e3359e01fed8828c799d7c2701f79f66f6b0e97c5d"
+    },
+    {
       "path": "verification.json",
-      "sha256": "1692929ba444511a0fc51e25859cb9329ddf541f2b4811bb8702f7c10348e826"
+      "sha256": "9ab80ab946377b4a90a6090799644206416c85aaeea230898aecfa0c90067e1c"
     }
   ],
   "recipe": {
@@ -144,6 +148,11 @@
   },
   "schemaVersion": 1,
   "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
     {
       "output": "verification.json",
       "tool": "mdux-verify-bake",

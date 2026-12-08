@@ -1,0 +1,57 @@
+# The endoscope monitor's state scenario (#455, ADR-020, ADR-031).
+#
+# Drives one control through every InteractionState and one bound value through every DataQuality,
+# and marks the classifier indicator stale over its bound face. A state is the host's decision: the
+# scenario plays the host, and nothing here derives staleness from the pinned clock.
+#
+# `interaction` and `quality` take effect with the batch the next `advance` consumes, and persist
+# until a later step changes them.
+
+scenario endoscope-monitor-states
+screen endoscope-monitor
+version 1
+clock 2026-09-09 08:00:00
+sample 60
+requirement REQ-EM-001 REQ-EM-003
+
+advance
+expect frame decorated 0
+
+interaction freeze Disabled
+quality insufflation-pressure Stale
+quality classifier-state Stale
+advance
+expect frame decorated 3
+expect state classifier-state 0
+capture disabled-stale
+
+interaction freeze Focused
+quality insufflation-pressure Invalid
+quality classifier-state Valid
+advance
+expect frame decorated 2
+capture focused-invalid
+
+interaction freeze Pressed
+quality insufflation-pressure OutOfRange
+advance
+expect frame decorated 2
+capture pressed-out-of-range
+
+interaction freeze Selected
+quality insufflation-pressure Valid
+advance
+expect frame decorated 1
+capture selected-valid
+
+interaction freeze Invalid
+interaction emergency-halt Disabled
+advance
+expect frame decorated 2
+capture invalid-and-halt-disabled
+
+interaction freeze Enabled
+interaction emergency-halt Enabled
+advance
+expect frame decorated 0
+capture restored

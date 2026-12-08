@@ -39,6 +39,8 @@ struct ScenarioCaptureContext {
     const DemoState&    state;
     const MonitorClock& clock;
     std::uint64_t       frameIndex;  ///< 1-based, the frame the marker fell on
+    /// The states the scenario has set (#455), for `recordMonitorFrame()`.
+    std::span<const mdux::medui::StateSlot> stateSlots{};
 };
 
 using ScenarioCaptureFn = std::function<void(const ScenarioCaptureContext&)>;
@@ -46,7 +48,8 @@ using ScenarioCaptureFn = std::function<void(const ScenarioCaptureContext&)>;
 /// Optional: the `FrameCounts` for the settled frame - only needed if a scenario carries an
 /// `expect frame <stat> <N>` step. The example wires `render()` into a `DrawList`; the GPU-free
 /// test passes an empty function and the counts stay zero.
-using ScenarioFrameObserver = std::function<mdux::medui::FrameCounts(const DemoState&, const MonitorClock&)>;
+using ScenarioFrameObserver =
+    std::function<mdux::medui::FrameCounts(const DemoState&, const MonitorClock&, std::span<const mdux::medui::StateSlot>)>;
 
 /**
  * @brief Replays `scenario` over `updateMonitor()`.
@@ -120,7 +123,7 @@ using ScenarioFrameObserver = std::function<mdux::medui::FrameCounts(const DemoS
         obs.buttonSource =
             batchOutcome.buttonSource.has_value() ? std::string_view{*batchOutcome.buttonSource} : std::string_view{};
         obs.latchArmed = latch.armedNode();
-        obs.frame      = frameObserver ? frameObserver(state, clock) : ms::FrameCounts{};
+        obs.frame      = frameObserver ? frameObserver(state, clock, runner.states()) : ms::FrameCounts{};
         obs.overflowed = batchOutcome.droppedBatch;
         obs.readings   = readings;
         obs.states     = states;
@@ -131,7 +134,7 @@ using ScenarioFrameObserver = std::function<mdux::medui::FrameCounts(const DemoS
                 continue;  // no callback to honour the marker with - leave it outstanding so
                            // runner.finish() fails the run with CaptureNotInvoked
             }
-            captureFn(ScenarioCaptureContext{.name = name, .state = state, .clock = clock, .frameIndex = frameIndex});
+            captureFn(ScenarioCaptureContext{.name = name, .state = state, .clock = clock, .frameIndex = frameIndex, .stateSlots = runner.states()});
             runner.markCaptured(name);
         }
     }

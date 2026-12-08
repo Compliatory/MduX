@@ -1,0 +1,15 @@
+[
+  {
+    "bounds": {
+      "height": 24,
+      "width": 48,
+      "x": 8,
+      "y": 8
+    },
+    "colorToken": "Theme.Colors.Nominal",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "trace"
+  }
+]

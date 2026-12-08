@@ -43,7 +43,7 @@ namespace vu  = mdux::tools::verify;
 
 [[nodiscard]] std::string usage() {
     return std::format("usage:\n  {} bake <recipe.toml> <output-dir>\n\n"
-                       "Renders the screen bundle in <output-dir>, writes verification.json beside it and\n"
+                       "Renders the screen bundle in <output-dir>, writes states.json and verification.json beside it and\n"
                        "extends its report.json. The recipe is accepted for symmetry with the compiler and\n"
                        "is not re-read: what is verified is the bundle that was just produced.\n",
                        vu::artifactToolName);
@@ -101,6 +101,12 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+    auto states = vu::writeStates(result, bundle.filename().generic_string());
+    if (!states.has_value()) {
+        fail(std::format("cannot produce {}: {}", vu::statesFileName, vu::describe(states.error())));
+        return 1;
+    }
+
     const std::filesystem::path reportPath = bundle / "report.json";
     const auto                  reportText = readText(reportPath);
     if (!reportText.has_value()) {
@@ -113,13 +119,14 @@ int main(int argc, char** argv) {
         fail(std::format("cannot resolve verification options: {}", vu::describe(options.error())));
         return 1;
     }
-    auto extended = vu::extendReport(*reportText, *verification, *options, MDUX_TOOL_VERSION);
+    auto extended = vu::extendReport(*reportText, *verification, *options, MDUX_TOOL_VERSION, *states);
     if (!extended.has_value()) {
         fail(std::format("cannot extend report.json: {}", vu::describe(extended.error())));
         return 1;
     }
 
     const std::array bundleFiles{
+        vu::BundleFile{.path = bundle / std::filesystem::path{vu::statesFileName}, .text = *states},
         vu::BundleFile{.path = bundle / std::filesystem::path{vu::verificationFileName}, .text = *verification},
         vu::BundleFile{                                              .path = reportPath,     .text = *extended}
     };

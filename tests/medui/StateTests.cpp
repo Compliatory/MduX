@@ -27,6 +27,7 @@ import mdux.evidence.report;
 import mdux.draw;
 import mdux.medui.schema;
 import mdux.medui.screen;
+import mdux.medui.trace;
 
 #include "../framework/SpecLabBridge.hpp"
 
@@ -147,13 +148,56 @@ struct Recorded {
 }  // namespace
 
 const mdux::spec::Register aReadingsMarkOnTheClearGroundStandsClearOfIt{
-    "An Invalid mark on a ScoreDigits readout on the clear ground is not drawn in a colour lost on that ground",
+    "An Invalid mark on a ScoreDigits live trace on the clear ground is not drawn in a colour lost on that ground",
     "evidence-unit",
     [] {
         return speclab::Test("medui-state-reading-mark-clears-ground")
-            .Given("a ScoreDigits readout with no panel beneath it, in the default palette", [] {})
+            .Given("a ScoreDigits live trace with no panel beneath it, in the default palette", [] {})
             .When("it is drawn as Invalid", [] {})
             .Then("the mark is Neutral, not the TopbarBackground that vanishes into the light ground",
+                  [] {
+                      mdux::spec::Checks              checks;
+                      static constexpr ms::SignalTraceSpec score{.streamSource = "SPO2", .colorToken = "Theme.Colors.ScoreDigits"};
+                      static constexpr std::array             alone{ms::CompiledNode{.id = "num", .bounds = {4, 30, 40, 20}, .payload = score}};
+                      ms::ScreenPackage                       bare = screen;
+                      bare.nodes                                   = alone;
+                      const std::array slots{qualitySlot("num", ms::DataQuality::Invalid)};
+                      const auto       states = ms::StateBinding::create(bare, slots);
+                      Assertions::require(states.has_value(), "the slot binds");
+
+                      // A live trace: only live content is judged against what shows through its field.
+                      static constexpr std::array<float, 4> samples{0.1F, 0.6F, 0.3F, 0.8F};
+                      static const ms::SampleRing           ring{.storage = samples, .oldest = 0, .count = samples.size()};
+                      static const std::array               signalSlots{ms::SignalSlot{.streamSource = "SPO2", .ring = &ring, .style = {}}};
+                      const auto                            signals = ms::SignalBinding::create(bare, signalSlots);
+                      Assertions::require(signals.has_value(), "the trace binds");
+
+                      static Frame frame;
+                      auto         created = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, budget);
+                      Assertions::require(created.has_value(), "scratch");
+                      draw::DrawList list     = std::move(*created);
+                      const auto     rendered = ms::render(bare, list, {}, {}, *signals, {}, {}, {}, {}, {}, *states);
+                      Assertions::require(rendered.has_value(), "the frame draws");
+
+                      const auto has = [&list](std::uint8_t r, std::uint8_t g, std::uint8_t b) {
+                          const std::uint32_t colour = draw::packColor(mdux::core::ColorRgba8{.r = r, .g = g, .b = b, .a = 255});
+                          return std::ranges::any_of(list.vertices(), [colour](const draw::UiVertex& vertex) { return vertex.color == colour; });
+                      };
+                      checks.expect(has(0x9E, 0xA8, 0xB3), "the mark is Neutral");
+                      checks.expect(!has(0xD1, 0xD6, 0xDB), "and not TopbarBackground");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register anUnboundFieldIsAFace{
+    "A state mark on a readout with nothing bound is judged against the opaque field it draws",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-state-unbound-field-is-a-face")
+            .Given("a ScoreDigits readout with no reading offered, which draws an opaque field in that token", [] {})
+            .When("it is drawn as Invalid", [] {})
+            .Then("the mark is TopbarBackground, which clears the field, not Neutral, which clears only the ground",
                   [] {
                       mdux::spec::Checks              checks;
                       static constexpr ms::NumericDisplaySpec score{.requirement = "REQ-1", .templateId = "T", .source = "spo2", .colorToken = "Theme.Colors.ScoreDigits"};
@@ -175,8 +219,8 @@ const mdux::spec::Register aReadingsMarkOnTheClearGroundStandsClearOfIt{
                           const std::uint32_t colour = draw::packColor(mdux::core::ColorRgba8{.r = r, .g = g, .b = b, .a = 255});
                           return std::ranges::any_of(list.vertices(), [colour](const draw::UiVertex& vertex) { return vertex.color == colour; });
                       };
-                      checks.expect(has(0x9E, 0xA8, 0xB3), "the mark is Neutral");
-                      checks.expect(!has(0xD1, 0xD6, 0xDB), "and not TopbarBackground");
+                      checks.expect(has(0xD1, 0xD6, 0xDB), "the mark is TopbarBackground");
+                      checks.expect(!has(0x9E, 0xA8, 0xB3), "and not Neutral");
                       checks.raise();
                   })
             .Execute();

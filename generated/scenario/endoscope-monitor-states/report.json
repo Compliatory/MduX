@@ -1,0 +1,57 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/endoscope-monitor-states/states.scenario",
+      "sha256": "61c6fd6f67a8a20c6d0cf3f5342f79458e39d41e69b570d12306ed6c114426de"
+    },
+    {
+      "path": "generated/screen/endoscope-monitor/package.json",
+      "sha256": "f545ca76b0fc0aa886f4ed59a62a2eaf1bbfcfe48378218c6494c6bef7e90e80"
+    }
+  ],
+  "options": {
+    "id": "endoscope-monitor-states",
+    "screen": "endoscope-monitor",
+    "source": "recipes/scenario/endoscope-monitor-states/states.scenario",
+    "verification": {
+      "captures": [
+        "disabled-stale",
+        "focused-invalid",
+        "pressed-out-of-range",
+        "selected-valid",
+        "invalid-and-halt-disabled",
+        "restored"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "73bfcc9a65cc56c1678df7e98f70d9019128e8a5809b49c78ed6305adfda1bd3"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "10aac56f3108beb7014e148d0557808cef48e92e851cc3396621568268fa7ee7"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/endoscope-monitor-states.toml",
+    "sha256": "ac07091fae8eaab10c8fe0f9cb102f9274adde2f09f50435d20a5861d06af7af"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

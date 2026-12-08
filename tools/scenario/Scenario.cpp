@@ -25,6 +25,7 @@ import mdux.medui.scenario;
 import mdux.medui.input;
 import mdux.medui.reading;
 import mdux.medui.schema;
+import mdux.medui.screen;
 import mdux.tools.cli;
 import mdux.tools.scenario.script;
 import mdux.tools.toml;
@@ -176,6 +177,14 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::si
             break;
         case ms::StepKind::Capture:
             static_cast<void>(o.set("name", json::Value::string(s.capture)));
+            break;
+        case ms::StepKind::Interaction:
+        case ms::StepKind::Quality:
+            static_cast<void>(o.set("node", json::Value::string(s.stateNode)));
+            static_cast<void>(o.set("state",
+                                    json::Value::string(std::string{s.kind == ms::StepKind::Interaction
+                                                                        ? ms::name(static_cast<ms::InteractionState>(s.stateValue))
+                                                                        : ms::name(static_cast<ms::DataQuality>(s.stateValue))})));
             break;
     }
     return o;
@@ -703,6 +712,28 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
                     return badShape("a capture step has no name");
                 }
                 step.capture = std::string{*name->asString()};
+                break;
+            }
+            case ms::StepKind::Interaction:
+            case ms::StepKind::Quality: {
+                const auto* node  = stepValue.find("node");
+                const auto* state = stepValue.find("state");
+                if (node == nullptr || !node->asString() || state == nullptr || !state->asString()) {
+                    return badShape("a state step is malformed");
+                }
+                const bool        interaction = *kind == ms::StepKind::Interaction;
+                const std::size_t members     = interaction ? ms::interactionStateCount : ms::dataQualityCount;
+                std::size_t       member      = 0;
+                while (member < members
+                       && std::string_view{*state->asString()}
+                              != (interaction ? ms::name(static_cast<ms::InteractionState>(member)) : ms::name(static_cast<ms::DataQuality>(member)))) {
+                    ++member;
+                }
+                if (member == members) {
+                    return badShape("a state step names a state outside its closed set");
+                }
+                step.stateNode  = std::string{*node->asString()};
+                step.stateValue = static_cast<std::uint8_t>(member);
                 break;
             }
         }

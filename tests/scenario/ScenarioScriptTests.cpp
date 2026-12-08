@@ -86,6 +86,33 @@ const mdux::spec::Register aValidScriptParses{
             .Execute();
     }};
 
+const mdux::spec::Register stateDirectivesParse{
+    "interaction and quality directives name a node and a member of their closed set",
+    "evidence-unit",
+    [] {
+        return speclab::Test("scenario-script-states")
+            .Given("one directive of each kind", [] {})
+            .When("parseScript() runs", [] {})
+            .Then("each becomes a step carrying the node and the member's index",
+                  [] {
+                      mdux::spec::Checks           checks;
+                      std::vector<cli::Diagnostic> diags;
+                      auto script = parse("interaction freeze Pressed\nquality insufflation-pressure Stale\nadvance\n", diags);
+                      checks.expect(script.has_value(), std::format("it parsed, first code {}", firstCode(diags)));
+                      if (script) {
+                          checks.expect(script->steps.size() == 3, std::format("3 steps, got {}", script->steps.size()));
+                          checks.expect(script->steps[0].kind == ms::StepKind::Interaction && script->steps[0].stateNode == "freeze"
+                                            && script->steps[0].stateValue == 3,
+                                        "Pressed on freeze");
+                          checks.expect(script->steps[1].kind == ms::StepKind::Quality && script->steps[1].stateNode == "insufflation-pressure"
+                                            && script->steps[1].stateValue == 1,
+                                        "Stale on the readout");
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 struct RejectionCase {
     std::string_view what;
     std::string_view code;
@@ -104,6 +131,13 @@ const mdux::spec::Register everyRejectionPathHasItsCode{
                   [] {
                       const std::vector<RejectionCase> cases{
                           {"an unknown directive", "SCN001", "wobble\n"},
+                          {"an interaction state outside the set", "SCN001", "interaction freeze Hovered\nadvance\n"},
+                          {"a data quality outside the set", "SCN001", "quality insufflation-pressure Old\nadvance\n"},
+                          {"a state on a missing node", "SCN005", "interaction nope Disabled\nadvance\n"},
+                          {"an interaction state on a readout", "SCN005", "interaction insufflation-pressure Disabled\nadvance\n"},
+                          {"a data quality on a button", "SCN005", "quality freeze Stale\nadvance\n"},
+                          {"a state step with no member", "SCN007", "quality insufflation-pressure\nadvance\n"},
+                          {"a state set after the last advance", "SCN008", "advance\nquality insufflation-pressure Stale\n"},
                           {"an unknown expect kind", "SCN001", "advance\nexpect nonsense 1\n"},
                           {"an unknown KeyCode", "SCN001", "key Frobnicate\nadvance\n"},
                           {"a repeated header line", "SCN002", "advance\nscenario again\n"},

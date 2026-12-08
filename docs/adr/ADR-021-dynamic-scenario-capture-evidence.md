@@ -152,6 +152,10 @@ enumerates:
   committed artifacts, never from the caller) and the observation profiles are `mdux.verify`'s: the
   scenario gate renders a different *frame*, and adds one governed predicate for the scene-driven
   case, but runs no check the screen gate could not.
+- **State obligations** (#455, [ADR-031](ADR-031-interaction-and-data-quality-states.md) decision 8) —
+  on a node carrying a state at a capture, the static checks above say nothing and are replaced by
+  `StateMarkPresent` and `StateMarkContained`, against the same frame recorded without that one state.
+  The checks removed are listed with their reason under `notMeaningfulUnderState`.
 - **Capture-completeness obligations** — one per declared `captureNames` entry: the replay handed
   that marker's frame to the callback (`markCaptured`), and the callback rendered a readback of the
   screen's authored extent. A declared marker no `Capture` step produces, or one the replay never

@@ -713,7 +713,9 @@
       "contract": "pinned",
       "workstream": "baseline",
       "issue": 261,
-      "stateCarriers": ["shape"],
+      "stateCarriers": [
+        "shape"
+      ],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -753,13 +755,16 @@
           "evidence": [
             "include/mdux/medui/Screen.cppm",
             "tests/medui/StateTests.cpp",
-            "docs/adr/ADR-031-interaction-and-data-quality-states.md"
+            "docs/adr/ADR-031-interaction-and-data-quality-states.md",
+            "generated/screen/endoscope-monitor/states.json",
+            "generated/screen/endoscope-monitor/verification.json",
+            "generated/scenario/endoscope-monitor-states/scenario-verification.json"
           ]
         },
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "a golden can name it, but no committed screen carries one"
+          "note": "a golden can name it, but no committed screen carries one. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
         },
         "AC-09": {
           "status": "partial",
@@ -789,7 +794,9 @@
       "contract": "pinned",
       "workstream": "baseline",
       "issue": 261,
-      "stateCarriers": ["shape"],
+      "stateCarriers": [
+        "shape"
+      ],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -829,7 +836,10 @@
           "evidence": [
             "include/mdux/medui/Screen.cppm",
             "tests/medui/StateTests.cpp",
-            "docs/adr/ADR-031-interaction-and-data-quality-states.md"
+            "docs/adr/ADR-031-interaction-and-data-quality-states.md",
+            "generated/screen/endoscope-monitor/states.json",
+            "generated/screen/endoscope-monitor/verification.json",
+            "generated/scenario/endoscope-monitor-states/scenario-verification.json"
           ]
         },
         "AC-08": {
@@ -867,7 +877,9 @@
       "contract": "pinned",
       "workstream": "baseline",
       "issue": 258,
-      "stateCarriers": ["shape"],
+      "stateCarriers": [
+        "shape"
+      ],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -913,13 +925,16 @@
           "evidence": [
             "include/mdux/medui/Screen.cppm",
             "tests/medui/StateTests.cpp",
-            "docs/adr/ADR-031-interaction-and-data-quality-states.md"
+            "docs/adr/ADR-031-interaction-and-data-quality-states.md",
+            "generated/screen/endoscope-monitor/states.json",
+            "generated/screen/endoscope-monitor/verification.json",
+            "generated/scenario/endoscope-monitor-states/scenario-verification.json"
           ]
         },
         "AC-08": {
           "status": "partial",
-          "closedBy": "A5",
-          "note": "a committed golden pins bounds and tint, never the value; a scenario capture claims only that the region was painted"
+          "closedBy": "H1",
+          "note": "a committed golden pins bounds and tint, never the value; a scenario capture claims only that the region was painted. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
         },
         "AC-09": {
           "status": "partial",
@@ -955,7 +970,9 @@
       "contract": "pinned",
       "workstream": "baseline",
       "issue": 258,
-      "stateCarriers": ["shape"],
+      "stateCarriers": [
+        "shape"
+      ],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -1002,13 +1019,15 @@
           "evidence": [
             "include/mdux/medui/Screen.cppm",
             "tests/medui/StateTests.cpp",
-            "docs/adr/ADR-031-interaction-and-data-quality-states.md"
+            "docs/adr/ADR-031-interaction-and-data-quality-states.md",
+            "generated/screen/endoscope-monitor/states.json",
+            "generated/screen/endoscope-monitor/verification.json"
           ]
         },
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "no committed screen carries a golden for one, and its tint is the caller's rather than a declared token, so only bounds could be pinned"
+          "note": "no committed screen carries a golden for one, and its tint is the caller's rather than a declared token, so only bounds could be pinned. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
         },
         "AC-09": {
           "status": "partial",
@@ -1041,7 +1060,10 @@
       "contract": "pinned",
       "workstream": "baseline",
       "issue": 259,
-      "stateCarriers": ["keyed-text", "shape"],
+      "stateCarriers": [
+        "keyed-text",
+        "shape"
+      ],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -1083,12 +1105,12 @@
         "AC-07": {
           "status": "partial",
           "closedBy": "F5",
-          "note": "a data quality can be drawn over it, but its own states are told apart by their words (MDUX-X002), but a frame drawn with no locale bound shows tint alone - the declared limitation of EcgClassifierExample (ADR-034) - and no state is reachable from a scenario step or a rendered golden"
+          "note": "a data quality can be drawn over it, but its own states are told apart by their words (MDUX-X002), but a frame drawn with no locale bound shows tint alone - the declared limitation of EcgClassifierExample (ADR-034). A scenario step and the state matrix reach its quality marks over each state it shows (#455)"
         },
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "no committed screen carries a golden for one, and ColorHash is refused because the tint varies per state"
+          "note": "no committed screen carries a golden for one, and ColorHash is refused because the tint varies per state. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
         },
         "AC-09": {
           "status": "partial",
@@ -1118,7 +1140,9 @@
       "contract": "pinned",
       "workstream": "baseline",
       "issue": 260,
-      "stateCarriers": ["shape"],
+      "stateCarriers": [
+        "shape"
+      ],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -1165,13 +1189,15 @@
           "evidence": [
             "include/mdux/medui/Screen.cppm",
             "tests/medui/StateTests.cpp",
-            "docs/adr/ADR-031-interaction-and-data-quality-states.md"
+            "docs/adr/ADR-031-interaction-and-data-quality-states.md",
+            "generated/screen/endoscope-monitor/states.json",
+            "generated/screen/endoscope-monitor/verification.json"
           ]
         },
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "a golden can name it, but no committed screen carries one"
+          "note": "a golden can name it, but no committed screen carries one. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
         },
         "AC-09": {
           "status": "partial",
@@ -1201,7 +1227,9 @@
       "contract": "pinned",
       "workstream": "baseline",
       "issue": 257,
-      "stateCarriers": ["shape"],
+      "stateCarriers": [
+        "shape"
+      ],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -1248,13 +1276,15 @@
           "evidence": [
             "include/mdux/medui/Screen.cppm",
             "tests/medui/StateTests.cpp",
-            "docs/adr/ADR-031-interaction-and-data-quality-states.md"
+            "docs/adr/ADR-031-interaction-and-data-quality-states.md",
+            "generated/screen/endoscope-monitor/states.json",
+            "generated/screen/endoscope-monitor/verification.json"
           ]
         },
         "AC-08": {
           "status": "partial",
-          "closedBy": "A5",
-          "note": "a committed golden pins bounds only; a scenario capture claims only that the region was painted"
+          "closedBy": "H1",
+          "note": "a committed golden pins bounds only; a scenario capture claims only that the region was painted. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
         },
         "AC-09": {
           "status": "partial",
@@ -1287,7 +1317,9 @@
       "contract": "pinned",
       "workstream": "baseline",
       "issue": 323,
-      "stateCarriers": ["shape"],
+      "stateCarriers": [
+        "shape"
+      ],
       "criteria": {
         "AC-01": {
           "status": "met",
@@ -1333,13 +1365,15 @@
           "evidence": [
             "include/mdux/medui/Screen.cppm",
             "tests/medui/StateTests.cpp",
-            "docs/adr/ADR-031-interaction-and-data-quality-states.md"
+            "docs/adr/ADR-031-interaction-and-data-quality-states.md",
+            "generated/screen/endoscope-monitor/states.json",
+            "generated/screen/endoscope-monitor/verification.json"
           ]
         },
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "no committed screen carries a golden for one, and with no governed tint only bounds could be pinned"
+          "note": "no committed screen carries a golden for one, and with no governed tint only bounds could be pinned. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
         },
         "AC-09": {
           "status": "partial",

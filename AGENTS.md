@@ -92,7 +92,8 @@ the control under it, the requirement that control is traced to, and an action f
 closed. That closes `#17`: every component in the dictionary now draws. `#399` has since added closed
 interaction-state and data-quality sets, selected by the host through `StateBinding` and drawn over a
 node; read [ADR-031](docs/adr/ADR-031-interaction-and-data-quality-states.md) before touching them -
-staleness is the host's decision and no state is yet reachable from a scenario or a rendered golden.
+staleness is the host's decision. `#455` made every state reachable from a scenario step and checked it:
+`mdux-verify-ui` renders a node x state matrix and each screen bundle commits `states.json`.
 `#445` has since made every screen that draws text declare its contrast minima, checked per approved
 theme by the compiler and on the rendered frame by the verifier; read
 [ADR-033](docs/adr/ADR-033-declared-text-contrast-minima.md) before changing a text colour, a ground or

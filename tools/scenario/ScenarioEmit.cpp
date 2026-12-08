@@ -121,6 +121,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
         case ms::FrameStatField::Readings: return "mdux::medui::FrameStatField::Readings";
         case ms::FrameStatField::States:   return "mdux::medui::FrameStatField::States";
         case ms::FrameStatField::Fields:   return "mdux::medui::FrameStatField::Fields";
+        case ms::FrameStatField::Decorated: return "mdux::medui::FrameStatField::Decorated";
         case ms::FrameStatField::Unspecified: return "mdux::medui::FrameStatField::Unspecified";
     }
     return "mdux::medui::FrameStatField::Unspecified";
@@ -194,6 +195,8 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                 case ms::StepKind::Focus:   return "Focus";
                 case ms::StepKind::Expect:  return "Expect";
                 case ms::StepKind::Capture: return "Capture";
+                case ms::StepKind::Interaction: return "Interaction";
+                case ms::StepKind::Quality: return "Quality";
             }
             return "Advance";
         }());
@@ -217,6 +220,10 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                 break;
             case ms::StepKind::Capture:
                 out += std::format(", .capture = {}", quotedLiteral(s.capture));
+                break;
+            case ms::StepKind::Interaction:
+            case ms::StepKind::Quality:
+                out += std::format(", .stateNode = {}, .stateValue = {}u", quotedLiteral(s.stateNode), s.stateValue);
                 break;
             case ms::StepKind::Expect: {
                 const ScriptExpect& e = s.expect;

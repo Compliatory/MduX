@@ -303,6 +303,53 @@ const mdux::spec::Register anUnhonouredCaptureFailsTheRun{
             .Execute();
     }};
 
+const mdux::spec::Register statesReachTheCaptureAndPersist{
+    "A state step takes effect with the next advance, persists, and replays identically",
+    "evidence-unit",
+    [] {
+        return speclab::Test("scenario-replay-states")
+            .Given("a scenario that disables a button, marks a readout stale and later enables the button", [] {})
+            .When("it replays twice, collecting the state slots at each capture", [] {})
+            .Then("the second capture still carries the stale readout and no disabled button, both times",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         disabled = static_cast<std::uint8_t>(ms::InteractionState::Disabled);
+                      const auto         stale    = static_cast<std::uint8_t>(ms::DataQuality::Stale);
+                      HandScenario       s{"endoscope-monitor", kNoon,
+                                     {{.kind = ms::StepKind::Interaction, .stateNode = "freeze", .stateValue = disabled},
+                                            {.kind = ms::StepKind::Quality, .stateNode = "insufflation-pressure", .stateValue = stale},
+                                            {.kind = ms::StepKind::Advance, .frames = 1},
+                                            {.kind = ms::StepKind::Capture, .capture = "first"},
+                                            {.kind = ms::StepKind::Interaction, .stateNode = "freeze", .stateValue = 0},
+                                            {.kind = ms::StepKind::Advance, .frames = 1},
+                                            {.kind = ms::StepKind::Capture, .capture = "second"}},
+                                     {"first", "second"}};
+                      const auto run = [&] {
+                          std::vector<std::string> seen;
+                          std::array<ms::StepOutcome, ms::maxScenarioExpectations> storage{};
+                          const ms::ReplayReport report = mx::replayMonitorScenario(
+                              s.scenario, monitorScreen(), committedFont(), storage, [&](const mx::ScenarioCaptureContext& context) {
+                                  std::string line;
+                                  for (const ms::StateSlot& slot : context.stateSlots) {
+                                      line += std::format("{}={}/{};", slot.nodeId, int{slot.interaction}, int{slot.quality});
+                                  }
+                                  seen.push_back(std::move(line));
+                              });
+                          checks.expect(report.passed(), std::format("replay passed, fault {}", ms::describe(report.fault)));
+                          return seen;
+                      };
+                      const auto first = run();
+                      checks.expect(first == run(), "two replays see the same states");
+                      checks.expect(first.size() == 2, std::format("two captures, got {}", first.size()));
+                      if (first.size() == 2) {
+                          checks.expect(first[0] == std::format("freeze={}/0;insufflation-pressure=0/{};", int{disabled}, int{stale}), first[0]);
+                          checks.expect(first[1] == std::format("freeze=0/0;insufflation-pressure=0/{};", int{stale}), first[1]);
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register aBatchLargerThanTheQueueFails{
     "A batch with more events than maxInputEvents fails the run",
     "evidence-unit",

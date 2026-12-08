@@ -1,0 +1,43 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [],
+  "budget": {
+    "maxCommands": 16,
+    "maxIndices": 384,
+    "maxVertices": 256
+  },
+  "id": "states-covered",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 48,
+        "x": 8,
+        "y": 8
+      },
+      "id": "trace",
+      "kind": "SignalTrace",
+      "spec": {
+        "colorToken": "Theme.Colors.Nominal",
+        "streamSource": "ECG_LEAD_II"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 48,
+        "x": 8,
+        "y": 8
+      },
+      "id": "cover",
+      "kind": "Panel",
+      "spec": {
+        "colorToken": "Theme.Colors.TopbarBackground"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 64,
+  "surfaceWidth": 64
+}

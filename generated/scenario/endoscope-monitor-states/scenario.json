@@ -1,0 +1,218 @@
+{
+  "captureNames": [
+    "disabled-stale",
+    "focused-invalid",
+    "pressed-out-of-range",
+    "selected-valid",
+    "invalid-and-halt-disabled",
+    "restored"
+  ],
+  "id": "endoscope-monitor-states",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 9,
+    "hour": 8,
+    "minute": 0,
+    "month": 9,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "REQ-EM-001",
+    "REQ-EM-003"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "endoscope-monitor",
+  "steps": [
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "field": "decorated",
+        "kind": "frame"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "interaction",
+      "node": "freeze",
+      "state": "Disabled"
+    },
+    {
+      "kind": "quality",
+      "node": "insufflation-pressure",
+      "state": "Stale"
+    },
+    {
+      "kind": "quality",
+      "node": "classifier-state",
+      "state": "Stale"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 3,
+        "field": "decorated",
+        "kind": "frame"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "index": 0,
+        "kind": "state",
+        "node": "classifier-state"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "disabled-stale"
+    },
+    {
+      "kind": "interaction",
+      "node": "freeze",
+      "state": "Focused"
+    },
+    {
+      "kind": "quality",
+      "node": "insufflation-pressure",
+      "state": "Invalid"
+    },
+    {
+      "kind": "quality",
+      "node": "classifier-state",
+      "state": "Valid"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 2,
+        "field": "decorated",
+        "kind": "frame"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "focused-invalid"
+    },
+    {
+      "kind": "interaction",
+      "node": "freeze",
+      "state": "Pressed"
+    },
+    {
+      "kind": "quality",
+      "node": "insufflation-pressure",
+      "state": "OutOfRange"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 2,
+        "field": "decorated",
+        "kind": "frame"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "pressed-out-of-range"
+    },
+    {
+      "kind": "interaction",
+      "node": "freeze",
+      "state": "Selected"
+    },
+    {
+      "kind": "quality",
+      "node": "insufflation-pressure",
+      "state": "Valid"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "field": "decorated",
+        "kind": "frame"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "selected-valid"
+    },
+    {
+      "kind": "interaction",
+      "node": "freeze",
+      "state": "Invalid"
+    },
+    {
+      "kind": "interaction",
+      "node": "emergency-halt",
+      "state": "Disabled"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 2,
+        "field": "decorated",
+        "kind": "frame"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "invalid-and-halt-disabled"
+    },
+    {
+      "kind": "interaction",
+      "node": "freeze",
+      "state": "Enabled"
+    },
+    {
+      "kind": "interaction",
+      "node": "emergency-halt",
+      "state": "Enabled"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "field": "decorated",
+        "kind": "frame"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "restored"
+    }
+  ]
+}

@@ -1042,10 +1042,19 @@ stateColour(const ThemeBinding& theme, std::string_view token, std::uint8_t alph
 /// Records the mark a state is drawn with, over a node's own content. Every mark is inside `bounds`.
 class StateMarks {
 public:
-    /// `inputDrawn` is whether a `TextInput` node is drawn this frame (`inputIsDrawn()`); it is
-    /// meaningless for any other node.
-    StateMarks(mdux::draw::DrawList& list, const ScreenPackage& screen, const CompiledNode& node, const ThemeBinding& theme, bool inputDrawn) noexcept
-        : list_{list}, rect_{toRect(node.bounds)}, screen_{screen}, node_{node}, payload_{node.payload}, theme_{theme}, inputDrawn_{inputDrawn} {}
+    /// `inputDrawn` is whether a `TextInput` node is drawn this frame (`inputIsDrawn()`),
+    /// `shownState` the slot a `StatusIndicator` is drawn from, or null when it is deferred, and
+    /// `liveContent` whether a `NumericDisplay` or `SignalTrace` is drawing its bound content; each
+    /// is meaningless for any other node.
+    StateMarks(mdux::draw::DrawList& list,
+               const ScreenPackage&  screen,
+               const CompiledNode&   node,
+               const ThemeBinding&   theme,
+               bool                  inputDrawn,
+               const StatusSlot*     shownState,
+               bool                  liveContent) noexcept
+        : list_{list}, rect_{toRect(node.bounds)}, screen_{screen}, node_{node}, payload_{node.payload}, theme_{theme}, inputDrawn_{inputDrawn},
+          shownState_{shownState}, liveContent_{liveContent} {}
 
     /// How many primitives the marks recorded, for `FrameStats::rects`.
     [[nodiscard]] std::uint32_t recorded() const noexcept {
@@ -1192,7 +1201,7 @@ private:
     }
 
     /// The tokens the node is seen against: its own face when it has one - one token for most
-    /// components, one per state for a `StatusIndicator` - and, for a node with no opaque face of its
+    /// components, the shown state's for a `StatusIndicator` - and, for a node with no opaque face of its
     /// own (a `Clock`, a `VulkanViewport`, and the partly transparent field of a live reading or
     /// trace), every earlier `Panel` it overlaps, because it is seen against whatever was drawn
     /// beneath it. Where no such panel covers it whole and the node names no colour of its own here,
@@ -1218,23 +1227,28 @@ private:
                 visit(*fillToken);
             }
         } else if (const auto* number = std::get_if<NumericDisplaySpec>(&payload_)) {
-            // A live reading's field is drawn at partial coverage, so the panel shows through it.
+            // A live reading's field is drawn at partial coverage, so the panel shows through it. An
+            // unbound one is an opaque field in its own token, a face like a button's (#455).
             visit(number->colorToken);
-            faced  = false;
-            ownInk = true;
+            faced  = !liveContent_;
+            ownInk = liveContent_;
         } else if (const auto* traceSpec = std::get_if<SignalTraceSpec>(&payload_)) {
             visit(traceSpec->colorToken);
-            faced  = false;
-            ownInk = true;
+            faced  = !liveContent_;
+            ownInk = liveContent_;
         } else if (const auto* symbol = std::get_if<IconSpec>(&payload_)) {
             // A symbol is partly its own colour and partly whatever is beneath it.
             visit(symbol->colorToken);
             faced = false;
         } else if (const auto* status = std::get_if<StatusIndicatorSpec>(&payload_)) {
-            for (const std::string_view token : status->colorTokens) {
-                visit(token);
+            // The face of the state being shown, which is the only one on the display. Judging the
+            // mark against every colour the indicator could take left no token clear of all of them
+            // and refused the whole frame (#455). A deferred indicator draws no face at all.
+            if (shownState_ != nullptr && shownState_->state < status->colorTokens.size()) {
+                visit(status->colorTokens[shownState_->state]);
+            } else {
+                faced = false;
             }
-            faced = !status->colorTokens.empty();
         } else {
             faced = false;
         }
@@ -1286,7 +1300,7 @@ private:
     /// Whether the node is a live reading or trace that no earlier `Panel` covers whole, so the clear
     /// ground shows through its field.
     [[nodiscard]] bool liveOnClearGround() const noexcept {
-        if (!std::holds_alternative<NumericDisplaySpec>(payload_) && !std::holds_alternative<SignalTraceSpec>(payload_)) {
+        if (!liveContent_ || (!std::holds_alternative<NumericDisplaySpec>(payload_) && !std::holds_alternative<SignalTraceSpec>(payload_))) {
             return false;
         }
         for (const CompiledNode& earlier : screen_.nodes) {
@@ -1405,6 +1419,8 @@ private:
     const NodePayload&    payload_;
     const ThemeBinding&   theme_;
     bool                  inputDrawn_;
+    const StatusSlot*     shownState_;
+    bool                  liveContent_;
     std::uint32_t         recorded_{0};
 };
 
@@ -1543,7 +1559,10 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             return std::nullopt;
         }
         ++stats.steps;
-        StateMarks marks{list, screen, drawnNode, theme, inputIsDrawn(inputs.find(drawnNode.id), text)};
+        const auto* signalSpec = std::get_if<SignalTraceSpec>(&drawnNode.payload);
+        const bool  live       = signalSpec != nullptr ? signals.find(signalSpec->streamSource) != nullptr
+                                                       : readings.find(drawnNode.id) != nullptr && text.bound();
+        StateMarks  marks{list, screen, drawnNode, theme, inputIsDrawn(inputs.find(drawnNode.id), text), status.find(drawnNode.id), live};
         if (!marks.fits()) {
             return ScreenError::StateNodeTooSmall;
         }

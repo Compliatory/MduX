@@ -86,6 +86,9 @@ using mdux::core::err;
         || !put(entry, "scope", evj::Value::string(outcome.scope))) {
         return std::nullopt;
     }
+    if (!outcome.state.empty() && !put(entry, "state", evj::Value::string(outcome.state))) {
+        return std::nullopt;
+    }
 
     if (const auto canonical = mdux::verify::canonicalRenderedCheckFor(outcome.profile); canonical.has_value()) {
         evj::Value candidateProfile = evj::Value::emptyObject();
@@ -166,7 +169,8 @@ mdux::core::Result<std::string, ArtifactError> writeVerification(const RunResult
     for (std::size_t index = 0; index < result.obligations.size(); ++index) {
         const Obligation& obligation = result.obligations[index];
         const Outcome&    outcome    = result.outcomes[index];
-        if (outcome.nodeId != obligation.nodeId || outcome.scope != obligation.scope || outcome.check != obligation.check) {
+        if (outcome.nodeId != obligation.nodeId || outcome.scope != obligation.scope || outcome.check != obligation.check
+            || outcome.state != obligation.state) {
             return err(ArtifactError::OutcomeMismatch);
         }
         // The same "derive, don't trust" rule ADR-014 decision 2 states for expectations, applied to
@@ -221,6 +225,61 @@ mdux::core::Result<std::string, ArtifactError> writeVerification(const RunResult
         return err(ArtifactError::SerializationFailed);
     }
 
+    // The static checks a state makes meaningless (#455), named rather than silently not run.
+    if (!result.notMeaningful.empty()) {
+        std::vector<evj::Value> entries;
+        for (const NotMeaningful& item : result.notMeaningful) {
+            evj::Value entry = evj::Value::emptyObject();
+            if (!put(entry, "check", evj::Value::string(item.check)) || !put(entry, "nodeId", evj::Value::string(item.nodeId))
+                || !put(entry, "reason", evj::Value::string(item.reason))) {
+                return err(ArtifactError::SerializationFailed);
+            }
+            entries.push_back(std::move(entry));
+        }
+        if (!put(document, "notMeaningfulUnderState", evj::Value::array(std::move(entries)))) {
+            return err(ArtifactError::SerializationFailed);
+        }
+    }
+
+    auto text = evj::write(document);
+    if (!text.has_value()) {
+        return err(ArtifactError::SerializationFailed);
+    }
+    return *text;
+}
+
+mdux::core::Result<std::string, ArtifactError> writeStates(const RunResult& result, std::string_view screenId) {
+    if (result.state != RunState::Passed && result.state != RunState::ChecksFailed) {
+        return err(ArtifactError::NotRun);
+    }
+    std::vector<evj::Value> goldens;
+    goldens.reserve(result.stateGoldens.size());
+    for (const StateGolden& golden : result.stateGoldens) {
+        std::vector<evj::Value> colors;
+        for (const std::string& color : golden.colors) {
+            colors.push_back(evj::Value::string(color));
+        }
+        std::vector<evj::Value> extent;
+        for (const std::int32_t edge : golden.extent) {
+            // Non-negative: every mark is inside its node, and every node inside the surface.
+            extent.push_back(evj::Value::unsignedInteger(static_cast<std::uint64_t>(std::max(edge, 0))));
+        }
+        evj::Value entry = evj::Value::emptyObject();
+        if (!put(entry, "colors", evj::Value::array(std::move(colors))) || !put(entry, "extentQuarterPixels", evj::Value::array(std::move(extent)))
+            || !put(entry, "indices", evj::Value::unsignedInteger(golden.indices)) || !put(entry, "nodeId", evj::Value::string(golden.nodeId))
+            || !put(entry, "sha256", evj::Value::string(golden.sha256)) || !put(entry, "state", evj::Value::string(golden.state))
+            || !put(entry, "theme", evj::Value::string(golden.theme)) || !put(entry, "vertices", evj::Value::unsignedInteger(golden.vertices))
+            || (!golden.refused.empty() && !put(entry, "refused", evj::Value::string(golden.refused)))) {
+            return err(ArtifactError::SerializationFailed);
+        }
+        goldens.push_back(std::move(entry));
+    }
+
+    const evidence::PackageHeader header{.schemaVersion = evidence::kSchemaVersion, .id = std::string{screenId}, .kind = "screen"};
+    evj::Value                    document = evj::Value::emptyObject();
+    if (!header.writeInto(document).has_value() || !put(document, "goldens", evj::Value::array(std::move(goldens)))) {
+        return err(ArtifactError::SerializationFailed);
+    }
     auto text = evj::write(document);
     if (!text.has_value()) {
         return err(ArtifactError::SerializationFailed);
@@ -246,8 +305,11 @@ mdux::core::Result<evj::Value, ArtifactError> verificationOptions(const RunResul
     return options;
 }
 
-mdux::core::Result<std::string, ArtifactError>
-extendReport(std::string_view reportText, std::string_view verificationJson, const evj::Value& options, std::string_view toolVersion) {
+mdux::core::Result<std::string, ArtifactError> extendReport(std::string_view  reportText,
+                                                           std::string_view  verificationJson,
+                                                           const evj::Value& options,
+                                                           std::string_view  toolVersion,
+                                                           std::string_view  statesJson) {
     auto report = evidence::BakeReport::parse(reportText);
     if (!report.has_value()) {
         return err(ArtifactError::MalformedReport);
@@ -256,6 +318,10 @@ extendReport(std::string_view reportText, std::string_view verificationJson, con
     // Appended rather than inserted: `mdux-meduic` writes `goldens.json` then `package.json`, so
     // appending `verification.json` keeps the list in the sorted order a reader expects. report.json
     // stays absent from its own outputs - a file cannot carry its own digest.
+    if (!statesJson.empty()) {
+        report->outputs.push_back(
+            {.path = std::string{statesFileName}, .sha256 = evidence::sha256(std::as_bytes(std::span{statesJson.data(), statesJson.size()}))});
+    }
     const auto bytes = std::as_bytes(std::span{verificationJson.data(), verificationJson.size()});
     report->outputs.push_back({.path = std::string{verificationFileName}, .sha256 = evidence::sha256(bytes)});
 
@@ -267,6 +333,9 @@ extendReport(std::string_view reportText, std::string_view verificationJson, con
 
     // The stage that says who wrote the file just added. The report's `tool` names the compiler
     // this bake is registered to and stays that way; this is the rest of the chain.
+    if (!statesJson.empty()) {
+        report->stages.push_back({.tool = std::string{artifactToolName}, .toolVersion = std::string{toolVersion}, .output = std::string{statesFileName}});
+    }
     report->stages.push_back({.tool = std::string{artifactToolName}, .toolVersion = std::string{toolVersion}, .output = std::string{verificationFileName}});
 
     auto text = report->write();

@@ -313,6 +313,41 @@ const mdux::spec::Register substitutedScenarioSteps{
             .Execute();
     }};
 
+const mdux::spec::Register unrecordableObservedFrame{
+    "A frame the scenario observes that cannot be recorded fails the run rather than counting as empty", "pixel", [] {
+        return speclab::Test("verify-scenario-unrecordable-frame")
+            .Given("a copy of the state scenario whose first state step names a node the screen does not carry", [] {})
+            .When("mdux-verify-scenario replays it", [] {})
+            .Then("the run could not be made, and says an observed frame was not recorded",
+                  [] {
+                      mdux::spec::Checks             checks;
+                      mdux::test::TemporaryDirectory scratch{"verify-scenario-unrecordable-frame"};
+                      const std::filesystem::path    dir = scratch.path() / "endoscope-monitor-states";
+                      std::filesystem::create_directories(dir);
+                      std::ifstream in{kRepo / "generated" / "scenario" / "endoscope-monitor-states" / "scenario.json", std::ios::binary};
+                      std::string   text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+                      constexpr std::string_view named{"\"node\": \"freeze\""};
+                      const auto                 pos = text.find(named);
+                      checks.expect(pos != std::string::npos, "the committed scenario marks the freeze button");
+                      if (pos != std::string::npos) {
+                          text.replace(pos, named.size(), "\"node\": \"absent\"");
+                      }
+                      std::ofstream out{dir / "scenario.json", std::ios::binary};
+                      out << text;
+                      out.close();
+
+                      const vs::RunResult result =
+                          vs::run(dir, vs::RunOptions{.artifactRoot = kRepo / "generated", .frameImageDirectory = {}, .captureDigestPath = {}});
+                      checks.expect(result.state == vs::RunState::CouldNotRun,
+                                    std::format("the run could not be made (state {})", static_cast<int>(result.state)));
+                      checks.expect(std::ranges::any_of(result.diagnostics,
+                                                        [](const auto& diagnostic) { return diagnostic.message.contains("a frame the scenario observes"); }),
+                                    "the observed frame is named as unrecorded");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 // --- The artifact writer -----------------------------------------------------------------------
 
 const mdux::spec::Register writerCanonicalises{

@@ -17,6 +17,7 @@ import mdux.medui.scenario;
 import mdux.medui.input;
 import mdux.medui.reading;
 import mdux.medui.schema;
+import mdux.medui.screen;
 
 namespace mdux::tools::scenario {
 
@@ -100,6 +101,12 @@ std::string renderTraceText(const ms::CompiledScenario& scenario, const ms::Repl
                 break;
             case ms::StepKind::Capture:
                 out += std::format("    capture {}\n", step.capture);
+                break;
+            case ms::StepKind::Interaction:
+                out += std::format("    set    interaction {} {}\n", step.stateNode, ms::name(static_cast<ms::InteractionState>(step.stateValue)));
+                break;
+            case ms::StepKind::Quality:
+                out += std::format("    set    quality {} {}\n", step.stateNode, ms::name(static_cast<ms::DataQuality>(step.stateValue)));
                 break;
             case ms::StepKind::Expect: {
                 const ms::StepOutcome* o = outcomeForStep(report, i);

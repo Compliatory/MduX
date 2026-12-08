@@ -46,12 +46,9 @@ struct CheckClass {
 /// `candidateProfile`, so the committed artifact and this envelope cannot disagree about which local
 /// check is which shared one (#422).
 [[nodiscard]] CheckClass classify(std::string_view localCheck) {
-    std::optional<mdux::verify::ObservationProfile> profile;
-    if (const auto cv = mdux::verify::parseCvCheck(localCheck)) {
-        profile = mdux::verify::profileOf(*cv);
-    } else if (const auto text = mdux::verify::parseTextCheck(localCheck)) {
-        profile = mdux::verify::profileOf(*text);
-    }
+    // The one resolver `writeVerification()` uses, so the state checks (#455) are known here too:
+    // they have no shared equivalent and stay implementation-local.
+    const std::optional<mdux::verify::ObservationProfile> profile = mdux::verify::profileForCheckName(localCheck);
     if (!profile.has_value()) {
         return {.kind = Classification::Unknown};
     }
