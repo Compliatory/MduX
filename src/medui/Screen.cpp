@@ -20,6 +20,7 @@ import mdux.draw;
 import mdux.evidence.digest;
 import mdux.font.schema;
 import mdux.image.schema;
+import mdux.medui.compose;
 import mdux.medui.field;
 import mdux.medui.reading;
 import mdux.medui.schema;
@@ -1278,6 +1279,10 @@ mdux::core::Result<TextInputBinding, ScreenError> TextInputBinding::create(const
         // glyphs are joined by `TextBinding`, and asking a caller for a second artifact to build
         // this one would couple two bindings that are independent by design. The frame asks it.
         for (const char32_t point : slot.text) {
+            // One form for every bound value, whoever supplies it (ADR-053).
+            if (!isNormalisedScalar(point)) {
+                return mdux::core::err(ScreenError::TextInputNotNormalised);
+            }
             if (!admits(input->charsetRanges, point)) {
                 return mdux::core::err(ScreenError::CharacterOutsideFieldCharset);
             }
@@ -1397,6 +1402,8 @@ std::string_view describe(ScreenError error) noexcept {
             return "a text-input slot names no TextInput on this screen";
         case ScreenError::DuplicateTextInput:
             return "two text-input slots name the same node";
+        case ScreenError::TextInputNotNormalised:
+            return "a text-input value is not in NFC without combining marks";
         case ScreenError::FieldRefused:
             return "a field could not be drawn from the value, caret and length it was given";
         case ScreenError::CharacterOutsideFieldCharset:

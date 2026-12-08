@@ -1,0 +1,19 @@
+# The words of the `entry-panel` screen (#497) in fr-FR. No native reader has reviewed them.
+
+[package]
+id      = "entry-panel-fr-fr"
+atlas   = "dejavu-entry"
+locale  = "fr-FR"
+font    = "generated/font/dejavu-entry/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-EN-TITLE"]
+values = ["Nom"]
+
+# How this locale writes a number (#496, ADR-051).
+[numberFormat]
+decimal   = ","
+group     = " "
+minus     = "-"
+zeroDigit = "0"

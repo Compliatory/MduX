@@ -15,13 +15,15 @@
 // A screen of controls needs no application of its own: its values are bound by the scenario, and a
 // press changes them only as the governed `selection*()` and `steppedValue()` functions say. A request
 // they refuse (a step past an end, one choice too many) changes nothing. A control that declares
-// `repeat` is held by `HeldRepeat` over the runner's injected time (#487). **No GPU is required.**
+// `repeat` is held by `HeldRepeat` over the runner's injected time (#487). A `TextInput` is edited
+// through a `FieldEditor` over the host's own storage (#497): `focus` starts the edit, `text` and the
+// editing keys reach that field alone, and a refused edit is counted. **No GPU is required.**
 //
 // ## Include order
 //
 // Include this header **after** `import std;`, `import mdux.core.result;`, `import mdux.core.units;`,
-// `import mdux.draw;`, `import mdux.medui.input;`, `import mdux.medui.schema;`,
-// `import mdux.medui.screen;`, `import mdux.medui.scenario;` and `#include "MonitorFrame.hpp"` (for
+// `import mdux.draw;`, `import mdux.font.schema;`, `import mdux.medui.field;`, `import mdux.medui.input;`,
+// `import mdux.medui.schema;`, `import mdux.medui.screen;`, `import mdux.medui.scenario;` and `#include "MonitorFrame.hpp"` (for
 // `FrameStorage`).
 
 #pragma once
@@ -31,7 +33,8 @@ namespace mdux::examples {
 /// The controls of one screen, as a host holds them between frames.
 class PanelHost {
 public:
-    explicit PanelHost(const mdux::medui::ScreenPackage& screen) : screen_{&screen} {
+    /// `font` is the face the screen's fields are drawn with: its restricted charset bounds what may be typed.
+    PanelHost(const mdux::medui::ScreenPackage& screen, const mdux::font::FontPackage& font) : screen_{&screen} {
         for (const mdux::medui::CompiledNode& node : screen.nodes) {
             controls_.push_back(mdux::medui::NamedControl{.nodeId = node.id});
             if (std::holds_alternative<mdux::medui::SelectionSpec>(node.payload)) {
@@ -39,6 +42,16 @@ public:
             }
             if (const auto* table = std::get_if<mdux::medui::TableSpec>(&node.payload)) {
                 hold(node.id, *table);
+            }
+            if (const auto* input = std::get_if<mdux::medui::TextInputSpec>(&node.payload)) {
+                Field& field = fields_.emplace_back();
+                auto   made  = mdux::medui::FieldEditor::create(
+                    node.id, field.storage, {}, font.restrictedCharset, input->charsetRanges, static_cast<std::size_t>(input->maxLength));
+                if (made) {
+                    field.editor = *made;
+                } else {
+                    fields_.pop_back();
+                }
             }
         }
     }
@@ -157,6 +170,7 @@ public:
         std::string_view                        buttonNode{};
         std::string_view                        buttonSource{};
         bool                                    droppedBatch{false};
+        std::uint32_t                           refusedEdits{0};
     };
 
     /// Drains one accepted batch and applies it, in ADR-018's order.
@@ -204,7 +218,24 @@ public:
                         activate(**press, outcome);
                     }
                 }
+            } else if (const auto* text = std::get_if<ms::TextEvent>(&*event)) {
+                if (ms::FieldEditor* const field = editing(); field != nullptr && !field->handleText(*text)) {
+                    ++outcome.refusedEdits;
+                }
             } else if (const auto* key = std::get_if<ms::KeyEvent>(&*event)) {
+                if (ms::FieldEditor* const field = editing()) {
+                    const auto edited = field->handleKey(*key);
+                    if (!edited) {
+                        ++outcome.refusedEdits;
+                        continue;
+                    }
+                    if (*edited) {
+                        continue;
+                    }
+                    if (key->kind == ms::KeyKind::Down && (key->key == ms::KeyCode::FocusNext || key->key == ms::KeyCode::FocusPrev)) {
+                        field->focus({.kind = ms::FocusKind::Leave, .nodeId = field->nodeId()});
+                    }
+                }
                 const auto views = selectionBinding();
                 const bool down  = key->kind == ms::KeyKind::Down;
                 if (key->key == ms::KeyCode::Commit) {
@@ -228,6 +259,15 @@ public:
                     }
                 }
             } else if (const auto* focus = std::get_if<ms::FocusEvent>(&*event)) {
+                for (std::size_t index = 0; index < fields_.size(); ++index) {
+                    ms::FieldEditor& field = *fields_[index].editor;
+                    if (field.focus(*focus) && focus->kind == ms::FocusKind::Enter) {
+                        current_ = index;
+                    } else if (focus->kind == ms::FocusKind::Enter) {
+                        // One field is edited at a time.
+                        field.focus({.kind = ms::FocusKind::Leave, .nodeId = field.nodeId()});
+                    }
+                }
                 if (focus->kind == ms::FocusKind::Enter) {
                     keyboard_.focus(*screen_, focus->nodeId, {}, selectionBinding(), tableBinding());
                 } else {
@@ -281,6 +321,15 @@ public:
         return controls_;
     }
 
+    /// The value of the field last focused, which `expect field` reads. Empty before any field was.
+    [[nodiscard]] std::span<const char32_t> fieldValue() const noexcept {
+        return current_ ? fields_[*current_].editor->value() : std::span<const char32_t>{};
+    }
+
+    [[nodiscard]] std::optional<std::size_t> fieldCaret() const noexcept {
+        return current_ ? fields_[*current_].editor->caret() : std::nullopt;
+    }
+
     [[nodiscard]] std::string_view latchArmed() const noexcept {
         return latch_.armedNode();
     }
@@ -316,8 +365,16 @@ public:
         if (!tables) {
             return mdux::core::err(tables.error());
         }
+        std::vector<ms::TextInputSlot> typed;
+        for (const Field& field : fields_) {
+            typed.push_back({.nodeId = field.editor->nodeId(), .text = field.editor->value(), .caret = field.editor->caret()});
+        }
+        const auto inputs = ms::TextInputBinding::create(*screen_, typed);
+        if (!inputs) {
+            return mdux::core::err(inputs.error());
+        }
         const auto recorded =
-            ms::render(*screen_, *list, textBinding, imageBinding, {}, {}, {}, {}, {}, {}, *states, *choices, *ranges, *selections, {}, {}, *tables);
+            ms::render(*screen_, *list, textBinding, imageBinding, {}, {}, {}, *inputs, {}, {}, *states, *choices, *ranges, *selections, {}, {}, *tables);
         if (!recorded) {
             return mdux::core::err(recorded.error());
         }
@@ -328,6 +385,21 @@ public:
     }
 
 private:
+    /// One field's scalars, which the host owns, and the editor over them.
+    struct Field {
+        std::array<char32_t, mdux::medui::maxFieldCells> storage{};
+        std::optional<mdux::medui::FieldEditor>          editor{};
+    };
+
+    [[nodiscard]] mdux::medui::FieldEditor* editing() noexcept {
+        for (Field& field : fields_) {
+            if (field.editor->editing()) {
+                return &*field.editor;
+            }
+        }
+        return nullptr;
+    }
+
     /// One table's rows, which the host owns and the library only reads.
     struct TableRows {
         bool                                bound{false};
@@ -484,6 +556,8 @@ private:
     std::vector<mdux::medui::ChoiceSlot>    choices_{};
     std::vector<mdux::medui::RangeSlot>     ranges_{};
     std::vector<mdux::medui::NamedControl>  controls_{};
+    std::deque<Field>                       fields_{};  ///< a deque: an editor views its own element's storage
+    std::optional<std::size_t>              current_{};
     mdux::medui::PressLatch                 latch_{};
     mdux::medui::HeldRepeat                 held_{};
     mdux::medui::SurfacePoint               at_{};  ///< where the pointer last was
@@ -504,12 +578,13 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
 /// Replays `scenario` over a `PanelHost` of `screen`; `replayMonitorScenario()`'s counterpart.
 [[nodiscard]] inline mdux::medui::ReplayReport replayPanelScenario(const mdux::medui::CompiledScenario& scenario,
                                                                    const mdux::medui::ScreenPackage&    screen,
+                                                                   const mdux::font::FontPackage&       font,
                                                                    std::span<mdux::medui::StepOutcome>  outcomeStorage,
                                                                    const PanelCaptureFn&                captureFn,
                                                                    const PanelObserverFn&               frameObserver = {}) {
     namespace ms = mdux::medui;
 
-    PanelHost                                      host{screen};
+    PanelHost                                      host{screen, font};
     std::array<ms::InputEvent, ms::maxInputEvents> queueStorage{};
     ms::EventQueue                                 queue{queueStorage};
     ms::ScenarioRunner                             runner{scenario, outcomeStorage};
@@ -532,6 +607,9 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
 
         ms::ScenarioObservation observation{};
         observation.clock        = scenario.pinnedClock;
+        observation.fieldValue   = host.fieldValue();
+        observation.caret        = host.fieldCaret();
+        observation.refusedEdits = batch.refusedEdits;
         observation.action       = batch.criticalAction;
         observation.buttonNode   = batch.buttonNode;
         observation.buttonSource = batch.buttonSource;

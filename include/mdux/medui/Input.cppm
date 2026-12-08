@@ -12,6 +12,7 @@
 // Compliance: ADR-011 The deterministic `.medui` compile boundary (runtime types behind it)
 // Compliance: ADR-015 Versioned sibling observations (decision D5, the accepted local direction)
 // Compliance: ADR-018 Bounded input, application update order and action policy
+// Compliance: ADR-053 Governed text entry across scripts (NFC at the input boundary)
 // LLM: Read ADR-018 and tests/medui/InputNoHeapTests.cpp. Each section maps to a numbered clause; EventQueue and
 //      FieldEditor state must stay in caller spans and normalizeSurfacePoint must keep failing closed.
 //
@@ -58,6 +59,7 @@ export module mdux.medui.input;
 
 import std;
 import mdux.core.result;
+import mdux.medui.compose;
 import mdux.core.units;
 import mdux.font.schema;
 import mdux.medui.field;
@@ -255,6 +257,9 @@ enum class InputError : std::uint8_t {
     CaretOutOfRange,       ///< a caret position outside `[0, length]`
     ScalarNotInFont,       ///< the font package has no glyph for the scalar — the physical limit
     ScalarNotPermitted,    ///< the font can draw it, but the node's `charset:` excludes it — the policy limit
+    MarkWithoutBase,       ///< a combining mark with no letter just entered to receive it (ADR-053)
+    NoPrecomposedForm,     ///< the letter and the mark do not make one scalar, so no cell can hold them
+    NotNormalised,         ///< a bound value holding a combining mark or a scalar NFC would replace
     FieldAtCapacity,       ///< an insertion into a field already holding `max_length` scalars
     EmptyEdit,             ///< a delete with nothing on the side it would remove from
 };
@@ -268,6 +273,9 @@ enum class InputError : std::uint8_t {
         case InputError::CaretOutOfRange:      return "the caret is outside [0, length]";
         case InputError::ScalarNotInFont:      return "the font package has no glyph for the scalar";
         case InputError::ScalarNotPermitted:   return "the scalar is outside the node's charset";
+        case InputError::MarkWithoutBase:      return "a combining mark has no letter just entered before it";
+        case InputError::NoPrecomposedForm:    return "the letter and the combining mark have no precomposed form";
+        case InputError::NotNormalised:        return "the value is not in NFC without combining marks";
         case InputError::FieldAtCapacity:      return "the field already holds max_length scalars";
         case InputError::EmptyEdit:            return "the delete has nothing to remove";
     }
@@ -676,6 +684,9 @@ public:
         // Validate the whole value first, writing nothing: a rejected create() must leave the
         // caller's buffer exactly as it found it.
         for (const char32_t scalar : initial) {
+            if (!isNormalisedScalar(scalar)) {
+                return mdux::core::err(InputError::NotNormalised);
+            }
             // Charset only — capacity is `initial.size() <= maxLength` by the check above, so ask
             // against a fresh field so `editWouldBeAccepted` never answers `FieldAtCapacity` here.
             if (auto ok = editWouldBeAccepted(scalar, fontCharset, nodeCharset, 0, maxLength); !ok) {
@@ -710,11 +721,13 @@ public:
             return false;
         }
         if (event.kind == FocusKind::Enter) {
-            caret_ = length_;
+            caret_    = length_;
+            baseOpen_ = false;
             return true;
         }
         if (event.kind == FocusKind::Leave) {
-            caret_ = std::nullopt;
+            caret_    = std::nullopt;
+            baseOpen_ = false;
             return true;
         }
         return false;
@@ -732,17 +745,38 @@ public:
             return mdux::core::err(InputError::NotFocused);
         }
         const std::size_t caret = *caret_;
+        // A mark may follow only the letter the edit just before it entered: any other edit, accepted or
+        // not, closes that letter, so a mark never lands on one the operator did not just type.
+        const bool open = std::exchange(baseOpen_, false);
         switch (op.kind) {
             case EditKind::InsertScalar: {
-                if (auto ok = editWouldBeAccepted(op.scalar, fontCharset_, nodeCharset_, length_, maxLength_); !ok) {
+                if (isCombiningMark(op.scalar)) {
+                    if (!open || caret == 0) {
+                        return mdux::core::err(InputError::MarkWithoutBase);
+                    }
+                    const auto composed = composeWithMark(storage_[caret - 1], op.scalar);
+                    if (!composed) {
+                        return mdux::core::err(InputError::NoPrecomposedForm);
+                    }
+                    // The charsets bound what the cell will show. Nothing is added, so capacity does not.
+                    if (auto ok = editWouldBeAccepted(*composed, fontCharset_, nodeCharset_, 0, maxLength_); !ok) {
+                        return mdux::core::err(ok.error());
+                    }
+                    storage_[caret - 1] = *composed;
+                    baseOpen_           = true;
+                    return {};
+                }
+                const char32_t scalar = normalisedScalar(op.scalar);
+                if (auto ok = editWouldBeAccepted(scalar, fontCharset_, nodeCharset_, length_, maxLength_); !ok) {
                     return mdux::core::err(ok.error());
                 }
                 for (std::size_t i = length_; i > caret; --i) {
                     storage_[i] = storage_[i - 1];
                 }
-                storage_[caret] = op.scalar;
+                storage_[caret] = scalar;
                 ++length_;
-                caret_ = caret + 1;
+                caret_    = caret + 1;
+                baseOpen_ = true;
                 return {};
             }
             case EditKind::DeleteBack: {
@@ -790,6 +824,8 @@ public:
         if (event.kind != KeyKind::Down || !caret_.has_value()) {
             return false;
         }
+        // Any key between a letter and a mark separates them, whether or not it edits.
+        baseOpen_               = false;
         const std::size_t caret = *caret_;
         EditOp            op{};
         switch (event.key) {
@@ -837,6 +873,7 @@ private:
     std::size_t                              length_{0};
     std::size_t                              maxLength_{0};
     std::optional<std::size_t>               caret_{};
+    bool                                     baseOpen_{false};  ///< the last edit entered the letter before the caret
 };
 
 // The guarantee `create()` is documented to give, held by the language rather than by discipline —

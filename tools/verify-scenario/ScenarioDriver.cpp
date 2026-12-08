@@ -29,6 +29,7 @@ import mdux.draw;
 import mdux.evidence.digest;
 import mdux.font.schema;
 import mdux.image.schema;
+import mdux.medui.field;
 import mdux.medui.input;
 import mdux.medui.reading;
 import mdux.medui.schema;
@@ -259,6 +260,10 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
             return monitorDrives(screen, node.id);
         }
         return std::ranges::any_of(scenario.steps, [&](const ms::ScenarioStep& step) {
+            // A field the scenario focuses is one it may type into.
+            if (step.kind == ms::StepKind::Focus && std::holds_alternative<ms::TextInputSpec>(node.payload)) {
+                return step.focus.nodeId == node.id;
+            }
             const bool targets = step.kind == ms::StepKind::Bind || (step.kind == ms::StepKind::Pointer && !step.part.empty());
             if (!targets) {
                 return false;
@@ -877,6 +882,7 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
             : mx::replayPanelScenario(
                   scenario,
                   screen,
+                  locale.font,
                   outcomeStorage,
                   [&](const mx::PanelCaptureContext& ctx) {
                       captureFrame(leg, CaptureView{.name = ctx.name, .stateSlots = ctx.stateSlots, .record = panelRecord(ctx.host)});

@@ -181,11 +181,28 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     return true;
 }
 
-/// Decodes a UTF-8 string to a `std::u32string`, or nullopt on malformed input.
+/// Decodes a UTF-8 string to a `std::u32string`, or nullopt on malformed input. `\u{0302}` names a
+/// scalar by number, so a script says which of two equal-looking forms it types (#497).
 [[nodiscard]] std::optional<std::u32string> decodeUtf8(std::string_view text) {
     std::u32string out;
     std::size_t    i = 0;
     while (i < text.size()) {
+        if (text.substr(i).starts_with("\\u{")) {
+            const std::size_t close = text.find('}', i + 3);
+            std::uint32_t     value = 0;
+            if (close == std::string_view::npos) {
+                return std::nullopt;
+            }
+            const char* const first   = text.data() + i + 3;
+            const char* const last    = text.data() + close;
+            const auto [end, error]   = std::from_chars(first, last, value, 16);
+            if (error != std::errc{} || end != last || value > 0x10FFFF || (value >= 0xD800 && value <= 0xDFFF)) {
+                return std::nullopt;
+            }
+            out.push_back(static_cast<char32_t>(value));
+            i = close + 1;
+            continue;
+        }
         const auto b0 = static_cast<unsigned char>(text[i]);
         char32_t   cp = 0;
         std::size_t extra = 0;

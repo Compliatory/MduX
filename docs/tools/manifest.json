@@ -334,6 +334,40 @@
           ]
         },
         {
+          "id": "entry-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/entry-panel.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/entry-panel-en-us/package.json",
+            "generated/text/entry-panel-en-us/runs.bin",
+            "generated/text/entry-panel-fr-fr/package.json",
+            "generated/text/entry-panel-fr-fr/runs.bin",
+            "generated/text/entry-panel-ru-ru/package.json",
+            "generated/text/entry-panel-ru-ru/runs.bin",
+            "generated/text/entry-panel-vi-vn/package.json",
+            "generated/text/entry-panel-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/entry-panel/EntryPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "icon-panel",
           "kind": "screen",
           "outputs": [
@@ -940,6 +974,36 @@
           ]
         },
         {
+          "id": "entry-panel-typing",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/entry-panel-typing.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/screen/entry-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/entry-panel-en-us/package.json",
+            "generated/text/entry-panel-en-us/runs.bin",
+            "generated/text/entry-panel-fr-fr/package.json",
+            "generated/text/entry-panel-fr-fr/runs.bin",
+            "generated/text/entry-panel-ru-ru/package.json",
+            "generated/text/entry-panel-ru-ru/runs.bin",
+            "generated/text/entry-panel-vi-vn/package.json",
+            "generated/text/entry-panel-vi-vn/runs.bin",
+            "recipes/scenario/entry-panel-typing/typing.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
           "id": "selection-panel-interaction",
           "kind": "scenario",
           "outputs": [
@@ -1261,6 +1325,26 @@
           "recipe": "recipes/font/dejavu-digits-bold-40.toml",
           "sources": [
             "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "dejavu-entry",
+          "kind": "font",
+          "outputs": [
+            "atlas.bin",
+            "package.json",
+            "report.json"
+          ],
+          "recipe": "recipes/font/dejavu-entry.toml",
+          "sources": [
+            "recipes/font/dejavu-ui/DejaVuSans.ttf",
+            "recipes/text/entry-panel-en-us.toml",
+            "recipes/text/entry-panel-fr-fr.toml",
+            "recipes/text/entry-panel-ru-ru.toml",
+            "recipes/text/entry-panel-vi-vn.toml"
           ],
           "toolchain": [
             "mdux-textbake"
@@ -2023,6 +2107,40 @@
           ]
         },
         {
+          "id": "entry-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/entry-panel.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/entry-panel-en-us/package.json",
+            "generated/text/entry-panel-en-us/runs.bin",
+            "generated/text/entry-panel-fr-fr/package.json",
+            "generated/text/entry-panel-fr-fr/runs.bin",
+            "generated/text/entry-panel-ru-ru/package.json",
+            "generated/text/entry-panel-ru-ru/runs.bin",
+            "generated/text/entry-panel-vi-vn/package.json",
+            "generated/text/entry-panel-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/entry-panel/EntryPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "icon-panel",
           "kind": "screen",
           "outputs": [
@@ -2500,6 +2618,36 @@
             "generated/text/endoscope-monitor-vi-vn/package.json",
             "generated/text/endoscope-monitor-vi-vn/runs.bin",
             "recipes/scenario/endoscope-monitor-states/states.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "entry-panel-typing",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/entry-panel-typing.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/screen/entry-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/entry-panel-en-us/package.json",
+            "generated/text/entry-panel-en-us/runs.bin",
+            "generated/text/entry-panel-fr-fr/package.json",
+            "generated/text/entry-panel-fr-fr/runs.bin",
+            "generated/text/entry-panel-ru-ru/package.json",
+            "generated/text/entry-panel-ru-ru/runs.bin",
+            "generated/text/entry-panel-vi-vn/package.json",
+            "generated/text/entry-panel-vi-vn/runs.bin",
+            "recipes/scenario/entry-panel-typing/typing.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",

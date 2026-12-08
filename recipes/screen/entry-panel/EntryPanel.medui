@@ -1,0 +1,25 @@
+// Text entry in the Tier 1 scripts (#497, ADR-053): one field on the fixed-pitch grid, with its title.
+//
+// The field is a demonstration. It names no clinical quantity and no patient datum a product holds.
+Screen EntryPanel {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 480px, 120px;
+
+    Label {
+        id: title;
+        width: 464px;
+        height: 24px;
+        text: t("STR-EN-TITLE");
+        color: Theme.Colors.Title;
+    }
+
+    TextInput {
+        id: operator-name;
+        width: 360px;
+        height: 40px;
+        source: "panel.name";
+        max_length: 16;
+        color: Theme.Colors.Title;
+        charset: NAME;
+    }
+}

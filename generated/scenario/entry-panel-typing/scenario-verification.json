@@ -1,0 +1,899 @@
+{
+  "captures": [
+    "vietnamese-decomposed",
+    "russian"
+  ],
+  "id": "entry-panel-typing",
+  "inputs": [
+    {
+      "id": "entry-panel-typing",
+      "role": "scenarioPackage",
+      "sha256": "86a8d06f3b3e0dfab0e3bdae468c466b7730a1647055714463f9742b2adb5b31"
+    },
+    {
+      "id": "entry-panel",
+      "role": "screenPackage",
+      "sha256": "b886ec275d6c054b991267042b9ca600b01c975628e3036b55a488444b6e4e54"
+    },
+    {
+      "id": "entry-panel",
+      "role": "goldens",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "id": "mdux-ui",
+      "role": "shaderPackage",
+      "sha256": "5389d2cdffeff9f971b925607a9be82d18cec559336fd420d8a440bd993cfb71"
+    },
+    {
+      "id": "entry-panel-en-us",
+      "locale": "en-US",
+      "role": "textPackage",
+      "sha256": "db7727ba81e161633fb1c6d97cbf3541f7909b851be0b0ffb4850e543b9b28f7"
+    },
+    {
+      "id": "dejavu-entry",
+      "locale": "en-US",
+      "role": "fontPackage",
+      "sha256": "be5437a00a65eb6562201e2c29ad7dee612b6ca7b7ddd12331514ccb566c3bdd"
+    },
+    {
+      "id": "entry-panel-fr-fr",
+      "locale": "fr-FR",
+      "role": "textPackage",
+      "sha256": "36a7261f6881f16ac7504eab164c035d22a58859d17774598098971a72b12ed9"
+    },
+    {
+      "id": "dejavu-entry",
+      "locale": "fr-FR",
+      "role": "fontPackage",
+      "sha256": "be5437a00a65eb6562201e2c29ad7dee612b6ca7b7ddd12331514ccb566c3bdd"
+    },
+    {
+      "id": "entry-panel-ru-ru",
+      "locale": "ru-RU",
+      "role": "textPackage",
+      "sha256": "5d716e024f0c6eddebc06eace111620a818e462cc5d4d99b248362e310bb07d5"
+    },
+    {
+      "id": "dejavu-entry",
+      "locale": "ru-RU",
+      "role": "fontPackage",
+      "sha256": "be5437a00a65eb6562201e2c29ad7dee612b6ca7b7ddd12331514ccb566c3bdd"
+    },
+    {
+      "id": "entry-panel-vi-vn",
+      "locale": "vi-VN",
+      "role": "textPackage",
+      "sha256": "cc24fbd047fd905e8a084cf76f386d66b64e08279ba3b90c9fe140ed78532f09"
+    },
+    {
+      "id": "dejavu-entry",
+      "locale": "vi-VN",
+      "role": "fontPackage",
+      "sha256": "be5437a00a65eb6562201e2c29ad7dee612b6ca7b7ddd12331514ccb566c3bdd"
+    }
+  ],
+  "kind": "scenario",
+  "outcomes": [
+    {
+      "capture": "vietnamese-decomposed",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "vietnamese-decomposed",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "vietnamese-decomposed",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "operator-name",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "russian",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "russian",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "russian",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "operator-name",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 2
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 12
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 13
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 20
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 21
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 34
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 40
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 41
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 46
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 47
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 51
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 52
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 56
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 57
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 73
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 74
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 78
+    },
+    {
+      "capture": "vietnamese-decomposed",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "en-US"
+    },
+    {
+      "capture": "russian",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "en-US"
+    },
+    {
+      "capture": "vietnamese-decomposed",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "vietnamese-decomposed",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "vietnamese-decomposed",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "operator-name",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "russian",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "russian",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "russian",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "operator-name",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 2
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 12
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 13
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 20
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 21
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 34
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 40
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 41
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 46
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 47
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 51
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 52
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 56
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 57
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 73
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 74
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 78
+    },
+    {
+      "capture": "vietnamese-decomposed",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "russian",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "vietnamese-decomposed",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "vietnamese-decomposed",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "vietnamese-decomposed",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "operator-name",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "russian",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "russian",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "russian",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "operator-name",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 2
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 12
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 13
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 20
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 21
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 34
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 40
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 41
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 46
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 47
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 51
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 52
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 56
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 57
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 73
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 74
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 78
+    },
+    {
+      "capture": "vietnamese-decomposed",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "russian",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "vietnamese-decomposed",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "vietnamese-decomposed",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "vietnamese-decomposed",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "operator-name",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "russian",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "russian",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "russian",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "operator-name",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 2
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 12
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 13
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 20
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 21
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 34
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 40
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 41
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 46
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 47
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 51
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 52
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 56
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 57
+    },
+    {
+      "expectKind": "refused",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 73
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 74
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 78
+    },
+    {
+      "capture": "vietnamese-decomposed",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "russian",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "vi-VN"
+    }
+  ],
+  "renderScopes": [
+    "en-US",
+    "fr-FR",
+    "ru-RU",
+    "vi-VN"
+  ],
+  "schemaVersion": 1
+}

@@ -37,6 +37,8 @@ namespace {
 
 namespace ms = mdux::medui;
 
+constexpr std::array<mdux::font::CharsetRange, 2> vietnamese{mdux::font::CharsetRange{.first = U'a', .last = U'z'},
+                                                             mdux::font::CharsetRange{.first = 0x00C0, .last = 0x1EF9}};
 constexpr std::array<mdux::font::CharsetRange, 1> asciiFont{mdux::font::CharsetRange{.first = U' ', .last = U'~'}};
 constexpr std::array<mdux::font::CharsetRange, 1> digits{mdux::font::CharsetRange{.first = U'0', .last = U'9'}};
 
@@ -174,6 +176,17 @@ const mdux::spec::Register theEditorAllocatesNothing{
                       (void)editor.handleKey(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::CaretEnd});
                       (void)editor.handleKey(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit});
                       (void)editor.handleText(ms::TextEvent{.scalar = U'4'});
+                      (void)editor.handleText(ms::TextEvent{.scalar = 0x0301});  // refused: a digit takes no mark
+                      (void)editor.handleText(ms::TextEvent{.scalar = 0x0301});  // refused: no letter open
+
+                      std::array<char32_t, 4> letters{};
+                      auto                    named = ms::FieldEditor::create("name", letters, {}, vietnamese, {}, 4);
+                      if (named) {
+                          (void)named->focus(ms::FocusEvent{.kind = ms::FocusKind::Enter, .nodeId = "name"});
+                          (void)named->handleText(ms::TextEvent{.scalar = U'e'});
+                          (void)named->handleText(ms::TextEvent{.scalar = 0x0302});  // composed
+                          (void)named->handleText(ms::TextEvent{.scalar = 0x0323});  // reordered and composed
+                      }
 
                       const std::size_t after = allocations();
                       checks.expect(after == before, std::format("no allocation after create(), {} then {}", before, after));

@@ -517,3 +517,28 @@ const mdux::spec::Register identifierParity{
     }};
 
 }  // namespace
+
+const mdux::spec::Register aScalarMayBeNamedByNumber{
+    "A text run names a scalar by number, so the form a script types can be read",
+    "evidence-unit",
+    [] {
+        return speclab::Test("scenario-script-scalar-escape")
+            .Given("runs written with scalar numbers, well formed and not", [] {})
+            .When("parseScript() runs on each", [] {})
+            .Then("each escape is one Text step, and a malformed one is refused",
+                  [] {
+                      mdux::spec::Checks           checks;
+                      std::vector<cli::Diagnostic> diags;
+                      const auto                   script = parse("text \"e\\u{0302}\"\nadvance\n", diags);
+                      checks.expect(script.has_value() && script->steps.size() == 3, "two Text steps and the advance");
+                      if (script && script->steps.size() == 3) {
+                          checks.expect(script->steps[0].text.scalar == U'e' && script->steps[1].text.scalar == 0x0302, "the letter, then the mark");
+                      }
+                      for (const std::string_view bad : {"text \"\\u{}\"\n", "text \"\\u{D800}\"\n", "text \"\\u{110000}\"\n", "text \"\\u{12\"\n", "text \"\\u{12G}\"\n"}) {
+                          std::vector<cli::Diagnostic> refused;
+                          checks.expect(!parse(std::string{bad} + "advance\n", refused).has_value(), std::format("refused: {}", bad));
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};

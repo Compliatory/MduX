@@ -361,6 +361,7 @@ enum class ScreenError : std::uint8_t {
     DuplicateTextInput,            ///< two text-input slots name the same node
     FieldRefused,                  ///< a field could not be drawn - see `FieldError` for which way
     CharacterOutsideFieldCharset,  ///< a value carries a character its `TextInput`'s `charset:` excludes
+    TextInputNotNormalised,        ///< a value carries a combining mark or a scalar NFC would replace (ADR-053)
     FieldOverflowsNode,            ///< a drawn field's ink is wider or taller than the node that holds it
     MalformedTraceStyle,           ///< a slot's sample range is empty or not finite, or its stroke is not 1-3px
     MalformedSampleRing,           ///< a bound ring's oldest index or live count is not a position in it

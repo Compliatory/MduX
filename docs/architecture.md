@@ -403,6 +403,9 @@ deferred, because a default state is a reading nobody supplied. One refusal ther
 rather than names: a node that declares no `colors:` cannot be bound at all, since with no per-state
 tint its states are told apart by nothing a frame carries unless a locale happens to be bound.
 
+`mdux.medui.compose` (#497, ADR-053) brings entered text to NFC at the input boundary: `FieldEditor` composes a
+combining mark with the letter just typed, over generated tables, and refuses it otherwise.
+
 `mdux.medui.field` (#260) is the fourth join and the one that needed ADR-010 extended a second time.
 A `TextInput`'s value is characters from an open-ended charset, so the pattern form #258 admitted
 does not describe it — no fixed string of literals describes what an operator types. What does hold

@@ -1,0 +1,53 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/entry-panel-typing/typing.scenario",
+      "sha256": "82d2a8c466ef4c7826c69f8277e53e4091d949d73adab517841b8f69ec6b6d36"
+    },
+    {
+      "path": "generated/screen/entry-panel/package.json",
+      "sha256": "b886ec275d6c054b991267042b9ca600b01c975628e3036b55a488444b6e4e54"
+    }
+  ],
+  "options": {
+    "id": "entry-panel-typing",
+    "screen": "entry-panel",
+    "source": "recipes/scenario/entry-panel-typing/typing.scenario",
+    "verification": {
+      "captures": [
+        "vietnamese-decomposed",
+        "russian"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "86a8d06f3b3e0dfab0e3bdae468c466b7730a1647055714463f9742b2adb5b31"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "8a28a7de53498a4fa0226a02814a2432208be8ef64b9e7d68f747f7ce6755c34"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/entry-panel-typing.toml",
+    "sha256": "9ef74389276d6912d1674be98e9c70e141acebaa7d4a3c3f8fb8d1ba43db0e52"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

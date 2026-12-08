@@ -95,7 +95,7 @@ hand-written parser like the `.medui` component-body parser — TrustSC's scenar
 | `requirement <REQ-ID> ...` | optional, repeatable: engineering trace ids |
 | `pointer <down\|up\|move\|cancel> [<node>]` | queue a `PointerEvent`; `<node>` is resolved to its rectangle's centre pixel by the compiler |
 | `key [<down\|up>] <KeyCode>` | queue a `KeyEvent` (ADR-018's `KeyCode` wire spellings) |
-| `text <scalar>` / `text "<run>"` | queue one `TextEvent` per scalar |
+| `text <scalar>` / `text "<run>"` | queue one `TextEvent` per scalar; `\u{0302}` names a scalar by number (#497), here and in `expect field` |
 | `focus <enter\|leave> <node>` | queue a `FocusEvent` |
 | `interaction <node> <InteractionState>` / `quality <node> <DataQuality>` | the host marks a node ([ADR-031](ADR-031-interaction-and-data-quality-states.md), #455): takes effect with the next `advance` and persists; refused for a member outside the set or a node that cannot hold it |
 | `bind <node> <value\|none>` | the host gives a control its value or takes it away, before the batch's events (#486): option numbers separated by commas for a selection, a value on the grid for a range, an index for a choice; refused for a value the control cannot hold, and for a `RangeSlider`, whose two limits one value cannot spell |

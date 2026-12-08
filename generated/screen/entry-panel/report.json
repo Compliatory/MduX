@@ -1,0 +1,217 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/entry-panel/EntryPanel.medui",
+      "sha256": "d80074c7187ec4da58facdc42e031352f1be1d3e01fcdb53e4ac05924ea0ca4d"
+    },
+    {
+      "path": "generated/font/dejavu-entry/package.json",
+      "sha256": "be5437a00a65eb6562201e2c29ad7dee612b6ca7b7ddd12331514ccb566c3bdd"
+    },
+    {
+      "path": "generated/text/entry-panel-en-us/package.json",
+      "sha256": "db7727ba81e161633fb1c6d97cbf3541f7909b851be0b0ffb4850e543b9b28f7"
+    },
+    {
+      "path": "generated/text/entry-panel-en-us/runs.bin",
+      "sha256": "0c950fa127880f7a0e3d2f62c4e5194e2234b9dab7dee6bccd7e261adcb68e8b"
+    },
+    {
+      "path": "generated/text/entry-panel-fr-fr/package.json",
+      "sha256": "36a7261f6881f16ac7504eab164c035d22a58859d17774598098971a72b12ed9"
+    },
+    {
+      "path": "generated/text/entry-panel-fr-fr/runs.bin",
+      "sha256": "2b55e201f01a0ed798069de38ace9691cde9e4ac76ef5b8ac0fceba5a570f59e"
+    },
+    {
+      "path": "generated/text/entry-panel-ru-ru/package.json",
+      "sha256": "5d716e024f0c6eddebc06eace111620a818e462cc5d4d99b248362e310bb07d5"
+    },
+    {
+      "path": "generated/text/entry-panel-ru-ru/runs.bin",
+      "sha256": "6066a447d9d994c7f1ae448bddd5848193ec7b8bc3f851c90a775fff718a1fd9"
+    },
+    {
+      "path": "generated/text/entry-panel-vi-vn/package.json",
+      "sha256": "cc24fbd047fd905e8a084cf76f386d66b64e08279ba3b90c9fe140ed78532f09"
+    },
+    {
+      "path": "generated/text/entry-panel-vi-vn/runs.bin",
+      "sha256": "ba44f2eaa0822db0a2f053cf05fa545a4c45c812b3a9511c8171b231be00bb79"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 256,
+      "maxIndices": 3072,
+      "maxVertices": 2048
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [
+      {
+        "name": "NAME",
+        "produces": [
+          {
+            "first": 32,
+            "last": 32
+          },
+          {
+            "first": 65,
+            "last": 90
+          },
+          {
+            "first": 97,
+            "last": 122
+          },
+          {
+            "first": 192,
+            "last": 214
+          },
+          {
+            "first": 216,
+            "last": 246
+          },
+          {
+            "first": 248,
+            "last": 255
+          },
+          {
+            "first": 258,
+            "last": 259
+          },
+          {
+            "first": 272,
+            "last": 273
+          },
+          {
+            "first": 296,
+            "last": 297
+          },
+          {
+            "first": 360,
+            "last": 361
+          },
+          {
+            "first": 416,
+            "last": 417
+          },
+          {
+            "first": 431,
+            "last": 432
+          },
+          {
+            "first": 1025,
+            "last": 1025
+          },
+          {
+            "first": 1040,
+            "last": 1103
+          },
+          {
+            "first": 1105,
+            "last": 1105
+          },
+          {
+            "first": 7840,
+            "last": 7929
+          }
+        ]
+      }
+    ],
+    "fontPackage": "generated/font/dejavu-entry/package.json",
+    "id": "entry-panel",
+    "imagePackages": [],
+    "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
+    "source": "recipes/screen/entry-panel/EntryPanel.medui",
+    "surfaceHeight": 120,
+    "surfaceWidth": 480,
+    "textPackages": [
+      "generated/text/entry-panel-en-us/package.json",
+      "generated/text/entry-panel-fr-fr/package.json",
+      "generated/text/entry-panel-ru-ru/package.json",
+      "generated/text/entry-panel-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "touch": {
+      "criticalMinSizeMicrometres": 10000,
+      "criticalMinSpacingMicrometres": 2000,
+      "minSizeMicrometres": 9000,
+      "minSpacingMicrometres": 1000,
+      "profile": "standard"
+    },
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "path": "package.json",
+      "sha256": "b886ec275d6c054b991267042b9ca600b01c975628e3036b55a488444b6e4e54"
+    },
+    {
+      "path": "states.json",
+      "sha256": "3d1013efcdc55f1e65aef50a3f005cf8fa705b73d8584958cb8cca6d50c6e167"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "f7347d5dd15152ccba4955c4ae17bebf27e8389ee50ef717ed1dee8f14cb79cc"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/entry-panel.toml",
+    "sha256": "984923ed54d3eaa36ec12137562d6b7f2ca36090c6b7e2b636f4f8470e274455"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}
