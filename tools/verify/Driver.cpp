@@ -1440,7 +1440,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         const auto unmarkedFrame = mv::FramebufferView::createPacked(unmarked, screen.surfaceWidth, screen.surfaceHeight);
         struct Marked {
             std::vector<mdux::core::ColorRgba8> pixels;  // empty when the runtime refused the state
-            std::size_t                         vertices{0};
+            std::array<std::size_t, 3>          cost{};  // vertices, indices, commands
         };
         // Renders the screen with `slots` set; an empty result is the runtime refusing them, and
         // `nullopt` is a run that could not be made.
@@ -1477,13 +1477,20 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 return std::nullopt;
             }
             ++result.stateRenderCount;
-            return Marked{.pixels = {marked->begin(), marked->end()}, .vertices = drawList->vertices().size()};
+            return Marked{.pixels = {marked->begin(), marked->end()},
+                          .cost   = {drawList->vertices().size(), drawList->indices().size(), drawList->commands().size()}};
         };
 
-        const std::string                    scopeName{scope.name()};
-        std::vector<mdux::medui::StateSlot>  worst;
-        std::vector<mdux::medui::StatusSlot> worstShown;
-        std::size_t                          costliest = 0;
+        const std::string scopeName{scope.name()};
+        // The worst selection per budgeted resource, since the mark with the most vertices need not
+        // have the most indices or commands. A node's cost is face and mark together: the other nodes
+        // are the same in every frame it is measured in, so the largest total is its largest share.
+        struct Worst {
+            std::vector<mdux::medui::StateSlot>  slots;
+            std::vector<mdux::medui::StatusSlot> shown;
+            std::size_t                          costliest{0};  // of the node being walked
+        };
+        std::array<Worst, 3> worst;
         for (std::size_t first = 0; first < cases.size();) {
             std::size_t last = first;
             while (last < cases.size() && cases[last].nodeId == cases[first].nodeId && cases[last].status == cases[first].status) {
@@ -1502,7 +1509,9 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                         ? unmarkedFrame
                                         : mv::FramebufferView::createPacked(plain->pixels, screen.surfaceWidth, screen.surfaceHeight);
             if (first == 0 || cases[first - 1].nodeId != cases[first].nodeId) {
-                costliest = 0;
+                for (Worst& selection : worst) {
+                    selection.costliest = 0;
+                }
             }
             std::vector<Marked> frames;
             for (std::size_t index = first; index < last; ++index) {
@@ -1513,12 +1522,16 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 if (!rendered.has_value()) {
                     return result;
                 }
-                if (!rendered->pixels.empty() && rendered->vertices > costliest) {
-                    costliest = rendered->vertices;
-                    std::erase_if(worst, [&](const mdux::medui::StateSlot& held) { return held.nodeId == cases[index].nodeId; });
-                    std::erase_if(worstShown, [&](const mdux::medui::StatusSlot& held) { return held.nodeId == cases[index].nodeId; });
-                    worst.push_back({.nodeId = cases[index].nodeId, .interaction = cases[index].interaction, .quality = cases[index].quality});
-                    std::ranges::copy(shown, std::back_inserter(worstShown));
+                for (std::size_t resource = 0; resource < worst.size() && !rendered->pixels.empty(); ++resource) {
+                    Worst& selection = worst[resource];
+                    if (rendered->cost[resource] <= selection.costliest) {
+                        continue;
+                    }
+                    selection.costliest = rendered->cost[resource];
+                    std::erase_if(selection.slots, [&](const mdux::medui::StateSlot& held) { return held.nodeId == cases[index].nodeId; });
+                    std::erase_if(selection.shown, [&](const mdux::medui::StatusSlot& held) { return held.nodeId == cases[index].nodeId; });
+                    selection.slots.push_back({.nodeId = cases[index].nodeId, .interaction = cases[index].interaction, .quality = cases[index].quality});
+                    std::ranges::copy(shown, std::back_inserter(selection.shown));
                 }
                 frames.push_back(std::move(*rendered));
             }
@@ -1564,12 +1577,31 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             }
             first = last;
         }
-        // Every node's costliest mark at once, on this scope's content.
-        const auto all = renderStates(worst, worstShown);
-        if (!all.has_value()) {
-            return result;
+        // Every node's costliest mark at once, on this scope's content, once per distinct selection.
+        bool fits = true;
+        for (std::size_t resource = 0; resource < worst.size() && fits; ++resource) {
+            const bool taken = std::ranges::any_of(worst.begin(), worst.begin() + static_cast<std::ptrdiff_t>(resource), [&](const Worst& earlier) {
+                return std::ranges::equal(earlier.slots,
+                                          worst[resource].slots,
+                                          [](const mdux::medui::StateSlot& a, const mdux::medui::StateSlot& b) {
+                                              return a.nodeId == b.nodeId && a.interaction == b.interaction && a.quality == b.quality;
+                                          })
+                       && std::ranges::equal(earlier.shown,
+                                             worst[resource].shown,
+                                             [](const mdux::medui::StatusSlot& a, const mdux::medui::StatusSlot& b) {
+                                                 return a.nodeId == b.nodeId && a.state == b.state;
+                                             });
+            });
+            if (taken) {
+                continue;
+            }
+            const auto all = renderStates(worst[resource].slots, worst[resource].shown);
+            if (!all.has_value()) {
+                return result;
+            }
+            fits = !all->pixels.empty();
         }
-        Outcome budget = own(mv::CheckOutcome{.finding  = all->pixels.empty() ? mv::Finding::StateRefused : mv::Finding::Held,
+        Outcome budget = own(mv::CheckOutcome{.finding  = fits ? mv::Finding::Held : mv::Finding::StateRefused,
                                               .nodeId   = screen.id,
                                               .scope    = scopeName,
                                               .check    = mv::spell(mv::StateCheck::WorstCaseBudget),

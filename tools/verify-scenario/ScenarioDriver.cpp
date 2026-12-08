@@ -732,6 +732,10 @@ void captureFrame(LegContext& leg, const mx::ScenarioCaptureContext& ctx) {
         ms::FrameStats stats{};
         const auto     list = mx::recordMonitorFrame(screen, render->textBinding, render->imageBinding, observed, state, clock, states, &stats);
         if (!list) {
+            // Zeroed counters would satisfy an `expect frame <stat> 0`: a frame that cannot be
+            // recorded fails the run instead, whether or not a capture would also have met it.
+            leg.structuralFailure = true;
+            leg.structuralMessage = std::format("replay of locale '{}': a frame the scenario observes could not be recorded", leg.scopeTag);
             return ms::FrameCounts{};
         }
         return ms::FrameCounts{.nodes     = stats.nodes,
