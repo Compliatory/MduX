@@ -522,6 +522,20 @@ int runCheck(const mx::GalleryAssets& assets) {
     expect(app->log()[0] == "ignored: name is disabled" && app->log()[1] == "ignored: name is disabled", "nor deleted from");
     app->request("gallery.reset");
 
+    // Reset restores the page shown and no other: the streams keep their setting through another page's reset.
+    expect(app->show(13, 0, 0, false) && app->select("waterfall"), "the streaming page");
+    app->request("gallery.value.down");
+    const auto drawn = [&] {
+        expect(frame.record(*app), "the streaming page records");
+        return std::vector<draw::UiVertex>(frame.page->vertices().begin(), frame.page->vertices().end()).size();
+    };
+    const std::size_t halved = drawn();
+    expect(app->show(4, 0, 0, false), "the range page");
+    app->request("gallery.reset");
+    expect(app->show(13, 0, 0, false) && app->select("waterfall") && drawn() == halved, "another page's reset leaves the streams");
+    app->request("gallery.reset");
+    expect(app->select("waterfall") && drawn() > halved, "the streaming page's reset restores them");
+
     // A chart stepped down to no point still refuses a wrong value.
     expect(app->show(9, 0, 0, false) && app->select("trend"), "the line chart");
     for (int count = 0; count < 20; ++count) {

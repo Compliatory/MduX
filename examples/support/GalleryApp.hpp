@@ -1034,9 +1034,15 @@ private:
     void reset() {
         release();
         const GalleryScreen info = pages_[page_]->info;
-        trace_                   = initialTrace_;
-        shownBins_               = waterfallBins;
-        pages_[page_]            = std::make_unique<Page>(info);
+        // The stream data is held here and not in a page: restore it only on the page that shows it.
+        for (const mdux::medui::CompiledNode& node : info.screen.nodes) {
+            if (std::holds_alternative<mdux::medui::SignalTraceSpec>(node.payload)) {
+                trace_ = initialTrace_;
+            } else if (std::holds_alternative<mdux::medui::VulkanViewportSpec>(node.payload)) {
+                shownBins_ = waterfallBins;
+            }
+        }
+        pages_[page_] = std::make_unique<Page>(info);
         populate(*pages_[page_]);
         selectionShown_ = false;
         verdict_        = GalleryVerdict::Ready;
