@@ -477,6 +477,7 @@ mdux_bake_artifact(
     RECIPE recipes/font/dejavu-ui.toml
     SOURCES
         recipes/font/dejavu-ui/DejaVuSans.ttf
+        recipes/font/noto-sans/NotoSans-Regular.ttf
         # The strings the atlas is subset to (#453): the recipe's [subset] table lists them, and the bake reads each.
         recipes/text/choice-panel-en-us.toml
         recipes/text/choice-panel-fr-fr.toml

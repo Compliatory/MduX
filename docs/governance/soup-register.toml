@@ -162,6 +162,20 @@ EULA-bound or non-redistributable font is not used, whatever its coverage.
 """
 
 [[entries]]
+name = "Noto Sans"
+supplier = "The Noto Project Authors (Google)"
+license = "SIL OFL 1.1"
+kind = "build-time asset"
+version = "2.004, as shipped by Debian fonts-noto-core 20201225"
+pin = "recipes/font/noto-sans/NotoSans-Regular.ttf, digest recorded in generated/font/dejavu-ui/report.json"
+notes = """
+The fallback face of the dejavu-ui font package (#454, ADR-042), redistributed unmodified and read at bake time by
+mdux-textbake only: never linked, and no runtime resolves a fallback. Only the glyphs DejaVu Sans does not draw are
+rasterised from it, and report.json names the face of every glyph. License text: recipes/font/noto-sans/LICENSE-OFL.txt;
+provenance in recipes/font/noto-sans/README.md. The OFL's reserved-name clause binds modified versions only.
+"""
+
+[[entries]]
 name = "Unicode Character Database (UnicodeData.txt, CompositionExclusions.txt)"
 supplier = "Unicode, Inc."
 license = "Unicode data files license"

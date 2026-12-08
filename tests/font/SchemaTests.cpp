@@ -392,7 +392,7 @@ const mdux::spec::Register committedPackageParses{
                       // 95 printable ASCII, the dynamic range, and the glyphs outside it that the committed
                       // strings use. The exact total is pinned so a changed string or a font swap is visible
                       // in the diff; report.json says which string required each.
-                      checks.expect(package.glyphs.size() == 176, std::format("176 glyphs, got {}", package.glyphs.size()));
+                      checks.expect(package.glyphs.size() == 184, std::format("184 glyphs, got {}", package.glyphs.size()));
                       bool everyDynamicPoint = true;
                       for (char32_t point = U' '; point <= U'~'; ++point) {
                           everyDynamicPoint = everyDynamicPoint && package.permits(point) && package.find(point) != nullptr;

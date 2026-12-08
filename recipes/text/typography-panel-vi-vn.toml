@@ -1,6 +1,6 @@
 # The typography panel's words in vi-VN (#452): the heading is positioned in the Heading font and the caption in
 # the Caption font, the label in the package's own Body font. The translations are demonstrator wording; no
-# native reader has reviewed them.
+# native reader has reviewed them. The last string is a specimen of a run drawn by two faces (#454).
 
 [package]
 id      = "typography-panel-vi-vn"
@@ -11,8 +11,8 @@ font    = "generated/font/dejavu-ui/package.json"
 sidecar = "runs.bin"
 
 [strings]
-keys   = ["STR-TY-HEADING", "STR-TY-LABEL", "STR-TY-CAPTION"]
-values = ["Thông khí", "Nhịp thở", "lần thở mỗi phút"]
+keys   = ["STR-TY-HEADING", "STR-TY-LABEL", "STR-TY-CAPTION", "STR-TY-FALLBACK"]
+values = ["Thông khí", "Nhịp thở", "lần thở mỗi phút", "Chữ dự phòng: Ԧԧ Ԯԯ"]
 
 [fonts]
 keys     = ["STR-TY-HEADING", "STR-TY-CAPTION"]

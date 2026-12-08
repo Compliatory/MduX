@@ -26,12 +26,18 @@
       "byteOffset": 198,
       "id": "STR-TY-CAPTION",
       "sha256": "7feb05e4af5ac7125f703fe7914d02a4672414763f5ca65802519a9f7f9abff6"
+    },
+    {
+      "byteLength": 144,
+      "byteOffset": 300,
+      "id": "STR-TY-FALLBACK",
+      "sha256": "7c245bb3d24373b05ae4ce36c9c859fa3938fa0b33ba17a0fae5d277860f9217"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
-    "byteLength": 300,
+    "byteLength": 444,
     "path": "runs.bin",
-    "sha256": "a4b20058c4f878947beb42e3f7a60b3de1b13230034ae406cd6415ba1ceed38c"
+    "sha256": "990868f4655c31cb6fdf13bcdfb16fb6b6818d756940c971d2b7201a3ec2d253"
   }
 }

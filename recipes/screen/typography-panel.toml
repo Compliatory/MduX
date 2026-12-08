@@ -4,7 +4,7 @@
 id            = "typography-panel"
 source        = "recipes/screen/typography-panel/TypographyPanel.medui"
 surfaceWidth  = 360
-surfaceHeight = 152
+surfaceHeight = 180
 
 [budget]
 maxVertices = 1024

@@ -48,6 +48,10 @@ public:
     /// same feature overrides an earlier one, as OpenType applies them.
     [[nodiscard]] std::optional<Offset> offset(Script script, Target target, std::uint16_t attachee, std::uint16_t mark) const;
 
+    /// Code points of the font package that this face does not draw (#454): a fallback face drew them, so their glyph
+    /// numbers must not be looked up here.
+    std::set<char32_t> foreign;
+
 private:
     struct Anchor {
         std::int32_t x{0};

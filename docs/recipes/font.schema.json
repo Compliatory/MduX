@@ -135,6 +135,8 @@
         }
       }
     },
+    "fallback": {"type": "array", "minItems": 1, "description": "Further source faces, in resolution order (`[fallback]` sources, #454). Absent for a font with one face.", "items": {"type": "string", "minLength": 1, "description": "Repository-relative path of a .ttf."}},
+    "lineBox": {"type": "object", "additionalProperties": false, "required": ["ascent", "descent"], "description": "The first face's line box in pixels, which every fallback glyph was held inside (#454). Present with `fallback`.", "properties": {"ascent": {"type": "integer", "minimum": 0, "description": "Pixels above the baseline."}, "descent": {"type": "integer", "minimum": 0, "description": "Pixels below the baseline."}}},
     "subsetTexts": {
       "type": "array",
       "minItems": 1,
@@ -178,20 +180,18 @@
     "glyphs": {
       "type": "array",
       "minItems": 1,
-      "description": "Why each glyph of a subset atlas is there (#453). Present with `subsetTexts`.",
+      "description": "Why each glyph is there (#453, with `subsetTexts`) and which face of the chain drew it (#454, with `fallback`).",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "codePoint",
-          "requiredBy"
-        ],
+        "required": ["codePoint"],
         "properties": {
           "codePoint": {
             "type": "integer",
             "minimum": 0,
             "description": "The code point baked."
           },
+          "face": {"type": "string", "minLength": 1, "description": "The face that drew the glyph. Present exactly for a font with `fallback`."},
           "requiredBy": {
             "type": "array",
             "minItems": 1,

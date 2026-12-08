@@ -5,6 +5,10 @@
       "sha256": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c"
     },
     {
+      "path": "recipes/font/noto-sans/NotoSans-Regular.ttf",
+      "sha256": "89c3c497f618fdaa0b2d1e98fef93582f28c71debd2c4a8cdf41f190ced2909d"
+    },
+    {
       "path": "recipes/text/choice-panel-en-us.toml",
       "sha256": "8e60fff0f8582c6d4a65d65aa7d5fea1bc22a4bb58e1b12317a562f5e32a016d"
     },
@@ -54,19 +58,19 @@
     },
     {
       "path": "recipes/text/typography-panel-en-us.toml",
-      "sha256": "db9ca8599a04a901c8744e9796274a7cddf34bd9459a068ead5b15875bbf8a36"
+      "sha256": "508aa3e95afaff5275b0fceca9ba1cb6be8a51266765f468753dcebf864bfea1"
     },
     {
       "path": "recipes/text/typography-panel-fr-fr.toml",
-      "sha256": "f8cfc54424d6864eba23510cf95e9f0b68d3a297e24e61e09f1423dd1e88fc0f"
+      "sha256": "3f8606ca7b5adedaaab01cb216a56f7cf598d0705b347e71f74845df383e6636"
     },
     {
       "path": "recipes/text/typography-panel-ru-ru.toml",
-      "sha256": "1b18d2dac59e9e80dda20536b5c235617294ad21a051cbfc93a153097e358cef"
+      "sha256": "78563528abc7896198fa5de271831dd22ccf248f48a023004f077e8db2b4c882"
     },
     {
       "path": "recipes/text/typography-panel-vi-vn.toml",
-      "sha256": "76a081ecc6beed2efd4d8ad864400c4a19c9370211d9f13c83bb27798f049d6f"
+      "sha256": "deb619920f88e5a686a791695bc89ac9e754c72d2c8ef365d8d1f607096f9ce2"
     }
   ],
   "options": {
@@ -141,6 +145,16 @@
         "first": 1168,
         "last": 1169,
         "name": "cyrillic-ghe-upturn"
+      },
+      {
+        "first": 1318,
+        "last": 1319,
+        "name": "cyrillic-shha-descender"
+      },
+      {
+        "first": 1326,
+        "last": 1327,
+        "name": "cyrillic-el-descender"
       }
     ],
     "dynamic": [
@@ -150,591 +164,692 @@
         "name": "basic-latin-printable"
       }
     ],
+    "fallback": [
+      "recipes/font/noto-sans/NotoSans-Regular.ttf"
+    ],
     "glyphs": [
       {
         "codePoint": 32,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 33,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 34,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 35,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 36,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 37,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 38,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 39,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 40,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 41,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 42,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 43,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 44,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 45,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 46,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 47,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 48,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 49,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 50,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 51,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 52,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 53,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 54,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 55,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 56,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 57,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 58,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 59,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 60,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 61,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 62,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 63,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 64,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 65,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 66,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 67,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 68,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 69,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 70,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 71,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 72,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 73,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 74,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 75,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 76,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 77,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 78,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 79,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 80,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 81,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 82,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 83,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 84,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 85,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 86,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 87,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 88,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 89,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 90,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 91,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 92,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 93,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 94,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 95,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 96,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 97,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 98,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 99,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 100,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 101,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 102,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 103,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 104,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 105,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 106,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 107,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 108,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 109,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 110,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 111,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 112,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 113,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 114,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 115,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 116,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 117,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 118,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 119,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 120,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 121,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 122,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 123,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 124,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 125,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 126,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "dynamic:basic-latin-printable"
         ]
       },
       {
         "codePoint": 202,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-fr-fr/STR-EM-HALT"
         ]
       },
       {
         "codePoint": 211,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-FREEZE"
         ]
       },
       {
         "codePoint": 224,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-fr-fr/STR-EM-NOTICE",
           "text:endoscope-monitor-fr-fr/STR-EM-ADVICE",
@@ -744,6 +859,7 @@
       },
       {
         "codePoint": 225,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-TITLE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
@@ -751,18 +867,21 @@
       },
       {
         "codePoint": 226,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
         ]
       },
       {
         "codePoint": 227,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
         ]
       },
       {
         "codePoint": 232,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-vi-vn/STR-CP-LAMP-OFF",
           "text:choice-panel-vi-vn/STR-CP-LAMP-ON"
@@ -770,6 +889,7 @@
       },
       {
         "codePoint": 233,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-fr-fr/STR-CP-LAMP-OFF",
           "text:choice-panel-fr-fr/STR-CP-LAMP-ON",
@@ -781,19 +901,29 @@
       },
       {
         "codePoint": 236,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-vi-vn/STR-CP-FREEZE"
         ]
       },
       {
         "codePoint": 237,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
         ]
       },
       {
+        "codePoint": 242,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:typography-panel-vi-vn/STR-TY-FALLBACK"
+        ]
+      },
+      {
         "codePoint": 243,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-vi-vn/STR-CP-LOCK",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
@@ -801,18 +931,21 @@
       },
       {
         "codePoint": 245,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-TITLE"
         ]
       },
       {
         "codePoint": 258,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-FREEZE"
         ]
       },
       {
         "codePoint": 272,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-vi-vn/STR-CP-LAMP-OFF",
           "text:choice-panel-vi-vn/STR-CP-LAMP-ON",
@@ -823,6 +956,7 @@
       },
       {
         "codePoint": 273,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-vi-vn/STR-CP-LOCK",
           "text:choice-panel-vi-vn/STR-CP-MODE-1",
@@ -834,12 +968,14 @@
       },
       {
         "codePoint": 417,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
         ]
       },
       {
         "codePoint": 432,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
@@ -847,6 +983,7 @@
       },
       {
         "codePoint": 769,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE"
@@ -854,12 +991,14 @@
       },
       {
         "codePoint": 1040,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-FREEZE"
         ]
       },
       {
         "codePoint": 1042,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-VIEW-1",
           "text:choice-panel-ru-ru/STR-CP-VIEW-2",
@@ -868,12 +1007,14 @@
       },
       {
         "codePoint": 1044,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-FREEZE"
         ]
       },
       {
         "codePoint": 1047,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
@@ -881,6 +1022,7 @@
       },
       {
         "codePoint": 1050,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-CLASS-0",
           "text:endoscope-monitor-ru-ru/STR-EM-CLASS-1",
@@ -891,6 +1033,7 @@
       },
       {
         "codePoint": 1051,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
           "text:choice-panel-ru-ru/STR-CP-LAMP-ON"
@@ -898,18 +1041,21 @@
       },
       {
         "codePoint": 1052,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-TITLE"
         ]
       },
       {
         "codePoint": 1053,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:range-panel-ru-ru/STR-RP-TITLE"
         ]
       },
       {
         "codePoint": 1054,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-HALT",
           "text:endoscope-monitor-ru-ru/STR-EM-FREEZE"
@@ -917,6 +1063,7 @@
       },
       {
         "codePoint": 1055,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-HALT",
           "text:endoscope-monitor-ru-ru/STR-EM-FREEZE",
@@ -925,15 +1072,18 @@
       },
       {
         "codePoint": 1056,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-MODE-1",
           "text:choice-panel-ru-ru/STR-CP-MODE-2",
           "text:choice-panel-ru-ru/STR-CP-MODE-3",
-          "text:endoscope-monitor-ru-ru/STR-EM-FREEZE"
+          "text:endoscope-monitor-ru-ru/STR-EM-FREEZE",
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
       },
       {
         "codePoint": 1057,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-FREEZE",
           "text:endoscope-monitor-ru-ru/STR-EM-HALT",
@@ -942,6 +1092,7 @@
       },
       {
         "codePoint": 1058,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-HALT",
           "text:endoscope-monitor-ru-ru/STR-EM-FREEZE"
@@ -949,12 +1100,14 @@
       },
       {
         "codePoint": 1063,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:typography-panel-ru-ru/STR-TY-LABEL"
         ]
       },
       {
         "codePoint": 1072,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
@@ -973,6 +1126,7 @@
       },
       {
         "codePoint": 1073,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
@@ -981,17 +1135,20 @@
       },
       {
         "codePoint": 1074,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
           "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
-          "text:range-panel-ru-ru/STR-RP-TITLE"
+          "text:range-panel-ru-ru/STR-RP-TITLE",
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
       },
       {
         "codePoint": 1076,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-VIEW-1",
           "text:choice-panel-ru-ru/STR-CP-VIEW-2",
@@ -1006,6 +1163,7 @@
       },
       {
         "codePoint": 1077,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
@@ -1015,11 +1173,13 @@
           "text:choice-panel-ru-ru/STR-CP-MODE-3",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
-          "text:range-panel-ru-ru/STR-RP-TITLE"
+          "text:range-panel-ru-ru/STR-RP-TITLE",
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
       },
       {
         "codePoint": 1078,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-MODE-1",
           "text:choice-panel-ru-ru/STR-CP-MODE-2",
@@ -1029,13 +1189,16 @@
       },
       {
         "codePoint": 1079,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
-          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
       },
       {
         "codePoint": 1080,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-MODE-1",
@@ -1047,18 +1210,22 @@
           "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
-          "text:typography-panel-ru-ru/STR-TY-LABEL"
+          "text:typography-panel-ru-ru/STR-TY-LABEL",
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
       },
       {
         "codePoint": 1081,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
-          "text:range-panel-ru-ru/STR-RP-TITLE"
+          "text:range-panel-ru-ru/STR-RP-TITLE",
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
       },
       {
         "codePoint": 1082,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
@@ -1072,6 +1239,7 @@
       },
       {
         "codePoint": 1083,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
@@ -1087,6 +1255,7 @@
       },
       {
         "codePoint": 1084,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
           "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
@@ -1099,6 +1268,7 @@
       },
       {
         "codePoint": 1085,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
@@ -1106,11 +1276,13 @@
           "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
-          "text:typography-panel-ru-ru/STR-TY-LABEL"
+          "text:typography-panel-ru-ru/STR-TY-LABEL",
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
       },
       {
         "codePoint": 1086,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-FREEZE",
@@ -1123,6 +1295,7 @@
       },
       {
         "codePoint": 1087,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
@@ -1136,17 +1309,20 @@
       },
       {
         "codePoint": 1088,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-FREEZE",
           "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
-          "text:range-panel-ru-ru/STR-RP-TITLE"
+          "text:range-panel-ru-ru/STR-RP-TITLE",
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
       },
       {
         "codePoint": 1089,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
           "text:endoscope-monitor-ru-ru/STR-EM-CLASS-0",
@@ -1161,6 +1337,7 @@
       },
       {
         "codePoint": 1090,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-FREEZE",
@@ -1168,11 +1345,13 @@
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:range-panel-ru-ru/STR-RP-TITLE",
-          "text:typography-panel-ru-ru/STR-TY-LABEL"
+          "text:typography-panel-ru-ru/STR-TY-LABEL",
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
       },
       {
         "codePoint": 1091,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
@@ -1181,19 +1360,23 @@
       },
       {
         "codePoint": 1092,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
-          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
       },
       {
         "codePoint": 1093,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:typography-panel-ru-ru/STR-TY-LABEL"
         ]
       },
       {
         "codePoint": 1094,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
@@ -1201,6 +1384,7 @@
       },
       {
         "codePoint": 1095,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
           "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
@@ -1209,14 +1393,24 @@
         ]
       },
       {
+        "codePoint": 1096,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
+        ]
+      },
+      {
         "codePoint": 1099,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
-          "text:typography-panel-ru-ru/STR-TY-LABEL"
+          "text:typography-panel-ru-ru/STR-TY-LABEL",
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
       },
       {
         "codePoint": 1100,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
@@ -1225,12 +1419,14 @@
       },
       {
         "codePoint": 1101,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-TITLE"
         ]
       },
       {
         "codePoint": 1102,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
           "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
@@ -1240,6 +1436,7 @@
       },
       {
         "codePoint": 1103,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
@@ -1248,12 +1445,54 @@
       },
       {
         "codePoint": 1105,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE"
         ]
       },
       {
+        "codePoint": 1318,
+        "face": "recipes/font/noto-sans/NotoSans-Regular.ttf",
+        "requiredBy": [
+          "text:typography-panel-en-us/STR-TY-FALLBACK",
+          "text:typography-panel-fr-fr/STR-TY-FALLBACK",
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK",
+          "text:typography-panel-vi-vn/STR-TY-FALLBACK"
+        ]
+      },
+      {
+        "codePoint": 1319,
+        "face": "recipes/font/noto-sans/NotoSans-Regular.ttf",
+        "requiredBy": [
+          "text:typography-panel-en-us/STR-TY-FALLBACK",
+          "text:typography-panel-fr-fr/STR-TY-FALLBACK",
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK",
+          "text:typography-panel-vi-vn/STR-TY-FALLBACK"
+        ]
+      },
+      {
+        "codePoint": 1326,
+        "face": "recipes/font/noto-sans/NotoSans-Regular.ttf",
+        "requiredBy": [
+          "text:typography-panel-en-us/STR-TY-FALLBACK",
+          "text:typography-panel-fr-fr/STR-TY-FALLBACK",
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK",
+          "text:typography-panel-vi-vn/STR-TY-FALLBACK"
+        ]
+      },
+      {
+        "codePoint": 1327,
+        "face": "recipes/font/noto-sans/NotoSans-Regular.ttf",
+        "requiredBy": [
+          "text:typography-panel-en-us/STR-TY-FALLBACK",
+          "text:typography-panel-fr-fr/STR-TY-FALLBACK",
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK",
+          "text:typography-panel-vi-vn/STR-TY-FALLBACK"
+        ]
+      },
+      {
         "codePoint": 7841,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
@@ -1262,18 +1501,21 @@
       },
       {
         "codePoint": 7845,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
         ]
       },
       {
         "codePoint": 7847,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
         ]
       },
       {
         "codePoint": 7853,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-vi-vn/STR-CP-LAMP-ON",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
@@ -1281,6 +1523,7 @@
       },
       {
         "codePoint": 7855,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-vi-vn/STR-CP-LAMP-OFF",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
@@ -1288,6 +1531,7 @@
       },
       {
         "codePoint": 7863,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
           "text:range-panel-vi-vn/STR-RP-TITLE"
@@ -1295,6 +1539,7 @@
       },
       {
         "codePoint": 7871,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-vi-vn/STR-CP-MODE-1",
           "text:choice-panel-vi-vn/STR-CP-MODE-2",
@@ -1305,6 +1550,7 @@
       },
       {
         "codePoint": 7873,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-vi-vn/STR-CP-LOCK",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
@@ -1312,6 +1558,7 @@
       },
       {
         "codePoint": 7875,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-vi-vn/STR-CP-LOCK",
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
@@ -1320,12 +1567,14 @@
       },
       {
         "codePoint": 7879,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
         ]
       },
       {
         "codePoint": 7883,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
@@ -1334,6 +1583,7 @@
       },
       {
         "codePoint": 7889,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
@@ -1341,12 +1591,14 @@
       },
       {
         "codePoint": 7893,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE"
         ]
       },
       {
         "codePoint": 7897,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-vi-vn/STR-CP-MODE-1",
           "text:choice-panel-vi-vn/STR-CP-MODE-2",
@@ -1358,6 +1610,7 @@
       },
       {
         "codePoint": 7899,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-CLASS-0",
           "text:endoscope-monitor-vi-vn/STR-EM-CLASS-1",
@@ -1370,6 +1623,7 @@
       },
       {
         "codePoint": 7903,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
@@ -1378,12 +1632,14 @@
       },
       {
         "codePoint": 7909,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
         ]
       },
       {
         "codePoint": 7911,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
@@ -1391,18 +1647,38 @@
       },
       {
         "codePoint": 7914,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-HALT"
         ]
       },
       {
         "codePoint": 7915,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-vi-vn/STR-CP-FREEZE"
+        ]
+      },
+      {
+        "codePoint": 7919,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:typography-panel-vi-vn/STR-TY-FALLBACK"
+        ]
+      },
+      {
+        "codePoint": 7921,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:typography-panel-vi-vn/STR-TY-FALLBACK"
         ]
       }
     ],
     "id": "dejavu-ui",
+    "lineBox": {
+      "ascent": 15,
+      "descent": 4
+    },
     "locale": "",
     "locales": [
       "en-US",
@@ -1460,16 +1736,16 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "6bbb30c7be3fefe365edcf267fa0f52e021c31815df039b6ee4d5fde89280b73"
+      "sha256": "352e022f534daa4b5182f9b480a9bb47750d72330b82d9ca23641797a51d6acd"
     },
     {
       "path": "atlas.bin",
-      "sha256": "f77b39c1ac14436e6c170ccab6c81995de440ec80f9ad6f2295d2c82dd5af6ec"
+      "sha256": "625010e9819d896367542340ae15fe3a652b5885e28bd21b2ce6287c5ccc8f93"
     }
   ],
   "recipe": {
     "path": "recipes/font/dejavu-ui.toml",
-    "sha256": "a81ac51b3ce95d42a56b8de4d7043a6938a4016d72a9733597b517c0c30439c8"
+    "sha256": "210e2205d968e4b4e64d0bf07daeb5bf9acc2e2c73ebfacd638f5c1e0ef439af"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

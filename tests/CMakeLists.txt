@@ -759,6 +759,7 @@ add_executable(text_tools_spec
     text/TextBakeTests.cpp
     text/ShapingTests.cpp
     text/SubsetTests.cpp
+    text/FallbackTests.cpp
     text/TruetypeTests.cpp
     text/AtlasPackerTests.cpp
     text/RasterTests.cpp

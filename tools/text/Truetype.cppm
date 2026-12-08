@@ -226,6 +226,8 @@ struct GlyphMetrics {
 struct Font {
     std::uint32_t sfntVersion{0};
     std::uint16_t unitsPerEm{0};
+    std::int16_t  ascender{0};   ///< `hhea.ascender`, font units above the baseline (#454)
+    std::int16_t  descender{0};  ///< `hhea.descender`, font units, negative below the baseline
     std::uint16_t numGlyphs{0};
     std::uint16_t indexToLocFormat{0};  ///< 0 = short (uint16/2) offsets, 1 = long (uint32) offsets
 

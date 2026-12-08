@@ -4,22 +4,22 @@
     {
       "locale": "en-US",
       "packageId": "typography-panel-en-us",
-      "packageSha256": "8aefee9f39e01f65e5f2cb750538898dc0406655023000f8382416def41c3e4c"
+      "packageSha256": "f1e5b95cd11f18eba13f8433796fdb6b02cf01bf0818d6e95c942550dd1b7dfe"
     },
     {
       "locale": "fr-FR",
       "packageId": "typography-panel-fr-fr",
-      "packageSha256": "bbbec84e5953d16f530731697e47826e3e3fb700002725c09e625be9254be4e8"
+      "packageSha256": "b95a6b5318c0391a2452d2af5e2c19e1439d7f12fea592bd33790dadc69bc1ec"
     },
     {
       "locale": "ru-RU",
       "packageId": "typography-panel-ru-ru",
-      "packageSha256": "063341137252f33ea299a95ac20305d68ffb60c2bef825297293b8e8881bb8cc"
+      "packageSha256": "535af1fcb0ab9585ed84edb9fd8b15884173f16db3c2476b5a7608f3fab03d00"
     },
     {
       "locale": "vi-VN",
       "packageId": "typography-panel-vi-vn",
-      "packageSha256": "71b6ce384e71d228343d4f81655632b7e015fbaa0829e402c121f01cd53d8403"
+      "packageSha256": "0d3dc511eafdc1b1e968a43de581f8e2734ac055549672600e5f822e779f6c48"
     }
   ],
   "approvedThemes": [
@@ -45,7 +45,7 @@
     "fonts": [
       {
         "firstPage": 0,
-        "layoutSha256": "54af54babfa6c0cb76c1ca216dc02d82f356501ceca746a671fcb570d1b49a42",
+        "layoutSha256": "a571bce6882d63313b46accd47e0bad846c3bb24ae834ddab3b27ac3db1aa2c1",
         "packageId": "dejavu-ui",
         "pageCount": 1,
         "pixelSize": 16
@@ -152,9 +152,23 @@
         "fontIndex": 1,
         "format": "TimeSeconds"
       }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 360,
+        "x": 0,
+        "y": 156
+      },
+      "id": "fallback",
+      "kind": "Label",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-TY-FALLBACK"
+      }
     }
   ],
   "schemaVersion": 1,
-  "surfaceHeight": 152,
+  "surfaceHeight": 180,
   "surfaceWidth": 360
 }
