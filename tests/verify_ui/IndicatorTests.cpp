@@ -253,6 +253,29 @@ constexpr std::array<ms::CompiledNode, 1> chartNodes{
     return frame;
 }
 
+const mdux::spec::Register chartSamples{
+    "The chart data the verifier binds stays increasing on a narrow axis far from zero",
+    "evidence-unit",
+    [] {
+        return speclab::Test("verify-ui-chart-samples")
+            .Given("a line chart whose x axis holds fewer floats than the data has points", [] {})
+            .When("the verifier's data is made and bound", [] {})
+            .Then("it is accepted",
+                  [] {
+                      ms::ChartSpec narrow = chartShape();
+                      narrow.xMinimum      = 8388607;
+                      narrow.xMaximum      = 8388608;
+                      const std::array<ms::CompiledNode, 1> one{
+                          ms::CompiledNode{.id = "trend", .bounds = chartBounds, .payload = narrow}
+                      };
+                      const ms::ScreenPackage screen{.id = "trend", .surfaceWidth = 200, .surfaceHeight = 120, .nodes = one};
+                      const vu::ChartData     data  = vu::chartData(screen);
+                      const auto              bound = ms::ChartBinding::create(screen, data.slots);
+                      Assertions::require(bound.has_value(), "the generated series binds");
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register chartFrames{
     "The chart check accepts the frame of the data and refuses a lost marker or segment, a bridged gap or a lost gridline",
     "evidence-unit",

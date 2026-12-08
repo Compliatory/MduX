@@ -1102,6 +1102,10 @@ ChartData chartData(const mdux::medui::ScreenPackage& screen) {
                     if (series + 1 == chart->series && count >= 3 && index + 1 == count) {
                         y = high + (high - low);  // beyond the range: drawn at the rail
                     }
+                    // A narrow axis far from zero holds fewer than six floats, and a line's x strictly increases.
+                    if (!points.empty() && static_cast<float>(x) <= points.back().x) {
+                        continue;
+                    }
                     points.push_back({.x = static_cast<float>(x), .y = static_cast<float>(y), .present = !(series == 0 && count >= 5 && index == 2)});
                 }
             }
