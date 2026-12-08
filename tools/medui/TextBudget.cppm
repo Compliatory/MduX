@@ -133,6 +133,7 @@ export module mdux.tools.medui.textbudget;
 import std;
 import mdux.tools.unitbake;
 import mdux.font.schema;
+import mdux.medui.schema;
 import mdux.text.schema;
 import mdux.tools.cli;
 import mdux.tools.medui.ast;
@@ -325,6 +326,14 @@ struct TextBudgetResult {
  * @throws std::logic_error if `inputs.font` is null, or if any gate above was bypassed.
  */
 [[nodiscard]] TextBudgetResult checkTextBudgets(const LayoutResult& layout, std::string file, TextBudgetInputs inputs);
+
+/**
+ * @brief The geometry of a chart node (#491), as the schema's functions read it: kind, grid, series,
+ *        point bound, axis ranges and plot, with one empty key per category. No ticks, names or
+ *        colours. Nothing when the node is not a chart or a field it needs is missing or unusable,
+ *        which semantic analysis has already reported.
+ */
+[[nodiscard]] std::optional<mdux::medui::ChartSpec> chartGeometry(const ResolvedNode& node);
 
 /// The width a `Scale`'s number takes in `font` (#490): its pattern's worst-case envelope, or nothing
 /// when the font cannot draw it or it exceeds the label box a scale reserves.

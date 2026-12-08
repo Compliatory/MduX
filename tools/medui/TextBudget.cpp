@@ -467,6 +467,10 @@ private:
             checkScale(node);
             return;
         }
+        if (mdux::medui::chartKindFromWire(node.source.component).has_value()) {
+            checkChart(node);
+            return;
+        }
 
         for (const ast::Field& field : node.source.fields) {
             const FieldRule* fieldRule = ruleFor(*component, field.name);
@@ -781,6 +785,74 @@ private:
                 return;
             }
             placed.emplace_back(place.value, box);
+        }
+    }
+
+    /// A chart (#491): every axis number fits its box in the font and stays inside the node, and every
+    /// category word fits the face under its bars. The node's size is the compiler's `MEDUI-E051`.
+    void checkChart(const ResolvedNode& node) {
+        const auto spec = chartGeometry(node);
+        if (!spec.has_value() || !mdux::medui::chartFits(*spec)) {
+            return;
+        }
+        const mdux::medui::NodeRect bounds{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                           .y      = static_cast<std::int32_t>(node.bounds.y),
+                                           .width  = static_cast<std::int32_t>(node.bounds.width),
+                                           .height = static_cast<std::int32_t>(node.bounds.height)};
+        std::vector<mdux::medui::NodeRect> placed;
+        const auto numbers = [&](bool xAxis, std::int64_t count, std::uint8_t digits, const ast::Value& bound) {
+            for (std::int64_t index = 0; index <= count; ++index) {
+                const mdux::medui::ChartTickPlace place  = xAxis ? mdux::medui::chartXTickPlace(*spec, index) : mdux::medui::chartYTickPlace(*spec, index);
+                const mdux::medui::ScaleNumber    number = mdux::medui::scaleNumber(place.value, digits);
+                const std::string                 shown{number.view()};
+                ResolvedNode                      boxed = node;
+                boxed.bounds.width                      = mdux::medui::chartLabelWidth;
+                boxed.bounds.height                     = mdux::medui::chartLabelHeight;
+                const std::size_t before                = diagnostics_.size();
+                measureAgainstNode(boxed, bound, shown, mdux::medui::PatternKind::Numeric, std::format("axis number '{}'", shown));
+                const auto extent = scaleLabelExtent(*font_, number.view());
+                if (before != diagnostics_.size() || !extent.has_value()) {
+                    return;
+                }
+                const mdux::medui::NodeRect box{.x      = place.labelCentreX - *extent / 2,
+                                                .y      = place.labelCentreY - mdux::medui::chartLabelHeight / 2,
+                                                .width  = *extent,
+                                                .height = mdux::medui::chartLabelHeight};
+                const bool inside  = box.x >= bounds.x && box.y >= bounds.y && box.x + box.width <= bounds.x + bounds.width
+                                     && box.y + box.height <= bounds.y + bounds.height;
+                const bool crowded = std::ranges::any_of(placed, [&box](const mdux::medui::NodeRect& other) {
+                    return mdux::medui::sharesPixel(box, other);
+                });
+                if (!inside || crowded) {
+                    report(Code::TextBudgetExceeded,
+                           bound.position,
+                           std::format("the axis numbers of '{}' {} at {}; use a larger node", node.id, inside ? "collide" : "leave the node", shown));
+                    return;
+                }
+                placed.push_back(box);
+            }
+        };
+        if (const ast::Value* high = fieldValue(node, "y_max"); high != nullptr) {
+            numbers(false, mdux::medui::chartYDivisions(*spec), spec->yFractionDigits, *high);
+        }
+        if (spec->kind != mdux::medui::ChartKind::BarChart) {
+            if (const ast::Value* high = fieldValue(node, "x_max"); high != nullptr) {
+                numbers(true, mdux::medui::chartXDivisions(*spec), spec->xFractionDigits, *high);
+            }
+            return;
+        }
+        const auto categories = std::ranges::find(node.source.fields, std::string_view{"categories"}, &ast::Field::name);
+        if (categories == node.source.fields.end() || categories->value == nullptr) {
+            return;
+        }
+        for (std::size_t index = 0; index < categories->value->list.size() && index < spec->categoryKeys.size(); ++index) {
+            const mdux::medui::NodeRect face  = mdux::medui::chartCategoryFace(*spec, index);
+            ResolvedNode                boxed = node;
+            boxed.bounds.x                    = face.x;
+            boxed.bounds.y                    = face.y;
+            boxed.bounds.width                = face.width;
+            boxed.bounds.height               = face.height;
+            keyed(boxed, *categories, *categories->value->list[index]);
         }
     }
 
@@ -1324,6 +1396,74 @@ TextBudgetResult checkTextBudgets(const LayoutResult& layout, std::string file, 
 }
 
 
+std::optional<mdux::medui::ChartSpec> chartGeometry(const ResolvedNode& node) {
+    namespace ms    = mdux::medui;
+    const auto kind = ms::chartKindFromWire(node.component);
+    if (!kind.has_value()) {
+        return std::nullopt;
+    }
+    static constexpr std::array<std::string_view, ms::maxChartCategories> unnamed{};
+    const auto value = [&node](std::string_view name) -> const ast::Value* {
+        const auto found = std::ranges::find(node.source.fields, name, &ast::Field::name);
+        return found == node.source.fields.end() ? nullptr : found->value.get();
+    };
+    const auto count = [&value](std::string_view name, std::size_t most) -> std::optional<std::size_t> {
+        const ast::Value* written = value(name);
+        if (written == nullptr || written->kind != ast::ValueKind::Number || written->number <= 0 || written->number > static_cast<std::int64_t>(most)) {
+            return std::nullopt;
+        }
+        return static_cast<std::size_t>(written->number);
+    };
+    const auto range = [&value](std::string_view low, std::string_view high) -> std::optional<std::pair<ast::Quantity, ast::Quantity>> {
+        const ast::Value* from = value(low);
+        const ast::Value* to   = value(high);
+        const auto        a    = from == nullptr ? std::nullopt : ast::quantityOf(*from);
+        const auto        b    = to == nullptr ? std::nullopt : ast::quantityOf(*to);
+        if (!a || !b || a->fractionDigits != b->fractionDigits || a->value >= b->value || a->value < -ms::maxRangeMagnitude || b->value > ms::maxRangeMagnitude) {
+            return std::nullopt;
+        }
+        return std::pair{*a, *b};
+    };
+    const bool bars   = *kind == ms::ChartKind::BarChart;
+    const auto series = *kind == ms::ChartKind::ScatterChart ? std::optional<std::size_t>{1} : count("series", ms::maxChartSeries);
+    const auto y      = range("y_min", "y_max");
+    if (!series || !y) {
+        return std::nullopt;
+    }
+    const ast::Value* grid = value("grid");
+    ms::ChartSpec     spec{.kind            = *kind,
+                           .grid            = grid == nullptr ? ms::ChartGrid::None : ms::chartGridFromWire(grid->text).value_or(ms::ChartGrid::Unspecified),
+                           .series          = static_cast<std::uint8_t>(*series),
+                           .yMinimum        = y->first.value,
+                           .yMaximum        = y->second.value,
+                           .yFractionDigits = y->first.fractionDigits};
+    if (bars) {
+        const ast::Value* categories = value("categories");
+        if (categories == nullptr || categories->kind != ast::ValueKind::List || categories->list.empty() || categories->list.size() > ms::maxChartCategories
+            || spec.yMinimum > 0 || spec.yMaximum < 0) {
+            return std::nullopt;
+        }
+        spec.categoryKeys = std::span{unnamed}.first(categories->list.size());
+        spec.maxPoints    = static_cast<std::uint16_t>(categories->list.size());
+    } else {
+        const auto points = count("max_points", ms::maxChartPoints);
+        const auto x      = range("x_min", "x_max");
+        if (!points || !x) {
+            return std::nullopt;
+        }
+        spec.maxPoints       = static_cast<std::uint16_t>(*points);
+        spec.xMinimum        = x->first.value;
+        spec.xMaximum        = x->second.value;
+        spec.xFractionDigits = x->first.fractionDigits;
+    }
+    spec.plot = ms::chartPlot(*kind,
+                              ms::NodeRect{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                           .y      = static_cast<std::int32_t>(node.bounds.y),
+                                           .width  = static_cast<std::int32_t>(node.bounds.width),
+                                           .height = static_cast<std::int32_t>(node.bounds.height)});
+    return spec;
+}
+
 std::optional<std::int32_t> scaleLabelExtent(const mdux::font::FontPackage& font, std::string_view pattern) noexcept {
     const auto measured = mdux::medui::measurePattern(font, pattern, mdux::medui::PatternKind::Numeric);
     if (!measured.has_value() || measured->width <= 0 || measured->width > mdux::medui::scaleLabelWidth || measured->height > mdux::medui::scaleLabelHeight) {
@@ -1339,6 +1479,10 @@ bool needsTextBudget(const ast::Screen& screen) {
         for (const ast::Field& field : node.fields) {
             // A numbered `Scale` writes its numbers with the font (#490).
             if (node.component == "Scale" && field.name == "labels" && field.value != nullptr && field.value->text == "Major") {
+                return true;
+            }
+            // A chart numbers its axes (#491).
+            if (mdux::medui::chartKindFromWire(node.component).has_value()) {
                 return true;
             }
             if (field.value == nullptr) {

@@ -1203,6 +1203,20 @@ struct PlacedGlyph {
                                                .requirement = group->requirement}
         };
     }
+    // A `BarChart`'s category words (#491), each in the ink paired with its face of the axis colour.
+    if (const auto* chart = std::get_if<mdux::medui::ChartSpec>(&node.payload); chart != nullptr) {
+        if (index >= chart->categoryKeys.size() || index >= mdux::medui::maxChartCategories) {
+            return std::nullopt;
+        }
+        return mdux::medui::CompiledNode{
+            .id      = node.id,
+            .bounds  = mdux::medui::chartCategoryFace(*chart, index),
+            .payload = mdux::medui::ButtonSpec{.labelKey    = chart->categoryKeys[index],
+                                               .colorToken  = chart->axisColorToken,
+                                               .source      = chart->source,
+                                               .requirement = chart->requirement}
+        };
+    }
     const auto* choice = std::get_if<mdux::medui::ChoiceSpec>(&node.payload);
     if (choice == nullptr || index >= choice->keys.size() || index >= mdux::medui::maxChoiceOptions) {
         return std::nullopt;

@@ -186,6 +186,9 @@ enum class SchemaError : std::uint8_t {
     ScalarZonesInvalid,           ///< zones out of the range, overlapping, unordered, too many or on a kind without them
     ScalarTooSmall,               ///< a node too small for the indicator or scale it holds
     ScaleTicksInvalid,            ///< committed ticks are not the ones the scale's range and steps put there
+    ChartInconsistent,            ///< a chart's kind, series, categories, bounds or axis ranges do not agree
+    ChartTooSmall,                ///< a node too small for its chart, or a plot that is not the node's
+    ChartTicksInvalid,            ///< committed axis ticks are not the ones the axis ranges put there
 };
 
 [[nodiscard]] constexpr std::string_view describe(SchemaError error) noexcept {
@@ -328,6 +331,12 @@ enum class SchemaError : std::uint8_t {
             return "zones leave the range, overlap, are out of order or too many, or the kind takes none";
         case SchemaError::ScalarTooSmall:
             return "a node is too small for the indicator or scale it holds";
+        case SchemaError::ChartInconsistent:
+            return "a chart's series, categories, point bound or axis ranges are inconsistent";
+        case SchemaError::ChartTooSmall:
+            return "a node is too small for the chart it holds, or its plot is not the node's";
+        case SchemaError::ChartTicksInvalid:
+            return "committed axis ticks are not those the chart's ranges put there";
         case SchemaError::ScaleTicksInvalid:
             return "a scale's committed ticks are not the ones its range and steps put there";
     }
@@ -2493,6 +2502,399 @@ struct ScaleNumber {
     return length >= static_cast<std::int32_t>(ticks - 1) * 2 && across >= needed;
 }
 
+// ## Charts (#491, ADR-046)
+//
+// The build measures the axes: where every tick, gridline and number stands, and the plot area the
+// data is mapped into. The device receives points only. The geometry is governed so that the runtime
+// draws with the same functions the compiler writes with and the verifier looks with.
+
+/// Which of the three charts a `ChartSpec` is. `Unspecified` leads for `ClockFormat`'s reason.
+enum class ChartKind : std::uint8_t {
+    Unspecified,
+    LineChart,
+    BarChart,
+    ScatterChart,
+};
+
+[[nodiscard]] constexpr std::string_view toWire(ChartKind kind) noexcept {
+    switch (kind) {
+        case ChartKind::LineChart:
+            return "LineChart";
+        case ChartKind::BarChart:
+            return "BarChart";
+        case ChartKind::ScatterChart:
+            return "ScatterChart";
+        case ChartKind::Unspecified:
+            return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<ChartKind> chartKindFromWire(std::string_view wire) noexcept {
+    for (const ChartKind kind : {ChartKind::LineChart, ChartKind::BarChart, ChartKind::ScatterChart}) {
+        if (toWire(kind) == wire) {
+            return kind;
+        }
+    }
+    return std::nullopt;
+}
+
+/// A chart's `grid:`. `Unspecified` is the aggregate default, so `None` is a stated choice.
+enum class ChartGrid : std::uint8_t {
+    Unspecified,
+    None,
+    Major,
+    MajorMinor,
+};
+
+[[nodiscard]] constexpr std::string_view toWire(ChartGrid grid) noexcept {
+    switch (grid) {
+        case ChartGrid::None:
+            return "None";
+        case ChartGrid::Major:
+            return "Major";
+        case ChartGrid::MajorMinor:
+            return "MajorMinor";
+        case ChartGrid::Unspecified:
+            return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<ChartGrid> chartGridFromWire(std::string_view wire) noexcept {
+    for (const ChartGrid grid : {ChartGrid::None, ChartGrid::Major, ChartGrid::MajorMinor}) {
+        if (toWire(grid) == wire) {
+            return grid;
+        }
+    }
+    return std::nullopt;
+}
+
+/// One major tick of an axis, measured at build time: its value, the pixel column (x axis) or row
+/// (y axis) it stands on, and the box and pattern its number is written with.
+struct ChartTick {
+    std::int64_t     value{0};
+    std::int32_t     position{0};
+    NodeRect         label{};
+    std::string_view pattern{};
+
+    [[nodiscard]] constexpr bool operator==(const ChartTick&) const noexcept = default;
+};
+
+/// A `LineChart`, `BarChart` or `ScatterChart`.
+struct ChartSpec {
+    ChartKind        kind{ChartKind::Unspecified};
+    std::string_view requirement{};
+    std::string_view source{};
+    std::string_view axisColorToken{};  ///< the frame, axes, gridlines, numbers and category faces
+    ChartGrid        grid{ChartGrid::Unspecified};
+    std::uint8_t     series{0};
+    std::uint16_t    maxPoints{0};  ///< points a series may hold; a `BarChart`'s is its category count
+    std::int64_t     xMinimum{0};   ///< fixed-point; zero on a `BarChart`, whose x axis is its categories
+    std::int64_t     xMaximum{0};
+    std::int64_t     yMinimum{0};
+    std::int64_t     yMaximum{0};
+    std::uint8_t     xFractionDigits{0};
+    std::uint8_t     yFractionDigits{0};
+    NodeRect         plot{};  ///< where the data is mapped, inside the node
+    std::span<const std::string_view> colorTokens{};   ///< one per series
+    std::span<const std::string_view> categoryKeys{};  ///< `BarChart` only
+    std::span<const ChartTick>        xTicks{};        ///< empty on a `BarChart`
+    std::span<const ChartTick>        yTicks{};
+
+    // Written out: `std::span` has no `operator==` for a default to use.
+    [[nodiscard]] constexpr bool operator==(const ChartSpec& other) const noexcept {
+        return kind == other.kind && requirement == other.requirement && source == other.source && axisColorToken == other.axisColorToken && grid == other.grid
+               && series == other.series && maxPoints == other.maxPoints && xMinimum == other.xMinimum && xMaximum == other.xMaximum && yMinimum == other.yMinimum
+               && yMaximum == other.yMaximum && xFractionDigits == other.xFractionDigits && yFractionDigits == other.yFractionDigits && plot == other.plot
+               && std::ranges::equal(colorTokens, other.colorTokens) && std::ranges::equal(categoryKeys, other.categoryKeys)
+               && std::ranges::equal(xTicks, other.xTicks) && std::ranges::equal(yTicks, other.yTicks);
+    }
+};
+
+inline constexpr std::size_t maxChartSeries     = 4;    ///< one distinct marker or bar pattern each
+inline constexpr std::size_t maxChartPoints     = 256;  ///< points of one series
+inline constexpr std::size_t maxChartCategories = 12;
+
+inline constexpr std::int32_t chartLabelHeight   = 20;  ///< an axis number and a category face
+inline constexpr std::int32_t chartLabelWidth    = 48;  ///< the widest number an axis writes
+inline constexpr std::int32_t chartLeftMargin    = 56;  ///< the y numbers, and room for a marker
+inline constexpr std::int32_t chartRightMargin   = 26;  ///< half the last x number
+inline constexpr std::int32_t chartTopMargin     = 12;  ///< half the top y number
+inline constexpr std::int32_t chartBottomMargin  = 36;  ///< the x numbers or category faces, under the plot
+inline constexpr std::int32_t chartLabelDrop     = 12;  ///< from the plot's bottom row to the x labels
+inline constexpr std::int32_t chartMarkerSize    = 7;
+inline constexpr std::int32_t chartMinimumPlot   = 48;  ///< the least width and height of a plot
+inline constexpr std::int32_t chartBarMinimum    = 10;  ///< the narrowest bar that still shows its pattern
+inline constexpr std::int32_t chartCategoryGap   = 8;   ///< between the bar groups of two categories
+inline constexpr std::int32_t chartBarGap        = 2;   ///< between two bars of one category
+inline constexpr std::int32_t chartDash          = 4;   ///< a minor gridline's dash, and its gap
+/// A gridline's alpha: the axis colour thinned, so that no gridline reads as a series - or as a line
+/// across a gap in one.
+inline constexpr std::uint8_t chartGridAlpha = 72;
+
+/// Where a chart of `kind` in `bounds` puts its data. A `BarChart` needs no room for a last x number.
+[[nodiscard]] constexpr NodeRect chartPlot(ChartKind kind, NodeRect bounds) noexcept {
+    const std::int32_t right = kind == ChartKind::BarChart ? chartMarkerSize : chartRightMargin;
+    return {.x      = bounds.x + chartLeftMargin,
+            .y      = bounds.y + chartTopMargin,
+            .width  = bounds.width - chartLeftMargin - right,
+            .height = bounds.height - chartTopMargin - chartBottomMargin};
+}
+
+/**
+ * @brief How many equal intervals the major ticks of `[minimum, maximum]` cut an axis of `length`
+ *        pixels into, `spacing` pixels apart or more. Zero when none does.
+ *
+ * Five, four, two or one, whichever is first to divide the range exactly - so that every number is a
+ * value the axis really has - and to leave room for the numbers.
+ */
+[[nodiscard]] constexpr std::int64_t chartDivisions(std::int64_t minimum, std::int64_t maximum, std::int32_t length, std::int32_t spacing) noexcept {
+    for (const std::int64_t count : {std::int64_t{5}, std::int64_t{4}, std::int64_t{2}, std::int64_t{1}}) {
+        if (maximum > minimum && (maximum - minimum) % count == 0 && (length - 1) / count >= spacing) {
+            return count;
+        }
+    }
+    return 0;
+}
+
+[[nodiscard]] constexpr std::int64_t chartXDivisions(const ChartSpec& spec) noexcept {
+    return chartDivisions(spec.xMinimum, spec.xMaximum, spec.plot.width, chartLabelWidth + 4);
+}
+
+[[nodiscard]] constexpr std::int64_t chartYDivisions(const ChartSpec& spec) noexcept {
+    return chartDivisions(spec.yMinimum, spec.yMaximum, spec.plot.height, chartLabelHeight + 2);
+}
+
+namespace detail {
+
+[[nodiscard]] constexpr double chartScale(std::uint8_t fractionDigits) noexcept {
+    double scale = 1.0;
+    for (std::uint8_t digit = 0; digit < fractionDigits; ++digit) {
+        scale *= 10.0;
+    }
+    return scale;
+}
+
+/// How far along `[low, high]`, in pixels of `span`, a finite `value` is; beyond an end is that end.
+[[nodiscard]] constexpr std::int32_t chartAlong(double value, double low, double high, std::int32_t span) noexcept {
+    if (!(value > low) || !(high > low)) {
+        return 0;
+    }
+    if (value >= high) {
+        return span;
+    }
+    return static_cast<std::int32_t>((value - low) / (high - low) * span + 0.5);
+}
+
+}  // namespace detail
+
+/// The pixel column of an x value, in the axis's own units.
+[[nodiscard]] constexpr std::int32_t chartColumn(const ChartSpec& spec, double x) noexcept {
+    const double scale = detail::chartScale(spec.xFractionDigits);
+    return spec.plot.x
+           + detail::chartAlong(x, static_cast<double>(spec.xMinimum) / scale, static_cast<double>(spec.xMaximum) / scale, spec.plot.width - 1);
+}
+
+/// The pixel row of a y value. A sample beyond the range stands on the rail it overshot (ADR-026
+/// AC-05); the caller refuses one that is not finite before asking.
+[[nodiscard]] constexpr std::int32_t chartRow(const ChartSpec& spec, double y) noexcept {
+    const double scale = detail::chartScale(spec.yFractionDigits);
+    return spec.plot.y + spec.plot.height - 1
+           - detail::chartAlong(y, static_cast<double>(spec.yMinimum) / scale, static_cast<double>(spec.yMaximum) / scale, spec.plot.height - 1);
+}
+
+/// Whether an x lies inside the x axis. Outside is refused, never saturated: a point moved along the
+/// axis would read as having been measured then.
+[[nodiscard]] constexpr bool chartHoldsX(const ChartSpec& spec, double x) noexcept {
+    const double scale = detail::chartScale(spec.xFractionDigits);
+    return x >= static_cast<double>(spec.xMinimum) / scale && x <= static_cast<double>(spec.xMaximum) / scale;
+}
+
+/// Major tick `index` of an axis without its number: its value, its pixel position and the centre its
+/// number is placed on.
+struct ChartTickPlace {
+    std::int64_t value{0};
+    std::int32_t position{0};
+    std::int32_t labelCentreX{0};
+    std::int32_t labelCentreY{0};
+};
+
+[[nodiscard]] constexpr ChartTickPlace chartXTickPlace(const ChartSpec& spec, std::int64_t index) noexcept {
+    const std::int64_t count = chartXDivisions(spec);
+    ChartTickPlace     place{.value = spec.xMinimum + (count > 0 ? (spec.xMaximum - spec.xMinimum) / count * index : 0)};
+    place.position     = spec.plot.x + static_cast<std::int32_t>(count > 0 ? detail::roundDivide((spec.plot.width - 1) * index, count) : 0);
+    place.labelCentreX = place.position;
+    place.labelCentreY = spec.plot.y + spec.plot.height - 1 + chartLabelDrop + chartLabelHeight / 2;
+    return place;
+}
+
+[[nodiscard]] constexpr ChartTickPlace chartYTickPlace(const ChartSpec& spec, std::int64_t index) noexcept {
+    const std::int64_t count = chartYDivisions(spec);
+    ChartTickPlace     place{.value = spec.yMinimum + (count > 0 ? (spec.yMaximum - spec.yMinimum) / count * index : 0)};
+    place.position     = spec.plot.y + spec.plot.height - 1 - static_cast<std::int32_t>(count > 0 ? detail::roundDivide((spec.plot.height - 1) * index, count) : 0);
+    place.labelCentreX = spec.plot.x - chartMarkerSize - chartLabelWidth / 2;
+    place.labelCentreY = place.position;
+    return place;
+}
+
+/// Whether a committed tick stands where `place` puts it and carries the number of its value.
+[[nodiscard]] constexpr bool chartTickAgrees(const ChartTick& tick, const ChartTickPlace& place, std::uint8_t fractionDigits, NodeRect bounds) noexcept {
+    const ScaleNumber number = scaleNumber(place.value, fractionDigits);
+    return tick.value == place.value && tick.position == place.position && tick.pattern == number.view() && tick.label.width > 0
+           && tick.label.width <= chartLabelWidth && tick.label.height == chartLabelHeight && tick.label.x == place.labelCentreX - tick.label.width / 2
+           && tick.label.y == place.labelCentreY - chartLabelHeight / 2 && tick.label.x >= bounds.x && tick.label.y >= bounds.y
+           && tick.label.x + tick.label.width <= bounds.x + bounds.width && tick.label.y + tick.label.height <= bounds.y + bounds.height;
+}
+
+/// The width of one category's share of a `BarChart`'s plot.
+[[nodiscard]] constexpr std::int32_t chartSlotWidth(const ChartSpec& spec) noexcept {
+    return spec.categoryKeys.empty() ? 0 : spec.plot.width / static_cast<std::int32_t>(spec.categoryKeys.size());
+}
+
+[[nodiscard]] constexpr std::int32_t chartBarWidth(const ChartSpec& spec) noexcept {
+    return spec.series == 0 ? 0 : (chartSlotWidth(spec) - chartCategoryGap - chartBarGap * (spec.series - 1)) / spec.series;
+}
+
+/// The face under category `index` that carries its word.
+[[nodiscard]] constexpr NodeRect chartCategoryFace(const ChartSpec& spec, std::size_t index) noexcept {
+    return {.x      = spec.plot.x + chartSlotWidth(spec) * static_cast<std::int32_t>(index) + chartBarGap,
+            .y      = spec.plot.y + spec.plot.height - 1 + chartLabelDrop,
+            .width  = chartSlotWidth(spec) - 2 * chartBarGap,
+            .height = chartLabelHeight};
+}
+
+/**
+ * @brief The bar of `series` in `category` showing `y`, drawn from zero.
+ *
+ * A bar's length is its value only from zero, so a `BarChart`'s range holds zero. A zero is one row
+ * on the baseline, which no gap has.
+ */
+[[nodiscard]] constexpr NodeRect chartBar(const ChartSpec& spec, std::size_t category, std::size_t series, double y) noexcept {
+    const std::int32_t width    = chartBarWidth(spec);
+    const std::int32_t used     = width * spec.series + chartBarGap * (spec.series - 1);
+    const std::int32_t x        = spec.plot.x + chartSlotWidth(spec) * static_cast<std::int32_t>(category) + (chartSlotWidth(spec) - used) / 2
+                                  + (width + chartBarGap) * static_cast<std::int32_t>(series);
+    const std::int32_t baseline = chartRow(spec, 0.0);
+    const std::int32_t end      = chartRow(spec, y);
+    const std::int32_t top      = end < baseline ? end : baseline;
+    return {.x = x, .y = top, .width = width, .height = (end < baseline ? baseline - end : end - baseline) + 1};
+}
+
+/**
+ * @brief The rectangles a series' marker or bar is made of, which is what tells series apart without
+ *        colour (ADR-034, ADR-046).
+ */
+struct ChartShape {
+    std::array<NodeRect, 8> parts{};
+    std::size_t             count{0};
+
+    constexpr void add(std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height) noexcept {
+        if (width > 0 && height > 0 && count < parts.size()) {
+            parts[count++] = {.x = x, .y = y, .width = width, .height = height};
+        }
+    }
+    constexpr void outline(NodeRect area, std::int32_t thickness) noexcept {
+        add(area.x, area.y, area.width, thickness);
+        add(area.x, area.y + area.height - thickness, area.width, thickness);
+        add(area.x, area.y + thickness, thickness, area.height - 2 * thickness);
+        add(area.x + area.width - thickness, area.y + thickness, thickness, area.height - 2 * thickness);
+    }
+};
+
+/// A point's marker: a square, a hollow square, a cross or two bars, by series.
+[[nodiscard]] constexpr ChartShape chartMarker(std::size_t series, std::int32_t cx, std::int32_t cy) noexcept {
+    constexpr std::int32_t half = chartMarkerSize / 2;
+    const NodeRect         area{.x = cx - half, .y = cy - half, .width = chartMarkerSize, .height = chartMarkerSize};
+    ChartShape             shape;
+    switch (series) {
+        case 0:
+            shape.add(area.x, area.y, area.width, area.height);
+            break;
+        case 1:
+            shape.outline(area, 1);
+            break;
+        case 2:
+            shape.add(cx - half, cy, chartMarkerSize, 1);
+            shape.add(cx, cy - half, 1, half);
+            shape.add(cx, cy + 1, 1, half);
+            break;
+        default:
+            shape.add(area.x, area.y, area.width, 2);
+            shape.add(area.x, area.y + area.height - 2, area.width, 2);
+            break;
+    }
+    return shape;
+}
+
+/// A bar's pattern: solid, outlined, outlined with a stripe down its middle, or doubly outlined, by
+/// series. A bar too short for its pattern is drawn solid, and is then told apart by where it stands.
+[[nodiscard]] constexpr ChartShape chartBarShape(std::size_t series, NodeRect bar) noexcept {
+    ChartShape shape;
+    if (series == 0 || bar.height < chartBarMinimum) {
+        shape.add(bar.x, bar.y, bar.width, bar.height);
+        return shape;
+    }
+    if (series == 1) {
+        shape.outline(bar, 2);
+    } else if (series == 2) {
+        shape.outline(bar, 1);
+        shape.add(bar.x + bar.width / 2 - 1, bar.y + 1, 2, bar.height - 2);
+    } else {
+        shape.outline(bar, 1);
+        shape.outline({.x = bar.x + 3, .y = bar.y + 3, .width = bar.width - 6, .height = bar.height - 6}, 1);
+    }
+    return shape;
+}
+
+/// Whether the node holds the chart: a plot large enough, numbers that fit, and bars wide enough.
+[[nodiscard]] constexpr bool chartFits(const ChartSpec& spec) noexcept {
+    if (spec.plot.width < chartMinimumPlot || spec.plot.height < chartMinimumPlot || chartYDivisions(spec) == 0) {
+        return false;
+    }
+    if (spec.kind == ChartKind::BarChart) {
+        return chartBarWidth(spec) >= chartBarMinimum;
+    }
+    return chartXDivisions(spec) > 0;
+}
+
+/**
+ * @brief The most a chart can add to a draw list with every series full: what a screen's budget must
+ *        admit, and what `mdux-meduic` holds the recipe's budget to. A category's word adds one quad per
+ *        glyph on top.
+ */
+[[nodiscard]] constexpr mdux::draw::PrimitiveCost chartCost(const ChartSpec& spec) noexcept {
+    const bool  bars  = spec.kind == ChartKind::BarChart;
+    std::size_t quads = 4 + 2 + spec.xTicks.size() + spec.yTicks.size() + spec.categoryKeys.size();  // frame, axes, tick marks, faces
+    if (spec.grid != ChartGrid::None) {
+        quads += spec.xTicks.size() + spec.yTicks.size();
+        if (spec.grid == ChartGrid::MajorMinor) {
+            const auto dashes = [](std::int32_t length) noexcept {
+                return length > 0 ? static_cast<std::size_t>((length + 2 * chartDash - 1) / (2 * chartDash)) : std::size_t{0};
+            };
+            quads += (spec.yTicks.empty() ? 0 : spec.yTicks.size() - 1) * dashes(spec.plot.width);
+            quads += (spec.xTicks.empty() ? 0 : spec.xTicks.size() - 1) * dashes(spec.plot.height);
+        }
+    }
+    for (const ChartTick& tick : spec.xTicks) {
+        quads += tick.pattern.size();
+    }
+    for (const ChartTick& tick : spec.yTicks) {
+        quads += tick.pattern.size();
+    }
+    if (bars) {
+        quads += spec.categoryKeys.size() * spec.series * ChartShape{}.parts.size();
+    } else {
+        quads += std::size_t{spec.series} * spec.maxPoints * 4;  // a marker is at most four rectangles
+        if (spec.kind == ChartKind::LineChart && spec.maxPoints > 0) {
+            quads += std::size_t{spec.series} * (spec.maxPoints - 1U);
+        }
+    }
+    return {.vertices = static_cast<std::uint32_t>(quads * mdux::draw::quadCost.vertices),
+            .indices  = static_cast<std::uint32_t>(quads * mdux::draw::quadCost.indices),
+            .commands = static_cast<std::uint32_t>(quads * mdux::draw::quadCost.commands)};
+}
+
 using NodePayload = std::variant<PanelSpec,
                                  LabelSpec,
                                  ClockSpec,
@@ -2514,7 +2916,8 @@ using NodePayload = std::variant<PanelSpec,
                                  ButtonGroupSpec,
                                  ScalarSpec,
                                  ScaleSpec,
-                                 ActivityIndicatorSpec>;
+                                 ActivityIndicatorSpec,
+                                 ChartSpec>;
 
 /// Whether an open `Dropdown`'s list may be drawn over a node of this payload. Never over a critical
 /// control, a live value or a live picture. A later alarm component (#388 E1) is refused here too.
@@ -2522,7 +2925,8 @@ using NodePayload = std::variant<PanelSpec,
     return !std::holds_alternative<CriticalButtonSpec>(payload) && !std::holds_alternative<SignalTraceSpec>(payload)
            && !std::holds_alternative<VulkanViewportSpec>(payload) && !std::holds_alternative<NumericDisplaySpec>(payload)
            && !std::holds_alternative<ClockSpec>(payload) && !std::holds_alternative<StatusIndicatorSpec>(payload)
-           && !std::holds_alternative<ScalarSpec>(payload) && !std::holds_alternative<ActivityIndicatorSpec>(payload);
+           && !std::holds_alternative<ScalarSpec>(payload) && !std::holds_alternative<ActivityIndicatorSpec>(payload)
+           && !std::holds_alternative<ChartSpec>(payload);
 }
 
 /// Whether two rectangles share at least one pixel.
@@ -2666,6 +3070,9 @@ struct CompiledNode {
         if (const auto* scalar = std::get_if<ScalarSpec>(&payload)) {
             return toWire(scalar->kind);
         }
+        if (const auto* chart = std::get_if<ChartSpec>(&payload)) {
+            return toWire(chart->kind);
+        }
     }
     // An alternative this function does not know, or a valueless payload. Named as nothing rather
     // than as the last kind checked: labelling an unknown component `TextInput` is how a package
@@ -2676,7 +3083,7 @@ struct CompiledNode {
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 22, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 23, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -2735,6 +3142,9 @@ static_assert(std::variant_size_v<NodePayload> == 22, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<ActivityIndicatorSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<ChartSpec>(&payload)) {
         return spec->requirement;
     }
     return {};
@@ -3188,6 +3598,42 @@ template <typename Member>
     if (const auto* spec = std::get_if<ActivityIndicatorSpec>(&payload)) {
         return requireColor(spec->colorToken);
     }
+    if (const auto* spec = std::get_if<ChartSpec>(&payload)) {
+        if (const auto member = requireMember(spec->kind); !member.has_value()) {
+            return member;
+        }
+        if (const auto member = requireMember(spec->grid); !member.has_value()) {
+            return member;
+        }
+        if (const auto named = require(spec->source); !named.has_value()) {
+            return named;
+        }
+        const bool bars    = spec->kind == ChartKind::BarChart;
+        const bool scatter = spec->kind == ChartKind::ScatterChart;
+        if (spec->series == 0 || spec->series > maxChartSeries || (scatter && spec->series != 1) || spec->colorTokens.size() != spec->series
+            || spec->maxPoints == 0 || spec->maxPoints > maxChartPoints
+            || (bars ? spec->categoryKeys.empty() || spec->categoryKeys.size() > maxChartCategories || spec->maxPoints != spec->categoryKeys.size()
+                     : !spec->categoryKeys.empty())) {
+            return mdux::core::err(SchemaError::ChartInconsistent);
+        }
+        if (spec->yMinimum < -maxRangeMagnitude || spec->yMaximum > maxRangeMagnitude || spec->yMinimum >= spec->yMaximum || spec->yFractionDigits > 9
+            || (bars ? spec->yMinimum > 0 || spec->yMaximum < 0 || spec->xMinimum != 0 || spec->xMaximum != 0 || spec->xFractionDigits != 0
+                     : spec->xMinimum < -maxRangeMagnitude || spec->xMaximum > maxRangeMagnitude || spec->xMinimum >= spec->xMaximum
+                           || spec->xFractionDigits > 9)) {
+            return mdux::core::err(SchemaError::ChartInconsistent);
+        }
+        for (const std::string_view key : spec->categoryKeys) {
+            if (const auto named = require(key); !named.has_value()) {
+                return named;
+            }
+        }
+        for (const std::string_view token : spec->colorTokens) {
+            if (const auto tint = requireColor(token); !tint.has_value()) {
+                return tint;
+            }
+        }
+        return requireColor(spec->axisColorToken);
+    }
     if (const auto* spec = std::get_if<CriticalButtonSpec>(&payload)) {
         for (const std::string_view name : {spec->requirement, spec->labelKey}) {
             if (const auto named = require(name); !named.has_value()) {
@@ -3418,7 +3864,7 @@ template <typename Member>
            || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
            || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
            || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload)
-           || labelledScale(payload);
+           || labelledScale(payload) || std::holds_alternative<ChartSpec>(payload);
 }
 
 /// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or
@@ -3658,6 +4104,34 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
                 if (!scaleTickAgrees(*scale, node.bounds, tick)) {
                     return err(SchemaError::ScaleTicksInvalid);
                 }
+            }
+        }
+
+        if (const auto* chart = std::get_if<ChartSpec>(&payload); chart != nullptr && validatePayload(payload).has_value()) {
+            if (chart->plot != chartPlot(chart->kind, node.bounds) || !chartFits(*chart)) {
+                return err(SchemaError::ChartTooSmall);
+            }
+            const auto agree = [&node](std::span<const ChartTick> ticks, std::int64_t count, std::uint8_t digits, const auto& placeOf) noexcept {
+                if (count <= 0 || ticks.size() != static_cast<std::size_t>(count) + 1) {
+                    return false;
+                }
+                for (std::size_t tick = 0; tick < ticks.size(); ++tick) {
+                    if (!chartTickAgrees(ticks[tick], placeOf(static_cast<std::int64_t>(tick)), digits, node.bounds)) {
+                        return false;
+                    }
+                }
+                return true;
+            };
+            const bool yAgree = agree(chart->yTicks, chartYDivisions(*chart), chart->yFractionDigits, [chart](std::int64_t step) noexcept {
+                return chartYTickPlace(*chart, step);
+            });
+            const bool xAgree = chart->kind == ChartKind::BarChart
+                                    ? chart->xTicks.empty()
+                                    : agree(chart->xTicks, chartXDivisions(*chart), chart->xFractionDigits, [chart](std::int64_t step) noexcept {
+                                          return chartXTickPlace(*chart, step);
+                                      });
+            if (!yAgree || !xAgree) {
+                return err(SchemaError::ChartTicksInvalid);
             }
         }
 

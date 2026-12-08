@@ -1,0 +1,26 @@
+[
+  {
+    "bounds": {
+      "height": 150,
+      "width": 464,
+      "x": 8,
+      "y": 40
+    },
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "trend"
+  },
+  {
+    "bounds": {
+      "height": 150,
+      "width": 228,
+      "x": 8,
+      "y": 198
+    },
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "counts"
+  }
+]

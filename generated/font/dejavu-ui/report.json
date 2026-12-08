@@ -25,6 +25,22 @@
       "sha256": "a4ad2a57aa283b1c27f3cbbbc41471aa247037f5ce0b31efdf2e101692c4caa6"
     },
     {
+      "path": "recipes/text/chart-panel-en-us.toml",
+      "sha256": "d2888f4c4f1dc5162c7cc1882f1d32635db5eb6be5b0d385d622e2af6402bb94"
+    },
+    {
+      "path": "recipes/text/chart-panel-fr-fr.toml",
+      "sha256": "49a7e200aa553d444d80f5f6d3d23c6cb8af84a363e5362186c604fc8375e187"
+    },
+    {
+      "path": "recipes/text/chart-panel-ru-ru.toml",
+      "sha256": "6fbba4205d75f2f296be23e52de1663353dc3b9fb025a7297fe898063d72305c"
+    },
+    {
+      "path": "recipes/text/chart-panel-vi-vn.toml",
+      "sha256": "730ce065ba135f5336c93bb20c5687d98a31543477f78248245894f2b08c7f26"
+    },
+    {
       "path": "recipes/text/choice-panel-en-us.toml",
       "sha256": "8e60fff0f8582c6d4a65d65aa7d5fea1bc22a4bb58e1b12317a562f5e32a016d"
     },
@@ -1039,6 +1055,7 @@
           "text:button-panel-vi-vn/STR-BP-KEY-5",
           "text:button-panel-vi-vn/STR-BP-KEY-6",
           "text:button-panel-vi-vn/STR-BP-HOLD",
+          "text:chart-panel-vi-vn/STR-CH-TITLE",
           "text:choice-panel-vi-vn/STR-CP-LOCK",
           "text:choice-panel-vi-vn/STR-CP-MODE-1",
           "text:choice-panel-vi-vn/STR-CP-MODE-2",
@@ -1186,6 +1203,7 @@
           "text:button-panel-ru-ru/STR-BP-KEY-4",
           "text:button-panel-ru-ru/STR-BP-KEY-5",
           "text:button-panel-ru-ru/STR-BP-KEY-6",
+          "text:chart-panel-ru-ru/STR-CH-TITLE",
           "text:choice-panel-ru-ru/STR-CP-MODE-1",
           "text:choice-panel-ru-ru/STR-CP-MODE-2",
           "text:choice-panel-ru-ru/STR-CP-MODE-3",
@@ -1315,6 +1333,7 @@
           "text:button-panel-ru-ru/STR-BP-KEY-5",
           "text:button-panel-ru-ru/STR-BP-KEY-6",
           "text:button-panel-ru-ru/STR-BP-HOLD",
+          "text:chart-panel-ru-ru/STR-CH-TITLE",
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
           "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
@@ -1344,6 +1363,7 @@
           "text:button-panel-ru-ru/STR-BP-KEY-5",
           "text:button-panel-ru-ru/STR-BP-KEY-6",
           "text:button-panel-ru-ru/STR-BP-HOLD",
+          "text:chart-panel-ru-ru/STR-CH-TITLE",
           "text:choice-panel-ru-ru/STR-CP-MODE-1",
           "text:choice-panel-ru-ru/STR-CP-MODE-2",
           "text:choice-panel-ru-ru/STR-CP-MODE-3",
@@ -1372,6 +1392,7 @@
           "text:button-panel-ru-ru/STR-BP-KEY-5",
           "text:button-panel-ru-ru/STR-BP-KEY-6",
           "text:button-panel-ru-ru/STR-BP-HOLD",
+          "text:chart-panel-ru-ru/STR-CH-TITLE",
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-MODE-1",
           "text:choice-panel-ru-ru/STR-CP-MODE-2",
@@ -1461,6 +1482,7 @@
           "text:button-panel-ru-ru/STR-BP-KEY-4",
           "text:button-panel-ru-ru/STR-BP-KEY-5",
           "text:button-panel-ru-ru/STR-BP-KEY-6",
+          "text:chart-panel-ru-ru/STR-CH-TITLE",
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
           "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
           "text:choice-panel-ru-ru/STR-CP-MODE-1",
@@ -1830,6 +1852,7 @@
           "text:button-panel-vi-vn/STR-BP-KEY-5",
           "text:button-panel-vi-vn/STR-BP-KEY-6",
           "text:button-panel-vi-vn/STR-BP-HOLD",
+          "text:chart-panel-vi-vn/STR-CH-TITLE",
           "text:choice-panel-vi-vn/STR-CP-MODE-1",
           "text:choice-panel-vi-vn/STR-CP-MODE-2",
           "text:choice-panel-vi-vn/STR-CP-MODE-3",
@@ -1909,6 +1932,7 @@
           "text:button-panel-vi-vn/STR-BP-KEY-4",
           "text:button-panel-vi-vn/STR-BP-KEY-5",
           "text:button-panel-vi-vn/STR-BP-KEY-6",
+          "text:chart-panel-vi-vn/STR-CH-TITLE",
           "text:choice-panel-vi-vn/STR-CP-MODE-1",
           "text:choice-panel-vi-vn/STR-CP-MODE-2",
           "text:choice-panel-vi-vn/STR-CP-MODE-3",
@@ -2037,6 +2061,10 @@
       "recipes/text/button-panel-fr-fr.toml",
       "recipes/text/button-panel-ru-ru.toml",
       "recipes/text/button-panel-vi-vn.toml",
+      "recipes/text/chart-panel-en-us.toml",
+      "recipes/text/chart-panel-fr-fr.toml",
+      "recipes/text/chart-panel-ru-ru.toml",
+      "recipes/text/chart-panel-vi-vn.toml",
       "recipes/text/choice-panel-en-us.toml",
       "recipes/text/choice-panel-fr-fr.toml",
       "recipes/text/choice-panel-ru-ru.toml",
@@ -2075,7 +2103,7 @@
   ],
   "recipe": {
     "path": "recipes/font/dejavu-ui.toml",
-    "sha256": "f6d0dd19e1a4586b63483fe66ed9cd13dee0aeb7fe01df1bf5253387953c0076"
+    "sha256": "383f73ef41e822e439d3ad751f0f24e1e2de0cb1d6d721ebc7ad3d55bfeb97f7"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

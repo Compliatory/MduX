@@ -283,6 +283,11 @@ extensions). The committed `button-panel` screen carries them.
 [ADR-045](adr/ADR-045-scalar-indicators-and-zone-bands.md); local extensions). Zone bands annotate the
 range and change nothing with the value. The committed `scalar-panel` screen carries them.
 
+`LineChart`, `BarChart` and `ScatterChart` plot caller-owned points inside axes, gridlines and numbers
+placed at build time (#491, [ADR-046](adr/ADR-046-charts-with-build-measured-axes.md); local
+extensions). A gap stays a gap and each series has a marker or bar pattern of its own. The committed
+`chart-panel` screen carries them.
+
 An `Image` joins that screen to one approved `mdux.image.schema` package by id, canonical-package
 digest and intrinsic extent. The QOI decoder runs only in `mdux-imagebake`; neither compressed bytes
 nor decoder code enter `MduXCore` or `MduX`. At startup the runtime authenticates the committed RGBA8

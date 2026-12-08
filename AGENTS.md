@@ -135,6 +135,9 @@ injected time, never on a safety control; read
 `#490` has added `ProgressBar`, `Bar`, `ArcGauge`, `Scale` and `ActivityIndicator`, local extensions over
 fixed-point values: a value outside the range is refused, no value draws no fill, and a zone band annotates the
 range without recolouring anything; read [ADR-045](docs/adr/ADR-045-scalar-indicators-and-zone-bands.md) first.
+`#491` has added `LineChart`, `BarChart` and `ScatterChart`, local extensions whose axes are measured at build
+time: a gap is never bridged, only a finite y is saturated at the rail, and series differ by marker or bar pattern
+as well as colour; read [ADR-046](docs/adr/ADR-046-charts-with-build-measured-axes.md) first.
 
 Treat any AGENTS.md section below that describes current architecture as authoritative for *today's
 code*; treat this subsection as the direction that code is moving in.

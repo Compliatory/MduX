@@ -172,6 +172,8 @@ template <typename Enum, typename Name>
             return "ScaleShapeName";
         case FieldDomain::ScaleLabelsName:
             return "ScaleLabelsName";
+        case FieldDomain::ChartGridName:
+            return "ChartGridName";
     }
     return {};
 }
@@ -243,6 +245,8 @@ template <typename Enum, typename Name>
             return "a member of namedValues.shape";
         case FieldDomain::ScaleLabelsName:
             return "a member of namedValues.labels";
+        case FieldDomain::ChartGridName:
+            return "a member of namedValues.grid";
     }
     return {};
 }
@@ -810,8 +814,11 @@ constexpr std::string_view rangeMark = "the governed runtime writes the value wi
 
 constexpr std::string_view scalarMarkText = "the governed runtime draws a fill and a marker at the value, in the node's one colour (ADR-045); not a source check";
 
-constexpr std::array<StateCarrier, 40> stateCarriers{
+constexpr std::array<StateCarrier, 43> stateCarriers{
     {
+     {"LineChart", dataQuality, "shape", markCheck},
+     {"BarChart", dataQuality, "shape", markCheck},
+     {"ScatterChart", dataQuality, "shape", markCheck},
      {"ProgressBar", ownValue, "shape", scalarMarkText},
      {"ProgressBar", dataQuality, "shape", markCheck},
      {"Bar", ownValue, "shape", scalarMarkText},
@@ -887,7 +894,7 @@ constexpr std::array<StateCarrier, 40> stateCarriers{
         if (component.name == "Paragraph" || component.name == "Divider" || component.name == "Icon" || mdux::medui::choiceKindFromWire(component.name)
             || mdux::medui::selectionKindFromWire(component.name) || mdux::medui::rangeKindFromWire(component.name) || component.name == "IconButton"
             || component.name == "ButtonGroup" || mdux::medui::scalarKindFromWire(component.name) || component.name == "Scale"
-            || component.name == "ActivityIndicator") {
+            || component.name == "ActivityIndicator" || mdux::medui::chartKindFromWire(component.name)) {
             put(row, "contract", text("local-extension"));
         }
         rows.push_back(std::move(row));
@@ -945,6 +952,8 @@ constexpr std::array<StateCarrier, 40> stateCarriers{
     // Local extensions (A2-DRAFT-C3), both required on a Scale.
     put(section, "shape", spellings(members<mdux::medui::ScaleShape>(wire)));
     put(section, "labels", spellings(members<mdux::medui::ScaleLabels>(wire)));
+    // Local extension (A2-DRAFT-C4). `grid` is `None` when omitted.
+    put(section, "grid", spellings(members<mdux::medui::ChartGrid>(wire)));
     return section;
 }
 

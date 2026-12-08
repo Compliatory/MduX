@@ -1,0 +1,16 @@
+# The words of the `chart-panel` screen (#491) in en-US.
+#
+# The screen has its own text packages so that changing a word on it does not re-bake the monitor.
+# None of these words names a clinical function: the screen demonstrates the charts. No
+# native reader has reviewed them.
+
+[package]
+id      = "chart-panel-en-us"
+atlas   = "dejavu-ui"
+locale  = "en-US"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-CH-TITLE", "STR-CH-A", "STR-CH-B", "STR-CH-C"]
+values = ["Mode", "A", "B", "C"]

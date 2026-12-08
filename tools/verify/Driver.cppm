@@ -230,6 +230,30 @@ inline constexpr std::uint32_t rangePositions = 3;
                                                            std::optional<std::int64_t>           value,
                                                            const mdux::medui::ThemeBinding&      theme);
 
+/// The data every chart of a screen is verified with (#491), and the storage its slots view.
+struct ChartData {
+    std::vector<std::vector<mdux::medui::ChartPoint>> points;
+    std::vector<mdux::medui::ChartSlot>               slots;
+};
+
+/// A deterministic data set for each series of each chart: separated levels so that no series covers
+/// another, one gap, one sample beyond the y range, and for bars a negative and a zero where the range
+/// admits them.
+[[nodiscard]] ChartData chartData(const mdux::medui::ScreenPackage& screen);
+
+/**
+ * @brief What is wrong with the way a chart is in the frame (#491). `empty` is the screen with no data:
+ *        its plot must hold exactly the gridlines the screen declares, and its axes. `frame` shows
+ *        `data`: each present datum's marker or bar must be there in its series colour, a bar pattern's
+ *        holes included, and nothing may have been drawn across a gap. Empty when both agree, and for any
+ *        other node.
+ */
+[[nodiscard]] std::optional<std::string> chartMismatch(const mdux::verify::FramebufferView& empty,
+                                                       const mdux::verify::FramebufferView& frame,
+                                                       const mdux::medui::CompiledNode&     node,
+                                                       const ChartData&                     data,
+                                                       const mdux::medui::ThemeBinding&     theme);
+
 /// `switchedOn` is the same frame with every `Switch` on, needed only where the screen carries one;
 /// `viewFrames` holds one frame per `TextTargets::views`, in order (#486). A text target named in
 /// `skippedWords` is not checked and needs no frame: a scenario capture shows one view of a control.

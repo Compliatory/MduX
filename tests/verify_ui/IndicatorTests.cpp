@@ -12,6 +12,9 @@
 
 import std;
 import speclab;
+import mdux.text.schema;
+import mdux.font.schema;
+import mdux.evidence.digest;
 import mdux.core.units;
 import mdux.draw;
 import mdux.medui.schema;
@@ -109,6 +112,180 @@ const mdux::spec::Register indicatorFrames{
                       const ms::NodeRect zone    = ms::scalarZoneRect(std::get<ms::ScalarSpec>(nodes[0].payload), nodes[0].bounds, 0);
                       covered[static_cast<std::size_t>(zone.y) * 108 + static_cast<std::size_t>(zone.x + zone.width / 2)] = ms::ThemeBinding{}.ground();
                       checks.expect(mismatch(covered, 50).has_value(), "a zone band with a hole is refused");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+// ---------------------------------------------------------------------------
+// Charts (#491): a line chart of flat segments, so that painting each quad's box is exact
+// ---------------------------------------------------------------------------
+
+constexpr ms::NodeRect                    chartBounds{.x = 0, .y = 0, .width = 200, .height = 120};
+constexpr std::array<std::string_view, 1> chartColours{"Theme.Colors.ScoreDigits"};
+
+[[nodiscard]] constexpr ms::ChartSpec chartShape() {
+    return {.kind           = ms::ChartKind::LineChart,
+            .source         = "trend",
+            .axisColorToken = "Theme.Colors.Title",
+            .grid           = ms::ChartGrid::Major,
+            .series         = 1,
+            .maxPoints      = 8,
+            .xMaximum       = 40,
+            .yMaximum       = 100,
+            .plot           = ms::chartPlot(ms::ChartKind::LineChart, chartBounds),
+            .colorTokens    = chartColours};
+}
+
+template <std::size_t N>
+[[nodiscard]] constexpr std::array<ms::ChartTick, N> chartAxis(bool xAxis) {
+    std::array<ms::ChartTick, N> ticks{};
+    for (std::size_t index = 0; index < N; ++index) {
+        const auto place = xAxis ? ms::chartXTickPlace(chartShape(), static_cast<std::int64_t>(index))
+                                 : ms::chartYTickPlace(chartShape(), static_cast<std::int64_t>(index));
+        ticks[index]     = {.value    = place.value,
+                            .position = place.position,
+                            .label    = {.x = place.labelCentreX - 12, .y = place.labelCentreY - ms::chartLabelHeight / 2, .width = 24, .height = ms::chartLabelHeight},
+                            .pattern  = "###"};
+    }
+    return ticks;
+}
+
+[[nodiscard]] constexpr std::size_t chartTickCount(bool xAxis) {
+    return static_cast<std::size_t>(xAxis ? ms::chartXDivisions(chartShape()) : ms::chartYDivisions(chartShape())) + 1;
+}
+constexpr auto chartXTicks = chartAxis<chartTickCount(true)>(true);
+constexpr auto chartYTicks = chartAxis<chartTickCount(false)>(false);
+
+[[nodiscard]] constexpr ms::ChartSpec chartSpec() {
+    ms::ChartSpec spec = chartShape();
+    spec.xTicks        = chartXTicks;
+    spec.yTicks        = chartYTicks;
+    return spec;
+}
+
+constexpr std::array<ms::CompiledNode, 1> chartNodes{
+    ms::CompiledNode{.id = "trend", .bounds = chartBounds, .payload = chartSpec()}
+};
+
+/// The chart's frame with `points` bound, painted over the ground. A font is bound: nothing is plotted without one.
+[[nodiscard]] std::vector<ColorRgba8> charted(std::span<const ms::ChartPoint> points) {
+    mdux::font::FontPackage font;
+    font.id = "chart-ui";
+    font.unitsPerEm = 1000;
+    font.pixelSize = 10;
+    font.locales = {"en-US"};
+    font.atlas.path = "atlas.bin";
+    font.atlas.width = 8;
+    font.atlas.height = 8;
+    font.atlas.byteLength = 64;
+    font.atlas.sha256 = std::string(64, 'a');
+    font.atlas.occupancyPercent = 25;
+    std::uint16_t index = 3;
+    for (const char32_t code : std::u32string{U" -.0123456789"}) {
+        const bool blank = code == U' ';
+        font.glyphs.push_back({.codePoint = code,
+                               .glyphIndex = index++,
+                               .advanceWidth = 600,
+                               .leftSideBearing = 0,
+                               .x = 0,
+                               .y = 0,
+                               .width = static_cast<std::uint16_t>(blank ? 0 : 4),
+                               .height = static_cast<std::uint16_t>(blank ? 0 : 6),
+                               .bitmapOriginX = 0,
+                               .bitmapOriginY = static_cast<std::int16_t>(blank ? 0 : 6)});
+        font.restrictedCharset.push_back({.first = code, .last = code});
+    }
+    const std::array<std::byte, 6> records{std::byte{1}};
+    mdux::text::TextPackage        text;
+    text.header.id         = "chart-text";
+    text.header.kind       = std::string{mdux::text::packageKind};
+    text.atlasId           = "chart-ui";
+    text.locale            = "en-US";
+    text.sidecarPath       = "runs.bin";
+    text.sidecarByteLength = records.size();
+    text.sidecarSha256     = mdux::evidence::sha256(std::span<const std::byte>{records});
+    text.runs.push_back({.id = "STR-X", .byteOffset = 0, .byteLength = records.size(), .sha256 = text.sidecarSha256});
+    const auto json = text.write();
+    Assertions::require(json.has_value(), "the fixture text package serialises");
+    const std::array<ms::TextPackageApproval, 1> approval{
+        ms::TextPackageApproval{.locale = "en-US", .packageId = "chart-text", .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{*json}))}
+    };
+    constexpr mdux::draw::DrawBudget chartBudget{.maxVertices = 2048, .maxIndices = 3072, .maxCommands = 512};
+    const ms::ScreenPackage          screen{.id                   = "trend",
+                                            .surfaceWidth         = 200,
+                                            .surfaceHeight        = 120,
+                                            .approvedTextPackages = approval,
+                                            .nodes                = chartNodes,
+                                            .budget               = chartBudget};
+    std::vector<mdux::draw::UiVertex>    vertices(chartBudget.maxVertices);
+    std::vector<mdux::draw::Index>       indices(chartBudget.maxIndices);
+    std::vector<mdux::draw::DrawCommand> commands(chartBudget.maxCommands);
+    auto                                 list  = mdux::draw::DrawList::create(vertices, indices, commands, chartBudget);
+    const auto                           words = ms::TextBinding::create(screen, font, text, std::as_bytes(std::span{*json}), records);
+    const std::array                     slots{ms::ChartSlot{"trend", 0, points}};
+    const auto                           bound = ms::ChartBinding::create(screen, std::span{slots}.first(points.empty() ? 0 : 1));
+    Assertions::require(list.has_value() && words.has_value() && bound.has_value(), "the chart's bindings are made");
+    const auto stats = ms::render(screen, *list, *words, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *bound);
+    Assertions::require(stats.has_value(), "the chart is drawn: {}", stats.has_value() ? std::string_view{} : ms::describe(stats.error()));
+    std::vector<ColorRgba8> frame(std::size_t{200} * 120, ms::ThemeBinding{}.ground());
+    const auto              all = list->vertices();
+    for (std::size_t quad = 0; quad + 3 < all.size(); quad += 4) {
+        float left = all[quad].x, right = all[quad].x, top = all[quad].y, bottom = all[quad].y;
+        for (const mdux::draw::UiVertex& vertex : all.subspan(quad, 4)) {
+            left   = std::min(left, vertex.x);
+            right  = std::max(right, vertex.x);
+            top    = std::min(top, vertex.y);
+            bottom = std::max(bottom, vertex.y);
+        }
+        const std::uint32_t packed = all[quad].color;
+        const std::uint32_t alpha  = (packed >> 24U) & 0xFFU;
+        for (int y = static_cast<int>(std::lround(top)); y < static_cast<int>(std::lround(bottom)); ++y) {
+            for (int x = static_cast<int>(std::lround(left)); x < static_cast<int>(std::lround(right)); ++x) {
+                ColorRgba8& under = frame[static_cast<std::size_t>(y) * 200 + static_cast<std::size_t>(x)];
+                const auto  mix   = [alpha](std::uint32_t over, std::uint8_t below) {
+                    return static_cast<std::uint8_t>((over * alpha + below * (255U - alpha) + 127U) / 255U);
+                };
+                under = {mix(packed & 0xFFU, under.r), mix((packed >> 8U) & 0xFFU, under.g), mix((packed >> 16U) & 0xFFU, under.b), 255};
+            }
+        }
+    }
+    return frame;
+}
+
+const mdux::spec::Register chartFrames{
+    "The chart check accepts the frame of the data and refuses a moved marker, a bridged gap or a lost gridline",
+    "evidence-unit",
+    [] {
+        return speclab::Test("verify-ui-chart-mismatch")
+            .Given("a line chart painted from its own draw list", [] {})
+            .When("the frame is checked against its data and with pixels altered", [] {})
+            .Then("only the faithful frame agrees",
+                  [] {
+                      mdux::spec::Checks                  checks;
+                      const std::array<ms::ChartPoint, 3> gapped{ms::ChartPoint{.x = 5, .y = 60}, ms::ChartPoint{.present = false}, ms::ChartPoint{.x = 35, .y = 60}};
+                      const std::array<ms::ChartPoint, 3> joined{ms::ChartPoint{.x = 5, .y = 60}, ms::ChartPoint{.x = 20, .y = 60}, ms::ChartPoint{.x = 35, .y = 60}};
+                      vu::ChartData                       data;
+                      data.points.push_back({gapped.begin(), gapped.end()});
+                      data.slots.push_back({.nodeId = "trend", .series = 0, .points = data.points.back()});
+
+                      const auto empty = charted({});
+                      const auto check = [&](const std::vector<ColorRgba8>& bare, const std::vector<ColorRgba8>& frame) {
+                          const auto before = mv::FramebufferView::createPacked(bare, 200, 120);
+                          const auto after  = mv::FramebufferView::createPacked(frame, 200, 120);
+                          Assertions::require(before.has_value() && after.has_value(), "the frames are framebuffers");
+                          return vu::chartMismatch(*before, *after, chartNodes[0], data, ms::ThemeBinding{});
+                      };
+                      const auto faithful = check(empty, charted(gapped));
+                      checks.expect(!faithful.has_value(), "the data's frame agrees: " + faithful.value_or(""));
+                      checks.expect(check(empty, empty).has_value(), "a frame with no markers is refused");
+                      checks.expect(check(empty, charted(joined)).has_value(), "a line across the gap is refused");
+
+                      const ms::ChartSpec spec    = chartSpec();
+                      auto                missing = empty;
+                      const auto          row     = static_cast<std::size_t>(spec.yTicks[1].position);
+                      missing[row * 200 + static_cast<std::size_t>(spec.plot.x + 3)] = ms::ThemeBinding{}.ground();
+                      checks.expect(check(missing, charted(gapped)).has_value(), "a gridline with a hole is refused");
                       checks.raise();
                   })
             .Execute();

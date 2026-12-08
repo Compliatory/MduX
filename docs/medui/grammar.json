@@ -2009,6 +2009,255 @@
       ],
       "name": "ActivityIndicator",
       "stateCarriers": []
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "Number",
+          "name": "series",
+          "required": true
+        },
+        {
+          "domain": "Number",
+          "name": "max_points",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "x_min",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "x_max",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "y_min",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "y_max",
+          "required": true
+        },
+        {
+          "domain": "ColorTokenList",
+          "name": "colors",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "axis_color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "ChartGridName",
+          "name": "grid",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        }
+      ],
+      "name": "LineChart",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "categories",
+          "required": true
+        },
+        {
+          "domain": "Number",
+          "name": "series",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "y_min",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "y_max",
+          "required": true
+        },
+        {
+          "domain": "ColorTokenList",
+          "name": "colors",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "axis_color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "ChartGridName",
+          "name": "grid",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        }
+      ],
+      "name": "BarChart",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "Number",
+          "name": "max_points",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "x_min",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "x_max",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "y_min",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "y_max",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "axis_color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "ChartGridName",
+          "name": "grid",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        }
+      ],
+      "name": "ScatterChart",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        }
+      ]
     }
   ],
   "diagnostics": [
@@ -2410,6 +2659,10 @@
     {
       "form": "a member of namedValues.labels",
       "name": "ScaleLabelsName"
+    },
+    {
+      "form": "a member of namedValues.grid",
+      "name": "ChartGridName"
     }
   ],
   "language": "medui",
@@ -2428,6 +2681,11 @@
     "format": [
       "TimeSeconds",
       "DateTimeSeconds"
+    ],
+    "grid": [
+      "None",
+      "Major",
+      "MajorMinor"
     ],
     "label_placement": [
       "Below",

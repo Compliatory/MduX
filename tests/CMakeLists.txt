@@ -892,6 +892,7 @@ add_executable(medui_spec
     medui/SchemaTests.cpp
     medui/ButtonFamilyTests.cpp
     medui/ScalarTests.cpp
+    medui/ChartTests.cpp
     medui/ButtonTests.cpp
     medui/ChoiceTests.cpp
     medui/RangeTests.cpp
@@ -1126,6 +1127,7 @@ add_executable(medui_tools_spec
     medui/RangeCompileTests.cpp
     medui/ButtonFamilyCompileTests.cpp
     medui/ScalarCompileTests.cpp
+    medui/ChartCompileTests.cpp
     medui/SelectionCompileTests.cpp
     medui/TypographyCompileTests.cpp
     medui/PackageTests.cpp

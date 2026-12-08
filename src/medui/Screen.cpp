@@ -693,6 +693,81 @@ mdux::core::Result<ScalarBinding, ScreenError> ScalarBinding::create(const Scree
                          })};
 }
 
+mdux::core::ResultVoid<ScreenError> checkChartSeries(const ChartSpec& spec, const ChartSlot& slot) noexcept {
+    if (slot.series >= spec.series) {
+        return mdux::core::err(ScreenError::ChartSeriesOutOfRange);
+    }
+    const bool bars = spec.kind == ChartKind::BarChart;
+    if (bars) {
+        if (slot.points.size() != spec.categoryKeys.size()) {
+            return mdux::core::err(ScreenError::ChartCategoryCountMismatch);
+        }
+    } else if (slot.points.size() > spec.maxPoints) {
+        return mdux::core::err(ScreenError::ChartTooManyPoints);
+    }
+    float previous = 0.0F;
+    bool  any      = false;
+    for (const ChartPoint& point : slot.points) {
+        if (!point.present) {
+            continue;
+        }
+        if (!std::isfinite(point.y) || (!bars && !std::isfinite(point.x))) {
+            return mdux::core::err(ScreenError::ChartNonFiniteSample);
+        }
+        if (bars) {
+            continue;
+        }
+        if (!chartHoldsX(spec, point.x)) {
+            return mdux::core::err(ScreenError::ChartAbscissaOutOfRange);
+        }
+        // Checked across a gap too: a series that goes back is not one trend in two pieces.
+        if (spec.kind == ChartKind::LineChart && any && !(point.x > previous)) {
+            return mdux::core::err(ScreenError::ChartAbscissaNotIncreasing);
+        }
+        previous = point.x;
+        any      = true;
+    }
+    return {};
+}
+
+mdux::core::Result<ChartBinding, ScreenError> ChartBinding::create(const ScreenPackage& screen, std::span<const ChartSlot> slots) noexcept {
+    // The slot's series is part of what it is joined to, so it is hashed with the node's name.
+    mdux::evidence::Sha256 hash;
+    const auto             absorb = [&hash](std::uint64_t value) noexcept {
+        std::array<std::byte, 8> bytes{};
+        for (std::byte& byte : bytes) {
+            byte    = static_cast<std::byte>(value & 0xFFU);
+            value >>= 8U;
+        }
+        hash.update(bytes);
+    };
+    absorb(slots.size());
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        const ChartSlot& slot = slots[index];
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (slots[earlier].nodeId == slot.nodeId && slots[earlier].series == slot.series) {
+                return mdux::core::err(ScreenError::DuplicateChartSeries);
+            }
+        }
+        const CompiledNode* node = screen.find(slot.nodeId);
+        if (node == nullptr) {
+            return mdux::core::err(ScreenError::UnknownChartNode);
+        }
+        const NodePayload payload = node->payload;
+        const auto*       chart   = std::get_if<ChartSpec>(&payload);
+        if (chart == nullptr) {
+            return mdux::core::err(ScreenError::UnknownChartNode);
+        }
+        if (const auto accepted = checkChartSeries(*chart, slot); !accepted.has_value()) {
+            return mdux::core::err(accepted.error());
+        }
+        absorb(slot.nodeId.size());
+        hash.update(std::as_bytes(std::span<const char>{slot.nodeId.data(), slot.nodeId.size()}));
+        absorb(slot.series);
+    }
+    return ChartBinding{screen.id, slots, slots.empty() ? mdux::evidence::Digest{} : hash.finish()};
+}
+
 mdux::core::ResultVoid<ScreenError> checkRangeValues(const RangeSpec& spec, std::int64_t value, std::optional<std::int64_t> upper) noexcept {
     if ((spec.kind == RangeKind::RangeSlider) != upper.has_value()) {
         return mdux::core::err(ScreenError::RangeUpperMismatch);
@@ -978,7 +1053,8 @@ namespace {
 [[nodiscard]] bool hasQuality(const NodePayload& payload) noexcept {
     return std::holds_alternative<NumericDisplaySpec>(payload) || std::holds_alternative<ClockSpec>(payload)
            || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<SignalTraceSpec>(payload)
-           || std::holds_alternative<VulkanViewportSpec>(payload) || std::holds_alternative<ScalarSpec>(payload);
+           || std::holds_alternative<VulkanViewportSpec>(payload) || std::holds_alternative<ScalarSpec>(payload)
+           || std::holds_alternative<ChartSpec>(payload);
 }
 
 }  // namespace
@@ -1218,6 +1294,22 @@ std::string_view describe(ScreenError error) noexcept {
             return "two scalar slots name the same node";
         case ScreenError::ScalarOutOfRange:
             return "a scalar value is outside the indicator's range";
+        case ScreenError::UnknownChartNode:
+            return "a chart slot names no chart on this screen";
+        case ScreenError::DuplicateChartSeries:
+            return "two chart slots name the same series of one node";
+        case ScreenError::ChartSeriesOutOfRange:
+            return "a chart slot names a series the chart does not declare";
+        case ScreenError::ChartTooManyPoints:
+            return "a series holds more points than the chart declares";
+        case ScreenError::ChartCategoryCountMismatch:
+            return "a bar series is not one entry per category";
+        case ScreenError::ChartNonFiniteSample:
+            return "a chart sample is not finite";
+        case ScreenError::ChartAbscissaOutOfRange:
+            return "a chart point's x is outside the x axis";
+        case ScreenError::ChartAbscissaNotIncreasing:
+            return "a line series does not increase along x";
         case ScreenError::UnknownRangeNode:
             return "a range slot names no range control on this screen";
         case ScreenError::UnknownSelectionNode:
@@ -1784,6 +1876,172 @@ namespace {
     return {};
 }
 
+/**
+ * @brief A chart (#491): frame, gridlines, axes with their tick marks and numbers, a `BarChart`'s
+ *        category faces, and the bound series.
+ *
+ * Nothing is plotted without a font: data against an unnumbered axis reads against any scale. Series
+ * are told apart by marker or bar pattern as well as by colour, and a gap breaks the line.
+ */
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordChart(mdux::draw::DrawList&         list,
+                                                              const ChartSpec&              spec,
+                                                              const CompiledNode&           node,
+                                                              const ChartBinding&           charts,
+                                                              const TextBinding&            text,
+                                                              const ThemeBinding&           theme,
+                                                              const std::array<float, 4>&   axis,
+                                                              FrameStats&                   stats) noexcept {
+    const NodeRect               bounds = node.bounds;
+    const NodeRect               plot   = spec.plot;
+    const mdux::core::ColorRgba8 colour = quantise(axis);
+    if (const auto framed = recordScalarFrame(list, bounds, colour, stats); !framed.has_value()) {
+        return framed;
+    }
+    const auto solid = [&list, &stats](NodeRect rect, mdux::core::ColorRgba8 tint) noexcept {
+        return recordSolid(list, rect, tint, stats);
+    };
+    const std::int32_t baseRow    = plot.y + plot.height;  // the x axis, just under the plot
+    const std::int32_t axisColumn = plot.x - 1;            // the y axis, just left of it
+
+    if (spec.grid != ChartGrid::None) {
+        const bool             minor      = spec.grid == ChartGrid::MajorMinor;
+        mdux::core::ColorRgba8 gridColour = colour;
+        gridColour.a                      = chartGridAlpha;
+        for (std::size_t index = 0; index < spec.yTicks.size(); ++index) {
+            const std::int32_t at = spec.yTicks[index].position;
+            if (const auto drawn = solid({.x = plot.x, .y = at, .width = plot.width, .height = 1}, gridColour); !drawn.has_value()) {
+                return drawn;
+            }
+            for (std::int32_t x = plot.x; minor && index + 1 < spec.yTicks.size() && x < plot.x + plot.width; x += 2 * chartDash) {
+                const std::int32_t width = std::min(chartDash, plot.x + plot.width - x);
+                if (const auto drawn = solid({.x = x, .y = (at + spec.yTicks[index + 1].position) / 2, .width = width, .height = 1}, gridColour); !drawn.has_value()) {
+                    return drawn;
+                }
+            }
+        }
+        for (std::size_t index = 0; index < spec.xTicks.size(); ++index) {
+            const std::int32_t at = spec.xTicks[index].position;
+            if (const auto drawn = solid({.x = at, .y = plot.y, .width = 1, .height = plot.height}, gridColour); !drawn.has_value()) {
+                return drawn;
+            }
+            for (std::int32_t y = plot.y; minor && index + 1 < spec.xTicks.size() && y < plot.y + plot.height; y += 2 * chartDash) {
+                const std::int32_t height = std::min(chartDash, plot.y + plot.height - y);
+                if (const auto drawn = solid({.x = (at + spec.xTicks[index + 1].position) / 2, .y = y, .width = 1, .height = height}, gridColour); !drawn.has_value()) {
+                    return drawn;
+                }
+            }
+        }
+    }
+
+    if (const auto drawn = solid({.x = axisColumn, .y = plot.y, .width = 1, .height = plot.height + 1}, colour); !drawn.has_value()) {
+        return drawn;
+    }
+    if (const auto drawn = solid({.x = plot.x, .y = baseRow, .width = plot.width, .height = 1}, colour); !drawn.has_value()) {
+        return drawn;
+    }
+
+    const auto number = [&](const ChartTick& tick) noexcept -> mdux::core::ResultVoid<ScreenError> {
+        if (!text.bound()) {
+            return {};
+        }
+        const std::size_t before = list.vertices().size();
+        if (const auto recorded = recordNumeric(list, *text.font(), toRect(tick.label), tick.pattern, tick.value < 0 ? -tick.value : tick.value, colour,
+                                                text.windowAt(0));
+            !recorded.has_value()) {
+            return mdux::core::err(asScreenError(recorded.error()));
+        }
+        if (!readingFitsNode(list, before, tick.label)) {
+            return mdux::core::err(ScreenError::ReadingOverflowsNode);
+        }
+        stats.rects += static_cast<std::uint32_t>((list.vertices().size() - before) / 4);
+        stats.steps += static_cast<std::uint32_t>(tick.pattern.size());
+        return {};
+    };
+    for (const ChartTick& tick : spec.yTicks) {
+        if (const auto drawn = solid({.x = axisColumn - 4, .y = tick.position, .width = 4, .height = 1}, colour); !drawn.has_value()) {
+            return drawn;
+        }
+        if (const auto written = number(tick); !written.has_value()) {
+            return written;
+        }
+    }
+    for (const ChartTick& tick : spec.xTicks) {
+        if (const auto drawn = solid({.x = tick.position, .y = baseRow + 1, .width = 1, .height = 4}, colour); !drawn.has_value()) {
+            return drawn;
+        }
+        if (const auto written = number(tick); !written.has_value()) {
+            return written;
+        }
+    }
+    for (std::size_t category = 0; category < spec.categoryKeys.size(); ++category) {
+        if (const auto drawn = recordCaptionedField(list, text, chartCategoryFace(spec, category), spec.categoryKeys[category], axis, theme, stats);
+            !drawn.has_value()) {
+            return drawn;
+        }
+    }
+    if (!text.bound()) {
+        return {};
+    }
+
+    const auto tintOf = [&theme](std::string_view token) noexcept -> mdux::core::Result<mdux::core::ColorRgba8, ScreenError> {
+        const auto resolved = theme.resolve(token);
+        if (!resolved.has_value()) {
+            return mdux::core::err(resolved.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+        }
+        return quantise(*resolved);
+    };
+    // The lines of every series first, so that no line crosses a marker.
+    for (std::size_t series = 0; spec.kind == ChartKind::LineChart && series < spec.series; ++series) {
+        const ChartSlot* slot = charts.find(node.id, series);
+        const auto       tint = tintOf(spec.colorTokens[series]);
+        if (!tint.has_value()) {
+            return mdux::core::err(tint.error());
+        }
+        for (std::size_t index = 1; slot != nullptr && index < slot->points.size(); ++index) {
+            const ChartPoint& from = slot->points[index - 1];
+            const ChartPoint& to   = slot->points[index];
+            if (!from.present || !to.present) {
+                continue;
+            }
+            const mdux::draw::Point2F start{static_cast<float>(chartColumn(spec, from.x)) + 0.5F, static_cast<float>(chartRow(spec, from.y)) + 0.5F};
+            const mdux::draw::Point2F end{static_cast<float>(chartColumn(spec, to.x)) + 0.5F, static_cast<float>(chartRow(spec, to.y)) + 0.5F};
+            if (start.x == end.x && start.y == end.y) {
+                continue;
+            }
+            if (const auto recorded = list.addLine(start, end, 1.0F, *tint); !recorded.has_value()) {
+                return mdux::core::err(ScreenError::BudgetExhausted);
+            }
+            ++stats.rects;
+            ++stats.steps;
+        }
+    }
+    for (std::size_t series = 0; series < spec.series; ++series) {
+        const ChartSlot* slot = charts.find(node.id, series);
+        if (slot == nullptr) {
+            continue;
+        }
+        const auto tint = tintOf(spec.colorTokens[series]);
+        if (!tint.has_value()) {
+            return mdux::core::err(tint.error());
+        }
+        for (std::size_t index = 0; index < slot->points.size(); ++index) {
+            const ChartPoint& point = slot->points[index];
+            if (!point.present) {
+                continue;
+            }
+            const ChartShape shape = spec.kind == ChartKind::BarChart ? chartBarShape(series, chartBar(spec, index, series, point.y))
+                                                                      : chartMarker(series, chartColumn(spec, point.x), chartRow(spec, point.y));
+            for (std::size_t part = 0; part < shape.count; ++part) {
+                if (const auto drawn = solid(shape.parts[part], *tint); !drawn.has_value()) {
+                    return drawn;
+                }
+            }
+        }
+        ++stats.charts;
+    }
+    return {};
+}
+
 /// An `ActivityIndicator`'s static face: three quarters of a ring (ADR-045; animation is #388 A9).
 [[nodiscard]] mdux::core::ResultVoid<ScreenError> recordActivity(mdux::draw::DrawList& list, const NodeRect& bounds, mdux::core::ColorRgba8 colour, FrameStats& stats) noexcept {
     if (const auto framed = recordScalarFrame(list, bounds, colour, stats); !framed.has_value()) {
@@ -2286,6 +2544,13 @@ private:
             visit(traceSpec->colorToken);
             faced  = !liveContent_;
             ownInk = liveContent_;
+        } else if (const auto* chart = std::get_if<ChartSpec>(&payload_)) {
+            // A frame, axes and plotted marks over whatever is beneath.
+            visit(chart->axisColorToken);
+            for (const std::string_view token : chart->colorTokens) {
+                visit(token);
+            }
+            faced = false;
         } else if (const auto* scalar = std::get_if<ScalarSpec>(&payload_)) {
             // A frame and a fill over whatever is beneath.
             visit(scalar->colorToken);
@@ -2356,7 +2621,7 @@ private:
     [[nodiscard]] bool liveOnClearGround() const noexcept {
         // A scalar indicator (#490) is a one-pixel frame and a fill: nearly all of a mark lies over what is beneath.
         const bool live = liveContent_ && (std::holds_alternative<NumericDisplaySpec>(payload_) || std::holds_alternative<SignalTraceSpec>(payload_));
-        if (!live && !std::holds_alternative<ScalarSpec>(payload_)) {
+        if (!live && !std::holds_alternative<ScalarSpec>(payload_) && !std::holds_alternative<ChartSpec>(payload_)) {
             return false;
         }
         for (const CompiledNode& earlier : screen_.nodes) {
@@ -2496,7 +2761,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const ChoiceBinding&    choices,
                                                    const RangeBinding&     ranges,
                                                    const SelectionBinding& selections,
-                                                   const ScalarBinding&    scalars) noexcept {
+                                                   const ScalarBinding&    scalars,
+                                                   const ChartBinding&     charts) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -2545,7 +2811,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!states.approvedBy(screen)) {
         return refuse(ScreenError::ScreenNotApproved);
     }
-    if (!choices.approvedBy(screen) || !ranges.approvedBy(screen) || !selections.approvedBy(screen) || !scalars.approvedBy(screen)) {
+    if (!choices.approvedBy(screen) || !ranges.approvedBy(screen) || !selections.approvedBy(screen) || !scalars.approvedBy(screen) || !charts.approvedBy(screen)) {
         return refuse(ScreenError::ScreenNotApproved);
     }
 
@@ -2604,7 +2870,11 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!scalarsAgain.has_value()) {
         return refuse(scalarsAgain.error());
     }
-    if (!scalarsAgain->sameTargetsAs(scalars) || !selectionsAgain->sameTargetsAs(selections) || !rangesAgain->sameTargetsAs(ranges) || !choicesAgain->sameTargetsAs(choices)
+    const auto chartsAgain = ChartBinding::create(screen, charts.slots());
+    if (!chartsAgain.has_value()) {
+        return refuse(chartsAgain.error());
+    }
+    if (!chartsAgain->sameTargetsAs(charts) || !scalarsAgain->sameTargetsAs(scalars) || !selectionsAgain->sameTargetsAs(selections) || !rangesAgain->sameTargetsAs(ranges) || !choicesAgain->sameTargetsAs(choices)
         || !statesAgain->sameTargetsAs(states) || !signalsAgain->sameTargetsAs(signals) || !readingsAgain->sameTargetsAs(readings)
         || !statusAgain->sameTargetsAs(status) || !inputsAgain->sameTargetsAs(inputs) || !viewportsAgain->sameTargetsAs(viewports)) {
         return refuse(ScreenError::SlotRetargeted);
@@ -3108,6 +3378,20 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             }
             if (slot != nullptr) {
                 ++stats.scalars;
+            }
+            ++stats.steps;
+            continue;
+        }
+        if (const auto* chart = std::get_if<ChartSpec>(&node.payload); chart != nullptr) {
+            const auto colour = theme.resolve(chart->axisColorToken);
+            if (!colour.has_value()) {
+                return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+            }
+            if (const auto drawn = recordChart(list, *chart, node, charts, text, theme, *colour, stats); !drawn.has_value()) {
+                return refuse(drawn.error());
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
             }
             ++stats.steps;
             continue;

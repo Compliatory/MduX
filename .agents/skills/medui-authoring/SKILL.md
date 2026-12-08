@@ -351,6 +351,17 @@ optional `zones`; at most 101 ticks (`MDUX-X013`). `ActivityIndicator` takes `co
 share the fraction digits of `min`. The host binds values with `ScalarBinding`; outside the range is refused.
 A node with `zones` takes no `ColorHash`. The committed example is `recipes/screen/scalar-panel/`.
 
+## Charts (local extensions, ADR-046)
+
+`LineChart` takes `source`, `series` (1 to 4), `max_points` (1 to 256), `x_min`, `x_max`, `y_min`, `y_max`,
+`colors` (one per series, `MDUX-X005`) and `axis_color`; `ScatterChart` the same with one `color` and no
+`series`; `BarChart` takes `categories: [t("KEY"), ...]` (at most 12) in place of `max_points` and the x range,
+and its y range holds zero. Optional: `grid: None`, `Major` or `MajorMinor`, and `requirement`. A chart draws
+numbers, so the screen needs a font, text packages and contrast minima; series colours meet them too. Size the
+node generously: the margins around the plot are fixed (`MEDUI-E051`). The recipe's `[budget]` must hold every
+series full (`MDUX-X013`). The host binds a `ChartSlot` per series; a point with `present = false` is a gap. A
+chart draws no legend: name the series with `Label`s. The committed example is `recipes/screen/chart-panel/`.
+
 ## Closed named values: `format:` and `on_press:`
 
 Two fields take a member of a fixed set rather than any identifier. The sets are the shared

@@ -396,6 +396,14 @@ enum class ScreenError : std::uint8_t {
     UnknownScalarNode,  ///< a scalar slot names no scalar indicator on this screen
     DuplicateScalar,    ///< two scalar slots name the same node
     ScalarOutOfRange,   ///< a scalar slot's value is outside the indicator's range
+    UnknownChartNode,             ///< a chart slot names no chart on this screen
+    DuplicateChartSeries,         ///< two chart slots name the same series of the same node
+    ChartSeriesOutOfRange,        ///< a chart slot names a series the chart does not declare
+    ChartTooManyPoints,           ///< a series holds more points than the chart's `max_points`
+    ChartCategoryCountMismatch,   ///< a `BarChart` series is not one entry per category
+    ChartNonFiniteSample,         ///< a plotted sample is a NaN or an infinity
+    ChartAbscissaOutOfRange,      ///< a point's x lies outside the x axis
+    ChartAbscissaNotIncreasing,   ///< a `LineChart` series goes back, or stands still, along x
     UnknownRangeNode,              ///< a range slot names no range control on this screen
     DuplicateRange,                ///< two range slots name the same node
     RangeValueOutOfBounds,         ///< a range value below the minimum or above the maximum
@@ -1481,6 +1489,79 @@ inline constexpr mdux::draw::PrimitiveCost activityCost = mdux::draw::quadCost +
                                                           + mdux::draw::arcCost;
 
 /**
+ * @brief One datum of a chart series (#491). `present == false` is a gap: nothing is drawn there and no
+ *        line crosses it, and `x` and `y` are not read.
+ *
+ * `x` and `y` are in the axis's own unit - what the screen's `min` and `max` write. A `BarChart` reads
+ * `y` only: the entry's position in the series is its category.
+ */
+struct ChartPoint {
+    float x{0.0F};
+    float y{0.0F};
+    bool  present{true};
+};
+
+/// One series of one chart, over storage the caller owns and may rewrite between frames.
+struct ChartSlot {
+    std::string_view            nodeId{};
+    std::uint8_t                series{0};
+    std::span<const ChartPoint> points{};
+};
+
+/**
+ * @brief Whether `spec` can plot this series: a declared series, no more than `max_points` entries
+ *        (exactly one per category for a `BarChart`), every present sample finite, every x inside its
+ *        axis and, on a `LineChart`, increasing.
+ *
+ * A finite y beyond the y range is accepted and drawn at the rail it overshot (ADR-026 AC-05).
+ */
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> checkChartSeries(const ChartSpec& spec, const ChartSlot& slot) noexcept;
+
+/**
+ * @brief The series a screen's charts plot, once the join is proved.
+ *
+ * The points stay the caller's, so `render()` runs `create()` again on every frame. A series with no
+ * slot plots nothing; so does an empty one.
+ */
+class ChartBinding {
+public:
+    constexpr ChartBinding() noexcept = default;
+
+    [[nodiscard]] static mdux::core::Result<ChartBinding, ScreenError> create(const ScreenPackage& screen, std::span<const ChartSlot> slots) noexcept;
+
+    [[nodiscard]] constexpr bool bound() const noexcept {
+        return !slots_.empty();
+    }
+    [[nodiscard]] constexpr std::span<const ChartSlot> slots() const noexcept {
+        return slots_;
+    }
+    [[nodiscard]] constexpr const ChartSlot* find(std::string_view nodeId, std::size_t series) const noexcept {
+        for (const ChartSlot& slot : slots_) {
+            if (slot.series == series && slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+    [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
+        return !bound() || screen.id == screenId_;
+    }
+    [[nodiscard]] constexpr bool sameTargetsAs(const ChartBinding& other) const noexcept {
+        return targets_ == other.targets_;
+    }
+
+private:
+    constexpr ChartBinding(std::string_view screenId, std::span<const ChartSlot> slots, const mdux::evidence::Digest& targets) noexcept
+        : slots_{slots}, screenId_{screenId}, targets_{targets} {}
+
+    std::span<const ChartSlot> slots_{};
+    std::string_view           screenId_{};
+    mdux::evidence::Digest     targets_{};
+};
+
+static_assert(!std::is_aggregate_v<ChartBinding>, "a ChartBinding must only be obtainable through create()");
+
+/**
  * @brief What one selection control shows (#486): the chosen options and where the list stands.
  *
  * `selected` is the chosen set, bit `i` standing for option `i`; absent means the host does not know
@@ -1876,6 +1957,7 @@ struct FrameStats {
     std::uint32_t choices{0};     ///< choice controls whose bound value was drawn (#449)
     std::uint32_t ranges{0};      ///< range controls whose bound value was drawn (#450)
     std::uint32_t scalars{0};     ///< scalar indicators whose bound value was drawn (#490)
+    std::uint32_t charts{0};      ///< chart series plotted (#491)
 
     [[nodiscard]] constexpr bool operator==(const FrameStats&) const noexcept = default;
 };
@@ -1944,7 +2026,8 @@ struct FrameStats {
                                                                  const ChoiceBinding&    choices    = {},
                                                                  const RangeBinding&     ranges     = {},
                                                                  const SelectionBinding& selections = {},
-                                                                 const ScalarBinding&    scalars    = {}) noexcept;
+                                                                 const ScalarBinding&    scalars    = {},
+                                                                 const ChartBinding&     charts     = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.

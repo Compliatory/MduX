@@ -1099,6 +1099,21 @@ struct LoadedRole {
 /// property of geometry alone, so checked whether or not the screen has any text to measure.
 void checkIndicatorGeometry(const LayoutResult& layout, std::string_view source, std::vector<cli::Diagnostic>& diagnostics) {
     for (const ResolvedNode& node : layout.nodes) {
+        // A chart (#491): its plot, its numbers' spacing and its bars.
+        if (const auto chart = chartGeometry(node); chart.has_value() && !ms::chartFits(*chart)) {
+            diagnostics.push_back(diagnose(Code::LayoutOverflow,
+                                           std::string{source},
+                                           node.source.position.line,
+                                           node.source.position.column,
+                                           std::format("'{}' is {}x{}px, too small for a {} with these ranges: its plot is {}x{}px",
+                                                       node.id,
+                                                       node.bounds.width,
+                                                       node.bounds.height,
+                                                       node.component,
+                                                       chart->plot.width,
+                                                       chart->plot.height)));
+            continue;
+        }
         const auto kind  = ms::scalarKindFromWire(node.component);
         const bool scale = node.component == "Scale";
         if (!kind.has_value() && !scale && node.component != "ActivityIndicator") {
@@ -1818,6 +1833,35 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                                      .fontRoles             = sheetRoles,
                                                      .labelFont             = font.has_value() ? &*font : nullptr});
     const ms::ScreenPackage package = document.package();
+
+    // Every chart with every series full must fit the budget the recipe declares (#491): the data
+    // arrives at run time, and the frame that fills a chart must not be the first to find out.
+    std::uint64_t chartVertices = 0;
+    std::uint64_t chartIndices  = 0;
+    std::uint64_t chartCommands = 0;
+    for (const ms::CompiledNode& node : package.nodes) {
+        if (const auto* chart = std::get_if<ms::ChartSpec>(&node.payload); chart != nullptr) {
+            const auto cost = ms::chartCost(*chart);
+            chartVertices   += cost.vertices;
+            chartIndices    += cost.indices;
+            chartCommands   += cost.commands;
+        }
+    }
+    if (chartVertices > recipe.budget.maxVertices || chartIndices > recipe.budget.maxIndices || chartCommands > recipe.budget.maxCommands) {
+        report(diagnostics,
+               Code::DeclaredBoundExceedsLimit,
+               std::string{recipePath},
+               0,
+               std::format("the screen's charts need {} vertices, {} indices and {} commands with every series full, beyond the declared budget of {}, {} and {}",
+                           chartVertices,
+                           chartIndices,
+                           chartCommands,
+                           recipe.budget.maxVertices,
+                           recipe.budget.maxIndices,
+                           recipe.budget.maxCommands),
+               "raise [budget], or lower max_points, series or the grid");
+        return std::nullopt;
+    }
 
     // 8. Contrast, over the compiled package so that the colours resolve through the same
     //    `ThemeBinding` a device selects with: the governed palette an unbound frame draws, then every

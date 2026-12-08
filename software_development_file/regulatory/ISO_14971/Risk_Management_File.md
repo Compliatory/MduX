@@ -79,6 +79,10 @@ at them rather than copying them:
 - [ADR-045](../../../docs/adr/ADR-045-scalar-indicators-and-zone-bands.md) decision 8 —
   `HAZ-SCA-001` to `HAZ-SCA-004`: no data read as a low value, a fill off its value, a zone band read
   as a state, and a scale that does not line up with its bar - each with a residual part left open.
+- [ADR-046](../../../docs/adr/ADR-046-charts-with-build-measured-axes.md) decision 9 —
+  `HAZ-CHT-001` to `HAZ-CHT-005`: a point plotted off its value, one series read as another, a gap read
+  as data, a saturated sample read as a true limit, and a series nothing names - each with a residual
+  part left open.
 
 They are **not** `Hazard` records in a `ComplianceProgram` and carry no severity, probability or
 acceptability; a manufacturer integrating MduX assesses them in its own device context.

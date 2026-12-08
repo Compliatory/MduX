@@ -201,6 +201,40 @@
           ]
         },
         {
+          "id": "chart-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/chart-panel.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/chart-panel-en-us/package.json",
+            "generated/text/chart-panel-en-us/runs.bin",
+            "generated/text/chart-panel-fr-fr/package.json",
+            "generated/text/chart-panel-fr-fr/runs.bin",
+            "generated/text/chart-panel-ru-ru/package.json",
+            "generated/text/chart-panel-ru-ru/runs.bin",
+            "generated/text/chart-panel-vi-vn/package.json",
+            "generated/text/chart-panel-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/chart-panel/ChartPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "choice-panel",
           "kind": "screen",
           "outputs": [
@@ -1109,6 +1143,10 @@
             "recipes/text/button-panel-fr-fr.toml",
             "recipes/text/button-panel-ru-ru.toml",
             "recipes/text/button-panel-vi-vn.toml",
+            "recipes/text/chart-panel-en-us.toml",
+            "recipes/text/chart-panel-fr-fr.toml",
+            "recipes/text/chart-panel-ru-ru.toml",
+            "recipes/text/chart-panel-vi-vn.toml",
             "recipes/text/choice-panel-en-us.toml",
             "recipes/text/choice-panel-fr-fr.toml",
             "recipes/text/choice-panel-ru-ru.toml",
@@ -1620,6 +1658,40 @@
             "generated/theme/light/package.json",
             "generated/unit/ui-units/package.json",
             "recipes/screen/button-panel/ButtonPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "chart-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/chart-panel.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/chart-panel-en-us/package.json",
+            "generated/text/chart-panel-en-us/runs.bin",
+            "generated/text/chart-panel-fr-fr/package.json",
+            "generated/text/chart-panel-fr-fr/runs.bin",
+            "generated/text/chart-panel-ru-ru/package.json",
+            "generated/text/chart-panel-ru-ru/runs.bin",
+            "generated/text/chart-panel-vi-vn/package.json",
+            "generated/text/chart-panel-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/chart-panel/ChartPanel.medui"
           ],
           "toolchain": [
             "mdux-meduic",

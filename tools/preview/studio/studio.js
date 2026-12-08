@@ -18,6 +18,7 @@ const fixtureTables = {
     SegmentedControl: "choices", ToggleButton: "choices",
     Slider: "ranges", Stepper: "ranges", RangeSlider: "ranges",
     ProgressBar: "scalars", Bar: "scalars", ArcGauge: "scalars",
+    LineChart: "charts", BarChart: "charts", ScatterChart: "charts",
     Dropdown: "selections", WheelPicker: "selections", OptionList: "selections",
 };
 

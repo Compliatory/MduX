@@ -1,0 +1,72 @@
+// The charts (#491): a line chart of two series, a bar chart and a scatter chart.
+//
+// None of these names a clinical quantity: the axes are bare numbers and the categories are letters.
+// The series are told apart by marker or bar pattern as well as by colour (ADR-046); naming them is the
+// screen author's, with a Label, which this demonstration does not need.
+Screen ChartPanel {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 480px, 360px;
+
+    Label {
+        id: title;
+        width: 464px;
+        height: 24px;
+        text: t("STR-CH-TITLE");
+        color: Theme.Colors.Title;
+    }
+
+    @safety_critical(cv_check: [Bounds])
+    LineChart {
+        id: trend;
+        width: 464px;
+        height: 150px;
+        source: "panel.trend";
+        requirement: "SRS-CH-TREND";
+        series: 2;
+        max_points: 16;
+        x_min: 0;
+        x_max: 60;
+        y_min: 0;
+        y_max: 100;
+        colors: [Theme.Colors.Title, Theme.Colors.ScoreDigits];
+        axis_color: Theme.Colors.Title;
+        grid: MajorMinor;
+    }
+
+    Row {
+        id: pair;
+        height: 150px;
+        spacing: 8px;
+
+        @safety_critical(cv_check: [Bounds])
+        BarChart {
+            id: counts;
+            width: 228px;
+            height: 150px;
+            source: "panel.counts";
+            requirement: "SRS-CH-COUNTS";
+            categories: [t("STR-CH-A"), t("STR-CH-B"), t("STR-CH-C")];
+            series: 2;
+            y_min: -50;
+            y_max: 50;
+            colors: [Theme.Colors.Title, Theme.Colors.ScoreDigits];
+            axis_color: Theme.Colors.Title;
+            grid: Major;
+        }
+
+        ScatterChart {
+            id: spread;
+            width: 228px;
+            height: 150px;
+            source: "panel.spread";
+            max_points: 16;
+            x_min: 0.0;
+            x_max: 10.0;
+            y_min: 0.0;
+            y_max: 10.0;
+            color: Theme.Colors.Title;
+            axis_color: Theme.Colors.Title;
+            grid: Major;
+        }
+    }
+}
