@@ -249,6 +249,37 @@ const mdux::spec::Register lookupFlagsApply{
                     return anchors->offset(gpos::Script::Latin, gpos::Target::Mark, circumflex, acute);
                 };
                 checks.expect(offset(font).has_value(), "the shipped font stacks an acute on a circumflex");
+
+                // The same lookups reached through the required feature: each default language system's `mkmk` entry is
+                // moved out of its index array into `requiredFeatureIndex`.
+                std::string       moved       = font;
+                const std::size_t scriptList  = table + u16(table + 4);
+                const std::size_t featureList = table + u16(table + 6);
+                const auto        put         = [&moved](std::size_t at, std::size_t value) {
+                    moved[at]     = static_cast<char>(value >> 8);
+                    moved[at + 1] = static_cast<char>(value & 0xFF);
+                };
+                std::size_t rewritten = 0;
+                for (std::size_t i = 0; i < u16(scriptList); ++i) {
+                    const std::size_t script = scriptList + u16(scriptList + 6 + 6 * i);
+                    if (u16(script) == 0) {
+                        continue;
+                    }
+                    const std::size_t language = script + u16(script);
+                    const std::size_t count    = u16(language + 4);
+                    for (std::size_t f = 0; f < count; ++f) {
+                        const std::size_t index = u16(language + 6 + 2 * f);
+                        if (u16(language + 2) == 0xFFFF && moved.compare(featureList + 2 + 6 * index, 4, "mkmk") == 0) {
+                            put(language + 2, index);
+                            put(language + 6 + 2 * f, u16(language + 6 + 2 * (count - 1)));
+                            put(language + 4, count - 1);
+                            ++rewritten;
+                            break;
+                        }
+                    }
+                }
+                checks.expect(rewritten > 0, "a language system names mkmk");
+                checks.expect(offset(moved).has_value(), "a required feature is read");
                 font[mkmk + 3] = static_cast<char>(font[mkmk + 3] | 0x08);
                 checks.expect(!offset(font).has_value(), "with IgnoreMarks the lookup skips both marks");
 

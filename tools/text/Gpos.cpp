@@ -115,16 +115,22 @@ std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte>
                 continue;
             }
             const std::size_t language = scriptTable + r.u16(scriptTable);
-            for (std::size_t f = 0; f < r.u16(language + 4) && !r.overrun; ++f) {
-                const std::uint16_t index = r.u16(language + 6 + 2 * f);
-                const std::string   tag   = r.tag(features + 2 + 6 * index);
+            const auto collect = [&](std::uint16_t index) {
+                const std::string tag = r.tag(features + 2 + 6 * index);
                 if (tag != "mark" && tag != "mkmk") {
-                    continue;
+                    return;
                 }
                 const std::size_t feature = features + r.u16(features + 6 + 6 * index);
                 for (std::size_t l = 0; l < r.u16(feature + 2) && !r.overrun; ++l) {
                     indices[tag == "mkmk" ? 1 : 0].insert(r.u16(feature + 4 + 2 * l));
                 }
+            };
+            // The required feature is not in the index array; 0xFFFF says there is none.
+            if (const std::uint16_t required = r.u16(language + 2); required != 0xFFFF) {
+                collect(required);
+            }
+            for (std::size_t f = 0; f < r.u16(language + 4) && !r.overrun; ++f) {
+                collect(r.u16(language + 6 + 2 * f));
             }
         }
         return indices;
