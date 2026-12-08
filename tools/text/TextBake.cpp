@@ -318,7 +318,7 @@ namespace {
     }
     const auto refuse = [&](std::size_t line, std::string message) {
         report(diagnostics, std::string{recipePath}, line, recipeCharsetMalformed, std::move(message),
-               "[marks] takes ascending, disjoint ranges of combining marks in U+0300..U+036F that the charset does not name.");
+               "[marks] takes ascending, disjoint ranges of combining marks in U+0300..U+036F.");
         return false;
     };
     try {
@@ -337,8 +337,7 @@ namespace {
             }
             for (std::int64_t point = first; point <= last; ++point) {
                 const auto mark = static_cast<char32_t>(point);
-                if (!isPositionableMark(mark)
-                    || std::ranges::any_of(spec.charset, [mark](const CharsetRange& r) { return mark >= r.first && mark <= r.last; })) {
+                if (!isPositionableMark(mark)) {
                     return refuse(0, std::format("[marks] cannot take U+{:04X}", static_cast<std::uint32_t>(mark)));
                 }
             }
@@ -470,6 +469,13 @@ namespace {
                    std::format("[charset] range '{}' ({}..{}) intersects the UTF-16 surrogate block U+D800..U+DFFF", names[i],
                                firsts[i], lasts[i]),
                    "Surrogates are not Unicode scalar values. Split the range around them.");
+            return std::nullopt;
+        }
+        // The charset is what a dynamic control may compose on the device, which places no mark (ADR-039).
+        if (firsts[i] <= 0x036F && lasts[i] >= 0x0300) {
+            report(diagnostics, std::string{recipePath}, 0, recipeCharsetMalformed,
+                   std::format("[charset] range '{}' ({}..{}) names combining marks", names[i], firsts[i], lasts[i]),
+                   "Combining marks U+0300..U+036F belong in [marks].");
             return std::nullopt;
         }
         spec.charset.push_back(CharsetRange{.name  = names[i],

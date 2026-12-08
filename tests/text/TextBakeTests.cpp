@@ -674,6 +674,10 @@ lastCodePoints  = [90, 70])")},
              fontRecipeText(R"(names           = ["surrogates"]
 firstCodePoints = [55296]
 lastCodePoints  = [56320])")},
+            {"a combining mark in the charset, which a dynamic control could not place", "TXT011",
+             fontRecipeText(R"(names           = ["acute"]
+firstCodePoints = [769]
+lastCodePoints  = [769])")},
             {"an empty locale id", "TXT004",
              fontRecipeText(asciiCharset, 16, R"("")")},
             {"a duplicated locale id", "TXT004",
