@@ -80,17 +80,19 @@ std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte>
     const Reader        file{font};
     const std::uint16_t tables = file.u16(4);
     std::span<const std::byte> table;
-    for (std::size_t i = 0; i < tables; ++i) {
+    std::span<const std::byte> definitions;
+    for (std::size_t i = 0; i < tables && !file.overrun; ++i) {
         const std::size_t record = 12 + 16 * i;
-        if (file.tag(record) != "GPOS") {
+        const std::string tag    = file.tag(record);
+        if (tag != "GPOS" && tag != "GDEF") {
             continue;
         }
         const std::size_t offset = file.u32(record + 8);
         const std::size_t length = file.u32(record + 12);
         if (offset > font.size() || length > font.size() - offset) {
-            return fail("the GPOS table runs past the end of the font");
+            return fail(std::format("the {} table runs past the end of the font", tag));
         }
-        table = font.subspan(offset, length);
+        (tag == "GPOS" ? table : definitions) = font.subspan(offset, length);
     }
     if (file.overrun || table.empty()) {
         return fail("the font has no GPOS table to position marks with");
@@ -163,6 +165,29 @@ std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte>
     };
 
     MarkPositioning result;
+    if (!definitions.empty()) {
+        const Reader      d{definitions};
+        const std::size_t classes = d.u16(4);
+        if (classes != 0 && d.u16(classes) == 1) {
+            const std::uint16_t first = d.u16(classes + 2);
+            for (std::size_t i = 0; i < d.u16(classes + 4) && !d.overrun; ++i) {
+                result.glyphClasses_[static_cast<std::uint16_t>(first + i)] = d.u16(classes + 6 + 2 * i);
+            }
+        } else if (classes != 0 && d.u16(classes) == 2) {
+            for (std::size_t i = 0; i < d.u16(classes + 2) && !d.overrun; ++i) {
+                const std::uint16_t first = d.u16(classes + 4 + 6 * i);
+                const std::uint16_t last  = d.u16(classes + 6 + 6 * i);
+                for (std::uint32_t glyph = first; glyph <= last; ++glyph) {
+                    result.glyphClasses_[static_cast<std::uint16_t>(glyph)] = d.u16(classes + 8 + 6 * i);
+                }
+            }
+        } else if (classes != 0) {
+            return fail("the GDEF glyph classes use a format this baker does not read");
+        }
+        if (d.overrun) {
+            return fail("the GDEF table is truncated");
+        }
+    }
     constexpr std::array<std::string_view, 3> tags{"latn", "grek", "cyrl"};
     for (std::size_t script = 0; script < tags.size(); ++script) {
         auto indices = lookupIndices(tags[script]);
@@ -181,7 +206,10 @@ std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte>
                 if ((flags & 0xFF10u) != 0) {
                     return fail("a mark lookup filters marks by class or set, which this baker does not apply");
                 }
-                Lookup parsed;
+                if ((flags & 0x000Eu) != 0 && definitions.empty()) {
+                    return fail("a mark lookup skips glyphs by class, and the font has no GDEF table to class them");
+                }
+                Lookup parsed{.flags = flags, .subtables = {}};
                 for (std::size_t s = 0; s < r.u16(lookup + 4) && !r.overrun; ++s) {
                     std::size_t   at     = lookup + r.u16(lookup + 6 + 2 * s);
                     std::uint16_t actual = type;
@@ -195,7 +223,7 @@ std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte>
                     if (actual != wanted) {
                         return fail(std::format("a mark feature uses GPOS lookup type {}, which this baker does not read", actual));
                     }
-                    parsed.push_back(subtable(at));
+                    parsed.subtables.push_back(subtable(at));
                 }
                 result.lookups_[script][target].push_back(std::move(parsed));
             }
@@ -207,10 +235,19 @@ std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte>
     return result;
 }
 
+bool MarkPositioning::ignored(std::uint16_t flags, std::uint16_t glyph) const {
+    const auto          found = glyphClasses_.find(glyph);
+    const std::uint16_t cls   = found == glyphClasses_.end() ? 0 : found->second;
+    return (cls == 1 && (flags & 0x0002u) != 0) || (cls == 2 && (flags & 0x0004u) != 0) || (cls == 3 && (flags & 0x0008u) != 0);
+}
+
 std::optional<Offset> MarkPositioning::offset(Script script, Target target, std::uint16_t attachee, std::uint16_t mark) const {
     std::optional<Offset> result;
     for (const Lookup& lookup : lookups_[static_cast<std::size_t>(script)][static_cast<std::size_t>(target)]) {
-        for (const Subtable& table : lookup) {
+        if (ignored(lookup.flags, mark) || ignored(lookup.flags, attachee)) {
+            continue;
+        }
+        for (const Subtable& table : lookup.subtables) {
             const auto m = table.marks.find(mark);
             const auto b = table.attachees.find(attachee);
             if (m == table.marks.end() || b == table.attachees.end() || m->second.first >= b->second.size()) {

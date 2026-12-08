@@ -57,9 +57,16 @@ private:
         std::map<std::uint16_t, std::pair<std::uint16_t, Anchor>>        marks;      ///< glyph -> (class, anchor)
         std::map<std::uint16_t, std::vector<std::optional<Anchor>>>      attachees;  ///< glyph -> anchor per class
     };
-    using Lookup = std::vector<Subtable>;
+    struct Lookup {
+        std::uint16_t         flags{0};
+        std::vector<Subtable> subtables;
+    };
 
-    std::array<std::array<std::vector<Lookup>, 2>, 3> lookups_;  ///< [script][target], in lookup-index order
+    /// Whether `flags` make a lookup skip `glyph`, by the class `GDEF` gives it.
+    [[nodiscard]] bool ignored(std::uint16_t flags, std::uint16_t glyph) const;
+
+    std::array<std::array<std::vector<Lookup>, 2>, 3> lookups_;       ///< [script][target], in lookup-index order
+    std::map<std::uint16_t, std::uint16_t>            glyphClasses_;  ///< `GDEF`: 1 base, 2 ligature, 3 mark
 };
 
 }  // namespace mdux::tools::gpos

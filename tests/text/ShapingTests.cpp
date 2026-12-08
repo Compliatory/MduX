@@ -222,6 +222,45 @@ const mdux::spec::Register tablesMatchTheCommittedUcd{
             .Execute();
     }};
 
+const mdux::spec::Register lookupFlagsApply{
+    "A lookup that skips marks does not anchor one, and a composite outside the repertoire is composed then refused", "evidence-unit", [] {
+        return speclab::Test("text-shaping-lookup-flags")
+            .Given("the committed font file with IgnoreMarks set on its Latin mkmk lookup", [] {})
+            .When("a mark is placed on a mark", [] {})
+            .Then("the lookup is not applied", [] {
+                namespace gpos = mdux::tools::gpos;
+                mdux::spec::Checks checks;
+                std::string        font = slurp(std::filesystem::path{MDUX_REPO_ROOT} / "recipes/font/dejavu-ui/DejaVuSans.ttf");
+                const auto         u16  = [&font](std::size_t at) {
+                    return (std::size_t{static_cast<std::uint8_t>(font[at])} << 8) | static_cast<std::uint8_t>(font[at + 1]);
+                };
+                const auto        record  = font.find("GPOS");
+                const std::size_t table   = (u16(record + 8) << 16) | u16(record + 10);
+                const std::size_t lookups = table + u16(table + 8);
+                const std::size_t mkmk    = lookups + u16(lookups + 2 + 2 * 4);
+                const auto package = mdux::font::FontPackage::parse(slurp(std::filesystem::path{MDUX_REPO_ROOT} / "generated/font/dejavu-ui/package.json"));
+                Assertions::require(package.has_value(), "the committed font package does not parse");
+                const std::uint16_t circumflex = package->find(0x0302)->glyphIndex;
+                const std::uint16_t acute      = package->find(0x0301)->glyphIndex;
+                const auto offset = [&](std::string_view bytes) {
+                    std::string error;
+                    const auto  anchors = gpos::MarkPositioning::parse(std::as_bytes(std::span{bytes.data(), bytes.size()}), error);
+                    Assertions::require(anchors.has_value(), "does not parse: {}", error);
+                    return anchors->offset(gpos::Script::Latin, gpos::Target::Mark, circumflex, acute);
+                };
+                checks.expect(offset(font).has_value(), "the shipped font stacks an acute on a circumflex");
+                font[mkmk + 3] = static_cast<char>(font[mkmk + 3] | 0x08);
+                checks.expect(!offset(font).has_value(), "with IgnoreMarks the lookup skips both marks");
+
+                // alpha + U+0313 composes to U+1F00, which the v1 repertoire does not admit.
+                checks.expect(mdux::tools::normalize::nfc(U"\u03B1\u0313") == U"\u1F00", "composed to Greek Extended");
+                const Baked greek = bakeString(U"\u03B1\u0313");
+                checks.expect(!greek.outputs.has_value() && greek.code == "TXT026", "refused as " + greek.code);
+                checks.raise();
+            })
+            .Execute();
+    }};
+
 const mdux::spec::Register truncatedGpos{
     "A truncated or absent GPOS table is refused rather than read in part", "evidence-unit", [] {
         return speclab::Test("text-shaping-gpos-refusals")

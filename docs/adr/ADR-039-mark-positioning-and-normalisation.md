@@ -28,12 +28,15 @@ forms was two different outcomes.
    precomposed and a decomposed spelling bake the same bytes. The text package records
    `"normalization": "NFC"` and a reader refuses any other value. The tables are generated from the
    Unicode 16.0.0 files committed under `tools/text/unicode/`, and a test holds them to those files.
+   A composite the repertoire does not admit (alpha with U+0313, in Greek Extended) is composed and
+   then refused, never baked as a decomposed pair.
 2. **Marks of U+0300..U+036F only,** on Latin, Greek and Cyrillic. The grapheme joiner and the double
    diacritics, and the Cyrillic block's own marks, stay refused (`TXT026`).
 3. **Positions are the font's `GPOS` anchors,** read by `mdux.tools.gpos` from the very file the font
    package was baked from (found through its report and checked by digest; `TXT034` otherwise).
    The first mark of a combining class attaches to the letter (`mark`), a further one of the same
-   class to the mark before it (`mkmk`). A mark takes no advance. The report of a run that positioned
+   class to the mark before it (`mkmk`). A lookup's skip flags are applied with the `GDEF` classes; mark
+   filtering by class or set is refused. A mark takes no advance. The report of a run that positioned
    a mark lists the font file as an input and the features applied.
 4. **Refuse, never approximate.** No anchor, or no letter: `TXT031`. A mark above a soft-dotted letter
    with no precomposed form: `TXT032`, since the dot is not removed. A mark whose box is mostly on

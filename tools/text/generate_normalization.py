@@ -10,8 +10,10 @@ import pathlib
 import sys
 
 UCD = pathlib.Path(__file__).resolve().parent / "unicode/16.0.0"
-# Latin, Greek, Cyrillic and the generic combining diacriticals: the ranges the v1 repertoire draws from.
-SCOPE = [(0x00A0, 0x024F), (0x0300, 0x036F), (0x0370, 0x052F), (0x1E00, 0x1EFF)]
+# What an accepted string can be made of: Latin (with IPA), Greek, Cyrillic and the combining diacriticals. Every
+# canonical composite built from these is tabled, wherever it lives (alpha + U+0313 is U+1F00, Greek Extended):
+# NFC then composes it, and the baker's repertoire check refuses it, rather than a decomposed pair passing as NFC.
+SCOPE = [(0x0020, 0x052F), (0x1E00, 0x1EFF)]
 BEGIN, END = "// BEGIN GENERATED\n", "// END GENERATED\n"
 
 
@@ -28,16 +30,22 @@ def main() -> int:
         if fields[5] and not fields[5].startswith("<"):
             canonical[point] = [int(p, 16) for p in fields[5].split()]
 
-    decompositions, compositions, classes = [], [], []
-    for first, last in SCOPE:
-        for point in range(first, last + 1):
-            if combining.get(point):
-                classes.append((point, combining[point]))
-            if parts := canonical.get(point):
-                decompositions.append((point, parts[0], parts[1] if len(parts) > 1 else 0))
-                # A primary composite: a pair that is not excluded and does not start with a mark.
-                if len(parts) == 2 and point not in excluded and not combining.get(parts[0]) and not combining.get(point):
-                    compositions.append((parts[0], parts[1], point))
+    def in_scope(point):
+        return any(first <= point <= last for first, last in SCOPE)
+
+    def expanded(point):
+        parts = canonical.get(point)
+        return [p for part in parts for p in expanded(part)] if parts else [point]
+
+    decompositions, compositions = [], []
+    classes = [(point, value) for point, value in combining.items() if value and in_scope(point)]
+    for point, parts in canonical.items():
+        if not all(in_scope(p) for p in expanded(point)):
+            continue
+        decompositions.append((point, parts[0], parts[1] if len(parts) > 1 else 0))
+        # A primary composite: a pair that is not excluded and does not start with a mark.
+        if len(parts) == 2 and point not in excluded and not combining.get(parts[0]) and not combining.get(point):
+            compositions.append((parts[0], parts[1], point))
     def table(kind, name, rows):
         body = "".join("    {" + ", ".join(f"0x{v:04X}" for v in row) + "},\n" for row in rows)
         return f"constexpr std::array<{kind}, {len(rows)}> {name}{{{{\n{body}}}}};\n"
