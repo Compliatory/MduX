@@ -1,0 +1,120 @@
+// The action controls (#261, #487): faces that resolve a press and execute nothing.
+Screen GalleryActions {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Row {
+        id: button-captions;
+        height: 24px;
+        spacing: 16px;
+    
+        Label {
+            id: button-caption;
+            width: 300px;
+            height: 24px;
+            text: t("STR-GA-C-BUTTON");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: critical-caption;
+            width: 300px;
+            height: 24px;
+            text: t("STR-GA-C-CRITICALBUTTON");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: icon-button-caption;
+            width: 300px;
+            height: 24px;
+            text: t("STR-GA-C-ICONBUTTON");
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: buttons;
+        height: 64px;
+        spacing: 16px;
+    
+        Button {
+            id: plain;
+            width: 300px;
+            height: 64px;
+            label: t("STR-GA-APPLY");
+            color: Theme.Colors.Title;
+            source: "gallery.demo.apply";
+        }
+    
+        @safety_critical(cv_check: [Bounds, ColorHash])
+        CriticalButton {
+            id: halt;
+            width: 300px;
+            height: 64px;
+            requirement: "SRS-GA-HALT";
+            label: t("STR-GA-HALT");
+            color: Theme.Colors.Fault;
+            on_press: TriggerHalt;
+        }
+    
+        IconButton {
+            id: forward;
+            width: 300px;
+            height: 64px;
+            icon: icon("arrow-forward");
+            label: t("STR-GA-NEXT-ITEM");
+            label_placement: Below;
+            source: "gallery.demo.forward";
+            color: Theme.Colors.Title;
+        }
+    
+        IconButton {
+            id: confirm;
+            width: 300px;
+            height: 64px;
+            icon: icon("check");
+            label: t("STR-GA-CONFIRM");
+            label_placement: End;
+            source: "gallery.demo.confirm";
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Label {
+        id: group-caption;
+        width: 300px;
+        height: 24px;
+        text: t("STR-GA-C-BUTTONGROUP");
+        color: Theme.Colors.Title;
+    }
+
+    ButtonGroup {
+        id: keys;
+        width: 616px;
+        height: 96px;
+        labels: [t("STR-GA-ITEM-1"), t("STR-GA-ITEM-2"), t("STR-GA-ITEM-3"), t("STR-GA-ITEM-4"), t("STR-GA-ITEM-5"), t("STR-GA-ITEM-6")];
+        columns: 3;
+        source: "gallery.demo.keys";
+        requirement: "SRS-GA-KEYS";
+        color: Theme.Colors.Title;
+    }
+
+    Button {
+        id: held;
+        width: 300px;
+        height: 64px;
+        label: t("STR-GA-HOLD");
+        color: Theme.Colors.Title;
+        source: "gallery.demo.hold";
+        repeat: Repeat;
+        repeat_delay: 500 ms;
+        repeat_interval: 200 ms;
+    }
+}

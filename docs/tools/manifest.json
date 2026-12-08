@@ -446,6 +446,532 @@
           ]
         },
         {
+          "id": "gallery-actions",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-actions.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/icon/ui-symbols/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-actions/GalleryActions.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-charts",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-charts.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-charts/GalleryCharts.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-choice",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-choice.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-choice/GalleryChoice.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-content",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-content.toml",
+          "sources": [
+            "generated/font/dejavu-digits-bold-40/atlas.bin",
+            "generated/font/dejavu-digits-bold-40/package.json",
+            "generated/font/dejavu-ui-12/atlas.bin",
+            "generated/font/dejavu-ui-12/package.json",
+            "generated/font/dejavu-ui-bold-24/atlas.bin",
+            "generated/font/dejavu-ui-bold-24/package.json",
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/icon/ui-symbols/package.json",
+            "generated/image/brand-mark/package.json",
+            "generated/image/brand-mark/pixels.rgba",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-content-en-us/package.json",
+            "generated/text/gallery-content-en-us/runs.bin",
+            "generated/text/gallery-content-fr-fr/package.json",
+            "generated/text/gallery-content-fr-fr/runs.bin",
+            "generated/text/gallery-content-ru-ru/package.json",
+            "generated/text/gallery-content-ru-ru/runs.bin",
+            "generated/text/gallery-content-vi-vn/package.json",
+            "generated/text/gallery-content-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-content/GalleryContent.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-date",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-date.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-date/GalleryDate.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-entry",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-entry.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/keyboard/cyrillic-ru-ru/package.json",
+            "generated/keyboard/latin-en-us/package.json",
+            "generated/keyboard/latin-fr-fr/package.json",
+            "generated/keyboard/latin-vi-vn/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-entry-en-us/package.json",
+            "generated/text/gallery-entry-en-us/runs.bin",
+            "generated/text/gallery-entry-fr-fr/package.json",
+            "generated/text/gallery-entry-fr-fr/runs.bin",
+            "generated/text/gallery-entry-ru-ru/package.json",
+            "generated/text/gallery-entry-ru-ru/runs.bin",
+            "generated/text/gallery-entry-vi-vn/package.json",
+            "generated/text/gallery-entry-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-entry/GalleryEntry.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-indicators",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-indicators.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-indicators/GalleryIndicators.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-layout",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-layout.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-layout/GalleryLayout.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-marks",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-marks.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-marks/GalleryMarks.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-range",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-range.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/ui-units/package.json",
+            "recipes/screen/gallery-range/GalleryRange.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-readings",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-readings.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/ui-units/package.json",
+            "recipes/screen/gallery-readings/GalleryReadings.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-selection",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-selection.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-selection/GallerySelection.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-shell",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-shell.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-shell/GalleryShell.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-streaming",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-streaming.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-streaming/GalleryStreaming.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-tables",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-tables.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-tables/GalleryTables.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "icon-panel",
           "kind": "screen",
           "outputs": [
@@ -1559,10 +2085,35 @@
             "recipes/text/entry-panel-fr-fr.toml",
             "recipes/text/entry-panel-ru-ru.toml",
             "recipes/text/entry-panel-vi-vn.toml",
+            "recipes/text/gallery-entry-en-us.toml",
+            "recipes/text/gallery-entry-fr-fr.toml",
+            "recipes/text/gallery-entry-ru-ru.toml",
+            "recipes/text/gallery-entry-vi-vn.toml",
             "recipes/text/keyboard-panel-en-us.toml",
             "recipes/text/keyboard-panel-fr-fr.toml",
             "recipes/text/keyboard-panel-ru-ru.toml",
             "recipes/text/keyboard-panel-vi-vn.toml"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "dejavu-gallery",
+          "kind": "font",
+          "outputs": [
+            "atlas.bin",
+            "package.json",
+            "report.json"
+          ],
+          "recipe": "recipes/font/dejavu-gallery.toml",
+          "sources": [
+            "recipes/font/dejavu-ui/DejaVuSans.ttf",
+            "recipes/font/noto-sans/NotoSans-Regular.ttf",
+            "recipes/text/gallery-en-us.toml",
+            "recipes/text/gallery-fr-fr.toml",
+            "recipes/text/gallery-ru-ru.toml",
+            "recipes/text/gallery-vi-vn.toml"
           ],
           "toolchain": [
             "mdux-textbake"
@@ -1596,6 +2147,10 @@
             "recipes/text/endoscope-monitor-fr-fr.toml",
             "recipes/text/endoscope-monitor-ru-ru.toml",
             "recipes/text/endoscope-monitor-vi-vn.toml",
+            "recipes/text/gallery-content-en-us.toml",
+            "recipes/text/gallery-content-fr-fr.toml",
+            "recipes/text/gallery-content-ru-ru.toml",
+            "recipes/text/gallery-content-vi-vn.toml",
             "recipes/text/locale-panel-en-us.toml",
             "recipes/text/locale-panel-fr-fr.toml",
             "recipes/text/locale-panel-ru-ru.toml",
@@ -1640,6 +2195,10 @@
           "recipe": "recipes/font/dejavu-ui-12.toml",
           "sources": [
             "recipes/font/dejavu-ui/DejaVuSans.ttf",
+            "recipes/text/gallery-content-en-us.toml",
+            "recipes/text/gallery-content-fr-fr.toml",
+            "recipes/text/gallery-content-ru-ru.toml",
+            "recipes/text/gallery-content-vi-vn.toml",
             "recipes/text/typography-panel-en-us.toml",
             "recipes/text/typography-panel-fr-fr.toml",
             "recipes/text/typography-panel-ru-ru.toml",
@@ -1660,6 +2219,10 @@
           "recipe": "recipes/font/dejavu-ui-bold-24.toml",
           "sources": [
             "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf",
+            "recipes/text/gallery-content-en-us.toml",
+            "recipes/text/gallery-content-fr-fr.toml",
+            "recipes/text/gallery-content-ru-ru.toml",
+            "recipes/text/gallery-content-vi-vn.toml",
             "recipes/text/typography-panel-en-us.toml",
             "recipes/text/typography-panel-fr-fr.toml",
             "recipes/text/typography-panel-ru-ru.toml",
@@ -1807,6 +2370,246 @@
           "sources": [
             "generated/font/dejavu-ui/package.json",
             "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "gallery-content-en-us",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/gallery-content-en-us.toml",
+          "sources": [
+            "generated/font/dejavu-ui-12/package.json",
+            "generated/font/dejavu-ui-12/report.json",
+            "generated/font/dejavu-ui-bold-24/package.json",
+            "generated/font/dejavu-ui-bold-24/report.json",
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "gallery-content-fr-fr",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/gallery-content-fr-fr.toml",
+          "sources": [
+            "generated/font/dejavu-ui-12/package.json",
+            "generated/font/dejavu-ui-12/report.json",
+            "generated/font/dejavu-ui-bold-24/package.json",
+            "generated/font/dejavu-ui-bold-24/report.json",
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "gallery-content-ru-ru",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/gallery-content-ru-ru.toml",
+          "sources": [
+            "generated/font/dejavu-ui-12/package.json",
+            "generated/font/dejavu-ui-12/report.json",
+            "generated/font/dejavu-ui-bold-24/package.json",
+            "generated/font/dejavu-ui-bold-24/report.json",
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "gallery-content-vi-vn",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/gallery-content-vi-vn.toml",
+          "sources": [
+            "generated/font/dejavu-ui-12/package.json",
+            "generated/font/dejavu-ui-12/report.json",
+            "generated/font/dejavu-ui-bold-24/package.json",
+            "generated/font/dejavu-ui-bold-24/report.json",
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans-Bold.ttf",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "gallery-en-us",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/gallery-en-us.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/package.json",
+            "generated/font/dejavu-gallery/report.json",
+            "generated/unit/ui-units/package.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "gallery-entry-en-us",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/gallery-entry-en-us.toml",
+          "sources": [
+            "generated/font/dejavu-entry/package.json",
+            "generated/font/dejavu-entry/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "gallery-entry-fr-fr",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/gallery-entry-fr-fr.toml",
+          "sources": [
+            "generated/font/dejavu-entry/package.json",
+            "generated/font/dejavu-entry/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "gallery-entry-ru-ru",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/gallery-entry-ru-ru.toml",
+          "sources": [
+            "generated/font/dejavu-entry/package.json",
+            "generated/font/dejavu-entry/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "gallery-entry-vi-vn",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/gallery-entry-vi-vn.toml",
+          "sources": [
+            "generated/font/dejavu-entry/package.json",
+            "generated/font/dejavu-entry/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "gallery-fr-fr",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/gallery-fr-fr.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/package.json",
+            "generated/font/dejavu-gallery/report.json",
+            "generated/unit/ui-units/package.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "gallery-ru-ru",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/gallery-ru-ru.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/package.json",
+            "generated/font/dejavu-gallery/report.json",
+            "generated/unit/ui-units/package.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "gallery-vi-vn",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/gallery-vi-vn.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/package.json",
+            "generated/font/dejavu-gallery/report.json",
+            "generated/unit/ui-units/package.json",
             "recipes/font/dejavu-ui/DejaVuSans.ttf"
           ],
           "toolchain": [
@@ -2432,6 +3235,532 @@
             "generated/theme/high-contrast/package.json",
             "generated/theme/light/package.json",
             "recipes/screen/entry-panel/EntryPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-actions",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-actions.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/icon/ui-symbols/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-actions/GalleryActions.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-charts",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-charts.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-charts/GalleryCharts.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-choice",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-choice.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-choice/GalleryChoice.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-content",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-content.toml",
+          "sources": [
+            "generated/font/dejavu-digits-bold-40/atlas.bin",
+            "generated/font/dejavu-digits-bold-40/package.json",
+            "generated/font/dejavu-ui-12/atlas.bin",
+            "generated/font/dejavu-ui-12/package.json",
+            "generated/font/dejavu-ui-bold-24/atlas.bin",
+            "generated/font/dejavu-ui-bold-24/package.json",
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/icon/ui-symbols/package.json",
+            "generated/image/brand-mark/package.json",
+            "generated/image/brand-mark/pixels.rgba",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-content-en-us/package.json",
+            "generated/text/gallery-content-en-us/runs.bin",
+            "generated/text/gallery-content-fr-fr/package.json",
+            "generated/text/gallery-content-fr-fr/runs.bin",
+            "generated/text/gallery-content-ru-ru/package.json",
+            "generated/text/gallery-content-ru-ru/runs.bin",
+            "generated/text/gallery-content-vi-vn/package.json",
+            "generated/text/gallery-content-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-content/GalleryContent.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-date",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-date.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-date/GalleryDate.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-entry",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-entry.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/keyboard/cyrillic-ru-ru/package.json",
+            "generated/keyboard/latin-en-us/package.json",
+            "generated/keyboard/latin-fr-fr/package.json",
+            "generated/keyboard/latin-vi-vn/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-entry-en-us/package.json",
+            "generated/text/gallery-entry-en-us/runs.bin",
+            "generated/text/gallery-entry-fr-fr/package.json",
+            "generated/text/gallery-entry-fr-fr/runs.bin",
+            "generated/text/gallery-entry-ru-ru/package.json",
+            "generated/text/gallery-entry-ru-ru/runs.bin",
+            "generated/text/gallery-entry-vi-vn/package.json",
+            "generated/text/gallery-entry-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-entry/GalleryEntry.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-indicators",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-indicators.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-indicators/GalleryIndicators.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-layout",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-layout.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-layout/GalleryLayout.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-marks",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-marks.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-marks/GalleryMarks.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-range",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-range.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/ui-units/package.json",
+            "recipes/screen/gallery-range/GalleryRange.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-readings",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-readings.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/ui-units/package.json",
+            "recipes/screen/gallery-readings/GalleryReadings.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-selection",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-selection.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-selection/GallerySelection.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-shell",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-shell.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-shell/GalleryShell.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-streaming",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-streaming.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-streaming/GalleryStreaming.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-tables",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-tables.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-tables/GalleryTables.medui"
           ],
           "toolchain": [
             "mdux-meduic",

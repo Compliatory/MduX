@@ -1,0 +1,65 @@
+{
+  "inputs": [
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
+    },
+    {
+      "path": "generated/font/dejavu-ui-bold-24/package.json",
+      "sha256": "0caeb72362e6240b490ff4bea81964530515e682eac49ab7d33fdcd3125803c2"
+    },
+    {
+      "path": "generated/font/dejavu-ui-12/package.json",
+      "sha256": "9e0848bd5a41971fc8a4a84e4c8da63a253be31a7304aca6d5655f091f55d952"
+    }
+  ],
+  "options": {
+    "atlas": "dejavu-ui",
+    "font": "generated/font/dejavu-ui/package.json",
+    "fonts": [
+      {
+        "font": "generated/font/dejavu-ui-bold-24/package.json",
+        "key": "STR-GA-HEADING"
+      },
+      {
+        "font": "generated/font/dejavu-ui-12/package.json",
+        "key": "STR-GA-CAPTION"
+      }
+    ],
+    "id": "gallery-content-en-us",
+    "lineAdvance": 20,
+    "locale": "en-US",
+    "numberFormat": [
+      46,
+      44,
+      45,
+      48
+    ],
+    "sidecar": "runs.bin",
+    "strings": 8,
+    "wrap": [
+      {
+        "elideAtLines": 2,
+        "key": "STR-GA-ADVICE",
+        "maxWidth": 440
+      }
+    ]
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "a80c6beaaf74ceaa692d9c750d74b761ed5b7862dde27d10874df378564995be"
+    },
+    {
+      "path": "runs.bin",
+      "sha256": "0092a9e7f06a6ff32e0d79d86b103b7a6dfde6b1439404250afa4709e8d2f72f"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/text/gallery-content-en-us.toml",
+    "sha256": "117662c948051676abe782f9d53bf399317097f57b6fa0c703ea22b886e710cb"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

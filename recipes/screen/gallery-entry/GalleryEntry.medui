@@ -1,0 +1,115 @@
+// Text entry (#260, #488): fields the host edits, and the keys that type into one of them.
+Screen GalleryEntry {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Row {
+        id: field-captions;
+        height: 24px;
+        spacing: 16px;
+    
+        Label {
+            id: input-caption;
+            width: 400px;
+            height: 24px;
+            text: t("STR-GA-C-TEXTINPUT");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: area-caption;
+            width: 400px;
+            height: 24px;
+            text: t("STR-GA-C-TEXTAREA");
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: fields;
+        height: 64px;
+        spacing: 16px;
+    
+        TextInput {
+            id: name;
+            width: 400px;
+            height: 40px;
+            source: "gallery.name";
+            max_length: 16;
+            color: Theme.Colors.Title;
+            charset: NAME;
+        }
+    
+        TextInput {
+            id: code;
+            width: 200px;
+            height: 40px;
+            source: "gallery.code";
+            max_length: 8;
+            color: Theme.Colors.Title;
+            charset: CODE;
+            mask: Masked;
+        }
+    
+        TextArea {
+            id: note;
+            width: 400px;
+            height: 64px;
+            source: "gallery.note";
+            max_length: 32;
+            max_lines: 2;
+            color: Theme.Colors.Title;
+            requirement: "SRS-GA-NOTE";
+        }
+    }
+
+    Row {
+        id: key-captions;
+        height: 24px;
+        spacing: 16px;
+    
+        Label {
+            id: keyboard-caption;
+            width: 800px;
+            height: 24px;
+            text: t("STR-GA-C-KEYBOARD");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: keypad-caption;
+            width: 300px;
+            height: 24px;
+            text: t("STR-GA-C-NUMERICKEYPAD");
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: keys;
+        height: 240px;
+        spacing: 16px;
+    
+        Keyboard {
+            id: note-keys;
+            width: 800px;
+            height: 240px;
+            layout: kbd("main");
+            target: note;
+        }
+    
+        NumericKeypad {
+            id: code-keys;
+            width: 240px;
+            height: 192px;
+            keys: DigitsDecimal;
+            target: code;
+        }
+    }
+}

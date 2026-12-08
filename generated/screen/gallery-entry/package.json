@@ -1,0 +1,1711 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-entry-en-us",
+      "packageSha256": "9c0f13d43a4447497a22eba53744b9ade115a3188ece282ca152dfa86b8196ee"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-entry-fr-fr",
+      "packageSha256": "59ac93d6c4a3e4716c5695a45a463126653835ccb3ec9016da5f78455e254e1e"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-entry-ru-ru",
+      "packageSha256": "a63efcae897de7e80164372a11be0b4505e1c9ed43c4482e04812eebfeb686b7"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-entry-vi-vn",
+      "packageSha256": "db1647f5f3b3fc6a42a91400e05d729e663e73b4cd30deca826e311c90e98639"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "id": "gallery-entry",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 8,
+        "y": 208
+      },
+      "id": "input-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 872,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-TEXTINPUT"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 424,
+        "y": 208
+      },
+      "id": "area-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 456,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-TEXTAREA"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 400,
+        "x": 8,
+        "y": 240
+      },
+      "id": "name",
+      "kind": "TextInput",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 400,
+        "x": 872,
+        "y": 240
+      },
+      "spec": {
+        "charset": "NAME",
+        "charsetRanges": [
+          {
+            "first": 32,
+            "last": 32
+          },
+          {
+            "first": 65,
+            "last": 90
+          },
+          {
+            "first": 97,
+            "last": 122
+          },
+          {
+            "first": 192,
+            "last": 214
+          },
+          {
+            "first": 216,
+            "last": 246
+          },
+          {
+            "first": 248,
+            "last": 255
+          },
+          {
+            "first": 258,
+            "last": 259
+          },
+          {
+            "first": 272,
+            "last": 273
+          },
+          {
+            "first": 296,
+            "last": 297
+          },
+          {
+            "first": 360,
+            "last": 361
+          },
+          {
+            "first": 416,
+            "last": 417
+          },
+          {
+            "first": 431,
+            "last": 432
+          },
+          {
+            "first": 1025,
+            "last": 1025
+          },
+          {
+            "first": 1040,
+            "last": 1103
+          },
+          {
+            "first": 1105,
+            "last": 1105
+          },
+          {
+            "first": 7840,
+            "last": 7929
+          }
+        ],
+        "colorToken": "Theme.Colors.Title",
+        "maxLength": 16,
+        "source": "gallery.name"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 200,
+        "x": 424,
+        "y": 240
+      },
+      "id": "code",
+      "kind": "TextInput",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 200,
+        "x": 656,
+        "y": 240
+      },
+      "spec": {
+        "charset": "CODE",
+        "charsetRanges": [
+          {
+            "first": 44,
+            "last": 44
+          },
+          {
+            "first": 46,
+            "last": 46
+          },
+          {
+            "first": 48,
+            "last": 57
+          }
+        ],
+        "colorToken": "Theme.Colors.Title",
+        "masked": true,
+        "maxLength": 8,
+        "source": "gallery.code"
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 400,
+        "x": 640,
+        "y": 240
+      },
+      "id": "note",
+      "kind": "TextArea",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 400,
+        "x": 240,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "lines": 2,
+        "maxLength": 32,
+        "requirement": "SRS-GA-NOTE",
+        "source": "gallery.note"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 800,
+        "x": 8,
+        "y": 312
+      },
+      "id": "keyboard-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 800,
+        "x": 472,
+        "y": 312
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-KEYBOARD"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 300,
+        "x": 824,
+        "y": 312
+      },
+      "id": "keypad-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 300,
+        "x": 156,
+        "y": 312
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-NUMERICKEYPAD"
+      }
+    },
+    {
+      "bounds": {
+        "height": 240,
+        "width": 800,
+        "x": 8,
+        "y": 344
+      },
+      "id": "note-keys",
+      "kind": "Keyboard",
+      "mirroredBounds": {
+        "height": 240,
+        "width": 800,
+        "x": 472,
+        "y": 344
+      },
+      "spec": {
+        "keys": "Layout",
+        "layout": "main",
+        "locales": [
+          {
+            "locale": "en-US",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 113,
+                  "shifted": 81
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 119,
+                  "shifted": 87
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 101,
+                  "shifted": 69
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 114,
+                  "shifted": 82
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 116,
+                  "shifted": 84
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 121,
+                  "shifted": 89
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 117,
+                  "shifted": 85
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 105,
+                  "shifted": 73
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 111,
+                  "shifted": 79
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 112,
+                  "shifted": 80
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 97,
+                  "shifted": 65
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 115,
+                  "shifted": 83
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 100,
+                  "shifted": 68
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 102,
+                  "shifted": 70
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 103,
+                  "shifted": 71
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 104,
+                  "shifted": 72
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 106,
+                  "shifted": 74
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 107,
+                  "shifted": 75
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 108,
+                  "shifted": 76
+                },
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Shift",
+                  "scalar": 0,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 122,
+                  "shifted": 90
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 120,
+                  "shifted": 88
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 99,
+                  "shifted": 67
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 118,
+                  "shifted": 86
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 98,
+                  "shifted": 66
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 110,
+                  "shifted": 78
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 109,
+                  "shifted": 77
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 45,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 39,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 32,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 46,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 44,
+                  "shifted": 0
+                },
+                {
+                  "command": "NewLine",
+                  "scalar": 0,
+                  "shifted": 0
+                },
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          },
+          {
+            "locale": "fr-FR",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 97,
+                  "shifted": 65
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 122,
+                  "shifted": 90
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 101,
+                  "shifted": 69
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 114,
+                  "shifted": 82
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 116,
+                  "shifted": 84
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 121,
+                  "shifted": 89
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 117,
+                  "shifted": 85
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 105,
+                  "shifted": 73
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 111,
+                  "shifted": 79
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 112,
+                  "shifted": 80
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 113,
+                  "shifted": 81
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 115,
+                  "shifted": 83
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 100,
+                  "shifted": 68
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 102,
+                  "shifted": 70
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 103,
+                  "shifted": 71
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 104,
+                  "shifted": 72
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 106,
+                  "shifted": 74
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 107,
+                  "shifted": 75
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 108,
+                  "shifted": 76
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 109,
+                  "shifted": 77
+                }
+              ],
+              [
+                {
+                  "command": "Shift",
+                  "scalar": 0,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 119,
+                  "shifted": 87
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 120,
+                  "shifted": 88
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 99,
+                  "shifted": 67
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 118,
+                  "shifted": 86
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 98,
+                  "shifted": 66
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 110,
+                  "shifted": 78
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 39,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 45,
+                  "shifted": 0
+                },
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 233,
+                  "shifted": 201
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 232,
+                  "shifted": 200
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 224,
+                  "shifted": 192
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 231,
+                  "shifted": 199
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 32,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 46,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 44,
+                  "shifted": 0
+                },
+                {
+                  "command": "NewLine",
+                  "scalar": 0,
+                  "shifted": 0
+                },
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          },
+          {
+            "locale": "ru-RU",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 1081,
+                  "shifted": 1049
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1094,
+                  "shifted": 1062
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1091,
+                  "shifted": 1059
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1082,
+                  "shifted": 1050
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1077,
+                  "shifted": 1045
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1085,
+                  "shifted": 1053
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1075,
+                  "shifted": 1043
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1096,
+                  "shifted": 1064
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1097,
+                  "shifted": 1065
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1079,
+                  "shifted": 1047
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1093,
+                  "shifted": 1061
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1098,
+                  "shifted": 1066
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 1092,
+                  "shifted": 1060
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1099,
+                  "shifted": 1067
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1074,
+                  "shifted": 1042
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1072,
+                  "shifted": 1040
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1087,
+                  "shifted": 1055
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1088,
+                  "shifted": 1056
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1086,
+                  "shifted": 1054
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1083,
+                  "shifted": 1051
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1076,
+                  "shifted": 1044
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1078,
+                  "shifted": 1046
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1101,
+                  "shifted": 1069
+                }
+              ],
+              [
+                {
+                  "command": "Shift",
+                  "scalar": 0,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1103,
+                  "shifted": 1071
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1095,
+                  "shifted": 1063
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1089,
+                  "shifted": 1057
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1084,
+                  "shifted": 1052
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1080,
+                  "shifted": 1048
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1090,
+                  "shifted": 1058
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1100,
+                  "shifted": 1068
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1073,
+                  "shifted": 1041
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 1102,
+                  "shifted": 1070
+                },
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 1105,
+                  "shifted": 1025
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 32,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 46,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 44,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 45,
+                  "shifted": 0
+                },
+                {
+                  "command": "NewLine",
+                  "scalar": 0,
+                  "shifted": 0
+                },
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          },
+          {
+            "locale": "vi-VN",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 259,
+                  "shifted": 258
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 226,
+                  "shifted": 194
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 234,
+                  "shifted": 202
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 244,
+                  "shifted": 212
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 417,
+                  "shifted": 416
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 432,
+                  "shifted": 431
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 273,
+                  "shifted": 272
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 768,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 769,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 777,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 771,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 803,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 113,
+                  "shifted": 81
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 119,
+                  "shifted": 87
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 101,
+                  "shifted": 69
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 114,
+                  "shifted": 82
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 116,
+                  "shifted": 84
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 121,
+                  "shifted": 89
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 117,
+                  "shifted": 85
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 105,
+                  "shifted": 73
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 111,
+                  "shifted": 79
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 112,
+                  "shifted": 80
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 97,
+                  "shifted": 65
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 115,
+                  "shifted": 83
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 100,
+                  "shifted": 68
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 102,
+                  "shifted": 70
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 103,
+                  "shifted": 71
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 104,
+                  "shifted": 72
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 106,
+                  "shifted": 74
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 107,
+                  "shifted": 75
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 108,
+                  "shifted": 76
+                },
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Shift",
+                  "scalar": 0,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 122,
+                  "shifted": 90
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 120,
+                  "shifted": 88
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 99,
+                  "shifted": 67
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 118,
+                  "shifted": 86
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 98,
+                  "shifted": 66
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 110,
+                  "shifted": 78
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 109,
+                  "shifted": 77
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 32,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 46,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 44,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 45,
+                  "shifted": 0
+                },
+                {
+                  "command": "NewLine",
+                  "scalar": 0,
+                  "shifted": 0
+                },
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          }
+        ],
+        "target": "note"
+      }
+    },
+    {
+      "bounds": {
+        "height": 192,
+        "width": 240,
+        "x": 824,
+        "y": 344
+      },
+      "id": "code-keys",
+      "kind": "NumericKeypad",
+      "mirroredBounds": {
+        "height": 192,
+        "width": 240,
+        "x": 216,
+        "y": 344
+      },
+      "spec": {
+        "keys": "DigitsDecimal",
+        "locales": [
+          {
+            "locale": "en-US",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 46,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                },
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          },
+          {
+            "locale": "fr-FR",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 44,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                },
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          },
+          {
+            "locale": "ru-RU",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 44,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                },
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          },
+          {
+            "locale": "vi-VN",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 44,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                },
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          }
+        ],
+        "target": "code"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}

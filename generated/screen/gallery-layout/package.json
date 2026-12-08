@@ -1,0 +1,507 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "01ac0147cc4c277dbf08a655892fbffd2d887c1447409b6488f01517f3e55f99"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "a8980df91932ccd4a87f570cfa4b7601b5765bfbd38764bc7c347781eac5a3a5"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "ac0078a7583a716bba25b211f2a3ae1f3d7d9a5e0ab5d5a4d01c41dfe9de8c8d"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "c74015d7ea638df40623a8b559267728ccc3479406cbc99115694417adc604fc"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "id": "gallery-layout",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 8,
+        "y": 208
+      },
+      "id": "row-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 872,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-ROW"
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 1264,
+        "x": 8,
+        "y": 240
+      },
+      "id": "row-demo-background",
+      "kind": "Panel",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 1264,
+        "x": 8,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.TopbarBackground"
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 240,
+        "x": 8,
+        "y": 240
+      },
+      "id": "row-0",
+      "kind": "Divider",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 240,
+        "x": 1032,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Neutral",
+        "orientation": "Horizontal"
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 240,
+        "x": 264,
+        "y": 240
+      },
+      "id": "row-1",
+      "kind": "Divider",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 240,
+        "x": 776,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Neutral",
+        "orientation": "Horizontal"
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 240,
+        "x": 520,
+        "y": 240
+      },
+      "id": "row-2",
+      "kind": "Divider",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 240,
+        "x": 520,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Neutral",
+        "orientation": "Horizontal"
+      }
+    },
+    {
+      "bounds": {
+        "height": 2,
+        "width": 1264,
+        "x": 8,
+        "y": 312
+      },
+      "id": "rule",
+      "kind": "Divider",
+      "mirroredBounds": {
+        "height": 2,
+        "width": 1264,
+        "x": 8,
+        "y": 312
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "orientation": "Horizontal"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 200,
+        "x": 8,
+        "y": 322
+      },
+      "id": "column-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 200,
+        "x": 1072,
+        "y": 322
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-COLUMN"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 200,
+        "x": 432,
+        "y": 322
+      },
+      "id": "grid-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 200,
+        "x": 648,
+        "y": 322
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-GRID"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 200,
+        "x": 856,
+        "y": 322
+      },
+      "id": "overlay-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 200,
+        "x": 224,
+        "y": 322
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-OVERLAY"
+      }
+    },
+    {
+      "bounds": {
+        "height": 320,
+        "width": 400,
+        "x": 8,
+        "y": 354
+      },
+      "id": "column-demo-background",
+      "kind": "Panel",
+      "mirroredBounds": {
+        "height": 320,
+        "width": 400,
+        "x": 872,
+        "y": 354
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.TopbarBackground"
+      }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 240,
+        "x": 88,
+        "y": 354
+      },
+      "id": "column-start",
+      "kind": "Divider",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 240,
+        "x": 952,
+        "y": 354
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Neutral",
+        "orientation": "Horizontal"
+      }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 240,
+        "x": 88,
+        "y": 490
+      },
+      "id": "column-middle",
+      "kind": "Divider",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 240,
+        "x": 952,
+        "y": 490
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Neutral",
+        "orientation": "Horizontal"
+      }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 240,
+        "x": 88,
+        "y": 626
+      },
+      "id": "column-end",
+      "kind": "Divider",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 240,
+        "x": 952,
+        "y": 626
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Neutral",
+        "orientation": "Horizontal"
+      }
+    },
+    {
+      "bounds": {
+        "height": 320,
+        "width": 400,
+        "x": 440,
+        "y": 354
+      },
+      "id": "grid-demo-background",
+      "kind": "Panel",
+      "mirroredBounds": {
+        "height": 320,
+        "width": 400,
+        "x": 440,
+        "y": 354
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.TopbarBackground"
+      }
+    },
+    {
+      "bounds": {
+        "height": 80,
+        "width": 160,
+        "x": 456,
+        "y": 354
+      },
+      "id": "grid-0",
+      "kind": "Divider",
+      "mirroredBounds": {
+        "height": 80,
+        "width": 160,
+        "x": 664,
+        "y": 354
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Neutral",
+        "orientation": "Horizontal"
+      }
+    },
+    {
+      "bounds": {
+        "height": 80,
+        "width": 160,
+        "x": 664,
+        "y": 354
+      },
+      "id": "grid-1",
+      "kind": "Divider",
+      "mirroredBounds": {
+        "height": 80,
+        "width": 160,
+        "x": 456,
+        "y": 354
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Neutral",
+        "orientation": "Horizontal"
+      }
+    },
+    {
+      "bounds": {
+        "height": 80,
+        "width": 160,
+        "x": 456,
+        "y": 466
+      },
+      "id": "grid-2",
+      "kind": "Divider",
+      "mirroredBounds": {
+        "height": 80,
+        "width": 160,
+        "x": 664,
+        "y": 466
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Neutral",
+        "orientation": "Horizontal"
+      }
+    },
+    {
+      "bounds": {
+        "height": 80,
+        "width": 160,
+        "x": 664,
+        "y": 466
+      },
+      "id": "grid-3",
+      "kind": "Divider",
+      "mirroredBounds": {
+        "height": 80,
+        "width": 160,
+        "x": 456,
+        "y": 466
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Neutral",
+        "orientation": "Horizontal"
+      }
+    },
+    {
+      "bounds": {
+        "height": 80,
+        "width": 160,
+        "x": 456,
+        "y": 578
+      },
+      "id": "grid-4",
+      "kind": "Divider",
+      "mirroredBounds": {
+        "height": 80,
+        "width": 160,
+        "x": 664,
+        "y": 578
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Neutral",
+        "orientation": "Horizontal"
+      }
+    },
+    {
+      "bounds": {
+        "height": 80,
+        "width": 160,
+        "x": 664,
+        "y": 578
+      },
+      "id": "grid-5",
+      "kind": "Divider",
+      "mirroredBounds": {
+        "height": 80,
+        "width": 160,
+        "x": 456,
+        "y": 578
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Neutral",
+        "orientation": "Horizontal"
+      }
+    },
+    {
+      "bounds": {
+        "height": 320,
+        "width": 400,
+        "x": 872,
+        "y": 354
+      },
+      "id": "overlay-demo-background",
+      "kind": "Panel",
+      "mirroredBounds": {
+        "height": 320,
+        "width": 400,
+        "x": 8,
+        "y": 354
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.TopbarBackground"
+      }
+    },
+    {
+      "bounds": {
+        "height": 200,
+        "width": 320,
+        "x": 952,
+        "y": 474
+      },
+      "id": "overlay-back",
+      "kind": "Divider",
+      "mirroredBounds": {
+        "height": 200,
+        "width": 320,
+        "x": 8,
+        "y": 474
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Neutral",
+        "orientation": "Horizontal"
+      }
+    },
+    {
+      "bounds": {
+        "height": 80,
+        "width": 160,
+        "x": 1112,
+        "y": 594
+      },
+      "id": "overlay-front",
+      "kind": "Divider",
+      "mirroredBounds": {
+        "height": 80,
+        "width": 160,
+        "x": 8,
+        "y": 594
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "orientation": "Horizontal"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}

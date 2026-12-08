@@ -1,0 +1,62 @@
+# The `gallery-content` screen of the component gallery (#516), in every approved theme and locale.
+
+[package]
+id            = "gallery-content"
+source        = "recipes/screen/gallery-content/GalleryContent.medui"
+surfaceWidth  = 1280
+surfaceHeight = 800
+
+[budget]
+maxVertices = 16384
+maxIndices  = 24576
+maxCommands = 1024
+
+[text]
+fontPackage = "generated/font/dejavu-ui/package.json"
+packages    = [
+    "generated/text/gallery-content-en-us/package.json",
+    "generated/text/gallery-content-fr-fr/package.json",
+    "generated/text/gallery-content-ru-ru/package.json",
+    "generated/text/gallery-content-vi-vn/package.json",
+]
+roles        = ["Caption", "Heading", "Value"]
+rolePackages = [
+    "generated/font/dejavu-ui-12/package.json",
+    "generated/font/dejavu-ui-bold-24/package.json",
+    "generated/font/dejavu-digits-bold-40/package.json",
+]
+
+[icons]
+packages = ["generated/icon/ui-symbols/package.json"]
+
+[images]
+packages = ["generated/image/brand-mark/package.json"]
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]
+
+# The same provisional minima as the other committed screens (ADR-033); neither has been clinically
+# validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455
+
+[numericTemplates]
+names      = ["TPL-GA-RATE"]
+renderings = ["###"]
+
+[samples]
+nodes      = ["rate"]
+values     = ["16"]
+
+# A demonstration panel pitch, touch profile and viewing distance (ADR-049, ADR-050); they describe no
+# product, and the minima are provisional.
+[panel]
+pixelPitchMicrometres = 420
+
+[viewing]
+distanceMillimetres = 700

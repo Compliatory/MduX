@@ -1,0 +1,65 @@
+// Machine-readable marks (#493), encoded by the compiler and dark on light in every theme.
+Screen GalleryMarks {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Row {
+        id: mark-captions;
+        height: 24px;
+        spacing: 16px;
+    
+        Label {
+            id: qr-caption;
+            width: 240px;
+            height: 24px;
+            text: t("STR-GA-C-QRCODE");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: barcode-caption;
+            width: 480px;
+            height: 24px;
+            text: t("STR-GA-C-BARCODE");
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: codes;
+        height: 240px;
+        spacing: 16px;
+    
+        @safety_critical(cv_check: [Bounds])
+        QrCode {
+            id: instructions;
+            width: 240px;
+            height: 240px;
+            payload: "https://example.org/ifu/mdux-demo";
+            error_correction: M;
+            requirement: "SRS-GA-MARK";
+        }
+    
+        Barcode {
+            id: serial;
+            width: 360px;
+            height: 64px;
+            payload: "SN-000123456";
+            symbology: Code128;
+        }
+    
+        Barcode {
+            id: unit;
+            width: 600px;
+            height: 80px;
+            payload: "(01)09506000134352(10)LOT42(17)271231";
+            symbology: GS1_128;
+        }
+    }
+}

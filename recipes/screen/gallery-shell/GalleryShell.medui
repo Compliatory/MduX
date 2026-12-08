@@ -1,0 +1,201 @@
+// The gallery's own controls (#516): page, locale, theme, direction, the selected component's
+// parameters, the verdict on the last request and the log of what a press resolved to. Page switching
+// is host code: screens and navigation (A7) are not delivered.
+Screen GalleryShell {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    Row {
+        id: navigation;
+        height: 40px;
+        spacing: 8px;
+    
+        Button {
+            id: page-previous;
+            width: 168px;
+            height: 40px;
+            label: t("STR-GA-PAGE-PREVIOUS");
+            color: Theme.Colors.Title;
+            source: "gallery.page.previous";
+        }
+    
+        Button {
+            id: page-next;
+            width: 168px;
+            height: 40px;
+            label: t("STR-GA-PAGE-NEXT");
+            color: Theme.Colors.Title;
+            source: "gallery.page.next";
+        }
+    
+        StatusIndicator {
+            id: page-name;
+            width: 312px;
+            height: 40px;
+            requirement: "SRS-GA-REVIEW";
+            source: "gallery.page";
+            states: [t("STR-GA-PAGE-LAYOUT"), t("STR-GA-PAGE-ACTIONS"), t("STR-GA-PAGE-CHOICE"), t("STR-GA-PAGE-SELECTION"), t("STR-GA-PAGE-RANGE"), t("STR-GA-PAGE-ENTRY"), t("STR-GA-PAGE-DATE"), t("STR-GA-PAGE-READINGS"), t("STR-GA-PAGE-INDICATORS"), t("STR-GA-PAGE-CHARTS"), t("STR-GA-PAGE-TABLES"), t("STR-GA-PAGE-CONTENT"), t("STR-GA-PAGE-MARKS"), t("STR-GA-PAGE-STREAMING")];
+            colors: [Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral];
+        }
+    
+        Button {
+            id: language;
+            width: 184px;
+            height: 40px;
+            label: t("STR-GA-LANGUAGE");
+            color: Theme.Colors.Title;
+            source: "gallery.language";
+        }
+    
+        Button {
+            id: theme;
+            width: 184px;
+            height: 40px;
+            label: t("STR-GA-THEME");
+            color: Theme.Colors.Title;
+            source: "gallery.theme";
+        }
+    
+        Button {
+            id: direction;
+            width: 208px;
+            height: 40px;
+            label: t("STR-GA-DIRECTION");
+            color: Theme.Colors.Title;
+            source: "gallery.direction";
+        }
+    }
+
+    Row {
+        id: parameters;
+        height: 40px;
+        spacing: 8px;
+    
+        Button {
+            id: component-previous;
+            width: 168px;
+            height: 40px;
+            label: t("STR-GA-COMPONENT-PREVIOUS");
+            color: Theme.Colors.Title;
+            source: "gallery.component.previous";
+        }
+    
+        Button {
+            id: component-next;
+            width: 168px;
+            height: 40px;
+            label: t("STR-GA-COMPONENT-NEXT");
+            color: Theme.Colors.Title;
+            source: "gallery.component.next";
+        }
+    
+        Button {
+            id: value-down;
+            width: 112px;
+            height: 40px;
+            label: t("STR-GA-VALUE-DOWN");
+            color: Theme.Colors.Title;
+            source: "gallery.value.down";
+        }
+    
+        Button {
+            id: value-up;
+            width: 112px;
+            height: 40px;
+            label: t("STR-GA-VALUE-UP");
+            color: Theme.Colors.Title;
+            source: "gallery.value.up";
+        }
+    
+        Button {
+            id: value-refused;
+            width: 168px;
+            height: 40px;
+            label: t("STR-GA-VALUE-REFUSED");
+            color: Theme.Colors.Title;
+            source: "gallery.value.refused";
+        }
+    
+        Button {
+            id: value-unbind;
+            width: 120px;
+            height: 40px;
+            label: t("STR-GA-VALUE-UNBIND");
+            color: Theme.Colors.Title;
+            source: "gallery.value.unbind";
+        }
+    
+        Button {
+            id: state-next;
+            width: 120px;
+            height: 40px;
+            label: t("STR-GA-STATE");
+            color: Theme.Colors.Title;
+            source: "gallery.state.next";
+        }
+    
+        Button {
+            id: quality-next;
+            width: 120px;
+            height: 40px;
+            label: t("STR-GA-QUALITY");
+            color: Theme.Colors.Title;
+            source: "gallery.quality.next";
+        }
+    
+        Button {
+            id: reset;
+            width: 104px;
+            height: 40px;
+            label: t("STR-GA-RESET");
+            color: Theme.Colors.Title;
+            source: "gallery.reset";
+        }
+    }
+
+    Row {
+        id: status;
+        height: 32px;
+        spacing: 8px;
+    
+        StatusIndicator {
+            id: verdict;
+            width: 400px;
+            height: 32px;
+            requirement: "SRS-GA-REVIEW";
+            source: "gallery.verdict";
+            states: [t("STR-GA-VERDICT-READY"), t("STR-GA-VERDICT-ACCEPTED"), t("STR-GA-VERDICT-RANGE"), t("STR-GA-VERDICT-GRID"), t("STR-GA-VERDICT-SET"), t("STR-GA-VERDICT-MANY"), t("STR-GA-VERDICT-FINITE"), t("STR-GA-VERDICT-CHARSET"), t("STR-GA-VERDICT-FULL"), t("STR-GA-VERDICT-END"), t("STR-GA-VERDICT-STATE"), t("STR-GA-VERDICT-OTHER"), t("STR-GA-VERDICT-NONE")];
+            colors: [Theme.Colors.Neutral, Theme.Colors.Nominal, Theme.Colors.Alert, Theme.Colors.Alert, Theme.Colors.Alert, Theme.Colors.Alert, Theme.Colors.Alert, Theme.Colors.Alert, Theme.Colors.Alert, Theme.Colors.Alert, Theme.Colors.Alert, Theme.Colors.Alert, Theme.Colors.Neutral];
+        }
+    
+        TextInput {
+            id: context;
+            width: 856px;
+            height: 32px;
+            source: "gallery.context";
+            max_length: 48;
+            color: Theme.Colors.Title;
+            charset: GALLERY-TEXT;
+        }
+    }
+
+    TextInput {
+        id: log-1;
+        width: 1264px;
+        height: 24px;
+        source: "gallery.log.1";
+        max_length: 64;
+        color: Theme.Colors.Title;
+        charset: GALLERY-TEXT;
+    }
+
+    TextInput {
+        id: log-2;
+        width: 1264px;
+        height: 24px;
+        source: "gallery.log.2";
+        max_length: 64;
+        color: Theme.Colors.Title;
+        charset: GALLERY-TEXT;
+    }
+}

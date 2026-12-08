@@ -524,6 +524,10 @@ mdux_bake_artifact(
         recipes/text/scalar-panel-fr-fr.toml
         recipes/text/scalar-panel-ru-ru.toml
         recipes/text/scalar-panel-vi-vn.toml
+        recipes/text/gallery-content-en-us.toml
+        recipes/text/gallery-content-fr-fr.toml
+        recipes/text/gallery-content-ru-ru.toml
+        recipes/text/gallery-content-vi-vn.toml
     OUTPUTS
         package.json
         report.json
@@ -543,6 +547,10 @@ mdux_bake_artifact(
         recipes/text/typography-panel-fr-fr.toml
         recipes/text/typography-panel-ru-ru.toml
         recipes/text/typography-panel-vi-vn.toml
+        recipes/text/gallery-content-en-us.toml
+        recipes/text/gallery-content-fr-fr.toml
+        recipes/text/gallery-content-ru-ru.toml
+        recipes/text/gallery-content-vi-vn.toml
     OUTPUTS
         package.json
         report.json
@@ -559,6 +567,10 @@ mdux_bake_artifact(
         recipes/text/typography-panel-fr-fr.toml
         recipes/text/typography-panel-ru-ru.toml
         recipes/text/typography-panel-vi-vn.toml
+        recipes/text/gallery-content-en-us.toml
+        recipes/text/gallery-content-fr-fr.toml
+        recipes/text/gallery-content-ru-ru.toml
+        recipes/text/gallery-content-vi-vn.toml
     OUTPUTS
         package.json
         report.json
@@ -1123,6 +1135,10 @@ mdux_bake_artifact(
         recipes/text/keyboard-panel-fr-fr.toml
         recipes/text/keyboard-panel-ru-ru.toml
         recipes/text/keyboard-panel-vi-vn.toml
+        recipes/text/gallery-entry-en-us.toml
+        recipes/text/gallery-entry-fr-fr.toml
+        recipes/text/gallery-entry-ru-ru.toml
+        recipes/text/gallery-entry-vi-vn.toml
     OUTPUTS
         package.json
         report.json
@@ -1598,6 +1614,519 @@ mdux_compile_screen(
         generated/theme/high-contrast/package.json
         generated/font/dejavu-ui/atlas.bin
         generated/unit/ui-units/package.json
+)
+
+# The component gallery (#516, examples/ComponentGalleryExample.cpp): its own Body face, one text package per
+# locale (and one in the entry face), a shell screen and one screen per family of components.
+mdux_bake_artifact(
+    KIND font
+    ID dejavu-gallery
+    TOOL mdux-textbake
+    RECIPE recipes/font/dejavu-gallery.toml
+    SOURCES
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+        recipes/font/noto-sans/NotoSans-Regular.ttf
+        recipes/text/gallery-en-us.toml
+        recipes/text/gallery-fr-fr.toml
+        recipes/text/gallery-ru-ru.toml
+        recipes/text/gallery-vi-vn.toml
+    OUTPUTS
+        package.json
+        report.json
+        atlas.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID gallery-en-us
+    TOOL mdux-textbake
+    RECIPE recipes/text/gallery-en-us.toml
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+        generated/unit/ui-units/package.json
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID gallery-entry-en-us
+    TOOL mdux-textbake
+    RECIPE recipes/text/gallery-entry-en-us.toml
+    SOURCES
+        generated/font/dejavu-entry/package.json
+        generated/font/dejavu-entry/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID gallery-content-en-us
+    TOOL mdux-textbake
+    RECIPE recipes/text/gallery-content-en-us.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+        generated/font/dejavu-ui-12/package.json
+        generated/font/dejavu-ui-12/report.json
+        generated/font/dejavu-ui-bold-24/package.json
+        generated/font/dejavu-ui-bold-24/report.json
+        recipes/font/dejavu-ui/DejaVuSans-Bold.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID gallery-fr-fr
+    TOOL mdux-textbake
+    RECIPE recipes/text/gallery-fr-fr.toml
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+        generated/unit/ui-units/package.json
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID gallery-entry-fr-fr
+    TOOL mdux-textbake
+    RECIPE recipes/text/gallery-entry-fr-fr.toml
+    SOURCES
+        generated/font/dejavu-entry/package.json
+        generated/font/dejavu-entry/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID gallery-content-fr-fr
+    TOOL mdux-textbake
+    RECIPE recipes/text/gallery-content-fr-fr.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+        generated/font/dejavu-ui-12/package.json
+        generated/font/dejavu-ui-12/report.json
+        generated/font/dejavu-ui-bold-24/package.json
+        generated/font/dejavu-ui-bold-24/report.json
+        recipes/font/dejavu-ui/DejaVuSans-Bold.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID gallery-ru-ru
+    TOOL mdux-textbake
+    RECIPE recipes/text/gallery-ru-ru.toml
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+        generated/unit/ui-units/package.json
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID gallery-entry-ru-ru
+    TOOL mdux-textbake
+    RECIPE recipes/text/gallery-entry-ru-ru.toml
+    SOURCES
+        generated/font/dejavu-entry/package.json
+        generated/font/dejavu-entry/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID gallery-content-ru-ru
+    TOOL mdux-textbake
+    RECIPE recipes/text/gallery-content-ru-ru.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+        generated/font/dejavu-ui-12/package.json
+        generated/font/dejavu-ui-12/report.json
+        generated/font/dejavu-ui-bold-24/package.json
+        generated/font/dejavu-ui-bold-24/report.json
+        recipes/font/dejavu-ui/DejaVuSans-Bold.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID gallery-vi-vn
+    TOOL mdux-textbake
+    RECIPE recipes/text/gallery-vi-vn.toml
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+        generated/unit/ui-units/package.json
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID gallery-entry-vi-vn
+    TOOL mdux-textbake
+    RECIPE recipes/text/gallery-entry-vi-vn.toml
+    SOURCES
+        generated/font/dejavu-entry/package.json
+        generated/font/dejavu-entry/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID gallery-content-vi-vn
+    TOOL mdux-textbake
+    RECIPE recipes/text/gallery-content-vi-vn.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+        generated/font/dejavu-ui-12/package.json
+        generated/font/dejavu-ui-12/report.json
+        generated/font/dejavu-ui-bold-24/package.json
+        generated/font/dejavu-ui-bold-24/report.json
+        recipes/font/dejavu-ui/DejaVuSans-Bold.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_compile_screen(
+    ID gallery-shell
+    RECIPE recipes/screen/gallery-shell.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
+    ID gallery-layout
+    RECIPE recipes/screen/gallery-layout.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
+    ID gallery-actions
+    RECIPE recipes/screen/gallery-actions.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/icon/ui-symbols/package.json
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
+    ID gallery-choice
+    RECIPE recipes/screen/gallery-choice.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
+    ID gallery-selection
+    RECIPE recipes/screen/gallery-selection.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
+    ID gallery-range
+    RECIPE recipes/screen/gallery-range.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/unit/ui-units/package.json
+)
+mdux_compile_screen(
+    ID gallery-entry
+    RECIPE recipes/screen/gallery-entry.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-entry/package.json
+        generated/font/dejavu-entry/atlas.bin
+        generated/text/gallery-entry-en-us/package.json
+        generated/text/gallery-entry-en-us/runs.bin
+        generated/text/gallery-entry-fr-fr/package.json
+        generated/text/gallery-entry-fr-fr/runs.bin
+        generated/text/gallery-entry-ru-ru/package.json
+        generated/text/gallery-entry-ru-ru/runs.bin
+        generated/text/gallery-entry-vi-vn/package.json
+        generated/text/gallery-entry-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/keyboard/latin-en-us/package.json
+        generated/keyboard/latin-fr-fr/package.json
+        generated/keyboard/cyrillic-ru-ru/package.json
+        generated/keyboard/latin-vi-vn/package.json
+)
+mdux_compile_screen(
+    ID gallery-date
+    RECIPE recipes/screen/gallery-date.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
+    ID gallery-readings
+    RECIPE recipes/screen/gallery-readings.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/unit/ui-units/package.json
+)
+mdux_compile_screen(
+    ID gallery-indicators
+    RECIPE recipes/screen/gallery-indicators.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
+    ID gallery-charts
+    RECIPE recipes/screen/gallery-charts.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
+    ID gallery-tables
+    RECIPE recipes/screen/gallery-tables.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
+    ID gallery-content
+    RECIPE recipes/screen/gallery-content.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/text/gallery-content-en-us/package.json
+        generated/text/gallery-content-en-us/runs.bin
+        generated/text/gallery-content-fr-fr/package.json
+        generated/text/gallery-content-fr-fr/runs.bin
+        generated/text/gallery-content-ru-ru/package.json
+        generated/text/gallery-content-ru-ru/runs.bin
+        generated/text/gallery-content-vi-vn/package.json
+        generated/text/gallery-content-vi-vn/runs.bin
+        generated/font/dejavu-ui-12/package.json
+        generated/font/dejavu-ui-12/atlas.bin
+        generated/font/dejavu-ui-bold-24/package.json
+        generated/font/dejavu-ui-bold-24/atlas.bin
+        generated/font/dejavu-digits-bold-40/package.json
+        generated/font/dejavu-digits-bold-40/atlas.bin
+        generated/icon/ui-symbols/package.json
+        generated/image/brand-mark/package.json
+        generated/image/brand-mark/pixels.rgba
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
+    ID gallery-marks
+    RECIPE recipes/screen/gallery-marks.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
+    ID gallery-streaming
+    RECIPE recipes/screen/gallery-streaming.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
 )
 
 # ...and the generated C++ for it (issue #201). Build-tree only, never committed. This is the last

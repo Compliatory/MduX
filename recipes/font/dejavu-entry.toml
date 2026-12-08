@@ -37,6 +37,10 @@ texts = [
     "recipes/text/keyboard-panel-fr-fr.toml",
     "recipes/text/keyboard-panel-ru-ru.toml",
     "recipes/text/keyboard-panel-vi-vn.toml",
+    "recipes/text/gallery-entry-en-us.toml",
+    "recipes/text/gallery-entry-fr-fr.toml",
+    "recipes/text/gallery-entry-ru-ru.toml",
+    "recipes/text/gallery-entry-vi-vn.toml",
 ]
 names           = ["basic-latin-printable", "pilcrow-sign", "latin1-accented", "vietnamese-a-breve", "vietnamese-d-stroke", "vietnamese-i-tilde", "vietnamese-u-tilde", "vietnamese-o-horn", "vietnamese-u-horn", "cyrillic-io", "cyrillic-russian", "cyrillic-io-small", "latin-extended-additional", "arrows-left-up", "arrow-return"]
 firstCodePoints = [32, 182, 192, 258, 272, 296, 360, 416, 431, 1025, 1040, 1105, 7840, 8592, 8629]

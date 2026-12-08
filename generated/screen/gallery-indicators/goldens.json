@@ -1,0 +1,30 @@
+[
+  {
+    "bounds": {
+      "height": 24,
+      "width": 600,
+      "x": 8,
+      "y": 240
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "progress"
+  },
+  {
+    "bounds": {
+      "height": 64,
+      "width": 64,
+      "x": 1056,
+      "y": 312
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "busy"
+  }
+]

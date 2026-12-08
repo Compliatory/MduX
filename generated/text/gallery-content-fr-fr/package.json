@@ -1,0 +1,74 @@
+{
+  "atlas": "dejavu-ui",
+  "id": "gallery-content-fr-fr",
+  "kind": "text",
+  "locale": "fr-FR",
+  "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 160,
+    "minus": 45,
+    "zeroDigit": 48
+  },
+  "runs": [
+    {
+      "atlas": "dejavu-ui-bold-24",
+      "atlasLayoutSha256": "a5e6f659c8e948fc44ff544355fe075f6d6909a4a5828abe508ae12eff41c02f",
+      "byteLength": 66,
+      "byteOffset": 0,
+      "id": "STR-GA-HEADING",
+      "sha256": "e1391eb95bb5b6b7e0b62a50dc342e4a03ab4bb2d47a57dc894de3bb4256e52e"
+    },
+    {
+      "byteLength": 132,
+      "byteOffset": 66,
+      "id": "STR-GA-BODY",
+      "sha256": "0e43383eb7ad4cc52ad00763e132419deb9821a4c9185cd121a633a3b2a90837"
+    },
+    {
+      "atlas": "dejavu-ui-12",
+      "atlasLayoutSha256": "4dd30a3b9adb52ecfafeeab7c6eec69ccd2977da67bc772a47a8959dc72c0f7e",
+      "byteLength": 102,
+      "byteOffset": 198,
+      "id": "STR-GA-CAPTION",
+      "sha256": "7feb05e4af5ac7125f703fe7914d02a4672414763f5ca65802519a9f7f9abff6"
+    },
+    {
+      "byteLength": 666,
+      "byteOffset": 300,
+      "elidedAtLines": 2,
+      "id": "STR-GA-ADVICE",
+      "sha256": "a685d017e46597a0fd043465c42fb64fa93f44815d776c02898172ad3173631a"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 966,
+      "id": "STR-GA-C-LABEL",
+      "sha256": "3135741d9408f2c181d853036a66fd3b49499339dd21a623e532188347b32554"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 996,
+      "id": "STR-GA-C-PARAGRAPH",
+      "sha256": "8b776007a6ffd7f28b7e7348681fd5045cd6ef859171e57bd4e7a80422d8b054"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 1050,
+      "id": "STR-GA-C-ICON",
+      "sha256": "7c6fcc5cfa237a0494031d20e83e9cf9455c4172f21d886b9e611c032c76c93e"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 1074,
+      "id": "STR-GA-C-IMAGE",
+      "sha256": "f5a9cc6d0148a3c478704d29fc85d50d07855a60ef3f0df882ec7a0e9d7d1a5b"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 1104,
+    "path": "runs.bin",
+    "sha256": "e9aeaa7a38803e8581699062cdbcb9f84faa0dcb76e7a72277fa46c13309e4b9"
+  }
+}

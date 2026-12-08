@@ -1,0 +1,18 @@
+# The words of the gallery's text-entry page (#516) in ru-RU, in the entry face.
+
+[package]
+id      = "gallery-entry-ru-ru"
+atlas   = "dejavu-entry"
+locale  = "ru-RU"
+font    = "generated/font/dejavu-entry/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-GA-C-TEXTINPUT", "STR-GA-C-TEXTAREA", "STR-GA-C-KEYBOARD", "STR-GA-C-NUMERICKEYPAD"]
+values = ["TextInput", "TextArea", "Keyboard", "NumericKeypad"]
+
+[numberFormat]
+decimal   = ","
+group     = " "
+minus     = "-"
+zeroDigit = "0"

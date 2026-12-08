@@ -1,0 +1,300 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "01ac0147cc4c277dbf08a655892fbffd2d887c1447409b6488f01517f3e55f99"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "a8980df91932ccd4a87f570cfa4b7601b5765bfbd38764bc7c347781eac5a3a5"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "ac0078a7583a716bba25b211f2a3ae1f3d7d9a5e0ab5d5a4d01c41dfe9de8c8d"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "c74015d7ea638df40623a8b559267728ccc3479406cbc99115694417adc604fc"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "id": "gallery-date",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 8,
+        "y": 208
+      },
+      "id": "picker-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 872,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-DATEPICKER"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 300,
+        "x": 432,
+        "y": 208
+      },
+      "id": "time-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 300,
+        "x": 548,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-TIMEPICKER"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 756,
+        "y": 208
+      },
+      "id": "calendar-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 124,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-CALENDAR"
+      }
+    },
+    {
+      "bounds": {
+        "height": 128,
+        "width": 400,
+        "x": 8,
+        "y": 240
+      },
+      "id": "appointment",
+      "kind": "DatePicker",
+      "mirroredBounds": {
+        "height": 128,
+        "width": 400,
+        "x": 872,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.TopbarBackground",
+        "format": "DateFull",
+        "locales": [
+          {
+            "firstWeekday": 6,
+            "locale": "en-US",
+            "order": [
+              1,
+              0,
+              2
+            ]
+          },
+          {
+            "firstWeekday": 0,
+            "locale": "fr-FR",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "firstWeekday": 0,
+            "locale": "ru-RU",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "firstWeekday": 0,
+            "locale": "vi-VN",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          }
+        ],
+        "maxDate": 20271231,
+        "minDate": 20260101,
+        "requirement": "SRS-GA-DATE",
+        "source": "gallery.date",
+        "stepMinutes": 0
+      }
+    },
+    {
+      "bounds": {
+        "height": 128,
+        "width": 300,
+        "x": 432,
+        "y": 240
+      },
+      "id": "start-time",
+      "kind": "TimePicker",
+      "mirroredBounds": {
+        "height": 128,
+        "width": 300,
+        "x": 548,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.TopbarBackground",
+        "format": "TimeSeconds",
+        "locales": [
+          {
+            "firstWeekday": 6,
+            "locale": "en-US",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "firstWeekday": 0,
+            "locale": "fr-FR",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "firstWeekday": 0,
+            "locale": "ru-RU",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "firstWeekday": 0,
+            "locale": "vi-VN",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          }
+        ],
+        "maxDate": 0,
+        "minDate": 0,
+        "requirement": "SRS-GA-TIME",
+        "source": "gallery.time",
+        "stepMinutes": 5
+      }
+    },
+    {
+      "bounds": {
+        "height": 220,
+        "width": 400,
+        "x": 756,
+        "y": 240
+      },
+      "id": "month",
+      "kind": "Calendar",
+      "mirroredBounds": {
+        "height": 220,
+        "width": 400,
+        "x": 124,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.TopbarBackground",
+        "format": "",
+        "locales": [
+          {
+            "firstWeekday": 6,
+            "locale": "en-US",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "firstWeekday": 0,
+            "locale": "fr-FR",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "firstWeekday": 0,
+            "locale": "ru-RU",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "firstWeekday": 0,
+            "locale": "vi-VN",
+            "order": [
+              0,
+              1,
+              2
+            ]
+          }
+        ],
+        "maxDate": 20271231,
+        "minDate": 20260101,
+        "requirement": "SRS-GA-MONTH",
+        "source": "gallery.month",
+        "stepMinutes": 0
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}

@@ -1,0 +1,149 @@
+// Scalar indicators (#490). A zone band annotates the range and recolours nothing.
+Screen GalleryIndicators {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Row {
+        id: bar-captions;
+        height: 24px;
+        spacing: 16px;
+    
+        Label {
+            id: progress-caption;
+            width: 600px;
+            height: 24px;
+            text: t("STR-GA-C-PROGRESSBAR");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: bar-caption;
+            width: 600px;
+            height: 24px;
+            text: t("STR-GA-C-BAR");
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: bars;
+        height: 32px;
+        spacing: 16px;
+    
+        @safety_critical(cv_check: [Bounds, ColorHash])
+        ProgressBar {
+            id: progress;
+            width: 600px;
+            height: 24px;
+            source: "gallery.progress";
+            requirement: "SRS-GA-PROGRESS";
+            min: 0;
+            max: 100;
+            color: Theme.Colors.Title;
+        }
+    
+        Bar {
+            id: fill;
+            width: 600px;
+            height: 32px;
+            source: "gallery.fill";
+            min: 0;
+            max: 100;
+            color: Theme.Colors.Title;
+            zones: [zone(0, 20, Theme.Colors.Alert), zone(80, 100, Theme.Colors.Fault)];
+        }
+    }
+
+    Row {
+        id: scale-captions;
+        height: 24px;
+        spacing: 16px;
+    
+        Label {
+            id: scale-caption;
+            width: 600px;
+            height: 24px;
+            text: t("STR-GA-C-SCALE");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: gauge-caption;
+            width: 200px;
+            height: 24px;
+            text: t("STR-GA-C-ARCGAUGE");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: activity-caption;
+            width: 260px;
+            height: 24px;
+            text: t("STR-GA-C-ACTIVITYINDICATOR");
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: dials;
+        height: 200px;
+        spacing: 16px;
+    
+        Scale {
+            id: ruler;
+            width: 600px;
+            height: 40px;
+            min: 0;
+            max: 100;
+            major_step: 25;
+            minor_step: 5;
+            shape: Linear;
+            labels: Major;
+            color: Theme.Colors.Title;
+            zones: [zone(0, 20, Theme.Colors.Alert), zone(80, 100, Theme.Colors.Fault)];
+        }
+    
+        ArcGauge {
+            id: gauge;
+            width: 200px;
+            height: 200px;
+            source: "gallery.gauge";
+            min: -10.0;
+            max: 10.0;
+            start_angle: 135;
+            sweep_angle: 270;
+            color: Theme.Colors.Title;
+            zones: [zone(-10.0, -5.0, Theme.Colors.Alert), zone(5.0, 10.0, Theme.Colors.Fault)];
+        }
+    
+        Scale {
+            id: dial;
+            width: 200px;
+            height: 200px;
+            min: 0;
+            max: 100;
+            major_step: 25;
+            minor_step: 5;
+            shape: Radial;
+            labels: Major;
+            start_angle: 135;
+            sweep_angle: 270;
+            color: Theme.Colors.Title;
+        }
+    
+        @safety_critical(cv_check: [Bounds, ColorHash])
+        ActivityIndicator {
+            id: busy;
+            width: 64px;
+            height: 64px;
+            requirement: "SRS-GA-BUSY";
+            color: Theme.Colors.Title;
+        }
+    }
+}

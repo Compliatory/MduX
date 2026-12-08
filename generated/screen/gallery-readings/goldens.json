@@ -1,0 +1,16 @@
+[
+  {
+    "bounds": {
+      "height": 64,
+      "width": 600,
+      "x": 8,
+      "y": 240
+    },
+    "colorToken": "Theme.Colors.ScoreDigits",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "temperature"
+  }
+]

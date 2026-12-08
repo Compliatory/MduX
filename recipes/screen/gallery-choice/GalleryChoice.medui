@@ -1,0 +1,125 @@
+// The binary and exclusive choice controls (#449). A control with no bound value shows no mark.
+Screen GalleryChoice {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Row {
+        id: binary-captions;
+        height: 24px;
+        spacing: 24px;
+    
+        Label {
+            id: checkbox-caption;
+            width: 400px;
+            height: 24px;
+            text: t("STR-GA-C-CHECKBOX");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: switch-caption;
+            width: 400px;
+            height: 24px;
+            text: t("STR-GA-C-SWITCH");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: toggle-caption;
+            width: 400px;
+            height: 24px;
+            text: t("STR-GA-C-TOGGLEBUTTON");
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: binary;
+        height: 48px;
+        spacing: 24px;
+    
+        Checkbox {
+            id: lock;
+            width: 400px;
+            height: 48px;
+            label: t("STR-GA-LOCK");
+            source: "gallery.lock";
+            requirement: "SRS-GA-LOCK";
+            color: Theme.Colors.Title;
+        }
+    
+        Switch {
+            id: lamp;
+            width: 400px;
+            height: 48px;
+            states: [t("STR-GA-OFF"), t("STR-GA-ON")];
+            source: "gallery.lamp";
+            requirement: "SRS-GA-LAMP";
+            color: Theme.Colors.Title;
+        }
+    
+        ToggleButton {
+            id: freeze;
+            width: 400px;
+            height: 48px;
+            label: t("STR-GA-FREEZE");
+            source: "gallery.freeze";
+            requirement: "SRS-GA-FREEZE";
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Label {
+        id: radio-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-RADIOGROUP");
+        color: Theme.Colors.Title;
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    RadioGroup {
+        id: mode;
+        width: 400px;
+        height: 144px;
+        options: [t("STR-GA-ITEM-1"), t("STR-GA-ITEM-2"), t("STR-GA-ITEM-3")];
+        source: "gallery.mode";
+        requirement: "SRS-GA-MODE";
+        color: Theme.Colors.Title;
+    }
+
+    RadioGroup {
+        id: mode-wide;
+        width: 824px;
+        height: 48px;
+        options: [t("STR-GA-ITEM-1"), t("STR-GA-ITEM-2"), t("STR-GA-ITEM-3")];
+        source: "gallery.mode.wide";
+        requirement: "SRS-GA-MODE";
+        color: Theme.Colors.Title;
+        orientation: Horizontal;
+    }
+
+    Label {
+        id: segmented-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-SEGMENTEDCONTROL");
+        color: Theme.Colors.Title;
+    }
+
+    SegmentedControl {
+        id: view;
+        width: 824px;
+        height: 48px;
+        options: [t("STR-GA-ITEM-1"), t("STR-GA-ITEM-2"), t("STR-GA-ITEM-3")];
+        source: "gallery.view";
+        requirement: "SRS-GA-VIEW";
+        color: Theme.Colors.Title;
+    }
+}
