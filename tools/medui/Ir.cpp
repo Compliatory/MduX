@@ -66,6 +66,8 @@ void put(json::Value& object, std::string key, json::Value value) {
             return "Identifier";
         case ast::ValueKind::Number:
             return "Number";
+        case ast::ValueKind::Duration:
+            return "Duration";
         case ast::ValueKind::List:
             return "List";
     }
@@ -98,6 +100,8 @@ void put(json::Value& object, std::string key, json::Value value) {
             return value.text;
         case ast::ValueKind::Number:
             return std::format("{}", value.number);
+        case ast::ValueKind::Duration:
+            return std::format("{} {}", value.number, value.text);
         case ast::ValueKind::List: {
             std::string joined = "[";
             for (std::size_t index = 0; index < value.list.size(); ++index) {

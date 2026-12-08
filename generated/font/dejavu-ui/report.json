@@ -9,6 +9,22 @@
       "sha256": "89c3c497f618fdaa0b2d1e98fef93582f28c71debd2c4a8cdf41f190ced2909d"
     },
     {
+      "path": "recipes/text/button-panel-en-us.toml",
+      "sha256": "bb5230ac90869db14b1a772294ea73ca85fed08dc716a75bb6b89eb2a740b411"
+    },
+    {
+      "path": "recipes/text/button-panel-fr-fr.toml",
+      "sha256": "f25934efa5a6fa7c80a65e2e9846658298140c92ea32528a853bc1f648844faa"
+    },
+    {
+      "path": "recipes/text/button-panel-ru-ru.toml",
+      "sha256": "cbdc98bc0546c0e03a821d6d1e7eba097aaf922d7493640410824c4fdcd33f63"
+    },
+    {
+      "path": "recipes/text/button-panel-vi-vn.toml",
+      "sha256": "a4ad2a57aa283b1c27f3cbbbc41471aa247037f5ce0b31efdf2e101692c4caa6"
+    },
+    {
       "path": "recipes/text/choice-panel-en-us.toml",
       "sha256": "8e60fff0f8582c6d4a65d65aa7d5fea1bc22a4bb58e1b12317a562f5e32a016d"
     },
@@ -920,6 +936,7 @@
         "codePoint": 233,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-fr-fr/STR-BP-CHECK",
           "text:choice-panel-fr-fr/STR-CP-LAMP-OFF",
           "text:choice-panel-fr-fr/STR-CP-LAMP-ON",
           "text:endoscope-monitor-fr-fr/STR-EM-NOTICE",
@@ -999,6 +1016,13 @@
         "codePoint": 273,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-vi-vn/STR-BP-KEY-1",
+          "text:button-panel-vi-vn/STR-BP-KEY-2",
+          "text:button-panel-vi-vn/STR-BP-KEY-3",
+          "text:button-panel-vi-vn/STR-BP-KEY-4",
+          "text:button-panel-vi-vn/STR-BP-KEY-5",
+          "text:button-panel-vi-vn/STR-BP-KEY-6",
+          "text:button-panel-vi-vn/STR-BP-HOLD",
           "text:choice-panel-vi-vn/STR-CP-LOCK",
           "text:choice-panel-vi-vn/STR-CP-MODE-1",
           "text:choice-panel-vi-vn/STR-CP-MODE-2",
@@ -1055,6 +1079,7 @@
         "codePoint": 1044,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-NEXT",
           "text:endoscope-monitor-ru-ru/STR-EM-FREEZE"
         ]
       },
@@ -1116,6 +1141,7 @@
         "codePoint": 1055,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-CHECK",
           "text:endoscope-monitor-ru-ru/STR-EM-HALT",
           "text:endoscope-monitor-ru-ru/STR-EM-FREEZE",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
@@ -1137,6 +1163,12 @@
         "codePoint": 1056,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-KEY-1",
+          "text:button-panel-ru-ru/STR-BP-KEY-2",
+          "text:button-panel-ru-ru/STR-BP-KEY-3",
+          "text:button-panel-ru-ru/STR-BP-KEY-4",
+          "text:button-panel-ru-ru/STR-BP-KEY-5",
+          "text:button-panel-ru-ru/STR-BP-KEY-6",
           "text:choice-panel-ru-ru/STR-CP-MODE-1",
           "text:choice-panel-ru-ru/STR-CP-MODE-2",
           "text:choice-panel-ru-ru/STR-CP-MODE-3",
@@ -1162,6 +1194,13 @@
         ]
       },
       {
+        "codePoint": 1059,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-HOLD"
+        ]
+      },
+      {
         "codePoint": 1063,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
@@ -1172,6 +1211,8 @@
         "codePoint": 1072,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-NEXT",
+          "text:button-panel-ru-ru/STR-BP-HOLD",
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
           "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
@@ -1205,6 +1246,8 @@
         "codePoint": 1074,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-CHECK",
+          "text:button-panel-ru-ru/STR-BP-HOLD",
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
           "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
@@ -1229,6 +1272,7 @@
         "codePoint": 1076,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-HOLD",
           "text:choice-panel-ru-ru/STR-CP-VIEW-1",
           "text:choice-panel-ru-ru/STR-CP-VIEW-2",
           "text:choice-panel-ru-ru/STR-CP-VIEW-3",
@@ -1244,6 +1288,15 @@
         "codePoint": 1077,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-NEXT",
+          "text:button-panel-ru-ru/STR-BP-CHECK",
+          "text:button-panel-ru-ru/STR-BP-KEY-1",
+          "text:button-panel-ru-ru/STR-BP-KEY-2",
+          "text:button-panel-ru-ru/STR-BP-KEY-3",
+          "text:button-panel-ru-ru/STR-BP-KEY-4",
+          "text:button-panel-ru-ru/STR-BP-KEY-5",
+          "text:button-panel-ru-ru/STR-BP-KEY-6",
+          "text:button-panel-ru-ru/STR-BP-HOLD",
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
           "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
@@ -1265,6 +1318,13 @@
         "codePoint": 1078,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-KEY-1",
+          "text:button-panel-ru-ru/STR-BP-KEY-2",
+          "text:button-panel-ru-ru/STR-BP-KEY-3",
+          "text:button-panel-ru-ru/STR-BP-KEY-4",
+          "text:button-panel-ru-ru/STR-BP-KEY-5",
+          "text:button-panel-ru-ru/STR-BP-KEY-6",
+          "text:button-panel-ru-ru/STR-BP-HOLD",
           "text:choice-panel-ru-ru/STR-CP-MODE-1",
           "text:choice-panel-ru-ru/STR-CP-MODE-2",
           "text:choice-panel-ru-ru/STR-CP-MODE-3",
@@ -1284,6 +1344,14 @@
         "codePoint": 1080,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-CHECK",
+          "text:button-panel-ru-ru/STR-BP-KEY-1",
+          "text:button-panel-ru-ru/STR-BP-KEY-2",
+          "text:button-panel-ru-ru/STR-BP-KEY-3",
+          "text:button-panel-ru-ru/STR-BP-KEY-4",
+          "text:button-panel-ru-ru/STR-BP-KEY-5",
+          "text:button-panel-ru-ru/STR-BP-KEY-6",
+          "text:button-panel-ru-ru/STR-BP-HOLD",
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-MODE-1",
           "text:choice-panel-ru-ru/STR-CP-MODE-2",
@@ -1312,6 +1380,7 @@
         "codePoint": 1081,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-HOLD",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:range-panel-ru-ru/STR-RP-TITLE",
           "text:typography-panel-ru-ru/STR-TY-FALLBACK"
@@ -1342,6 +1411,8 @@
         "codePoint": 1083,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-NEXT",
+          "text:button-panel-ru-ru/STR-BP-HOLD",
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
           "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
@@ -1363,6 +1434,12 @@
         "codePoint": 1084,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-KEY-1",
+          "text:button-panel-ru-ru/STR-BP-KEY-2",
+          "text:button-panel-ru-ru/STR-BP-KEY-3",
+          "text:button-panel-ru-ru/STR-BP-KEY-4",
+          "text:button-panel-ru-ru/STR-BP-KEY-5",
+          "text:button-panel-ru-ru/STR-BP-KEY-6",
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
           "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
           "text:choice-panel-ru-ru/STR-CP-MODE-1",
@@ -1376,6 +1453,7 @@
         "codePoint": 1085,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-HOLD",
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
           "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
@@ -1397,6 +1475,8 @@
         "codePoint": 1086,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-CHECK",
+          "text:button-panel-ru-ru/STR-BP-HOLD",
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-FREEZE",
           "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
@@ -1420,6 +1500,7 @@
         "codePoint": 1087,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-HOLD",
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
           "text:choice-panel-ru-ru/STR-CP-LAMP-ON",
@@ -1434,6 +1515,8 @@
         "codePoint": 1088,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-CHECK",
+          "text:button-panel-ru-ru/STR-BP-HOLD",
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-FREEZE",
           "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
@@ -1472,6 +1555,8 @@
         "codePoint": 1090,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-CHECK",
+          "text:button-panel-ru-ru/STR-BP-HOLD",
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:choice-panel-ru-ru/STR-CP-FREEZE",
           "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
@@ -1569,6 +1654,7 @@
         "codePoint": 1100,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-CHECK",
           "text:choice-panel-ru-ru/STR-CP-LOCK",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
@@ -1600,6 +1686,7 @@
         "codePoint": 1103,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-ru-ru/STR-BP-HOLD",
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:selection-panel-ru-ru/STR-SP-CAT-1",
@@ -1713,6 +1800,14 @@
         "codePoint": 7871,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-vi-vn/STR-BP-NEXT",
+          "text:button-panel-vi-vn/STR-BP-KEY-1",
+          "text:button-panel-vi-vn/STR-BP-KEY-2",
+          "text:button-panel-vi-vn/STR-BP-KEY-3",
+          "text:button-panel-vi-vn/STR-BP-KEY-4",
+          "text:button-panel-vi-vn/STR-BP-KEY-5",
+          "text:button-panel-vi-vn/STR-BP-KEY-6",
+          "text:button-panel-vi-vn/STR-BP-HOLD",
           "text:choice-panel-vi-vn/STR-CP-MODE-1",
           "text:choice-panel-vi-vn/STR-CP-MODE-2",
           "text:choice-panel-vi-vn/STR-CP-MODE-3",
@@ -1732,6 +1827,8 @@
         "codePoint": 7875,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-vi-vn/STR-BP-CHECK",
+          "text:button-panel-vi-vn/STR-BP-HOLD",
           "text:choice-panel-vi-vn/STR-CP-LOCK",
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
@@ -1783,6 +1880,12 @@
         "codePoint": 7897,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-vi-vn/STR-BP-KEY-1",
+          "text:button-panel-vi-vn/STR-BP-KEY-2",
+          "text:button-panel-vi-vn/STR-BP-KEY-3",
+          "text:button-panel-vi-vn/STR-BP-KEY-4",
+          "text:button-panel-vi-vn/STR-BP-KEY-5",
+          "text:button-panel-vi-vn/STR-BP-KEY-6",
           "text:choice-panel-vi-vn/STR-CP-MODE-1",
           "text:choice-panel-vi-vn/STR-CP-MODE-2",
           "text:choice-panel-vi-vn/STR-CP-MODE-3",
@@ -1853,6 +1956,7 @@
         "codePoint": 7919,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:button-panel-vi-vn/STR-BP-HOLD",
           "text:typography-panel-vi-vn/STR-TY-FALLBACK"
         ]
       },
@@ -1905,6 +2009,10 @@
     "sidecar": "atlas.bin",
     "source": "recipes/font/dejavu-ui/DejaVuSans.ttf",
     "subsetTexts": [
+      "recipes/text/button-panel-en-us.toml",
+      "recipes/text/button-panel-fr-fr.toml",
+      "recipes/text/button-panel-ru-ru.toml",
+      "recipes/text/button-panel-vi-vn.toml",
       "recipes/text/choice-panel-en-us.toml",
       "recipes/text/choice-panel-fr-fr.toml",
       "recipes/text/choice-panel-ru-ru.toml",
@@ -1930,16 +2038,16 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "39e77b233dab728db4eaa7a94fd7a984ff5ffac2b972efd406205ee8af057174"
+      "sha256": "c552a7418bb19af228c30d1f945a4cc7809506f084d30dead7e6af96b1984b80"
     },
     {
       "path": "atlas.bin",
-      "sha256": "6b95ea96f9ddda14317c5cf1c5ac120fe4f3e7f637bca0bbdc3f5a9390bea28e"
+      "sha256": "5df4dd5157aae27a7a71ef02d6f06978aea859237398f8b826faa19674871e7d"
     }
   ],
   "recipe": {
     "path": "recipes/font/dejavu-ui.toml",
-    "sha256": "c9336c54e4226a698704d35cbf2a8f98a20a4a0b9f224403ec23b100dbc9297f"
+    "sha256": "659c49af4fb140177879fe38a948286ef911a8c761cf92dd5dd7fa601b7fda56"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

@@ -551,6 +551,25 @@ private:
                 value->text = std::move(text);
                 return value;
             }
+            // `500 ms` (#487): a count and one of the four duration units. Any other identifier after a
+            // number is still read as an attempted pixel unit below.
+            if (peekIs(TokenKind::Identifier)) {
+                const std::string_view unit = tokens_[index_ + 1].text;
+                if (unit == "ms" || unit == "s" || unit == "min" || unit == "h") {
+                    std::int64_t parsed  = 0;
+                    const auto [ptr, ec] = std::from_chars(number.text.data(), number.text.data() + number.text.size(), parsed);
+                    if (ec != std::errc{} || ptr != number.text.data() + number.text.size()) {
+                        report(Code::UnexpectedToken, std::format("'{}' is not an integer this compiler can represent", number.text));
+                        return nullptr;
+                    }
+                    static_cast<void>(advance());
+                    value->kind   = ast::ValueKind::Duration;
+                    value->number = parsed;
+                    value->text   = advance().text;
+                    return value;
+                }
+            }
+
             // A standalone integer is a semantic value form (`max_length: 16`). An identifier
             // immediately after it still means the author attempted a unit, so route that shape
             // through parsePixels() to retain the precise unknown-unit diagnostic.

@@ -158,6 +158,12 @@ template <typename Enum, typename Name>
             return "TypographyToken";
         case FieldDomain::SelectionName:
             return "SelectionName";
+        case FieldDomain::LabelPlacementName:
+            return "LabelPlacementName";
+        case FieldDomain::RepeatName:
+            return "RepeatName";
+        case FieldDomain::Duration:
+            return "Duration";
     }
     return {};
 }
@@ -215,6 +221,12 @@ template <typename Enum, typename Name>
             return "Theme.Typography.<Role>, a token of themeFamilies.typography";
         case FieldDomain::SelectionName:
             return "a member of namedValues.selection";
+        case FieldDomain::LabelPlacementName:
+            return "a member of namedValues.label_placement";
+        case FieldDomain::RepeatName:
+            return "a member of namedValues.repeat";
+        case FieldDomain::Duration:
+            return "N ms, N s, N min or N h, with N a positive integer";
     }
     return {};
 }
@@ -780,8 +792,10 @@ constexpr std::string_view valueMark = "the governed runtime draws on and off, s
 
 constexpr std::string_view rangeMark = "the governed runtime writes the value with its unit, and a slider also places a thumb (ADR-038); not a source check";
 
-constexpr std::array<StateCarrier, 32> stateCarriers{
+constexpr std::array<StateCarrier, 34> stateCarriers{
     {
+     {"IconButton", interaction, "shape", markCheck},
+     {"ButtonGroup", interaction, "shape", markCheck},
      {"Dropdown", ownValue, "keyed-text", "MDUX-X006: no two options draw the same text in any approved locale (ADR-043)"},
      {"Dropdown", interaction, "shape", markCheck},
      {"WheelPicker", ownValue, "shape", selectionMark},
@@ -847,7 +861,8 @@ constexpr std::array<StateCarrier, 32> stateCarriers{
         // ADR-027: marked for the same reason a local diagnostic is. The containers are described by
         // the `container` production, so only the content components are listed here.
         if (component.name == "Paragraph" || component.name == "Divider" || component.name == "Icon" || mdux::medui::choiceKindFromWire(component.name)
-            || mdux::medui::selectionKindFromWire(component.name) || mdux::medui::rangeKindFromWire(component.name)) {
+            || mdux::medui::selectionKindFromWire(component.name) || mdux::medui::rangeKindFromWire(component.name) || component.name == "IconButton"
+            || component.name == "ButtonGroup") {
             put(row, "contract", text("local-extension"));
         }
         rows.push_back(std::move(row));
@@ -899,6 +914,9 @@ constexpr std::array<StateCarrier, 32> stateCarriers{
     put(section, "wrap", spellings(members<mdux::medui::WrapPolicy>(wire)));
     // Local extension (A2-DRAFT-B3), required on an OptionList.
     put(section, "selection", spellings(members<mdux::medui::SelectionMode>(wire)));
+    // Local extensions (A2-DRAFT-B4). `repeat` is `None` when omitted.
+    put(section, "label_placement", spellings(members<mdux::medui::LabelPlacement>(wire)));
+    put(section, "repeat", literals({"None", "Repeat"}));
     return section;
 }
 

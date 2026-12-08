@@ -149,6 +149,11 @@ void appendValue(std::string& out, const ast::Value& value) {
         case ast::ValueKind::Number:
             out += std::to_string(value.number);
             return;
+        case ast::ValueKind::Duration:
+            out += std::to_string(value.number);
+            out += ' ';
+            out += value.text;
+            return;
         case ast::ValueKind::List:
             appendList(out, value.list);
             return;

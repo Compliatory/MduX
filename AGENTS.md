@@ -128,6 +128,10 @@ the runtime has no fallback and the script repertoire is unchanged; read
 `#486` has added `Dropdown`, `WheelPicker` and `OptionList`, local extensions over a closed list shown page by
 page: an open list takes every press but a `CriticalButton`'s, and the compiler decides what it may cover; read
 [ADR-043](docs/adr/ADR-043-selection-from-a-closed-list.md) before touching them or `popupMayCover()`.
+`#487` has added `IconButton`, `ButtonGroup` and `repeat:` on `Button`, `IconButton` and `Stepper`, local
+extensions: a symbol never identifies a control alone, and a held control repeats only where declared, over
+injected time, never on a safety control; read
+[ADR-044](docs/adr/ADR-044-button-families-and-hold-to-repeat.md) before touching them or `HeldRepeat`.
 
 Treat any AGENTS.md section below that describes current architecture as authoritative for *today's
 code*; treat this subsection as the direction that code is moving in.

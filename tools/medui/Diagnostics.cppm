@@ -123,6 +123,7 @@ enum class Code : std::uint8_t {
     TypographyRoleUnserved,
     ConditionalFieldMissing,
     PopupCovers,
+    RepeatOnCriticalControl,
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

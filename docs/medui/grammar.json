@@ -252,6 +252,21 @@
           "domain": "String",
           "name": "requirement",
           "required": false
+        },
+        {
+          "domain": "RepeatName",
+          "name": "repeat",
+          "required": false
+        },
+        {
+          "domain": "Duration",
+          "name": "repeat_delay",
+          "required": false
+        },
+        {
+          "domain": "Duration",
+          "name": "repeat_interval",
+          "required": false
         }
       ],
       "name": "Button",
@@ -1402,6 +1417,21 @@
           "domain": "Point",
           "name": "position",
           "required": false
+        },
+        {
+          "domain": "RepeatName",
+          "name": "repeat",
+          "required": false
+        },
+        {
+          "domain": "Duration",
+          "name": "repeat_delay",
+          "required": false
+        },
+        {
+          "domain": "Duration",
+          "name": "repeat_interval",
+          "required": false
         }
       ],
       "name": "Stepper",
@@ -1494,6 +1524,142 @@
           "check": "the governed runtime writes the value with its unit, and a slider also places a thumb (ADR-038); not a source check",
           "states": "its bound value"
         },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "IconRef",
+          "name": "icon",
+          "required": true
+        },
+        {
+          "domain": "TextKey",
+          "name": "label",
+          "required": true
+        },
+        {
+          "domain": "LabelPlacementName",
+          "name": "label_placement",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        },
+        {
+          "domain": "RepeatName",
+          "name": "repeat",
+          "required": false
+        },
+        {
+          "domain": "Duration",
+          "name": "repeat_delay",
+          "required": false
+        },
+        {
+          "domain": "Duration",
+          "name": "repeat_interval",
+          "required": false
+        }
+      ],
+      "name": "IconButton",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "labels",
+          "required": true
+        },
+        {
+          "domain": "Number",
+          "name": "columns",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        }
+      ],
+      "name": "ButtonGroup",
+      "stateCarriers": [
         {
           "carrier": "shape",
           "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
@@ -1720,7 +1886,7 @@
     {
       "code": "MDUX-X005",
       "contract": "local-extension",
-      "fixHint": "a Switch's states are exactly two keys, off then on; a RadioGroup or SegmentedControl takes at most eight options, a Dropdown, WheelPicker or OptionList at most thirty-two. A local extension of this compiler (ADR-037), not part of the shared contract",
+      "fixHint": "a Switch's states are exactly two keys, off then on; a RadioGroup or SegmentedControl takes at most eight options, a Dropdown, WheelPicker, OptionList or ButtonGroup at most thirty-two. A local extension of this compiler (ADR-037), not part of the shared contract",
       "severity": "error",
       "summary": "a list has a length its component does not take"
     },
@@ -1734,7 +1900,7 @@
     {
       "code": "MDUX-X007",
       "contract": "local-extension",
-      "fixHint": "write min below max, a positive step that divides the distance between them, and the same number of fraction digits in all three (ADR-038); give a list 1 to 8 visible_rows, an odd number on a WheelPicker, and a max_selected only where selection is Multiple and no larger than the options (ADR-043). A local extension of this compiler, not part of the shared contract",
+      "fixHint": "write min below max, a positive step that divides the distance between them, and the same number of fraction digits in all three (ADR-038); give a list 1 to 8 visible_rows, an odd number on a WheelPicker, and a max_selected only where selection is Multiple and no larger than the options (ADR-043); give a ButtonGroup columns that divide its labels, and repeat durations only with repeat: Repeat, a delay of 250 ms to 10 s and an interval of 100 ms to 10 s (ADR-044). A local extension of this compiler, not part of the shared contract",
       "severity": "error",
       "summary": "a field's numbers do not agree with each other"
     },
@@ -1748,7 +1914,7 @@
     {
       "code": "MDUX-X009",
       "contract": "local-extension",
-      "fixHint": "give a list with selection: Multiple its max_selected. A local extension of this compiler (ADR-043), not part of the shared contract",
+      "fixHint": "give a list with selection: Multiple its max_selected, and a control with repeat: Repeat its repeat_delay and repeat_interval. A local extension of this compiler (ADR-043, ADR-044), not part of the shared contract",
       "severity": "error",
       "summary": "a field another field's value requires is missing"
     },
@@ -1758,6 +1924,13 @@
       "fixHint": "move the Dropdown, or show fewer rows: its list opens below it, or above where there is no room below, and may not cover a CriticalButton, a node with a golden reference, a live value or a live picture. A local extension of this compiler (ADR-043), not part of the shared contract",
       "severity": "error",
       "summary": "a Dropdown's open list would cover something that must stay visible"
+    },
+    {
+      "code": "MDUX-X011",
+      "contract": "local-extension",
+      "fixHint": "remove repeat and its durations: a CriticalButton and a @safety_critical control act once per press. A local extension of this compiler (ADR-044), not part of the shared contract",
+      "severity": "error",
+      "summary": "hold-to-repeat on a critical control"
     }
   ],
   "fieldDomains": [
@@ -1852,6 +2025,18 @@
     {
       "form": "a member of namedValues.selection",
       "name": "SelectionName"
+    },
+    {
+      "form": "a member of namedValues.label_placement",
+      "name": "LabelPlacementName"
+    },
+    {
+      "form": "a member of namedValues.repeat",
+      "name": "RepeatName"
+    },
+    {
+      "form": "N ms, N s, N min or N h, with N a positive integer",
+      "name": "Duration"
     }
   ],
   "language": "medui",
@@ -1871,6 +2056,10 @@
       "TimeSeconds",
       "DateTimeSeconds"
     ],
+    "label_placement": [
+      "Below",
+      "End"
+    ],
     "on_press": [
       "NoOp",
       "TriggerHalt"
@@ -1882,6 +2071,10 @@
     "overflow": [
       "Refuse",
       "Ellipsis"
+    ],
+    "repeat": [
+      "None",
+      "Repeat"
     ],
     "selection": [
       "Single",

@@ -1,0 +1,92 @@
+# Hold-to-repeat over injected time (#487, ADR-044, ADR-020).
+#
+# `scroll` repeats after 500 ms then every 200 ms; the Stepper `level` after 1 s then every 250 ms.
+# A repeating control acts at the press and never again on release. Time passes only where a `wait`
+# says so, and one update yields at most one activation however long the wait was.
+
+scenario button-panel-repeat
+screen button-panel
+version 1
+clock 2026-12-08 08:00:00
+requirement SRS-BP-LEVEL SRS-BP-MODE
+
+bind level 10
+advance
+expect value level 10
+expect activations scroll 0
+
+pointer down scroll
+advance
+expect activations scroll 1
+expect button scroll panel.advance
+expect latch -
+
+wait 499
+advance
+expect activations scroll 1
+wait 1
+advance
+expect activations scroll 2
+wait 200
+advance
+expect activations scroll 3
+# A stalled host gets one activation, not the ten the wait covers.
+wait 2000
+advance
+expect activations scroll 4
+
+# Release stops it, and the release itself activates nothing.
+pointer up scroll
+advance
+wait 1000
+advance
+expect activations scroll 4
+
+# The Stepper: one step at the press, one at the delay, one per interval.
+pointer down level increase
+advance
+expect value level 15
+wait 1000
+advance
+expect value level 20
+wait 250
+advance
+expect value level 25
+capture held-stepper
+
+# Cancel stops it.
+pointer cancel
+advance
+wait 1000
+advance
+expect value level 25
+expect activations level 3
+
+# So does the pointer leaving the held control, and coming back does not resume it.
+pointer down level decrease
+advance
+expect value level 20
+pointer move scroll
+advance
+wait 2000
+advance
+pointer move level decrease
+advance
+wait 2000
+advance
+expect value level 20
+pointer up level decrease
+advance
+expect value level 20
+
+# A control without `repeat` acts once, on release, however long it is held.
+pointer down modes 4
+advance
+wait 5000
+advance
+expect activations modes 0
+pointer up modes 4
+advance
+expect activations modes 1
+expect button modes panel.mode
+capture released

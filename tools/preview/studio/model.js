@@ -82,6 +82,7 @@ export function valueText(value) {
         case "IconRef": return `icon(${JSON.stringify(value.text)})`;
         case "UnitRef": return `unit(${JSON.stringify(value.text)})`;
         case "Number": return String(value.number);
+        case "Duration": return `${value.number} ${value.text}`;
         case "List": return `[${value.items.map(valueText).join(", ")}]`;
         default: return value.text;
     }
@@ -98,6 +99,7 @@ export function editText(value) {
         case "Size": return value.fill ? "Fill" : `${value.pixels}px`;
         case "Point": return `${value.x}px, ${value.y}px`;
         case "Number": return String(value.number);
+        case "Duration": return `${value.number} ${value.text}`;
         case "List": return value.items.map(editText).join(", ");
         default: return value.text;
     }
@@ -172,8 +174,15 @@ export function parseValue(domain, raw) {
         case "OrientationName":
         case "WrapName":
         case "SelectionName":
+        case "LabelPlacementName":
+        case "RepeatName":
             if (!identifier.test(text)) throw new Error("expected an unquoted name");
             return { kind: "Identifier", text };
+        case "Duration": {
+            const written = /^(\d+) *(ms|s|min|h)$/.exec(text);
+            if (!written) throw new Error("expected a duration, e.g. 500 ms");
+            return { kind: "Duration", number: magnitude(written[1], "a duration"), text: written[2] };
+        }
         case "Number":
             if (!/^\d+$/.test(text)) throw new Error("expected a positive integer");
             return { kind: "Number", number: magnitude(text, "a positive integer") };

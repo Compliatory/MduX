@@ -77,7 +77,10 @@ constexpr std::array buttonFields{field("id", true, Identifier),
                                   field("color", true, ColorToken),
                                   field("source", true, String),
                                   field("position", false, Point),
-                                  field("requirement", false, String)};
+                                  field("requirement", false, String),
+                                  field("repeat", false, RepeatName),
+                                  field("repeat_delay", false, FieldDomain::Duration),
+                                  field("repeat_interval", false, FieldDomain::Duration)};
 constexpr std::array viewportFields{field("id", true, Identifier),
                                     field("width", true, Size),
                                     field("height", true, Size),
@@ -218,7 +221,10 @@ constexpr std::array stepperFields{field("id", true, Identifier),
                                    field("unit", true, UnitRef),
                                    field("wrap", true, WrapName),
                                    field("color", true, ColorToken),
-                                   field("position", false, Point)};
+                                   field("position", false, Point),
+                                   field("repeat", false, RepeatName),
+                                   field("repeat_delay", false, FieldDomain::Duration),
+                                   field("repeat_interval", false, FieldDomain::Duration)};
 constexpr std::array rangeSliderFields{field("id", true, Identifier),
                                        field("width", true, Size),
                                        field("height", true, Size),
@@ -255,7 +261,31 @@ constexpr std::array optionListFields{field("id", true, Identifier),
                                       field("position", false, Point),
                                       field("max_selected", false, Number)};
 
-constexpr std::array<ComponentRule, 28> componentRules{
+// The button families (#487, A2-DRAFT-B4). `requirement` stays optional, as on a `Button`.
+constexpr std::array iconButtonFields{field("id", true, Identifier),
+                                      field("width", true, Size),
+                                      field("height", true, Size),
+                                      field("icon", true, IconRef),
+                                      field("label", true, TextKey),
+                                      field("label_placement", true, LabelPlacementName),
+                                      field("source", true, String),
+                                      field("color", true, ColorToken),
+                                      field("position", false, Point),
+                                      field("requirement", false, String),
+                                      field("repeat", false, RepeatName),
+                                      field("repeat_delay", false, FieldDomain::Duration),
+                                      field("repeat_interval", false, FieldDomain::Duration)};
+constexpr std::array buttonGroupFields{field("id", true, Identifier),
+                                       field("width", true, Size),
+                                       field("height", true, Size),
+                                       field("labels", true, TextKeyList),
+                                       field("columns", true, Number),
+                                       field("source", true, String),
+                                       field("color", true, ColorToken),
+                                       field("position", false, Point),
+                                       field("requirement", false, String)};
+
+constexpr std::array<ComponentRule, 30> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -285,6 +315,8 @@ constexpr std::array<ComponentRule, 28> componentRules{
      {"Slider", sliderFields},
      {"Stepper", stepperFields},
      {"RangeSlider", rangeSliderFields},
+     {"IconButton", iconButtonFields},
+     {"ButtonGroup", buttonGroupFields},
      }
 };
 
@@ -346,6 +378,10 @@ constexpr std::int64_t maxWritten = 65535;
             return ast::quantityOf(value).has_value();
         case Number:
             return value.kind == ast::ValueKind::Number && value.number > 0;
+        case FieldDomain::Duration:
+            return ast::durationMs(value).has_value();
+        case LabelPlacementName:
+        case RepeatName:
         case ClockFormatName:
         case SystemEventName:
         case AlignName:
@@ -384,6 +420,10 @@ constexpr std::int64_t maxWritten = 65535;
             return mdux::medui::wrapPolicyFromWire(text).has_value();
         case SelectionName:
             return mdux::medui::selectionModeFromWire(text).has_value();
+        case LabelPlacementName:
+            return mdux::medui::labelPlacementFromWire(text).has_value();
+        case RepeatName:
+            return text == "None" || text == "Repeat";
         case TypographyToken:
             return std::ranges::any_of(mdux::medui::themeTypography, [text](const mdux::medui::ThemeTypography& role) {
                 return role.token == text;
@@ -414,6 +454,10 @@ constexpr std::int64_t maxWritten = 65535;
             return "Stop, Wrap";
         case SelectionName:
             return "Single, Multiple";
+        case LabelPlacementName:
+            return "Below, End";
+        case RepeatName:
+            return "None, Repeat";
         case TypographyToken:
             return "Theme.Typography.Body, Theme.Typography.Caption, Theme.Typography.Heading, Theme.Typography.Value";
         default:
@@ -449,6 +493,10 @@ constexpr std::int64_t maxWritten = 65535;
             return "an integer or decimal number of at most ten digits";
         case Number:
             return "a positive integer";
+        case FieldDomain::Duration:
+            return "N ms, N s, N min or N h";
+        case LabelPlacementName:
+        case RepeatName:
         case ClockFormatName:
         case SystemEventName:
         case AlignName:
@@ -846,6 +894,83 @@ private:
         }
     }
 
+    /// The rules of the button families (#487): a `ButtonGroup`'s matrix (MDUX-X005, X006, X007), and
+    /// hold-to-repeat - its durations (MDUX-X009, X007) and the controls that may never carry it
+    /// (MDUX-X011).
+    void analyzeButtonFamilies(const ast::Node& node) {
+        if (node.component == "ButtonGroup") {
+            analyzeKeyMatrix(node);
+        }
+        if (node.component != "Button" && node.component != "IconButton" && node.component != "Stepper") {
+            return;
+        }
+        const ast::Field* repeat   = fieldFor(node, "repeat");
+        const ast::Field* delay    = fieldFor(node, "repeat_delay");
+        const ast::Field* interval = fieldFor(node, "repeat_interval");
+        const bool        repeats  = repeat != nullptr && repeat->value != nullptr && repeat->value->text == "Repeat";
+        if (!repeats) {
+            for (const ast::Field* duration : {delay, interval}) {
+                if (duration != nullptr && duration->value != nullptr) {
+                    report(Code::RangeInconsistent, duration->value->position, std::format("'{}' applies only to 'repeat: Repeat'", duration->name));
+                }
+            }
+            return;
+        }
+        if (std::ranges::any_of(node.annotations, [](const ast::Annotation& annotation) {
+                return annotation.name == "safety_critical";
+            })) {
+            report(Code::RepeatOnCriticalControl,
+                   repeat->value->position,
+                   std::format("a @safety_critical {} declares repeat: Repeat; a critical action is one press, one activation", node.component));
+        }
+        const auto bounded = [this](const ast::Field* duration, std::string_view name, std::uint32_t least) {
+            if (duration == nullptr || duration->value == nullptr) {
+                return;
+            }
+            const auto length = ast::durationMs(*duration->value);
+            if (length.has_value() && (*length < least || *length > mdux::medui::maxRepeatMs)) {
+                report(Code::RangeInconsistent,
+                       duration->value->position,
+                       std::format("'{}' is {} ms; it is {} to {} ms", name, *length, least, mdux::medui::maxRepeatMs));
+            }
+        };
+        if (delay == nullptr || interval == nullptr) {
+            report(Code::ConditionalFieldMissing, repeat->value->position, "'repeat_delay' and 'repeat_interval' are required when 'repeat' is Repeat");
+        }
+        bounded(delay, "repeat_delay", mdux::medui::minRepeatDelayMs);
+        bounded(interval, "repeat_interval", mdux::medui::minRepeatIntervalMs);
+    }
+
+    void analyzeKeyMatrix(const ast::Node& node) {
+        const ast::Field* labels = fieldFor(node, "labels");
+        if (labels == nullptr || labels->value == nullptr || !listContains(*labels->value, ast::ValueKind::TextKey)) {
+            return;  // MEDUI-E012 or MEDUI-E033
+        }
+        const auto& keys = labels->value->list;
+        if (keys.size() > mdux::medui::maxButtonGroupKeys) {
+            report(Code::ListLengthMismatch,
+                   labels->value->position,
+                   std::format("'labels' holds {} keys; a ButtonGroup takes at most {}", keys.size(), mdux::medui::maxButtonGroupKeys));
+        }
+        for (std::size_t later = 1; later < keys.size(); ++later) {
+            bool repeated = false;
+            for (std::size_t earlier = 0; earlier < later && !repeated; ++earlier) {
+                repeated = keys[later]->text == keys[earlier]->text;
+            }
+            if (repeated) {
+                report(Code::DuplicateListMember, keys[later]->position, std::format("'labels' names the key '{}' twice", keys[later]->text));
+                break;
+            }
+        }
+        const ast::Field* columns = fieldFor(node, "columns");
+        if (columns != nullptr && columns->value != nullptr && columns->value->kind == ast::ValueKind::Number && columns->value->number > 0
+            && keys.size() % static_cast<std::size_t>(columns->value->number) != 0) {
+            report(Code::RangeInconsistent,
+                   columns->value->position,
+                   std::format("{} columns do not divide the {} keys of 'labels' into whole rows", columns->value->number, keys.size()));
+        }
+    }
+
     void analyzeNode(const ast::Node& node) {
         const ComponentRule* component = ruleFor(node.component);
         if (component == nullptr) {
@@ -861,6 +986,7 @@ private:
             analyzeChoiceList(node);
             analyzeSelection(node);
             analyzeRangeGrid(node);
+            analyzeButtonFamilies(node);
             // Local extension (ADR-035): a property of the source alone, so reported here where
             // `mdux-medui-check` sees it, whether or not any locale would have needed the cut.
             if (const ast::Field* overflow = fieldFor(node, "overflow");
@@ -888,6 +1014,14 @@ private:
             }
             for (const ast::Field& fieldValue : node.fields) {
                 const FieldRule* fieldRule = ruleFor(*component, fieldValue.name);
+                // Hold-to-repeat on a CriticalButton is refused for what it is, not as an unknown field.
+                if (fieldRule == nullptr && node.component == "CriticalButton"
+                    && (fieldValue.name == "repeat" || fieldValue.name == "repeat_delay" || fieldValue.name == "repeat_interval")) {
+                    report(Code::RepeatOnCriticalControl,
+                           fieldValue.namePosition,
+                           std::format("'{}' on a CriticalButton: a critical action is one press, one activation", fieldValue.name));
+                    continue;
+                }
                 if (fieldRule == nullptr) {
                     report(Code::UnknownField,
                            fieldValue.namePosition,

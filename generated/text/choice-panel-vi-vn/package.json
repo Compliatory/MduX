@@ -9,37 +9,37 @@
       "byteLength": 90,
       "byteOffset": 0,
       "id": "STR-CP-LOCK",
-      "sha256": "4701d65898b6c5157f0c9ee3a8d61b3f0a6ffaf7b91cb228681e67e1b92590b6"
+      "sha256": "af21f45b94b939557c9421f9603346b08d1c9b61e653fda5b1a0c17cfe431363"
     },
     {
       "byteLength": 42,
       "byteOffset": 90,
       "id": "STR-CP-LAMP-OFF",
-      "sha256": "a24624e6b878060ba38b79a1232d29ee064ce2eab2947839a01d1851643e30c4"
+      "sha256": "2e150f79a539ba2cbecf22bfe9c1a80eaaeeb5a2b62e0c31741f660acb988e32"
     },
     {
       "byteLength": 42,
       "byteOffset": 132,
       "id": "STR-CP-LAMP-ON",
-      "sha256": "6a52ba13de68b3fffde912f0efc4e8671fa193b6631418273bf9fd84c4fdae7a"
+      "sha256": "c96187eb22c9693545723667fc3f52d9c8d0d37f5692b6d7ad8ecba3e0d83477"
     },
     {
       "byteLength": 48,
       "byteOffset": 174,
       "id": "STR-CP-MODE-1",
-      "sha256": "0da3539238ceb8a1d8f035643951d5e472ece71bb6f01f8230c757aae2f41f48"
+      "sha256": "735075c24b8a322c817bbe6ad1af7db55072f44a3522080fac639c96a6f5f1a2"
     },
     {
       "byteLength": 48,
       "byteOffset": 222,
       "id": "STR-CP-MODE-2",
-      "sha256": "d1564b8b145d7bd31531e115c426f2c771cd8f5e4a7b88947363403724b9f08a"
+      "sha256": "59962d022f8258afd212ad1437b5f47bb0d52ecc92e0b3ba479520503d595b77"
     },
     {
       "byteLength": 48,
       "byteOffset": 270,
       "id": "STR-CP-MODE-3",
-      "sha256": "a5888f285ee311cad11479453432d4e2878cf21a9e67609705b944db4df9010e"
+      "sha256": "e259fe19ff135abd1a84a2b2009a57b772817e9b06c9224673826b8ca898209e"
     },
     {
       "byteLength": 42,
@@ -63,13 +63,13 @@
       "byteLength": 54,
       "byteOffset": 444,
       "id": "STR-CP-FREEZE",
-      "sha256": "79ca0904e4ba497ee94d651a21c7b80a9a663ef4e1d68889e0c72f864ebecc4c"
+      "sha256": "d003a7134ff15d9086d2b1870d679ab816b50064da294f6b9280bf4781512bcb"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 498,
     "path": "runs.bin",
-    "sha256": "3af5ebdf75df1da5597143efb2f105d6fa0070b7b0709cdd392a53c0039d4c64"
+    "sha256": "cca46679076920833e4e2cdef12deb493278d52685ac699a40450bf62ff1ff37"
   }
 }

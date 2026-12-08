@@ -122,6 +122,10 @@ lastCodePoints  = [772, 780, 803, 808]
 # clock - and are never subset. They are the package's restricted charset.
 [subset]
 texts = [
+    "recipes/text/button-panel-en-us.toml",
+    "recipes/text/button-panel-fr-fr.toml",
+    "recipes/text/button-panel-ru-ru.toml",
+    "recipes/text/button-panel-vi-vn.toml",
     "recipes/text/choice-panel-en-us.toml",
     "recipes/text/choice-panel-fr-fr.toml",
     "recipes/text/choice-panel-ru-ru.toml",

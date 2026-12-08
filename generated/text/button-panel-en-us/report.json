@@ -1,0 +1,33 @@
+{
+  "inputs": [
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "c552a7418bb19af228c30d1f945a4cc7809506f084d30dead7e6af96b1984b80"
+    }
+  ],
+  "options": {
+    "atlas": "dejavu-ui",
+    "font": "generated/font/dejavu-ui/package.json",
+    "id": "button-panel-en-us",
+    "locale": "en-US",
+    "sidecar": "runs.bin",
+    "strings": 9
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "9b581c0ac3a89137f65d416465c6ccc176c1599a9a15a0d8db9f35790d4b2d56"
+    },
+    {
+      "path": "runs.bin",
+      "sha256": "5b68f8001e4e8127972588193a7690408fb6bf3f1cf3e836751175b0d4ae7e7b"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/text/button-panel-en-us.toml",
+    "sha256": "bb5230ac90869db14b1a772294ea73ca85fed08dc716a75bb6b89eb2a740b411"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

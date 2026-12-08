@@ -1,0 +1,69 @@
+{
+  "atlas": "dejavu-ui",
+  "id": "button-panel-vi-vn",
+  "kind": "text",
+  "locale": "vi-VN",
+  "normalization": "NFC",
+  "runs": [
+    {
+      "byteLength": 54,
+      "byteOffset": 0,
+      "id": "STR-BP-NEXT",
+      "sha256": "db458044778932410809fd2733f0810b784068359698611912d5b981113c79a0"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 54,
+      "id": "STR-BP-CHECK",
+      "sha256": "315ac5041afdcb689eace2c19d508804fce50353c522fffc63031b4a4bb11efe"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 102,
+      "id": "STR-BP-KEY-1",
+      "sha256": "735075c24b8a322c817bbe6ad1af7db55072f44a3522080fac639c96a6f5f1a2"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 150,
+      "id": "STR-BP-KEY-2",
+      "sha256": "59962d022f8258afd212ad1437b5f47bb0d52ecc92e0b3ba479520503d595b77"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 198,
+      "id": "STR-BP-KEY-3",
+      "sha256": "e259fe19ff135abd1a84a2b2009a57b772817e9b06c9224673826b8ca898209e"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 246,
+      "id": "STR-BP-KEY-4",
+      "sha256": "ea3e768b291f5d5d56c62cf93c7b99beda72736374836426e518f8c074d68d82"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 294,
+      "id": "STR-BP-KEY-5",
+      "sha256": "9d0cada1fdba0bdc0b7afed439836616651d3c15c1296890868eb2f960216cc2"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 342,
+      "id": "STR-BP-KEY-6",
+      "sha256": "19a92e5cd7bf1d8a35a5d74082a353b1ba32e51aa3251f49cc8e248b4eb3fdcd"
+    },
+    {
+      "byteLength": 66,
+      "byteOffset": 390,
+      "id": "STR-BP-HOLD",
+      "sha256": "0e0b70336596640a4c05717439ea50fff76dacb2d18b3297e0bbeae2b85bfa5f"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 456,
+    "path": "runs.bin",
+    "sha256": "640e51f864b40e2af7c2164e438cb654c4ef7ec0353b5166d0c8c34f73ad76cd"
+  }
+}

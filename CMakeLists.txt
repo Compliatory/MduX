@@ -489,12 +489,16 @@ mdux_bake_artifact(
         recipes/text/endoscope-monitor-vi-vn.toml
         recipes/text/range-panel-en-us.toml
         recipes/text/selection-panel-en-us.toml
+        recipes/text/button-panel-en-us.toml
         recipes/text/range-panel-fr-fr.toml
         recipes/text/selection-panel-fr-fr.toml
+        recipes/text/button-panel-fr-fr.toml
         recipes/text/range-panel-ru-ru.toml
         recipes/text/selection-panel-ru-ru.toml
+        recipes/text/button-panel-ru-ru.toml
         recipes/text/range-panel-vi-vn.toml
         recipes/text/selection-panel-vi-vn.toml
+        recipes/text/button-panel-vi-vn.toml
         recipes/text/typography-panel-en-us.toml
         recipes/text/typography-panel-fr-fr.toml
         recipes/text/typography-panel-ru-ru.toml
@@ -949,6 +953,46 @@ mdux_compile_screen(
         generated/font/dejavu-ui/atlas.bin
 )
 
+# The button families (#487), with their own words.
+foreach(locale en-us fr-fr ru-ru vi-vn)
+    mdux_bake_artifact(
+        KIND text
+        ID button-panel-${locale}
+        TOOL mdux-textbake
+        RECIPE recipes/text/button-panel-${locale}.toml
+        SOURCES
+            generated/font/dejavu-ui/package.json
+            generated/font/dejavu-ui/report.json
+            recipes/font/dejavu-ui/DejaVuSans.ttf
+        OUTPUTS
+            package.json
+            report.json
+            runs.bin
+    )
+endforeach()
+
+mdux_compile_screen(
+    ID button-panel
+    RECIPE recipes/screen/button-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/text/button-panel-en-us/package.json
+        generated/text/button-panel-en-us/runs.bin
+        generated/text/button-panel-fr-fr/package.json
+        generated/text/button-panel-fr-fr/runs.bin
+        generated/text/button-panel-ru-ru/package.json
+        generated/text/button-panel-ru-ru/runs.bin
+        generated/text/button-panel-vi-vn/package.json
+        generated/text/button-panel-vi-vn/runs.bin
+        generated/icon/ui-symbols/package.json
+        generated/unit/ui-units/package.json
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-ui/atlas.bin
+)
+
 mdux_compile_screen(
     ID selection-panel
     RECIPE recipes/screen/selection-panel.toml
@@ -1279,6 +1323,42 @@ add_test(NAME "verify.scenario.selection-panel-interaction"
         "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
 )
 set_tests_properties("verify.scenario.selection-panel-interaction" PROPERTIES LABELS "verify")
+
+# The button panel's hold-to-repeat scenario (#487), over injected time.
+mdux_bake_artifact(
+    KIND scenario
+    ID button-panel-repeat
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/button-panel-repeat.toml
+    SOURCES
+        recipes/scenario/button-panel-repeat/repeat.scenario
+        generated/screen/button-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/text/button-panel-en-us/package.json
+        generated/text/button-panel-en-us/runs.bin
+        generated/text/button-panel-fr-fr/package.json
+        generated/text/button-panel-fr-fr/runs.bin
+        generated/text/button-panel-ru-ru/package.json
+        generated/text/button-panel-ru-ru/runs.bin
+        generated/text/button-panel-vi-vn/package.json
+        generated/text/button-panel-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+add_test(NAME "verify.scenario.button-panel-repeat"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/button-panel-repeat"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.button-panel-repeat" PROPERTIES LABELS "verify")
 
 # The ECG model package as compile-time-validated source (issue #153). Only metadata, layer
 # descriptors and golden vectors are emitted; weights remain the separately embedded blob.

@@ -177,6 +177,11 @@ enum class SchemaError : std::uint8_t {
     SelectionTooSmall,            ///< a selection control too small for its rows and buttons
     SelectionPopupMisplaced,      ///< a Dropdown's list is not where its node and surface put it
     SelectionPopupCovers,         ///< a Dropdown's list would cover a critical control or a live value
+    RepeatInvalid,                ///< hold-to-repeat durations outside their bounds, one without the other, or on a control that cannot repeat
+    LabelPlacementUnspecified,    ///< an IconButton states no label placement
+    IconButtonTooSmall,           ///< an IconButton too small for its symbol and its label
+    ButtonGroupShape,             ///< a ButtonGroup with no key, too many, or a count its columns do not divide
+    ButtonGroupKeyTooSmall,       ///< a ButtonGroup key smaller than a control's least extent
 };
 
 [[nodiscard]] constexpr std::string_view describe(SchemaError error) noexcept {
@@ -303,6 +308,16 @@ enum class SchemaError : std::uint8_t {
             return "a Dropdown's list is not where its node and surface put it";
         case SchemaError::SelectionPopupCovers:
             return "a Dropdown's list would cover a critical control or a live value";
+        case SchemaError::RepeatInvalid:
+            return "hold-to-repeat durations are outside their bounds or on a control that cannot repeat";
+        case SchemaError::LabelPlacementUnspecified:
+            return "an IconButton states no label placement";
+        case SchemaError::IconButtonTooSmall:
+            return "an IconButton is too small for its symbol and its label";
+        case SchemaError::ButtonGroupShape:
+            return "a ButtonGroup has no key, too many, or a count its columns do not divide";
+        case SchemaError::ButtonGroupKeyTooSmall:
+            return "a ButtonGroup key is smaller than a control's least extent";
     }
     return "unknown schema error";
 }
@@ -885,11 +900,38 @@ struct SignalTraceSpec {
     [[nodiscard]] constexpr bool operator==(const SignalTraceSpec&) const noexcept = default;
 };
 
+/// The least and most a `repeat_delay` and a `repeat_interval` may be, in milliseconds (#487). Design
+/// constraints chosen here, provisional and not clinically validated (ADR-044).
+inline constexpr std::uint32_t minRepeatDelayMs    = 250;
+inline constexpr std::uint32_t minRepeatIntervalMs = 100;
+inline constexpr std::uint32_t maxRepeatMs         = 10'000;
+
+/// Hold-to-repeat of one control (#487): both zero for a control that does not repeat, which is every
+/// control that does not say otherwise.
+struct HoldRepeat {
+    std::uint32_t delayMs{0};     ///< from the press to the first repeated activation
+    std::uint32_t intervalMs{0};  ///< between repeated activations
+
+    [[nodiscard]] constexpr bool active() const noexcept {
+        return delayMs != 0 && intervalMs != 0;
+    }
+    [[nodiscard]] constexpr bool operator==(const HoldRepeat&) const noexcept = default;
+};
+
+/// Whether `repeat` is absent altogether, or present with both durations inside their bounds.
+[[nodiscard]] constexpr bool repeatConsistent(HoldRepeat repeat) noexcept {
+    if (repeat.delayMs == 0 && repeat.intervalMs == 0) {
+        return true;
+    }
+    return repeat.delayMs >= minRepeatDelayMs && repeat.delayMs <= maxRepeatMs && repeat.intervalMs >= minRepeatIntervalMs && repeat.intervalMs <= maxRepeatMs;
+}
+
 struct ButtonSpec {
     std::string_view labelKey{};
     std::string_view colorToken{};
     std::string_view source{};
     std::string_view requirement{};  ///< optional on a Button; empty when it declares none
+    HoldRepeat       repeat{};       ///< local extension (#487)
 
     [[nodiscard]] constexpr bool operator==(const ButtonSpec&) const noexcept = default;
 };
@@ -1417,6 +1459,7 @@ struct RangeSpec {
     std::uint8_t     fractionDigits{0};
     std::string_view unitId{};
     std::string_view pattern{};
+    HoldRepeat       repeat{};  ///< a `Stepper`'s only (#487)
 
     [[nodiscard]] constexpr bool operator==(const RangeSpec&) const noexcept = default;
 };
@@ -1766,6 +1809,157 @@ dropdownPopup(NodeRect bounds, std::size_t options, std::size_t visibleRows, std
  * the component's dictionary name, which `kindName()` returns, so an alternative may be added
  * without renumbering an artifact.
  */
+/// Where an `IconButton` puts its label relative to its symbol (#487). `End` is logical: the end of
+/// the reading direction, never "right".
+enum class LabelPlacement : std::uint8_t {
+    Unspecified,
+    Below,
+    End,
+};
+
+[[nodiscard]] constexpr std::string_view toWire(LabelPlacement placement) noexcept {
+    switch (placement) {
+        case LabelPlacement::Below:
+            return "Below";
+        case LabelPlacement::End:
+            return "End";
+        case LabelPlacement::Unspecified:
+            break;
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<LabelPlacement> labelPlacementFromWire(std::string_view wire) noexcept {
+    if (wire == "Below") {
+        return LabelPlacement::Below;
+    }
+    if (wire == "End") {
+        return LabelPlacement::End;
+    }
+    return std::nullopt;
+}
+
+/**
+ * @brief A button identified by a symbol **and** a word (#487, ADR-044).
+ *
+ * The symbol's geometry is copied from a baked symbol package, as an `Icon`'s is (ADR-036), at the
+ * largest baked size that fits the area `iconButtonIconArea()` gives it.
+ */
+struct IconButtonSpec {
+    std::string_view          labelKey{};  ///< required: a control is never identified by a glyph alone
+    std::string_view          colorToken{};
+    std::string_view          source{};
+    std::string_view          requirement{};  ///< optional, as on a `Button`
+    LabelPlacement            placement{LabelPlacement::Unspecified};
+    std::string_view          iconId{};
+    bool                      directional{false};
+    std::uint16_t             iconWidth{0};
+    std::uint16_t             iconHeight{0};
+    std::span<const IconRect> rects{};
+    HoldRepeat                repeat{};
+
+    [[nodiscard]] constexpr bool operator==(const IconButtonSpec& other) const noexcept {
+        return labelKey == other.labelKey && colorToken == other.colorToken && source == other.source && requirement == other.requirement
+               && placement == other.placement && iconId == other.iconId && directional == other.directional && iconWidth == other.iconWidth
+               && iconHeight == other.iconHeight && repeat == other.repeat && std::ranges::equal(rects, other.rects);
+    }
+};
+
+/// Where an `IconButton`'s symbol may be: the upper half under `Below`, a square at the start under `End`.
+[[nodiscard]] constexpr NodeRect iconButtonIconArea(NodeRect bounds, LabelPlacement placement) noexcept {
+    if (placement == LabelPlacement::End) {
+        return NodeRect{.x      = bounds.x + choiceInset,
+                        .y      = bounds.y + choiceInset,
+                        .width  = bounds.height - 2 * choiceInset,
+                        .height = bounds.height - 2 * choiceInset};
+    }
+    return NodeRect{.x      = bounds.x + choiceInset,
+                    .y      = bounds.y + choiceInset,
+                    .width  = bounds.width - 2 * choiceInset,
+                    .height = bounds.height / 2 - choiceInset};
+}
+
+/// Where an `IconButton` writes its word, and the box the compiler budgets it against.
+[[nodiscard]] constexpr NodeRect iconButtonLabel(NodeRect bounds, LabelPlacement placement) noexcept {
+    if (placement == LabelPlacement::End) {
+        return NodeRect{.x      = bounds.x + bounds.height,
+                        .y      = bounds.y + choiceInset,
+                        .width  = bounds.width - bounds.height - choiceInset,
+                        .height = bounds.height - 2 * choiceInset};
+    }
+    return NodeRect{.x      = bounds.x + choiceInset,
+                    .y      = bounds.y + bounds.height / 2,
+                    .width  = bounds.width - 2 * choiceInset,
+                    .height = bounds.height - bounds.height / 2 - choiceInset};
+}
+
+/// The rectangle an `IconButton`'s symbol is drawn in: its baked size, centred in its area.
+[[nodiscard]] constexpr NodeRect iconButtonIcon(const IconButtonSpec& spec, NodeRect bounds) noexcept {
+    const NodeRect area = iconButtonIconArea(bounds, spec.placement);
+    return NodeRect{.x      = area.x + (area.width - spec.iconWidth) / 2,
+                    .y      = area.y + (area.height - spec.iconHeight) / 2,
+                    .width  = spec.iconWidth,
+                    .height = spec.iconHeight};
+}
+
+/// Whether the node holds the symbol and has room left for the word.
+[[nodiscard]] constexpr bool iconButtonFits(const IconButtonSpec& spec, NodeRect bounds) noexcept {
+    const NodeRect area  = iconButtonIconArea(bounds, spec.placement);
+    const NodeRect label = iconButtonLabel(bounds, spec.placement);
+    return spec.iconWidth > 0 && spec.iconHeight > 0 && spec.iconWidth <= area.width && spec.iconHeight <= area.height && label.width > 0 && label.height > 0;
+}
+
+/// The most keys one `ButtonGroup` may carry.
+inline constexpr std::size_t maxButtonGroupKeys = 32;
+/// The gap kept between a key's face and the edge of its cell, so neighbouring keys read as two.
+inline constexpr std::int32_t buttonGroupGap = 2;
+
+/// A key matrix: one command per key, in reading order, `columns` to a row (#487, ADR-044).
+struct ButtonGroupSpec {
+    std::string_view                  colorToken{};
+    std::string_view                  source{};
+    std::string_view                  requirement{};  ///< optional, as on a `Button`
+    std::uint8_t                      columns{0};
+    std::span<const std::string_view> keys{};         ///< one text key per command
+
+    [[nodiscard]] constexpr bool operator==(const ButtonGroupSpec& other) const noexcept {
+        return colorToken == other.colorToken && source == other.source && requirement == other.requirement && columns == other.columns
+               && std::ranges::equal(keys, other.keys);
+    }
+};
+
+/// Whether `keys` and `columns` make a full matrix.
+[[nodiscard]] constexpr bool buttonGroupShaped(std::size_t keys, std::size_t columns) noexcept {
+    return keys >= 1 && keys <= maxButtonGroupKeys && columns >= 1 && keys % columns == 0;
+}
+
+/// The cell of key `key`: its press target. The cells partition the node, so no pixel of it belongs to
+/// two keys or to none. The node itself for a matrix that is not shaped.
+[[nodiscard]] constexpr NodeRect buttonGroupCell(const ButtonGroupSpec& spec, NodeRect bounds, std::size_t key) noexcept {
+    if (!buttonGroupShaped(spec.keys.size(), spec.columns)) {
+        return bounds;
+    }
+    const auto columns = static_cast<std::int64_t>(spec.columns);
+    const auto rows    = static_cast<std::int64_t>(spec.keys.size()) / columns;
+    const auto column  = static_cast<std::int64_t>(key) % columns;
+    const auto row     = static_cast<std::int64_t>(key) / columns;
+    const auto left    = static_cast<std::int32_t>(bounds.width * column / columns);
+    const auto right   = static_cast<std::int32_t>(bounds.width * (column + 1) / columns);
+    const auto top     = static_cast<std::int32_t>(bounds.height * row / rows);
+    const auto bottom  = static_cast<std::int32_t>(bounds.height * (row + 1) / rows);
+    return NodeRect{.x = bounds.x + left, .y = bounds.y + top, .width = right - left, .height = bottom - top};
+}
+
+/// The face a key is drawn as, and the box its word is budgeted against: its cell, pulled in from each
+/// neighbour. Edges on the node's own edge stay there, so the faces together span the node exactly.
+[[nodiscard]] constexpr NodeRect buttonGroupFace(NodeRect cell, NodeRect bounds) noexcept {
+    const std::int32_t left   = cell.x > bounds.x ? buttonGroupGap : 0;
+    const std::int32_t top    = cell.y > bounds.y ? buttonGroupGap : 0;
+    const std::int32_t right  = cell.x + cell.width < bounds.x + bounds.width ? buttonGroupGap : 0;
+    const std::int32_t bottom = cell.y + cell.height < bounds.y + bounds.height ? buttonGroupGap : 0;
+    return NodeRect{.x = cell.x + left, .y = cell.y + top, .width = cell.width - left - right, .height = cell.height - top - bottom};
+}
+
 using NodePayload = std::variant<PanelSpec,
                                  LabelSpec,
                                  ClockSpec,
@@ -1782,7 +1976,9 @@ using NodePayload = std::variant<PanelSpec,
                                  IconSpec,
                                  ChoiceSpec,
                                  RangeSpec,
-                                 SelectionSpec>;
+                                 SelectionSpec,
+                                 IconButtonSpec,
+                                 ButtonGroupSpec>;
 
 /// Whether an open `Dropdown`'s list may be drawn over a node of this payload. Never over a critical
 /// control, a live value or a live picture. A later alarm component (#388 E1) is refused here too.
@@ -1813,6 +2009,9 @@ using NodePayload = std::variant<PanelSpec,
     if (const auto* selection = std::get_if<SelectionSpec>(&payload)) {
         return selection->keys.size() + 3U;
     }
+    if (const auto* group = std::get_if<ButtonGroupSpec>(&payload)) {
+        return group->keys.size();
+    }
     return 1;
 }
 
@@ -1823,6 +2022,9 @@ using NodePayload = std::variant<PanelSpec,
     }
     if (const auto* range = std::get_if<RangeSpec>(&payload)) {
         return rangePart(*range, bounds, part);
+    }
+    if (const auto* group = std::get_if<ButtonGroupSpec>(&payload)) {
+        return buttonGroupCell(*group, bounds, part);
     }
     return bounds;
 }
@@ -1901,6 +2103,12 @@ struct CompiledNode {
     if (std::holds_alternative<IconSpec>(node.payload)) {
         return "Icon";
     }
+    if (std::holds_alternative<IconButtonSpec>(node.payload)) {
+        return "IconButton";
+    }
+    if (std::holds_alternative<ButtonGroupSpec>(node.payload)) {
+        return "ButtonGroup";
+    }
     {
         const NodePayload payload = node.payload;  // by value, for `validatePayload()`'s reason
         if (const auto* choice = std::get_if<ChoiceSpec>(&payload)) {
@@ -1922,7 +2130,7 @@ struct CompiledNode {
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 17, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 19, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -1966,6 +2174,12 @@ static_assert(std::variant_size_v<NodePayload> == 17, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<SelectionSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<IconButtonSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<ButtonGroupSpec>(&payload)) {
         return spec->requirement;
     }
     return {};
@@ -2329,6 +2543,40 @@ template <typename Member>
         if (const auto named = require(spec->source); !named.has_value()) {
             return named;
         }
+        if (!repeatConsistent(spec->repeat)) {
+            return mdux::core::err(SchemaError::RepeatInvalid);
+        }
+        return requireColor(spec->colorToken);
+    }
+    if (const auto* spec = std::get_if<IconButtonSpec>(&payload)) {
+        for (const std::string_view name : {spec->labelKey, spec->source, spec->iconId}) {
+            if (const auto named = require(name); !named.has_value()) {
+                return named;
+            }
+        }
+        if (toWire(spec->placement).empty()) {
+            return mdux::core::err(SchemaError::LabelPlacementUnspecified);
+        }
+        if (spec->rects.empty()) {
+            return mdux::core::err(SchemaError::EmptyIcon);
+        }
+        if (!repeatConsistent(spec->repeat)) {
+            return mdux::core::err(SchemaError::RepeatInvalid);
+        }
+        return requireColor(spec->colorToken);
+    }
+    if (const auto* spec = std::get_if<ButtonGroupSpec>(&payload)) {
+        if (const auto named = require(spec->source); !named.has_value()) {
+            return named;
+        }
+        if (!buttonGroupShaped(spec->keys.size(), spec->columns)) {
+            return mdux::core::err(SchemaError::ButtonGroupShape);
+        }
+        for (const std::string_view key : spec->keys) {
+            if (const auto named = require(key); !named.has_value()) {
+                return named;
+            }
+        }
         return requireColor(spec->colorToken);
     }
     if (const auto* spec = std::get_if<CriticalButtonSpec>(&payload)) {
@@ -2554,7 +2802,7 @@ template <typename Member>
            || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<NumericDisplaySpec>(payload)
            || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
            || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
-           || std::holds_alternative<RangeSpec>(payload);
+           || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload);
 }
 
 /// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or
@@ -2723,6 +2971,38 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
 
         if (const auto* range = std::get_if<RangeSpec>(&payload); range != nullptr && !rangeFits(*range, node.bounds)) {
             return err(SchemaError::RangeTooSmall);
+        }
+
+        // Only a Stepper repeats among the range controls: a drag has no repetition to define.
+        if (const auto* range = std::get_if<RangeSpec>(&payload);
+            range != nullptr && (!repeatConsistent(range->repeat) || (range->kind != RangeKind::Stepper && range->repeat.active()))) {
+            return err(SchemaError::RepeatInvalid);
+        }
+
+        if (const auto* button = std::get_if<IconButtonSpec>(&payload); button != nullptr && !toWire(button->placement).empty()) {
+            if (approvedIconPackages.empty()) {
+                return err(SchemaError::MissingIconPackageApproval);
+            }
+            if (button->iconWidth > maxIconExtent || button->iconHeight > maxIconExtent || button->rects.size() > maxIconRects) {
+                return err(SchemaError::IconTooLarge);
+            }
+            if (!iconButtonFits(*button, node.bounds)) {
+                return err(SchemaError::IconButtonTooSmall);
+            }
+            for (const IconRect& rect : button->rects) {
+                if (rect.width == 0 || rect.height == 0 || rect.x + rect.width > button->iconWidth || rect.y + rect.height > button->iconHeight) {
+                    return err(SchemaError::IconGeometryOutsideNode);
+                }
+            }
+        }
+
+        if (const auto* group = std::get_if<ButtonGroupSpec>(&payload); group != nullptr && buttonGroupShaped(group->keys.size(), group->columns)) {
+            for (std::size_t key = 0; key < group->keys.size(); ++key) {
+                const NodeRect cell = buttonGroupCell(*group, node.bounds, key);
+                if (cell.width < choiceCellHeight || cell.height < choiceCellHeight) {
+                    return err(SchemaError::ButtonGroupKeyTooSmall);
+                }
+            }
         }
 
         if (const auto* selection = std::get_if<SelectionSpec>(&payload);

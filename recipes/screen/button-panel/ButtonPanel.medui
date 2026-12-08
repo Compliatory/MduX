@@ -1,0 +1,74 @@
+// The button families (#487): a symbol with its word under each label placement, a key matrix, and
+// press-and-hold repetition where it is declared.
+//
+// None of these is a critical control: `repeat` is refused on one (MDUX-X011). Only the Button and the
+// Stepper at the bottom repeat; every other control here acts once per press.
+Screen ButtonPanel {
+    layout: Vertical { spacing: 4px; padding: 0px; }
+    surface: 480px, 276px;
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    IconButton {
+        id: next;
+        width: 480px;
+        height: 64px;
+        icon: icon("arrow-forward");
+        label: t("STR-BP-NEXT");
+        label_placement: Below;
+        source: "panel.next";
+        requirement: "SRS-BP-NEXT";
+        color: Theme.Colors.Title;
+    }
+
+    IconButton {
+        id: confirm;
+        width: 480px;
+        height: 40px;
+        icon: icon("check");
+        label: t("STR-BP-CHECK");
+        label_placement: End;
+        source: "panel.check";
+        color: Theme.Colors.Title;
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    ButtonGroup {
+        id: modes;
+        width: 480px;
+        height: 64px;
+        labels: [t("STR-BP-KEY-1"), t("STR-BP-KEY-2"), t("STR-BP-KEY-3"), t("STR-BP-KEY-4"), t("STR-BP-KEY-5"), t("STR-BP-KEY-6")];
+        columns: 3;
+        source: "panel.mode";
+        requirement: "SRS-BP-MODE";
+        color: Theme.Colors.Title;
+    }
+
+    Button {
+        id: scroll;
+        width: 480px;
+        height: 32px;
+        label: t("STR-BP-HOLD");
+        source: "panel.advance";
+        color: Theme.Colors.Title;
+        repeat: Repeat;
+        repeat_delay: 500 ms;
+        repeat_interval: 200 ms;
+    }
+
+    Stepper {
+        id: level;
+        width: 480px;
+        height: 60px;
+        source: "panel.level";
+        requirement: "SRS-BP-LEVEL";
+        min: 0;
+        max: 100;
+        step: 5;
+        unit: unit("percent");
+        wrap: Stop;
+        color: Theme.Colors.Title;
+        repeat: Repeat;
+        repeat_delay: 1 s;
+        repeat_interval: 250 ms;
+    }
+}

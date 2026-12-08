@@ -66,6 +66,12 @@ enum class FieldDomain : std::uint8_t {
     TypographyToken,
     /// Local extension (A2-DRAFT-B3): whether an `OptionList` takes one entry or several.
     SelectionName,
+    /// Local extension (A2-DRAFT-B4): where an `IconButton` puts its label, `Below | End`.
+    LabelPlacementName,
+    /// Local extension (A2-DRAFT-B4): whether a held press repeats, `None | Repeat`.
+    RepeatName,
+    /// Local extension (A2-DRAFT-B4): `N ms`, `N s`, `N min` or `N h`.
+    Duration,
 };
 
 /// One field admitted by a component and the value form that field accepts.

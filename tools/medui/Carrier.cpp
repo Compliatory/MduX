@@ -85,8 +85,10 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
         // operator whatever their keys are (#449).
         const auto* choice    = std::get_if<ms::ChoiceSpec>(&node.payload);
         const auto* selection = std::get_if<ms::SelectionSpec>(&node.payload);
-        if (choice != nullptr || selection != nullptr) {
-            const std::span<const std::string_view> listed = choice != nullptr ? choice->keys : selection->keys;
+        const auto* group     = std::get_if<ms::ButtonGroupSpec>(&node.payload);
+        if (choice != nullptr || selection != nullptr || group != nullptr) {
+            // Nor two keys of a matrix that read the same (#487).
+            const std::span<const std::string_view> listed = choice != nullptr ? choice->keys : selection != nullptr ? selection->keys : group->keys;
             const auto source = std::ranges::find_if(layout.nodes, [&](const ResolvedNode& candidate) {
                 return candidate.id == node.id;
             });

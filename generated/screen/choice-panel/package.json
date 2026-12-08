@@ -14,12 +14,12 @@
     {
       "locale": "ru-RU",
       "packageId": "choice-panel-ru-ru",
-      "packageSha256": "a236ac147cf657cfb999e616d9de0505aeb3139d76e3bb0a9d3f7b8532cf84cc"
+      "packageSha256": "5c3fdd85665540a98af94ac4c715214f3f7825684955f1ef61a2afeeca522198"
     },
     {
       "locale": "vi-VN",
       "packageId": "choice-panel-vi-vn",
-      "packageSha256": "4f34480243a5361f06a88e14ebe7146ba235893c00455c773838922bbf925ba5"
+      "packageSha256": "1e5ae7ef15f849a79a0305c35edc71f870b96505d7ba2a0f36cbf50b7505ddc0"
     }
   ],
   "approvedThemes": [

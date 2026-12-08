@@ -145,6 +145,15 @@ void appendNumber(std::string& out, bool& first, std::string_view member, Number
     first = false;
 }
 
+/// Written only for a control that holds to repeat (#487).
+void appendRepeat(std::string& out, bool& first, mdux::medui::HoldRepeat repeat) {
+    if (repeat.delayMs == 0 && repeat.intervalMs == 0) {
+        return;
+    }
+    out  += std::format("{}.repeat = {{.delayMs = {}, .intervalMs = {}}}", first ? "" : ", ", repeat.delayMs, repeat.intervalMs);
+    first = false;
+}
+
 /// Written only for a node drawn in a role other than Body (#452).
 void appendFontIndex(std::string& out, bool& first, std::uint8_t fontIndex) {
     if (fontIndex != 0) {
@@ -192,6 +201,22 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             out += std::format("inline constexpr mdux::medui::IconRect {}[] = {{\n", arrayName("iconRects", index));
             for (const ms::IconRect& rect : icon->rects) {
                 out += std::format("    {{.x = {}, .y = {}, .width = {}, .height = {}}},\n", rect.x, rect.y, rect.width, rect.height);
+            }
+            out += "};\n\n";
+        }
+        if (const auto* button = std::get_if<ms::IconButtonSpec>(&package.nodes[index].payload)) {
+            out += std::format("/// The rectangles of node '{}': symbol '{}', as baked.\n", escape(package.nodes[index].id), escape(button->iconId));
+            out += std::format("inline constexpr mdux::medui::IconRect {}[] = {{\n", arrayName("iconRects", index));
+            for (const ms::IconRect& rect : button->rects) {
+                out += std::format("    {{.x = {}, .y = {}, .width = {}, .height = {}}},\n", rect.x, rect.y, rect.width, rect.height);
+            }
+            out += "};\n\n";
+        }
+        if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&package.nodes[index].payload)) {
+            out += std::format("/// The keys of node '{}'.\n", escape(package.nodes[index].id));
+            out += std::format("inline constexpr std::string_view {}[] = {{", arrayName("groupKeys", index));
+            for (std::size_t key = 0; key < group->keys.size(); ++key) {
+                out += std::format("{}{}", key == 0 ? "" : ", ", quoted(group->keys[key]));
             }
             out += "};\n\n";
         }
@@ -380,6 +405,29 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         appendName(out, first, "colorToken", button->colorToken);
         appendName(out, first, "source", button->source);
         appendName(out, first, "requirement", button->requirement);
+        appendRepeat(out, first, button->repeat);
+    } else if (const auto* iconButton = std::get_if<ms::IconButtonSpec>(&node.payload)) {
+        out = "mdux::medui::IconButtonSpec{";
+        appendName(out, first, "labelKey", iconButton->labelKey);
+        appendName(out, first, "colorToken", iconButton->colorToken);
+        appendName(out, first, "source", iconButton->source);
+        appendName(out, first, "requirement", iconButton->requirement);
+        appendMember(out, first, "placement", "LabelPlacement", iconButton->placement);
+        appendName(out, first, "iconId", iconButton->iconId);
+        out += std::format(", .directional = {}, .iconWidth = {}, .iconHeight = {}",
+                           iconButton->directional ? "true" : "false",
+                           iconButton->iconWidth,
+                           iconButton->iconHeight);
+        appendSpan(out, first, "rects", arrayName("iconRects", index));
+        appendRepeat(out, first, iconButton->repeat);
+    } else if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&node.payload)) {
+        out = "mdux::medui::ButtonGroupSpec{";
+        appendName(out, first, "colorToken", group->colorToken);
+        appendName(out, first, "source", group->source);
+        appendName(out, first, "requirement", group->requirement);
+        out  += std::format("{}.columns = {}", first ? "" : ", ", unsigned{group->columns});
+        first = false;
+        appendSpan(out, first, "keys", arrayName("groupKeys", index));
     } else if (const auto* critical = std::get_if<ms::CriticalButtonSpec>(&node.payload)) {
         out = "mdux::medui::CriticalButtonSpec{";
         appendName(out, first, "requirement", critical->requirement);
@@ -476,6 +524,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         appendNumber(out, first, "fractionDigits", range->fractionDigits);
         appendName(out, first, "unitId", range->unitId);
         appendName(out, first, "pattern", range->pattern);
+        appendRepeat(out, first, range->repeat);
     } else {
         // Unreachable for a package that validated, which is the only kind that reaches here.
         throw std::logic_error("a node carries a payload this emitter does not know");

@@ -1,0 +1,53 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/button-panel-repeat/repeat.scenario",
+      "sha256": "7b7efb82d2fb0f4c814272f3d036faca1a73369ca352ce3f4cbabb60f9fb597a"
+    },
+    {
+      "path": "generated/screen/button-panel/package.json",
+      "sha256": "773dacd49b379dde2dd05e947d0eefa92c97d2198bdb2fa5b3602a8d12a1f86a"
+    }
+  ],
+  "options": {
+    "id": "button-panel-repeat",
+    "screen": "button-panel",
+    "source": "recipes/scenario/button-panel-repeat/repeat.scenario",
+    "verification": {
+      "captures": [
+        "held-stepper",
+        "released"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "ecc5225ae0293f1241e4384446ade516d63954f6fd9647737d8084f6b5af2bce"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "dec3e3119340f1a3a27baaff79095ea0ed9df3ac6b045faeb2621729b1a8f185"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/button-panel-repeat.toml",
+    "sha256": "f87d62f3e225e6a32e3044ad9a6b4d541d5cf44df371684959ceb016c67af8f3"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

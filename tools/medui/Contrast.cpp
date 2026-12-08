@@ -104,10 +104,10 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 20> components{
-        "Button",     "Checkbox",  "Clock",        "CriticalButton", "Dropdown",         "Icon",   "Label",           "NumericDisplay",
-        "OptionList", "Paragraph", "RadioGroup",   "RangeSlider",    "SegmentedControl", "Slider", "StatusIndicator", "Stepper",
-        "Switch",     "TextInput", "ToggleButton", "WheelPicker"};
+    constexpr std::array<std::string_view, 22> components{
+        "Button",     "ButtonGroup", "Checkbox",  "Clock",        "CriticalButton", "Dropdown",       "Icon",             "IconButton",
+        "Label",      "NumericDisplay",           "OptionList",   "Paragraph",      "RadioGroup",     "RangeSlider",      "SegmentedControl",
+        "Slider",     "StatusIndicator",          "Stepper",      "Switch",         "TextInput",      "ToggleButton",     "WheelPicker"};
     return std::ranges::find(components, component) != components.end();
 }
 
@@ -216,6 +216,11 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
                 overGround(icon->colorToken, false);
             } else if (const auto button = ms::buttonFace(node.payload); button.has_value()) {
                 face(button->colorToken);
+            } else if (const auto* iconButton = std::get_if<ms::IconButtonSpec>(&node.payload)) {
+                // Its word and its symbol are both in the ink paired with the face.
+                face(iconButton->colorToken);
+            } else if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&node.payload)) {
+                face(group->colorToken);
             } else if (const auto* range = std::get_if<ms::RangeSpec>(&node.payload)) {
                 // Digits, track and thumb are all in the ink paired with the face.
                 face(range->colorToken);

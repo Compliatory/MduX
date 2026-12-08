@@ -1,0 +1,485 @@
+{
+  "approvedIconPackages": [
+    {
+      "packageId": "ui-symbols",
+      "packageSha256": "4329c4c298842972ad89350a182440253928495af8d7fa9c226e8a25f50adeca"
+    }
+  ],
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "button-panel-en-us",
+      "packageSha256": "9b581c0ac3a89137f65d416465c6ccc176c1599a9a15a0d8db9f35790d4b2d56"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "button-panel-fr-fr",
+      "packageSha256": "c045eb1acce816180d86c018353fb9c3d5d2edee4b6086430e979555c2f29f81"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "button-panel-ru-ru",
+      "packageSha256": "441a5db0d39efe1d3cc235eb5280b359249cf3bcaeed66e14dbb7a04fb1b6588"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "button-panel-vi-vn",
+      "packageSha256": "6949763d9a1248571105d394a18ae86b5fd6fc589dd2d6768c19bcaeb9b43b4a"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 64,
+    "maxIndices": 12288,
+    "maxVertices": 8192
+  },
+  "id": "button-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 64,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
+      "id": "next",
+      "kind": "IconButton",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "directional": true,
+        "iconHeight": 24,
+        "iconId": "arrow-forward",
+        "iconWidth": 24,
+        "labelKey": "STR-BP-NEXT",
+        "placement": "Below",
+        "rects": [
+          [
+            11,
+            0,
+            2,
+            1
+          ],
+          [
+            11,
+            1,
+            3,
+            1
+          ],
+          [
+            11,
+            2,
+            4,
+            1
+          ],
+          [
+            11,
+            3,
+            5,
+            1
+          ],
+          [
+            11,
+            4,
+            6,
+            1
+          ],
+          [
+            11,
+            5,
+            7,
+            1
+          ],
+          [
+            11,
+            6,
+            8,
+            1
+          ],
+          [
+            11,
+            7,
+            9,
+            1
+          ],
+          [
+            11,
+            8,
+            10,
+            1
+          ],
+          [
+            0,
+            9,
+            22,
+            1
+          ],
+          [
+            0,
+            10,
+            23,
+            1
+          ],
+          [
+            0,
+            11,
+            24,
+            2
+          ],
+          [
+            0,
+            13,
+            23,
+            1
+          ],
+          [
+            0,
+            14,
+            22,
+            1
+          ],
+          [
+            11,
+            15,
+            10,
+            1
+          ],
+          [
+            11,
+            16,
+            9,
+            1
+          ],
+          [
+            11,
+            17,
+            8,
+            1
+          ],
+          [
+            11,
+            18,
+            7,
+            1
+          ],
+          [
+            11,
+            19,
+            6,
+            1
+          ],
+          [
+            11,
+            20,
+            5,
+            1
+          ],
+          [
+            11,
+            21,
+            4,
+            1
+          ],
+          [
+            11,
+            22,
+            3,
+            1
+          ],
+          [
+            11,
+            23,
+            2,
+            1
+          ]
+        ],
+        "requirement": "SRS-BP-NEXT",
+        "source": "panel.next"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 480,
+        "x": 0,
+        "y": 68
+      },
+      "id": "confirm",
+      "kind": "IconButton",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "directional": false,
+        "iconHeight": 22,
+        "iconId": "check",
+        "iconWidth": 24,
+        "labelKey": "STR-BP-CHECK",
+        "placement": "End",
+        "rects": [
+          [
+            23,
+            0,
+            1,
+            1
+          ],
+          [
+            22,
+            1,
+            2,
+            1
+          ],
+          [
+            21,
+            2,
+            3,
+            1
+          ],
+          [
+            20,
+            3,
+            4,
+            1
+          ],
+          [
+            19,
+            4,
+            5,
+            1
+          ],
+          [
+            18,
+            5,
+            6,
+            1
+          ],
+          [
+            17,
+            6,
+            7,
+            1
+          ],
+          [
+            0,
+            7,
+            1,
+            1
+          ],
+          [
+            16,
+            7,
+            7,
+            1
+          ],
+          [
+            0,
+            8,
+            2,
+            1
+          ],
+          [
+            15,
+            8,
+            7,
+            1
+          ],
+          [
+            0,
+            9,
+            3,
+            1
+          ],
+          [
+            14,
+            9,
+            7,
+            1
+          ],
+          [
+            0,
+            10,
+            4,
+            1
+          ],
+          [
+            13,
+            10,
+            7,
+            1
+          ],
+          [
+            0,
+            11,
+            5,
+            1
+          ],
+          [
+            12,
+            11,
+            7,
+            1
+          ],
+          [
+            0,
+            12,
+            6,
+            1
+          ],
+          [
+            11,
+            12,
+            7,
+            1
+          ],
+          [
+            0,
+            13,
+            7,
+            1
+          ],
+          [
+            10,
+            13,
+            7,
+            1
+          ],
+          [
+            1,
+            14,
+            7,
+            1
+          ],
+          [
+            9,
+            14,
+            7,
+            1
+          ],
+          [
+            2,
+            15,
+            13,
+            1
+          ],
+          [
+            3,
+            16,
+            11,
+            1
+          ],
+          [
+            4,
+            17,
+            9,
+            1
+          ],
+          [
+            5,
+            18,
+            7,
+            1
+          ],
+          [
+            6,
+            19,
+            5,
+            1
+          ],
+          [
+            7,
+            20,
+            3,
+            1
+          ],
+          [
+            8,
+            21,
+            1,
+            1
+          ]
+        ],
+        "source": "panel.check"
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 480,
+        "x": 0,
+        "y": 112
+      },
+      "id": "modes",
+      "kind": "ButtonGroup",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "columns": 3,
+        "keys": [
+          "STR-BP-KEY-1",
+          "STR-BP-KEY-2",
+          "STR-BP-KEY-3",
+          "STR-BP-KEY-4",
+          "STR-BP-KEY-5",
+          "STR-BP-KEY-6"
+        ],
+        "requirement": "SRS-BP-MODE",
+        "source": "panel.mode"
+      }
+    },
+    {
+      "bounds": {
+        "height": 32,
+        "width": 480,
+        "x": 0,
+        "y": 180
+      },
+      "id": "scroll",
+      "kind": "Button",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-BP-HOLD",
+        "repeatDelayMs": 500,
+        "repeatIntervalMs": 200,
+        "source": "panel.advance"
+      }
+    },
+    {
+      "bounds": {
+        "height": 60,
+        "width": 480,
+        "x": 0,
+        "y": 216
+      },
+      "id": "level",
+      "kind": "Stepper",
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "fractionDigits": 0,
+        "maximum": 100,
+        "minimum": 0,
+        "pattern": "### %",
+        "repeatDelayMs": 1000,
+        "repeatIntervalMs": 250,
+        "requirement": "SRS-BP-LEVEL",
+        "source": "panel.level",
+        "step": 5,
+        "unitId": "percent",
+        "wrap": "Stop"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 276,
+  "surfaceWidth": 480
+}

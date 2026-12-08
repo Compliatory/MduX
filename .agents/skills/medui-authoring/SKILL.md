@@ -330,6 +330,17 @@ its list may not cover a critical control, live data or a verified node (`MDUX-X
 the selection, page and open state (`SelectionBinding`). The committed example is
 `recipes/screen/selection-panel/`.
 
+## Button families and hold-to-repeat (local extensions, ADR-044)
+
+`IconButton` takes `icon: icon("...")`, a required `label`, `label_placement: Below` or `End`, `source` and
+`color`; the compiler picks the largest baked symbol that fits (`MDUX-X004` if none), and the recipe
+declares `[icons]`. `ButtonGroup` takes `labels: [...]` (at most 32), `columns`, `source` and `color`; the
+labels must fill the matrix (`MDUX-X007`) and cells be 24px high (`MEDUI-E051`). `Button`, `IconButton`
+and `Stepper` may state `repeat: Repeat` with `repeat_delay:` (250 ms to 10 s) and `repeat_interval:`
+(100 ms to 10 s), for example `500 ms` and `200 ms` (`MDUX-X009` if one is missing); never on a
+`CriticalButton` or a `@safety_critical` node (`MDUX-X011`). The host drives it with `HeldRepeat`. The
+committed example is `recipes/screen/button-panel/`.
+
 ## Closed named values: `format:` and `on_press:`
 
 Two fields take a member of a fixed set rather than any identifier. The sets are the shared

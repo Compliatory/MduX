@@ -111,6 +111,13 @@ import mdux.tools.medui.textbudget;
 
 export namespace mdux::tools::medui {
 
+/// The bitmap an `IconButton` draws (#487, ADR-044): the largest baked size of `id` that fits the area
+/// its placement gives the symbol, the first listed among equals; `nullptr` when none fits.
+[[nodiscard]] const mdux::icon::Symbol* iconButtonSymbol(std::span<const mdux::icon::Symbol> symbols,
+                                                         std::string_view                    id,
+                                                         mdux::medui::NodeRect               bounds,
+                                                         mdux::medui::LabelPlacement         placement) noexcept;
+
 /**
  * @brief What a compiled screen needs that its source does not carry.
  *

@@ -273,6 +273,11 @@ and the host binds the selection, the page and whether a list is open (`Selectio
 `Dropdown`'s list and refuses one that would cover what must stay visible. The committed
 `selection-panel` screen carries all three.
 
+`IconButton` is a labelled symbol button and `ButtonGroup` a full matrix of keys; `Button`, `IconButton`
+and `Stepper` may declare hold-to-repeat, which `HeldRepeat` drives from injected time and which never
+compiles on a safety control (#487, [ADR-044](adr/ADR-044-button-families-and-hold-to-repeat.md); local
+extensions). The committed `button-panel` screen carries them.
+
 An `Image` joins that screen to one approved `mdux.image.schema` package by id, canonical-package
 digest and intrinsic extent. The QOI decoder runs only in `mdux-imagebake`; neither compressed bytes
 nor decoder code enter `MduXCore` or `MduX`. At startup the runtime authenticates the committed RGBA8

@@ -856,6 +856,12 @@ struct GoldenEntry {
     if (const auto* selection = std::get_if<mdux::medui::SelectionSpec>(&node.payload); selection != nullptr) {
         return selection->colorToken;
     }
+    if (const auto* iconButton = std::get_if<mdux::medui::IconButtonSpec>(&node.payload); iconButton != nullptr) {
+        return iconButton->colorToken;
+    }
+    if (const auto* group = std::get_if<mdux::medui::ButtonGroupSpec>(&node.payload); group != nullptr) {
+        return group->colorToken;
+    }
     return {};
 }
 
@@ -1157,8 +1163,36 @@ struct PlacedGlyph {
  * `choiceLabel()`, on the face its token names. The result has the control's id, that rectangle, and a
  * `Button` payload carrying the key and the face token, so the text checks and the contrast measurement
  * apply to it unchanged. `std::nullopt` for a node that is no choice control, or a word it lacks.
+ *
+ * An `IconButton`'s word and a `ButtonGroup`'s key words (#487) are stated the same way.
  */
 [[nodiscard]] constexpr std::optional<mdux::medui::CompiledNode> choiceWord(const mdux::medui::CompiledNode& node, std::size_t index) noexcept {
+    if (const auto* button = std::get_if<mdux::medui::IconButtonSpec>(&node.payload); button != nullptr) {
+        if (index != 0) {
+            return std::nullopt;
+        }
+        return mdux::medui::CompiledNode{
+            .id      = node.id,
+            .bounds  = mdux::medui::iconButtonLabel(node.bounds, button->placement),
+            .payload = mdux::medui::ButtonSpec{.labelKey    = button->labelKey,
+                                               .colorToken  = button->colorToken,
+                                               .source      = button->source,
+                                               .requirement = button->requirement}
+        };
+    }
+    if (const auto* group = std::get_if<mdux::medui::ButtonGroupSpec>(&node.payload); group != nullptr) {
+        if (index >= group->keys.size() || index >= mdux::medui::maxButtonGroupKeys) {
+            return std::nullopt;
+        }
+        return mdux::medui::CompiledNode{
+            .id      = node.id,
+            .bounds  = mdux::medui::buttonGroupFace(mdux::medui::buttonGroupCell(*group, node.bounds, index), node.bounds),
+            .payload = mdux::medui::ButtonSpec{.labelKey    = group->keys[index],
+                                               .colorToken  = group->colorToken,
+                                               .source      = group->source,
+                                               .requirement = group->requirement}
+        };
+    }
     const auto* choice = std::get_if<mdux::medui::ChoiceSpec>(&node.payload);
     if (choice == nullptr || index >= choice->keys.size() || index >= mdux::medui::maxChoiceOptions) {
         return std::nullopt;

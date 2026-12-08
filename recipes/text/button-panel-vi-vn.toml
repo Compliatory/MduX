@@ -1,0 +1,16 @@
+# The words of the `button-panel` screen (#487) in vi-VN.
+#
+# The screen has its own text packages so that changing a word on it does not re-bake the monitor.
+# None of these words names a clinical function: the screen demonstrates the button families. No
+# native reader has reviewed them.
+
+[package]
+id      = "button-panel-vi-vn"
+atlas   = "dejavu-ui"
+locale  = "vi-VN"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-BP-NEXT", "STR-BP-CHECK", "STR-BP-KEY-1", "STR-BP-KEY-2", "STR-BP-KEY-3", "STR-BP-KEY-4", "STR-BP-KEY-5", "STR-BP-KEY-6", "STR-BP-HOLD"]
+values = ["Tiếp theo", "Kiểm tra", "Chế độ 1", "Chế độ 2", "Chế độ 3", "Chế độ 4", "Chế độ 5", "Chế độ 6", "Giữ để tiến"]
