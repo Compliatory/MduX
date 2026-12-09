@@ -3484,9 +3484,9 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 if (const auto* selection = std::get_if<mdux::medui::SelectionSpec>(&node.payload); selection != nullptr) {
                     const std::size_t page  = std::max<std::size_t>(selection->visibleRows, 1U);
                     const std::size_t count = selection->keys.size();
-                    leftEntries.push_back({.nodeId = node.id, .selected = 0U});
+                    leftEntries.push_back({.nodeId = node.id});  // nothing chosen: valid in either mode
                     arrivedEntries.push_back(
-                        {.nodeId = node.id, .selected = 0U, .first = static_cast<std::uint32_t>(count > 0 ? (count - 1U) / page * page : 0U)});
+                        {.nodeId = node.id, .first = static_cast<std::uint32_t>(count > 0 ? (count - 1U) / page * page : 0U)});
                 }
                 const auto tablesLeft      = mdux::medui::TableBinding::create(screen, left.slots);
                 const auto tablesArrived   = mdux::medui::TableBinding::create(screen, arrived.slots);

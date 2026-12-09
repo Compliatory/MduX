@@ -73,5 +73,20 @@ Screen TablePanel {
             period: 2000 ms;
             color: Theme.Colors.Title;
         }
+
+        OptionList {
+            id: pick;
+            width: 116px;
+            height: 128px;
+            options: [t("STR-TB-A"), t("STR-TB-B"), t("STR-TB-C")];
+            source: "panel.pick";
+            requirement: "SRS-TB-PICK";
+            visible_rows: 2;
+            selection: Single;
+            color: Theme.Colors.Title;
+            transition: Fade;
+            duration: 200 ms;
+            easing: Linear;
+        }
     }
 }

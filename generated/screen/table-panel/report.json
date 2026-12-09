@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "recipes/screen/table-panel/TablePanel.medui",
-      "sha256": "e9a936ca4342bca8f119cc71559e1e11e4aec0fc8eb46baa72652f86d1a6dc19"
+      "sha256": "769f85a64659a9f848d6a8d1b659bb996a170db2e26e727fbe1c6623d203275c"
     },
     {
       "path": "generated/font/dejavu-ui/package.json",
@@ -121,15 +121,15 @@
     },
     {
       "path": "package.json",
-      "sha256": "31cd5930c1589512508040d2bc96d3cf8192138d3aa26fe0fa0e8a975bd7ee19"
+      "sha256": "01001dfabc12514f7def28fa52af734fe065c9644849e755cdca7e94efe5fb9c"
     },
     {
       "path": "states.json",
-      "sha256": "a7b2b252c18081072e67a79d353267dee31585468fc309cafcfa795a4763298d"
+      "sha256": "8697c51adad1219b9d3f9b6a3db21dafb99e6c7d0eaa0c0e6fe731bbde2d393c"
     },
     {
       "path": "verification.json",
-      "sha256": "3b0218bc539315dd5b838b80f4d369dd6a52261b519bf17e033c550d0c344ff5"
+      "sha256": "fbef11107d3803e9bc4ffb883a510dda8021698bc9c6ab3c12a29318e6151a03"
     }
   ],
   "recipe": {

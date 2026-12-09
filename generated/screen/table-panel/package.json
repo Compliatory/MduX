@@ -191,6 +191,44 @@
         "colorToken": "Theme.Colors.Title",
         "periodMs": 2000
       }
+    },
+    {
+      "bounds": {
+        "height": 128,
+        "width": 116,
+        "x": 356,
+        "y": 200
+      },
+      "id": "pick",
+      "kind": "OptionList",
+      "mirroredBounds": {
+        "height": 128,
+        "width": 116,
+        "x": 8,
+        "y": 200
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-TB-A",
+          "STR-TB-B",
+          "STR-TB-C"
+        ],
+        "maxSelected": 0,
+        "mode": "Single",
+        "popup": {
+          "height": 0,
+          "width": 0,
+          "x": 0,
+          "y": 0
+        },
+        "requirement": "SRS-TB-PICK",
+        "source": "panel.pick",
+        "transitionDurationMs": 200,
+        "transitionEasing": "Linear",
+        "transitionKind": "Fade",
+        "visibleRows": 2
+      }
     }
   ],
   "schemaVersion": 1,
