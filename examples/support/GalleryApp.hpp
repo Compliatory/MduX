@@ -147,7 +147,7 @@ public:
             const mdux::medui::NodePayload payload = node.payload;
             if (const auto* button = std::get_if<mdux::medui::ButtonSpec>(&payload);
                 button != nullptr && button->source == source && button->navigation.declared()) {
-                navigate({.nodeId = node.id, .requirement = button->requirement, .source = button->source, .navigation = button->navigation});
+                navigate({.nodeId = node.id, .requirement = button->requirement, .source = button->source, .navigation = button->navigation}, true, true);
                 return;
             }
         }
@@ -167,7 +167,27 @@ public:
         return pageTheme_.ground();
     }
 
+    /// Places the gallery on a page chosen by the host (its command line, its checks): the product graph is
+    /// walked from there, with no way back and no layer open.
     [[nodiscard]] bool show(std::size_t page, std::size_t locale, std::size_t theme, bool rightToLeft) {
+        if (page < pages_.size() && (navigator_.screen() != product_.screens[page] || !navigator_.layer().empty())) {
+            if (!navigator_.open(product_.screens[page])) {
+                return false;
+            }
+            layerLatch_.cancel();
+        }
+        return present(page, locale, theme, rightToLeft);
+    }
+
+    /// The modal layer to draw over the page now, or empty (#529).
+    [[nodiscard]] std::string_view openLayer() const noexcept {
+        return navigator_.view(lastNow_, false).layer;
+    }
+    [[nodiscard]] const mdux::medui::ScreenPackage& layerScreen() const noexcept {
+        return layer_;
+    }
+
+    [[nodiscard]] bool present(std::size_t page, std::size_t locale, std::size_t theme, bool rightToLeft) {
         if (page >= pages_.size() || locale >= galleryLocales.size() || theme >= galleryThemes.size()) {
             return false;
         }
@@ -177,10 +197,6 @@ public:
             verdict_        = GalleryVerdict::Ready;
         }
         page_      = page;
-        // A page the host chose itself (`--page`, a test) is where navigation continues from.
-        if (navigator_.screen() != product_.screens[page] && !navigator_.open(product_.screens[page])) {
-            return false;
-        }
         locale_    = locale;
         theme_     = theme;
         direction_ = rightToLeft ? mdux::medui::LayoutDirection::RightToLeft : mdux::medui::LayoutDirection::LeftToRight;
@@ -191,8 +207,11 @@ public:
     /// One frame's input, in order. A shell command applies before the events that follow it.
     void update(mdux::medui::EventQueue& queue, bool overflowed, std::uint64_t nowMs) {
         namespace ms = mdux::medui;
+        lastNow_     = nowMs;
+        follow(nowMs);
         if (overflowed) {
             shellLatch_.cancel();
+            layerLatch_.cancel();
             report(pages_[page_]->host->update(queue, true, nowMs));
             return;
         }
@@ -200,6 +219,17 @@ public:
         ms::EventQueue                single{one};
         while (const auto event = queue.pop()) {
             static_cast<void>(single.push(*event));
+            // Nothing is activatable while a screen or layer change runs (ADR-058); a cancel still voids.
+            if (navigator_.view(nowMs, false).running) {
+                if (const auto* pointer = std::get_if<ms::PointerEvent>(&*event); pointer != nullptr && pointer->kind != ms::PointerKind::Cancel) {
+                    static_cast<void>(single.pop());
+                    continue;
+                }
+            }
+            if (!navigator_.layer().empty()) {
+                underLayer(single, *event, nowMs);
+                continue;
+            }
             forward(single, nowMs);
             if (const auto* pointer = std::get_if<ms::PointerEvent>(&*event)) {
                 shellPointer(*pointer);
@@ -209,7 +239,46 @@ public:
         }
         // Time passes for a held control even when nothing arrived.
         forward(single, nowMs);
+        follow(nowMs);
         tick(nowMs);
+    }
+
+    /// The modal layer's draw list: its opaque ground, then its screen. Empty with no layer open.
+    [[nodiscard]] mdux::core::Result<mdux::draw::DrawList, mdux::medui::ScreenError> recordLayer(FrameStorage& storage) const {
+        namespace ms = mdux::medui;
+        auto list    = mdux::draw::DrawList::create(storage.vertices, storage.indices, storage.commands, layer_.budget);
+        if (!list) {
+            return mdux::core::err(ms::ScreenError::BudgetExhausted);
+        }
+        const ms::NavigationView      view  = navigator_.view(lastNow_, false);
+        const ms::ModalLayer* const   modal = view.layer == layer_.id ? product_.layer(view.layer) : nullptr;
+        if (modal == nullptr) {
+            return std::move(*list);
+        }
+        list->setOpacity(view.layerOpacity);
+        const mdux::core::ColorRgba8 under = ground();
+        const mdux::core::ColorRgba8 edge{.r = static_cast<std::uint8_t>(255 - under.r),
+                                          .g = static_cast<std::uint8_t>(255 - under.g),
+                                          .b = static_cast<std::uint8_t>(255 - under.b),
+                                          .a = 255};
+        if (!ms::recordLayerGround(*list, rightToLeft() ? modal->mirroredExtent : modal->extent, under, edge)) {
+            return mdux::core::err(ms::ScreenError::BudgetExhausted);
+        }
+        std::vector<ms::StateSlot> pressed;
+        if (const std::string_view armed = layerLatch_.armedNode(); !armed.empty()) {
+            if (const ms::CompiledNode* const node = layer_.find(armed)) {
+                pressed.push_back({.nodeId = node->id, .interaction = static_cast<std::uint8_t>(ms::InteractionState::Pressed)});
+            }
+        }
+        const auto states = ms::StateBinding::create(layer_, pressed);
+        if (!states) {
+            return mdux::core::err(states.error());
+        }
+        const auto recorded = ms::render(layer_, *list, layerText_, {}, {}, {}, {}, {}, {}, layerTheme_, *states);
+        if (!recorded) {
+            return mdux::core::err(recorded.error());
+        }
+        return std::move(*list);
     }
 
     /// The shell's draw list, into storage sized from its budget.
@@ -259,6 +328,8 @@ public:
     [[nodiscard]] mdux::core::Result<mdux::draw::DrawList, mdux::medui::ScreenError> recordPage(FrameStorage& storage) const {
         namespace ms     = mdux::medui;
         const Page& page = *pages_[page_];
+        // A screen change fades the page through the cleared ground; the shell stays.
+        const std::uint8_t opacity = navigator_.view(lastNow_, false).opacity;
 
         std::vector<ms::SignalSlot>   signals;
         std::vector<ms::ViewportSlot> viewports;
@@ -291,6 +362,7 @@ public:
 
         PanelExtras extras{};
         extras.theme    = pageTheme_;
+        extras.opacity  = opacity;
         const auto made = [](auto result, auto& into) -> std::optional<ms::ScreenError> {
             if (!result) {
                 return result.error();
@@ -484,6 +556,12 @@ private:
             return false;
         }
         shell_ = *shellArranged;
+        const auto layerArranged = mdux::medui::generated::screen_gallery_notice::package().variant(direction_);
+        if (!layerArranged) {
+            std::cerr << "gallery: the layer has no such arrangement\n";
+            return false;
+        }
+        layer_ = *layerArranged;
         for (const std::unique_ptr<Page>& page : pages_) {
             const auto arranged = page->info.screen.variant(direction_);
             if (!arranged) {
@@ -506,6 +584,12 @@ private:
         }
         shellTheme_ = *shellTheme;
         pageTheme_  = *pageTheme;
+        const auto layerTheme = ms::ThemeBinding::create(layer_, assets_->themes, static_cast<std::uint32_t>(theme_));
+        if (!layerTheme || !bindText(layer_, GalleryFace::Gallery, layerText_)) {
+            std::cerr << "gallery: the layer's theme or text was refused\n";
+            return false;
+        }
+        layerTheme_ = *layerTheme;
         image_      = {};
         if (!page.screen.approvedImagePackages.empty()) {
             const auto image = ms::ImageBinding::create(page.screen, assets_->image, gallery_image_json(), gallery_image_pixels());
@@ -561,15 +645,64 @@ private:
         }
     }
 
-    /// A page change is a screen change of the gallery product: the compiled graph says where the shell's control
-    /// leads (#529), and the host only shows it.
-    void navigate(const mdux::medui::PressAction& press) {
-        const auto next = navigator_.follow(press, true, 0);
+    /// A page change or a layer is a move of the gallery product: the compiled graph says where a control leads
+    /// (#529), and the host only shows it. `reducedMotion` is the host asking by name, which waits for nothing.
+    void navigate(const mdux::medui::PressAction& press, bool frame = true, bool reducedMotion = false) {
+        const auto next = navigator_.follow(press, frame, lastNow_, reducedMotion);
         if (!next) {
             std::cerr << "gallery: navigation refused: " << mdux::medui::describe(next.error()) << '\n';
             return;
         }
-        static_cast<void>(show(product_.indexOf(*next), locale_, theme_, rightToLeft()));
+        layerLatch_.cancel();
+        follow(lastNow_);
+    }
+
+    /// Shows the screen the navigator draws now: the one left while it fades out, then the one arrived at.
+    void follow(std::uint64_t nowMs) {
+        const std::string_view drawn = navigator_.view(nowMs, false).screen;
+        const std::size_t      index = product_.indexOf(drawn);
+        if (index < pages_.size() && index != page_) {
+            static_cast<void>(present(index, locale_, theme_, rightToLeft()));
+        }
+    }
+
+    /// One event while a modal layer is open: inside its extent it is the layer's; outside, only a press on a
+    /// `CriticalButton` reaches the page, and keys and text reach nothing (keyboard confinement is A8's).
+    void underLayer(mdux::medui::EventQueue& single, const mdux::medui::InputEvent& event, std::uint64_t nowMs) {
+        namespace ms        = mdux::medui;
+        const auto* pointer = std::get_if<ms::PointerEvent>(&event);
+        if (pointer == nullptr) {
+            if (std::holds_alternative<ms::FocusEvent>(event)) {
+                forward(single, nowMs);
+            } else {
+                static_cast<void>(single.pop());
+            }
+            return;
+        }
+        if (pointer->kind == ms::PointerKind::Cancel) {
+            layerLatch_.cancel();
+            forward(single, nowMs);
+            return;
+        }
+        if (navigator_.region(pointer->x, pointer->y, rightToLeft()) == ms::PressRegion::BeneathLayer) {
+            layerLatch_.cancel();
+            const auto press = ms::resolvePress(pages_[page_]->screen, pointer->x, pointer->y);
+            if (pointer->kind != ms::PointerKind::Down || (press.has_value() && press->has_value() && ms::reachesBeneathLayer(**press))) {
+                forward(single, nowMs);
+            } else {
+                static_cast<void>(single.pop());
+            }
+            return;
+        }
+        static_cast<void>(single.pop());
+        const auto             press = ms::resolvePress(layer_, pointer->x, pointer->y);
+        const bool             hit   = press.has_value() && press->has_value();
+        const std::string_view node  = hit ? (*press)->nodeId : std::string_view{};
+        if (pointer->kind == ms::PointerKind::Down) {
+            layerLatch_.arm(node, 0);
+        } else if (pointer->kind == ms::PointerKind::Up && layerLatch_.release(node, 0) && hit && (*press)->navigation.declared()) {
+            navigate(**press, false);
+        }
     }
 
     void command(std::string_view source) {
@@ -1121,6 +1254,9 @@ private:
             return;
         }
         const ms::PressAction& action = *outcome.pressed;
+        if (action.navigation.declared()) {
+            navigate(action, false);
+        }
         std::string            line{action.nodeId};
         if (action.event) {
             line += std::format(" event={}", ms::toWire(*action.event));
@@ -1198,6 +1334,11 @@ private:
     std::size_t                                         page_{0};
     mdux::medui::ProductPackage                         product_{mdux::medui::generated::product_gallery::package()};
     mdux::medui::Navigator                              navigator_{product_};
+    mdux::medui::ScreenPackage                          layer_{};
+    mdux::medui::TextBinding                            layerText_{};
+    mdux::medui::ThemeBinding                           layerTheme_{};
+    mdux::medui::PressLatch                             layerLatch_{};
+    std::uint64_t                                       lastNow_{0};
     std::size_t                                         locale_{0};
     std::size_t                                         theme_{0};
     mdux::medui::LayoutDirection                        direction_{mdux::medui::LayoutDirection::LeftToRight};

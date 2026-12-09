@@ -30,20 +30,41 @@ kinetic scrolling is not offered, a later addition being possible only with rest
 4. **A screen change is an A9 transition.** Declared per edge with `transition`, `duration` and `easing` on the
    control (ADR-058), absent by default and removed by reduced motion. While it runs `Navigator::follow()` refuses,
    and `MotionView::screenFade` makes `resolvePress()` and `KeyboardOperator` activate nothing.
-5. **Modal layers and screen-level paging** are R7's other members. They are not delivered by this record yet; the
-   reserved-region rule will generalise `popupMayCover()` (ADR-043) into one compiler table rather than add a second.
-6. **Gestures.** A horizontal swipe on a pager will mean `Next` (towards the logical start) or `Previous`; recognising
-   it needs a pointer-motion rule ADR-018 does not have and belongs to A8 (#530).
+5. **A modal layer is a screen drawn over another.** The product lists it under `layers`; `screen("ID")` naming it
+   opens it and its own `Back` closes it. It is opaque over its extent, the box of its nodes plus 8 px in each
+   arrangement, and it fades with the opening control's transition. There is no nested layer. A press inside the
+   extent is the layer's; outside it, only a `CriticalButton` of the screen or the frame resolves
+   (`reachesBeneathLayer()`), and the graph refuses every other move (`BeneathLayer`). A dialog (D2, #533) is a
+   component placed in such a layer, not a second overlay mechanism.
+6. **One never-cover table.** ADR-043's `popupMayCover()` is renamed `layerMayCover()` and now answers for both a
+   popup and a modal layer. The product compile refuses (`MDUX-X025`) a layer whose extent shares a pixel with a node
+   the table protects, on the frame or on any screen that opens it, in either arrangement.
+7. **Screen paging is a declared group of screens.** `pagers` names tables of `screens` and an optional transition.
+   Each page is an authored screen, measured, budgeted and verified like any other. `Navigator::showPage()` takes the
+   index the host binds, refuses one outside the count and never clamps it; turning a page adds nothing to the way
+   back.
+8. **Gestures.** A horizontal swipe on a pager will mean the next page (towards the logical start) or the previous one;
+   recognising it needs a pointer-motion rule ADR-018 does not have and belongs to A8 (#530), as does confining
+   keyboard focus to an open layer.
 
 ## Alternatives not taken
 
 - **Free kinetic scrolling.** A resting position nothing measured or verified; rejected by decision 5.
 - **Per-component paging only** (`OptionList`, `Table`, `List`). Leaves a screen's overflow and its transitions to
   each host.
+- **Splitting an overflowing container into pages automatically.** The author would not see where the break falls,
+  and a requirement traced to a control would not say which page carries it. Left to the maintainer.
+- **A layer declared inside a screen.** It would need a second layout and budget inside one artifact; as a screen it
+  reuses the compiler, the goldens and the verifier unchanged.
 - **Host-driven navigation** by `source` strings. Neither refused nor traceable, which is the state this replaces.
 
 ## Consequences
 
 A wrong target is a build error and a control's destination is in a committed, byte-compared artifact beside the
 requirement it is traced to. The graph is checked per product: a screen compiled alone does not say its targets
-exist. The gallery's page buttons follow its product graph; its other controls remain host code.
+exist. The gallery's page buttons follow its product graph, its screen changes fade and its actions page opens one layer.
+Its other controls remain host code.
+
+`mdux-verify-ui` verifies each screen, each page and each layer on its own; no verification renders a layer over the
+screen beneath it. That a layer covers nothing protected rests on the compiler's rule. The scenario language has no
+navigation, paging or layer step; those behaviours are exercised by unit scenarios and the gallery's check.

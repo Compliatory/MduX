@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 55> table{
+constexpr std::array<CodeInfo, 56> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -334,7 +334,12 @@ constexpr std::array<CodeInfo, 55> table{
          "MDUX-X024",
          Severity::Error,
          "a screen has no way back to the start and does not declare itself terminal",
-         "give the screen a control that navigates Back or towards the start, or list it in the recipe's 'terminal'. A local extension of this compiler (ADR-059), not part of the shared contract"}
+         "give the screen a control that navigates Back or towards the start, or list it in the recipe's 'terminal'. A local extension of this compiler (ADR-059), not part of the shared contract"},
+     {Code::LayerCoversReserved,
+         "MDUX-X025",
+         Severity::Error,
+         "a modal layer would lie over a critical control, a live value or a live picture of a screen it opens over",
+         "move or shrink the layer's content, or open it only over screens that keep that area free. A local extension of this compiler (ADR-059), not part of the shared contract"}
      }
 };
 

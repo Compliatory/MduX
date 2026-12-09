@@ -413,7 +413,7 @@ namespace {
                                       static_cast<std::int32_t>(surfaceHeight));
 }
 
-/// The components whose pixels are live, which a popup may never lie over (`popupMayCover()`).
+/// The components whose pixels are live, which a popup may never lie over (`layerMayCover()`).
 [[nodiscard]] bool isLive(std::string_view component) noexcept {
     return component == "CriticalButton" || component == "SignalTrace" || component == "VulkanViewport" || component == "NumericDisplay" || component == "Clock"
            || component == "StatusIndicator" || component == "Message";

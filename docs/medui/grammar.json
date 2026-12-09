@@ -3380,6 +3380,13 @@
       "fixHint": "give the screen a control that navigates Back or towards the start, or list it in the recipe's 'terminal'. A local extension of this compiler (ADR-059), not part of the shared contract",
       "severity": "error",
       "summary": "a screen has no way back to the start and does not declare itself terminal"
+    },
+    {
+      "code": "MDUX-X025",
+      "contract": "local-extension",
+      "fixHint": "move or shrink the layer's content, or open it only over screens that keep that area free. A local extension of this compiler (ADR-059), not part of the shared contract",
+      "severity": "error",
+      "summary": "a modal layer would lie over a critical control, a live value or a live picture of a screen it opens over"
     }
   ],
   "fieldDomains": [

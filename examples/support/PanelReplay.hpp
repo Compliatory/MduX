@@ -41,6 +41,7 @@ struct PanelExtras {
     mdux::medui::ThemeBinding    theme{};
     mdux::medui::ScalarBinding   scalars{};
     mdux::medui::ChartBinding    charts{};
+    std::uint8_t                 opacity{255};  ///< below 255 while the screen fades in or out (#529)
 };
 
 /// The controls of one screen, as a host holds them between frames.
@@ -537,6 +538,7 @@ public:
         if (!list) {
             return mdux::core::err(ms::ScreenError::BudgetExhausted);
         }
+        list->setOpacity(extras.opacity);
         const auto states = ms::StateBinding::create(*screen_, stateSlots);
         if (!states) {
             return mdux::core::err(states.error());

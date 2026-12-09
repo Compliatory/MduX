@@ -3995,9 +3995,11 @@ struct FaceLook {
 }
 
 
-/// Whether an open `Dropdown`'s list may be drawn over a node of this payload. Never over a critical
-/// control, a live value or a live picture. A later alarm component (#388 E1) is refused here too.
-[[nodiscard]] constexpr bool popupMayCover(NodePayload payload) noexcept {
+/// The one never-cover table (ADR-043 decision 3, ADR-059): whether anything drawn above the screen's own
+/// nodes - an open `Dropdown`'s list or a modal layer - may lie over a node of this payload. Never over a
+/// critical control, a live value or a live picture. A later alarm or patient-banner component (#388 E1,
+/// E11) is added to this table, not to a second one.
+[[nodiscard]] constexpr bool layerMayCover(NodePayload payload) noexcept {
     return !std::holds_alternative<CriticalButtonSpec>(payload) && !std::holds_alternative<SignalTraceSpec>(payload)
            && !std::holds_alternative<VulkanViewportSpec>(payload) && !std::holds_alternative<NumericDisplaySpec>(payload)
            && !std::holds_alternative<ClockSpec>(payload) && !std::holds_alternative<StatusIndicatorSpec>(payload)
@@ -5501,7 +5503,7 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
                 // The part of the covering rule a package can be checked for; the compiler also keeps
                 // the list off every node with a golden reference, which a package does not record.
                 for (const CompiledNode& other : nodes) {
-                    if (&other != &node && !popupMayCover(other.payload) && sharesPixel(selection->popup, other.bounds)) {
+                    if (&other != &node && !layerMayCover(other.payload) && sharesPixel(selection->popup, other.bounds)) {
                         return err(SchemaError::SelectionPopupCovers);
                     }
                 }

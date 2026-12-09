@@ -75,7 +75,7 @@ const mdux::spec::Register markSchema{"A mark whose kind, grid, runs or module s
             wrong.modulePixels = 0;
             refused(wrong, ms::SchemaError::MarkTooSmall, "no pixel per module");
             refused(qr(), ms::SchemaError::MarkTooSmall, "a node one pixel short of the quiet zone", {0, 0, 57, 58});
-            checks.expect(!ms::popupMayCover(ms::NodePayload{qr()}), "and an open list may not cover a mark");
+            checks.expect(!ms::layerMayCover(ms::NodePayload{qr()}), "and an open list may not cover a mark");
             checks.raise();
         })
         .Execute();

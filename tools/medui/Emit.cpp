@@ -1072,8 +1072,42 @@ renderProduct(std::string_view bytes, const std::string& packageDisplay, std::ve
     if (!package.edges.empty()) {
         body += "};\n\n";
     }
+    const auto rect = [](const ms::NodeRect& box) {
+        return std::format("{{.x = {}, .y = {}, .width = {}, .height = {}}}", box.x, box.y, box.width, box.height);
+    };
+    body += package.layers.empty() ? std::string{"inline constexpr std::span<const mdux::medui::ModalLayer> layers{};\n\n"}
+                                   : std::format("inline constexpr mdux::medui::ModalLayer layers[{}]{{\n", package.layers.size());
+    for (const ms::ModalLayer& modal : package.layers) {
+        body += std::format("    {{.screen = {}, .extent = {}, .mirroredExtent = {}}},\n", quoted(modal.screen), rect(modal.extent), rect(modal.mirroredExtent));
+    }
+    if (!package.layers.empty()) {
+        body += "};\n\n";
+    }
+    for (std::size_t index = 0; index < package.pagers.size(); ++index) {
+        body += std::format("inline constexpr std::string_view pages_{}[{}]{{", index, package.pagers[index].pages.size());
+        for (const std::string_view page : package.pagers[index].pages) {
+            body += std::format("{}, ", quoted(page));
+        }
+        body += "};\n";
+    }
+    body += package.pagers.empty() ? std::string{"inline constexpr std::span<const mdux::medui::Pager> pagers{};\n\n"}
+                                   : std::format("inline constexpr mdux::medui::Pager pagers[{}]{{\n", package.pagers.size());
+    for (std::size_t index = 0; index < package.pagers.size(); ++index) {
+        const ms::Pager& pager = package.pagers[index];
+        body += std::format("    {{.id = {}, .pages = pages_{}", quoted(pager.id), index);
+        if (pager.transition.declared()) {
+            body += std::format(", .transition = {{.kind = mdux::medui::TransitionKind::{}, .durationMs = {}, .easing = mdux::medui::Easing::{}}}",
+                                ms::toWire(pager.transition.kind),
+                                unsigned{pager.transition.durationMs},
+                                ms::toWire(pager.transition.easing));
+        }
+        body += "},\n";
+    }
+    if (!package.pagers.empty()) {
+        body += "};\n\n";
+    }
     body += std::format("[[nodiscard]] constexpr mdux::medui::ProductPackage package() noexcept {{\n"
-                        "    return {{.id = {}, .start = {}, .frame = {}, .screens = screens, .edges = edges}};\n}}\n\n",
+                        "    return {{.id = {}, .start = {}, .frame = {}, .screens = screens, .edges = edges, .layers = layers, .pagers = pagers}};\n}}\n\n",
                         quoted(package.id),
                         quoted(package.start),
                         quoted(package.frame));

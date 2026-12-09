@@ -137,6 +137,7 @@ enum class Code : std::uint8_t {
     NavigationTargetUnknown, ///< MDUX-X022 (#529)
     UnreachableScreen,       ///< MDUX-X023 (#529)
     NoWayBack,               ///< MDUX-X024 (#529)
+    LayerCoversReserved,     ///< MDUX-X025 (#529)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

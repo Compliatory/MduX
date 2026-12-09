@@ -1891,6 +1891,25 @@ mdux_compile_screen(
         generated/theme/high-contrast/package.json
 )
 mdux_compile_screen(
+    ID gallery-notice
+    RECIPE recipes/screen/gallery-notice.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
     ID gallery-choice
     RECIPE recipes/screen/gallery-choice.toml
     THEMES light dark high-contrast
@@ -2157,6 +2176,7 @@ mdux_bake_artifact(
         generated/screen/gallery-content/package.json
         generated/screen/gallery-marks/package.json
         generated/screen/gallery-streaming/package.json
+        generated/screen/gallery-notice/package.json
     OUTPUTS
         product.json
         report.json
@@ -2207,6 +2227,8 @@ list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
 mdux_emit_screen_package(ID gallery-marks OUT_MODULE MDUX_GALLERY_MODULE)
 list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
 mdux_emit_screen_package(ID gallery-streaming OUT_MODULE MDUX_GALLERY_MODULE)
+list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
+mdux_emit_screen_package(ID gallery-notice OUT_MODULE MDUX_GALLERY_MODULE)
 list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
 mdux_emit_screen_package(
     ID paragraph-panel

@@ -117,4 +117,19 @@ Screen GalleryActions {
         repeat_delay: 500 ms;
         repeat_interval: 200 ms;
     }
+
+    // Opens the gallery's modal layer (#529); the halt button stays reachable beneath it.
+    Button {
+        id: open-notice;
+        width: 300px;
+        height: 64px;
+        label: t("STR-GA-C-OVERLAY");
+        color: Theme.Colors.Title;
+        source: "gallery.notice.open";
+        navigate: screen("gallery-notice");
+        requirement: "SRS-GA-NOTICE";
+        transition: Fade;
+        duration: 200 ms;
+        easing: EaseOut;
+    }
 }

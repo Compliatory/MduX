@@ -3,11 +3,15 @@
   "pattern": "screens-and-navigation",
   "title": "A product's screens, navigation graph, modal layers and pages are compiled and closed",
   "registration": "prospective",
-  "state": "planned",
+  "state": "delivered",
   "design": [
+    "docs/adr/ADR-059-screens-layers-and-navigation.md",
     "docs/adr/ADR-026-component-admission-criteria.md"
   ],
-  "components": [],
+  "components": [
+    "Button",
+    "IconButton"
+  ],
   "issues": [
     "#529"
   ],
@@ -16,13 +20,13 @@
       "id": "REQ-IP-NAV-01",
       "title": "A navigation target outside the product, an unreachable screen, a screen with no way back that does not declare itself terminal, a layer intersecting a reserved region and a page index outside its count shall be refused.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
-      "verification_intent": "Planned: compile refusals, scenarios and verification of every screen, page and open layer."
+      "verification_intent": "Compile refusals and navigator specs for the graph, the layer and the page index."
     },
     {
       "id": "REQ-IP-NAV-02",
       "title": "Nothing shall be activatable during a transition, and a press under a modal layer shall resolve only inside it except for a reachable CriticalButton.",
       "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
-      "verification_intent": "Planned: scenarios pressing beneath a layer and during a transition."
+      "verification_intent": "Navigator and motion specs, and the gallery check pressing beneath a layer and during a screen change."
     }
   ],
   "hazards": [
@@ -48,23 +52,34 @@
       ]
     }
   ],
-  "open_hazards": [],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-NAV-04",
+      "description": "A layer composited over a screen is never rendered by the verifier. Open: coverage rests on the compiler's static rule; each screen and layer is verified alone."
+    },
+    {
+      "id": "HAZ-IP-NAV-05",
+      "description": "Keyboard focus reaches a control beneath an open layer. Open: confinement is the host's until A8."
+    }
+  ],
   "verification_cases": [
     {
       "id": "VER-IP-NAV-01",
       "requirement_id": "REQ-IP-NAV-01",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/adr/ADR-026-component-admission-criteria.md"
+        "tests/medui/ProductTests.cpp",
+        "tests/medui/NavigationTests.cpp"
       ],
       "passed": false
     },
     {
       "id": "VER-IP-NAV-02",
       "requirement_id": "REQ-IP-NAV-02",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/adr/ADR-026-component-admission-criteria.md"
+        "tests/medui/NavigationTests.cpp",
+        "examples/ComponentGalleryExample.cpp"
       ],
       "passed": false
     }

@@ -81,27 +81,61 @@ void put(json::Value& object, std::string key, json::Value value) {
     return json::Value::array(std::move(elements));
 }
 
-/// The screens reachable from `from` over `edges`, `Next` and `Previous` following `ring`.
-[[nodiscard]] std::set<std::string> reach(const std::string& from, const std::vector<std::string>& ring, const std::string& frame, const std::vector<Edge>& edges) {
+struct PagerDecl {
+    std::string              id;
+    std::vector<std::string> screens;
+    ms::TransitionSpec       transition{};
+};
+
+/// One screen's node as the never-cover rule sees it, in both arrangements.
+struct Placed {
+    std::string  screen;
+    std::string  nodeId;
+    ms::NodeRect bounds;
+    ms::NodeRect mirrored;
+    bool         coverable{false};
+};
+
+/// The screens reachable from `from` over `edges`, `Next` and `Previous` following `ring`. A modal layer is not a
+/// screen: opening one and leaving by one of its controls is one step; the pages of a pager reach each other.
+[[nodiscard]] std::set<std::string> reach(const std::string&              from,
+                                          const std::vector<std::string>& ring,
+                                          const std::string&              frame,
+                                          const std::vector<Edge>&        edges,
+                                          const std::vector<PagerDecl>&   pagers) {
     std::set<std::string>    seen{from};
     std::vector<std::string> pending{from};
+    const auto               visit = [&](const std::string& next) {
+        if (std::ranges::find(ring, next) != ring.end() && seen.insert(next).second) {
+            pending.push_back(next);
+        }
+    };
     while (!pending.empty()) {
         const std::string screen = std::move(pending.back());
         pending.pop_back();
         const auto here = static_cast<std::size_t>(std::ranges::find(ring, screen) - ring.begin());
+        for (const PagerDecl& pager : pagers) {
+            if (std::ranges::find(pager.screens, screen) != pager.screens.end()) {
+                std::ranges::for_each(pager.screens, visit);
+            }
+        }
         for (const Edge& edge : edges) {
             if (edge.from != screen && edge.from != frame) {
                 continue;
             }
-            std::string next;
             switch (edge.navigation.action) {
-                case ms::NavigationAction::Show:     next = edge.target; break;
-                case ms::NavigationAction::Next:     next = ring[(here + 1) % ring.size()]; break;
-                case ms::NavigationAction::Previous: next = ring[(here + ring.size() - 1) % ring.size()]; break;
-                default:                             continue;
-            }
-            if (std::ranges::find(ring, next) != ring.end() && seen.insert(next).second) {
-                pending.push_back(next);
+                case ms::NavigationAction::Show:
+                    visit(edge.target);
+                    for (const Edge& inside : edges) {
+                        if (inside.from == edge.target && std::ranges::find(ring, edge.target) == ring.end()
+                            && inside.navigation.action == ms::NavigationAction::Show) {
+                            visit(inside.target);
+                        }
+                    }
+                    break;
+                case ms::NavigationAction::Next:     visit(ring[(here + 1) % ring.size()]); break;
+                case ms::NavigationAction::Previous: visit(ring[(here + ring.size() - 1) % ring.size()]); break;
+                default:                             break;
             }
         }
     }
@@ -129,6 +163,9 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
     std::string       framePath;
     std::vector<std::string> paths;
     std::vector<std::string> terminal;
+    std::vector<std::string> layerPaths;
+    std::vector<std::string> pagerTables;
+    std::vector<PagerDecl>   pagers;
     try {
         const toml::Document document = toml::parse(recipeText);
         const toml::Table*   package  = document.table("package");
@@ -148,6 +185,35 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
         if (const toml::Value* frame = product->find("frame"); frame != nullptr) {
             framePath = frame->asString();
         }
+        if (const toml::Value* layers = product->find("layers"); layers != nullptr) {
+            for (const toml::Value& path : layers->asArray()) {
+                layerPaths.push_back(path.asString());
+            }
+        }
+        if (const toml::Value* named = product->find("pagers"); named != nullptr) {
+            for (const toml::Value& name : named->asArray()) {
+                pagerTables.push_back(name.asString());
+                const toml::Table& table = document.requireTable(name.asString());
+                PagerDecl          pager{.id = name.asString(), .screens = {}};
+                for (const toml::Value& screen : table.require("screens").asArray()) {
+                    pager.screens.push_back(screen.asString());
+                }
+                if (const toml::Value* kind = table.find("transition"); kind != nullptr) {
+                    const std::int64_t length = table.require("durationMs").asInteger();
+                    pager.transition          = {.kind       = ms::transitionKindFromWire(kind->asString()).value_or(ms::TransitionKind::Unspecified),
+                                                 .durationMs = static_cast<std::uint16_t>(length < 0 || length > ms::maxTransitionMs ? 0 : length),
+                                                 .easing     = ms::easingFromWire(table.require("easing").asString()).value_or(ms::Easing::Unspecified)};
+                    if (!ms::transitionConsistent(pager.transition) || !pager.transition.declared()) {
+                        fail(diagnostics,
+                             Code::MotionTimingOutOfRange,
+                             file,
+                             std::format("the transition of [{}] is not a closed kind, easing and duration", pager.id));
+                        return std::nullopt;
+                    }
+                }
+                pagers.push_back(std::move(pager));
+            }
+        }
     } catch (const toml::TomlError& error) {
         fail(diagnostics, Code::RecipeMissingMember, file, error.what(), "[product] needs 'start', 'screens' and 'terminal'; 'frame' is optional");
         return std::nullopt;
@@ -162,7 +228,13 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
     std::vector<Edge>        edges;
     std::string              frame;
     std::vector<json::Value> screenRows;
-    const auto load = [&](const std::string& path, bool isFrame) {
+    std::vector<std::string> layerIds;
+    std::vector<Placed>      placed;
+    std::vector<std::array<ms::NodeRect, 2>>    extents;
+    std::vector<std::pair<std::int32_t, std::int32_t>> surfaces;
+    std::vector<json::Value> layerDigests;
+    enum class As : std::uint8_t { Screen, Frame, Layer };
+    const auto load = [&](const std::string& path, As as) {
         const auto bytes = readBytes(root / path, reader);
         if (!bytes.has_value()) {
             fail(diagnostics, Code::SourceUnreadable, path, "the screen package could not be read");
@@ -177,8 +249,15 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
         const std::string       screen{package.id};
         const auto              digest = evidence::sha256(std::span<const std::byte>{*bytes});
         report.inputs.push_back({.path = path, .sha256 = digest});
-        if (isFrame) {
+        surfaces.emplace_back(package.surfaceWidth, package.surfaceHeight);
+        if (as == As::Frame) {
             frame = screen;
+        } else if (as == As::Layer) {
+            if (std::ranges::find(ring, screen) != ring.end() || std::ranges::find(layerIds, screen) != layerIds.end() || screen == frame) {
+                fail(diagnostics, Code::NavigationTargetUnknown, file, std::format("the layer '{}' is also a screen, the frame or another layer", screen));
+                return;
+            }
+            layerIds.push_back(screen);
         } else if (std::ranges::find(ring, screen) != ring.end()) {
             fail(diagnostics, Code::NavigationTargetUnknown, file, std::format("the product lists the screen '{}' twice", screen));
             return;
@@ -189,7 +268,35 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
         put(row, "id", text(screen));
         const auto hex = evidence::toHex(digest);
         put(row, "sha256", text(std::string_view{hex.data(), hex.size()}));
-        screenRows.push_back(std::move(row));
+        // A layer's extent is the box of its nodes and a margin, per arrangement, kept on its surface.
+        const auto box = [&package](std::span<const ms::CompiledNode> nodes) {
+            std::int32_t left = package.surfaceWidth, top = package.surfaceHeight, right = 0, bottom = 0;
+            for (const ms::CompiledNode& node : nodes) {
+                left   = std::min(left, node.bounds.x);
+                top    = std::min(top, node.bounds.y);
+                right  = std::max(right, node.bounds.x + node.bounds.width);
+                bottom = std::max(bottom, node.bounds.y + node.bounds.height);
+            }
+            left   = std::max(left - ms::layerMargin, 0);
+            top    = std::max(top - ms::layerMargin, 0);
+            right  = std::min(right + ms::layerMargin, package.surfaceWidth);
+            bottom = std::min(bottom + ms::layerMargin, package.surfaceHeight);
+            return ms::NodeRect{.x = left, .y = top, .width = right - left, .height = bottom - top};
+        };
+        const std::span<const ms::CompiledNode> mirroredNodes = package.mirroredNodes.size() == package.nodes.size() ? package.mirroredNodes : package.nodes;
+        if (as == As::Layer) {
+            extents.push_back({box(package.nodes), box(mirroredNodes)});
+            layerDigests.push_back(std::move(row));
+        } else {
+            screenRows.push_back(std::move(row));
+            for (std::size_t index = 0; index < package.nodes.size(); ++index) {
+                placed.push_back({.screen    = screen,
+                                  .nodeId    = std::string{package.nodes[index].id},
+                                  .bounds    = package.nodes[index].bounds,
+                                  .mirrored  = mirroredNodes[index].bounds,
+                                  .coverable = ms::layerMayCover(package.nodes[index].payload)});
+            }
+        }
         for (const ms::CompiledNode& node : package.nodes) {
             const ms::NodePayload payload = node.payload;
             ms::NavigationSpec    navigation{};
@@ -211,10 +318,13 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
         }
     };
     for (const std::string& path : paths) {
-        load(path, false);
+        load(path, As::Screen);
     }
     if (!framePath.empty()) {
-        load(framePath, true);
+        load(framePath, As::Frame);
+    }
+    for (const std::string& path : layerPaths) {
+        load(path, As::Layer);
     }
     if (!diagnostics.empty()) {
         return std::nullopt;
@@ -232,8 +342,37 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
             fail(diagnostics, Code::NavigationTargetUnknown, file, std::format("'terminal' names '{}', which is not one of the product's screens", screen));
         }
     }
+    const auto isLayer = [&layerIds](const std::string& screen) {
+        return std::ranges::find(layerIds, screen) != layerIds.end();
+    };
+    if (!layerIds.empty() && std::ranges::adjacent_find(surfaces, std::ranges::not_equal_to{}) != surfaces.end()) {
+        fail(diagnostics, Code::NavigationTargetUnknown, file, "a product with a layer compiles every screen to one surface size");
+    }
+    for (const PagerDecl& pager : pagers) {
+        const bool distinct = std::set<std::string>(pager.screens.begin(), pager.screens.end()).size() == pager.screens.size();
+        const bool shared   = std::ranges::any_of(pager.screens, [&](const std::string& screen) {
+            return std::ranges::any_of(pagers, [&](const PagerDecl& other) { return &other != &pager && std::ranges::find(other.screens, screen) != other.screens.end(); });
+        });
+        if (pager.screens.size() < 2 || !distinct || shared || !std::ranges::all_of(pager.screens, known)) {
+            fail(diagnostics,
+                 Code::NavigationTargetUnknown,
+                 file,
+                 std::format("the pager '{}' needs two or more of the product's screens, each in no other pager", pager.id));
+        }
+    }
     for (const Edge& edge : edges) {
-        if (edge.navigation.action == ms::NavigationAction::Show && !known(edge.target)) {
+        if (isLayer(edge.from)) {
+            const bool fits = edge.navigation.action == ms::NavigationAction::Back
+                              || (edge.navigation.action == ms::NavigationAction::Show && known(edge.target));
+            if (!fits) {
+                fail(diagnostics,
+                     Code::NavigationTargetUnknown,
+                     file,
+                     std::format("'{}' of layer '{}' may only go Back or to a screen of the product", edge.nodeId, edge.from));
+            }
+            continue;
+        }
+        if (edge.navigation.action == ms::NavigationAction::Show && !known(edge.target) && !isLayer(edge.target)) {
             fail(diagnostics,
                  Code::NavigationTargetUnknown,
                  file,
@@ -244,7 +383,38 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
         return std::nullopt;
     }
 
-    const std::set<std::string> reached = reach(start, ring, frame, edges);
+    // No layer may cover what the never-cover table reserves on the frame or on a screen it opens over.
+    for (std::size_t index = 0; index < layerIds.size(); ++index) {
+        const std::string& layer  = layerIds[index];
+        bool               opened = false;
+        bool               closes = false;
+        for (const Edge& edge : edges) {
+            closes = closes || edge.from == layer;
+            if (edge.navigation.action != ms::NavigationAction::Show || edge.target != layer) {
+                continue;
+            }
+            opened = true;
+        }
+        for (const Placed& node : placed) {
+            const bool under = node.screen == frame || std::ranges::any_of(edges, [&](const Edge& edge) {
+                return edge.navigation.action == ms::NavigationAction::Show && edge.target == layer && (edge.from == node.screen || edge.from == frame);
+            });
+            if (under && !node.coverable
+                && (ms::sharesPixel(extents[index][0], node.bounds) || ms::sharesPixel(extents[index][1], node.mirrored))) {
+                fail(diagnostics,
+                     Code::LayerCoversReserved,
+                     file,
+                     std::format("the layer '{}' would cover '{}' of screen '{}'", layer, node.nodeId, node.screen));
+            }
+        }
+        if (!opened) {
+            fail(diagnostics, Code::UnreachableScreen, file, std::format("no control opens the layer '{}'", layer));
+        } else if (!closes) {
+            fail(diagnostics, Code::NoWayBack, file, std::format("the layer '{}' has no control that closes or leaves it", layer));
+        }
+    }
+
+    const std::set<std::string> reached = reach(start, ring, frame, edges, pagers);
     for (const std::string& screen : ring) {
         if (!reached.contains(screen)) {
             fail(diagnostics, Code::UnreachableScreen, file, std::format("no way leads from '{}' to '{}'", start, screen));
@@ -254,7 +424,7 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
             return (edge.from == screen || edge.from == frame) && edge.navigation.action == ms::NavigationAction::Back;
         });
         if (screen != start && !back && std::ranges::find(terminal, screen) == terminal.end()
-            && !reach(screen, ring, frame, edges).contains(start)) {
+            && !reach(screen, ring, frame, edges, pagers).contains(start)) {
             fail(diagnostics, Code::NoWayBack, file, std::format("'{}' has no way back to '{}' and is not listed as terminal", screen, start));
         }
     }
@@ -278,11 +448,38 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
         edgeRows.push_back(std::move(row));
     }
 
+    const auto rectValue = [](const ms::NodeRect& rect) {
+        json::Value value = json::Value::emptyObject();
+        put(value, "height", json::Value::unsignedInteger(static_cast<std::uint64_t>(rect.height)));
+        put(value, "width", json::Value::unsignedInteger(static_cast<std::uint64_t>(rect.width)));
+        put(value, "x", json::Value::unsignedInteger(static_cast<std::uint64_t>(rect.x)));
+        put(value, "y", json::Value::unsignedInteger(static_cast<std::uint64_t>(rect.y)));
+        return value;
+    };
+    for (std::size_t index = 0; index < layerDigests.size(); ++index) {
+        put(layerDigests[index], "extent", rectValue(extents[index][0]));
+        put(layerDigests[index], "mirroredExtent", rectValue(extents[index][1]));
+    }
+    std::vector<json::Value> pagerValues;
+    for (const PagerDecl& pager : pagers) {
+        json::Value row = json::Value::emptyObject();
+        put(row, "id", text(pager.id));
+        put(row, "screens", names(pager.screens));
+        if (pager.transition.declared()) {
+            put(row, "transitionDurationMs", json::Value::unsignedInteger(pager.transition.durationMs));
+            put(row, "transitionEasing", text(ms::toWire(pager.transition.easing)));
+            put(row, "transitionKind", text(ms::toWire(pager.transition.kind)));
+        }
+        pagerValues.push_back(std::move(row));
+    }
+
     json::Value product = json::Value::emptyObject();
     put(product, "edges", json::Value::array(std::move(edgeRows)));
     put(product, "frame", text(frame));
     put(product, "id", text(id));
     put(product, "kind", text("product"));
+    put(product, "layers", json::Value::array(std::move(layerDigests)));
+    put(product, "pagers", json::Value::array(std::move(pagerValues)));
     put(product, "schemaVersion", json::Value::unsignedInteger(evidence::kSchemaVersion));
     put(product, "screens", json::Value::array(std::move(screenRows)));
     put(product, "start", text(start));
@@ -296,6 +493,8 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
     ProductOutputs outputs{.productJson = std::move(*written), .reportJson = {}, .productId = id, .screenCount = ring.size(), .edgeCount = edges.size()};
     json::Value    options = json::Value::emptyObject();
     put(options, "frame", text(framePath));
+    put(options, "layers", names(layerPaths));
+    put(options, "pagers", names(pagerTables));
     put(options, "screens", names(paths));
     put(options, "start", text(start));
     put(options, "terminal", names(terminal));
@@ -345,10 +544,19 @@ bool verifyProduct(const ProductOutputs&         outputs,
 }
 
 ms::ProductPackage ProductDocument::package() const noexcept {
-    return {.id = id, .start = start, .frame = frame, .screens = screenViews_, .edges = edges_};
+    return {.id = id, .start = start, .frame = frame, .screens = screenViews_, .edges = edges_, .layers = layers_, .pagers = pagers_};
 }
 
 void ProductDocument::seal() {
+    layers_.clear();
+    for (const auto& [screen, rects] : layerRows) {
+        layers_.push_back({.screen = screen, .extent = rects[0], .mirroredExtent = rects[1]});
+    }
+    pagers_.clear();
+    for (PagerRow& row : pagerRows) {
+        row.views.assign(row.screens.begin(), row.screens.end());
+        pagers_.push_back({.id = row.id, .pages = row.views, .transition = row.transition});
+    }
     screenViews_.assign(screens.begin(), screens.end());
     edges_.clear();
     for (std::size_t index = 0; index < edgeNames.size(); ++index) {
@@ -393,8 +601,7 @@ std::optional<ProductDocument> readProduct(std::string_view text_, const std::st
             product.screens.push_back(screen);
         }
     }
-    for (const json::Value& row : edges->elements()) {
-        product.edgeNames.push_back({member(row, "from"), member(row, "nodeId"), member(row, "action"), member(row, "target"), member(row, "requirement")});
+    const auto readTransition = [&member](const json::Value& row) {
         ms::TransitionSpec transition{};
         if (const json::Value* duration = row.find("transitionDurationMs"); duration != nullptr) {
             const auto length = duration->asUInt();
@@ -402,7 +609,40 @@ std::optional<ProductDocument> readProduct(std::string_view text_, const std::st
                                  .durationMs = static_cast<std::uint16_t>(length.has_value() ? *length : 0),
                                  .easing     = ms::easingFromWire(member(row, "transitionEasing")).value_or(ms::Easing::Unspecified)};
         }
-        product.transitions.push_back(transition);
+        return transition;
+    };
+    const auto readRect = [](const json::Value& row, std::string_view key) {
+        ms::NodeRect rect{};
+        if (const json::Value* value = row.find(key); value != nullptr) {
+            const auto number = [value](std::string_view name) -> std::int32_t {
+                const json::Value* found = value->find(name);
+                const auto         read  = found != nullptr ? found->asUInt() : decltype(found->asUInt()){};
+                return found != nullptr && read.has_value() && *read <= 0x7fffffffU ? static_cast<std::int32_t>(*read) : 0;
+            };
+            rect = {.x = number("x"), .y = number("y"), .width = number("width"), .height = number("height")};
+        }
+        return rect;
+    };
+    if (const json::Value* layers = parsed->find("layers"); layers != nullptr) {
+        for (const json::Value& row : layers->elements()) {
+            product.layerRows.emplace_back(member(row, "id"), std::array{readRect(row, "extent"), readRect(row, "mirroredExtent")});
+        }
+    }
+    if (const json::Value* pagers = parsed->find("pagers"); pagers != nullptr) {
+        for (const json::Value& row : pagers->elements()) {
+            ProductDocument::PagerRow pager{.id = member(row, "id"), .screens = {}, .transition = readTransition(row), .views = {}};
+            if (const json::Value* named = row.find("screens"); named != nullptr) {
+                for (const json::Value& screen : named->elements()) {
+                    const auto value = screen.asString();
+                    pager.screens.emplace_back(value.has_value() ? std::string_view{*value} : std::string_view{});
+                }
+            }
+            product.pagerRows.push_back(std::move(pager));
+        }
+    }
+    for (const json::Value& row : edges->elements()) {
+        product.edgeNames.push_back({member(row, "from"), member(row, "nodeId"), member(row, "action"), member(row, "target"), member(row, "requirement")});
+        product.transitions.push_back(readTransition(row));
     }
     product.seal();
     if (!product.package().consistent()) {

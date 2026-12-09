@@ -13,7 +13,11 @@
 | `MDUX-X022` | product | a navigation target, a start or a terminal screen outside the product; a screen listed twice |
 | `MDUX-X023` | product | a screen no compiled edge reaches from the start |
 | `MDUX-X024` | product | a screen with no way back that does not declare itself terminal |
+| `layers` | product recipe | screens opened over another as modal layers and closed by `Back`; opaque over their extent; only a `CriticalButton` resolves beneath |
+| `pagers` | product recipe | named groups of screens turned by an index the host binds; an index outside the count is refused |
+| `MDUX-X025` | product | a modal layer's extent over a node `layerMayCover()` protects, on the frame or a screen that opens it |
 
 ## Proposed, not delivered
 
-Modal layers with a press opacity and a reserved-region rule, and screen-level paging (R7's remaining members).
+Automatic splitting of an overflowing container into pages, a swipe gesture and keyboard confinement under a layer
+(A8, #530), scenario-language steps for navigation, and verification of a layer rendered over the screen beneath.
