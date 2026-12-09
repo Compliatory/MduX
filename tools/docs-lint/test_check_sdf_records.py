@@ -94,6 +94,30 @@ class CheckTest(unittest.TestCase):
             dict(self.record["verification_cases"][0], id="VER-S-02", requirement_id="REQ-S-02", method="review"))
         self.assertFinding("REQ-S-02 is delivered")
 
+    def plan(self):
+        self.record.update(registration="prospective", state="planned")
+        self.record["requirements"][0]["verification_intent"] = "Planned: tests."
+        self.record["verification_cases"][0].update(method="review",
+                                                    evidence_refs=["docs/adr/ADR-043-sample.md"])
+
+    def test_accepts_a_planned_record(self):
+        self.plan()
+        self.assertEqual(self.findings(), [])
+
+    def test_refuses_a_planned_record_claiming_a_test(self):
+        self.plan()
+        self.record["verification_cases"][0]["method"] = "test"
+        self.assertFinding("only method 'review'")
+
+    def test_refuses_a_planned_intent_not_said_planned(self):
+        self.plan()
+        self.record["requirements"][0]["verification_intent"] = "tests."
+        self.assertFinding("starts with 'Planned:'")
+
+    def test_refuses_an_unregistered_interaction_pattern_hazard(self):
+        (self.root / "docs/adr/ADR-060-later.md").write_text("`HAZ-IP-NEW-01`")
+        self.assertTrue(any("HAZ-IP-NEW-01" in finding for finding in self.findings()))
+
     def test_refuses_a_retrospective_planned_record(self):
         self.record["state"] = "planned"
         self.assertFinding("retrospective")

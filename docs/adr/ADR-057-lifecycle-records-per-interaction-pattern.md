@@ -56,8 +56,7 @@ recorded for MduX. Workstreams D and E of epic #388 add the patterns with the mo
 7. **Two checks.** `tests/governance/RecordRegisterTests.cpp` assembles every file into one
    `ComplianceProgram` and runs `validate()`. `tools/docs-lint/check_sdf_records.py` checks what the
    model cannot: envelopes, ids across files, existing paths, delivered-needs-a-test, and that every
-   `HAZ-*` id named by ADR-028 to ADR-056 is registered. A later ADR introducing a hazard widens that
-   range.
+   `HAZ-*` id named by ADR-028 or any later ADR is registered.
 8. **The inventory points at the records.** A component's AC-12 is `met` when it names delivered
    records that list it; `check_component_inventory.py` refuses anything else. `met` says the record
    exists, not that the analysis in it is complete.

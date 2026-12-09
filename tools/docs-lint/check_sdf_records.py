@@ -8,7 +8,7 @@ interaction pattern, in the field shapes of `docs/iec62304/schemas/` and `mdux.g
 test `tests/governance/RecordRegisterTests.cpp` assembles them into a `ComplianceProgram` and runs
 its `validate()`; this lint checks what that cannot see: the file envelope, that ids are unique
 across files, that evidence and design paths exist, that a delivered pattern is verified by a test,
-and that every `HAZ-*` id a decision record from ADR-028 to ADR-056 names is registered, either as a
+and that every `HAZ-*` id a decision record from ADR-028 on names is registered, either as a
 controlled `Hazard` or in `open_hazards`. It says nothing about whether a record is adequate.
 
 Exit status 0 when the register is consistent, 1 otherwise.
@@ -27,7 +27,7 @@ PREFIX = "mdux-sdf-records"
 RECORDS = "software_development_file/records"
 SCHEMAS = "docs/iec62304/schemas"
 GRAMMAR = "docs/medui/grammar.json"
-ADR_FIRST, ADR_LAST = 28, 56
+ADR_FIRST = 28  # the first ADR that records hazards; every later one is scanned
 ENVELOPE = ("schema_version", "pattern", "title", "registration", "state", "design", "components", "issues",
             "requirements", "hazards", "open_hazards", "verification_cases")
 REGISTRATIONS = ("prospective", "retrospective")
@@ -37,9 +37,9 @@ COLLECTIONS = {
     "hazards": "hazard.schema.json",
     "verification_cases": "verification-case.schema.json",
 }
-HAZARD_RE = re.compile(r"HAZ-[A-Z]+-\d+")
+HAZARD_RE = re.compile(r"HAZ-(?:[A-Z]+-)+\d+")
 HAZARD_ID_RE = re.compile(r"HAZ-[A-Z0-9-]+")
-HAZARD_RANGE_RE = re.compile(r"(HAZ-[A-Z]+-)(\d+)`?\s+to\s+`?\1(\d+)")
+HAZARD_RANGE_RE = re.compile(r"(HAZ-(?:[A-Z]+-)+)(\d+)`?\s+to\s+`?\1(\d+)")
 
 
 def evidence_problem(root: Path, path: object) -> str | None:
@@ -60,6 +60,20 @@ def named_hazards(text: str) -> set[str]:
         stem, first, last = match.group(1), match.group(2), match.group(3)
         found.update(f"{stem}{number:0{len(first)}d}" for number in range(int(first), int(last) + 1))
     return found
+
+
+def planned_problems(document: dict) -> list[str]:
+    """A planned pattern records planned verification only: a design review per requirement, said to be planned."""
+    cases = [case for case in document["verification_cases"] if isinstance(case, dict)]
+    problems = [f"{case.get('id')}: a planned pattern records only method 'review' against its design"
+                for case in cases
+                if case.get("method") != "review"
+                or not any(ref in document["design"] for ref in case.get("evidence_refs") or [])]
+    problems += [f"{requirement['id']}: verification_intent of a planned requirement starts with 'Planned:'"
+                 for requirement in document["requirements"]
+                 if isinstance(requirement, dict) and requirement.get("id")
+                 and not str(requirement.get("verification_intent", "")).startswith("Planned:")]
+    return problems
 
 
 def check_file(root: Path, path: Path, document: object, schemas: dict, grammar: set[str]) -> list[str]:
@@ -112,6 +126,8 @@ def check_file(root: Path, path: Path, document: object, schemas: dict, grammar:
                 and isinstance(hazard["id"], str) and HAZARD_ID_RE.fullmatch(hazard["id"])
                 and isinstance(hazard["description"], str) and hazard["description"].strip()):
             findings.append(f"{where}: open_hazards[{index}]: must be exactly a HAZ id and a description")
+    if state == "planned":
+        findings.extend(f"{where}: {problem}" for problem in planned_problems(document))
     if state == "delivered":
         tested = {case.get("requirement_id") for case in document["verification_cases"]
                   if isinstance(case, dict) and case.get("method") == "test"}
@@ -167,8 +183,9 @@ def check(root: Path) -> list[str]:
     findings.extend(f"{seen[r]}: {r} has no verification case" for r in sorted(requirements - covered))
     findings.extend(f"a verification case names {r}, which no record defines" for r in sorted(covered - requirements))
 
-    for number in range(ADR_FIRST, ADR_LAST + 1):
-        for adr in sorted((root / "docs/adr").glob(f"ADR-{number:03d}-*.md")):
+    for adr in sorted((root / "docs/adr").glob("ADR-*.md")):
+        number = re.match(r"ADR-(\d+)-", adr.name)
+        if number and int(number.group(1)) >= ADR_FIRST:
             for hazard in sorted(named_hazards(adr.read_text(encoding="utf-8")) - set(seen)):
                 findings.append(f"docs/adr/{adr.name} names {hazard}, which no record registers")
     return findings
