@@ -165,8 +165,8 @@ RECIPE_SCHEMAS = (
     ("keyboard", "docs/recipes/keyboard.schema.json", ()),
     ("model", "docs/recipes/model.schema.json", ()),
     ("screen", "docs/recipes/screen.schema.json", ("contrast", "iconPackages", "keyboardNames", "keyboardPackages", "unitTable", "fontRoles", "panel", "samples", "touch", "viewing")),
-    ("scenario", "docs/recipes/scenario.schema.json", ()),
-    ("product", "docs/recipes/product.schema.json", ()),
+    ("scenario", "docs/recipes/scenario.schema.json", ("screen", "product", "verification")),  # over a screen, or a product (#529)
+    ("product", "docs/recipes/product.schema.json", ("layers", "pagers")),
 )
 
 # Each entry: the schema, the property carrying a closed vocabulary, and the C++ array that

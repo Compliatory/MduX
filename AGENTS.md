@@ -393,7 +393,8 @@ look-alike command line; they are not needed to build by hand, and each uses its
   a freshly baked one, and nothing else carries it), `evidence-unit`, `determinism`, `noheap`,
   `pixel`, `regulatory`, `verify` (`mdux-verify-ui` over a committed screen bundle, registered per
   screen by `mdux_compile_screen()`; asserted as a named step on all four CI legs since `#282`, and
-  distinct from `evidence` because it compares a frame to a screen rather than bytes to bytes — also
+  distinct from `evidence` because it compares a frame to a screen rather than bytes to bytes;
+  `verify.product.<id>` runs `mdux-verify-ui --product` over a product's composed frames, `#529`. It also
   carries `verify_ui_spec`'s end-to-end check of `--medui-evidence-out`, the derived, uncommitted
   `MEDUI-PROFILE-RENDERED` E01 envelope, since `#314`),
   `conformance` (`conformance_spec` runs the pinned MedUI observation-profile corpus — the

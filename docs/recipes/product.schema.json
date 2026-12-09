@@ -11,6 +11,16 @@
       "type": "string",
       "description": "The screen package drawn with every screen, whose controls belong to all of them; empty when the product has none."
     },
+    "layers": {
+      "type": "array",
+      "description": "The screen packages opened over another as modal layers (ADR-059).",
+      "items": {"type": "string", "minLength": 1}
+    },
+    "pagers": {
+      "type": "array",
+      "description": "The ids of the declared pagers: groups of screens turned by an index the host binds.",
+      "items": {"type": "string", "minLength": 1}
+    },
     "screens": {
       "type": "array",
       "description": "The screen packages of the product, in the order `Next` and `Previous` follow.",

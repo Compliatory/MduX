@@ -2182,6 +2182,18 @@ mdux_bake_artifact(
         report.json
 )
 
+# Its composed frames (#529): each modal layer over the screens that open it, and each screen with the frame.
+add_test(NAME "verify.product.gallery"
+    COMMAND mdux-verify-ui "--product=${CMAKE_SOURCE_DIR}/generated/product/gallery" "--locales=all")
+add_test(NAME "verify.product.gallery.rtl"
+    COMMAND mdux-verify-ui "--product=${CMAKE_SOURCE_DIR}/generated/product/gallery" "--locales=all" "--direction=rtl")
+set_tests_properties("verify.product.gallery" "verify.product.gallery.rtl" PROPERTIES LABELS "verify")
+foreach(theme light dark high-contrast)
+    add_test(NAME "verify.product.gallery.theme.${theme}"
+        COMMAND mdux-verify-ui "--product=${CMAKE_SOURCE_DIR}/generated/product/gallery" "--locales=all" "--theme=${theme}")
+    set_tests_properties("verify.product.gallery.theme.${theme}" PROPERTIES LABELS "verify")
+endforeach()
+
 # ...and the generated C++ for it (issue #201). Build-tree only, never committed. This is the last
 # link in the chain the epic set out to build: a `.medui` file becomes a committed artifact, the
 # artifact becomes `constexpr` C++, and a pixel test links that C++ and renders it - so the first

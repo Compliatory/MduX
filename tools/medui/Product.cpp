@@ -597,6 +597,7 @@ std::optional<ProductDocument> readProduct(std::string_view text_, const std::st
     product.start = member(*parsed, "start");
     product.frame = member(*parsed, "frame");
     for (const json::Value& row : screens->elements()) {
+        product.digests.emplace_back(member(row, "id"), member(row, "sha256"));
         if (const std::string screen = member(row, "id"); screen != product.frame) {
             product.screens.push_back(screen);
         }
@@ -625,6 +626,7 @@ std::optional<ProductDocument> readProduct(std::string_view text_, const std::st
     };
     if (const json::Value* layers = parsed->find("layers"); layers != nullptr) {
         for (const json::Value& row : layers->elements()) {
+            product.digests.emplace_back(member(row, "id"), member(row, "sha256"));
             product.layerRows.emplace_back(member(row, "id"), std::array{readRect(row, "extent"), readRect(row, "mirroredExtent")});
         }
     }

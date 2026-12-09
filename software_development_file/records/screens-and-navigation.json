@@ -54,10 +54,6 @@
   ],
   "open_hazards": [
     {
-      "id": "HAZ-IP-NAV-04",
-      "description": "A layer composited over a screen is never rendered by the verifier. Open: coverage rests on the compiler's static rule; each screen and layer is verified alone."
-    },
-    {
       "id": "HAZ-IP-NAV-05",
       "description": "Keyboard focus reaches a control beneath an open layer. Open: confinement is the host's until A8."
     }
@@ -69,7 +65,8 @@
       "method": "test",
       "evidence_refs": [
         "tests/medui/ProductTests.cpp",
-        "tests/medui/NavigationTests.cpp"
+        "tests/medui/NavigationTests.cpp",
+        "tests/verify_ui/CompositeTests.cpp"
       ],
       "passed": false
     },

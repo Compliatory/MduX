@@ -65,7 +65,9 @@ requirement it is traced to. The graph is checked per product: a screen compiled
 exist. The gallery's page buttons follow its product graph, its screen changes fade and its actions page opens one layer.
 Its other controls remain host code.
 
-`mdux-verify-ui` verifies each screen, each page and each layer on its own; no verification renders a layer over the
-screen beneath it. That a layer covers nothing protected rests on the compiler's rule. A scenario over a product (`product <id>`, `turn`, `expect screen|layer|navigation`) replays
+`mdux-verify-ui --screen` verifies each screen, page and layer on its own. `--product` renders every layer over every
+screen it opens from, per locale, theme and direction, and checks that the screen shows unchanged outside the layer,
+that nothing shows through it and that it meets no node it may not cover; it also holds every screen, page included, and
+the frame to be drawn as each is alone (`VUI020`). The comparisons are exact and use unbound live values. A scenario over a product (`product <id>`, `turn`, `expect screen|layer|navigation`) replays
 navigation, paging and the press beneath a layer over the committed graph (`generated/scenario/gallery-navigation`);
 it captures no frame. `resolveProductPress()` is the one routing rule that replay and the gallery share.

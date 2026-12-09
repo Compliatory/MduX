@@ -1758,6 +1758,38 @@
           ]
         },
         {
+          "id": "gallery-navigation",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/gallery-navigation.toml",
+          "sources": [
+            "generated/product/gallery/product.json",
+            "generated/screen/gallery-actions/package.json",
+            "generated/screen/gallery-charts/package.json",
+            "generated/screen/gallery-choice/package.json",
+            "generated/screen/gallery-content/package.json",
+            "generated/screen/gallery-date/package.json",
+            "generated/screen/gallery-entry/package.json",
+            "generated/screen/gallery-indicators/package.json",
+            "generated/screen/gallery-layout/package.json",
+            "generated/screen/gallery-marks/package.json",
+            "generated/screen/gallery-notice/package.json",
+            "generated/screen/gallery-range/package.json",
+            "generated/screen/gallery-readings/package.json",
+            "generated/screen/gallery-selection/package.json",
+            "generated/screen/gallery-shell/package.json",
+            "generated/screen/gallery-streaming/package.json",
+            "generated/screen/gallery-tables/package.json",
+            "recipes/scenario/gallery-navigation/navigation.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake"
+          ]
+        },
+        {
           "id": "keyboard-panel-typing",
           "kind": "scenario",
           "outputs": [
@@ -4298,6 +4330,8 @@
         "VUI016",
         "VUI017",
         "VUI018",
+        "VUI019",
+        "VUI020",
         "VUI101"
       ],
       "entryPoint": "tools/verify/VerifyBakeMain.cpp",
@@ -4638,6 +4672,8 @@
         "VUI016",
         "VUI017",
         "VUI018",
+        "VUI019",
+        "VUI020",
         "VUI101"
       ],
       "entryPoint": "tools/verify/VerifyUiMain.cpp",
@@ -4655,6 +4691,7 @@
         "--locales",
         "--medui-evidence-out",
         "--min-contrast",
+        "--product",
         "--screen",
         "--theme"
       ],

@@ -20,4 +20,4 @@
 ## Proposed, not delivered
 
 Automatic splitting of an overflowing container into pages, a swipe gesture and keyboard confinement under a layer
-(A8, #530), and verification of a layer rendered over the screen beneath.
+(A8, #530).

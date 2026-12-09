@@ -30,6 +30,22 @@ int main(int argc, char** argv) {
     // The bundle's own `generated/` is the artifact root, exactly as the single-argument `run()`
     // resolves it. Spelled here because this overload takes the whole option set, and a default that
     // silently disagreed with the one-argument form is the kind of drift #253 kept out of the driver.
+    if (!invocation.productDirectory.empty()) {
+        const verify::CompositeResult composed = verify::runProduct(invocation.productDirectory,
+                                                                    verify::RunOptions{.artifactRoot = invocation.productDirectory.parent_path().parent_path(),
+                                                                                       .diffImageDirectory  = {},
+                                                                                       .frameImageDirectory = {},
+                                                                                       .themeId             = invocation.themeId,
+                                                                                       .direction           = invocation.direction});
+        if (const std::string text = cli::render(composed.diagnostics, invocation.format, verify::toolName); !text.empty()) {
+            std::print(std::cout, "{}", text);
+        }
+        if (invocation.format == cli::Format::Text && composed.state == verify::RunState::Passed) {
+            std::println(std::cout, "{}: OK ({} composed frames)", verify::toolName, composed.compositions);
+        }
+        return verify::exitStatus(composed.state);
+    }
+
     const std::filesystem::path root   = invocation.screenDirectory.parent_path().parent_path();
     verify::RunResult           result   = verify::run(invocation.screenDirectory,
                                            verify::RunOptions{.artifactRoot        = root,

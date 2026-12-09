@@ -36,8 +36,10 @@ unreachable screens and screens with no way back are refused (`MDUX-X022` to `X0
 only compiled edges. A product also names modal `layers` (screens drawn over another, closed by `Back`; only a
 `CriticalButton` resolves beneath, and a layer over a protected node is refused, `MDUX-X025`) and `pagers` (screens
 turned by a host-bound index, refused outside the count). `popupMayCover()` is renamed `layerMayCover()`. The gallery
-follows its product graph and opens one layer. Not delivered: a swipe, keyboard confinement under a layer, scenario
-verification of a layer composited over its screen.
+follows its product graph and opens one layer. A scenario over a product (`product`, `turn`,
+`expect screen|layer|navigation`) replays navigation, paging and a press beneath a layer. `mdux-verify-ui --product`
+renders each layer over the screens it opens from and each screen with the frame (`VUI019`, `VUI020`). Not delivered:
+a swipe and keyboard confinement under a layer.
 
 ### Fixed-step animation over injected time (#531, ADR-058)
 

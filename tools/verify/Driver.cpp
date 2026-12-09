@@ -3826,7 +3826,13 @@ RunResult run(const std::filesystem::path& screenDirectory) {
 
 std::string usage() {
     return std::format("usage:\n  {} --screen=<generated/screen/id> --locales=all [--format=json|text]\n"
-                       "  {:{}}  [--diff-image-dir=<dir>] [--frame-image-dir=<dir>] [--medui-evidence-out=<dir>]\n\n"
+                       "  {:{}}  [--diff-image-dir=<dir>] [--frame-image-dir=<dir>] [--medui-evidence-out=<dir>]\n"
+                       "  or, for a product's composed frames: --product=<generated/product/id> --locales=all\n"
+                       "  [--theme=<id>] [--direction=ltr|rtl] [--format=json|text]\n\n"
+                       "--product renders every modal layer over every screen it opens from, and every screen with\n"
+                       "the frame: a screen changed outside the layer, a layer that lets it through or meets a node\n"
+                       "it may not cover, or a frame and screen drawn over each other, is a VUI020 error (VUI019: the\n"
+                       "product or a screen it records cannot be read).\n\n"
                        "Verifies every golden check in every render scope and both mandatory text checks\n"
                        "for every approved locale. The locale manifest cannot be narrowed.\n\n"
                        "--diff-image-dir names where to write <screen>.<scope>.png for each render scope\n"
@@ -3882,6 +3888,13 @@ Invocation parseArguments(std::span<const std::string_view> arguments) {
                 throw cli::UsageError{"--screen must occur once with a non-empty bundle path\n\n" + usage()};
             result.screenDirectory = normalizeScreenDirectory(std::filesystem::path{argument.substr(std::string_view{"--screen="}.size())});
             screenSeen             = true;
+            continue;
+        }
+        if (argument.starts_with("--product=")) {
+            constexpr std::string_view flag = "--product=";
+            if (!result.productDirectory.empty() || argument.size() == flag.size())
+                throw cli::UsageError{"--product must occur once with a non-empty bundle path\n\n" + usage()};
+            result.productDirectory = normalizeScreenDirectory(std::filesystem::path{argument.substr(flag.size())});
             continue;
         }
         if (argument == "--locales=all") {
@@ -3945,8 +3958,11 @@ Invocation parseArguments(std::span<const std::string_view> arguments) {
     }
     if (themeSeen && evidenceSeen)
         throw cli::UsageError{"--theme cannot be combined with --medui-evidence-out: the derived envelope states the governed palette\n\n" + usage()};
-    if (!screenSeen || !localesSeen)
-        throw cli::UsageError{"both --screen=<bundle> and --locales=all are required\n\n" + usage()};
+    const bool product = !result.productDirectory.empty();
+    if (screenSeen == product || !localesSeen)
+        throw cli::UsageError{"both --screen=<bundle> (or --product=<bundle>) and --locales=all are required\n\n" + usage()};
+    if (product && (diffSeen || frameSeen || evidenceSeen || result.minContrast != 0.0))
+        throw cli::UsageError{"--product takes only --locales, --theme, --direction and --format\n\n" + usage()};
     return result;
 }
 
