@@ -364,8 +364,9 @@ cmake --build . --target ComponentGalleryExample
 ```
 
 `-G Ninja` is required (see [Prerequisites](#prerequisites)); without it, `cmake ..` stops and says so. Building
-only that target compiles the library and the gallery's screens, not the test suite, but it still runs the
-configure that fetches pinned dependencies, so the first configure needs network access. The window needs a
+only that target compiles the library and the gallery's screens, not the test suite. The configure still
+fetches SpecLab, which the tests use (and GLFW, if the system has none at 3.4 or later), so the first
+configure needs network access. The window needs a
 display and a Vulkan device (a software driver such as Mesa's lavapipe is enough); without a display, use
 `--render=<dir>` instead.
 
