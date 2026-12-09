@@ -171,6 +171,26 @@
         "colorToken": "Theme.Colors.Title",
         "periodMs": 1000
       }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 48,
+        "x": 300,
+        "y": 200
+      },
+      "id": "slow",
+      "kind": "ActivityIndicator",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 48,
+        "x": 132,
+        "y": 200
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "periodMs": 2000
+      }
     }
   ],
   "schemaVersion": 1,

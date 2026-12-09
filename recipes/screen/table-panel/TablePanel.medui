@@ -65,5 +65,13 @@ Screen TablePanel {
             period: 1000 ms;
             color: Theme.Colors.Title;
         }
+
+        ActivityIndicator {
+            id: slow;
+            width: 48px;
+            height: 48px;
+            period: 2000 ms;
+            color: Theme.Colors.Title;
+        }
     }
 }

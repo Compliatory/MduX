@@ -3386,14 +3386,36 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                        std::format("node '{}', scope '{}': {}", node, scope.name(), what));
             };
             for (const mdux::medui::CompiledNode& node : screen.nodes) {
-                // Whether two frames agree on every pixel outside the node.
+                // Whether two frames agree on every pixel inside the node, or outside every rectangle `excluded` names.
+                const auto within = [&](const mdux::medui::NodeRect& rect, std::size_t index) {
+                    const auto x = static_cast<std::int64_t>(index % static_cast<std::size_t>(screen.surfaceWidth));
+                    const auto y = static_cast<std::int64_t>(index / static_cast<std::size_t>(screen.surfaceWidth));
+                    return x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
+                };
+                const auto sameInside = [&](const Frame& left, const Frame& right) {
+                    for (std::size_t index = 0; index < left.size() && index < right.size(); ++index) {
+                        if (within(node.bounds, index) && left[index] != right[index]) {
+                            return false;
+                        }
+                    }
+                    return left.size() == right.size();
+                };
                 const auto sameOutside = [&](const Frame& left, const Frame& right) {
                     for (std::size_t index = 0; index < left.size() && index < right.size(); ++index) {
-                        const auto x = static_cast<std::int64_t>(index % static_cast<std::size_t>(screen.surfaceWidth));
-                        const auto y = static_cast<std::int64_t>(index / static_cast<std::size_t>(screen.surfaceWidth));
-                        const bool inside = x >= node.bounds.x && x < node.bounds.x + node.bounds.width && y >= node.bounds.y
-                                            && y < node.bounds.y + node.bounds.height;
-                        if (!inside && left[index] != right[index]) {
+                        if (!within(node.bounds, index) && left[index] != right[index]) {
+                            return false;
+                        }
+                    }
+                    return left.size() == right.size();
+                };
+                // The same, with the other periodic faces left out: time advances for every one of them at once.
+                const auto sameAwayFromFaces = [&](const Frame& left, const Frame& right) {
+                    for (std::size_t index = 0; index < left.size() && index < right.size(); ++index) {
+                        const bool onFace = std::ranges::any_of(screen.nodes, [&](const mdux::medui::CompiledNode& other) {
+                            const auto* face = std::get_if<mdux::medui::ActivityIndicatorSpec>(&other.payload);
+                            return face != nullptr && face->periodMs != 0 && within(other.bounds, index);
+                        });
+                        if (!onFace && left[index] != right[index]) {
                             return false;
                         }
                     }
@@ -3407,13 +3429,13 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                     if (!base || !turned || !still || !whole) {
                         return result;
                     }
-                    if (turned->empty() || *turned == *base || !sameOutside(*turned, *base)) {
+                    if (turned->empty() || sameInside(*turned, *base) || !sameAwayFromFaces(*turned, *base)) {
                         failed(node.id, "half a period does not turn the face inside its rectangle and nothing else");
                     }
                     if (*still != *base) {
                         failed(node.id, "reduced motion does not draw the still face");
                     }
-                    if (*whole != *base) {
+                    if (whole->empty() || !sameInside(*whole, *base) || !sameAwayFromFaces(*whole, *base)) {
                         failed(node.id, "a whole period does not return to the first phase");
                     }
                     continue;
@@ -3469,14 +3491,16 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 if (!before || !after || !midway || !done || !still || !start || !middle || !end || !reduced) {
                     return result;
                 }
-                if (after->empty() || *before == *after) {
-                    failed(node.id, "its two pages do not differ, so the transition shows nothing");
+                if (after->empty()) {
+                    failed(node.id, "the runtime refuses the page arrived at");
                     continue;
                 }
+                // A pager with one page, or two that draw alike, has nothing a fade could be told apart by.
+                const bool distinct = *before != *after;
                 if (*start != *before) {
                     failed(node.id, "the first phase of its transition is not the page left");
                 }
-                if (middle->empty() || *middle == *midway || !sameOutside(*middle, *midway)) {
+                if (middle->empty() || (distinct && *middle == *midway) || !sameOutside(*middle, *midway)) {
                     failed(node.id, "the middle of its transition is not a fade of its own rectangle alone");
                 }
                 if (*end != *done) {
@@ -3748,12 +3772,13 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                std::format("verification produced {} outcomes for {} enumerated obligations", result.outcomes.size(), result.obligations.size()));
         return result;
     }
-    // A text below its minimum (VUI013) or a misdrawn indicator (VUI015) fails the run, though it adds
-    // no outcome: a verdict that said OK beside either would be the pass-while-wrong these checks exist
-    // to remove.
-    const bool failed = !illegible.empty() || std::ranges::any_of(result.outcomes, [](const Outcome& outcome) {
-        return !outcome.held();
-    });
+    // A check reported as an error fails the run even when it adds no outcome: contrast (VUI013),
+    // indicator (VUI015) and motion (VUI018) obligations are reported this way, and a verdict that
+    // said OK beside one would be the pass-while-wrong these checks exist to remove.
+    const bool failed = !illegible.empty()
+                        || std::ranges::any_of(result.diagnostics,
+                                               [](const cli::Diagnostic& diagnostic) { return diagnostic.severity == cli::Severity::Error; })
+                        || std::ranges::any_of(result.outcomes, [](const Outcome& outcome) { return !outcome.held(); });
     result.state      = failed ? RunState::ChecksFailed : RunState::Passed;
     if (failed) {
         for (const Outcome& outcome : result.outcomes) {
