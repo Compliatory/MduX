@@ -667,7 +667,9 @@ constexpr std::int64_t maxWritten = 65535;
         case SymbologyName:
         case KeypadKeysName:
         case MaskName:
+            return value.kind == ast::ValueKind::Identifier;
         case NavigationName:
+            // The one domain that may name a screen.
             return value.kind == ast::ValueKind::Identifier || value.kind == ast::ValueKind::ScreenRef;
         case TransitionName:
         case EasingName:

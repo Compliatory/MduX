@@ -364,7 +364,8 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                   .iconWidth   = static_cast<std::uint16_t>(symbol->width),
                                   .iconHeight  = static_cast<std::uint16_t>(symbol->height),
                                   .rects       = document.internIconRects(symbol->rects),
-                                  .repeat      = repeatOf()};
+                                  .repeat      = repeatOf(),
+                                  .navigation  = navigationOf()};
     }
     if (resolved.component == "ButtonGroup") {
         return ms::ButtonGroupSpec{.colorToken  = name("color"),

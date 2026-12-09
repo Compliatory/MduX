@@ -120,6 +120,9 @@ const mdux::spec::Register graphs{
             checks.expect(is(codesFor({{"home", {{Show, "elsewhere"}}}}), "MDUX-X022"), "an undeclared target");
             checks.expect(is(codesFor({{"home", {}}, {"detail", {{Back}}}}), "MDUX-X023"), "an unreachable screen");
             checks.expect(is(codesFor({{"home", {{Show, "detail"}}}, {"detail", {}}}), "MDUX-X024"), "no way back");
+            // `Back` returns to the screen just left, so a `Back` further on is not a way home for the one before it.
+            checks.expect(is(codesFor({{"home", {{Show, "hub"}}}, {"hub", {{Show, "leaf"}, {Back}}}, {"leaf", {{Show, "hub"}}}}), "MDUX-X024"),
+                          "a Back elsewhere is no way home");
             checks.expect(is(codesFor({{"home", {{Show, "detail"}}}, {"detail", {}}}, "\"detail\""), "compiled"), "unless terminal");
         });
     }};
