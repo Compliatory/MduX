@@ -988,7 +988,9 @@ CheckOutcome colorHash(const FramebufferView& frame, const GoldenExpectation& ex
 
 CheckOutcome inkContainment(const FramebufferView& frame, const TextExpectation& expectation) noexcept {
     CheckOutcome outcome = opened(expectation.nodeId(), expectation.scope(), spell(TextCheck::InkContainment), profileOf(TextCheck::InkContainment), expectation.bounds());
-    if (!rectContainedBy(expectation.ink(), expectation.bounds())) {
+    // Inside `scanRegion()`: for a button the expected word has to clear the border, so a run placed over it is the
+    // run's defect and not something the scan can miss (#524).
+    if (!rectContainedBy(expectation.ink(), expectation.scanRegion())) {
         // The compile-time claim, failing before a pixel is read. #195 proved this box fits this
         // rectangle for the package it measured; a run that overflows here was bound from a package
         // nobody measured against this screen.
