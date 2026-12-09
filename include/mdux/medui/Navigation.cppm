@@ -101,6 +101,10 @@ public:
         return current_;
     }
 
+    /// The host's own choice of the screen to start on, not an operator's transition: history and any fade are
+    /// dropped. A screen the product does not hold is refused.
+    [[nodiscard]] mdux::core::ResultVoid<NavigationError> open(std::string_view screen) noexcept;
+
     /// Follows `press`, made on the current screen (`frame` false) or on the frame. Returns the screen now current.
     [[nodiscard]] mdux::core::Result<std::string_view, NavigationError>
     follow(const PressAction& press, bool frame, std::uint64_t nowMs, bool reducedMotion = false) noexcept;

@@ -177,6 +177,10 @@ public:
             verdict_        = GalleryVerdict::Ready;
         }
         page_      = page;
+        // A page the host chose itself (`--page`, a test) is where navigation continues from.
+        if (navigator_.screen() != product_.screens[page] && !navigator_.open(product_.screens[page])) {
+            return false;
+        }
         locale_    = locale;
         theme_     = theme;
         direction_ = rightToLeft ? mdux::medui::LayoutDirection::RightToLeft : mdux::medui::LayoutDirection::LeftToRight;

@@ -1856,7 +1856,8 @@ private:
                                                members(CellKindName)));
                         }
                     }
-                } else if (!isMember(fieldValue.value->text, fieldRule->domain)) {
+                } else if (fieldValue.value->kind != ast::ValueKind::ScreenRef && !isMember(fieldValue.value->text, fieldRule->domain)) {
+                    // A `screen("ID")` names a screen, not a member; the product compiler resolves it.
                     report(Code::NamedValueOutsideSet,
                            fieldValue.value->position,
                            std::format("'{}' is not a member of the set '{}' admits; the members are {}",

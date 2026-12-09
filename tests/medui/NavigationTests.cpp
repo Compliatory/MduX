@@ -72,6 +72,19 @@ const mdux::spec::Register walking{
         });
     }};
 
+const mdux::spec::Register opening{
+    "A host's choice of screen is where navigation continues from",
+    "unit",
+    [] {
+        return scenario("medui-navigation-open", [](mdux::spec::Checks& checks) {
+            ms::Navigator navigator{product};
+            checks.expect(navigator.open("about").has_value() && navigator.screen() == "about", "it opens there");
+            const auto next = navigator.follow(press("next", ms::NavigationAction::Next), true, 0);
+            checks.expect(next.has_value() && *next == "home", "the next press follows from that screen");
+            checks.expect(!navigator.open("elsewhere").has_value() && navigator.screen() == "home", "an unknown screen is refused");
+        });
+    }};
+
 const mdux::spec::Register refusals{
     "A press no compiled edge answers moves nothing",
     "unit",

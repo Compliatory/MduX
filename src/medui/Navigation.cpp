@@ -35,6 +35,17 @@ Navigator::Navigator(const ProductPackage& product) noexcept : product_{&product
     }
 }
 
+mdux::core::ResultVoid<NavigationError> Navigator::open(std::string_view screen) noexcept {
+    const std::size_t index = product_->indexOf(screen);
+    if (current_.empty() || index >= product_->screens.size()) {
+        return mdux::core::err(current_.empty() ? NavigationError::BadProduct : NavigationError::UnknownEdge);
+    }
+    current_ = product_->screens[index];
+    depth_   = 0;
+    fade_.reset();
+    return {};
+}
+
 mdux::core::Result<std::string_view, NavigationError>
 Navigator::follow(const PressAction& press, bool frame, std::uint64_t nowMs, bool reducedMotion) noexcept {
     if (current_.empty()) {
