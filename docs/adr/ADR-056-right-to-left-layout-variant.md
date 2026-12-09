@@ -87,6 +87,9 @@ each directional `Icon` (reflected), `VUI017` otherwise. CTest runs it for every
 
 ## Consequences and limits
 
+- A face drawn from arcs (`ActivityIndicator`, `ArcGauge`, a radial `Scale`) is compared with a tolerance of one
+  pixel of position: MoltenVK settles some edge pixels of the same arc differently at another position. A reflected
+  arc differs across its whole thickness and is still refused.
 - A node another node (other than a panel beneath it) overlaps is not pixel-compared: today the two stacked
   images of `container-layout`. Their rectangles are still checked by `validate()`.
 - Lines of a multi-line `Paragraph` are placed from the right as one block; the lines inside keep the alignment

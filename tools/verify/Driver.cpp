@@ -396,6 +396,23 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
 /// What a mirrored frame must show where the left-to-right one is known (ADR-056): a never-mirrored
 /// node's pixels unchanged in its moved slot, and a directional `Icon`'s reflected. A node something
 /// else is drawn over is left to its own obligations, since the two arrangements cover it differently.
+/// Whether `colour` is somewhere within one pixel of (`x`, `y`) in the rectangle `node` of `frame`.
+[[nodiscard]] bool foundBeside(std::span<const mdux::core::ColorRgba8> frame,
+                               std::size_t                             width,
+                               const mdux::medui::NodeRect&            node,
+                               std::int32_t                            x,
+                               std::int32_t                            y,
+                               mdux::core::ColorRgba8                  colour) {
+    for (std::int32_t dy = std::max(y - 1, 0); dy <= std::min(y + 1, node.height - 1); ++dy) {
+        for (std::int32_t dx = std::max(x - 1, 0); dx <= std::min(x + 1, node.width - 1); ++dx) {
+            if (frame[static_cast<std::size_t>(node.y + dy) * width + static_cast<std::size_t>(node.x + dx)] == colour) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 [[nodiscard]] std::optional<std::string> orientationMismatch(const mdux::medui::ScreenPackage&       forward,
                                                              const mdux::medui::ScreenPackage&       backward,
                                                              std::span<const mdux::core::ColorRgba8> left,
@@ -420,12 +437,21 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
         if (covered) {
             continue;
         }
+        // A face drawn from arcs is the one content whose edges a rasteriser may settle differently at another
+        // position: MoltenVK does, by a pixel (#531). Such a pixel matches if its colour is beside it in the
+        // other frame; a reflected arc differs across its whole thickness and is still refused.
+        const auto* scalar = std::get_if<mdux::medui::ScalarSpec>(&before.payload);
+        const auto* scale  = std::get_if<mdux::medui::ScaleSpec>(&before.payload);
+        const bool  curved = std::holds_alternative<mdux::medui::ActivityIndicatorSpec>(before.payload)
+                             || (scalar != nullptr && scalar->kind == mdux::medui::ScalarKind::ArcGauge)
+                             || (scale != nullptr && scale->shape == mdux::medui::ScaleShape::Radial);
         for (std::int32_t y = 0; y < before.bounds.height; ++y) {
             for (std::int32_t x = 0; x < before.bounds.width; ++x) {
                 const std::int32_t from = reflected ? before.bounds.width - 1 - x : x;
                 const auto         a    = left[static_cast<std::size_t>(before.bounds.y + y) * width + static_cast<std::size_t>(before.bounds.x + from)];
                 const auto         b    = right[static_cast<std::size_t>(after.bounds.y + y) * width + static_cast<std::size_t>(after.bounds.x + x)];
-                if (a != b) {
+                if (a != b
+                    && !(curved && foundBeside(left, width, before.bounds, from, y, b) && foundBeside(right, width, after.bounds, x, y, a))) {
                     return std::format("'{}' is {} but its pixel ({}, {}) {}",
                                        before.id,
                                        reflected ? "a directional icon" : "never mirrored",
