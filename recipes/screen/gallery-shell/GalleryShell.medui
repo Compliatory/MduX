@@ -1,6 +1,6 @@
 // The gallery's own controls (#516): page, locale, theme, direction, the selected component's
-// parameters, the verdict on the last request and the log of what a press resolved to. Page switching
-// is host code: screens and navigation (A7) are not delivered.
+// parameters, the verdict on the last request and the log of what a press resolved to. The page buttons
+// follow the compiled graph of recipes/product/gallery.toml (#529); the rest is host code.
 Screen GalleryShell {
     layout: Vertical { spacing: 8px; padding: 8px; }
     surface: 1280px, 800px;
@@ -17,6 +17,8 @@ Screen GalleryShell {
             label: t("STR-GA-PAGE-PREVIOUS");
             color: Theme.Colors.Title;
             source: "gallery.page.previous";
+            navigate: Previous;
+            requirement: "SRS-GA-REVIEW";
         }
     
         Button {
@@ -26,6 +28,8 @@ Screen GalleryShell {
             label: t("STR-GA-PAGE-NEXT");
             color: Theme.Colors.Title;
             source: "gallery.page.next";
+            navigate: Next;
+            requirement: "SRS-GA-REVIEW";
         }
     
         StatusIndicator {

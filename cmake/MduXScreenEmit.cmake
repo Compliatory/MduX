@@ -131,3 +131,34 @@ function(mdux_emit_screen_package)
         set(${ARG_OUT_DIR} "${output_dir}" PARENT_SCOPE)
     endif()
 endfunction()
+
+# mdux_emit_product_package(ID <id> [OUT_MODULE <var>])
+#
+# The same emitter over a committed `generated/product/<id>/product.json` (#529): the closed screen set and the
+# navigation edges as `constexpr` data in `mdux.medui.generated.product_<id>`.
+function(mdux_emit_product_package)
+    cmake_parse_arguments(ARG "" "ID;OUT_MODULE" "" ${ARGN})
+    if(NOT ARG_ID)
+        message(FATAL_ERROR "mdux_emit_product_package: ID is required")
+    endif()
+    set(package_relative "generated/product/${ARG_ID}/product.json")
+    if(NOT EXISTS "${CMAKE_SOURCE_DIR}/${package_relative}")
+        message(FATAL_ERROR "mdux_emit_product_package: ${package_relative} does not exist. Compile the product first.")
+    endif()
+    string(REGEX REPLACE "[^A-Za-z0-9]" "_" identifier "${ARG_ID}")
+    # The screens' directory: one file set base for every generated medui module.
+    set(output_dir "${CMAKE_BINARY_DIR}/mdux_generated/screen")
+    set(module_file "${output_dir}/product_${identifier}.cppm")
+    add_custom_command(
+        OUTPUT "${module_file}"
+        COMMAND mdux-screenemit "${package_relative}" "${output_dir}"
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+        DEPENDS mdux-screenemit "${CMAKE_SOURCE_DIR}/${package_relative}"
+        COMMENT "Emitting C++ for product ${ARG_ID}"
+        VERBATIM
+    )
+    add_custom_target(emit-product-${ARG_ID} DEPENDS "${module_file}")
+    if(ARG_OUT_MODULE)
+        set(${ARG_OUT_MODULE} "${module_file}" PARENT_SCOPE)
+    endif()
+endfunction()

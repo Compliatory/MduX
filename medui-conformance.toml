@@ -94,3 +94,10 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # local-extension: NumericDisplay.typography A2-DRAFT-F2
 # local-extension: Clock.typography A2-DRAFT-F2
 # local-extension: MDUX-X008 A2-DRAFT-F2
+# local-extension: Button.navigate A2-DRAFT-A7
+# local-extension: Button.transition A2-DRAFT-A7
+# local-extension: Button.duration A2-DRAFT-A7
+# local-extension: Button.easing A2-DRAFT-A7
+# local-extension: MDUX-X022 A2-DRAFT-A7
+# local-extension: MDUX-X023 A2-DRAFT-A7
+# local-extension: MDUX-X024 A2-DRAFT-A7

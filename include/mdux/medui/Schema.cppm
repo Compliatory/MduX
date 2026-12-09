@@ -180,6 +180,7 @@ enum class SchemaError : std::uint8_t {
     SelectionPopupMisplaced,      ///< a Dropdown's list is not where its node and surface put it
     SelectionPopupCovers,         ///< a Dropdown's list would cover a critical control or a live value
     RepeatInvalid,                ///< hold-to-repeat durations outside their bounds, one without the other, or on a control that cannot repeat
+    NavigationInvalid,            ///< a navigation whose target, timing or requirement do not agree
     LabelPlacementUnspecified,    ///< an IconButton states no label placement
     IconButtonTooSmall,           ///< an IconButton too small for its symbol and its label
     ButtonGroupShape,             ///< a ButtonGroup with no key, too many, or a count its columns do not divide
@@ -332,6 +333,8 @@ enum class SchemaError : std::uint8_t {
             return "a Dropdown's list would cover a critical control or a live value";
         case SchemaError::RepeatInvalid:
             return "hold-to-repeat durations are outside their bounds or on a control that cannot repeat";
+        case SchemaError::NavigationInvalid:
+            return "a control's navigation names its target, timing or requirement inconsistently";
         case SchemaError::LabelPlacementUnspecified:
             return "an IconButton states no label placement";
         case SchemaError::IconButtonTooSmall:
@@ -1036,12 +1039,61 @@ struct HoldRepeat {
     return repeat.delayMs >= minRepeatDelayMs && repeat.delayMs <= maxRepeatMs && repeat.intervalMs >= minRepeatIntervalMs && repeat.intervalMs <= maxRepeatMs;
 }
 
+/**
+ * @brief Where a control takes the operator, closed (#529, ADR-059). `Unspecified` is a control that navigates
+ * nowhere. `Show` names one screen of the product; `Next` and `Previous` follow the product's declared order of
+ * screens; `Back` returns to the screen left.
+ */
+enum class NavigationAction : std::uint8_t { Unspecified, Show, Next, Previous, Back };
+
+[[nodiscard]] constexpr std::string_view toWire(NavigationAction action) noexcept {
+    switch (action) {
+        case NavigationAction::Show:        return "Show";
+        case NavigationAction::Next:        return "Next";
+        case NavigationAction::Previous:    return "Previous";
+        case NavigationAction::Back:        return "Back";
+        case NavigationAction::Unspecified: break;
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<NavigationAction> navigationActionFromWire(std::string_view wire) noexcept {
+    for (const NavigationAction action : {NavigationAction::Show, NavigationAction::Next, NavigationAction::Previous, NavigationAction::Back}) {
+        if (wire == toWire(action)) {
+            return action;
+        }
+    }
+    return std::nullopt;
+}
+
+/// A control's compiled navigation: the action, the screen a `Show` names, and how the screen change is drawn.
+struct NavigationSpec {
+    NavigationAction action{NavigationAction::Unspecified};
+    std::string_view target{};  ///< a screen id of the product; set for `Show` only
+    TransitionSpec   transition{};
+
+    [[nodiscard]] constexpr bool declared() const noexcept {
+        return action != NavigationAction::Unspecified;
+    }
+    [[nodiscard]] constexpr bool operator==(const NavigationSpec&) const noexcept = default;
+};
+
+/// Whether a target is named exactly by `Show`, the timing is whole, and a navigating control is traced.
+[[nodiscard]] constexpr bool navigationConsistent(const NavigationSpec& navigation, std::string_view requirement) noexcept {
+    if (!navigation.declared()) {
+        return navigation.target.empty() && !navigation.transition.declared();
+    }
+    return (navigation.action == NavigationAction::Show) != navigation.target.empty() && !requirement.empty()
+           && transitionConsistent(navigation.transition);
+}
+
 struct ButtonSpec {
     std::string_view labelKey{};
     std::string_view colorToken{};
     std::string_view source{};
     std::string_view requirement{};  ///< optional on a Button; empty when it declares none
     HoldRepeat       repeat{};       ///< local extension (#487)
+    NavigationSpec   navigation{};   ///< local extension (#529)
 
     [[nodiscard]] constexpr bool operator==(const ButtonSpec&) const noexcept = default;
 };
@@ -2578,11 +2630,12 @@ struct IconButtonSpec {
     std::uint16_t             iconHeight{0};
     std::span<const IconRect> rects{};
     HoldRepeat                repeat{};
+    NavigationSpec            navigation{};  ///< local extension (#529)
 
     [[nodiscard]] constexpr bool operator==(const IconButtonSpec& other) const noexcept {
         return labelKey == other.labelKey && colorToken == other.colorToken && source == other.source && requirement == other.requirement
                && placement == other.placement && iconId == other.iconId && directional == other.directional && iconWidth == other.iconWidth
-               && iconHeight == other.iconHeight && repeat == other.repeat && std::ranges::equal(rects, other.rects);
+               && iconHeight == other.iconHeight && repeat == other.repeat && navigation == other.navigation && std::ranges::equal(rects, other.rects);
     }
 };
 
@@ -4653,6 +4706,9 @@ template <typename Member>
         if (!repeatConsistent(spec->repeat)) {
             return mdux::core::err(SchemaError::RepeatInvalid);
         }
+        if (!navigationConsistent(spec->navigation, spec->requirement)) {
+            return mdux::core::err(SchemaError::NavigationInvalid);
+        }
         return requireColor(spec->colorToken);
     }
     if (const auto* spec = std::get_if<IconButtonSpec>(&payload)) {
@@ -4669,6 +4725,9 @@ template <typename Member>
         }
         if (!repeatConsistent(spec->repeat)) {
             return mdux::core::err(SchemaError::RepeatInvalid);
+        }
+        if (!navigationConsistent(spec->navigation, spec->requirement)) {
+            return mdux::core::err(SchemaError::NavigationInvalid);
         }
         return requireColor(spec->colorToken);
     }

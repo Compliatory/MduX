@@ -28,6 +28,13 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### Screens and a compiled navigation graph (#529, ADR-059)
+
+A product recipe (`recipes/product/`) names a closed set of screens, baked to `generated/product/<id>/`. `Button` and
+`IconButton` take `navigate:` (`screen("ID")`, `Next`, `Previous`, `Back`), traced to a `requirement`; unknown targets,
+unreachable screens and screens with no way back are refused (`MDUX-X022` to `X024`). `mdux.medui.navigation` follows
+only compiled edges. The gallery's page buttons use it. Modal layers and screen paging are not delivered.
+
 ### Fixed-step animation over injected time (#531, ADR-058)
 
 `Table`, `List` and `OptionList` may declare a `transition` on a page change (`Fade`, 100 to 500 ms, one of four

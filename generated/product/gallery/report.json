@@ -1,0 +1,98 @@
+{
+  "inputs": [
+    {
+      "path": "generated/screen/gallery-layout/package.json",
+      "sha256": "f5f3128a05192088644869423e52a0c62fdf2a7b00107bed2f3485fb9b87b7f3"
+    },
+    {
+      "path": "generated/screen/gallery-actions/package.json",
+      "sha256": "6c6c11b26e34a3677b4cdf8e330193eea7f77d049036b75fbf3e6898f638f080"
+    },
+    {
+      "path": "generated/screen/gallery-choice/package.json",
+      "sha256": "07a49414c4a46f68c367f571eecb1143031afd303da9f51471ca9b6ea59ba546"
+    },
+    {
+      "path": "generated/screen/gallery-selection/package.json",
+      "sha256": "ef9391df2c4fed93beeb3895c69c9c945f921f7213afe545b9ad04d012781636"
+    },
+    {
+      "path": "generated/screen/gallery-range/package.json",
+      "sha256": "9b07b7dac2e43cea199aa6775c19d56c699ff930c8b27923bb264669df713eeb"
+    },
+    {
+      "path": "generated/screen/gallery-entry/package.json",
+      "sha256": "404bdce687e24f7695b144f23f87538c5abb02e610283d45a905a904a8e2c99f"
+    },
+    {
+      "path": "generated/screen/gallery-date/package.json",
+      "sha256": "a1518de3b71aa6e9062f3915114f3b059908e5ec196c67672592f95cd6452c8d"
+    },
+    {
+      "path": "generated/screen/gallery-readings/package.json",
+      "sha256": "855470f57e4cbd6cdb66304b107139b93e8b6c9a74291e10123adbcc1a732ce9"
+    },
+    {
+      "path": "generated/screen/gallery-indicators/package.json",
+      "sha256": "32de4185b32951d6d7575bfa420432b98cafe07655569b30fbc0abe50cd4b055"
+    },
+    {
+      "path": "generated/screen/gallery-charts/package.json",
+      "sha256": "0520c3829d03298141a8b8c24b08f3bf9eceb61da4c98497c2f6092ba0680675"
+    },
+    {
+      "path": "generated/screen/gallery-tables/package.json",
+      "sha256": "349855d140c2ab0b7b4276583170a491c84a937a533e9f18fedc7728e88faf0d"
+    },
+    {
+      "path": "generated/screen/gallery-content/package.json",
+      "sha256": "3b3d25dfbf4ba2de0b6e6f711073f87af75781d2e1feb619c4e45e8f0b2a83fc"
+    },
+    {
+      "path": "generated/screen/gallery-marks/package.json",
+      "sha256": "c82809b2a82db188baf349ebf1d65e12a2fa0fc8053c26d883c6596b442df83e"
+    },
+    {
+      "path": "generated/screen/gallery-streaming/package.json",
+      "sha256": "7b4a30663338efc54bf778442a7e99d1fe1840678e7ded4ac0227f975b5fa356"
+    },
+    {
+      "path": "generated/screen/gallery-shell/package.json",
+      "sha256": "1cef81a694008794bec89819592f91821615aff8f5692c99d764ba0bc79d2298"
+    }
+  ],
+  "options": {
+    "frame": "generated/screen/gallery-shell/package.json",
+    "screens": [
+      "generated/screen/gallery-layout/package.json",
+      "generated/screen/gallery-actions/package.json",
+      "generated/screen/gallery-choice/package.json",
+      "generated/screen/gallery-selection/package.json",
+      "generated/screen/gallery-range/package.json",
+      "generated/screen/gallery-entry/package.json",
+      "generated/screen/gallery-date/package.json",
+      "generated/screen/gallery-readings/package.json",
+      "generated/screen/gallery-indicators/package.json",
+      "generated/screen/gallery-charts/package.json",
+      "generated/screen/gallery-tables/package.json",
+      "generated/screen/gallery-content/package.json",
+      "generated/screen/gallery-marks/package.json",
+      "generated/screen/gallery-streaming/package.json"
+    ],
+    "start": "gallery-layout",
+    "terminal": []
+  },
+  "outputs": [
+    {
+      "path": "product.json",
+      "sha256": "e30c1fc65895028ac02eec02f89be47e7f13f9d1465cc5144a37f9507a18c65e"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/product/gallery.toml",
+    "sha256": "593a725908bbae15b3ef8ad6117e415d066fdd805cdb4b0c7c7f38eb0153a0e5"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

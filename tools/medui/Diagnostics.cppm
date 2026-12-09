@@ -134,6 +134,9 @@ enum class Code : std::uint8_t {
     KeyboardEscapesCharset,  ///< MDUX-X019 (#488)
     UnrequestedMotion,       ///< MDUX-X020 (#531)
     MotionTimingOutOfRange,  ///< MDUX-X021 (#531)
+    NavigationTargetUnknown, ///< MDUX-X022 (#529)
+    UnreachableScreen,       ///< MDUX-X023 (#529)
+    NoWayBack,               ///< MDUX-X024 (#529)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

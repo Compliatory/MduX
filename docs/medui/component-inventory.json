@@ -248,6 +248,34 @@
   ],
   "localEntries": [
     {
+      "entry": "Button.navigate",
+      "proposal": "A2-DRAFT-A7"
+    },
+    {
+      "entry": "Button.transition",
+      "proposal": "A2-DRAFT-A7"
+    },
+    {
+      "entry": "Button.duration",
+      "proposal": "A2-DRAFT-A7"
+    },
+    {
+      "entry": "Button.easing",
+      "proposal": "A2-DRAFT-A7"
+    },
+    {
+      "entry": "MDUX-X022",
+      "proposal": "A2-DRAFT-A7"
+    },
+    {
+      "entry": "MDUX-X023",
+      "proposal": "A2-DRAFT-A7"
+    },
+    {
+      "entry": "MDUX-X024",
+      "proposal": "A2-DRAFT-A7"
+    },
+    {
       "entry": "MDUX-X001",
       "proposal": "A2-DRAFT-G1"
     },

@@ -649,6 +649,17 @@ private:
                 value->text = key->text;
                 return value;
             }
+            if (word == "screen" && peekIs(TokenKind::LParen)) {
+                static_cast<void>(advance());  // 'screen'
+                static_cast<void>(advance());  // '('
+                const Token* key = expect(TokenKind::String, "a screen reference, as screen(\"ID\")");
+                if (key == nullptr || expect(TokenKind::RParen, "')' closing screen(") == nullptr) {
+                    return nullptr;
+                }
+                value->kind = ast::ValueKind::ScreenRef;
+                value->text = key->text;
+                return value;
+            }
             if (word == "unit" && peekIs(TokenKind::LParen)) {
                 static_cast<void>(advance());  // 'unit'
                 static_cast<void>(advance());  // '('

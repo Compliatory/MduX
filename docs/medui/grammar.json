@@ -267,6 +267,26 @@
           "domain": "Duration",
           "name": "repeat_interval",
           "required": false
+        },
+        {
+          "domain": "NavigationName",
+          "name": "navigate",
+          "required": false
+        },
+        {
+          "domain": "TransitionName",
+          "name": "transition",
+          "required": false
+        },
+        {
+          "domain": "Duration",
+          "name": "duration",
+          "required": false
+        },
+        {
+          "domain": "EasingName",
+          "name": "easing",
+          "required": false
         }
       ],
       "name": "Button",
@@ -2009,6 +2029,26 @@
           "domain": "Duration",
           "name": "repeat_interval",
           "required": false
+        },
+        {
+          "domain": "NavigationName",
+          "name": "navigate",
+          "required": false
+        },
+        {
+          "domain": "TransitionName",
+          "name": "transition",
+          "required": false
+        },
+        {
+          "domain": "Duration",
+          "name": "duration",
+          "required": false
+        },
+        {
+          "domain": "EasingName",
+          "name": "easing",
+          "required": false
         }
       ],
       "name": "IconButton",
@@ -3319,6 +3359,27 @@
       "fixHint": "give a transition 100 to 500 ms in whole steps of 20 ms, and a period of 500, 1000 or 2000 ms. A local extension of this compiler (ADR-058), not part of the shared contract",
       "severity": "error",
       "summary": "a transition duration or a period is outside the closed range"
+    },
+    {
+      "code": "MDUX-X022",
+      "contract": "local-extension",
+      "fixHint": "add the screen to the product recipe's 'screens', or navigate to one that is there. A local extension of this compiler (ADR-059), not part of the shared contract",
+      "severity": "error",
+      "summary": "a control navigates to a screen its product does not hold, or the product names an unusable screen set"
+    },
+    {
+      "code": "MDUX-X023",
+      "contract": "local-extension",
+      "fixHint": "give a control of a reachable screen a 'navigate' that leads here, or drop the screen from the product. A local extension of this compiler (ADR-059), not part of the shared contract",
+      "severity": "error",
+      "summary": "no compiled edge leads from the start screen to this screen"
+    },
+    {
+      "code": "MDUX-X024",
+      "contract": "local-extension",
+      "fixHint": "give the screen a control that navigates Back or towards the start, or list it in the recipe's 'terminal'. A local extension of this compiler (ADR-059), not part of the shared contract",
+      "severity": "error",
+      "summary": "a screen has no way back to the start and does not declare itself terminal"
     }
   ],
   "fieldDomains": [
@@ -3489,6 +3550,10 @@
     {
       "form": "a member of namedValues.easing",
       "name": "EasingName"
+    },
+    {
+      "form": "screen(\"ID\"), or a member of namedValues.navigate",
+      "name": "NavigationName"
     }
   ],
   "language": "medui",
@@ -3550,6 +3615,11 @@
     "mask": [
       "Plain",
       "Masked"
+    ],
+    "navigate": [
+      "Next",
+      "Previous",
+      "Back"
     ],
     "on_press": [
       "NoOp",

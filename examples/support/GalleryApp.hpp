@@ -8,6 +8,7 @@
 // Compliance: ADR-004 Trust zones in C++ (examples zone)
 // Compliance: ADR-018 Bounded input, application update order and action policy
 // Compliance: ADR-019 The windowed presentation and input adapter
+// Compliance: ADR-059 Screens, layers and navigation (page changes follow the gallery product graph, #529)
 // LLM: Read PanelReplay.hpp first: its `PanelHost` operates a page's controls. This adds the data a page reads
 //      and the shell's own controls. The window, the checks and the headless renderer all drive this one host.
 //
@@ -141,6 +142,15 @@ public:
 
     /// One of the shell's controls, by the `source` its press resolves to.
     void request(std::string_view source) {
+        // A control that navigates goes through the compiled graph, whether pressed or asked for by name.
+        for (const mdux::medui::CompiledNode& node : shell_.nodes) {
+            const mdux::medui::NodePayload payload = node.payload;
+            if (const auto* button = std::get_if<mdux::medui::ButtonSpec>(&payload);
+                button != nullptr && button->source == source && button->navigation.declared()) {
+                navigate({.nodeId = node.id, .requirement = button->requirement, .source = button->source, .navigation = button->navigation});
+                return;
+            }
+        }
         command(source);
     }
 
@@ -539,17 +549,27 @@ private:
         if (pointer.kind == ms::PointerKind::Down) {
             shellLatch_.arm(node, 0);
         } else if (pointer.kind == ms::PointerKind::Up && shellLatch_.release(node, 0) && hit) {
-            command((*press)->source);
+            if ((*press)->navigation.declared()) {
+                navigate(**press);
+            } else {
+                command((*press)->source);
+            }
         }
     }
 
+    /// A page change is a screen change of the gallery product: the compiled graph says where the shell's control
+    /// leads (#529), and the host only shows it.
+    void navigate(const mdux::medui::PressAction& press) {
+        const auto next = navigator_.follow(press, true, 0);
+        if (!next) {
+            std::cerr << "gallery: navigation refused: " << mdux::medui::describe(next.error()) << '\n';
+            return;
+        }
+        static_cast<void>(show(product_.indexOf(*next), locale_, theme_, rightToLeft()));
+    }
+
     void command(std::string_view source) {
-        const std::size_t pages = pages_.size();
-        if (source == "gallery.page.next") {
-            static_cast<void>(show((page_ + 1) % pages, locale_, theme_, rightToLeft()));
-        } else if (source == "gallery.page.previous") {
-            static_cast<void>(show((page_ + pages - 1) % pages, locale_, theme_, rightToLeft()));
-        } else if (source == "gallery.language") {
+        if (source == "gallery.language") {
             static_cast<void>(show(page_, (locale_ + 1) % galleryLocales.size(), theme_, rightToLeft()));
         } else if (source == "gallery.theme") {
             static_cast<void>(show(page_, locale_, (theme_ + 1) % galleryThemes.size(), rightToLeft()));
@@ -1172,6 +1192,8 @@ private:
     mdux::medui::ScreenPackage                          shell_;
     std::array<std::unique_ptr<Page>, galleryPageCount> pages_{};
     std::size_t                                         page_{0};
+    mdux::medui::ProductPackage                         product_{mdux::medui::generated::product_gallery::package()};
+    mdux::medui::Navigator                              navigator_{product_};
     std::size_t                                         locale_{0};
     std::size_t                                         theme_{0};
     mdux::medui::LayoutDirection                        direction_{mdux::medui::LayoutDirection::LeftToRight};

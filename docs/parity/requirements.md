@@ -159,6 +159,13 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `MDUX-X019` | [A2-DRAFT-B5](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B5 #488 |
 | `MDUX-X020` | [A2-DRAFT-A9](dictionary-extension/A2-DRAFT-A9-motion.md) | not filed | A9 #531 |
 | `MDUX-X021` | [A2-DRAFT-A9](dictionary-extension/A2-DRAFT-A9-motion.md) | not filed | A9 #531 |
+| `Button.navigate` | [A2-DRAFT-A7](dictionary-extension/A2-DRAFT-A7-navigation.md) | not filed | A7 #529 |
+| `Button.transition` | [A2-DRAFT-A7](dictionary-extension/A2-DRAFT-A7-navigation.md) | not filed | A7 #529 |
+| `Button.duration` | [A2-DRAFT-A7](dictionary-extension/A2-DRAFT-A7-navigation.md) | not filed | A7 #529 |
+| `Button.easing` | [A2-DRAFT-A7](dictionary-extension/A2-DRAFT-A7-navigation.md) | not filed | A7 #529 |
+| `MDUX-X022` | [A2-DRAFT-A7](dictionary-extension/A2-DRAFT-A7-navigation.md) | not filed | A7 #529 |
+| `MDUX-X023` | [A2-DRAFT-A7](dictionary-extension/A2-DRAFT-A7-navigation.md) | not filed | A7 #529 |
+| `MDUX-X024` | [A2-DRAFT-A7](dictionary-extension/A2-DRAFT-A7-navigation.md) | not filed | A7 #529 |
 | `DatePicker` | [A2-DRAFT-B6](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B6 #489 |
 | `TimePicker` | [A2-DRAFT-B6](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B6 #489 |
 | `Calendar` | [A2-DRAFT-B6](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B6 #489 |

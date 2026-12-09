@@ -2311,10 +2311,20 @@ struct ActiveTransition {
  * Nothing is owned and nothing reads a clock: the same view gives the same frame. The default draws every
  * periodic indicator in its still state and every change settled, as before there was motion.
  */
+/// A screen change being drawn: its timing and when it started.
+struct ScreenFade {
+    TransitionSpec transition{};
+    std::uint64_t  startMs{0};
+
+    [[nodiscard]] constexpr bool operator==(const ScreenFade&) const noexcept = default;
+};
+
 struct MotionView {
     std::uint64_t                     nowMs{0};
     bool                              reducedMotion{false};  ///< the host's setting, like a theme
     std::span<const ActiveTransition> transitions{};
+    /// The screen change in progress, from `Navigator::fade()` (#529); nothing is activatable while it runs.
+    std::optional<ScreenFade> screenFade{};
 };
 
 /// The transition node `nodeId` declares, if it declares one.
@@ -2404,6 +2414,8 @@ struct PressAction {
     std::optional<SelectionCommand> command{};
     /// Inactive unless the control declares hold-to-repeat (#487); `HeldRepeat` is what honours it.
     HoldRepeat repeat{};
+    /// Where a `Button` or `IconButton` leads (#529); `Navigator` resolves it. Undeclared on every other control.
+    NavigationSpec navigation{};
 
     [[nodiscard]] constexpr bool operator==(const PressAction&) const noexcept = default;
 };

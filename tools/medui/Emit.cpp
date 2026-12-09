@@ -13,7 +13,9 @@ module;
 module mdux.tools.medui.emit;
 
 import std;
+import mdux.medui.navigation;
 import mdux.medui.schema;
+import mdux.tools.medui.product;
 import mdux.tools.cli;
 import mdux.tools.medui.package;
 
@@ -155,6 +157,19 @@ void appendTransition(std::string& out, bool& first, const ms::TransitionSpec& t
         first = false;
     }
     appendName(out, first, "animationRequirement", askedBy);
+}
+
+/// Written only for a control that navigates (#529).
+void appendNavigation(std::string& out, bool& first, const ms::NavigationSpec& navigation) {
+    if (!navigation.declared()) {
+        return;
+    }
+    out  += std::format("{}.navigation = {{.action = mdux::medui::NavigationAction::{}", first ? "" : ", ", ms::toWire(navigation.action));
+    first = false;
+    bool inner = false;
+    appendName(out, inner, "target", navigation.target);
+    appendTransition(out, inner, navigation.transition, {});
+    out += "}";
 }
 
 /// Written only for a control that holds to repeat (#487).
@@ -570,6 +585,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         appendName(out, first, "source", button->source);
         appendName(out, first, "requirement", button->requirement);
         appendRepeat(out, first, button->repeat);
+        appendNavigation(out, first, button->navigation);
     } else if (const auto* iconButton = std::get_if<ms::IconButtonSpec>(&node.payload)) {
         out = "mdux::medui::IconButtonSpec{";
         appendName(out, first, "labelKey", iconButton->labelKey);
@@ -584,6 +600,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
                            iconButton->iconHeight);
         appendSpan(out, first, "rects", arrayName("iconRects", index));
         appendRepeat(out, first, iconButton->repeat);
+        appendNavigation(out, first, iconButton->navigation);
     } else if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&node.payload)) {
         out = "mdux::medui::ButtonGroupSpec{";
         appendName(out, first, "colorToken", group->colorToken);
@@ -1014,6 +1031,62 @@ std::string identifierForScreen(std::string_view packageId) {
     return out;
 }
 
+/// A product (#529): its closed screen set and edges as `constexpr` data, `product_<id>`.
+[[nodiscard]] std::optional<EmitOutputs>
+renderProduct(std::string_view bytes, const std::string& packageDisplay, std::vector<cli::Diagnostic>& diagnostics) {
+    const auto product = readProduct(bytes, packageDisplay, diagnostics);
+    if (!product.has_value()) {
+        return std::nullopt;
+    }
+    const ms::ProductPackage package = product->package();
+
+    EmitOutputs outputs;
+    std::string name{package.id};
+    std::ranges::replace_if(name, [](char c) { return !std::isalnum(static_cast<unsigned char>(c)); }, '_');
+    outputs.stem       = "product_" + name;
+    outputs.moduleName = "mdux.medui.generated." + outputs.stem;
+
+    std::string body = std::format("namespace mdux::medui::generated::{} {{\n\n", outputs.stem);
+    body += std::format("// Built-in arrays: GCC cannot load std::array here from an importing module.\ninline constexpr std::string_view screens[{}]{{", package.screens.size());
+    for (const std::string_view screen : package.screens) {
+        body += std::format("{}, ", quoted(screen));
+    }
+    body += "};\n\n";
+    body += package.edges.empty() ? std::string{"inline constexpr std::span<const mdux::medui::NavigationEdge> edges{};\n\n"}
+                                  : std::format("inline constexpr mdux::medui::NavigationEdge edges[{}]{{\n", package.edges.size());
+    for (const ms::NavigationEdge& edge : package.edges) {
+        body += std::format("    {{.from = {}, .nodeId = {}, .action = mdux::medui::NavigationAction::{}, .target = {}, .requirement = {}",
+                            quoted(edge.from),
+                            quoted(edge.nodeId),
+                            ms::toWire(edge.action),
+                            quoted(edge.target),
+                            quoted(edge.requirement));
+        if (edge.transition.declared()) {
+            body += std::format(", .transition = {{.kind = mdux::medui::TransitionKind::{}, .durationMs = {}, .easing = mdux::medui::Easing::{}}}",
+                                ms::toWire(edge.transition.kind),
+                                unsigned{edge.transition.durationMs},
+                                ms::toWire(edge.transition.easing));
+        }
+        body += "},\n";
+    }
+    if (!package.edges.empty()) {
+        body += "};\n\n";
+    }
+    body += std::format("[[nodiscard]] constexpr mdux::medui::ProductPackage package() noexcept {{\n"
+                        "    return {{.id = {}, .start = {}, .frame = {}, .screens = screens, .edges = edges}};\n}}\n\n",
+                        quoted(package.id),
+                        quoted(package.start),
+                        quoted(package.frame));
+    body += "static_assert(package().consistent());\n\n";
+    body += std::format("}}  // namespace mdux::medui::generated::{}\n", outputs.stem);
+
+    const std::string head = preamble(package.id, packageDisplay);
+    outputs.moduleSource   = head + "\nmodule;\n\nexport module " + outputs.moduleName
+                           + ";\n\nimport std;\nimport mdux.medui.navigation;\nimport mdux.medui.schema;\n\nexport " + body;
+    outputs.headerSource = head + "\n#pragma once\n\n" + body;
+    return outputs;
+}
+
 std::optional<EmitOutputs> renderScreen(const std::filesystem::path& packagePath, std::vector<cli::Diagnostic>& diagnostics) {
     const std::string packageDisplay = packagePath.generic_string();
 
@@ -1030,6 +1103,10 @@ std::optional<EmitOutputs> renderScreen(const std::filesystem::path& packagePath
     // The reader validates what it read, so everything below this point works on a screen that has
     // already satisfied the schema once. The static_assert the rendering carries is the second gate,
     // over the emitted form rather than the parsed one.
+    if (bytes->contains("\"kind\": \"product\"") || bytes->contains("\"kind\":\"product\"")) {
+        return renderProduct(*bytes, packageDisplay, diagnostics);
+    }
+
     PackageReadResult read = readPackage(*bytes, packageDisplay);
     if (!read.ok()) {
         diagnostics.insert(diagnostics.end(), read.diagnostics.begin(), read.diagnostics.end());

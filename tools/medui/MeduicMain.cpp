@@ -35,6 +35,7 @@ import std;
 import mdux.tools.cli;
 import mdux.tools.medui.compile;
 import mdux.tools.medui.grammar;
+import mdux.tools.medui.product;
 
 namespace {
 
@@ -79,8 +80,36 @@ produce(const std::string& recipePath, std::vector<cli::Diagnostic>& diagnostics
  * this compiler believes in does not hold. Even then the tool has to fail like a tool: a consumer
  * that asked for `--format=json` is entitled to an envelope, not a terminate handler's message.
  */
+/// A product recipe compiles to `product.json` and `report.json` (#529); the shared verify grammar's package path is
+/// the product's.
+[[nodiscard]] std::string
+product(const cli::Invocation& invocation, const std::string& recipePath, std::string_view recipeText, std::vector<cli::Diagnostic>& diagnostics) {
+    const auto outputs = medui::compileProduct(recipeText, recipePath, std::filesystem::current_path(), diagnostics);
+    if (!outputs.has_value()) {
+        return {};
+    }
+    const bool ok = invocation.mode == cli::Mode::Bake
+                        ? medui::writeProduct(*outputs, invocation.bake.outputDir, diagnostics)
+                        : medui::verifyProduct(*outputs, invocation.verify.packagePath, invocation.verify.reportPath, diagnostics);
+    if (!ok) {
+        return {};
+    }
+    return std::format("{}: OK ({} {}: {} screens, {} navigation edges)",
+                       medui::compilerToolName,
+                       invocation.mode == cli::Mode::Bake ? "compiled" : "verified",
+                       outputs->productId,
+                       outputs->screenCount,
+                       outputs->edgeCount);
+}
+
 [[nodiscard]] std::string compile(const cli::Invocation& invocation, const std::string& recipePath, std::vector<cli::Diagnostic>& diagnostics) {
     try {
+        if (const auto bytes = medui::readFile(recipePath); bytes.has_value()) {
+            const std::string_view text{reinterpret_cast<const char*>(bytes->data()), bytes->size()};
+            if (medui::isProductRecipe(text)) {
+                return product(invocation, recipePath, text, diagnostics);
+            }
+        }
         auto outputs = produce(recipePath, diagnostics);
         if (!outputs.has_value()) {
             return {};

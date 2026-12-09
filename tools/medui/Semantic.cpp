@@ -80,7 +80,11 @@ constexpr std::array buttonFields{field("id", true, Identifier),
                                   field("requirement", false, String),
                                   field("repeat", false, RepeatName),
                                   field("repeat_delay", false, FieldDomain::Duration),
-                                  field("repeat_interval", false, FieldDomain::Duration)};
+                                  field("repeat_interval", false, FieldDomain::Duration),
+                                  field("navigate", false, NavigationName),
+                                  field("transition", false, TransitionName),
+                                  field("duration", false, FieldDomain::Duration),
+                                  field("easing", false, EasingName)};
 constexpr std::array viewportFields{field("id", true, Identifier),
                                     field("width", true, Size),
                                     field("height", true, Size),
@@ -356,7 +360,11 @@ constexpr std::array iconButtonFields{field("id", true, Identifier),
                                       field("requirement", false, String),
                                       field("repeat", false, RepeatName),
                                       field("repeat_delay", false, FieldDomain::Duration),
-                                      field("repeat_interval", false, FieldDomain::Duration)};
+                                      field("repeat_interval", false, FieldDomain::Duration),
+                                  field("navigate", false, NavigationName),
+                                  field("transition", false, TransitionName),
+                                  field("duration", false, FieldDomain::Duration),
+                                  field("easing", false, EasingName)};
 constexpr std::array buttonGroupFields{field("id", true, Identifier),
                                        field("width", true, Size),
                                        field("height", true, Size),
@@ -659,6 +667,8 @@ constexpr std::int64_t maxWritten = 65535;
         case SymbologyName:
         case KeypadKeysName:
         case MaskName:
+        case NavigationName:
+            return value.kind == ast::ValueKind::Identifier || value.kind == ast::ValueKind::ScreenRef;
         case TransitionName:
         case EasingName:
             // Kind only. Membership is a separate check, so that a non-member is reported as one
@@ -713,6 +723,9 @@ constexpr std::int64_t maxWritten = 65535;
             return mdux::medui::transitionKindFromWire(text).has_value();
         case EasingName:
             return mdux::medui::easingFromWire(text).has_value();
+        case NavigationName:
+            // `Show` is written `screen("ID")`, whose text is the screen; only the other actions are identifiers.
+            return mdux::medui::navigationActionFromWire(text).has_value() && text != "Show";
         case TypographyToken:
             return std::ranges::any_of(mdux::medui::themeTypography, [text](const mdux::medui::ThemeTypography& role) {
                 return role.token == text;
@@ -755,6 +768,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "Fade";
         case EasingName:
             return "Linear, EaseIn, EaseOut, EaseInOut";
+        case NavigationName:
+            return "screen(\"ID\"), Next, Previous, Back";
         case LabelPlacementName:
             return "Below, End";
         case RepeatName:
@@ -807,6 +822,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "a positive integer";
         case FieldDomain::Duration:
             return "N ms, N s, N min or N h";
+        case NavigationName:
+            return "screen(\"ID\"), Next, Previous or Back";
         case Degrees:
             return "a whole number of degrees";
         case DateLiteral:
@@ -1559,6 +1576,7 @@ private:
     /// hold-to-repeat - its durations (MDUX-X009, X007) and the controls that may never carry it
     /// (MDUX-X011).
     void analyzeButtonFamilies(const ast::Node& node) {
+        analyzeNavigation(node);
         if (node.component == "ButtonGroup") {
             analyzeKeyMatrix(node);
         }
@@ -1600,6 +1618,22 @@ private:
         }
         bounded(delay, "repeat_delay", mdux::medui::minRepeatDelayMs);
         bounded(interval, "repeat_interval", mdux::medui::minRepeatIntervalMs);
+    }
+
+    /// A navigating control (#529, ADR-059) is traced like a critical one, and a screen change's transition belongs
+    /// to a control that navigates. Whether the target exists is the product compile's to say.
+    void analyzeNavigation(const ast::Node& node) {
+        const ast::Field* navigate = fieldFor(node, "navigate");
+        if (navigate == nullptr || navigate->value == nullptr) {
+            const ast::Field* transition = fieldFor(node, "transition");
+            if ((node.component == "Button" || node.component == "IconButton") && transition != nullptr && transition->value != nullptr) {
+                report(Code::RangeInconsistent, transition->value->position, "'transition' on a button applies only with 'navigate'");
+            }
+            return;
+        }
+        if (fieldFor(node, "requirement") == nullptr) {
+            report(Code::ConditionalFieldMissing, navigate->value->position, "'requirement' is required when a control navigates");
+        }
     }
 
     /// The rules of authored motion (#531, ADR-058): a transition is whole (kind, duration and easing), timings come
