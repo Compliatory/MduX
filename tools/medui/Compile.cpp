@@ -25,6 +25,7 @@ import mdux.tools.unitbake;
 import mdux.image.schema;
 import mdux.medui.reading;
 import mdux.medui.schema;
+import mdux.text.draw;
 import mdux.text.schema;
 import mdux.theme.schema;
 import mdux.tools.cli;
@@ -2441,7 +2442,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
             faceIndices += mdux::draw::roundedRectCost.indices + (bordered ? mdux::draw::borderCost.indices : 0);
         }
         if (any) {
-            for (const mdux::text::TextPackage& text : textPackages) {
+            for (const auto& locale : locales) {
                 std::size_t glyphs = 0;
                 for (const ms::CompiledNode& node : package.nodes) {
                     std::string_view labelKey;
@@ -2452,9 +2453,21 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                     } else {
                         continue;
                     }
-                    for (const mdux::text::TextRun& run : text.runs) {
-                        if (run.id == labelKey) {
-                            glyphs += static_cast<std::size_t>(run.byteLength / mdux::text::recordSize);
+                    // Only the glyphs that draw a rectangle (`addGlyphRect()` skips a blank one), and only in the
+                    // screen's body font: a word in another role's font is left out, so this stays a floor.
+                    if (!font.has_value() || ms::fontIndexOf(node.payload) != 0) {
+                        continue;
+                    }
+                    for (const mdux::text::TextRun& run : locale.package.runs) {
+                        if (run.id != labelKey || run.byteOffset > locale.sidecar.size() || run.byteLength > locale.sidecar.size() - run.byteOffset) {
+                            continue;
+                        }
+                        const auto records = std::span<const std::byte>{locale.sidecar}.subspan(static_cast<std::size_t>(run.byteOffset), static_cast<std::size_t>(run.byteLength));
+                        for (std::size_t at = 0; at + mdux::text::draw::recordSize <= records.size(); at += mdux::text::draw::recordSize) {
+                            const auto placed = mdux::text::draw::decodeRecord(records.subspan(at, mdux::text::draw::recordSize));
+                            if (placed.has_value() && placed->packageIndex < font->glyphs.size() && !font->glyphs[placed->packageIndex].isBlank()) {
+                                ++glyphs;
+                            }
                         }
                     }
                 }
