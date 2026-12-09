@@ -91,6 +91,7 @@ const mdux::spec::Register refusals{
                            "ActivityIndicator {",
                            "@safety_critical(cv_check: [Bounds]) ActivityIndicator {"},
                           {"a critical table asked for by nothing", "MDUX-X020", "animation_requirement: \"SRS-TB-MOTION\";", ""},
+                          {"a critical table asked for by an empty requirement", "MDUX-X020", "\"SRS-TB-MOTION\"", "\"\""},
                       };
                       for (const auto& [name, code, from, to] : cases) {
                           const Compiled result = compile(from, to);

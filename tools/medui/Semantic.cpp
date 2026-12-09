@@ -1648,7 +1648,8 @@ private:
             }
             return;
         }
-        if (asked == nullptr && std::ranges::any_of(node.annotations, [](const ast::Annotation& annotation) { return annotation.name == "safety_critical"; })) {
+        if ((asked == nullptr || (asked->kind == ast::ValueKind::String && asked->text.empty()))
+            && std::ranges::any_of(node.annotations, [](const ast::Annotation& annotation) { return annotation.name == "safety_critical"; })) {
             report(Code::UnrequestedMotion,
                    moves->position,
                    std::format("a @safety_critical {} moves, and no 'animation_requirement' asks for it", node.component));

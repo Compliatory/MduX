@@ -360,6 +360,9 @@ public:
                     }
                 }
             } else if (const auto* text = std::get_if<ms::TextEvent>(&*event)) {
+                if (!transitions_.empty()) {
+                    continue;  // nothing is changed while a transition runs (ADR-058), a focused field included
+                }
                 if (ms::FieldEditor* const field = editing(); field != nullptr && disabled(field->nodeId())) {
                     outcome.withheld = field->nodeId();
                 } else if (field != nullptr) {
@@ -376,6 +379,9 @@ public:
                         continue;
                     }
                     field = nullptr;  // traversal and Escape still leave the field
+                }
+                if (!transitions_.empty()) {
+                    field = nullptr;  // no edit while a transition runs; traversal and Escape still leave the field
                 }
                 if (field != nullptr) {
                     const auto edited = field->handleKey(*key);
