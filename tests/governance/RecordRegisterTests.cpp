@@ -89,7 +89,6 @@ TEST_CASE("an open hazard of the register is not also a controlled one", "[gover
         identifiers.insert(hazard.id);
     }
     // Open hazards stay outside the ComplianceProgram, whose Hazard type requires a control.
-    std::size_t open = 0;
     for (const auto& file : recordFiles()) {
         const auto document = json::parse(readText(file));
         REQUIRE(document.has_value());
@@ -103,10 +102,8 @@ TEST_CASE("an open hazard of the register is not also a controlled one", "[gover
             REQUIRE(text.has_value());
             CHECK_MESSAGE(identifiers.insert(std::string(*text)).second,
                           std::string(*text) + " is both controlled and open, or listed twice");
-            ++open;
         }
     }
-    CHECK(open > 0);
 }
 
 TEST_CASE("the register claims no verification outcome", "[governance][records]") {

@@ -115,8 +115,8 @@ class CheckTest(unittest.TestCase):
         self.assertFinding("starts with 'Planned:'")
 
     def test_refuses_an_unregistered_interaction_pattern_hazard(self):
-        (self.root / "docs/adr/ADR-060-later.md").write_text("`HAZ-IP-NEW-01`")
-        self.assertTrue(any("HAZ-IP-NEW-01" in finding for finding in self.findings()))
+        (self.root / "docs/adr/ADR-060-later.md").write_text("`HAZ-IP-3D-01`")
+        self.assertTrue(any("HAZ-IP-3D-01" in finding for finding in self.findings()))
 
     def test_refuses_a_retrospective_planned_record(self):
         self.record["state"] = "planned"

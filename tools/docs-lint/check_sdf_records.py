@@ -37,9 +37,9 @@ COLLECTIONS = {
     "hazards": "hazard.schema.json",
     "verification_cases": "verification-case.schema.json",
 }
-HAZARD_RE = re.compile(r"HAZ-(?:[A-Z]+-)+\d+")
+HAZARD_RE = re.compile(r"HAZ-(?:[A-Z0-9]+-)+\d+")
 HAZARD_ID_RE = re.compile(r"HAZ-[A-Z0-9-]+")
-HAZARD_RANGE_RE = re.compile(r"(HAZ-(?:[A-Z]+-)+)(\d+)`?\s+to\s+`?\1(\d+)")
+HAZARD_RANGE_RE = re.compile(r"(HAZ-(?:[A-Z0-9]+-)+)(\d+)`?\s+to\s+`?\1(\d+)")
 
 
 def evidence_problem(root: Path, path: object) -> str | None:
