@@ -87,6 +87,12 @@ class CheckTest(unittest.TestCase):
         self.record["verification_cases"][0]["method"] = "review"
         self.assertFinding("method 'test'")
 
+    def test_refuses_a_delivered_requirement_covered_only_by_review(self):
+        self.record["requirements"].append(dict(self.record["requirements"][0], id="REQ-S-02"))
+        self.record["verification_cases"].append(
+            dict(self.record["verification_cases"][0], id="VER-S-02", requirement_id="REQ-S-02", method="review"))
+        self.assertFinding("REQ-S-02 is delivered")
+
     def test_refuses_a_retrospective_planned_record(self):
         self.record["state"] = "planned"
         self.assertFinding("retrospective")

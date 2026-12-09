@@ -136,6 +136,9 @@ class CheckComponentInventoryTests(unittest.TestCase):
     def test_rejects_ac12_evidence_that_is_not_a_record(self) -> None:
         self.assertIn("is not a record", self.records_findings(["docs/x.md"], None)[0])
 
+    def test_rejects_a_record_in_a_subdirectory(self) -> None:
+        self.assertIn("is not a record", self.records_findings([inventory.RECORDS + "old/p.json"], None)[0])
+
     def test_rejects_a_missing_record(self) -> None:
         self.assertIn("cannot be read", self.records_findings([inventory.RECORDS + "p.json"], None)[0])
 

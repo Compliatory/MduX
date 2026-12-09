@@ -367,7 +367,9 @@ def check_records(name: str, entry: object, root: Path) -> list[str]:
     evidence = entry.get("evidence")
     findings: list[str] = []
     for path in evidence if isinstance(evidence, list) else []:
-        if not isinstance(path, str) or not path.startswith(RECORDS):
+        # Only files directly in the records directory: the ones check_sdf_records.py and the C++ test validate.
+        if not (isinstance(path, str) and path.startswith(RECORDS) and path.endswith(".json")
+                and "/" not in path[len(RECORDS):]):
             findings.append(f"{name} AC-12: evidence {path!r} is not a record under {RECORDS}")
             continue
         try:

@@ -40,7 +40,7 @@ recorded for MduX. Workstreams D and E of epic #388 add the patterns with the mo
 4. **Two fields keep a record honest.** `registration` is `prospective` when the record predates the
    implementation and `retrospective` when it was written after it; it does not change afterwards.
    `state` is `planned` or `delivered`. A delivered pattern has at least one verification case of
-   method `test`, and a component list the compiler accepts.
+   method `test` for each of its requirements, and a component list the compiler accepts.
 5. **A planned pattern records planned verification** as a case of method `review` whose evidence is
    the design draft it is planned in, and whose requirement says "Planned:". The change that delivers
    the pattern replaces it with its tests and sets `state` to `delivered`.

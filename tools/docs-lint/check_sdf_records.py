@@ -105,9 +105,13 @@ def check_file(root: Path, path: Path, document: object, schemas: dict, grammar:
                                 for p in record["evidence_refs"] if (problem := evidence_problem(root, p)))
                 if record["passed"] is not False:
                     findings.append(f"{where}: {record['id']}: 'passed' stays false; the outcome is the CI run's")
-    if state == "delivered" and not any(
-            isinstance(case, dict) and case.get("method") == "test" for case in document["verification_cases"]):
-        findings.append(f"{where}: a delivered pattern needs at least one verification case with method 'test'")
+    if state == "delivered":
+        tested = {case.get("requirement_id") for case in document["verification_cases"]
+                  if isinstance(case, dict) and case.get("method") == "test"}
+        findings.extend(
+            f"{where}: {requirement['id']} is delivered and has no verification case with method 'test'"
+            for requirement in document["requirements"]
+            if isinstance(requirement, dict) and requirement.get("id") and requirement["id"] not in tested)
     return findings
 
 
