@@ -90,6 +90,7 @@ be built on instead.
 
 One JSON file per interaction pattern, in the field shapes of `docs/iec62304/schemas/` (ADR-057).
 `registration` says whether the record predates its implementation (`prospective`) or was written
-after it (`retrospective`); `state` says whether the pattern is `planned` or `delivered`.
+after it (`retrospective`); `state` says whether the pattern is `planned` or `delivered`. A hazard
+with no control is listed in `open_hazards`, never given one it does not have.
 `check_sdf_records.py` and `tests/governance/RecordRegisterTests.cpp` keep it consistent. The change
 that delivers a planned pattern replaces its `review` cases with tests, in the same pull request.

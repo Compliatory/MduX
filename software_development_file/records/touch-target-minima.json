@@ -40,19 +40,20 @@
   "hazards": [
     {
       "id": "HAZ-TOUCH-001",
-      "description": "A press lands on a neighbouring control.",
+      "description": "A press lands on a neighbouring control. Open: a wrongly declared pitch is not detected, and the figures are provisional.",
       "controlled_by": [
         "REQ-IP-TOUCH-01"
       ]
     },
     {
       "id": "HAZ-TOUCH-002",
-      "description": "A press on a small target is missed and believed taken.",
+      "description": "A press on a small target is missed and believed taken. Open: a wrongly declared pitch is not detected, and the figures are provisional.",
       "controlled_by": [
         "REQ-IP-TOUCH-01"
       ]
     }
   ],
+  "open_hazards": [],
   "verification_cases": [
     {
       "id": "VER-IP-TOUCH-01",

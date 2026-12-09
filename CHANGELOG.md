@@ -31,7 +31,7 @@ nothing here claims it.
 ### Lifecycle records per interaction pattern (#563, ADR-057)
 
 `software_development_file/records/` registers the requirements, hazards and verification records of
-every delivered interaction pattern (retrospectively, and says so) and of the planned A7-A9, D and E
+every delivered interaction pattern (retrospectively, and says so; a hazard with no control is listed as open) and of the planned A7-A9, D and E
 patterns before their implementation. `evidence_tests` validates them as one `ComplianceProgram` and
 `check_sdf_records.py` gates them; the component inventory's AC-12 entries now name them. Engineering
 records only: no severity, acceptability, safety class or verification outcome is claimed.

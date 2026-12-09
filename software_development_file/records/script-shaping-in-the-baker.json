@@ -28,6 +28,36 @@
       "title": "A locale shall be listed as approved only when its fixture corpus, review and verification evidence are recorded.",
       "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
       "verification_intent": "Planned: docs/i18n/locales.json generated and gated (#559)."
+    },
+    {
+      "id": "REQ-IP-SCRIPT-03",
+      "title": "A per-locale digit-shape decision shall be recorded and applied to static text and patterns alike.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Planned: bake refusals without it."
+    },
+    {
+      "id": "REQ-IP-SCRIPT-04",
+      "title": "A closed never-mirror rule shall hold per direction.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Planned: direction goldens."
+    },
+    {
+      "id": "REQ-IP-SCRIPT-05",
+      "title": "A fallback glyph shall record its font, and the font for Han forms shall be chosen per locale.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Planned: fallback and locale bake cases."
+    },
+    {
+      "id": "REQ-IP-SCRIPT-06",
+      "title": "Break opportunities shall be computed at bake time, with none inside an isolated value-unit run.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Planned: line-breaking fixtures."
+    },
+    {
+      "id": "REQ-IP-SCRIPT-07",
+      "title": "Approval shall be of package digests, so that a re-shaped string loses its approval.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Planned: approval lint cases."
     }
   ],
   "hazards": [
@@ -43,7 +73,6 @@
       "id": "HAZ-SCRIPT-003",
       "description": "Indic reordering places a pre-base matra or reph on the wrong syllable.",
       "controlled_by": [
-        "REQ-IP-SCRIPT-01",
         "REQ-IP-SCRIPT-02"
       ]
     },
@@ -58,38 +87,39 @@
       "id": "HAZ-SCRIPT-005",
       "description": "Digits are drawn in an unexpected shape or two digit systems are mixed on one screen.",
       "controlled_by": [
-        "REQ-IP-SCRIPT-02"
+        "REQ-IP-SCRIPT-03"
       ]
     },
     {
       "id": "HAZ-SCRIPT-006",
       "description": "Layout is mirrored where it must not be, or a directional icon is not mirrored.",
       "controlled_by": [
-        "REQ-IP-SCRIPT-02"
+        "REQ-IP-SCRIPT-04"
       ]
     },
     {
       "id": "HAZ-SCRIPT-007",
       "description": "A glyph is taken from an unintended font, or a Han character drawn in another locale's form.",
       "controlled_by": [
-        "REQ-IP-SCRIPT-02"
+        "REQ-IP-SCRIPT-05"
       ]
     },
     {
       "id": "HAZ-SCRIPT-008",
       "description": "A line breaks inside a value, between a value and its unit, or inside a word.",
       "controlled_by": [
-        "REQ-IP-SCRIPT-01"
+        "REQ-IP-SCRIPT-06"
       ]
     },
     {
       "id": "HAZ-SCRIPT-010",
       "description": "A baker change silently re-shapes text that was already approved.",
       "controlled_by": [
-        "REQ-IP-SCRIPT-02"
+        "REQ-IP-SCRIPT-07"
       ]
     }
   ],
+  "open_hazards": [],
   "verification_cases": [
     {
       "id": "VER-IP-SCRIPT-01",
@@ -103,6 +133,51 @@
     {
       "id": "VER-IP-SCRIPT-02",
       "requirement_id": "REQ-IP-SCRIPT-02",
+      "method": "review",
+      "evidence_refs": [
+        "docs/adr/ADR-028-script-support-shaping-in-the-baker.md"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-SCRIPT-03",
+      "requirement_id": "REQ-IP-SCRIPT-03",
+      "method": "review",
+      "evidence_refs": [
+        "docs/adr/ADR-028-script-support-shaping-in-the-baker.md"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-SCRIPT-04",
+      "requirement_id": "REQ-IP-SCRIPT-04",
+      "method": "review",
+      "evidence_refs": [
+        "docs/adr/ADR-028-script-support-shaping-in-the-baker.md"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-SCRIPT-05",
+      "requirement_id": "REQ-IP-SCRIPT-05",
+      "method": "review",
+      "evidence_refs": [
+        "docs/adr/ADR-028-script-support-shaping-in-the-baker.md"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-SCRIPT-06",
+      "requirement_id": "REQ-IP-SCRIPT-06",
+      "method": "review",
+      "evidence_refs": [
+        "docs/adr/ADR-028-script-support-shaping-in-the-baker.md"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-SCRIPT-07",
+      "requirement_id": "REQ-IP-SCRIPT-07",
       "method": "review",
       "evidence_refs": [
         "docs/adr/ADR-028-script-support-shaping-in-the-baker.md"

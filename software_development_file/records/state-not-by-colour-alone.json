@@ -27,12 +27,13 @@
   "hazards": [
     {
       "id": "HAZ-IP-COLOUR-01",
-      "description": "Two states are told apart by colour only, and a user who cannot distinguish the colours acts on the wrong one.",
+      "description": "Two states are told apart by colour only, and a user who cannot distinguish the colours acts on the wrong one. Open: words that differ very little pass, and the run-time gap of ADR-034 remains.",
       "controlled_by": [
         "REQ-IP-COLOUR-01"
       ]
     }
   ],
+  "open_hazards": [],
   "verification_cases": [
     {
       "id": "VER-IP-COLOUR-01",

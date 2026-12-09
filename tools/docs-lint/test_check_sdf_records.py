@@ -22,6 +22,7 @@ RECORD = {
     "requirements": [{"id": "REQ-S-01", "title": "t", "source_clause": "IEC 62304:2006 §5.2 Analysis",
                       "verification_intent": "i"}],
     "hazards": [{"id": "HAZ-LIST-001", "description": "d", "controlled_by": ["REQ-S-01"]}],
+    "open_hazards": [],
     "verification_cases": [{"id": "VER-S-01", "requirement_id": "REQ-S-01", "method": "test",
                             "evidence_refs": ["evidence.txt"], "passed": False}],
 }
@@ -108,6 +109,24 @@ class CheckTest(unittest.TestCase):
     def test_refuses_a_schema_violation(self):
         self.record["requirements"][0]["extra"] = "x"
         self.assertFinding("extra")
+
+    def test_an_open_hazard_counts_as_registered(self):
+        (self.root / "docs/adr/ADR-044-more.md").write_text("`HAZ-BTN-001`")
+        self.record["open_hazards"] = [{"id": "HAZ-BTN-001", "description": "no control"}]
+        self.assertEqual(self.findings(), [])
+
+    def test_accepts_a_pattern_whose_hazards_are_all_open(self):
+        self.record["hazards"] = []
+        self.record["open_hazards"] = [{"id": "HAZ-LIST-001", "description": "no control"}]
+        self.assertEqual(self.findings(), [])
+
+    def test_refuses_an_open_hazard_that_claims_a_control(self):
+        self.record["open_hazards"] = [{"id": "HAZ-BTN-001", "description": "d", "controlled_by": ["REQ-S-01"]}]
+        self.assertFinding("exactly a HAZ id and a description")
+
+    def test_refuses_a_hazard_both_controlled_and_open(self):
+        self.record["open_hazards"] = [{"id": "HAZ-LIST-001", "description": "no control"}]
+        self.assertFinding("already defined")
 
     def test_the_committed_register_is_consistent(self):
         self.assertEqual(records.check(REPO), [])

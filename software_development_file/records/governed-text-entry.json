@@ -36,27 +36,20 @@
       "controlled_by": [
         "REQ-IP-ENTRY-01"
       ]
-    },
+    }
+  ],
+  "open_hazards": [
     {
       "id": "HAZ-ENTRY-003",
-      "description": "A refused keystroke goes unnoticed by the operator.",
-      "controlled_by": [
-        "REQ-IP-ENTRY-01"
-      ]
+      "description": "A refused keystroke goes unnoticed by the operator. Open: showing the refusal is the host's."
     },
     {
       "id": "HAZ-ENTRY-004",
-      "description": "An unjoined or spelled-out entry is read wrongly.",
-      "controlled_by": [
-        "REQ-IP-ENTRY-01"
-      ]
+      "description": "An unjoined or spelled-out entry is read wrongly. Open: Tiers 2 and 4 are designed, not implemented."
     },
     {
       "id": "HAZ-ENTRY-005",
-      "description": "A value is reordered in a right-to-left field.",
-      "controlled_by": [
-        "REQ-IP-ENTRY-01"
-      ]
+      "description": "A value is reordered in a right-to-left field. Open: the control (right-to-left letters and the space only) is designed, not implemented."
     }
   ],
   "verification_cases": [

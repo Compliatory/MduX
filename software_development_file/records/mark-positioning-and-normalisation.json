@@ -27,7 +27,7 @@
   "hazards": [
     {
       "id": "HAZ-SCRIPT-002",
-      "description": "A combining mark is misplaced, dropped or collides, changing the meaning of a word.",
+      "description": "A combining mark is misplaced, dropped or collides, changing the meaning of a word. Open: positions are not reviewed by a native reader, and no rendered obligation is specific to stacked marks.",
       "controlled_by": [
         "REQ-IP-MARKS-01"
       ]
@@ -40,6 +40,7 @@
       ]
     }
   ],
+  "open_hazards": [],
   "verification_cases": [
     {
       "id": "VER-IP-MARKS-01",

@@ -23,6 +23,12 @@
       "title": "A bound value outside a control's closed set shall be refused, and an unbound control shall show no mark, which is distinct from off.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
       "verification_intent": "Choice runtime and draw cases."
+    },
+    {
+      "id": "REQ-IP-CHOICE-02",
+      "title": "A press shall activate only on a release over the armed control and option.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Armed-option press cases."
     }
   ],
   "hazards": [
@@ -37,14 +43,25 @@
       "id": "HAZ-IP-CHOICE-02",
       "description": "A press lands on another option than the one aimed at.",
       "controlled_by": [
-        "REQ-IP-CHOICE-01"
+        "REQ-IP-CHOICE-02"
       ]
     }
   ],
+  "open_hazards": [],
   "verification_cases": [
     {
       "id": "VER-IP-CHOICE-01",
       "requirement_id": "REQ-IP-CHOICE-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ChoiceTests.cpp",
+        "generated/screen/choice-panel"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-CHOICE-02",
+      "requirement_id": "REQ-IP-CHOICE-02",
       "method": "test",
       "evidence_refs": [
         "tests/medui/ChoiceTests.cpp",

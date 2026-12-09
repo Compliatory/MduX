@@ -35,19 +35,25 @@
       "title": "A host-selected state outside the closed set shall be refused, and each non-nominal state shall be drawn over its own node by more than colour.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
       "verification_intent": "State runtime tests, the state matrix of mdux-verify-ui and committed states.json files."
+    },
+    {
+      "id": "REQ-IP-STATE-02",
+      "title": "A state slot that no longer names the node it was bound to shall be refused.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Retargeted-slot refusal."
     }
   ],
   "hazards": [
     {
       "id": "HAZ-STATE-001",
-      "description": "A stale value is read as live because the host did not establish staleness or it was not drawn.",
+      "description": "A stale value is read as live because the host did not establish staleness or it was not drawn. Open: establishing staleness is the host's.",
       "controlled_by": [
         "REQ-IP-STATE-01"
       ]
     },
     {
       "id": "HAZ-STATE-002",
-      "description": "A disabled control, above all a CriticalButton, is read as enabled.",
+      "description": "A disabled control, above all a CriticalButton, is read as enabled. Open: Disabled does not stop a press resolving; the host must also withhold the action.",
       "controlled_by": [
         "REQ-IP-STATE-01"
       ]
@@ -63,15 +69,14 @@
       "id": "HAZ-STATE-004",
       "description": "A state of the wrong node is drawn after a slot was renamed.",
       "controlled_by": [
-        "REQ-IP-STATE-01"
+        "REQ-IP-STATE-02"
       ]
-    },
+    }
+  ],
+  "open_hazards": [
     {
       "id": "HAZ-STATE-005",
-      "description": "State marks hide the value they qualify.",
-      "controlled_by": [
-        "REQ-IP-STATE-01"
-      ]
+      "description": "State marks hide the value they qualify. Open: no legibility measurement of a marked node exists."
     }
   ],
   "verification_cases": [
@@ -83,6 +88,15 @@
         "tests/medui/StateTests.cpp",
         "tests/verify_ui/StateMatrixTests.cpp",
         "generated/scenario/endoscope-monitor-states"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-STATE-02",
+      "requirement_id": "REQ-IP-STATE-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/StateTests.cpp"
       ],
       "passed": false
     }

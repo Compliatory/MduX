@@ -36,12 +36,13 @@
   "hazards": [
     {
       "id": "HAZ-IP-CONTRAST-01",
-      "description": "A value or word is unreadable against its ground in one theme and is read wrongly or missed.",
+      "description": "A value or word is unreadable against its ground in one theme and is read wrongly or missed. Open: a Clock's host-chosen colour and non-text contrast are not checked, and the figures are unvalidated.",
       "controlled_by": [
         "REQ-IP-CONTRAST-01"
       ]
     }
   ],
+  "open_hazards": [],
   "verification_cases": [
     {
       "id": "VER-IP-CONTRAST-01",

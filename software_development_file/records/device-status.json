@@ -24,10 +24,16 @@
   "hazards": [
     {
       "id": "HAZ-IP-DEVSTAT-01",
-      "description": "A low battery or lost signal goes unnoticed.",
+      "description": "A device state is not told apart because only a tint carries it.",
       "controlled_by": [
         "REQ-IP-DEVSTAT-01"
       ]
+    }
+  ],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-DEVSTAT-02",
+      "description": "A low battery or lost signal goes unnoticed. Open: no design draws attention to a change."
     }
   ],
   "verification_cases": [

@@ -40,7 +40,7 @@ void readInto(const json::Value& document, std::string_view key, std::vector<Rec
     }
 }
 
-[[nodiscard]] ComplianceProgram registeredProgram() {
+[[nodiscard]] std::vector<std::filesystem::path> recordFiles() {
     const std::filesystem::path directory = std::filesystem::path(MDUX_TEST_SOURCE_ROOT) / "software_development_file/records";
     std::vector<std::filesystem::path> files;
     for (const auto& entry : std::filesystem::directory_iterator(directory)) {
@@ -50,10 +50,14 @@ void readInto(const json::Value& document, std::string_view key, std::vector<Rec
     }
     std::ranges::sort(files);
     REQUIRE(!files.empty());
+    return files;
+}
+
+[[nodiscard]] ComplianceProgram registeredProgram() {
 
     // validate() needs a declared class; the register declares none, so the most demanding one is used here.
     ComplianceProgram program{.safetyClass = SafetyClass::C};
-    for (const auto& file : files) {
+    for (const auto& file : recordFiles()) {
         const std::string name = file.filename().string();
         const auto document = json::parse(readText(file));
         REQUIRE_MESSAGE(document.has_value(), name + ": not canonical-subset JSON");
@@ -77,6 +81,32 @@ TEST_CASE("the committed interaction-pattern records form a valid ComplianceProg
     }
     CHECK_MESSAGE(outcome.has_value(), "the register does not validate:" + failures);
     CHECK(!program.hazards.empty());
+}
+
+TEST_CASE("an open hazard of the register is not also a controlled one", "[governance][records]") {
+    std::set<std::string, std::less<>> identifiers;
+    for (const Hazard& hazard : registeredProgram().hazards) {
+        identifiers.insert(hazard.id);
+    }
+    // Open hazards stay outside the ComplianceProgram, whose Hazard type requires a control.
+    std::size_t open = 0;
+    for (const auto& file : recordFiles()) {
+        const auto document = json::parse(readText(file));
+        REQUIRE(document.has_value());
+        const json::Value* member = document->find("open_hazards");
+        REQUIRE_MESSAGE(member != nullptr && member->kind() == json::Value::Kind::Array,
+                        file.filename().string() + ": missing open_hazards");
+        for (const json::Value& element : member->elements()) {
+            const json::Value* id = element.find("id");
+            REQUIRE(id != nullptr);
+            const auto text = id->asString();
+            REQUIRE(text.has_value());
+            CHECK_MESSAGE(identifiers.insert(std::string(*text)).second,
+                          std::string(*text) + " is both controlled and open, or listed twice");
+            ++open;
+        }
+    }
+    CHECK(open > 0);
 }
 
 TEST_CASE("the register claims no verification outcome", "[governance][records]") {

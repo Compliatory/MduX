@@ -24,10 +24,16 @@
   "hazards": [
     {
       "id": "HAZ-IP-PATIENT-01",
-      "description": "An action is taken on, or a value read for, the wrong patient.",
+      "description": "A screen shows patient data without identifying the patient.",
       "controlled_by": [
         "REQ-IP-PATIENT-01"
       ]
+    }
+  ],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-PATIENT-02",
+      "description": "The banner identifies another patient than the data. Open: both values are the host's."
     }
   ],
   "verification_cases": [

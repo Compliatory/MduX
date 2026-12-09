@@ -31,12 +31,13 @@
   "hazards": [
     {
       "id": "HAZ-LEGIBLE-001",
-      "description": "Text too small at the working distance is read wrongly or not at all.",
+      "description": "Text too small at the working distance is read wrongly or not at all. Open: a wrongly declared distance or pitch is not detected, and the figures are provisional.",
       "controlled_by": [
         "REQ-IP-LEGIBLE-01"
       ]
     }
   ],
+  "open_hazards": [],
   "verification_cases": [
     {
       "id": "VER-IP-LEGIBLE-01",

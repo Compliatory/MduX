@@ -36,6 +36,7 @@
       ]
     }
   ],
+  "open_hazards": [],
   "verification_cases": [
     {
       "id": "VER-IP-QUALITY-01",

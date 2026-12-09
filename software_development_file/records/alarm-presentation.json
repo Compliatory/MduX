@@ -30,7 +30,7 @@
     },
     {
       "id": "REQ-IP-ALARM-03",
-      "title": "Acknowledge and audio pause shall resolve to closed system events traced to their requirement, and shall not present the alarm condition as resolved.",
+      "title": "Acknowledge and audio pause shall resolve to closed system events traced to their requirement.",
       "source_clause": "IEC 60601-1-8:2006 §6.8 Alarm signal inactivation states",
       "verification_intent": "Planned: interaction scenarios."
     },
@@ -44,7 +44,7 @@
   "hazards": [
     {
       "id": "HAZ-IP-ALARM-01",
-      "description": "An alarm priority is misread.",
+      "description": "An alarm priority is misread. Open: the colour, shape and text coding has had no clinical or usability review.",
       "controlled_by": [
         "REQ-IP-ALARM-01"
       ]
@@ -57,18 +57,21 @@
       ]
     },
     {
-      "id": "HAZ-IP-ALARM-03",
-      "description": "An acknowledged alarm is read as resolved.",
-      "controlled_by": [
-        "REQ-IP-ALARM-03"
-      ]
-    },
-    {
       "id": "HAZ-IP-ALARM-04",
-      "description": "A truncated or stale alarm list is read as complete and current.",
+      "description": "A truncated alarm list is read as complete.",
       "controlled_by": [
         "REQ-IP-ALARM-04"
       ]
+    }
+  ],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-ALARM-03",
+      "description": "An acknowledged alarm is read as resolved. Open: the host owns the alarm state, and no design states yet how an acknowledged alarm is shown."
+    },
+    {
+      "id": "HAZ-IP-ALARM-05",
+      "description": "A stale alarm list is read as current. Open: no design gives the alarm components a freshness or data-quality input."
     }
   ],
   "verification_cases": [

@@ -21,24 +21,31 @@
       "title": "A number or sentence shall be composed only from shapes the baker measured for the bound locale, and a rendering that does not write exactly the declared unit shall be refused.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
       "verification_intent": "Reading and locale verification cases."
+    },
+    {
+      "id": "REQ-IP-LOCALE-02",
+      "title": "A message slot value outside its set shall refuse the frame, and a plural form missing or never selected shall be refused at bake time.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Message slot refusals and locale verification."
     }
   ],
   "hazards": [
     {
       "id": "HAZ-LOCALE-001",
-      "description": "A value is shown with another locale's convention and read as another number.",
+      "description": "A value is shown with another locale's convention and read as another number. Open: a package declaring a convention its readers do not use passes.",
       "controlled_by": [
         "REQ-IP-LOCALE-01"
       ]
     },
     {
       "id": "HAZ-LOCALE-002",
-      "description": "A sentence states something else than the source through a wrong plural or a dropped value.",
+      "description": "A sentence states something else than the source through a wrong plural or a dropped value. Open: wording and plural forms are unreviewed by a competent speaker.",
       "controlled_by": [
-        "REQ-IP-LOCALE-01"
+        "REQ-IP-LOCALE-02"
       ]
     }
   ],
+  "open_hazards": [],
   "verification_cases": [
     {
       "id": "VER-IP-LOCALE-01",
@@ -49,6 +56,16 @@
         "tests/verify_ui/LocaleTests.cpp",
         "generated/screen/locale-panel",
         "generated/screen/notice-panel"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-LOCALE-02",
+      "requirement_id": "REQ-IP-LOCALE-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ReadingTests.cpp",
+        "tests/verify_ui/LocaleTests.cpp"
       ],
       "passed": false
     }

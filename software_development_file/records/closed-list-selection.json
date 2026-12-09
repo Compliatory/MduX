@@ -21,43 +21,48 @@
       "title": "A selection outside the list shall be refused; an open list shall take every press but a reachable CriticalButton's, and the compiler shall decide what it may cover.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
       "verification_intent": "Selection runtime and compile cases and the replayed selection scenario."
+    },
+    {
+      "id": "REQ-IP-LIST-02",
+      "title": "An entry shall be chosen only by a release over the armed row, without free scrolling or wrap, and two entries that read the same shall be refused.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Press and compile refusal cases."
     }
   ],
   "hazards": [
     {
       "id": "HAZ-LIST-001",
-      "description": "An entry is chosen that was not meant.",
+      "description": "An entry is chosen that was not meant. Open: there is no confirmation step.",
       "controlled_by": [
-        "REQ-IP-LIST-01"
+        "REQ-IP-LIST-02"
       ]
     },
     {
       "id": "HAZ-LIST-002",
-      "description": "A selection is shown that is not the device's.",
+      "description": "A selection is shown that is not the device's. Open: staleness is the host's decision.",
       "controlled_by": [
         "REQ-IP-LIST-01"
       ]
     },
     {
       "id": "HAZ-LIST-003",
-      "description": "An open list hides what must be seen.",
+      "description": "An open list hides what must be seen. Open: a caption or panel may be covered, and no alarm layer exists yet.",
       "controlled_by": [
         "REQ-IP-LIST-01"
       ]
     },
     {
       "id": "HAZ-LIST-004",
-      "description": "A press falls through an open list, or a halt is swallowed by it.",
+      "description": "A press falls through an open list, or a halt is swallowed by it. Open: a list the host never closes keeps other controls unreachable.",
       "controlled_by": [
         "REQ-IP-LIST-01"
       ]
-    },
+    }
+  ],
+  "open_hazards": [
     {
       "id": "HAZ-LIST-005",
-      "description": "A chosen entry is out of sight on another page.",
-      "controlled_by": [
-        "REQ-IP-LIST-01"
-      ]
+      "description": "A chosen entry is out of sight on another page. Open: nothing says that another page holds it."
     }
   ],
   "verification_cases": [
@@ -69,6 +74,16 @@
         "tests/medui/SelectionTests.cpp",
         "tests/medui/SelectionCompileTests.cpp",
         "generated/scenario/selection-panel-interaction"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-LIST-02",
+      "requirement_id": "REQ-IP-LIST-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/SelectionTests.cpp",
+        "tests/medui/SelectionCompileTests.cpp"
       ],
       "passed": false
     }

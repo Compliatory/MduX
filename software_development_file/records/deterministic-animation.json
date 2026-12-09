@@ -26,6 +26,12 @@
       "title": "Reduced motion shall turn transitions into immediate changes and periodic indicators into distinguishable still states.",
       "source_clause": "IEC 62366-1:2015 §5.3 Identify known or foreseeable hazards and hazardous situations",
       "verification_intent": "Planned: rendered phases with and without reduced motion."
+    },
+    {
+      "id": "REQ-IP-ANIM-03",
+      "title": "Nothing shall be activatable while a transition runs.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Planned: presses during a transition."
     }
   ],
   "hazards": [
@@ -33,7 +39,8 @@
       "id": "HAZ-IP-ANIM-01",
       "description": "A transition shows a state that is neither the old nor the new one and is acted on.",
       "controlled_by": [
-        "REQ-IP-ANIM-01"
+        "REQ-IP-ANIM-01",
+        "REQ-IP-ANIM-03"
       ]
     },
     {
@@ -51,6 +58,7 @@
       ]
     }
   ],
+  "open_hazards": [],
   "verification_cases": [
     {
       "id": "VER-IP-ANIM-01",
@@ -64,6 +72,15 @@
     {
       "id": "VER-IP-ANIM-02",
       "requirement_id": "REQ-IP-ANIM-02",
+      "method": "review",
+      "evidence_refs": [
+        "docs/adr/ADR-018-bounded-input-and-update-order.md"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-ANIM-03",
+      "requirement_id": "REQ-IP-ANIM-03",
       "method": "review",
       "evidence_refs": [
         "docs/adr/ADR-018-bounded-input-and-update-order.md"

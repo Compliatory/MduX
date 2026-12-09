@@ -23,13 +23,11 @@
       "verification_intent": "Planned: binding and interaction cases of A2-DRAFT-D1."
     }
   ],
-  "hazards": [
+  "hazards": [],
+  "open_hazards": [
     {
       "id": "HAZ-IP-GROUP-01",
-      "description": "Content on another tab or page is taken not to exist.",
-      "controlled_by": [
-        "REQ-IP-GROUP-01"
-      ]
+      "description": "Content on another tab or page is taken not to exist. Open: no design says that another page holds something that matters."
     }
   ],
   "verification_cases": [

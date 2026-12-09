@@ -24,12 +24,13 @@
   "hazards": [
     {
       "id": "HAZ-IP-LIMITS-01",
-      "description": "Alarm limits are set inverted or one is moved without the operator meaning to.",
+      "description": "Alarm limits are set inverted, or one is pushed by an edit of the other.",
       "controlled_by": [
         "REQ-IP-LIMITS-01"
       ]
     }
   ],
+  "open_hazards": [],
   "verification_cases": [
     {
       "id": "VER-IP-LIMITS-01",

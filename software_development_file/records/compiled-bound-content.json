@@ -36,7 +36,7 @@
   "hazards": [
     {
       "id": "HAZ-IP-BOUND-01",
-      "description": "A value that does not fit is truncated or saturated and read as another value.",
+      "description": "A value that does not fit is truncated or saturated and read as another value. Open: a finite trace sample is saturated at the rail and not marked.",
       "controlled_by": [
         "REQ-IP-BOUND-01"
       ]
@@ -49,6 +49,7 @@
       ]
     }
   ],
+  "open_hazards": [],
   "verification_cases": [
     {
       "id": "VER-IP-BOUND-01",

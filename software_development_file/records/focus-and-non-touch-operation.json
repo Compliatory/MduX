@@ -23,6 +23,12 @@
       "title": "Every focused kind shall be visibly marked, and a safety control shall never be activated by a repeated key.",
       "source_clause": "IEC 62366-1:2015 §5.3 Identify known or foreseeable hazards and hazardous situations",
       "verification_intent": "Planned: rendered focus verification and repeat scenarios."
+    },
+    {
+      "id": "REQ-IP-FOCUS-03",
+      "title": "Which keys may repeat shall be declared, and the device shall manufacture no repeat.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Planned: held-key and repeat scenarios."
     }
   ],
   "hazards": [
@@ -42,12 +48,14 @@
     },
     {
       "id": "HAZ-IP-FOCUS-03",
-      "description": "A held or bouncing key acts more than once.",
+      "description": "A held or repeated key acts more than once.",
       "controlled_by": [
-        "REQ-IP-FOCUS-02"
+        "REQ-IP-FOCUS-02",
+        "REQ-IP-FOCUS-03"
       ]
     }
   ],
+  "open_hazards": [],
   "verification_cases": [
     {
       "id": "VER-IP-FOCUS-01",
@@ -61,6 +69,15 @@
     {
       "id": "VER-IP-FOCUS-02",
       "requirement_id": "REQ-IP-FOCUS-02",
+      "method": "review",
+      "evidence_refs": [
+        "docs/adr/ADR-018-bounded-input-and-update-order.md"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-FOCUS-03",
+      "requirement_id": "REQ-IP-FOCUS-03",
       "method": "review",
       "evidence_refs": [
         "docs/adr/ADR-018-bounded-input-and-update-order.md"

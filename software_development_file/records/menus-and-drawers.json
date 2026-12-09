@@ -25,10 +25,16 @@
   "hazards": [
     {
       "id": "HAZ-IP-MENU-01",
-      "description": "The operator is taken somewhere other than the item named.",
+      "description": "A menu item leads to a screen the product does not contain.",
       "controlled_by": [
         "REQ-IP-MENU-01"
       ]
+    }
+  ],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-MENU-02",
+      "description": "An item leads to another screen than its label names. Open: nothing checks a label against its target."
     }
   ],
   "verification_cases": [

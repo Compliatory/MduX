@@ -8,8 +8,8 @@ interaction pattern, in the field shapes of `docs/iec62304/schemas/` and `mdux.g
 test `tests/governance/RecordRegisterTests.cpp` assembles them into a `ComplianceProgram` and runs
 its `validate()`; this lint checks what that cannot see: the file envelope, that ids are unique
 across files, that evidence and design paths exist, that a delivered pattern is verified by a test,
-and that every `HAZ-*` id a decision record from ADR-028 to ADR-056 names is registered. It says
-nothing about whether a record is adequate.
+and that every `HAZ-*` id a decision record from ADR-028 to ADR-056 names is registered, either as a
+controlled `Hazard` or in `open_hazards`. It says nothing about whether a record is adequate.
 
 Exit status 0 when the register is consistent, 1 otherwise.
 """
@@ -29,7 +29,7 @@ SCHEMAS = "docs/iec62304/schemas"
 GRAMMAR = "docs/medui/grammar.json"
 ADR_FIRST, ADR_LAST = 28, 56
 ENVELOPE = ("schema_version", "pattern", "title", "registration", "state", "design", "components", "issues",
-            "requirements", "hazards", "verification_cases")
+            "requirements", "hazards", "open_hazards", "verification_cases")
 REGISTRATIONS = ("prospective", "retrospective")
 STATES = ("planned", "delivered")
 COLLECTIONS = {
@@ -38,6 +38,7 @@ COLLECTIONS = {
     "verification_cases": "verification-case.schema.json",
 }
 HAZARD_RE = re.compile(r"HAZ-[A-Z]+-\d+")
+HAZARD_ID_RE = re.compile(r"HAZ-[A-Z0-9-]+")
 HAZARD_RANGE_RE = re.compile(r"(HAZ-[A-Z]+-)(\d+)`?\s+to\s+`?\1(\d+)")
 
 
@@ -80,7 +81,7 @@ def check_file(root: Path, path: Path, document: object, schemas: dict, grammar:
         findings.append(f"{where}: state {state!r} is not one of {list(STATES)}")
     if registration == "retrospective" and state != "delivered":
         findings.append(f"{where}: a retrospective record describes delivered behaviour")
-    for member in ("design", "components", "issues", "requirements", "hazards", "verification_cases"):
+    for member in ("design", "components", "issues", "requirements", "hazards", "open_hazards", "verification_cases"):
         if not isinstance(document[member], list):
             return [*findings, f"{where}: {member} must be a list"]
     if not document["design"]:
@@ -93,7 +94,8 @@ def check_file(root: Path, path: Path, document: object, schemas: dict, grammar:
             if name not in grammar:
                 findings.append(f"{where}: delivered pattern names {name!r}, which {GRAMMAR} does not accept")
     for collection, schema in schemas.items():
-        if not document[collection]:
+        # A pattern may leave every hazard it names without a control; it then lists them as open.
+        if not document[collection] and not (collection == "hazards" and document["open_hazards"]):
             findings.append(f"{where}: {collection} is empty")
         for index, record in enumerate(document[collection]):
             problems = schema_subset.violations(record, schema)
@@ -105,6 +107,11 @@ def check_file(root: Path, path: Path, document: object, schemas: dict, grammar:
                                 for p in record["evidence_refs"] if (problem := evidence_problem(root, p)))
                 if record["passed"] is not False:
                     findings.append(f"{where}: {record['id']}: 'passed' stays false; the outcome is the CI run's")
+    for index, hazard in enumerate(document["open_hazards"]):
+        if not (isinstance(hazard, dict) and tuple(hazard) == ("id", "description")
+                and isinstance(hazard["id"], str) and HAZARD_ID_RE.fullmatch(hazard["id"])
+                and isinstance(hazard["description"], str) and hazard["description"].strip()):
+            findings.append(f"{where}: open_hazards[{index}]: must be exactly a HAZ id and a description")
     if state == "delivered":
         tested = {case.get("requirement_id") for case in document["verification_cases"]
                   if isinstance(case, dict) and case.get("method") == "test"}
@@ -143,7 +150,8 @@ def check(root: Path) -> list[str]:
         findings.extend(own)
         if own:
             continue
-        for collection in COLLECTIONS:
+        # Open hazards are registered too, and share the hazards' id space, so one cannot be both.
+        for collection in (*COLLECTIONS, "open_hazards"):
             for record in document[collection]:
                 if record["id"] in seen:
                     findings.append(f"{where}: {record['id']} is already defined in {seen[record['id']]}")

@@ -25,24 +25,23 @@
   "hazards": [
     {
       "id": "HAZ-MRK-001",
-      "description": "A mark encodes something else than intended.",
+      "description": "A mark encodes something else than intended. Open: the authored payload may itself be wrong, and no third-party reader has read a committed frame.",
       "controlled_by": [
         "REQ-IP-MRK-01"
       ]
     },
     {
       "id": "HAZ-MRK-002",
-      "description": "A mark does not scan.",
+      "description": "A mark does not scan. Open: module size on a physical panel, glare and a damaged display.",
       "controlled_by": [
         "REQ-IP-MRK-01"
       ]
-    },
+    }
+  ],
+  "open_hazards": [
     {
       "id": "HAZ-MRK-003",
-      "description": "A static mark is read as describing live state.",
-      "controlled_by": [
-        "REQ-IP-MRK-01"
-      ]
+      "description": "A static mark is read as describing live state. Open: nothing marks it as static to the operator."
     }
   ],
   "verification_cases": [

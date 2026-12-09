@@ -31,12 +31,18 @@ recorded for MduX. Workstreams D and E of epic #388 add the patterns with the mo
    refused" serves several components; one record names them all in `components`.
 2. **The register is `software_development_file/records/<pattern>.json`**, one file per pattern, with
    the envelope `schema_version`, `pattern` (the file stem), `title`, `registration`, `state`,
-   `design`, `components`, `issues`, `requirements`, `hazards` and `verification_cases`. The last three
-   hold objects in exactly the field shapes of `docs/iec62304/schemas/` and `mdux.governance`, so a
+   `design`, `components`, `issues`, `requirements`, `hazards`, `open_hazards` and `verification_cases`.
+   `requirements`, `hazards` and `verification_cases` hold objects in exactly the field shapes of `docs/iec62304/schemas/` and `mdux.governance`, so a
    record is the object `ComplianceProgram` reads.
 3. **Identifiers.** `REQ-IP-<CODE>-NN` and `VER-IP-<CODE>-NN`; a hazard an ADR already names keeps
    that id (`HAZ-LIST-001`), and one no ADR names is `HAZ-IP-<CODE>-NN`. Ids are unique across files
    and are never reused.
+3a. **A hazard is listed as controlled only when a named requirement acts on that failure mode**; what
+   that requirement leaves open is said in the description. A hazard with no control at all, including
+   one an ADR calls open, goes in `open_hazards` as `{id, description}`. It is registered and shares the
+   hazards' id space, but stays outside `ComplianceProgram`, whose `Hazard` requires a control: a
+   program built from this register therefore does not contain the open hazards, and a release review
+   reads them from the files.
 4. **Two fields keep a record honest.** `registration` is `prospective` when the record predates the
    implementation and `retrospective` when it was written after it; it does not change afterwards.
    `state` is `planned` or `delivered`. A delivered pattern has at least one verification case of
@@ -69,7 +75,7 @@ recorded for MduX. Workstreams D and E of epic #388 add the patterns with the mo
 
 ### Positive
 - AC-12 is checkable, and D and E patterns have records before their first change.
-- Every ADR hazard has a registered control and a named verification.
+- Every ADR hazard is registered: with its control and a named verification, or as open.
 
 ### Negative
 - A second place names each hazard; the ADR stays the argument, the register the index.

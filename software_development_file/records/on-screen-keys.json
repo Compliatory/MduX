@@ -33,25 +33,21 @@
       ]
     },
     {
-      "id": "HAZ-ENTRY-007",
-      "description": "A key's legend is not what it types, or the layout is not the one the locale expects.",
-      "controlled_by": [
-        "REQ-IP-KEYS-01"
-      ]
-    },
-    {
-      "id": "HAZ-ENTRY-008",
-      "description": "A masked value is entered wrongly and not noticed.",
-      "controlled_by": [
-        "REQ-IP-KEYS-01"
-      ]
-    },
-    {
       "id": "HAZ-ENTRY-009",
       "description": "A note's line break changes how a number reads.",
       "controlled_by": [
         "REQ-IP-KEYS-01"
       ]
+    }
+  ],
+  "open_hazards": [
+    {
+      "id": "HAZ-ENTRY-007",
+      "description": "A key's legend is not what it types, or the layout is not the one the locale expects. Open: no native or user review of the layouts."
+    },
+    {
+      "id": "HAZ-ENTRY-008",
+      "description": "A masked value is entered wrongly and not noticed. Open: the mask shows only how many scalars are held."
     }
   ],
   "verification_cases": [

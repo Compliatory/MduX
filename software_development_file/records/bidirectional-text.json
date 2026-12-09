@@ -22,29 +22,34 @@
       "title": "The baker shall run the Unicode Bidirectional Algorithm and isolate values and units left to right.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
       "verification_intent": "Bidirectional fixtures."
+    },
+    {
+      "id": "REQ-IP-BIDI-02",
+      "title": "A right-to-left text recipe shall declare its digit shapes in [numberFormat] or be refused (TXT050).",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Right-to-left recipe refusals."
     }
   ],
   "hazards": [
     {
       "id": "HAZ-BIDI-001",
-      "description": "A value or its unit is reordered or separated by right-to-left text.",
+      "description": "A value or its unit is reordered or separated by right-to-left text. Open: no right-to-left locale has been reviewed by a competent reader.",
       "controlled_by": [
         "REQ-IP-BIDI-01"
       ]
     },
     {
       "id": "HAZ-BIDI-002",
-      "description": "A digit is misread because the reader expects other digit shapes.",
+      "description": "A digit is misread because the reader expects other digit shapes. Open: the declaration forces a choice; whether it is right needs a competent reader and is not established.",
       "controlled_by": [
-        "REQ-IP-BIDI-01"
+        "REQ-IP-BIDI-02"
       ]
-    },
+    }
+  ],
+  "open_hazards": [
     {
       "id": "HAZ-BIDI-003",
-      "description": "A correct visual order is parsed wrongly.",
-      "controlled_by": [
-        "REQ-IP-BIDI-01"
-      ]
+      "description": "A correct visual order is parsed wrongly. Open: the control is native-reader review of every string, and none has taken place."
     }
   ],
   "verification_cases": [
@@ -54,6 +59,16 @@
       "method": "test",
       "evidence_refs": [
         "tests/text/BidiTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-BIDI-02",
+      "requirement_id": "REQ-IP-BIDI-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/text/BidiTests.cpp",
+        "tests/text/TextBakeTests.cpp"
       ],
       "passed": false
     }

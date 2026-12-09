@@ -30,6 +30,12 @@
       "title": "The draw list shall refuse a shape or clip it cannot draw as declared instead of clamping it, and shall produce the same vertices on every toolchain.",
       "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
       "verification_intent": "Draw refusal, bit-stability and translucent pixel scenarios."
+    },
+    {
+      "id": "REQ-IP-DRAW-02",
+      "title": "The triangles of one primitive shall not overlap.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Translucent primitive scenarios and pixel tests."
     }
   ],
   "hazards": [
@@ -58,15 +64,14 @@
       "id": "HAZ-DRAW-004",
       "description": "Overlapping triangles of one translucent primitive show a seam read as a state or boundary.",
       "controlled_by": [
-        "REQ-IP-DRAW-01"
+        "REQ-IP-DRAW-02"
       ]
-    },
+    }
+  ],
+  "open_hazards": [
     {
       "id": "HAZ-DRAW-005",
-      "description": "An aliased thin curve or diagonal is hard to read at small sizes; open per component.",
-      "controlled_by": [
-        "REQ-IP-DRAW-01"
-      ]
+      "description": "An aliased thin curve or diagonal is hard to read at small sizes. Open: ADR-029 gives no control; each component states its own."
     }
   ],
   "verification_cases": [
@@ -77,6 +82,16 @@
       "evidence_refs": [
         "tests/draw/DrawTests.cpp",
         "tests/draw/PrimitiveTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-DRAW-02",
+      "requirement_id": "REQ-IP-DRAW-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/draw/PrimitiveTests.cpp",
+        "tests/render/PrimitivePixelTests.cpp"
       ],
       "passed": false
     }

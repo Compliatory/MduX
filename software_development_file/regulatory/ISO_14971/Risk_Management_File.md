@@ -37,8 +37,9 @@ cannot be recorded without at least one `Requirement` addressing it, and rejects
 entry naming a `Requirement` that doesn't exist (`UnresolvedHazardControl`). Its fields are
 field-aligned with [`docs/iso14971/schemas/risk-record.schema.json`](../../../docs/iso14971/schemas/risk-record.schema.json),
 checked by `tools/docs-lint/check_schema_type_drift.py`. The hazards of MduX's
-own interaction patterns are `Hazard` records under [`records/`](../../records/), each controlled by
-requirements with named verification; `evidence_tests` validates them as one `ComplianceProgram`.
+own interaction patterns are recorded under [`records/`](../../records/): those with a control as
+`Hazard` records with named verification, which `evidence_tests` validates as one
+`ComplianceProgram`, and those with none as `open_hazards`.
 There is still no example application showing a device's own risk analysis.
 
 ### Failure modes recorded by ADRs
@@ -121,8 +122,10 @@ at them rather than copying them:
   after mirroring, a screen drawn in the wrong arrangement, and a setting adjusted the wrong way by a reader who
   expects a mirrored slider.
 
-Each of these ids is registered under [`records/`](../../records/) with the requirement that
-controls it and the evidence that verifies it (`check_sdf_records.py` refuses an unregistered one).
+Each of these ids is registered under [`records/`](../../records/) (`check_sdf_records.py` refuses an
+unregistered one): under `hazards` with the requirement that controls it and the evidence that
+verifies it, its description saying what remains open, or under `open_hazards` where **no control
+exists**. Open hazards are not in the `ComplianceProgram` the test validates; read them in the files.
 The records carry no severity, probability or acceptability; a manufacturer integrating MduX assesses
 them in its own device context.
 

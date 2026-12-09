@@ -25,12 +25,13 @@
   "hazards": [
     {
       "id": "HAZ-IP-FALLBACK-01",
-      "description": "A glyph is drawn by an unintended face, is missing, or collides with the line above.",
+      "description": "A glyph is drawn by an unintended face, is missing, or collides with the line above. Open: an unintended but covering face is only caught by reviewing the face record, and no such review was made.",
       "controlled_by": [
         "REQ-IP-FALLBACK-01"
       ]
     }
   ],
+  "open_hazards": [],
   "verification_cases": [
     {
       "id": "VER-IP-FALLBACK-01",

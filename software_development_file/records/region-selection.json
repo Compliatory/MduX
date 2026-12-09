@@ -24,12 +24,13 @@
   "hazards": [
     {
       "id": "HAZ-IP-REGION-01",
-      "description": "The wrong anatomical region or side is selected.",
+      "description": "The wrong anatomical region or side is selected. Open: no design checks a region's physical size or its side labelling.",
       "controlled_by": [
         "REQ-IP-REGION-01"
       ]
     }
   ],
+  "open_hazards": [],
   "verification_cases": [
     {
       "id": "VER-IP-REGION-01",

@@ -26,7 +26,7 @@
   "hazards": [
     {
       "id": "HAZ-DATE-001",
-      "description": "A date is read or entered with day and month exchanged.",
+      "description": "A date is read or entered with day and month exchanged. Open: a device set to the wrong locale is the host's to prevent.",
       "controlled_by": [
         "REQ-IP-DATE-01"
       ]
@@ -44,13 +44,12 @@
       "controlled_by": [
         "REQ-IP-DATE-01"
       ]
-    },
+    }
+  ],
+  "open_hazards": [
     {
       "id": "HAZ-DATE-004",
-      "description": "A reader of another calendar takes a Gregorian date for their own.",
-      "controlled_by": [
-        "REQ-IP-DATE-01"
-      ]
+      "description": "A reader of another calendar takes a Gregorian date for their own. Open: only the Gregorian calendar is offered."
     }
   ],
   "verification_cases": [
