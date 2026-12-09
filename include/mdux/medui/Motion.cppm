@@ -132,12 +132,14 @@ transitionFrame(const TransitionSpec& spec, std::uint64_t startMs, std::uint64_t
     if (elapsed >= spec.durationMs) {
         return {};
     }
-    const std::uint32_t progress = eased(spec.easing, static_cast<std::uint32_t>(elapsed * motionUnit / spec.durationMs));
+    // The page changes at half the declared duration whatever the easing, which shapes each half's fade.
+    const auto          progress = static_cast<std::uint32_t>(elapsed * motionUnit / spec.durationMs);
     const bool          outgoing = progress < motionUnit / 2;
-    const std::uint32_t half     = outgoing ? motionUnit / 2 - progress : progress - motionUnit / 2;
+    const std::uint32_t within   = eased(spec.easing, (outgoing ? progress : progress - motionUnit / 2) * 2U);
+    const std::uint32_t shown    = outgoing ? motionUnit - within : within;
     return {.running  = true,
             .outgoing = outgoing,
-            .opacity  = static_cast<std::uint8_t>(std::uint64_t{half} * 255U / (motionUnit / 2))};
+            .opacity  = static_cast<std::uint8_t>(std::uint64_t{shown} * 255U / motionUnit)};
 }
 
 /// Which step of its period a periodic animation is in. Derived from injected time alone, so two nodes with the

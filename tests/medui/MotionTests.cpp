@@ -97,6 +97,11 @@ const mdux::spec::Register phases{
             checks.expect(at(1000).running && at(1000).outgoing && at(1000).opacity == 255, "the first phase is the page left");
             checks.expect(at(1060).outgoing && at(1060).opacity < 255, "it fades out");
             checks.expect(at(1140).running && !at(1140).outgoing && at(1140).opacity < 255, "the page arrived at fades in");
+            for (const ms::Easing easing : {ms::Easing::Linear, ms::Easing::EaseIn, ms::Easing::EaseOut, ms::Easing::EaseInOut}) {
+                const ms::TransitionSpec shaped{.kind = ms::TransitionKind::Fade, .durationMs = 200, .easing = easing};
+                checks.expect(ms::transitionFrame(shaped, 0, 80, false).outgoing && !ms::transitionFrame(shaped, 0, 100, false).outgoing,
+                              "every easing changes the page at half the duration");
+            }
             checks.expect(!at(1200).running && !at(1200).outgoing && at(1200).opacity == 255, "it ends settled");
             checks.expect(at(1019).opacity == at(1000).opacity, "nothing changes inside one step");
             checks.expect(!at(1000, true).running && !at(1000, true).outgoing, "reduced motion changes the page at once");
