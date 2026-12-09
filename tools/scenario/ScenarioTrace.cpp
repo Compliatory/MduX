@@ -60,6 +60,9 @@ namespace {
         case ms::ExpectKind::View:         return std::format("view {} {} {}", e.nodeId, e.count, e.flag ? "open" : "closed");
         case ms::ExpectKind::Activations:  return std::format("activations {} {}", e.nodeId, e.count);
         case ms::ExpectKind::Motion:       return std::format("motion {} {}", e.nodeId, e.count == 0 ? "settled" : e.count == 1 ? "outgoing" : "incoming");
+        case ms::ExpectKind::Screen:       return std::format("screen {}", e.nodeId);
+        case ms::ExpectKind::Layer:        return std::format("layer {}", e.nodeId.empty() ? "-" : e.nodeId);
+        case ms::ExpectKind::Navigation:   return std::format("navigation {}", e.source.empty() ? "none" : e.source);
         case ms::ExpectKind::Unspecified:  return "<unspecified>";
     }
     return "<unknown>";
@@ -115,6 +118,9 @@ std::string renderTraceText(const ms::CompiledScenario& scenario, const ms::Repl
                 break;
             case ms::StepKind::Wait:
                 out += std::format("    wait   {} ms\n", step.waitMs);
+                break;
+            case ms::StepKind::Turn:
+                out += std::format("    set    turn {} {}\n", step.stateNode, step.bound);
                 break;
             case ms::StepKind::Motion:
                 out += std::format("    set    motion {}\n", step.stateValue != 0 ? "reduced" : "full");

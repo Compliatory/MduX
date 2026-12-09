@@ -1,0 +1,712 @@
+{
+  "captureNames": [],
+  "id": "gallery-navigation",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 10,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "productId": "gallery",
+  "requirements": [
+    "SRS-GA-REVIEW",
+    "SRS-GA-NOTICE",
+    "SRS-GA-HALT"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "gallery-layout",
+  "steps": [
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "screen",
+        "node": "gallery-layout"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "layer",
+        "node": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "screen",
+        "node": "gallery-actions"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "navigation",
+        "refusal": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 158,
+        "y": 552
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 158,
+        "y": 552
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "navigation",
+        "refusal": "running"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "layer",
+        "node": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 158,
+        "y": 552
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 158,
+        "y": 552
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "screen",
+        "node": "gallery-actions"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "layer",
+        "node": "gallery-notice"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 158,
+        "y": 272
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 158,
+        "y": 272
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "navigation",
+        "refusal": "beneath-layer"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "button",
+        "node": "plain",
+        "source": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "layer",
+        "node": "gallery-notice"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "navigation",
+        "refusal": "beneath-layer"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "screen",
+        "node": "gallery-actions"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 474,
+        "y": 272
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 474,
+        "y": 272
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "event": "TriggerHalt",
+        "kind": "action",
+        "node": "halt",
+        "requirement": "SRS-GA-HALT"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "navigation",
+        "refusal": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "layer",
+        "node": "gallery-notice"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 790,
+        "y": 400
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 790,
+        "y": 400
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "layer",
+        "node": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "screen",
+        "node": "gallery-actions"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "screen",
+        "node": "gallery-choice"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "screen",
+        "node": "gallery-selection"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "screen",
+        "node": "gallery-range"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "screen",
+        "node": "gallery-entry"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "screen",
+        "node": "gallery-date"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "screen",
+        "node": "gallery-readings"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "screen",
+        "node": "gallery-indicators"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "screen",
+        "node": "gallery-charts"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "turn",
+      "page": 1,
+      "pager": "pager-data"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "screen",
+        "node": "gallery-tables"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "navigation",
+        "refusal": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "turn",
+      "page": 2,
+      "pager": "pager-data"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "navigation",
+        "refusal": "page-out-of-range"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "screen",
+        "node": "gallery-tables"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "motion",
+      "reduced": true
+    },
+    {
+      "kind": "turn",
+      "page": 0,
+      "pager": "pager-data"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "screen",
+        "node": "gallery-charts"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "navigation",
+        "refusal": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 268,
+        "y": 28
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "screen",
+        "node": "gallery-tables"
+      },
+      "kind": "expect"
+    }
+  ]
+}

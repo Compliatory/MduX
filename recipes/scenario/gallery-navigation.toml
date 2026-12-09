@@ -1,0 +1,13 @@
+# The gallery product's navigation, modal layer and pager (#529, ADR-059), replayed over its compiled graph.
+#
+# A script over a product captures no frame: composed frames are checked by `mdux-verify-ui --product`.
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/gallery-navigation/.
+
+[package]
+id      = "gallery-navigation"
+source  = "recipes/scenario/gallery-navigation/navigation.scenario"
+product = "gallery"

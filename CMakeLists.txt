@@ -2280,6 +2280,41 @@ mdux_emit_scenario_package(
     OUT_DIR MDUX_GENERATED_SCENARIO_DIR
 )
 
+# The gallery product's navigation replay (#529). It captures no frame, so it has no dynamic-capture stage.
+mdux_bake_artifact(
+    KIND scenario
+    ID gallery-navigation
+    TOOL mdux-scenariobake
+    RECIPE recipes/scenario/gallery-navigation.toml
+    SOURCES
+        recipes/scenario/gallery-navigation/navigation.scenario
+        generated/product/gallery/product.json
+        generated/screen/gallery-shell/package.json
+        generated/screen/gallery-layout/package.json
+        generated/screen/gallery-actions/package.json
+        generated/screen/gallery-choice/package.json
+        generated/screen/gallery-selection/package.json
+        generated/screen/gallery-range/package.json
+        generated/screen/gallery-entry/package.json
+        generated/screen/gallery-date/package.json
+        generated/screen/gallery-readings/package.json
+        generated/screen/gallery-indicators/package.json
+        generated/screen/gallery-charts/package.json
+        generated/screen/gallery-tables/package.json
+        generated/screen/gallery-content/package.json
+        generated/screen/gallery-marks/package.json
+        generated/screen/gallery-streaming/package.json
+        generated/screen/gallery-notice/package.json
+    OUTPUTS
+        scenario.json
+        report.json
+)
+mdux_emit_scenario_package(
+    ID gallery-navigation
+    OUT_MODULE MDUX_GALLERY_SCENARIO_MODULE
+    OUT_DIR MDUX_GENERATED_SCENARIO_DIR
+)
+
 # mdux-verify-scenario / mdux-verify-scenario-bake (issue #321, ADR-021) are defined in
 # tools/CMakeLists.txt. The verifier reads every committed artifact (scenario.json, the screen
 # package, goldens, and the shader / font / text / image packages) from generated/ at run time -

@@ -143,6 +143,10 @@ struct OwnedScenario {
                 case ms::StepKind::Motion:
                     step.stateValue = s.stateValue;
                     break;
+                case ms::StepKind::Turn:
+                    step.stateNode = s.stateNode;
+                    step.bound     = s.bound;
+                    break;
                 case ms::StepKind::Key:
                     step.key = s.key;
                     break;

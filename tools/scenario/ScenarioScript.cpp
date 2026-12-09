@@ -354,7 +354,12 @@ std::optional<Script> parseScript(std::string_view              text,
                                   std::string_view              scriptPath,
                                   std::string_view              expectedScreen,
                                   std::span<const ScreenNode>   nodes,
-                                  std::vector<cli::Diagnostic>& diagnostics) {
+                                  std::vector<cli::Diagnostic>& diagnostics,
+                                  const ProductNames&           product) {
+    const bool overProduct = !product.id.empty();
+    const auto listed      = [](const std::vector<std::string>& names, std::string_view name) {
+        return std::ranges::find(names, name) != names.end();
+    };
     Script script;
     bool   sawScenario = false;
     bool   sawScreen   = false;
@@ -398,7 +403,21 @@ std::optional<Script> parseScript(std::string_view              text,
             sawScenario = true;
             continue;
         }
+        if (directive == "product" && !inSteps) {
+            if (sawScreen || f.size() != 2 || !overProduct || unquote(f[1]) != product.id) {
+                report(diagnostics, scriptPath, lineNo, unknownTarget, "`product <id>` must appear once and match the recipe's `product`");
+                return std::nullopt;
+            }
+            script.productId = product.id;
+            script.screenId  = expectedScreen;
+            sawScreen        = true;
+            continue;
+        }
         if (directive == "screen") {
+            if (overProduct) {
+                report(diagnostics, scriptPath, lineNo, unknownTarget, "the recipe declares a product, so the script names `product`, not `screen`");
+                return std::nullopt;
+            }
             if (inSteps || sawScreen || f.size() != 2) {
                 report(diagnostics, scriptPath, lineNo, headerFault, "`screen <id>` must appear once, in the header");
                 return std::nullopt;
@@ -514,7 +533,39 @@ std::optional<Script> parseScript(std::string_view              text,
         ScriptStep step;
         step.line = lineNo;
 
-        if (directive == "pointer") {
+        const bool productExpect = directive == "expect" && f.size() >= 2
+                                   && (f[1] == "screen" || f[1] == "layer" || f[1] == "navigation");
+        const bool allowed = !overProduct
+                                 ? directive != "turn" && !productExpect
+                                 : directive == "pointer" || directive == "turn" || directive == "wait" || directive == "motion"
+                                       || directive == "advance" || productExpect
+                                       || (directive == "expect" && f.size() >= 2 && (f[1] == "action" || f[1] == "button" || f[1] == "latch"));
+        if (!allowed) {
+            report(diagnostics, scriptPath, lineNo, unknownTarget,
+                   std::format("`{}{}` does not apply to a script over a {}", directive,
+                               directive == "expect" && f.size() >= 2 ? " " + f[1] : "", overProduct ? "product" : "screen"));
+            return std::nullopt;
+        }
+        if (overProduct && directive == "pointer" && (f.size() == 4 || (f.size() == 3 && f[2].find('/') == std::string::npos))) {
+            report(diagnostics, scriptPath, lineNo, unknownTarget, "a product script presses `<screen>/<node>`, and no part");
+            return std::nullopt;
+        }
+
+        if (directive == "turn") {
+            const auto page = f.size() == 3 ? parseU32(f[2]) : std::nullopt;
+            if (!page.has_value()) {
+                report(diagnostics, scriptPath, lineNo, badArity, "`turn <pager> <index>`");
+                return std::nullopt;
+            }
+            if (!listed(product.pagers, f[1])) {
+                report(diagnostics, scriptPath, lineNo, unknownTarget, std::format("the product has no pager '{}'", f[1]));
+                return std::nullopt;
+            }
+            step.kind      = ms::StepKind::Turn;
+            step.stateNode = f[1];
+            step.bound     = *page;
+            ++pendingEvents;
+        } else if (directive == "pointer") {
             if (f.size() < 2 || f.size() > 4) {
                 report(diagnostics, scriptPath, lineNo, badArity, "`pointer <down|up|move|cancel> [<node> [<part>]]`");
                 return std::nullopt;
@@ -1035,6 +1086,37 @@ std::optional<Script> parseScript(std::string_view              text,
                     }
                     step.expect.nodeId = args[0];
                     step.expect.count  = args[1] == "settled" ? 0U : args[1] == "outgoing" ? 1U : 2U;
+                    break;
+                }
+                case ms::ExpectKind::Screen:
+                case ms::ExpectKind::Layer: {
+                    if (!arity(1, 1)) {
+                        return std::nullopt;
+                    }
+                    const bool layer = *kind == ms::ExpectKind::Layer;
+                    if (!(layer && args[0] == "-")) {
+                        if (!listed(layer ? product.layers : product.screens, args[0])) {
+                            report(diagnostics, scriptPath, lineNo, unknownTarget,
+                                   std::format("the product has no {} '{}'", layer ? "layer" : "screen", args[0]));
+                            return std::nullopt;
+                        }
+                        step.expect.nodeId = args[0];
+                    }
+                    break;
+                }
+                case ms::ExpectKind::Navigation: {
+                    if (!arity(1, 1)) {
+                        return std::nullopt;
+                    }
+                    constexpr std::array<std::string_view, 9> refusals{"none",       "not-navigation", "unknown-edge",  "nothing-behind", "running",
+                                                                       "bad-product", "beneath-layer",  "unknown-pager", "page-out-of-range"};
+                    if (std::ranges::find(refusals, std::string_view{args[0]}) == refusals.end()) {
+                        report(diagnostics, scriptPath, lineNo, unknownToken, std::format("'{}' is not a navigation refusal", args[0]));
+                        return std::nullopt;
+                    }
+                    if (args[0] != "none") {
+                        step.expect.source = args[0];
+                    }
                     break;
                 }
                 case ms::ExpectKind::Unspecified:

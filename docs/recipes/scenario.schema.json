@@ -7,9 +7,7 @@
   "additionalProperties": false,
   "required": [
     "id",
-    "source",
-    "screen",
-    "verification"
+    "source"
   ],
   "properties": {
     "id": {
@@ -25,6 +23,11 @@
     "screen": {
       "type": "string",
       "description": "The committed screen id the script names. The compiler reads `generated/screen/<screen>/package.json` to resolve every `pointer <node>` directive to that node's rectangle centre and to reject a directive naming a node the screen does not carry.",
+      "minLength": 1
+    },
+    "product": {
+      "type": "string",
+      "description": "The committed product id a script over a product names, in place of `screen` (#529). The compiler reads `generated/product/<product>/product.json` and every screen package it names. Such a script captures no frame, so it records no `verification`.",
       "minLength": 1
     },
     "verification": {

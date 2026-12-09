@@ -633,7 +633,7 @@ private:
         }
         const auto             press = ms::resolvePress(shell_, pointer.x, pointer.y);
         const bool             hit   = press.has_value() && press->has_value();
-        const std::string_view node  = hit ? (*press)->nodeId : std::string_view{};
+        const std::string_view node = hit ? (*press)->nodeId : std::string_view{};
         if (pointer.kind == ms::PointerKind::Down) {
             shellLatch_.arm(node, 0);
         } else if (pointer.kind == ms::PointerKind::Up && shellLatch_.release(node, 0) && hit) {
@@ -684,10 +684,11 @@ private:
             forward(single, nowMs);
             return;
         }
+        const auto routed = ms::resolveProductPress(navigator_, &shell_, pages_[page_]->screen, &layer_, pointer->x, pointer->y, rightToLeft(), nowMs);
         if (navigator_.region(pointer->x, pointer->y, rightToLeft()) == ms::PressRegion::BeneathLayer) {
             layerLatch_.cancel();
-            const auto press = ms::resolvePress(pages_[page_]->screen, pointer->x, pointer->y);
-            if (pointer->kind != ms::PointerKind::Down || (press.has_value() && press->has_value() && ms::reachesBeneathLayer(**press))) {
+            // The page's own control handles a reachable CriticalButton; every other press beneath is dropped.
+            if (pointer->kind != ms::PointerKind::Down || (routed.has_value() && routed->has_value())) {
                 forward(single, nowMs);
             } else {
                 static_cast<void>(single.pop());
@@ -695,13 +696,12 @@ private:
             return;
         }
         static_cast<void>(single.pop());
-        const auto             press = ms::resolvePress(layer_, pointer->x, pointer->y);
-        const bool             hit   = press.has_value() && press->has_value();
-        const std::string_view node  = hit ? (*press)->nodeId : std::string_view{};
+        const bool hit = routed.has_value() && routed->has_value();
+        const std::string_view node = hit ? (*routed)->press.nodeId : std::string_view{};
         if (pointer->kind == ms::PointerKind::Down) {
             layerLatch_.arm(node, 0);
-        } else if (pointer->kind == ms::PointerKind::Up && layerLatch_.release(node, 0) && hit && (*press)->navigation.declared()) {
-            navigate(**press, false);
+        } else if (pointer->kind == ms::PointerKind::Up && layerLatch_.release(node, 0) && hit && (*routed)->press.navigation.declared()) {
+            navigate((*routed)->press, false);
         }
     }
 

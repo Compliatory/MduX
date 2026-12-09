@@ -162,6 +162,21 @@ enum class NavigationError : std::uint8_t {
 
 [[nodiscard]] std::string_view describe(NavigationError error) noexcept;
 
+/// The member's spelling in a scenario (`expect navigation <member>`).
+[[nodiscard]] constexpr std::string_view toWire(NavigationError error) noexcept {
+    switch (error) {
+        case NavigationError::NotNavigation:  return "not-navigation";
+        case NavigationError::UnknownEdge:    return "unknown-edge";
+        case NavigationError::NothingBehind:  return "nothing-behind";
+        case NavigationError::Running:        return "running";
+        case NavigationError::BadProduct:     return "bad-product";
+        case NavigationError::BeneathLayer:   return "beneath-layer";
+        case NavigationError::UnknownPager:   return "unknown-pager";
+        case NavigationError::PageOutOfRange: return "page-out-of-range";
+    }
+    return {};
+}
+
 /// What to draw while a screen changes: the screen, and the opacity of its content over the cleared ground.
 struct NavigationView {
     std::string_view screen{};
@@ -223,5 +238,22 @@ private:
     std::size_t                                        depth_{0};
     std::optional<ScreenFade>                          fade_{};
 };
+
+/// A press resolved over a product: the control, and whether it belongs to the frame.
+struct RoutedPress {
+    PressAction press{};
+    bool        frame{false};
+};
+
+/**
+ * @brief What a press at a coordinate reaches over `screen`, the frame and an open layer (#529).
+ *
+ * Inside an open layer's extent only the layer is resolved. Outside it, a control beneath is reached only when it is a
+ * `CriticalButton` (`BeneathLayer` otherwise), and nothing is reached while a change is drawn (`Running`). Nothing
+ * under the coordinate is not an error. `frame` and `layer` may be null; the packages are the arrangement drawn.
+ */
+[[nodiscard]] mdux::core::Result<std::optional<RoutedPress>, NavigationError>
+resolveProductPress(const Navigator& navigator, const ScreenPackage* frame, const ScreenPackage& screen, const ScreenPackage* layer,
+                    mdux::core::Px x, mdux::core::Px y, bool mirrored, std::uint64_t nowMs) noexcept;
 
 }  // namespace mdux::medui

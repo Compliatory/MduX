@@ -1762,6 +1762,11 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
 endif()
 mdux_discover_tests(scenario_tools_spec)
 
+set(MDUX_GALLERY_EMIT_TARGETS emit-product-gallery)
+foreach(screen shell layout actions choice selection range entry date readings indicators charts tables content marks streaming notice)
+    list(APPEND MDUX_GALLERY_EMIT_TARGETS emit-screen-gallery-${screen})
+endforeach()
+
 # scenario_spec - the governed side: the committed scenario as generated `constexpr` C++, and
 #   CompiledScenario::validate()'s refusals. Links MduX::Core and the generated scenario module.
 add_executable(scenario_spec
@@ -1769,6 +1774,7 @@ add_executable(scenario_spec
     scenario/GeneratedScenarioTests.cpp
     scenario/ReplayTests.cpp
     scenario/DirectionReplayTests.cpp
+    scenario/ProductReplayTests.cpp
 )
 # The committed press scenarios replayed over both arrangements of their screens (#499).
 mdux_emit_screen_package(ID button-panel OUT_MODULE MDUX_BUTTON_PANEL_SCREEN_MODULE OUT_DIR MDUX_BUTTON_PANEL_SCREEN_DIR)
@@ -1780,14 +1786,16 @@ target_sources(scenario_spec
         FILE_SET generated_scenario_modules
             TYPE CXX_MODULES
             BASE_DIRS ${MDUX_GENERATED_SCENARIO_DIR}
-            FILES ${MDUX_ENDOSCOPE_SCENARIO_MODULE} ${MDUX_BUTTON_SCENARIO_MODULE} ${MDUX_SELECTION_SCENARIO_MODULE}
+            FILES ${MDUX_ENDOSCOPE_SCENARIO_MODULE} ${MDUX_BUTTON_SCENARIO_MODULE} ${MDUX_SELECTION_SCENARIO_MODULE} ${MDUX_GALLERY_SCENARIO_MODULE}
         FILE_SET generated_screen_modules
             TYPE CXX_MODULES
             BASE_DIRS ${MDUX_GENERATED_SCREEN_DIR}
             FILES ${MDUX_ENDOSCOPE_SCREEN_MODULE} ${MDUX_BUTTON_PANEL_SCREEN_MODULE} ${MDUX_SELECTION_PANEL_SCREEN_MODULE}
+                ${MDUX_GALLERY_SCREEN_MODULES}
 )
 add_dependencies(scenario_spec emit-scenario-endoscope-monitor-basics emit-screen-endoscope-monitor
-    emit-screen-button-panel emit-screen-selection-panel emit-scenario-button-panel-repeat emit-scenario-selection-panel-interaction)
+    emit-screen-button-panel emit-screen-selection-panel emit-scenario-button-panel-repeat emit-scenario-selection-panel-interaction
+    emit-scenario-gallery-navigation ${MDUX_GALLERY_EMIT_TARGETS})
 target_link_libraries(scenario_spec PRIVATE MduX::Core speclab::speclab)
 target_include_directories(scenario_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${MDUX_GENERATED_SCENARIO_DIR} ${MDUX_GENERATED_SCREEN_DIR})
 target_compile_definitions(scenario_spec PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")
@@ -1815,6 +1823,18 @@ endif()
 if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
     target_compile_options(scenario_noheap_spec PRIVATE /experimental:module /std:c++latest)
 endif()
+target_sources(scenario_noheap_spec
+    PRIVATE
+        FILE_SET generated_scenario_modules
+            TYPE CXX_MODULES
+            BASE_DIRS ${MDUX_GENERATED_SCENARIO_DIR}
+            FILES ${MDUX_GALLERY_SCENARIO_MODULE}
+        FILE_SET generated_screen_modules
+            TYPE CXX_MODULES
+            BASE_DIRS ${MDUX_GENERATED_SCREEN_DIR}
+            FILES ${MDUX_GALLERY_SCREEN_MODULES}
+)
+add_dependencies(scenario_noheap_spec emit-scenario-gallery-navigation ${MDUX_GALLERY_EMIT_TARGETS})
 mdux_discover_tests(scenario_noheap_spec)
 
 # `MedicalScreenMonitorExample` is built by examples/CMakeLists.txt, which is processed before

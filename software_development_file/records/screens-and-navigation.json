@@ -79,6 +79,7 @@
       "method": "test",
       "evidence_refs": [
         "tests/medui/NavigationTests.cpp",
+        "tests/scenario/ProductReplayTests.cpp",
         "examples/ComponentGalleryExample.cpp"
       ],
       "passed": false

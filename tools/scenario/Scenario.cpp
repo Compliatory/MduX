@@ -150,6 +150,13 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::si
             static_cast<void>(o.set("node", json::Value::string(e.nodeId)));
             static_cast<void>(o.set("count", json::Value::unsignedInteger(e.count)));
             break;
+        case ms::ExpectKind::Screen:
+        case ms::ExpectKind::Layer:
+            static_cast<void>(o.set("node", json::Value::string(e.nodeId)));  // empty = no layer
+            break;
+        case ms::ExpectKind::Navigation:
+            static_cast<void>(o.set("refusal", json::Value::string(e.source)));  // empty = none
+            break;
         case ms::ExpectKind::Unspecified:
             break;
     }
@@ -160,6 +167,10 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::si
     json::Value o = json::Value::emptyObject();
     static_cast<void>(o.set("kind", json::Value::string(std::string{ms::toWire(s.kind)})));
     switch (s.kind) {
+        case ms::StepKind::Turn:
+            static_cast<void>(o.set("pager", json::Value::string(s.stateNode)));
+            static_cast<void>(o.set("page", json::Value::unsignedInteger(static_cast<std::uint64_t>(s.bound))));
+            break;
         case ms::StepKind::Advance:
             static_cast<void>(o.set("frames", json::Value::unsignedInteger(s.frames)));
             break;
@@ -270,7 +281,11 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
     try {
         recipe.id     = package->require("id").asString();
         recipe.source = package->require("source").asString();
-        recipe.screen = package->require("screen").asString();
+        if (const auto* product = package->find("product"); product != nullptr) {
+            recipe.product = product->asString();
+        } else {
+            recipe.screen = package->require("screen").asString();
+        }
     } catch (const toml::TomlError& error) {
         report(diagnostics, std::string{recipePath}, error.line(), recipeMissing, error.what(),
                "[package] needs id, source and screen keys, all strings.");
@@ -388,6 +403,9 @@ mdux::core::Result<std::string, json::Error> renderScenarioJson(const Script& sc
     static_cast<void>(root.set("kind", json::Value::string("scenario")));
     static_cast<void>(root.set("id", json::Value::string(script.id)));
     static_cast<void>(root.set("screenId", json::Value::string(script.screenId)));
+    if (!script.productId.empty()) {
+        static_cast<void>(root.set("productId", json::Value::string(script.productId)));
+    }
     static_cast<void>(root.set("pinnedClock", clockObject(script.clock)));
 
     json::Value seed = json::Value::emptyObject();
@@ -502,6 +520,13 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
         script.screenId = std::string{*s};
     } else {
         return badShape("screenId is not a string");
+    }
+    if (const auto* productId = root.find("productId"); productId != nullptr) {
+        const auto s = productId->asString();
+        if (!s) {
+            return badShape("productId is not a string");
+        }
+        script.productId = std::string{*s};
     }
     if (auto c = clockFrom(*clock); c) {
         script.clock = *c;
@@ -819,6 +844,23 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
                         step.expect.count  = static_cast<std::uint32_t>(*count);
                         break;
                     }
+                    case ms::ExpectKind::Screen:
+                    case ms::ExpectKind::Layer: {
+                        const auto node = reqStr("node");
+                        if (!node) {
+                            return badShape("a screen or layer expectation needs a node string");
+                        }
+                        step.expect.nodeId = *node;
+                        break;
+                    }
+                    case ms::ExpectKind::Navigation: {
+                        const auto refusal = reqStr("refusal");
+                        if (!refusal) {
+                            return badShape("a navigation expectation needs a refusal string");
+                        }
+                        step.expect.source = *refusal;
+                        break;
+                    }
                     case ms::ExpectKind::Unspecified:
                         return badShape("an expect step has no kind");
                 }
@@ -845,6 +887,16 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
                     return badShape("a motion step needs the reduced flag");
                 }
                 step.stateValue = *reduced->asBool() ? 1 : 0;
+                break;
+            }
+            case ms::StepKind::Turn: {
+                const auto* pager = stepValue.find("pager");
+                const auto* page  = stepValue.find("page");
+                if (pager == nullptr || !pager->asString() || page == nullptr || !page->asUInt()) {
+                    return badShape("a turn step needs a pager and a page");
+                }
+                step.stateNode = std::string{*pager->asString()};
+                step.bound     = static_cast<std::int64_t>(*page->asUInt());
                 break;
             }
             case ms::StepKind::Wait: {
@@ -907,22 +959,82 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
         return std::nullopt;
     }
 
-    const std::filesystem::path screenPackage = root / "generated" / "screen" / recipe.screen / "package.json";
-    const std::string           screenRelative =
-        (std::filesystem::path{"generated"} / "screen" / recipe.screen / "package.json").generic_string();
-    auto screenBytes = readFile(screenPackage);
-    if (!screenBytes.has_value()) {
-        report(diagnostics, screenRelative, 0, screenUnreadable, "cannot read the screen package",
-               "Run `cmake --build <dir> --target mdux-bake-update` to stage the screen it names.");
-        return std::nullopt;
-    }
-    auto nodes = readScreenNodes(screenPackage, diagnostics);
-    if (!nodes.has_value()) {
-        return std::nullopt;
+    // The screens the script is checked against: the one it names, or every screen of its product.
+    std::vector<ScreenNode>           nodes;
+    std::vector<evidence::FileRecord> inputs{fileRecord(recipe.source, *scriptBytes)};
+    ProductNames                      names;
+    std::string                       start = recipe.screen;
+
+    const auto readPackage = [&](const std::string& relative) -> std::optional<std::vector<ScreenNode>> {
+        auto screenBytes = readFile(root / relative);
+        if (!screenBytes.has_value()) {
+            report(diagnostics, relative, 0, screenUnreadable, "cannot read the screen package",
+                   "Run `cmake --build <dir> --target mdux-bake-update` to stage the screen it names.");
+            return std::nullopt;
+        }
+        inputs.push_back(fileRecord(relative, *screenBytes));
+        return readScreenNodes(root / relative, diagnostics);
+    };
+    const auto screenPath = [](std::string_view id) {
+        return (std::filesystem::path{"generated"} / "screen" / id / "package.json").generic_string();
+    };
+
+    if (recipe.product.empty()) {
+        auto read = readPackage(screenPath(recipe.screen));
+        if (!read.has_value()) {
+            return std::nullopt;
+        }
+        nodes = std::move(*read);
+    } else {
+        const std::string relative = (std::filesystem::path{"generated"} / "product" / recipe.product / "product.json").generic_string();
+        const auto        bytes    = readFile(root / relative);
+        const auto        parsed   = bytes.has_value()
+                                         ? json::parse(std::string_view{reinterpret_cast<const char*>(bytes->data()), bytes->size()})
+                                         : decltype(json::parse(std::string_view{})){mdux::core::err(json::Error{})};
+        if (!parsed.has_value()) {
+            report(diagnostics, relative, 0, screenUnreadable, "cannot read the product",
+                   "Run `cmake --build <dir> --target mdux-bake-update` to stage the product it names.");
+            return std::nullopt;
+        }
+        inputs.push_back(fileRecord(relative, *bytes));
+        const auto text = [](const json::Value* value) {
+            return value != nullptr && value->asString().has_value() ? std::string{*value->asString()} : std::string{};
+        };
+        const auto idsOf = [&](std::string_view member, std::string_view key) {
+            std::vector<std::string> ids;
+            const json::Value* const rows = parsed->find(member);
+            for (const json::Value& row : rows != nullptr ? rows->elements() : std::span<const json::Value>{}) {
+                ids.push_back(text(row.find(key)));
+            }
+            return ids;
+        };
+        names = ProductNames{.id      = recipe.product,
+                             .screens = idsOf("screens", "id"),
+                             .layers  = idsOf("layers", "id"),
+                             .pagers  = idsOf("pagers", "id")};
+        start = text(parsed->find("start"));
+        std::vector<std::string> packages = names.screens;
+        packages.insert(packages.end(), names.layers.begin(), names.layers.end());
+        if (std::string frame = text(parsed->find("frame")); !frame.empty()) {
+            packages.push_back(std::move(frame));
+        }
+        std::vector<ScreenNode> bare;
+        for (const std::string& id : packages) {
+            auto read = readPackage(screenPath(id));
+            if (!read.has_value()) {
+                return std::nullopt;
+            }
+            for (ScreenNode node : *read) {
+                bare.push_back(node);
+                node.id = id + "/" + node.id;
+                nodes.push_back(std::move(node));
+            }
+        }
+        nodes.insert(nodes.end(), bare.begin(), bare.end());
     }
 
     const std::string_view scriptText{reinterpret_cast<const char*>(scriptBytes->data()), scriptBytes->size()};
-    auto script = parseScript(scriptText, recipe.source, recipe.screen, *nodes, diagnostics);
+    auto script = parseScript(scriptText, recipe.source, start, nodes, diagnostics, names);
     if (!script.has_value()) {
         return std::nullopt;
     }
@@ -950,12 +1062,15 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
     bakeReport.tool        = std::string{toolName};
     bakeReport.toolVersion = MDUX_TOOL_VERSION;
     bakeReport.recipe      = fileRecord(std::string{recipePath}, recipeBytes);
-    bakeReport.inputs      = {fileRecord(recipe.source, *scriptBytes),
-                              fileRecord(screenRelative, *screenBytes)};
+    bakeReport.inputs      = std::move(inputs);
     json::Value options = json::Value::emptyObject();
     static_cast<void>(options.set("id", json::Value::string(recipe.id)));
     static_cast<void>(options.set("source", json::Value::string(recipe.source)));
-    static_cast<void>(options.set("screen", json::Value::string(recipe.screen)));
+    if (recipe.product.empty()) {
+        static_cast<void>(options.set("screen", json::Value::string(recipe.screen)));
+    } else {
+        static_cast<void>(options.set("product", json::Value::string(recipe.product)));
+    }
     bakeReport.options = std::move(options);
     bakeReport.outputs = {fileRecord("scenario.json", asBytes(outputs.scenarioJson))};
 

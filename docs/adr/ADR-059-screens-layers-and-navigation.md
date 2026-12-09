@@ -66,5 +66,6 @@ exist. The gallery's page buttons follow its product graph, its screen changes f
 Its other controls remain host code.
 
 `mdux-verify-ui` verifies each screen, each page and each layer on its own; no verification renders a layer over the
-screen beneath it. That a layer covers nothing protected rests on the compiler's rule. The scenario language has no
-navigation, paging or layer step; those behaviours are exercised by unit scenarios and the gallery's check.
+screen beneath it. That a layer covers nothing protected rests on the compiler's rule. A scenario over a product (`product <id>`, `turn`, `expect screen|layer|navigation`) replays
+navigation, paging and the press beneath a layer over the committed graph (`generated/scenario/gallery-navigation`);
+it captures no frame. `resolveProductPress()` is the one routing rule that replay and the gallery share.

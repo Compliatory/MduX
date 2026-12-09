@@ -38,6 +38,17 @@
 // advance [<N>]                               # consume the queued batch; run N updates (default 1)
 // expect <kind> <args...>                     # check one fact about the state the advance settled
 // capture <name>                              # the replay must hand this frame to its capture fn
+// turn <pager> <index>                        # product scripts: the host asks a pager for a page
+// ```
+//
+// A script over a product (#529) opens with `product <id>` instead of `screen <id>`. Its `pointer` names a control as
+// `<screen>/<node>`, and it may use only `pointer`, `turn`, `wait`, `motion`, `advance` and the `expect` kinds
+// `screen`, `layer`, `navigation`, `action`, `button` and `latch`:
+//
+// ```
+// expect screen <id>
+// expect layer <id|->
+// expect navigation <none|beneath-layer|running|page-out-of-range|...>
 // ```
 //
 // `expect` kinds and their arguments:
@@ -128,10 +139,19 @@ struct ScriptStep {
     std::size_t           line{0};
 };
 
+/// What a script over a product may name (#529). Empty `id`: the script is over one screen.
+struct ProductNames {
+    std::string              id{};
+    std::vector<std::string> screens{};
+    std::vector<std::string> layers{};
+    std::vector<std::string> pagers{};
+};
+
 /// A fully parsed and validated scenario script.
 struct Script {
     std::string                  id{};
     std::string                  screenId{};
+    std::string                  productId{};
     std::uint32_t                version{0};
     ms::CivilTime                clock{};
     ms::ScenarioSampleSeed       sampleSeed{};
@@ -164,6 +184,7 @@ struct Script {
                                                 std::string_view              scriptPath,
                                                 std::string_view              expectedScreen,
                                                 std::span<const ScreenNode>   nodes,
-                                                std::vector<cli::Diagnostic>& diagnostics);
+                                                std::vector<cli::Diagnostic>& diagnostics,
+                                                const ProductNames&           product = {});
 
 }  // namespace mdux::tools::scenario

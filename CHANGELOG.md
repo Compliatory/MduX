@@ -37,7 +37,7 @@ only compiled edges. A product also names modal `layers` (screens drawn over ano
 `CriticalButton` resolves beneath, and a layer over a protected node is refused, `MDUX-X025`) and `pagers` (screens
 turned by a host-bound index, refused outside the count). `popupMayCover()` is renamed `layerMayCover()`. The gallery
 follows its product graph and opens one layer. Not delivered: a swipe, keyboard confinement under a layer, scenario
-steps for navigation and verification of a layer composited over its screen.
+verification of a layer composited over its screen.
 
 ### Fixed-step animation over injected time (#531, ADR-058)
 

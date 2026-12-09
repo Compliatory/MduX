@@ -187,4 +187,36 @@ bool recordLayerGround(mdux::draw::DrawList& list, const NodeRect& extent, mdux:
            && list.addSolidRect(rect(extent.x + 1, extent.y + 1, extent.width - 2, extent.height - 2), ground).has_value();
 }
 
+mdux::core::Result<std::optional<RoutedPress>, NavigationError>
+resolveProductPress(const Navigator& navigator, const ScreenPackage* frame, const ScreenPackage& screen, const ScreenPackage* layer,
+                    mdux::core::Px x, mdux::core::Px y, bool mirrored, std::uint64_t nowMs) noexcept {
+    const auto at = [x, y](const ScreenPackage& package, bool onFrame) -> std::optional<RoutedPress> {
+        const auto resolved = resolvePress(package, x, y);
+        if (!resolved.has_value() || !resolved->has_value()) {
+            return std::nullopt;
+        }
+        return RoutedPress{.press = **resolved, .frame = onFrame};
+    };
+    const bool layered = !navigator.layer().empty();
+    const bool beneath = layered && navigator.region(x, y, mirrored) == PressRegion::BeneathLayer;
+    std::optional<RoutedPress> hit;
+    if (layered && !beneath) {
+        if (layer != nullptr) {
+            hit = at(*layer, false);
+        }
+    } else {
+        hit = at(screen, false);
+        if (!hit.has_value() && frame != nullptr) {
+            hit = at(*frame, true);
+        }
+    }
+    if (hit.has_value() && navigator.view(nowMs, false).running) {
+        return mdux::core::err(NavigationError::Running);
+    }
+    if (hit.has_value() && beneath && !reachesBeneathLayer(hit->press)) {
+        return mdux::core::err(NavigationError::BeneathLayer);
+    }
+    return hit;
+}
+
 }  // namespace mdux::medui
