@@ -132,6 +132,8 @@ enum class Code : std::uint8_t {
     LocaleRenderingMissing,  ///< MDUX-X017 (#496)
     ReferenceKindMismatch,   ///< MDUX-X018 (#488)
     KeyboardEscapesCharset,  ///< MDUX-X019 (#488)
+    UnrequestedMotion,       ///< MDUX-X020 (#531)
+    MotionTimingOutOfRange,  ///< MDUX-X021 (#531)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

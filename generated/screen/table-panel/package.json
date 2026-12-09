@@ -80,6 +80,7 @@
         "y": 40
       },
       "spec": {
+        "animationRequirement": "SRS-TB-MOTION",
         "colorToken": "Theme.Colors.TopbarBackground",
         "columnKeys": [
           "STR-TB-TYPE",
@@ -109,7 +110,10 @@
           "STR-TB-A",
           "STR-TB-B",
           "STR-TB-C"
-        ]
+        ],
+        "transitionDurationMs": 200,
+        "transitionEasing": "EaseInOut",
+        "transitionKind": "Fade"
       }
     },
     {
@@ -142,7 +146,30 @@
         ],
         "templateIds": [],
         "templatePatterns": [],
-        "textKeys": []
+        "textKeys": [],
+        "transitionDurationMs": 200,
+        "transitionEasing": "EaseOut",
+        "transitionKind": "Fade"
+      }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 48,
+        "x": 244,
+        "y": 200
+      },
+      "id": "busy",
+      "kind": "ActivityIndicator",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 48,
+        "x": 188,
+        "y": 200
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "periodMs": 1000
       }
     }
   ],

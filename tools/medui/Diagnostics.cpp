@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 50> table{
+constexpr std::array<CodeInfo, 52> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -309,7 +309,17 @@ constexpr std::array<CodeInfo, 50> table{
          "MDUX-X019",
          Severity::Error,
          "a keyboard can produce a scalar its target does not accept, or shows a key it cannot draw",
-         "give the target's charset and the screen's font every scalar the layout of every approved locale types. A local extension of this compiler (ADR-054), not part of the shared contract"}
+         "give the target's charset and the screen's font every scalar the layout of every approved locale types. A local extension of this compiler (ADR-054), not part of the shared contract"},
+     {Code::UnrequestedMotion,
+         "MDUX-X020",
+         Severity::Error,
+         "a @safety_critical node moves and no requirement asks for it",
+         "remove the transition or the period, or name the requirement that asks for it in animation_requirement. A local extension of this compiler (ADR-058), not part of the shared contract"},
+     {Code::MotionTimingOutOfRange,
+         "MDUX-X021",
+         Severity::Error,
+         "a transition duration or a period is outside the closed range",
+         "give a transition 100 to 500 ms in whole steps of 20 ms, and a period of 500, 1000 or 2000 ms. A local extension of this compiler (ADR-058), not part of the shared contract"}
      }
 };
 

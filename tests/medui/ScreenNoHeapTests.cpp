@@ -437,6 +437,53 @@ const mdux::spec::Register buttonFamiliesAllocateNothing{
             .Execute();
     }};
 
+const mdux::spec::Register motionAllocatesNothing{
+    "Advancing motion over injected time allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-motion")
+            .Given("a screen carrying a turning ActivityIndicator", [] {})
+            .When("it is drawn at every step of its period, with and without reduced motion", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks                                checks;
+                      static constexpr std::array<ms::CompiledNode, 1> motionNodes{ms::CompiledNode{
+                          .id      = "busy",
+                          .bounds  = {0, 0, 48, 48},
+                          .payload = ms::ActivityIndicatorSpec{.colorToken = "Theme.Colors.Title", .periodMs = 1000}}};
+                      static constexpr mdux::draw::DrawBudget motionBudget{.maxVertices = 1024, .maxIndices = 2048, .maxCommands = 16};
+                      const ms::ScreenPackage                 motionScreen{.id            = "noheap-motion",
+                                                                           .schemaVersion = mdux::evidence::kSchemaVersion,
+                                                                           .surfaceWidth  = 64,
+                                                                           .surfaceHeight = 64,
+                                                                           .nodes         = motionNodes,
+                                                                           .budget        = motionBudget};
+                      std::vector<mdux::draw::UiVertex>    vertices(motionBudget.maxVertices);
+                      std::vector<mdux::draw::Index>       indices(motionBudget.maxIndices);
+                      std::vector<mdux::draw::DrawCommand> commands(motionBudget.maxCommands);
+                      auto                                 created = mdux::draw::DrawList::create(vertices, indices, commands, motionBudget);
+                      checks.expect(created.has_value(), "the list is created");
+                      if (!created.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      std::size_t       drawn  = 0;
+                      const std::size_t before = allocations();
+                      for (std::uint64_t now = 0; now <= 1000; now += ms::animationStepMs) {
+                          created->reset();
+                          const ms::MotionView motion{.nowMs = now, .reducedMotion = now % 40 == 0};
+                          if (ms::render(motionScreen, *created, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, motion).has_value()) {
+                              ++drawn;
+                          }
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(drawn == 51, std::format("every phase is drawn, got {}", drawn));
+                      checks.expect(after == before, std::format("{} allocations", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register scalarsAllocateNothing{
     "Binding and drawing the scalar indicators allocate nothing",
     "noheap",

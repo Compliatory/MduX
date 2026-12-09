@@ -59,6 +59,7 @@ namespace {
         case ms::ExpectKind::Value:        return std::format("value {} {}", e.nodeId, e.flag ? std::to_string(e.value) : "none");
         case ms::ExpectKind::View:         return std::format("view {} {} {}", e.nodeId, e.count, e.flag ? "open" : "closed");
         case ms::ExpectKind::Activations:  return std::format("activations {} {}", e.nodeId, e.count);
+        case ms::ExpectKind::Motion:       return std::format("motion {} {}", e.nodeId, e.count == 0 ? "settled" : e.count == 1 ? "outgoing" : "incoming");
         case ms::ExpectKind::Unspecified:  return "<unspecified>";
     }
     return "<unknown>";
@@ -114,6 +115,9 @@ std::string renderTraceText(const ms::CompiledScenario& scenario, const ms::Repl
                 break;
             case ms::StepKind::Wait:
                 out += std::format("    wait   {} ms\n", step.waitMs);
+                break;
+            case ms::StepKind::Motion:
+                out += std::format("    set    motion {}\n", step.stateValue != 0 ? "reduced" : "full");
                 break;
             case ms::StepKind::Interaction:
                 out += std::format("    set    interaction {} {}\n", step.stateNode, ms::name(static_cast<ms::InteractionState>(step.stateValue)));

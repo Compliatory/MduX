@@ -1,5 +1,8 @@
 // The paged data views (#492): a table of three cell kinds and a list of states.
 //
+// A page change fades through the ground (#531, ADR-058), and the activity face beside the list turns once
+// a second. The table is safety-critical, so its motion names the requirement that asks for it.
+//
 // Neither names a clinical quantity: the words are letters and "on" or "off", and the numbers carry no
 // unit. A host binds the rows; each cell also carries the data quality the host gives it (ADR-047).
 Screen TablePanel {
@@ -29,17 +32,38 @@ Screen TablePanel {
         max_rows: 10;
         rows_per_page: 4;
         color: Theme.Colors.TopbarBackground;
+        transition: Fade;
+        duration: 200 ms;
+        easing: EaseInOut;
+        animation_requirement: "SRS-TB-MOTION";
     }
 
-    List {
-        id: channels;
-        width: 228px;
+    Row {
+        id: lower;
         height: 128px;
-        source: "panel.channels";
-        item_kind: State;
-        states: [t("STR-TB-ON"), t("STR-TB-OFF")];
-        max_rows: 6;
-        rows_per_page: 4;
-        color: Theme.Colors.TopbarBackground;
+        spacing: 8px;
+
+        List {
+            id: channels;
+            width: 228px;
+            height: 128px;
+            source: "panel.channels";
+            item_kind: State;
+            states: [t("STR-TB-ON"), t("STR-TB-OFF")];
+            max_rows: 6;
+            rows_per_page: 4;
+            color: Theme.Colors.TopbarBackground;
+            transition: Fade;
+            duration: 200 ms;
+            easing: EaseOut;
+        }
+
+        ActivityIndicator {
+            id: busy;
+            width: 48px;
+            height: 48px;
+            period: 1000 ms;
+            color: Theme.Colors.Title;
+        }
     }
 }

@@ -141,6 +141,10 @@ into its one compiled target, and `mdux-kbdbake` bakes each locale's layout, whi
 `#489` has added `DatePicker`, `TimePicker` and `Calendar`, local extensions: proleptic Gregorian only, field order and
 first day of week baked per locale, and a step that carries, wraps or clamps nothing; read
 [ADR-055](docs/adr/ADR-055-date-and-time-entry.md) before touching them or adding a calendar.
+`#531` has added motion: a page `transition` on `Table`, `List` and `OptionList` and a `period` on
+`ActivityIndicator`, local extensions advanced only from injected time, with reduced motion as a host setting and
+nothing activatable while a transition runs; read
+[ADR-058](docs/adr/ADR-058-fixed-step-animation-over-injected-time.md) before animating anything.
 `#499` has given every compiled screen a right-to-left arrangement the host selects with `ScreenPackage::variant()`:
 slots are reflected at build time and only the closed set in `mirrorsContent()` mirrors inside them - a waveform, an image,
 a range or a keypad never does; read [ADR-056](docs/adr/ADR-056-right-to-left-layout-variant.md) before adding a component.
@@ -193,6 +197,7 @@ code*; treat this subsection as the direction that code is moving in.
 | `mdux.ml.runtime` (governed) | `include/mdux/ml/Runtime.cppm` | `src/ml/Runtime.cpp` |
 | `mdux.draw` (governed) | `include/mdux/draw/Draw.cppm` | `src/draw/Draw.cpp` |
 | `mdux.medui.schema` (governed) | `include/mdux/medui/Schema.cppm` | header-only |
+| `mdux.medui.motion` (governed) | `include/mdux/medui/Motion.cppm` | header-only |
 | `mdux.medui.screen` (governed) | `include/mdux/medui/Screen.cppm` | `src/medui/Screen.cpp` |
 | `mdux.medui.reading` (governed) | `include/mdux/medui/Reading.cppm` | `src/medui/Reading.cpp` |
 | `mdux.medui.trace` (governed) | `include/mdux/medui/Trace.cppm` | `src/medui/Trace.cpp` |

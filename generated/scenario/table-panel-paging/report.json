@@ -2,11 +2,11 @@
   "inputs": [
     {
       "path": "recipes/scenario/table-panel-paging/paging.scenario",
-      "sha256": "a29eae6abf0cb04bf1e22a5cfe8449c77ca5cc2813d88dc3441954f120a9ff90"
+      "sha256": "77b250849990194b9925d6c37beca8bc3156122dfc4f1e8b259e0918163d0714"
     },
     {
       "path": "generated/screen/table-panel/package.json",
-      "sha256": "5386d068fca2a5bc905067756489e86acd5b237223efd55bc2288bcac7861b6b"
+      "sha256": "4690af020002053f5e1afa381ad3f2082afd71237e062030b1545b4a9185f644"
     }
   ],
   "options": {
@@ -16,8 +16,12 @@
     "verification": {
       "captures": [
         "first-page",
+        "transition-start",
+        "transition-outgoing",
+        "transition-incoming",
         "middle-page",
         "last-page",
+        "reduced-motion",
         "one-page",
         "no-rows"
       ],
@@ -32,11 +36,11 @@
   "outputs": [
     {
       "path": "scenario.json",
-      "sha256": "b453c2d755db201a5e20eca3273e6d409a9b2a0996073eb9735d50f39936ebff"
+      "sha256": "66fb8f747dc3c5c2075da3156da405470af815ecccee72c02e120247396b1bb1"
     },
     {
       "path": "scenario-verification.json",
-      "sha256": "35f62f875a5166533ad213303510c1833cce29f31983d11f03e533a7290831ed"
+      "sha256": "8a01323f1234deaa9e68c929da1ca7c4f3a49a4c06b990e1b5039c236b461ffc"
     }
   ],
   "recipe": {

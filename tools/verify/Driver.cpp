@@ -3350,6 +3350,143 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         // storage is overwritten by the next render.
         const std::vector<mdux::core::ColorRgba8> unmarked{pixels->begin(), pixels->end()};
         const auto unmarkedFrame = mv::FramebufferView::createPacked(unmarked, screen.surfaceWidth, screen.surfaceHeight);
+        // The motion obligations (#531, ADR-058), against this scope's unmarked frame.
+        {
+            using Frame = std::vector<mdux::core::ColorRgba8>;
+            // `nullopt` is a run that could not be made; an empty frame is the runtime refusing the screen.
+            const auto motionFrame = [&](const mdux::medui::TableBinding&     tables,
+                                         const mdux::medui::SelectionBinding& selections,
+                                         const mdux::medui::MotionView&       motion) -> std::optional<Frame> {
+                drawList->reset();
+                const auto drawn = mdux::medui::render(screen,
+                                                       *drawList,
+                                                       hasText ? *binding : mdux::medui::TextBinding{},
+                                                       imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
+                                                       {}, {}, {}, {}, {}, theme, {}, {}, {}, selections, {}, {}, tables, {}, {}, motion);
+                if (!drawn.has_value()) {
+                    return Frame{};
+                }
+                Recording again{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+                auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &again);
+                if (again.error.has_value() || !read.has_value()) {
+                    report(result.diagnostics,
+                           packagePath,
+                           "VUI008",
+                           "motion render/readback failed: "
+                               + std::string{again.error.has_value() ? mdux::render::describe(*again.error) : mdux::render::describe(read.error())});
+                    return std::nullopt;
+                }
+                ++result.motionRenderCount;
+                return Frame{read->begin(), read->end()};
+            };
+            const auto failed = [&](std::string_view node, std::string_view what) {
+                report(result.diagnostics,
+                       packagePath,
+                       "VUI018",
+                       std::format("node '{}', scope '{}': {}", node, scope.name(), what));
+            };
+            for (const mdux::medui::CompiledNode& node : screen.nodes) {
+                // Whether two frames agree on every pixel outside the node.
+                const auto sameOutside = [&](const Frame& left, const Frame& right) {
+                    for (std::size_t index = 0; index < left.size() && index < right.size(); ++index) {
+                        const auto x = static_cast<std::int64_t>(index % static_cast<std::size_t>(screen.surfaceWidth));
+                        const auto y = static_cast<std::int64_t>(index / static_cast<std::size_t>(screen.surfaceWidth));
+                        const bool inside = x >= node.bounds.x && x < node.bounds.x + node.bounds.width && y >= node.bounds.y
+                                            && y < node.bounds.y + node.bounds.height;
+                        if (!inside && left[index] != right[index]) {
+                            return false;
+                        }
+                    }
+                    return left.size() == right.size();
+                };
+                if (const auto* activity = std::get_if<mdux::medui::ActivityIndicatorSpec>(&node.payload); activity != nullptr && activity->periodMs != 0) {
+                    const auto base   = motionFrame({}, {}, {});
+                    const auto turned = motionFrame({}, {}, {.nowMs = activity->periodMs / 2U});
+                    const auto still  = motionFrame({}, {}, {.nowMs = activity->periodMs / 2U, .reducedMotion = true});
+                    const auto whole  = motionFrame({}, {}, {.nowMs = activity->periodMs});
+                    if (!base || !turned || !still || !whole) {
+                        return result;
+                    }
+                    if (turned->empty() || *turned == *base || !sameOutside(*turned, *base)) {
+                        failed(node.id, "half a period does not turn the face inside its rectangle and nothing else");
+                    }
+                    if (*still != *base) {
+                        failed(node.id, "reduced motion does not draw the still face");
+                    }
+                    if (*whole != *base) {
+                        failed(node.id, "a whole period does not return to the first phase");
+                    }
+                    continue;
+                }
+                const auto spec = mdux::medui::transitionOf(screen, node.id);
+                if (!spec.has_value() || !hasText) {
+                    continue;
+                }
+                // The page arrived at is the last one, and the page left the first. Only this node changes page.
+                const TableData left    = tableData(screen, {.last = false});
+                TableData       arrived = tableData(screen, {.last = false});
+                const TableData lastPages = tableData(screen, {.last = true});
+                for (std::size_t index = 0; index < arrived.slots.size() && index < lastPages.slots.size(); ++index) {
+                    if (arrived.slots[index].nodeId == node.id) {
+                        arrived.slots[index].first = lastPages.slots[index].first;
+                    }
+                }
+                std::vector<mdux::medui::SelectionSlot> leftEntries;
+                std::vector<mdux::medui::SelectionSlot> arrivedEntries;
+                if (const auto* selection = std::get_if<mdux::medui::SelectionSpec>(&node.payload); selection != nullptr) {
+                    const std::size_t page  = std::max<std::size_t>(selection->visibleRows, 1U);
+                    const std::size_t count = selection->keys.size();
+                    leftEntries.push_back({.nodeId = node.id, .selected = 0U});
+                    arrivedEntries.push_back(
+                        {.nodeId = node.id, .selected = 0U, .first = static_cast<std::uint32_t>(count > 0 ? (count - 1U) / page * page : 0U)});
+                }
+                const auto tablesLeft      = mdux::medui::TableBinding::create(screen, left.slots);
+                const auto tablesArrived   = mdux::medui::TableBinding::create(screen, arrived.slots);
+                const auto entriesLeft     = mdux::medui::SelectionBinding::create(screen, leftEntries);
+                const auto entriesArrived  = mdux::medui::SelectionBinding::create(screen, arrivedEntries);
+                if (!tablesLeft || !tablesArrived || !entriesLeft || !entriesArrived) {
+                    failed(node.id, "its pages cannot be bound");
+                    continue;
+                }
+                const std::array<mdux::medui::ActiveTransition, 1> active{mdux::medui::ActiveTransition{.nodeId = node.id}};
+                const auto at = [&](std::uint64_t now, bool reduced) {
+                    return motionFrame(*tablesArrived, *entriesArrived, {.nowMs = now, .reducedMotion = reduced, .transitions = active});
+                };
+                // The settled screen at the same instant, so a periodic node elsewhere is in the same phase.
+                const auto settled = [&](const auto& tables, const auto& entries, std::uint64_t now) {
+                    return motionFrame(tables, entries, {.nowMs = now});
+                };
+                const std::uint64_t half    = spec->durationMs / 2U;
+                const auto          before  = settled(*tablesLeft, *entriesLeft, 0);
+                const auto          after   = settled(*tablesArrived, *entriesArrived, 0);
+                const auto          midway  = settled(*tablesArrived, *entriesArrived, half);
+                const auto          done    = settled(*tablesArrived, *entriesArrived, spec->durationMs);
+                const auto          still   = motionFrame(*tablesArrived, *entriesArrived, {.reducedMotion = true});
+                const auto          start   = at(0, false);
+                const auto          middle  = at(half, false);
+                const auto          end     = at(spec->durationMs, false);
+                const auto          reduced = at(0, true);
+                if (!before || !after || !midway || !done || !still || !start || !middle || !end || !reduced) {
+                    return result;
+                }
+                if (after->empty() || *before == *after) {
+                    failed(node.id, "its two pages do not differ, so the transition shows nothing");
+                    continue;
+                }
+                if (*start != *before) {
+                    failed(node.id, "the first phase of its transition is not the page left");
+                }
+                if (middle->empty() || *middle == *midway || !sameOutside(*middle, *midway)) {
+                    failed(node.id, "the middle of its transition is not a fade of its own rectangle alone");
+                }
+                if (*end != *done) {
+                    failed(node.id, "the end of its transition is not the page arrived at");
+                }
+                if (*reduced != *still) {
+                    failed(node.id, "reduced motion does not change the page at once");
+                }
+            }
+        }
         struct Marked {
             std::vector<mdux::core::ColorRgba8> pixels;  // empty when the runtime refused the state
             std::array<std::size_t, 3>          cost{};  // vertices, indices, commands

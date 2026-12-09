@@ -281,6 +281,7 @@ target_sources(MduXCore
             include/mdux/medui/Compose.cppm
             include/mdux/medui/Field.cppm
             include/mdux/medui/Input.cppm
+            include/mdux/medui/Motion.cppm
             include/mdux/medui/Reading.cppm
             include/mdux/medui/Screen.cppm
             include/mdux/medui/Trace.cppm

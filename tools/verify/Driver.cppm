@@ -456,6 +456,8 @@ struct RunResult {
     std::vector<StateGolden> stateGoldens;
     /// Renders the state matrix needed, counted apart from `renderCount`'s one per scope.
     std::size_t stateRenderCount{0};
+    /// Frames the motion obligations rendered (#531).
+    std::size_t motionRenderCount{0};
 };
 
 /**

@@ -89,6 +89,7 @@ public:
             ms::TableSlot& slot = *table(node->id);
             TableRows&     rows = *tableRows(node->id);
             if (!bound.hasValue) {
+                std::erase_if(transitions_, [&](const ms::ActiveTransition& active) { return active.nodeId == node->id; });
                 rows.bound = false;
                 slot.first = 0;
                 return true;
@@ -106,6 +107,8 @@ public:
             if (!ms::checkTable(*held, next).has_value()) {
                 return false;
             }
+            // New rows are not a page change: a transition from a page that may be gone ends.
+            std::erase_if(transitions_, [&](const ms::ActiveTransition& active) { return active.nodeId == node->id; });
             slot       = next;
             rows.bound = true;
         } else if (const auto* spec = std::get_if<ms::SelectionSpec>(&node->payload)) {
@@ -304,6 +307,12 @@ public:
     [[nodiscard]] Outcome update(mdux::medui::EventQueue& queue, bool overflowed, std::uint64_t nowMs) {
         namespace ms = mdux::medui;
         Outcome outcome;
+        nowMs_ = nowMs;
+        // An elapsed transition is dropped: its node's slot already shows where it arrived.
+        std::erase_if(transitions_, [&](const ms::ActiveTransition& active) {
+            const auto spec = ms::transitionOf(*screen_, active.nodeId);
+            return !spec || !ms::transitionFrame(*spec, active.startMs, nowMs_, reducedMotion_).running;
+        });
         if (overflowed) {
             queue.clear();
             latch_.cancel();
@@ -328,7 +337,7 @@ public:
                 at_                           = ms::SurfacePoint{.x = pointer->x, .y = pointer->y};
                 const auto             views  = selectionBinding();
                 const auto             tables = tableBinding();
-                const auto             press  = ms::resolvePress(*screen_, pointer->x, pointer->y, views, tables, keyboardView(), dateBinding());
+                const auto             press  = ms::resolvePress(*screen_, pointer->x, pointer->y, views, tables, keyboardView(), dateBinding(), motion());
                 const bool             hit    = press.has_value() && press->has_value();
                 const std::string_view node   = hit ? (*press)->nodeId : std::string_view{};
                 const std::uint32_t    option = hit ? (*press)->option : 0U;
@@ -383,8 +392,8 @@ public:
                 const bool down  = key->kind == ms::KeyKind::Down;
                 if (key->key == ms::KeyCode::Commit) {
                     if (down) {
-                        static_cast<void>(keyboard_.enterDown(*screen_, *key, {}, views, tableBinding()));
-                    } else if (const auto action = keyboard_.enterUp(*screen_, *key, {}, views, tableBinding()); action && action->has_value()) {
+                        static_cast<void>(keyboard_.enterDown(*screen_, *key, {}, views, tableBinding(), motion()));
+                    } else if (const auto action = keyboard_.enterUp(*screen_, *key, {}, views, tableBinding(), motion()); action && action->has_value()) {
                         activate(**action, outcome);
                     }
                 } else if (down && (key->key == ms::KeyCode::FocusNext || key->key == ms::KeyCode::FocusPrev)) {
@@ -395,7 +404,7 @@ public:
                     }
                     latch_.cancel();
                 } else if (down && key->key == ms::KeyCode::Cancel) {
-                    if (const auto action = keyboard_.escape(*screen_, *key, views); action && action->has_value()) {
+                    if (const auto action = keyboard_.escape(*screen_, *key, views, motion()); action && action->has_value()) {
                         activate(**action, outcome);
                     } else {
                         keyboard_.blur();
@@ -418,7 +427,7 @@ public:
         followKeyboardFocus();
         // The pointer may not have moved while a list opened over it, by a key or by the host.
         if (held_.holding()) {
-            const auto under = ms::resolvePress(*screen_, at_.x, at_.y, selectionBinding(), tableBinding(), keyboardView(), dateBinding());
+            const auto under = ms::resolvePress(*screen_, at_.x, at_.y, selectionBinding(), tableBinding(), keyboardView(), dateBinding(), motion());
             held_.moved(under.has_value() ? *under : std::nullopt);
         }
         if (const auto due = held_.advance(nowMs); due.has_value()) {
@@ -474,8 +483,27 @@ public:
                     control.value    = slot.value;
                 }
             }
+            control.phase = 0;
+            for (const mdux::medui::ActiveTransition& active : transitions_) {
+                const auto spec = mdux::medui::transitionOf(*screen_, active.nodeId);
+                if (active.nodeId != control.nodeId || !spec) {
+                    continue;
+                }
+                const mdux::medui::TransitionFrame frame = mdux::medui::transitionFrame(*spec, active.startMs, nowMs_, reducedMotion_);
+                control.phase = !frame.running ? 0 : frame.outgoing ? 1 : 2;
+            }
         }
         return controls_;
+    }
+
+    /// The host's reduced-motion setting (#531), as it holds its theme.
+    void setReducedMotion(bool reduced) noexcept {
+        reducedMotion_ = reduced;
+    }
+
+    /// The injected time of the last update, the setting and the page changes in progress.
+    [[nodiscard]] mdux::medui::MotionView motion() const noexcept {
+        return {.nowMs = nowMs_, .reducedMotion = reducedMotion_, .transitions = transitions_};
     }
 
     /// The value of the field last focused, which `expect field` reads. Empty before any field was.
@@ -554,7 +582,8 @@ public:
                        extras.charts,
                        *tables,
                        keyboardView(),
-                       *dates);
+                       *dates,
+                       motion());
         if (!recorded) {
             return mdux::core::err(recorded.error());
         }
@@ -570,6 +599,14 @@ private:
     }
 
     std::vector<std::string_view> disabled_{};
+
+    /// Starts the transition a node declares, from the page it showed. A node that declares none changes at once.
+    void startTransition(std::string_view nodeId, const mdux::medui::TransitionSpec& spec, std::uint32_t fromFirst) {
+        std::erase_if(transitions_, [&](const mdux::medui::ActiveTransition& active) { return active.nodeId == nodeId; });
+        if (spec.declared() && !reducedMotion_) {
+            transitions_.push_back({.nodeId = nodeId, .startMs = nowMs_, .fromFirst = fromFirst});
+        }
+    }
 
     /// One field's scalars, which the host owns, and the editor over them.
     struct Field {
@@ -817,6 +854,7 @@ private:
             ms::TableSlot& slot = *table(node->id);
             if (tableRows(node->id)->bound) {
                 if (const auto first = ms::tablePage(*spec, slot.rows, slot.first, *action.command == ms::SelectionCommand::NextPage)) {
+                    startTransition(node->id, spec->transition, slot.first);
                     slot.first = *first;
                 }
             }
@@ -841,6 +879,7 @@ private:
                 case Command::PreviousPage:
                 case Command::NextPage:
                     if (const auto first = ms::selectionPage(*spec, slot.first, *action.command == Command::NextPage)) {
+                        startTransition(node->id, spec->transition, slot.first);
                         slot.first = *first;
                     }
                     break;
@@ -899,6 +938,9 @@ private:
     mdux::medui::PressLatch                 latch_{};
     mdux::medui::HeldRepeat                 held_{};
     mdux::medui::SurfacePoint               at_{};  ///< where the pointer last was
+    std::vector<mdux::medui::ActiveTransition> transitions_{};
+    std::uint64_t                              nowMs_{0};
+    bool                                       reducedMotion_{false};
     mdux::medui::KeyboardOperator           keyboard_{};
     std::uint64_t                           sequence_{0};
 };
@@ -936,6 +978,7 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
             refusedBind = !host.bind(bound) || refusedBind;
         }
 
+        host.setReducedMotion(runner.reducedMotion());
         PanelHost::Outcome batch{};
         for (std::uint32_t frame = 0; frame < runner.framesThisAdvance(); ++frame) {
             const auto outcome = host.update(queue, frame == 0 && load.queueTooSmall, runner.nowMs());

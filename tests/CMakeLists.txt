@@ -902,6 +902,7 @@ add_executable(medui_spec
     medui/ScalarTests.cpp
     medui/ChartTests.cpp
     medui/TableTests.cpp
+    medui/MotionTests.cpp
     medui/MarkTests.cpp
     medui/ButtonTests.cpp
     medui/ChoiceTests.cpp
@@ -1147,6 +1148,7 @@ add_executable(medui_tools_spec
     medui/ScalarCompileTests.cpp
     medui/ChartCompileTests.cpp
     medui/TableCompileTests.cpp
+    medui/MotionCompileTests.cpp
     medui/TextEntryCompileTests.cpp
     medui/SelectionCompileTests.cpp
     medui/TypographyCompileTests.cpp

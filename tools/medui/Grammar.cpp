@@ -164,6 +164,10 @@ template <typename Enum, typename Name>
             return "RepeatName";
         case FieldDomain::Duration:
             return "Duration";
+        case FieldDomain::TransitionName:
+            return "TransitionName";
+        case FieldDomain::EasingName:
+            return "EasingName";
         case FieldDomain::ZoneList:
             return "ZoneList";
         case FieldDomain::Degrees:
@@ -265,6 +269,10 @@ template <typename Enum, typename Name>
             return "a member of namedValues.label_placement";
         case FieldDomain::RepeatName:
             return "a member of namedValues.repeat";
+        case FieldDomain::TransitionName:
+            return "a member of namedValues.transition";
+        case FieldDomain::EasingName:
+            return "a member of namedValues.easing";
         case FieldDomain::Duration:
             return "N ms, N s, N min or N h, with N a positive integer";
         case FieldDomain::ZoneList:
@@ -1014,6 +1022,9 @@ constexpr std::array<StateCarrier, 57> stateCarriers{
     // Local extensions (A2-DRAFT-B5): `keys` on a NumericKeypad; `mask` is `Plain` when omitted.
     put(section, "keys", literals({"Digits", "DigitsDecimal", "DigitsSign"}));
     put(section, "mask", literals({"Plain", "Masked"}));
+    // Local extensions (#531): how a pager shows a page change.
+    put(section, "transition", literals({"Fade"}));
+    put(section, "easing", literals({"Linear", "EaseIn", "EaseOut", "EaseInOut"}));
     return section;
 }
 

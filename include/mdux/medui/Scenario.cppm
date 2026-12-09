@@ -105,6 +105,7 @@ enum class ExpectKind : std::uint8_t {
     Value,         ///< a control's bound value equals a pinned one, or is unbound
     View,          ///< a selection control shows the page starting at a pinned option, open or closed
     Activations,   ///< a control has been activated a pinned number of times since the replay began
+    Motion,        ///< a pager's transition is at a named phase: settled, outgoing or incoming (#531)
 };
 
 [[nodiscard]] constexpr std::string_view toWire(ExpectKind kind) noexcept {
@@ -122,6 +123,7 @@ enum class ExpectKind : std::uint8_t {
         case ExpectKind::Value:        return "value";
         case ExpectKind::View:         return "view";
         case ExpectKind::Activations:  return "activations";
+        case ExpectKind::Motion:       return "motion";
         case ExpectKind::Unspecified:  return {};
     }
     return {};
@@ -141,6 +143,7 @@ enum class ExpectKind : std::uint8_t {
     if (wire == "value")       return ExpectKind::Value;
     if (wire == "view")        return ExpectKind::View;
     if (wire == "activations") return ExpectKind::Activations;
+    if (wire == "motion")      return ExpectKind::Motion;
     return std::nullopt;
 }
 
@@ -236,6 +239,7 @@ enum class StepKind : std::uint8_t {
     Quality,      ///< set a bound value's data quality (#455)
     Bind,         ///< the host gives a control a value, or takes it away (#486)
     Wait,         ///< injected time passes before the next batch (#486)
+    Motion,       ///< the host selects full or reduced motion (#531)
 };
 
 [[nodiscard]] constexpr std::string_view toWire(StepKind kind) noexcept {
@@ -251,6 +255,7 @@ enum class StepKind : std::uint8_t {
         case StepKind::Quality:     return "quality";
         case StepKind::Bind:        return "bind";
         case StepKind::Wait:        return "wait";
+        case StepKind::Motion:      return "motion";
     }
     return {};
 }
@@ -267,6 +272,7 @@ enum class StepKind : std::uint8_t {
     if (wire == "quality")     return StepKind::Quality;
     if (wire == "bind")        return StepKind::Bind;
     if (wire == "wait")        return StepKind::Wait;
+    if (wire == "motion")      return StepKind::Motion;
     return std::nullopt;
 }
 
@@ -290,7 +296,7 @@ struct ScenarioStep {
     std::string_view          capture{};   ///< Capture: the marker name
     /// Interaction / Quality / Bind: the node the step names. Pointer: the node `part` belongs to.
     std::string_view          stateNode{};
-    /// Interaction: an `InteractionState` position. Quality: a `DataQuality` position.
+    /// Interaction: an `InteractionState` position. Quality: a `DataQuality` position. Motion: 1 for reduced.
     std::uint8_t              stateValue{0};
     /// Pointer: which part of `stateNode` is pressed - an option or key number, or `back`, `forward`,
     /// `face`, `decrease`, `increase`, `low`, `high`, or a date control's `day-up` to `minute-down` and
@@ -479,6 +485,12 @@ struct CompiledScenario {
                     }
                     eventsSinceAdvance = true;
                     break;
+                case StepKind::Motion:
+                    if (step.stateValue > 1) {
+                        return mdux::core::err(ScenarioError::MalformedStep);
+                    }
+                    eventsSinceAdvance = true;
+                    break;
                 case StepKind::Interaction:
                 case StepKind::Quality: {
                     const std::size_t members =
@@ -583,6 +595,7 @@ struct NamedControl {
     std::uint32_t    first{0};         ///< the first option of the page shown
     bool             open{false};
     std::uint32_t    activations{0};   ///< since the replay began
+    std::uint8_t     phase{0};         ///< a pager's transition: 0 settled, 1 outgoing, 2 incoming (#531)
 };
 
 /// The `mdux.medui.screen::FrameStats` counters a scenario may expect, by value. The caller fills
@@ -742,6 +755,11 @@ public:
         return nowMs_;
     }
 
+    /// Whether the scenario has selected reduced motion (#531).
+    [[nodiscard]] constexpr bool reducedMotion() const noexcept {
+        return reducedMotion_;
+    }
+
     /// `loadNextBatch()` for a host that shows no pressable part: a part press then faults.
     [[nodiscard]] constexpr BatchLoad loadNextBatch(EventQueue& queue) noexcept {
         return loadNextBatch(queue, [](std::string_view, std::string_view) { return std::optional<SurfacePoint>{}; });
@@ -789,6 +807,9 @@ public:
                     break;
                 case StepKind::Wait:
                     nowMs_ += step.waitMs;
+                    break;
+                case StepKind::Motion:
+                    reducedMotion_ = step.stateValue != 0;
                     break;
                 case StepKind::Key:     push(InputEvent{step.key}); break;
                 case StepKind::Text:    push(InputEvent{step.text}); break;
@@ -957,7 +978,8 @@ private:
                 return obs.overflowed == e.flag;
             case ExpectKind::Value:
             case ExpectKind::View:
-            case ExpectKind::Activations: {
+            case ExpectKind::Activations:
+            case ExpectKind::Motion: {
                 for (const NamedControl& control : obs.controls) {
                     if (control.nodeId != e.nodeId) {
                         continue;
@@ -967,6 +989,9 @@ private:
                     }
                     if (e.kind == ExpectKind::View) {
                         return control.first == e.count && control.open == e.flag;
+                    }
+                    if (e.kind == ExpectKind::Motion) {
+                        return control.phase == e.count;
                     }
                     return control.activations == e.count;
                 }
@@ -994,6 +1019,7 @@ private:
     std::array<ScenarioBind, maxScenarioBatchBinds> binds_{};
     std::size_t                                 bindCount_{0};
     std::uint64_t                               nowMs_{0};
+    bool                                        reducedMotion_{false};
     ReplayFault                                 fault_{ReplayFault::None};
     std::size_t                                 faultStep_{0};
 };

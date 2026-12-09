@@ -366,6 +366,14 @@
     {
       "entry": "MDUX-X019",
       "proposal": "A2-DRAFT-B5"
+    },
+    {
+      "entry": "MDUX-X020",
+      "proposal": "A2-DRAFT-A9"
+    },
+    {
+      "entry": "MDUX-X021",
+      "proposal": "A2-DRAFT-A9"
     }
   ],
   "components": [
@@ -3952,7 +3960,7 @@
         },
         "AC-05": {
           "status": "not-applicable",
-          "reason": "a static face; no value is bound at run time"
+          "reason": "no value is bound at run time; its phase is a function of injected time"
         },
         "AC-06": {
           "status": "not-applicable",

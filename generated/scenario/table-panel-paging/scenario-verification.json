@@ -1,8 +1,12 @@
 {
   "captures": [
     "first-page",
+    "transition-start",
+    "transition-outgoing",
+    "transition-incoming",
     "middle-page",
     "last-page",
+    "reduced-motion",
     "one-page",
     "no-rows"
   ],
@@ -11,12 +15,12 @@
     {
       "id": "table-panel-paging",
       "role": "scenarioPackage",
-      "sha256": "b453c2d755db201a5e20eca3273e6d409a9b2a0996073eb9735d50f39936ebff"
+      "sha256": "66fb8f747dc3c5c2075da3156da405470af815ecccee72c02e120247396b1bb1"
     },
     {
       "id": "table-panel",
       "role": "screenPackage",
-      "sha256": "5386d068fca2a5bc905067756489e86acd5b237223efd55bc2288bcac7861b6b"
+      "sha256": "4690af020002053f5e1afa381ad3f2082afd71237e062030b1545b4a9185f644"
     },
     {
       "id": "table-panel",
@@ -200,6 +204,366 @@
       "reason": "the capture shows one view of the control, and this word may not be on it"
     },
     {
+      "capture": "transition-start",
+      "check": "InkContainment",
+      "nodeId": "records/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-start",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-start",
+      "check": "InkContainment",
+      "nodeId": "records/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-start",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-start",
+      "check": "InkContainment",
+      "nodeId": "records/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-start",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-start",
+      "check": "InkContainment",
+      "nodeId": "records/text/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-start",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/text/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-start",
+      "check": "InkContainment",
+      "nodeId": "records/text/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-start",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/text/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-start",
+      "check": "InkContainment",
+      "nodeId": "records/text/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-start",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/text/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-start",
+      "check": "InkContainment",
+      "nodeId": "records/state/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-start",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/state/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-start",
+      "check": "InkContainment",
+      "nodeId": "records/state/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-start",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/state/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-start",
+      "check": "InkContainment",
+      "nodeId": "channels/state/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-start",
+      "check": "LocalizedTextPresence",
+      "nodeId": "channels/state/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-start",
+      "check": "InkContainment",
+      "nodeId": "channels/state/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-start",
+      "check": "LocalizedTextPresence",
+      "nodeId": "channels/state/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "InkContainment",
+      "nodeId": "records/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "InkContainment",
+      "nodeId": "records/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "InkContainment",
+      "nodeId": "records/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "InkContainment",
+      "nodeId": "records/text/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/text/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "InkContainment",
+      "nodeId": "records/text/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/text/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "InkContainment",
+      "nodeId": "records/text/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/text/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "InkContainment",
+      "nodeId": "records/state/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/state/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "InkContainment",
+      "nodeId": "records/state/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/state/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "InkContainment",
+      "nodeId": "channels/state/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "LocalizedTextPresence",
+      "nodeId": "channels/state/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "InkContainment",
+      "nodeId": "channels/state/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "LocalizedTextPresence",
+      "nodeId": "channels/state/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "InkContainment",
+      "nodeId": "records/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "InkContainment",
+      "nodeId": "records/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "InkContainment",
+      "nodeId": "records/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "InkContainment",
+      "nodeId": "records/text/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/text/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "InkContainment",
+      "nodeId": "records/text/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/text/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "InkContainment",
+      "nodeId": "records/text/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/text/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "InkContainment",
+      "nodeId": "records/state/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/state/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "InkContainment",
+      "nodeId": "records/state/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/state/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "InkContainment",
+      "nodeId": "channels/state/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "LocalizedTextPresence",
+      "nodeId": "channels/state/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "InkContainment",
+      "nodeId": "channels/state/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "LocalizedTextPresence",
+      "nodeId": "channels/state/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
       "capture": "middle-page",
       "check": "InkContainment",
       "nodeId": "records/0",
@@ -435,6 +799,126 @@
     },
     {
       "capture": "last-page",
+      "check": "LocalizedTextPresence",
+      "nodeId": "channels/state/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "InkContainment",
+      "nodeId": "records/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "InkContainment",
+      "nodeId": "records/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "InkContainment",
+      "nodeId": "records/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "InkContainment",
+      "nodeId": "records/text/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/text/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "InkContainment",
+      "nodeId": "records/text/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/text/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "InkContainment",
+      "nodeId": "records/text/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/text/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "InkContainment",
+      "nodeId": "records/state/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/state/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "InkContainment",
+      "nodeId": "records/state/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "LocalizedTextPresence",
+      "nodeId": "records/state/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "InkContainment",
+      "nodeId": "channels/state/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "LocalizedTextPresence",
+      "nodeId": "channels/state/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "InkContainment",
+      "nodeId": "channels/state/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "reduced-motion",
       "check": "LocalizedTextPresence",
       "nodeId": "channels/state/1",
       "reason": "the capture shows one view of the control, and this word may not be on it"
@@ -762,6 +1246,216 @@
           "version": 1
         }
       },
+      "capture": "transition-start",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "transition-start",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "transition-start",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "transition-start",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "transition-start",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "channels",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "transition-outgoing",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "channels",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "transition-incoming",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "channels",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
       "capture": "middle-page",
       "check": "Bounds",
       "finding": "Held",
@@ -881,6 +1575,76 @@
     },
     {
       "capture": "last-page",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "channels",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "reduced-motion",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "reduced-motion",
       "check": "RegionPainted",
       "finding": "Held",
       "kind": "rendered",
@@ -1095,35 +1859,42 @@
       "step": 22
     },
     {
+      "expectKind": "motion",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 23
+    },
+    {
       "expectKind": "view",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 27
+      "step": 28
     },
     {
-      "expectKind": "view",
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 29
+    },
+    {
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
       "step": 32
     },
     {
-      "expectKind": "view",
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
       "step": 36
     },
     {
-      "expectKind": "view",
-      "finding": "Held",
-      "kind": "binding",
-      "scope": "en-US",
-      "step": 37
-    },
-    {
-      "expectKind": "value",
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
@@ -1134,38 +1905,112 @@
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 41
-    },
-    {
-      "expectKind": "view",
-      "finding": "Held",
-      "kind": "binding",
-      "scope": "en-US",
       "step": 45
     },
     {
-      "expectKind": "value",
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 49
+      "step": 48
     },
     {
       "expectKind": "view",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 50
+      "step": 53
     },
     {
-      "expectKind": "value",
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
       "step": 54
     },
     {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 59
+    },
+    {
+      "expectKind": "motion",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 60
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 61
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 66
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 67
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 71
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 75
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 76
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 80
+    },
+    {
       "capture": "first-page",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "en-US"
+    },
+    {
+      "capture": "transition-start",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "en-US"
+    },
+    {
+      "capture": "transition-outgoing",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "en-US"
+    },
+    {
+      "capture": "transition-incoming",
       "finding": "Held",
       "kind": "capture",
       "scope": "en-US"
@@ -1178,6 +2023,12 @@
     },
     {
       "capture": "last-page",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "en-US"
+    },
+    {
+      "capture": "reduced-motion",
       "finding": "Held",
       "kind": "capture",
       "scope": "en-US"
@@ -1275,6 +2126,216 @@
           "version": 1
         }
       },
+      "capture": "transition-start",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "transition-start",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "transition-start",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "transition-start",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "transition-start",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "channels",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "transition-outgoing",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "channels",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "transition-incoming",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "channels",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
       "capture": "middle-page",
       "check": "Bounds",
       "finding": "Held",
@@ -1394,6 +2455,76 @@
     },
     {
       "capture": "last-page",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "channels",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "reduced-motion",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "reduced-motion",
       "check": "RegionPainted",
       "finding": "Held",
       "kind": "rendered",
@@ -1608,35 +2739,42 @@
       "step": 22
     },
     {
+      "expectKind": "motion",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 23
+    },
+    {
       "expectKind": "view",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 27
+      "step": 28
     },
     {
-      "expectKind": "view",
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 29
+    },
+    {
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
       "step": 32
     },
     {
-      "expectKind": "view",
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
       "step": 36
     },
     {
-      "expectKind": "view",
-      "finding": "Held",
-      "kind": "binding",
-      "scope": "fr-FR",
-      "step": 37
-    },
-    {
-      "expectKind": "value",
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
@@ -1647,38 +2785,112 @@
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 41
-    },
-    {
-      "expectKind": "view",
-      "finding": "Held",
-      "kind": "binding",
-      "scope": "fr-FR",
       "step": 45
     },
     {
-      "expectKind": "value",
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 49
+      "step": 48
     },
     {
       "expectKind": "view",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 50
+      "step": 53
     },
     {
-      "expectKind": "value",
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
       "step": 54
     },
     {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 59
+    },
+    {
+      "expectKind": "motion",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 60
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 61
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 66
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 67
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 71
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 75
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 76
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 80
+    },
+    {
       "capture": "first-page",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "transition-start",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "transition-outgoing",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "transition-incoming",
       "finding": "Held",
       "kind": "capture",
       "scope": "fr-FR"
@@ -1691,6 +2903,12 @@
     },
     {
       "capture": "last-page",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "reduced-motion",
       "finding": "Held",
       "kind": "capture",
       "scope": "fr-FR"
@@ -1788,6 +3006,216 @@
           "version": 1
         }
       },
+      "capture": "transition-start",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "transition-start",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "transition-start",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "transition-start",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "transition-start",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "channels",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "transition-outgoing",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "channels",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "transition-incoming",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "channels",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
       "capture": "middle-page",
       "check": "Bounds",
       "finding": "Held",
@@ -1907,6 +3335,76 @@
     },
     {
       "capture": "last-page",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "channels",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "reduced-motion",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "reduced-motion",
       "check": "RegionPainted",
       "finding": "Held",
       "kind": "rendered",
@@ -2121,35 +3619,42 @@
       "step": 22
     },
     {
+      "expectKind": "motion",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 23
+    },
+    {
       "expectKind": "view",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 27
+      "step": 28
     },
     {
-      "expectKind": "view",
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 29
+    },
+    {
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
       "step": 32
     },
     {
-      "expectKind": "view",
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
       "step": 36
     },
     {
-      "expectKind": "view",
-      "finding": "Held",
-      "kind": "binding",
-      "scope": "ru-RU",
-      "step": 37
-    },
-    {
-      "expectKind": "value",
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
@@ -2160,38 +3665,112 @@
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 41
-    },
-    {
-      "expectKind": "view",
-      "finding": "Held",
-      "kind": "binding",
-      "scope": "ru-RU",
       "step": 45
     },
     {
-      "expectKind": "value",
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 49
+      "step": 48
     },
     {
       "expectKind": "view",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 50
+      "step": 53
     },
     {
-      "expectKind": "value",
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
       "step": 54
     },
     {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 59
+    },
+    {
+      "expectKind": "motion",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 60
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 61
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 66
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 67
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 71
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 75
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 76
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 80
+    },
+    {
       "capture": "first-page",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "transition-start",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "transition-outgoing",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "transition-incoming",
       "finding": "Held",
       "kind": "capture",
       "scope": "ru-RU"
@@ -2204,6 +3783,12 @@
     },
     {
       "capture": "last-page",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "reduced-motion",
       "finding": "Held",
       "kind": "capture",
       "scope": "ru-RU"
@@ -2301,6 +3886,216 @@
           "version": 1
         }
       },
+      "capture": "transition-start",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "transition-start",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "transition-start",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "transition-start",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "transition-start",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "channels",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "transition-outgoing",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "transition-outgoing",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "channels",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "transition-incoming",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "transition-incoming",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "channels",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
       "capture": "middle-page",
       "check": "Bounds",
       "finding": "Held",
@@ -2420,6 +4215,76 @@
     },
     {
       "capture": "last-page",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "channels",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "reduced-motion",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "reduced-motion",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "records",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "reduced-motion",
       "check": "RegionPainted",
       "finding": "Held",
       "kind": "rendered",
@@ -2634,35 +4499,42 @@
       "step": 22
     },
     {
+      "expectKind": "motion",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 23
+    },
+    {
       "expectKind": "view",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 27
+      "step": 28
     },
     {
-      "expectKind": "view",
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 29
+    },
+    {
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
       "step": 32
     },
     {
-      "expectKind": "view",
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
       "step": 36
     },
     {
-      "expectKind": "view",
-      "finding": "Held",
-      "kind": "binding",
-      "scope": "vi-VN",
-      "step": 37
-    },
-    {
-      "expectKind": "value",
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
@@ -2673,38 +4545,112 @@
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 41
-    },
-    {
-      "expectKind": "view",
-      "finding": "Held",
-      "kind": "binding",
-      "scope": "vi-VN",
       "step": 45
     },
     {
-      "expectKind": "value",
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 49
+      "step": 48
     },
     {
       "expectKind": "view",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 50
+      "step": 53
     },
     {
-      "expectKind": "value",
+      "expectKind": "motion",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
       "step": 54
     },
     {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 59
+    },
+    {
+      "expectKind": "motion",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 60
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 61
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 66
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 67
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 71
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 75
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 76
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 80
+    },
+    {
       "capture": "first-page",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "transition-start",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "transition-outgoing",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "transition-incoming",
       "finding": "Held",
       "kind": "capture",
       "scope": "vi-VN"
@@ -2717,6 +4663,12 @@
     },
     {
       "capture": "last-page",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "reduced-motion",
       "finding": "Held",
       "kind": "capture",
       "scope": "vi-VN"

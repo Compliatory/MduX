@@ -1,8 +1,12 @@
 {
   "captureNames": [
     "first-page",
+    "transition-start",
+    "transition-outgoing",
+    "transition-incoming",
     "middle-page",
     "last-page",
+    "reduced-motion",
     "one-page",
     "no-rows"
   ],
@@ -183,6 +187,111 @@
       "kind": "expect"
     },
     {
+      "expect": {
+        "count": 1,
+        "kind": "motion",
+        "node": "records"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "transition-start"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "records",
+        "part": "forward",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "records",
+        "part": "forward",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 4,
+        "kind": "view",
+        "node": "records",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 2,
+        "kind": "activations",
+        "node": "records"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 60
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "motion",
+        "node": "records"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "transition-outgoing"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 80
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 2,
+        "kind": "motion",
+        "node": "records"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "transition-incoming"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 60
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "motion",
+        "node": "records"
+      },
+      "kind": "expect"
+    },
+    {
       "kind": "capture",
       "name": "middle-page"
     },
@@ -212,6 +321,22 @@
         "kind": "view",
         "node": "records",
         "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 200
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "motion",
+        "node": "records"
       },
       "kind": "expect"
     },
@@ -249,6 +374,18 @@
       "kind": "expect"
     },
     {
+      "expect": {
+        "count": 0,
+        "kind": "motion",
+        "node": "records"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "motion",
+      "reduced": true
+    },
+    {
       "kind": "pointer",
       "pointer": {
         "node": "channels",
@@ -279,12 +416,28 @@
     },
     {
       "expect": {
+        "count": 0,
+        "kind": "motion",
+        "node": "channels"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
         "first": 8,
         "kind": "view",
         "node": "records",
         "open": false
       },
       "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "reduced-motion"
+    },
+    {
+      "kind": "motion",
+      "reduced": false
     },
     {
       "kind": "bind",

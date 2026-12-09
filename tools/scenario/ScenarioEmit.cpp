@@ -111,6 +111,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
         case ms::ExpectKind::Value:        return "mdux::medui::ExpectKind::Value";
         case ms::ExpectKind::View:         return "mdux::medui::ExpectKind::View";
         case ms::ExpectKind::Activations:  return "mdux::medui::ExpectKind::Activations";
+        case ms::ExpectKind::Motion:       return "mdux::medui::ExpectKind::Motion";
         case ms::ExpectKind::Unspecified:  return "mdux::medui::ExpectKind::Unspecified";
     }
     return "mdux::medui::ExpectKind::Unspecified";
@@ -202,6 +203,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                 case ms::StepKind::Quality: return "Quality";
                 case ms::StepKind::Bind:    return "Bind";
                 case ms::StepKind::Wait:    return "Wait";
+                case ms::StepKind::Motion:  return "Motion";
             }
             return "Advance";
         }());
@@ -238,6 +240,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                 break;
             case ms::StepKind::Wait:
                 out += std::format(", .waitMs = {}u", s.waitMs);
+                break;
+            case ms::StepKind::Motion:
+                out += std::format(", .stateValue = {}u", s.stateValue);
                 break;
             case ms::StepKind::Expect: {
                 const ScriptExpect& e = s.expect;
@@ -288,6 +293,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                         out += std::format(", .count = {}u, .nodeId = {}, .flag = {}", e.count, quotedLiteral(e.nodeId), e.flag);
                         break;
                     case ms::ExpectKind::Activations:
+                    case ms::ExpectKind::Motion:
                         out += std::format(", .count = {}u, .nodeId = {}", e.count, quotedLiteral(e.nodeId));
                         break;
                     case ms::ExpectKind::Unspecified:

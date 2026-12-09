@@ -1617,6 +1617,8 @@ std::string_view describe(ScreenError error) noexcept {
             return "a chart point's x is outside the x axis";
         case ScreenError::ChartAbscissaNotIncreasing:
             return "a line series does not increase along x";
+        case ScreenError::UnknownMotionNode:
+            return "an active transition names no node with a declared transition, or names one twice";
         case ScreenError::UnknownTableNode:
             return "a table slot names no Table or List on this screen";
         case ScreenError::DuplicateTable:
@@ -2505,13 +2507,14 @@ namespace {
     return {};
 }
 
-/// An `ActivityIndicator`'s static face: three quarters of a ring (ADR-045; animation is #388 A9).
-[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordActivity(mdux::draw::DrawList& list, const NodeRect& bounds, mdux::core::ColorRgba8 colour, FrameStats& stats) noexcept {
+/// An `ActivityIndicator`'s face: three quarters of a ring (ADR-045), turned by `from` thousandths of a degree (#531).
+[[nodiscard]] mdux::core::ResultVoid<ScreenError>
+recordActivity(mdux::draw::DrawList& list, const NodeRect& bounds, mdux::core::ColorRgba8 colour, std::int64_t from, FrameStats& stats) noexcept {
     if (const auto framed = recordScalarFrame(list, bounds, colour, stats); !framed.has_value()) {
         return framed;
     }
     const ScalarCircle circle = scalarCircle(bounds);
-    return recordArcBand(list, circle, circle.radius - 2, circle.radius / 4, 0, 270'000, colour, stats);
+    return recordArcBand(list, circle, circle.radius - 2, circle.radius / 4, from, from + 270'000, colour, stats);
 }
 
 /// A 16 px chevron pointing up, down, left or right, in two strokes.
@@ -3601,6 +3604,31 @@ constexpr std::int32_t dateInset = 4;
     return {};
 }
 
+std::optional<TransitionSpec> transitionOf(const ScreenPackage& screen, std::string_view nodeId) noexcept {
+    for (const CompiledNode& node : screen.nodes) {
+        if (node.id != nodeId) {
+            continue;
+        }
+        if (const auto* table = std::get_if<TableSpec>(&node.payload); table != nullptr && table->transition.declared()) {
+            return table->transition;
+        }
+        if (const auto* selection = std::get_if<SelectionSpec>(&node.payload); selection != nullptr && selection->transition.declared()) {
+            return selection->transition;
+        }
+    }
+    return std::nullopt;
+}
+
+bool motionRunning(const ScreenPackage& screen, const MotionView& motion) noexcept {
+    for (const ActiveTransition& active : motion.transitions) {
+        const auto spec = transitionOf(screen, active.nodeId);
+        if (spec.has_value() && transitionFrame(*spec, active.startMs, motion.nowMs, motion.reducedMotion).running) {
+            return true;
+        }
+    }
+    return false;
+}
+
 mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    screen,
                                                    mdux::draw::DrawList&   list,
                                                    const TextBinding&      text,
@@ -3619,7 +3647,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const ChartBinding&     charts,
                                                    const TableBinding&     tables,
                                                    const KeyboardView&     keyboards,
-                                                   const DateTimeBinding&  dates) noexcept {
+                                                   const DateTimeBinding&  dates,
+                                                   const MotionView&       motion) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -3646,6 +3675,25 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!image.approvedBy(screen)) {
         return refuse(ScreenError::ImageNotApproved);
     }
+    for (std::size_t index = 0; index < motion.transitions.size(); ++index) {
+        const std::string_view id = motion.transitions[index].nodeId;
+        if (!transitionOf(screen, id).has_value()
+            || std::ranges::any_of(motion.transitions.first(index), [&](const ActiveTransition& other) { return other.nodeId == id; })) {
+            return refuse(ScreenError::UnknownMotionNode);
+        }
+    }
+    // The frame of one node's page change, and the entry it left.
+    const auto transitionAt = [&motion](std::string_view id, const TransitionSpec& spec) noexcept {
+        for (const ActiveTransition& active : motion.transitions) {
+            if (active.nodeId == id) {
+                return std::pair{transitionFrame(spec, active.startMs, motion.nowMs, motion.reducedMotion), std::optional{active.fromFirst}};
+            }
+        }
+        return std::pair{TransitionFrame{}, std::optional<std::uint32_t>{}};
+    };
+    const auto faded = [](std::uint8_t inForce, std::uint8_t opacity) noexcept {
+        return static_cast<std::uint8_t>(static_cast<std::uint32_t>(inForce) * opacity / 255U);
+    };
 
     // The same closure for signals, and the same reason: slots validated against screen A's traces
     // say nothing about screen B's. Weaker than the text binding's check by exactly as much as the
@@ -4302,8 +4350,22 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                     return refuse(accepted.error());
                 }
             }
-            const SelectionSlot view = slot != nullptr ? *slot : SelectionSlot{.nodeId = node.id};
-            if (const auto drawn = recordSelection(list, *selection, node.bounds, view, text, theme, stats, node.mirrored); !drawn.has_value()) {
+            SelectionSlot view               = slot != nullptr ? *slot : SelectionSlot{.nodeId = node.id};
+            const auto [frame, from]         = transitionAt(node.id, selection->transition);
+            const std::uint8_t opacityBefore = list.opacity();
+            if (from.has_value()) {
+                SelectionSlot left = view;
+                left.first         = *from;
+                // Checked whether or not this frame shows it: a transition from a page that does not exist is refused.
+                if (const auto accepted = checkSelection(*selection, left); !accepted.has_value()) {
+                    return refuse(accepted.error());
+                }
+                view = frame.outgoing ? left : view;
+                list.setOpacity(faded(opacityBefore, frame.opacity));
+            }
+            const auto drawn = recordSelection(list, *selection, node.bounds, view, text, theme, stats, node.mirrored);
+            list.setOpacity(opacityBefore);
+            if (!drawn.has_value()) {
                 return refuse(drawn.error());
             }
             if (!withinScreenBudget()) {
@@ -4362,7 +4424,21 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 ++stats.deferred;
                 continue;
             }
-            if (const auto drawn = recordTable(list, screen, node, *table, *slot, text, theme, stats); !drawn.has_value()) {
+            TableSlot  view                  = *slot;
+            const auto [frame, from]         = transitionAt(node.id, table->transition);
+            const std::uint8_t opacityBefore = list.opacity();
+            if (from.has_value()) {
+                TableSlot left = view;
+                left.first     = *from;
+                if (const auto accepted = checkTable(*table, left); !accepted.has_value()) {
+                    return refuse(accepted.error());
+                }
+                view = frame.outgoing ? left : view;
+                list.setOpacity(faded(opacityBefore, frame.opacity));
+            }
+            const auto drawn = recordTable(list, screen, node, *table, view, text, theme, stats);
+            list.setOpacity(opacityBefore);
+            if (!drawn.has_value()) {
                 return refuse(drawn.error());
             }
             if (!withinScreenBudget()) {
@@ -4393,7 +4469,12 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             if (!colour.has_value()) {
                 return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
             }
-            if (const auto drawn = recordActivity(list, node.bounds, quantise(*colour), stats); !drawn.has_value()) {
+            // The still face is the turn's first step, so an unbound clock and reduced motion draw the same pixels.
+            const std::int64_t turned = activity->periodMs == 0 || motion.reducedMotion
+                                            ? 0
+                                            : static_cast<std::int64_t>(periodicStep(activity->periodMs, motion.nowMs)) * 360'000
+                                                  / (activity->periodMs / animationStepMs);
+            if (const auto drawn = recordActivity(list, node.bounds, quantise(*colour), turned, stats); !drawn.has_value()) {
                 return refuse(drawn.error());
             }
             if (!withinScreenBudget()) {
@@ -5095,7 +5176,13 @@ resolvePress(const ScreenPackage&    screen,
              const SelectionBinding& selections,
              const TableBinding&     tables,
              const KeyboardView&     keyboards,
-             const DateTimeBinding&  dates) noexcept {
+             const DateTimeBinding&  dates,
+             const MotionView&       motion) noexcept {
+    // Nothing is activatable while a transition runs: what is on screen is neither the arrangement left nor the one
+    // arrived at (#531).
+    if (motionRunning(screen, motion)) {
+        return std::optional<PressAction>{};
+    }
     if (const auto accepted = stillAccepted(screen, dates); !accepted.has_value()) {
         return mdux::core::err(accepted.error());
     }
@@ -5350,8 +5437,14 @@ void KeyboardOperator::revalidate(const ScreenPackage& screen, Ineligible inelig
 std::optional<KeyboardCommit> KeyboardOperator::enterDown(const ScreenPackage&         screen,
                                                           const mdux::medui::KeyEvent& event,
                                                           Ineligible                   ineligible,
-                                                          const SelectionBinding&      selections, const TableBinding& tables) noexcept {
+                                                          const SelectionBinding&      selections,
+                                                          const TableBinding&          tables,
+                                                          const MotionView&            motion) noexcept {
     if (event.key != KeyCode::Commit || event.kind != KeyKind::Down || event.repeat || event.modified) {
+        return std::nullopt;
+    }
+    if (motionRunning(screen, motion)) {
+        armed_ = {};
         return std::nullopt;
     }
     revalidate(screen, ineligible, selections, tables);
@@ -5368,8 +5461,17 @@ std::optional<KeyboardCommit> KeyboardOperator::enterDown(const ScreenPackage&  
 }
 
 mdux::core::Result<std::optional<PressAction>, ScreenError>
-KeyboardOperator::enterUp(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
+KeyboardOperator::enterUp(const ScreenPackage&         screen,
+                          const mdux::medui::KeyEvent& event,
+                          Ineligible                   ineligible,
+                          const SelectionBinding&      selections,
+                          const TableBinding&          tables,
+                          const MotionView&            motion) noexcept {
     if (event.key != KeyCode::Commit || event.kind != KeyKind::Up) {
+        return std::optional<PressAction>{};
+    }
+    if (motionRunning(screen, motion)) {
+        armed_ = {};
         return std::optional<PressAction>{};
     }
     if (const auto accepted = stillAccepted(screen, selections); !accepted.has_value()) {
@@ -5390,9 +5492,12 @@ KeyboardOperator::enterUp(const ScreenPackage& screen, const mdux::medui::KeyEve
 }
 
 mdux::core::Result<std::optional<PressAction>, ScreenError>
-KeyboardOperator::escape(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, const SelectionBinding& selections) noexcept {
+KeyboardOperator::escape(const ScreenPackage&         screen,
+                         const mdux::medui::KeyEvent& event,
+                         const SelectionBinding&      selections,
+                         const MotionView&            motion) noexcept {
     const SelectionSlot* open = selections.open();
-    if (event.key != KeyCode::Cancel || event.kind != KeyKind::Down || event.repeat || event.modified || open == nullptr) {
+    if (event.key != KeyCode::Cancel || event.kind != KeyKind::Down || event.repeat || event.modified || open == nullptr || motionRunning(screen, motion)) {
         return std::optional<PressAction>{};
     }
     if (const auto accepted = stillAccepted(screen, selections); !accepted.has_value()) {
