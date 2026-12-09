@@ -40,7 +40,9 @@ production-readiness claim.
 
 `ComponentGalleryExample` shows them in a window, switching page, locale, theme and layout direction without
 a restart and logging what each press resolved to. `--render=<dir>` writes every page, locale and theme to
-PNG files, which CI attaches to the GCC leg for review.
+PNG files, which CI attaches to the GCC leg for review. The selected component's value, options, rows, points,
+interaction state and data quality are changed from the band; a value the library refuses is taken back and shown
+as refused with its reason, never clamped.
 
 ### ADR-028 accepted: shaping stays in the baker, written in this repository (#396)
 

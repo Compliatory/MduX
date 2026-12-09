@@ -56,17 +56,13 @@ public:
             const float phase = static_cast<float>(sample % 50) / 50.0F;
             trace_[sample]    = phase < 0.1F ? 1.2F - 6.0F * phase : 0.25F * (1.0F - phase);
         }
-        for (std::size_t row = 0; row < waterfallRows; ++row) {
-            for (std::size_t bin = 0; bin < waterfallBins; ++bin) {
-                waterfall_[row * waterfallBins + bin] = static_cast<float>((row * 3 + bin) % 17) / 16.0F;
-            }
-        }
         const auto screens = galleryPages();
         for (std::size_t index = 0; index < screens.size(); ++index) {
             pages_[index] = std::make_unique<Page>(screens[index]);
             populate(*pages_[index]);
         }
-        bound_ = rebind();
+        initialTrace_ = trace_;
+        bound_        = rebind();
     }
 
     GalleryApp(const GalleryApp&)            = delete;
@@ -102,10 +98,52 @@ public:
     [[nodiscard]] const mdux::medui::ScreenPackage& shellScreen() const noexcept {
         return shell_;
     }
-    /// What the last request was answered with.
+    /// The component the parameter row acts on, and what the last request was answered with.
+    [[nodiscard]] std::string_view selected() const noexcept {
+        const Page& page = *pages_[page_];
+        return page.components.empty() ? std::string_view{} : page.components[page.selected];
+    }
     [[nodiscard]] GalleryVerdict verdict() const noexcept {
         return verdict_;
     }
+    /// Selects `nodeId` of the page shown. False for a node the parameter row does not offer.
+    [[nodiscard]] bool select(std::string_view nodeId) {
+        Page&      page  = *pages_[page_];
+        const auto found = std::ranges::find(page.components, nodeId);
+        if (found == page.components.end()) {
+            return false;
+        }
+        page.selected   = static_cast<std::size_t>(found - page.components.begin());
+        selectionShown_ = true;
+        verdict_        = GalleryVerdict::Ready;
+        note(std::format("selected {}", nodeId));
+        return true;
+    }
+    /// Whether the component holds a value the parameter row can change, and so one it can offer wrongly.
+    [[nodiscard]] bool holdsValue(std::string_view nodeId) const noexcept {
+        namespace ms                       = mdux::medui;
+        const ms::CompiledNode* const node = pages_[page_]->screen.find(nodeId);
+        if (node == nullptr) {
+            return false;
+        }
+        return std::holds_alternative<ms::ChoiceSpec>(node->payload) || std::holds_alternative<ms::RangeSpec>(node->payload)
+               || std::holds_alternative<ms::SelectionSpec>(node->payload) || std::holds_alternative<ms::TableSpec>(node->payload)
+               || std::holds_alternative<ms::DateTimeSpec>(node->payload) || std::holds_alternative<ms::TextInputSpec>(node->payload)
+               || std::holds_alternative<ms::NumericDisplaySpec>(node->payload) || std::holds_alternative<ms::MessageSpec>(node->payload)
+               || std::holds_alternative<ms::StatusIndicatorSpec>(node->payload) || std::holds_alternative<ms::ScalarSpec>(node->payload)
+               || std::holds_alternative<ms::ChartSpec>(node->payload) || std::holds_alternative<ms::SignalTraceSpec>(node->payload)
+               || std::holds_alternative<ms::VulkanViewportSpec>(node->payload);
+    }
+
+    [[nodiscard]] std::span<const std::string_view> components() const noexcept {
+        return pages_[page_]->components;
+    }
+
+    /// One of the shell's controls, by the `source` its press resolves to.
+    void request(std::string_view source) {
+        command(source);
+    }
+
     /// The log's newest line first.
     [[nodiscard]] const std::array<std::string, 2>& log() const noexcept {
         return log_;
@@ -124,6 +162,10 @@ public:
             return false;
         }
         release();
+        if (page != page_) {
+            selectionShown_ = false;
+            verdict_        = GalleryVerdict::Ready;
+        }
         page_      = page;
         locale_    = locale;
         theme_     = theme;
@@ -144,7 +186,7 @@ public:
         ms::EventQueue                single{one};
         while (const auto event = queue.pop()) {
             static_cast<void>(single.push(*event));
-            report(pages_[page_]->host->update(single, false, nowMs));
+            forward(single, nowMs);
             if (const auto* pointer = std::get_if<ms::PointerEvent>(&*event)) {
                 shellPointer(*pointer);
             } else if (const auto* focus = std::get_if<ms::FocusEvent>(&*event); focus != nullptr && focus->kind == ms::FocusKind::Leave) {
@@ -152,7 +194,7 @@ public:
             }
         }
         // Time passes for a held control even when nothing arrived.
-        report(pages_[page_]->host->update(single, false, nowMs));
+        forward(single, nowMs);
         tick(nowMs);
     }
 
@@ -207,7 +249,12 @@ public:
         std::vector<ms::SignalSlot>   signals;
         std::vector<ms::ViewportSlot> viewports;
         const ms::SampleRing          ring{.storage = trace_, .oldest = traceOldest_, .count = trace_.size()};
-        const ms::WaterfallGrid       grid{.storage = waterfall_, .bins = waterfallBins, .oldestRow = 0, .rowCount = waterfallRows};
+        // Synthetic rows, laid out at the width asked for: a cell is the same sample whatever the bin count.
+        std::vector<float> cells(waterfallRows * shownBins_);
+        for (std::size_t index = 0; index < cells.size(); ++index) {
+            cells[index] = static_cast<float>((index / shownBins_ * 3 + index % shownBins_) % 17) / 16.0F;
+        }
+        const ms::WaterfallGrid grid{.storage = cells, .bins = shownBins_, .oldestRow = 0, .rowCount = waterfallRows};
         for (const ms::CompiledNode& node : page.screen.nodes) {
             if (const auto* trace = std::get_if<ms::SignalTraceSpec>(&node.payload)) {
                 signals.push_back({
@@ -252,7 +299,20 @@ public:
             }
         }
         const std::vector<ms::StateSlot> states = pageStates(page);
-        return page.host->record(pageText_, image_, storage, states, nullptr, extras);
+        auto                             list   = page.host->record(pageText_, image_, storage, states, nullptr, extras);
+        if (list && selectionShown_) {
+            // The host's own mark around the component the parameter row acts on; no screen draws it.
+            if (const ms::CompiledNode* const node = page.screen.find(selected())) {
+                const mdux::core::Rect around{.x      = node->bounds.x - 4,
+                                              .y      = node->bounds.y - 4,
+                                              .width  = node->bounds.width + 8,
+                                              .height = node->bounds.height + 8};
+                if (!list->addBorder(around, 0, 2, {.r = 214, .g = 0, .b = 160, .a = 255})) {
+                    return mdux::core::err(ms::ScreenError::BudgetExhausted);
+                }
+            }
+        }
+        return list;
     }
 
 private:
@@ -265,6 +325,15 @@ private:
         std::vector<mdux::medui::ChartPoint> points;
     };
 
+    /// What the parameter row has asked of one node. `tried` counts on past a refusal, so the next press
+    /// offers the next member of the set.
+    struct Chosen {
+        std::uint8_t interaction{0};
+        std::uint8_t quality{0};
+        std::uint8_t triedInteraction{0};
+        std::uint8_t triedQuality{0};
+    };
+
     /// One page: its screen in the arrangement shown, its controls and the values it reads.
     struct Page {
         explicit Page(const GalleryScreen& screenInfo) : info{screenInfo}, screen{screenInfo.screen} {}
@@ -272,10 +341,14 @@ private:
         mdux::medui::ScreenPackage            screen;
         std::unique_ptr<PanelHost>            host;
         std::vector<mdux::medui::ReadingSlot> readings;
-        std::deque<std::vector<std::int64_t>> messageValues;  ///< a deque: a slot views its element
+        std::vector<mdux::medui::ReadingSlot> unboundReadings;  ///< taken away by the parameter row
+        std::deque<std::vector<std::int64_t>> messageValues;    ///< a deque: a slot views its element
         std::vector<mdux::medui::StatusSlot>  statuses;
         std::vector<mdux::medui::ScalarSlot>  scalars;
         std::vector<Series>                   charts;
+        std::map<std::string_view, Chosen>    chosen;
+        std::vector<std::string_view>         components;  ///< the nodes the parameter row offers
+        std::size_t                           selected{0};
     };
 
     /// The value a control or a reading starts with. A control not listed starts with none.
@@ -307,6 +380,9 @@ private:
         const GalleryFont* const body = assets_->font(GalleryAssets::bodyFont(page.info.face));
         page.host                     = std::make_unique<PanelHost>(page.screen, body->package, galleryLocales[locale_]);
         for (const ms::CompiledNode& node : page.screen.nodes) {
+            if (!std::holds_alternative<ms::LabelSpec>(node.payload) && !std::holds_alternative<ms::PanelSpec>(node.payload)) {
+                page.components.push_back(node.id);
+            }
             const std::optional<std::int64_t> value = initialValue(node.id);
             if (const auto* number = std::get_if<ms::NumericDisplaySpec>(&node.payload)) {
                 page.readings.push_back(
@@ -479,9 +555,496 @@ private:
             static_cast<void>(show(page_, locale_, (theme_ + 1) % galleryThemes.size(), rightToLeft()));
         } else if (source == "gallery.direction") {
             static_cast<void>(show(page_, locale_, theme_, !rightToLeft()));
-        } else {
-            verdict_ = GalleryVerdict::NothingToChange;
+        } else if (source == "gallery.component.next" || source == "gallery.component.previous") {
+            step(source == "gallery.component.next");
+        } else if (source == "gallery.value.up" || source == "gallery.value.down") {
+            change(source == "gallery.value.up" ? Change::Up : Change::Down);
+        } else if (source == "gallery.value.refused") {
+            change(Change::Refused);
+        } else if (source == "gallery.value.unbind") {
+            change(Change::Unbind);
+        } else if (source == "gallery.state.next") {
+            cycle(true);
+        } else if (source == "gallery.quality.next") {
+            cycle(false);
+        } else if (source == "gallery.reset") {
+            reset();
         }
+    }
+
+    // -- The parameter row ------------------------------------------------------------------------
+
+    enum class Change : std::uint8_t { Up, Down, Refused, Unbind };
+
+    void step(bool forwards) {
+        const Page& page = *pages_[page_];
+        if (page.components.empty()) {
+            return;
+        }
+        const std::size_t count = page.components.size();
+        const std::size_t next  = !selectionShown_ ? page.selected : (page.selected + (forwards ? 1 : count - 1)) % count;
+        static_cast<void>(select(page.components[next]));
+    }
+
+    /// Everything the parameter row can change, so that a refused proposal can be taken back whole.
+    struct Kept {
+        PanelHost::Values                     held;
+        std::vector<mdux::medui::ReadingSlot> readings;
+        std::deque<std::vector<std::int64_t>> messageValues;
+        std::vector<mdux::medui::StatusSlot>  statuses;
+        std::vector<mdux::medui::ScalarSlot>  scalars;
+        std::vector<Series>                   charts;
+        std::map<std::string_view, Chosen>    chosen;
+        std::array<float, 200>                trace;
+        std::size_t                           bins;
+        std::vector<mdux::medui::ReadingSlot> unboundReadings;
+    };
+
+    [[nodiscard]] Kept keep() const {
+        const Page& page = *pages_[page_];
+        return {page.host->values(),
+                page.readings,
+                page.messageValues,
+                page.statuses,
+                page.scalars,
+                page.charts,
+                page.chosen,
+                trace_,
+                shownBins_,
+                page.unboundReadings};
+    }
+
+    void takeBack(const Kept& kept) {
+        Page& page = *pages_[page_];
+        page.host->restore(kept.held);
+        page.readings        = kept.readings;
+        page.unboundReadings = kept.unboundReadings;
+        // Element by element: a message's slot views its vector, which must stay where it is.
+        for (std::size_t index = 0; index < page.messageValues.size(); ++index) {
+            std::ranges::copy(kept.messageValues[index], page.messageValues[index].begin());
+        }
+        page.statuses = kept.statuses;
+        page.scalars  = kept.scalars;
+        page.charts   = kept.charts;
+        page.chosen   = kept.chosen;
+        trace_        = kept.trace;
+        shownBins_    = kept.bins;
+    }
+
+    /// Records the page with what was just proposed. The library is the only judge: a frame it refuses is
+    /// taken back, and the reason is shown. Nothing is clamped.
+    void judge(const Kept& before, std::string_view what) {
+        FrameStorage scratch{pages_[page_]->screen.budget};
+        const auto   list = recordPage(scratch);
+        if (list) {
+            verdict_ = GalleryVerdict::Accepted;
+            note(std::format("accepted {}", what));
+            return;
+        }
+        takeBack(before);
+        verdict_ = verdictFor(list.error());
+        note(std::format("refused {}: {}", what, mdux::medui::describe(list.error())));
+    }
+
+    [[nodiscard]] static GalleryVerdict verdictFor(mdux::medui::ScreenError error) noexcept {
+        using enum mdux::medui::ScreenError;
+        switch (error) {
+            case RangeValueOutOfBounds:
+            case ScalarOutOfRange:
+            case TableCellOutOfRange:
+            case DateValueRefused:
+            case ReadingRefused:
+            case ReadingOverflowsNode:
+                return GalleryVerdict::OutOfRange;
+            case RangeValueOffGrid:
+                return GalleryVerdict::OffGrid;
+            case ChoiceOutOfRange:
+            case StateOutOfRange:
+            case SelectionOutOfRange:
+                return GalleryVerdict::NotInSet;
+            case SelectionTooMany:
+            case TableTooManyRows:
+            case TableCellCountMismatch:
+            case ChartTooManyPoints:
+            case ChartCategoryCountMismatch:
+            case WaterfallTooManyBins:
+                return GalleryVerdict::TooMany;
+            case NonFiniteSample:
+            case ChartNonFiniteSample:
+                return GalleryVerdict::NotFinite;
+            case RangeAtEnd:
+            case RangeCrossed:
+                return GalleryVerdict::AtEnd;
+            case StateNotApplicable:
+            case StateNodeTooSmall:
+            case StateNotLegible:
+            case UnknownStateNode:
+                return GalleryVerdict::State;
+            default:
+                return GalleryVerdict::Other;
+        }
+    }
+
+    void nothing(std::string_view what) {
+        verdict_ = GalleryVerdict::NothingToChange;
+        note(std::format("{}: nothing to change here", what));
+    }
+
+    void change(Change how) {
+        namespace ms                       = mdux::medui;
+        Page&                         page = *pages_[page_];
+        const ms::CompiledNode* const node = selectionShown_ ? page.screen.find(selected()) : nullptr;
+        if (node == nullptr) {
+            verdict_ = GalleryVerdict::NothingToChange;
+            note("select a component first");
+            return;
+        }
+        if (std::holds_alternative<ms::TextInputSpec>(node->payload)) {
+            edit(node->id, how);
+            return;
+        }
+        const Kept         before = keep();
+        PanelHost::Values  held   = before.held;
+        const std::int64_t delta  = how == Change::Down ? -1 : 1;
+        std::string        what{node->id};
+
+        if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node->payload)) {
+            const auto slot = std::ranges::find(held.choices, node->id, &ms::ChoiceSlot::nodeId);
+            if (how == Change::Unbind) {
+                std::erase_if(held.choices, [&](const ms::ChoiceSlot& one) {
+                    return one.nodeId == node->id;
+                });
+                what += " unbound";
+            } else {
+                // -1 is offered as the largest value an unsigned slot holds: not in the set either way.
+                const std::int64_t now = slot == held.choices.end() ? -delta : std::int64_t{slot->value};
+                const auto value       = how == Change::Refused ? static_cast<std::uint32_t>(ms::valueCount(*choice)) : static_cast<std::uint32_t>(now + delta);
+                if (slot == held.choices.end()) {
+                    held.choices.push_back({.nodeId = node->id, .value = value});
+                } else {
+                    slot->value = value;
+                }
+                what += std::format("={}", value);
+            }
+        } else if (const auto* range = std::get_if<ms::RangeSpec>(&node->payload)) {
+            const auto slot = std::ranges::find(held.ranges, node->id, &ms::RangeSlot::nodeId);
+            if (how == Change::Unbind) {
+                std::erase_if(held.ranges, [&](const ms::RangeSlot& one) {
+                    return one.nodeId == node->id;
+                });
+                what += " unbound";
+            } else {
+                ms::RangeSlot next = slot != held.ranges.end() ? *slot : ms::RangeSlot{.nodeId = node->id, .value = range->minimum};
+                if (!range->highSource.empty() && !next.upper) {
+                    next.upper = range->maximum;
+                }
+                if (how == Change::Refused) {
+                    next.value = range->step > 1 ? range->minimum + 1 : range->maximum + range->step;
+                } else if (const auto stepped = ms::steppedValue(*range, next.value, how == Change::Up)) {
+                    next.value = *stepped;
+                } else {
+                    verdict_ = verdictFor(stepped.error());
+                    note(std::format("refused {}: {}", what, ms::describe(stepped.error())));
+                    return;
+                }
+                what += std::format("={}", next.value);
+                if (slot == held.ranges.end()) {
+                    held.ranges.push_back(next);
+                } else {
+                    *slot = next;
+                }
+            }
+        } else if (const auto* selection = std::get_if<ms::SelectionSpec>(&node->payload)) {
+            const auto slot = std::ranges::find(held.selections, node->id, &ms::SelectionSlot::nodeId);
+            if (slot == held.selections.end()) {
+                nothing(what);
+                return;
+            }
+            const std::uint32_t options = static_cast<std::uint32_t>(selection->keys.size());
+            std::uint32_t       mask    = slot->selected.value_or(0);
+            if (how == Change::Unbind) {
+                slot->selected = std::nullopt;
+                what          += " unbound";
+            } else {
+                if (how == Change::Refused) {
+                    mask = 1U << options;
+                } else if (selection->mode == ms::SelectionMode::Multiple) {
+                    mask = how == Change::Up ? mask | (mask + 1) : mask & (mask - 1);
+                } else if (mask == 0) {
+                    mask = 1;
+                } else {
+                    mask = how == Change::Up ? mask << 1 : mask >> 1;
+                }
+                slot->selected = mask;
+                what          += std::format(" mask={:#b}", mask);
+            }
+        } else if (const auto* table = std::get_if<ms::TableSpec>(&node->payload)) {
+            const auto slot = std::ranges::find(held.tables, node->id, &ms::TableSlot::nodeId);
+            if (slot == held.tables.end()) {
+                nothing(what);
+                return;
+            }
+            const auto index = static_cast<std::size_t>(slot - held.tables.begin());
+            if (how == Change::Unbind) {
+                held.tableBound[index] = false;
+                what                  += " unbound";
+            } else if (how == Change::Refused) {
+                held.tableBound[index]     = true;
+                held.cells[index][0].value = 1000;
+                slot->rows                 = std::max<std::uint32_t>(slot->rows, 1);
+                slot->first                = 0;
+                what                      += " cell 1=1000";
+            } else if (how == Change::Down && slot->rows == 0) {
+                nothing(what);
+                return;
+            } else {
+                held.tableBound[index] = true;
+                slot->rows             = static_cast<std::uint32_t>(std::int64_t{slot->rows} + delta);
+                if (slot->first >= slot->rows) {
+                    slot->first = 0;  // the host's choice of page, not a bound on the value
+                }
+                what += std::format(" rows={}", slot->rows);
+            }
+            static_cast<void>(table);
+        } else if (const auto* date = std::get_if<ms::DateTimeSpec>(&node->payload)) {
+            if (how == Change::Unbind) {
+                std::erase_if(held.dates, [&](const ms::DateTimeSlot& one) {
+                    return one.nodeId == node->id;
+                });
+                what += " unbound";
+            } else {
+                auto       slot    = std::ranges::find(held.dates, node->id, &ms::DateTimeSlot::nodeId);
+                const bool unbound = slot == held.dates.end();
+                if (unbound) {
+                    const std::int64_t start = date->kind == ms::DateTimeKind::TimePicker ? 1430 : 20261208;
+                    const auto         bound = ms::dateTimeSlot(*date, node->id, start);
+                    if (!bound) {
+                        nothing(what);
+                        return;
+                    }
+                    slot = held.dates.insert(held.dates.end(), *bound);
+                }
+                // A wrong value is offered whether or not one was bound; a refusal leaves things as they were.
+                if (unbound && how != Change::Refused) {
+                    what += " bound";
+                } else if (date->kind == ms::DateTimeKind::TimePicker) {
+                    if (how == Change::Refused) {
+                        slot->hour = 24;
+                    } else {
+                        slot->minute = static_cast<std::uint8_t>(std::int64_t{slot->minute} + delta * date->stepMinutes);
+                    }
+                    what += std::format("={:02}:{:02}", slot->hour, slot->minute);
+                } else {
+                    if (how == Change::Refused) {
+                        slot->date.month = 2;
+                        slot->date.day   = 31;
+                    } else {
+                        slot->date.day = static_cast<std::uint8_t>(std::int64_t{slot->date.day} + delta);
+                    }
+                    what += std::format("={}-{:02}-{:02}", int{slot->date.year}, int{slot->date.month}, int{slot->date.day});
+                }
+            }
+        } else if (std::holds_alternative<ms::NumericDisplaySpec>(node->payload) || std::holds_alternative<ms::MessageSpec>(node->payload)) {
+            auto       slot    = std::ranges::find(page.readings, node->id, &ms::ReadingSlot::nodeId);
+            const bool message = std::holds_alternative<ms::MessageSpec>(node->payload);
+            const bool unbound = slot == page.readings.end();
+            if (how == Change::Unbind) {
+                if (unbound) {
+                    nothing(what);
+                    return;
+                }
+                page.unboundReadings.push_back(*slot);
+                page.readings.erase(slot);
+                what += " unbound";
+            } else {
+                if (unbound) {
+                    // Bound again, as it was before it was taken away.
+                    const auto away = std::ranges::find(page.unboundReadings, node->id, &ms::ReadingSlot::nodeId);
+                    if (away == page.unboundReadings.end()) {
+                        nothing(what);
+                        return;
+                    }
+                    slot = page.readings.insert(page.readings.end(), *away);
+                    page.unboundReadings.erase(away);
+                }
+                if (unbound && how != Change::Refused) {
+                    what += " bound";
+                } else if (message) {
+                    const auto at = std::ranges::find_if(page.messageValues, [&](const auto& values) {
+                        return values.data() == slot->values.data();
+                    });
+                    (*at)[0]      = how == Change::Refused ? -1 : (*at)[0] + delta;
+                    what         += std::format("={}", (*at)[0]);
+                } else {
+                    slot->value = how == Change::Refused ? 1'000'000 : slot->value + delta;
+                    what       += std::format("={}", slot->value);
+                }
+            }
+        } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node->payload)) {
+            const auto slot = std::ranges::find(page.statuses, node->id, &ms::StatusSlot::nodeId);
+            if (how == Change::Unbind) {
+                std::erase_if(page.statuses, [&](const ms::StatusSlot& one) {
+                    return one.nodeId == node->id;
+                });
+                what += " unbound";
+            } else {
+                const auto count = static_cast<std::uint32_t>(status->stateKeys.size());
+                const auto value = how == Change::Refused        ? count
+                                   : slot == page.statuses.end() ? 0U
+                                                                 : static_cast<std::uint32_t>(std::int64_t{slot->state} + delta);
+                if (slot == page.statuses.end()) {
+                    page.statuses.push_back({.nodeId = node->id, .state = value});
+                } else {
+                    slot->state = value;
+                }
+                what += std::format(" state={}", value);
+            }
+        } else if (const auto* scalar = std::get_if<ms::ScalarSpec>(&node->payload)) {
+            const auto slot = std::ranges::find(page.scalars, node->id, &ms::ScalarSlot::nodeId);
+            if (how == Change::Unbind) {
+                std::erase_if(page.scalars, [&](const ms::ScalarSlot& one) {
+                    return one.nodeId == node->id;
+                });
+                what += " unbound";
+            } else {
+                const std::int64_t tenth = std::max<std::int64_t>((scalar->maximum - scalar->minimum) / 10, 1);
+                const std::int64_t value = how == Change::Refused       ? scalar->maximum + 1
+                                           : slot == page.scalars.end() ? scalar->minimum
+                                                                        : slot->value + delta * tenth;
+                if (slot == page.scalars.end()) {
+                    page.scalars.push_back({.nodeId = node->id, .value = value});
+                } else {
+                    slot->value = value;
+                }
+                what += std::format("={}", value);
+            }
+        } else if (const auto* chart = std::get_if<ms::ChartSpec>(&node->payload)) {
+            if (how == Change::Unbind) {
+                std::erase_if(page.charts, [&](const Series& one) {
+                    return one.nodeId == node->id;
+                });
+                what += " unbound";
+            } else {
+                auto       series  = std::ranges::find(page.charts, node->id, &Series::nodeId);
+                const bool unbound = series == page.charts.end();
+                if (unbound) {
+                    plot(page, node->id, *chart);
+                    series = std::ranges::find(page.charts, node->id, &Series::nodeId);
+                }
+                if (unbound && how != Change::Refused) {
+                    what += " bound";
+                } else if (how == Change::Refused) {
+                    if (series->points.empty()) {
+                        series->points.push_back({});  // every point was stepped away
+                    }
+                    series->points.front().y       = std::numeric_limits<float>::quiet_NaN();
+                    series->points.front().present = true;
+                    what                          += " y=NaN";
+                } else if (how == Change::Up) {
+                    ms::ChartPoint next = series->points.empty() ? ms::ChartPoint{} : series->points.back();
+                    next.x             += 1.0F;
+                    next.present        = true;
+                    series->points.push_back(next);
+                    what += std::format(" points={}", series->points.size());
+                } else if (!series->points.empty()) {
+                    series->points.pop_back();
+                    what += std::format(" points={}", series->points.size());
+                }
+            }
+        } else if (std::holds_alternative<ms::SignalTraceSpec>(node->payload)) {
+            if (how == Change::Unbind) {
+                nothing(what);
+                return;
+            }
+            if (how == Change::Refused) {
+                trace_[0] = std::numeric_limits<float>::quiet_NaN();
+                what     += " sample=NaN";
+            } else {
+                for (float& sample : trace_) {
+                    sample *= how == Change::Up ? 1.25F : 0.8F;
+                }
+                what += " amplitude";
+            }
+        } else if (std::holds_alternative<ms::VulkanViewportSpec>(node->payload) && how != Change::Unbind) {
+            shownBins_ = how == Change::Refused ? waterfallBins + 1 : how == Change::Up ? shownBins_ * 2 : shownBins_ / 2;
+            what      += std::format(" bins={}", shownBins_);
+        } else {
+            nothing(what);
+            return;
+        }
+        page.host->restore(held);
+        judge(before, what);
+    }
+
+    /// A field's value is edited through the host's input path, as a keyboard would.
+    void edit(std::string_view nodeId, Change how) {
+        if (how == Change::Unbind) {
+            nothing(nodeId);  // a field is always bound: its value is what the host's editor holds
+            return;
+        }
+        namespace ms                       = mdux::medui;
+        const auto* const             spec = std::get_if<ms::TextInputSpec>(&pages_[page_]->screen.find(nodeId)->payload);
+        std::array<ms::InputEvent, 4> storage{};
+        ms::EventQueue                queue{storage};
+        static_cast<void>(queue.push(ms::FocusEvent{.kind = ms::FocusKind::Enter, .nodeId = nodeId}));
+        if (how == Change::Up) {
+            static_cast<void>(queue.push(ms::TextEvent{.scalar = U'1'}));
+        } else if (how == Change::Refused) {
+            // A digit field is offered a letter; a name or a note, a symbol its charset or font leaves out.
+            static_cast<void>(queue.push(ms::TextEvent{.scalar = spec->masked ? U'A' : U'\u2603'}));
+        } else {
+            static_cast<void>(queue.push(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::DeleteBack}));
+        }
+        static_cast<void>(queue.push(ms::FocusEvent{.kind = ms::FocusKind::Leave, .nodeId = nodeId}));
+        pages_[page_]->host->setDisabled({});  // the parameter row is the host's own change, not an operator's
+        const PanelHost::Outcome outcome = pages_[page_]->host->update(queue, false, 0);
+        if (!outcome.editRefusal) {
+            verdict_ = GalleryVerdict::Accepted;
+            note(std::format("accepted {} edit", nodeId));
+            return;
+        }
+        refuseEdit(nodeId, *outcome.editRefusal);
+    }
+
+    /// Offers the selected node the next interaction state, or the next data quality, of the closed set.
+    void cycle(bool interaction) {
+        namespace ms                       = mdux::medui;
+        Page&                         page = *pages_[page_];
+        const ms::CompiledNode* const node = selectionShown_ ? page.screen.find(selected()) : nullptr;
+        if (node == nullptr) {
+            verdict_ = GalleryVerdict::NothingToChange;
+            note("select a component first");
+            return;
+        }
+        constexpr std::array<std::string_view, 6> interactions{"Enabled", "Disabled", "Focused", "Pressed", "Selected", "Invalid"};
+        constexpr std::array<std::string_view, 4> qualities{"Valid", "Stale", "Invalid", "OutOfRange"};
+        Chosen&                                   chosen = page.chosen[node->id];
+        std::uint8_t&                             tried  = interaction ? chosen.triedInteraction : chosen.triedQuality;
+        tried                                            = static_cast<std::uint8_t>((tried + 1U) % (interaction ? interactions.size() : qualities.size()));
+        const std::uint8_t next                          = tried;
+        const Kept         before                        = keep();
+        (interaction ? page.chosen[node->id].interaction : page.chosen[node->id].quality) = next;
+        judge(before, std::format("{} {}", node->id, interaction ? interactions[next] : qualities[next]));
+    }
+
+    /// The page as it started.
+    void reset() {
+        release();
+        const GalleryScreen info = pages_[page_]->info;
+        // The stream data is held here and not in a page: restore it only on the page that shows it.
+        for (const mdux::medui::CompiledNode& node : info.screen.nodes) {
+            if (std::holds_alternative<mdux::medui::SignalTraceSpec>(node.payload)) {
+                trace_ = initialTrace_;
+            } else if (std::holds_alternative<mdux::medui::VulkanViewportSpec>(node.payload)) {
+                shownBins_ = waterfallBins;
+            }
+        }
+        pages_[page_] = std::make_unique<Page>(info);
+        populate(*pages_[page_]);
+        selectionShown_ = false;
+        verdict_        = GalleryVerdict::Ready;
+        bound_          = rebind();
+        note("reset");
     }
 
     /// A line of the log. The two fields hold 64 cells each; standard output has the whole line.
@@ -504,6 +1067,23 @@ private:
                    : error == EmptyEdit                                    ? GalleryVerdict::AtEnd
                                                                            : GalleryVerdict::Other;
         note(std::format("refused {}: {}", nodeId.empty() ? "edit" : nodeId, mdux::medui::describe(error)));
+    }
+
+    /// One event to the page, which withholds what a component shown `Disabled` would have done.
+    void forward(mdux::medui::EventQueue& single, std::uint64_t nowMs) {
+        Page&                         page = *pages_[page_];
+        std::vector<std::string_view> disabled;
+        for (const auto& [nodeId, chosen] : page.chosen) {
+            if (chosen.interaction == static_cast<std::uint8_t>(mdux::medui::InteractionState::Disabled)) {
+                disabled.push_back(nodeId);
+            }
+        }
+        page.host->setDisabled(std::move(disabled));
+        const PanelHost::Outcome outcome = page.host->update(single, false, nowMs);
+        if (!outcome.withheld.empty()) {
+            note(std::format("ignored: {} is disabled", outcome.withheld));
+        }
+        report(outcome);
     }
 
     /// Logs what a press resolved to. Nothing is executed.
@@ -537,14 +1117,27 @@ private:
     [[nodiscard]] std::vector<mdux::medui::StateSlot> pageStates(const Page& page) const {
         namespace ms = mdux::medui;
         std::vector<ms::StateSlot> states;
-        // Where the keyboard is. A node that cannot show an interaction state is left as it is.
+        for (const auto& [nodeId, chosen] : page.chosen) {
+            if (chosen.interaction != 0 || chosen.quality != 0) {
+                states.push_back({.nodeId = nodeId, .interaction = chosen.interaction, .quality = chosen.quality});
+            }
+        }
+        // Where the keyboard is. A node that cannot show an interaction state is left as it is, and one whose
+        // interaction state was chosen shows that one; a chosen data quality is kept beside the focus.
         if (const std::string_view focused = page.host->focused(); !focused.empty()) {
             if (const ms::CompiledNode* const node = page.screen.find(focused)) {
-                const ms::StateSlot slot{.nodeId      = node->id,
-                                         .interaction = static_cast<std::uint8_t>(ms::InteractionState::Focused),
-                                         .option      = static_cast<std::uint8_t>(page.host->focusedOption())};
-                if (ms::StateBinding::create(page.screen, std::span{&slot, 1})) {
-                    states.push_back(slot);
+                const auto    held = std::ranges::find(states, node->id, &ms::StateSlot::nodeId);
+                ms::StateSlot slot = held != states.end() ? *held : ms::StateSlot{.nodeId = node->id};
+                if (slot.interaction == 0) {
+                    slot.interaction = static_cast<std::uint8_t>(ms::InteractionState::Focused);
+                    slot.option      = static_cast<std::uint8_t>(page.host->focusedOption());
+                    if (ms::StateBinding::create(page.screen, std::span{&slot, 1})) {
+                        if (held != states.end()) {
+                            *held = slot;
+                        } else {
+                            states.push_back(slot);
+                        }
+                    }
                 }
             }
         }
@@ -593,7 +1186,9 @@ private:
     std::array<std::string, 2>                          log_{};
     std::array<float, 200>                              trace_{};
     std::size_t                                         traceOldest_{0};
-    std::array<float, waterfallRows * waterfallBins>    waterfall_{};
+    std::size_t                                         shownBins_{waterfallBins};
+    std::array<float, 200>                              initialTrace_{};
+    bool                                                selectionShown_{false};
     mdux::medui::CivilTime                              clock_{.year = 2026, .month = 12, .day = 8, .hour = 15, .minute = 4, .second = 9};
 };
 

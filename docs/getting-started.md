@@ -325,7 +325,16 @@ The top band switches the page, the language (`en-US`, `fr-FR`, `ru-RU`, `vi-VN`
 keyboard, and each press is logged with the control, what it resolved to and the requirement it traces to,
 on screen (the first 64 characters) and on standard output. Page switching is the example's own code:
 screens and navigation are not a library facility yet. `--page=<1..14>`, `--locale=<tag>`, `--theme=<id>`
-and `--rtl` choose where it starts. (The band's row of parameter buttons does nothing yet.)
+and `--rtl` choose where it starts.
+
+The second row of the band changes the selected component, which `< Component` and `Component >` choose and a
+magenta frame marks. `Value -` and `Value +` step its value, option, row count, point count or text; `Refused
+value` offers one the component does not take; `Unbind` removes its binding; `State` and `Quality` walk the
+closed sets of interaction states and data qualities. The application does not bound or filter any of it: it
+binds what was asked and records the frame, and when the library refuses, it takes the change back and shows the
+verdict, with the library's own reason in the log. A control shown `Disabled` ignores presses because this host
+makes it so. Properties fixed at compile time, such as a colour token or a range, are not edited; the pages show
+variants instead.
 
 With no window, `--render=<dir>` writes every page in every locale and theme, and right to left in
 `en-US`, as PNG files; `--check` drives the controls with no device at all. CI runs both
