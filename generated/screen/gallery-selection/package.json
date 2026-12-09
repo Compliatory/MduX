@@ -1,0 +1,228 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "01ac0147cc4c277dbf08a655892fbffd2d887c1447409b6488f01517f3e55f99"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "a8980df91932ccd4a87f570cfa4b7601b5765bfbd38764bc7c347781eac5a3a5"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "ac0078a7583a716bba25b211f2a3ae1f3d7d9a5e0ab5d5a4d01c41dfe9de8c8d"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "c74015d7ea638df40623a8b559267728ccc3479406cbc99115694417adc604fc"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "id": "gallery-selection",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 8,
+        "y": 208
+      },
+      "id": "dropdown-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 872,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-DROPDOWN"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 432,
+        "y": 208
+      },
+      "id": "wheel-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 448,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-WHEELPICKER"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 856,
+        "y": 208
+      },
+      "id": "option-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 24,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-OPTIONLIST"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 400,
+        "x": 8,
+        "y": 240
+      },
+      "id": "category",
+      "kind": "Dropdown",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 400,
+        "x": 872,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-GA-ITEM-1",
+          "STR-GA-ITEM-2",
+          "STR-GA-ITEM-3",
+          "STR-GA-ITEM-4",
+          "STR-GA-ITEM-5",
+          "STR-GA-ITEM-6",
+          "STR-GA-ITEM-7"
+        ],
+        "maxSelected": 0,
+        "mode": "Single",
+        "popup": {
+          "height": 144,
+          "width": 400,
+          "x": 8,
+          "y": 280
+        },
+        "requirement": "SRS-GA-CATEGORY",
+        "source": "gallery.category",
+        "visibleRows": 3
+      }
+    },
+    {
+      "bounds": {
+        "height": 200,
+        "width": 400,
+        "x": 432,
+        "y": 240
+      },
+      "id": "profile",
+      "kind": "WheelPicker",
+      "mirroredBounds": {
+        "height": 200,
+        "width": 400,
+        "x": 448,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-GA-ITEM-1",
+          "STR-GA-ITEM-2",
+          "STR-GA-ITEM-3",
+          "STR-GA-ITEM-4",
+          "STR-GA-ITEM-5",
+          "STR-GA-ITEM-6",
+          "STR-GA-ITEM-7"
+        ],
+        "maxSelected": 0,
+        "mode": "Single",
+        "popup": {
+          "height": 0,
+          "width": 0,
+          "x": 0,
+          "y": 0
+        },
+        "requirement": "SRS-GA-PROFILE",
+        "source": "gallery.profile",
+        "visibleRows": 3
+      }
+    },
+    {
+      "bounds": {
+        "height": 160,
+        "width": 400,
+        "x": 856,
+        "y": 240
+      },
+      "id": "items",
+      "kind": "OptionList",
+      "mirroredBounds": {
+        "height": 160,
+        "width": 400,
+        "x": 24,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-GA-ITEM-1",
+          "STR-GA-ITEM-2",
+          "STR-GA-ITEM-3",
+          "STR-GA-ITEM-4",
+          "STR-GA-ITEM-5",
+          "STR-GA-ITEM-6",
+          "STR-GA-ITEM-7"
+        ],
+        "maxSelected": 2,
+        "mode": "Multiple",
+        "popup": {
+          "height": 0,
+          "width": 0,
+          "x": 0,
+          "y": 0
+        },
+        "requirement": "SRS-GA-ITEMS",
+        "source": "gallery.items",
+        "visibleRows": 3
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}

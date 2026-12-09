@@ -1,0 +1,197 @@
+// The containers (#400): a Row, a Column, a Grid and an Overlay, with a Divider between them.
+// Their geometry is solved when the screen is compiled; nothing here can be changed at run time.
+Screen GalleryLayout {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Label {
+        id: row-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-ROW");
+        color: Theme.Colors.Title;
+    }
+
+    Row {
+        id: row-demo;
+        height: 64px;
+        spacing: 16px;
+        background: Theme.Colors.TopbarBackground;
+    
+        Divider {
+            id: row-0;
+            width: 240px;
+            height: 64px;
+            color: Theme.Colors.Neutral;
+        }
+    
+        Divider {
+            id: row-1;
+            width: 240px;
+            height: 64px;
+            color: Theme.Colors.Neutral;
+        }
+    
+        Divider {
+            id: row-2;
+            width: 240px;
+            height: 64px;
+            color: Theme.Colors.Neutral;
+        }
+    }
+
+    Divider {
+        id: rule;
+        width: 1264px;
+        height: 2px;
+        color: Theme.Colors.Title;
+    }
+
+    Row {
+        id: captions;
+        height: 24px;
+        spacing: 224px;
+    
+        Label {
+            id: column-caption;
+            width: 200px;
+            height: 24px;
+            text: t("STR-GA-C-COLUMN");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: grid-caption;
+            width: 200px;
+            height: 24px;
+            text: t("STR-GA-C-GRID");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: overlay-caption;
+            width: 200px;
+            height: 24px;
+            text: t("STR-GA-C-OVERLAY");
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: containers;
+        height: 320px;
+        spacing: 32px;
+    
+        Column {
+            id: column-demo;
+            width: 400px;
+            height: 320px;
+            spacing: 8px;
+            background: Theme.Colors.TopbarBackground;
+            align: Center;
+            distribute: SpaceBetween;
+        
+            Divider {
+                id: column-start;
+                width: 240px;
+                height: 48px;
+                color: Theme.Colors.Neutral;
+            }
+        
+            Divider {
+                id: column-middle;
+                width: 240px;
+                height: 48px;
+                color: Theme.Colors.Neutral;
+            }
+        
+            Divider {
+                id: column-end;
+                width: 240px;
+                height: 48px;
+                color: Theme.Colors.Neutral;
+            }
+        }
+    
+        Grid {
+            id: grid-demo;
+            width: 400px;
+            height: 320px;
+            columns: 2;
+            spacing: 16px;
+            background: Theme.Colors.TopbarBackground;
+            align: Center;
+        
+            Divider {
+                id: grid-0;
+                width: 160px;
+                height: 80px;
+                color: Theme.Colors.Neutral;
+            }
+        
+            Divider {
+                id: grid-1;
+                width: 160px;
+                height: 80px;
+                color: Theme.Colors.Neutral;
+            }
+        
+            Divider {
+                id: grid-2;
+                width: 160px;
+                height: 80px;
+                color: Theme.Colors.Neutral;
+            }
+        
+            Divider {
+                id: grid-3;
+                width: 160px;
+                height: 80px;
+                color: Theme.Colors.Neutral;
+            }
+        
+            Divider {
+                id: grid-4;
+                width: 160px;
+                height: 80px;
+                color: Theme.Colors.Neutral;
+            }
+        
+            Divider {
+                id: grid-5;
+                width: 160px;
+                height: 80px;
+                color: Theme.Colors.Neutral;
+            }
+        }
+    
+        Overlay {
+            id: overlay-demo;
+            width: 400px;
+            height: 320px;
+            background: Theme.Colors.TopbarBackground;
+            align: End;
+            valign: Bottom;
+        
+            Divider {
+                id: overlay-back;
+                width: 320px;
+                height: 200px;
+                color: Theme.Colors.Neutral;
+            }
+        
+            Divider {
+                id: overlay-front;
+                width: 160px;
+                height: 80px;
+                color: Theme.Colors.Title;
+            }
+        }
+    }
+}

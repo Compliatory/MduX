@@ -1,0 +1,45 @@
+{
+  "atlas": "dejavu-entry",
+  "id": "gallery-entry-en-us",
+  "kind": "text",
+  "locale": "en-US",
+  "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 46,
+    "group": 44,
+    "minus": 45,
+    "zeroDigit": 48
+  },
+  "runs": [
+    {
+      "byteLength": 54,
+      "byteOffset": 0,
+      "id": "STR-GA-C-TEXTINPUT",
+      "sha256": "5d291e40397c45b1bd5c3198ed0c9cbd5ddb38207016cea244d8b8c87842a154"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 54,
+      "id": "STR-GA-C-TEXTAREA",
+      "sha256": "e34d6b3e7b75071e75e276bdbba971222b343522606eab16cd9f0f7c35fcc321"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 102,
+      "id": "STR-GA-C-KEYBOARD",
+      "sha256": "66b2bd1edea251fcc674fd41f8333eba2e4c2b8486dc9d534cb41ab20b80a2bd"
+    },
+    {
+      "byteLength": 78,
+      "byteOffset": 150,
+      "id": "STR-GA-C-NUMERICKEYPAD",
+      "sha256": "2187f23f58f8cadf630e251ca3d114e0628814c717eab239883100fc212c6b68"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 228,
+    "path": "runs.bin",
+    "sha256": "8d7d9083af0947859f9a88da1d0409b6100c601748f1a350626929664902a207"
+  }
+}

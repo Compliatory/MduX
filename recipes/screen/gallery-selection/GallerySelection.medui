@@ -1,0 +1,83 @@
+// Selection from a closed list (#486), shown page by page.
+Screen GallerySelection {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Row {
+        id: list-captions;
+        height: 24px;
+        spacing: 24px;
+    
+        Label {
+            id: dropdown-caption;
+            width: 400px;
+            height: 24px;
+            text: t("STR-GA-C-DROPDOWN");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: wheel-caption;
+            width: 400px;
+            height: 24px;
+            text: t("STR-GA-C-WHEELPICKER");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: option-caption;
+            width: 400px;
+            height: 24px;
+            text: t("STR-GA-C-OPTIONLIST");
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: lists;
+        height: 200px;
+        spacing: 24px;
+    
+        Dropdown {
+            id: category;
+            width: 400px;
+            height: 40px;
+            options: [t("STR-GA-ITEM-1"), t("STR-GA-ITEM-2"), t("STR-GA-ITEM-3"), t("STR-GA-ITEM-4"), t("STR-GA-ITEM-5"), t("STR-GA-ITEM-6"), t("STR-GA-ITEM-7")];
+            source: "gallery.category";
+            requirement: "SRS-GA-CATEGORY";
+            visible_rows: 3;
+            color: Theme.Colors.Title;
+        }
+    
+        @safety_critical(cv_check: [Bounds, ColorHash])
+        WheelPicker {
+            id: profile;
+            width: 400px;
+            height: 200px;
+            options: [t("STR-GA-ITEM-1"), t("STR-GA-ITEM-2"), t("STR-GA-ITEM-3"), t("STR-GA-ITEM-4"), t("STR-GA-ITEM-5"), t("STR-GA-ITEM-6"), t("STR-GA-ITEM-7")];
+            source: "gallery.profile";
+            requirement: "SRS-GA-PROFILE";
+            visible_rows: 3;
+            color: Theme.Colors.Title;
+        }
+    
+        OptionList {
+            id: items;
+            width: 400px;
+            height: 160px;
+            options: [t("STR-GA-ITEM-1"), t("STR-GA-ITEM-2"), t("STR-GA-ITEM-3"), t("STR-GA-ITEM-4"), t("STR-GA-ITEM-5"), t("STR-GA-ITEM-6"), t("STR-GA-ITEM-7")];
+            source: "gallery.items";
+            requirement: "SRS-GA-ITEMS";
+            visible_rows: 3;
+            selection: Multiple;
+            max_selected: 2;
+            color: Theme.Colors.Title;
+        }
+    }
+}

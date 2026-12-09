@@ -1,0 +1,398 @@
+{
+  "id": "gallery-layout",
+  "inputs": [
+    {
+      "id": "gallery-layout",
+      "role": "screenPackage",
+      "sha256": "f5f3128a05192088644869423e52a0c62fdf2a7b00107bed2f3485fb9b87b7f3"
+    },
+    {
+      "id": "gallery-layout",
+      "role": "goldens",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "id": "mdux-ui",
+      "role": "shaderPackage",
+      "sha256": "5389d2cdffeff9f971b925607a9be82d18cec559336fd420d8a440bd993cfb71"
+    },
+    {
+      "id": "gallery-en-us",
+      "locale": "en-US",
+      "role": "textPackage",
+      "sha256": "01ac0147cc4c277dbf08a655892fbffd2d887c1447409b6488f01517f3e55f99"
+    },
+    {
+      "id": "dejavu-gallery",
+      "locale": "en-US",
+      "role": "fontPackage",
+      "sha256": "b3caa707acc6070e1a41188db50026f3322510beabb4033cffe18542e4bc4487"
+    },
+    {
+      "id": "gallery-fr-fr",
+      "locale": "fr-FR",
+      "role": "textPackage",
+      "sha256": "a8980df91932ccd4a87f570cfa4b7601b5765bfbd38764bc7c347781eac5a3a5"
+    },
+    {
+      "id": "dejavu-gallery",
+      "locale": "fr-FR",
+      "role": "fontPackage",
+      "sha256": "b3caa707acc6070e1a41188db50026f3322510beabb4033cffe18542e4bc4487"
+    },
+    {
+      "id": "gallery-ru-ru",
+      "locale": "ru-RU",
+      "role": "textPackage",
+      "sha256": "ac0078a7583a716bba25b211f2a3ae1f3d7d9a5e0ab5d5a4d01c41dfe9de8c8d"
+    },
+    {
+      "id": "dejavu-gallery",
+      "locale": "ru-RU",
+      "role": "fontPackage",
+      "sha256": "b3caa707acc6070e1a41188db50026f3322510beabb4033cffe18542e4bc4487"
+    },
+    {
+      "id": "gallery-vi-vn",
+      "locale": "vi-VN",
+      "role": "textPackage",
+      "sha256": "c74015d7ea638df40623a8b559267728ccc3479406cbc99115694417adc604fc"
+    },
+    {
+      "id": "dejavu-gallery",
+      "locale": "vi-VN",
+      "role": "fontPackage",
+      "sha256": "b3caa707acc6070e1a41188db50026f3322510beabb4033cffe18542e4bc4487"
+    }
+  ],
+  "kind": "screen",
+  "outcomes": [
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "row-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "row-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "column-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "column-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "grid-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "grid-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "overlay-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "overlay-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "row-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "row-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "column-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "column-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "grid-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "grid-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "overlay-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "overlay-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "row-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "row-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "column-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "column-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "grid-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "grid-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "overlay-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "overlay-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "row-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "row-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "column-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "column-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "grid-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "grid-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "overlay-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "overlay-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    }
+  ],
+  "renderScopes": [
+    "en-US",
+    "fr-FR",
+    "ru-RU",
+    "vi-VN"
+  ],
+  "schemaVersion": 1
+}

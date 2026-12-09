@@ -1,0 +1,39 @@
+{
+  "inputs": [
+    {
+      "path": "generated/font/dejavu-entry/package.json",
+      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+    }
+  ],
+  "options": {
+    "atlas": "dejavu-entry",
+    "font": "generated/font/dejavu-entry/package.json",
+    "id": "gallery-entry-ru-ru",
+    "locale": "ru-RU",
+    "numberFormat": [
+      44,
+      160,
+      45,
+      48
+    ],
+    "sidecar": "runs.bin",
+    "strings": 4
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "a63efcae897de7e80164372a11be0b4505e1c9ed43c4482e04812eebfeb686b7"
+    },
+    {
+      "path": "runs.bin",
+      "sha256": "8d7d9083af0947859f9a88da1d0409b6100c601748f1a350626929664902a207"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/text/gallery-entry-ru-ru.toml",
+    "sha256": "35a4e5189d13e71e6044bfb8cca9edd79de4e991115882021edbe4348d858e59"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

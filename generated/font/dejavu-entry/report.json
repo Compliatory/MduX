@@ -35,6 +35,22 @@
     {
       "path": "recipes/text/keyboard-panel-vi-vn.toml",
       "sha256": "cd5ea9ad487cc888639c143b368cc59c8e4d67d9225ec5d095d3eac5041e48af"
+    },
+    {
+      "path": "recipes/text/gallery-entry-en-us.toml",
+      "sha256": "7daab37b7479dbc882411128b50d14604dbb9e922c2d5c1147dea118dd841b89"
+    },
+    {
+      "path": "recipes/text/gallery-entry-fr-fr.toml",
+      "sha256": "fcaba8bb53f6453432f1e80e9aa612188bbfb72fcba10079a5f91c3a067b2640"
+    },
+    {
+      "path": "recipes/text/gallery-entry-ru-ru.toml",
+      "sha256": "35a4e5189d13e71e6044bfb8cca9edd79de4e991115882021edbe4348d858e59"
+    },
+    {
+      "path": "recipes/text/gallery-entry-vi-vn.toml",
+      "sha256": "31b464da3143aeccf61d788a769b2c473b3c64838c4a8c55d566e4f1dd979ddb"
     }
   ],
   "options": {
@@ -2203,7 +2219,11 @@
       "recipes/text/keyboard-panel-en-us.toml",
       "recipes/text/keyboard-panel-fr-fr.toml",
       "recipes/text/keyboard-panel-ru-ru.toml",
-      "recipes/text/keyboard-panel-vi-vn.toml"
+      "recipes/text/keyboard-panel-vi-vn.toml",
+      "recipes/text/gallery-entry-en-us.toml",
+      "recipes/text/gallery-entry-fr-fr.toml",
+      "recipes/text/gallery-entry-ru-ru.toml",
+      "recipes/text/gallery-entry-vi-vn.toml"
     ]
   },
   "outputs": [
@@ -2218,7 +2238,7 @@
   ],
   "recipe": {
     "path": "recipes/font/dejavu-entry.toml",
-    "sha256": "5dd477da6b6799bc7f59ad375648543900ee1d500496b01f5c34f99094b60f59"
+    "sha256": "8fea74d561d62bf4042087aad96d4a923f97018f3c282169c9dcaaf19398ae65"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

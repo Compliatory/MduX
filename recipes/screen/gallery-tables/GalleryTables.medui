@@ -1,0 +1,68 @@
+// Paged tables and lists (#492): never scrolled, data quality per cell.
+Screen GalleryTables {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Row {
+        id: table-captions;
+        height: 24px;
+        spacing: 16px;
+    
+        Label {
+            id: table-caption;
+            width: 800px;
+            height: 24px;
+            text: t("STR-GA-C-TABLE");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: list-caption;
+            width: 300px;
+            height: 24px;
+            text: t("STR-GA-C-LIST");
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: data;
+        height: 160px;
+        spacing: 16px;
+    
+        @safety_critical(cv_check: [Bounds])
+        Table {
+            id: records;
+            width: 800px;
+            height: 160px;
+            source: "gallery.records";
+            requirement: "SRS-GA-RECORDS";
+            columns: [t("STR-GA-KIND"), t("STR-GA-VALUE"), t("STR-GA-STATE-HEAD")];
+            column_kinds: [Text, Numeric, State];
+            texts: [t("STR-GA-ITEM-1"), t("STR-GA-ITEM-2"), t("STR-GA-ITEM-3")];
+            templates: ["TPL-GA-COUNT"];
+            states: [t("STR-GA-ON"), t("STR-GA-OFF")];
+            max_rows: 10;
+            rows_per_page: 4;
+            color: Theme.Colors.TopbarBackground;
+        }
+    
+        List {
+            id: channels;
+            width: 300px;
+            height: 128px;
+            source: "gallery.channels";
+            item_kind: State;
+            states: [t("STR-GA-ON"), t("STR-GA-OFF")];
+            max_rows: 6;
+            rows_per_page: 4;
+            color: Theme.Colors.TopbarBackground;
+        }
+    }
+}

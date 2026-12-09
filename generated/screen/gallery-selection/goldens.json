@@ -1,0 +1,16 @@
+[
+  {
+    "bounds": {
+      "height": 200,
+      "width": 400,
+      "x": 432,
+      "y": 240
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "profile"
+  }
+]

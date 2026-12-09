@@ -183,6 +183,22 @@
     {
       "path": "recipes/text/typography-panel-vi-vn.toml",
       "sha256": "e81e0e6bfaf1f0e846a0e55b066624f8cc38a5cdea2ef10489cfc8f5698fc4bc"
+    },
+    {
+      "path": "recipes/text/gallery-content-en-us.toml",
+      "sha256": "117662c948051676abe782f9d53bf399317097f57b6fa0c703ea22b886e710cb"
+    },
+    {
+      "path": "recipes/text/gallery-content-fr-fr.toml",
+      "sha256": "f26d244157a5392e0bcd2876eed877344ccff45f7c81c9750226c2e3a377fe96"
+    },
+    {
+      "path": "recipes/text/gallery-content-ru-ru.toml",
+      "sha256": "6fae1421c052fff9871bde937ad04eb7429b7c502cde9cc7ee79380a3f8a6877"
+    },
+    {
+      "path": "recipes/text/gallery-content-vi-vn.toml",
+      "sha256": "36a9d6ee6cae07369b2b3b817b2479641575380add23eeacb49d89a41741cff2"
     }
   ],
   "options": {
@@ -1022,7 +1038,9 @@
           "text:endoscope-monitor-fr-fr/STR-EM-ADVICE",
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
-          "text:schedule-panel-vi-vn/calendar.field"
+          "text:schedule-panel-vi-vn/calendar.field",
+          "text:gallery-content-fr-fr/STR-GA-ADVICE",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -1037,21 +1055,24 @@
           "text:schedule-panel-vi-vn/clock.DateFull",
           "text:schedule-panel-vi-vn/calendar.field",
           "text:schedule-panel-vi-vn/calendar.month",
-          "text:schedule-panel-vi-vn/calendar.title"
+          "text:schedule-panel-vi-vn/calendar.title",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
         "codePoint": 226,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
         "codePoint": 227,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -1093,7 +1114,9 @@
           "text:selection-panel-fr-fr/STR-SP-ITEM-5",
           "text:selection-panel-fr-fr/STR-SP-ITEM-6",
           "text:selection-panel-fr-fr/STR-SP-ITEM-7",
-          "text:typography-panel-fr-fr/STR-TY-LABEL"
+          "text:typography-panel-fr-fr/STR-TY-LABEL",
+          "text:gallery-content-fr-fr/STR-GA-BODY",
+          "text:gallery-content-fr-fr/STR-GA-ADVICE"
         ]
       },
       {
@@ -1108,7 +1131,8 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
-          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -1123,7 +1147,8 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-vi-vn/STR-CP-LOCK",
-          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -1177,7 +1202,8 @@
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
           "text:locale-panel-vi-vn/STR-LP-TITLE",
           "text:locale-panel-vi-vn/MSG-LP-PENDING",
-          "text:range-panel-vi-vn/STR-RP-TITLE"
+          "text:range-panel-vi-vn/STR-RP-TITLE",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -1199,7 +1225,8 @@
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
           "text:locale-panel-vi-vn/MSG-LP-INFUSION",
-          "text:scalar-panel-vi-vn/STR-SP-TITLE"
+          "text:scalar-panel-vi-vn/STR-SP-TITLE",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -1211,7 +1238,8 @@
           "text:selection-panel-vi-vn/STR-SP-PROFILE-2",
           "text:selection-panel-vi-vn/STR-SP-PROFILE-3",
           "text:selection-panel-vi-vn/STR-SP-PROFILE-4",
-          "text:selection-panel-vi-vn/STR-SP-PROFILE-5"
+          "text:selection-panel-vi-vn/STR-SP-PROFILE-5",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -1222,7 +1250,8 @@
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
           "text:locale-panel-vi-vn/MSG-LP-INFUSION",
           "text:locale-panel-vi-vn/clock.DateFull",
-          "text:schedule-panel-vi-vn/clock.DateFull"
+          "text:schedule-panel-vi-vn/clock.DateFull",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -1275,7 +1304,8 @@
           "text:table-panel-ru-ru/STR-TB-TITLE",
           "text:table-panel-ru-ru/STR-TB-VALUE",
           "text:choice-panel-ru-ru/STR-CP-LOCK",
-          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE"
+          "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1407,7 +1437,8 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:schedule-panel-ru-ru/calendar.field",
-          "text:typography-panel-ru-ru/STR-TY-LABEL"
+          "text:typography-panel-ru-ru/STR-TY-LABEL",
+          "text:gallery-content-ru-ru/STR-GA-BODY"
         ]
       },
       {
@@ -1445,7 +1476,9 @@
           "text:selection-panel-ru-ru/STR-SP-CAT-3",
           "text:selection-panel-ru-ru/STR-SP-CAT-4",
           "text:selection-panel-ru-ru/STR-SP-CAT-5",
-          "text:typography-panel-ru-ru/STR-TY-LABEL"
+          "text:typography-panel-ru-ru/STR-TY-LABEL",
+          "text:gallery-content-ru-ru/STR-GA-BODY",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1461,7 +1494,8 @@
           "text:schedule-panel-ru-ru/calendar.month",
           "text:schedule-panel-ru-ru/calendar.monthShort",
           "text:schedule-panel-ru-ru/calendar.weekday",
-          "text:schedule-panel-ru-ru/calendar.title"
+          "text:schedule-panel-ru-ru/calendar.title",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1483,7 +1517,8 @@
           "text:schedule-panel-ru-ru/calendar.weekday",
           "text:schedule-panel-ru-ru/calendar.title",
           "text:range-panel-ru-ru/STR-RP-TITLE",
-          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1523,7 +1558,9 @@
           "text:schedule-panel-ru-ru/calendar.monthShort",
           "text:schedule-panel-ru-ru/calendar.title",
           "text:range-panel-ru-ru/STR-RP-TITLE",
-          "text:typography-panel-ru-ru/STR-TY-LABEL"
+          "text:typography-panel-ru-ru/STR-TY-LABEL",
+          "text:gallery-content-ru-ru/STR-GA-BODY",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1566,7 +1603,8 @@
           "text:selection-panel-ru-ru/STR-SP-CAT-3",
           "text:selection-panel-ru-ru/STR-SP-CAT-4",
           "text:selection-panel-ru-ru/STR-SP-CAT-5",
-          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1586,7 +1624,8 @@
           "text:choice-panel-ru-ru/STR-CP-MODE-3",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:locale-panel-ru-ru/MSG-LP-PENDING",
-          "text:scalar-panel-ru-ru/STR-SP-TITLE"
+          "text:scalar-panel-ru-ru/STR-SP-TITLE",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1596,7 +1635,8 @@
           "text:endoscope-monitor-ru-ru/STR-EM-NOTICE",
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:locale-panel-ru-ru/MSG-LP-INFUSION",
-          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1648,7 +1688,9 @@
           "text:selection-panel-ru-ru/STR-SP-PROFILE-4",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-5",
           "text:typography-panel-ru-ru/STR-TY-LABEL",
-          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK",
+          "text:gallery-content-ru-ru/STR-GA-BODY",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1659,7 +1701,8 @@
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:locale-panel-ru-ru/MSG-LP-PENDING",
           "text:range-panel-ru-ru/STR-RP-TITLE",
-          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1688,7 +1731,8 @@
           "text:selection-panel-ru-ru/STR-SP-ITEM-4",
           "text:selection-panel-ru-ru/STR-SP-ITEM-5",
           "text:selection-panel-ru-ru/STR-SP-ITEM-6",
-          "text:selection-panel-ru-ru/STR-SP-ITEM-7"
+          "text:selection-panel-ru-ru/STR-SP-ITEM-7",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1720,7 +1764,8 @@
           "text:selection-panel-ru-ru/STR-SP-PROFILE-2",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-3",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-4",
-          "text:selection-panel-ru-ru/STR-SP-PROFILE-5"
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-5",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1747,7 +1792,8 @@
           "text:schedule-panel-ru-ru/calendar.month",
           "text:schedule-panel-ru-ru/calendar.monthShort",
           "text:schedule-panel-ru-ru/calendar.title",
-          "text:scalar-panel-ru-ru/STR-SP-TITLE"
+          "text:scalar-panel-ru-ru/STR-SP-TITLE",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1781,7 +1827,9 @@
           "text:selection-panel-ru-ru/STR-SP-ITEM-6",
           "text:selection-panel-ru-ru/STR-SP-ITEM-7",
           "text:typography-panel-ru-ru/STR-TY-LABEL",
-          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK",
+          "text:gallery-content-ru-ru/STR-GA-BODY",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1816,7 +1864,9 @@
           "text:selection-panel-ru-ru/STR-SP-PROFILE-3",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-4",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-5",
-          "text:typography-panel-ru-ru/STR-TY-LABEL"
+          "text:typography-panel-ru-ru/STR-TY-LABEL",
+          "text:gallery-content-ru-ru/STR-GA-BODY",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1840,7 +1890,8 @@
           "text:schedule-panel-ru-ru/calendar.monthShort",
           "text:schedule-panel-ru-ru/calendar.weekday",
           "text:schedule-panel-ru-ru/calendar.title",
-          "text:range-panel-ru-ru/STR-RP-TITLE"
+          "text:range-panel-ru-ru/STR-RP-TITLE",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1873,7 +1924,8 @@
           "text:selection-panel-ru-ru/STR-SP-PROFILE-3",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-4",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-5",
-          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1900,7 +1952,9 @@
           "text:schedule-panel-ru-ru/calendar.weekday",
           "text:schedule-panel-ru-ru/calendar.title",
           "text:range-panel-ru-ru/STR-RP-TITLE",
-          "text:typography-panel-ru-ru/STR-TY-LABEL"
+          "text:typography-panel-ru-ru/STR-TY-LABEL",
+          "text:gallery-content-ru-ru/STR-GA-BODY",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1938,7 +1992,9 @@
           "text:selection-panel-ru-ru/STR-SP-ITEM-6",
           "text:selection-panel-ru-ru/STR-SP-ITEM-7",
           "text:typography-panel-ru-ru/STR-TY-LABEL",
-          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK",
+          "text:gallery-content-ru-ru/STR-GA-BODY",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1958,7 +2014,8 @@
           "text:selection-panel-ru-ru/STR-SP-ITEM-4",
           "text:selection-panel-ru-ru/STR-SP-ITEM-5",
           "text:selection-panel-ru-ru/STR-SP-ITEM-6",
-          "text:selection-panel-ru-ru/STR-SP-ITEM-7"
+          "text:selection-panel-ru-ru/STR-SP-ITEM-7",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -1978,14 +2035,16 @@
           "text:selection-panel-ru-ru/STR-SP-PROFILE-3",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-4",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-5",
-          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
         "codePoint": 1093,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:typography-panel-ru-ru/STR-TY-LABEL"
+          "text:typography-panel-ru-ru/STR-TY-LABEL",
+          "text:gallery-content-ru-ru/STR-GA-BODY"
         ]
       },
       {
@@ -1996,7 +2055,8 @@
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:locale-panel-ru-ru/clock.DateFull",
           "text:schedule-panel-ru-ru/clock.DateFull",
-          "text:schedule-panel-ru-ru/calendar.field"
+          "text:schedule-panel-ru-ru/calendar.field",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -2010,7 +2070,8 @@
           "text:endoscope-monitor-ru-ru/STR-EM-ADVICE",
           "text:locale-panel-ru-ru/clock.DateFull",
           "text:schedule-panel-ru-ru/clock.DateFull",
-          "text:schedule-panel-ru-ru/calendar.weekday"
+          "text:schedule-panel-ru-ru/calendar.weekday",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -2035,7 +2096,8 @@
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
           "text:locale-panel-ru-ru/STR-LP-TITLE",
           "text:typography-panel-ru-ru/STR-TY-LABEL",
-          "text:typography-panel-ru-ru/STR-TY-FALLBACK"
+          "text:typography-panel-ru-ru/STR-TY-FALLBACK",
+          "text:gallery-content-ru-ru/STR-GA-BODY"
         ]
       },
       {
@@ -2055,7 +2117,8 @@
           "text:selection-panel-ru-ru/STR-SP-PROFILE-2",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-3",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-4",
-          "text:selection-panel-ru-ru/STR-SP-PROFILE-5"
+          "text:selection-panel-ru-ru/STR-SP-PROFILE-5",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -2079,7 +2142,8 @@
           "text:schedule-panel-ru-ru/clock.DateFull",
           "text:schedule-panel-ru-ru/calendar.month",
           "text:schedule-panel-ru-ru/calendar.monthShort",
-          "text:schedule-panel-ru-ru/calendar.title"
+          "text:schedule-panel-ru-ru/calendar.title",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -2102,7 +2166,9 @@
           "text:selection-panel-ru-ru/STR-SP-CAT-3",
           "text:selection-panel-ru-ru/STR-SP-CAT-4",
           "text:selection-panel-ru-ru/STR-SP-CAT-5",
-          "text:typography-panel-ru-ru/STR-TY-LABEL"
+          "text:typography-panel-ru-ru/STR-TY-LABEL",
+          "text:gallery-content-ru-ru/STR-GA-BODY",
+          "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
       {
@@ -2166,7 +2232,8 @@
           "text:selection-panel-vi-vn/STR-SP-CAT-2",
           "text:selection-panel-vi-vn/STR-SP-CAT-3",
           "text:selection-panel-vi-vn/STR-SP-CAT-4",
-          "text:selection-panel-vi-vn/STR-SP-CAT-5"
+          "text:selection-panel-vi-vn/STR-SP-CAT-5",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -2182,14 +2249,16 @@
         "codePoint": 7845,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
         "codePoint": 7847,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -2200,7 +2269,8 @@
           "text:choice-panel-vi-vn/STR-CP-LAMP-ON",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
           "text:locale-panel-vi-vn/clock.DateFull",
-          "text:schedule-panel-vi-vn/clock.DateFull"
+          "text:schedule-panel-vi-vn/clock.DateFull",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -2210,7 +2280,8 @@
           "text:table-panel-vi-vn/STR-TB-OFF",
           "text:choice-panel-vi-vn/STR-CP-LAMP-OFF",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
-          "text:locale-panel-vi-vn/MSG-LP-PENDING"
+          "text:locale-panel-vi-vn/MSG-LP-PENDING",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -2218,7 +2289,8 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
-          "text:range-panel-vi-vn/STR-RP-TITLE"
+          "text:range-panel-vi-vn/STR-RP-TITLE",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -2246,7 +2318,8 @@
           "text:choice-panel-vi-vn/STR-CP-MODE-3",
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
-          "text:scalar-panel-vi-vn/STR-SP-TITLE"
+          "text:scalar-panel-vi-vn/STR-SP-TITLE",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -2255,7 +2328,8 @@
         "requiredBy": [
           "text:choice-panel-vi-vn/STR-CP-LOCK",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
-          "text:locale-panel-vi-vn/MSG-LP-INFUSION"
+          "text:locale-panel-vi-vn/MSG-LP-INFUSION",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -2266,14 +2340,16 @@
           "text:button-panel-vi-vn/STR-BP-HOLD",
           "text:choice-panel-vi-vn/STR-CP-LOCK",
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
-          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
         "codePoint": 7879,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE"
+          "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -2285,7 +2361,9 @@
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
           "text:locale-panel-vi-vn/STR-LP-TITLE",
           "text:schedule-panel-vi-vn/STR-SP-TITLE",
-          "text:typography-panel-vi-vn/STR-TY-LABEL"
+          "text:typography-panel-vi-vn/STR-TY-LABEL",
+          "text:gallery-content-vi-vn/STR-GA-BODY",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -2294,7 +2372,8 @@
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
-          "text:locale-panel-vi-vn/MSG-LP-INFUSION"
+          "text:locale-panel-vi-vn/MSG-LP-INFUSION",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -2333,7 +2412,8 @@
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
           "text:locale-panel-vi-vn/MSG-LP-INFUSION",
-          "text:scalar-panel-vi-vn/STR-SP-TITLE"
+          "text:scalar-panel-vi-vn/STR-SP-TITLE",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -2347,7 +2427,8 @@
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
           "text:locale-panel-vi-vn/MSG-LP-INFUSION",
-          "text:range-panel-vi-vn/STR-RP-TITLE"
+          "text:range-panel-vi-vn/STR-RP-TITLE",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -2364,7 +2445,9 @@
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
-          "text:typography-panel-vi-vn/STR-TY-LABEL"
+          "text:typography-panel-vi-vn/STR-TY-LABEL",
+          "text:gallery-content-vi-vn/STR-GA-BODY",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -2378,7 +2461,8 @@
           "text:selection-panel-vi-vn/STR-SP-ITEM-4",
           "text:selection-panel-vi-vn/STR-SP-ITEM-5",
           "text:selection-panel-vi-vn/STR-SP-ITEM-6",
-          "text:selection-panel-vi-vn/STR-SP-ITEM-7"
+          "text:selection-panel-vi-vn/STR-SP-ITEM-7",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -2388,7 +2472,8 @@
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
           "text:locale-panel-vi-vn/clock.DateFull",
-          "text:schedule-panel-vi-vn/clock.DateFull"
+          "text:schedule-panel-vi-vn/clock.DateFull",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
       {
@@ -2514,7 +2599,11 @@
       "recipes/text/typography-panel-en-us.toml",
       "recipes/text/typography-panel-fr-fr.toml",
       "recipes/text/typography-panel-ru-ru.toml",
-      "recipes/text/typography-panel-vi-vn.toml"
+      "recipes/text/typography-panel-vi-vn.toml",
+      "recipes/text/gallery-content-en-us.toml",
+      "recipes/text/gallery-content-fr-fr.toml",
+      "recipes/text/gallery-content-ru-ru.toml",
+      "recipes/text/gallery-content-vi-vn.toml"
     ]
   },
   "outputs": [
@@ -2529,7 +2618,7 @@
   ],
   "recipe": {
     "path": "recipes/font/dejavu-ui.toml",
-    "sha256": "df19f314ceaf37856717b4912349aec6904af97930679a76b69c2393f645b592"
+    "sha256": "11eeff4639bec14f04ae879f3519a672cc7dd0ff6abc2871f2d3357f28e4138c"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

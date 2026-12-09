@@ -1,0 +1,81 @@
+// Date and time entry (#489): field order and first day of week come from the locale.
+Screen GalleryDate {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Row {
+        id: date-captions;
+        height: 24px;
+        spacing: 24px;
+    
+        Label {
+            id: picker-caption;
+            width: 400px;
+            height: 24px;
+            text: t("STR-GA-C-DATEPICKER");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: time-caption;
+            width: 300px;
+            height: 24px;
+            text: t("STR-GA-C-TIMEPICKER");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: calendar-caption;
+            width: 400px;
+            height: 24px;
+            text: t("STR-GA-C-CALENDAR");
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: dates;
+        height: 220px;
+        spacing: 24px;
+    
+        DatePicker {
+            id: appointment;
+            width: 400px;
+            height: 128px;
+            source: "gallery.date";
+            requirement: "SRS-GA-DATE";
+            min_date: 2026-01-01;
+            max_date: 2027-12-31;
+            format: DateFull;
+            color: Theme.Colors.TopbarBackground;
+        }
+    
+        TimePicker {
+            id: start-time;
+            width: 300px;
+            height: 128px;
+            source: "gallery.time";
+            requirement: "SRS-GA-TIME";
+            format: TimeSeconds;
+            step: 5 min;
+            color: Theme.Colors.TopbarBackground;
+        }
+    
+        Calendar {
+            id: month;
+            width: 400px;
+            height: 220px;
+            source: "gallery.month";
+            requirement: "SRS-GA-MONTH";
+            min_date: 2026-01-01;
+            max_date: 2027-12-31;
+            color: Theme.Colors.TopbarBackground;
+        }
+    }
+}

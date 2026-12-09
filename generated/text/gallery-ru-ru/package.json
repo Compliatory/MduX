@@ -1,0 +1,1718 @@
+{
+  "atlas": "dejavu-gallery",
+  "firstWeekday": 0,
+  "id": "gallery-ru-ru",
+  "kind": "text",
+  "locale": "ru-RU",
+  "messages": [
+    {
+      "baseline": 13,
+      "forms": [
+        [
+          {
+            "run": "MSG-GA-PENDING.0.0"
+          },
+          {
+            "slot": 0,
+            "x": 86
+          },
+          {
+            "run": "MSG-GA-PENDING.0.2"
+          }
+        ],
+        [
+          {
+            "run": "MSG-GA-PENDING.1.0"
+          },
+          {
+            "slot": 0,
+            "x": 83
+          },
+          {
+            "run": "MSG-GA-PENDING.1.2"
+          }
+        ],
+        [
+          {
+            "run": "MSG-GA-PENDING.2.0"
+          },
+          {
+            "slot": 0,
+            "x": 86
+          },
+          {
+            "run": "MSG-GA-PENDING.2.2"
+          }
+        ]
+      ],
+      "height": 16,
+      "id": "MSG-GA-PENDING",
+      "selection": [
+        {
+          "first": 0,
+          "form": 0
+        },
+        {
+          "first": 1,
+          "form": 1
+        },
+        {
+          "first": 2,
+          "form": 2
+        },
+        {
+          "first": 5,
+          "form": 0
+        },
+        {
+          "first": 21,
+          "form": 1
+        },
+        {
+          "first": 22,
+          "form": 2
+        },
+        {
+          "first": 25,
+          "form": 0
+        },
+        {
+          "first": 31,
+          "form": 1
+        },
+        {
+          "first": 32,
+          "form": 2
+        },
+        {
+          "first": 35,
+          "form": 0
+        },
+        {
+          "first": 41,
+          "form": 1
+        },
+        {
+          "first": 42,
+          "form": 2
+        },
+        {
+          "first": 45,
+          "form": 0
+        },
+        {
+          "first": 51,
+          "form": 1
+        },
+        {
+          "first": 52,
+          "form": 2
+        },
+        {
+          "first": 55,
+          "form": 0
+        },
+        {
+          "first": 61,
+          "form": 1
+        },
+        {
+          "first": 62,
+          "form": 2
+        },
+        {
+          "first": 65,
+          "form": 0
+        },
+        {
+          "first": 71,
+          "form": 1
+        },
+        {
+          "first": 72,
+          "form": 2
+        },
+        {
+          "first": 75,
+          "form": 0
+        },
+        {
+          "first": 81,
+          "form": 1
+        },
+        {
+          "first": 82,
+          "form": 2
+        },
+        {
+          "first": 85,
+          "form": 0
+        },
+        {
+          "first": 91,
+          "form": 1
+        },
+        {
+          "first": 92,
+          "form": 2
+        },
+        {
+          "first": 95,
+          "form": 0
+        }
+      ],
+      "slots": [
+        {
+          "kind": "count",
+          "name": "count",
+          "pattern": "##"
+        }
+      ],
+      "width": 204
+    },
+    {
+      "baseline": 13,
+      "forms": [
+        [
+          {
+            "runs": [
+              "MSG-GA-INFUSION.0.0.0",
+              "MSG-GA-INFUSION.0.0.1"
+            ],
+            "slot": 1
+          },
+          {
+            "run": "MSG-GA-INFUSION.0.1"
+          },
+          {
+            "slot": 0,
+            "x": 191
+          }
+        ]
+      ],
+      "height": 17,
+      "id": "MSG-GA-INFUSION",
+      "slots": [
+        {
+          "kind": "number",
+          "name": "rate",
+          "pattern": "##.# mL/h"
+        },
+        {
+          "kind": "variant",
+          "name": "fluid",
+          "variants": 2
+        }
+      ],
+      "width": 272
+    },
+    {
+      "baseline": 13,
+      "forms": [
+        [
+          {
+            "runs": [
+              "clock.DateFull.0.0.0",
+              "clock.DateFull.0.0.1",
+              "clock.DateFull.0.0.2",
+              "clock.DateFull.0.0.3",
+              "clock.DateFull.0.0.4",
+              "clock.DateFull.0.0.5",
+              "clock.DateFull.0.0.6"
+            ],
+            "slot": 0
+          },
+          {
+            "run": "clock.DateFull.0.1"
+          },
+          {
+            "slot": 1,
+            "x": 122
+          },
+          {
+            "run": "clock.DateFull.0.3"
+          },
+          {
+            "runs": [
+              "clock.DateFull.0.4.0",
+              "clock.DateFull.0.4.1",
+              "clock.DateFull.0.4.2",
+              "clock.DateFull.0.4.3",
+              "clock.DateFull.0.4.4",
+              "clock.DateFull.0.4.5",
+              "clock.DateFull.0.4.6",
+              "clock.DateFull.0.4.7",
+              "clock.DateFull.0.4.8",
+              "clock.DateFull.0.4.9",
+              "clock.DateFull.0.4.10",
+              "clock.DateFull.0.4.11"
+            ],
+            "slot": 2
+          },
+          {
+            "run": "clock.DateFull.0.5"
+          },
+          {
+            "slot": 3,
+            "x": 230
+          },
+          {
+            "run": "clock.DateFull.0.7"
+          }
+        ]
+      ],
+      "height": 17,
+      "id": "clock.DateFull",
+      "slots": [
+        {
+          "kind": "variant",
+          "name": "weekday",
+          "variants": 7
+        },
+        {
+          "kind": "number",
+          "name": "day",
+          "pattern": "##"
+        },
+        {
+          "kind": "variant",
+          "name": "monthName",
+          "variants": 12
+        },
+        {
+          "kind": "number",
+          "name": "year",
+          "pattern": "####"
+        }
+      ],
+      "width": 288
+    },
+    {
+      "baseline": 12,
+      "forms": [
+        [
+          {
+            "slot": 0,
+            "x": 0
+          },
+          {
+            "run": "clock.Time12.0.1"
+          },
+          {
+            "slot": 1,
+            "x": 25
+          },
+          {
+            "run": "clock.Time12.0.3"
+          },
+          {
+            "slot": 2,
+            "x": 50
+          },
+          {
+            "run": "clock.Time12.0.5"
+          },
+          {
+            "runs": [
+              "clock.Time12.0.6.0",
+              "clock.Time12.0.6.1"
+            ],
+            "slot": 3
+          }
+        ]
+      ],
+      "height": 13,
+      "id": "clock.Time12",
+      "slots": [
+        {
+          "kind": "number",
+          "name": "hour12",
+          "pattern": "##"
+        },
+        {
+          "kind": "number",
+          "name": "minute",
+          "pattern": "##"
+        },
+        {
+          "kind": "number",
+          "name": "second",
+          "pattern": "##"
+        },
+        {
+          "kind": "variant",
+          "name": "period",
+          "variants": 2
+        }
+      ],
+      "width": 100
+    },
+    {
+      "baseline": 12,
+      "forms": [
+        [
+          {
+            "runs": [
+              "calendar.field.0.0.0",
+              "calendar.field.0.0.1",
+              "calendar.field.0.0.2",
+              "calendar.field.0.0.3",
+              "calendar.field.0.0.4"
+            ],
+            "slot": 0
+          }
+        ]
+      ],
+      "height": 15,
+      "id": "calendar.field",
+      "slots": [
+        {
+          "kind": "variant",
+          "name": "field",
+          "variants": 5
+        }
+      ],
+      "width": 53
+    },
+    {
+      "baseline": 13,
+      "forms": [
+        [
+          {
+            "runs": [
+              "calendar.month.0.0.0",
+              "calendar.month.0.0.1",
+              "calendar.month.0.0.2",
+              "calendar.month.0.0.3",
+              "calendar.month.0.0.4",
+              "calendar.month.0.0.5",
+              "calendar.month.0.0.6",
+              "calendar.month.0.0.7",
+              "calendar.month.0.0.8",
+              "calendar.month.0.0.9",
+              "calendar.month.0.0.10",
+              "calendar.month.0.0.11"
+            ],
+            "slot": 0
+          }
+        ]
+      ],
+      "height": 17,
+      "id": "calendar.month",
+      "slots": [
+        {
+          "kind": "variant",
+          "name": "monthName",
+          "variants": 12
+        }
+      ],
+      "width": 78
+    },
+    {
+      "baseline": 13,
+      "forms": [
+        [
+          {
+            "runs": [
+              "calendar.monthShort.0.0.0",
+              "calendar.monthShort.0.0.1",
+              "calendar.monthShort.0.0.2",
+              "calendar.monthShort.0.0.3",
+              "calendar.monthShort.0.0.4",
+              "calendar.monthShort.0.0.5",
+              "calendar.monthShort.0.0.6",
+              "calendar.monthShort.0.0.7",
+              "calendar.monthShort.0.0.8",
+              "calendar.monthShort.0.0.9",
+              "calendar.monthShort.0.0.10",
+              "calendar.monthShort.0.0.11"
+            ],
+            "slot": 0
+          }
+        ]
+      ],
+      "height": 17,
+      "id": "calendar.monthShort",
+      "slots": [
+        {
+          "kind": "variant",
+          "name": "monthShort",
+          "variants": 12
+        }
+      ],
+      "width": 48
+    },
+    {
+      "baseline": 13,
+      "forms": [
+        [
+          {
+            "runs": [
+              "calendar.weekday.0.0.0",
+              "calendar.weekday.0.0.1",
+              "calendar.weekday.0.0.2",
+              "calendar.weekday.0.0.3",
+              "calendar.weekday.0.0.4",
+              "calendar.weekday.0.0.5",
+              "calendar.weekday.0.0.6"
+            ],
+            "slot": 0
+          }
+        ]
+      ],
+      "height": 17,
+      "id": "calendar.weekday",
+      "slots": [
+        {
+          "kind": "variant",
+          "name": "weekdayShort",
+          "variants": 7
+        }
+      ],
+      "width": 21
+    },
+    {
+      "baseline": 13,
+      "forms": [
+        [
+          {
+            "runs": [
+              "calendar.title.0.0.0",
+              "calendar.title.0.0.1",
+              "calendar.title.0.0.2",
+              "calendar.title.0.0.3",
+              "calendar.title.0.0.4",
+              "calendar.title.0.0.5",
+              "calendar.title.0.0.6",
+              "calendar.title.0.0.7",
+              "calendar.title.0.0.8",
+              "calendar.title.0.0.9",
+              "calendar.title.0.0.10",
+              "calendar.title.0.0.11"
+            ],
+            "slot": 0
+          },
+          {
+            "run": "calendar.title.0.1"
+          },
+          {
+            "slot": 1,
+            "x": 83
+          }
+        ]
+      ],
+      "height": 17,
+      "id": "calendar.title",
+      "slots": [
+        {
+          "kind": "variant",
+          "name": "monthName",
+          "variants": 12
+        },
+        {
+          "kind": "number",
+          "name": "year",
+          "pattern": "####"
+        }
+      ],
+      "width": 124
+    }
+  ],
+  "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 160,
+    "minus": 45,
+    "zeroDigit": 48
+  },
+  "runs": [
+    {
+      "byteLength": 36,
+      "byteOffset": 0,
+      "id": "STR-GA-PAGE-PREVIOUS",
+      "sha256": "70301f3ca1150b668bb325b8bf98905549305a8e97153573706a983248adcac2"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 36,
+      "id": "STR-GA-PAGE-NEXT",
+      "sha256": "005fc862d4420d714211ffd30a5f64e0cc6c78a805e4dead76389388581b7b84"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 72,
+      "id": "STR-GA-LANGUAGE",
+      "sha256": "1c2baefe8c8a4189c602e3c1c72b9774d33514876b1a846f4963c5d21cd9980a"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 96,
+      "id": "STR-GA-THEME",
+      "sha256": "c0a614be3b863b6a88f88c67949ed20b3564986407da3f699fb0dddb08df23a2"
+    },
+    {
+      "byteLength": 66,
+      "byteOffset": 120,
+      "id": "STR-GA-DIRECTION",
+      "sha256": "0dc835ca49e51752896cd00382a3f64bbeca788e93bc45c042b44b79c5098168"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 186,
+      "id": "STR-GA-COMPONENT-PREVIOUS",
+      "sha256": "989da814adde394edaae3125681fd56c0a69a49934217d0a0a2a85a5550b240c"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 240,
+      "id": "STR-GA-COMPONENT-NEXT",
+      "sha256": "257b82823695f6ad161490bd5f69f280d753831fa2ecac8e8b59cd742e36bbbd"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 294,
+      "id": "STR-GA-VALUE-DOWN",
+      "sha256": "4eb6d8b89553c97ab66c11a1f01c3ebdf203214c882122f8d8c1e5f1c1224c11"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 336,
+      "id": "STR-GA-VALUE-UP",
+      "sha256": "67effbb5615d598a2a469b41a42d5d4ed1a5b930e508055e3e20b53a7aa3e2b5"
+    },
+    {
+      "byteLength": 84,
+      "byteOffset": 378,
+      "id": "STR-GA-VALUE-REFUSED",
+      "sha256": "c1a019daea4e0640b97f6d5c21c236c8f049506a624917fbc25b16250f31a735"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 462,
+      "id": "STR-GA-VALUE-UNBIND",
+      "sha256": "36116d2f2cffd61ee27fc69ceec9ad65e90f93800655ebc15d43dc597b5f6db5"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 510,
+      "id": "STR-GA-STATE",
+      "sha256": "3df8cffd1fdfd71777b43d9b6d41915923002358669a5e8f1226a19efe107bcc"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 546,
+      "id": "STR-GA-QUALITY",
+      "sha256": "4bac3db0caf4be601749bfce5dc53959bcdc1b1e2c615bd710767db2224ca12f"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 594,
+      "id": "STR-GA-RESET",
+      "sha256": "f9ec5f2083fabda256f3455602753365779bb03e23d1f0f00f92fdb5d1a70a00"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 624,
+      "id": "STR-GA-PAGE-LAYOUT",
+      "sha256": "25c8fc673fa2a9d19bc3b6e218e01b508cba0da35fb6902215234e335353a18c"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 684,
+      "id": "STR-GA-PAGE-ACTIONS",
+      "sha256": "f154fee51aa22c59cbdf19f9e69dbca0e57ed974f2e9045c510fb2a62cf7f8b6"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 732,
+      "id": "STR-GA-PAGE-CHOICE",
+      "sha256": "de347d5eecb273ac0d8460acc53b2cee7dafa4fdb1f25498dd437443d05debed"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 762,
+      "id": "STR-GA-PAGE-SELECTION",
+      "sha256": "25aa6243bb61eed52a1508f2f9fbf9c09210f9325ba5523b6e23cac0c4cb78e8"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 798,
+      "id": "STR-GA-PAGE-RANGE",
+      "sha256": "54de09eb0b1f60a23a03e40acd1058ab09d17428f8192d736d755271a0f01b0a"
+    },
+    {
+      "byteLength": 66,
+      "byteOffset": 852,
+      "id": "STR-GA-PAGE-ENTRY",
+      "sha256": "77f4c834d257e330d82d99d5b3a96ef27d09a7009c0c62394eb1fcf805868953"
+    },
+    {
+      "byteLength": 72,
+      "byteOffset": 918,
+      "id": "STR-GA-PAGE-DATE",
+      "sha256": "c10d83b26543f1e1014a4efc37c07d1827b94b0ffa52191f9cc74b292d3ad29b"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 990,
+      "id": "STR-GA-PAGE-READINGS",
+      "sha256": "47bc88e9c5e7b626173d948c221ed914d23fa4faedb4b61ceadaa1014b73decf"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 1044,
+      "id": "STR-GA-PAGE-INDICATORS",
+      "sha256": "e9839d605ecfc1840d031f853c11acdab4351a524d3e89302d152878be817a21"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 1104,
+      "id": "STR-GA-PAGE-CHARTS",
+      "sha256": "a23877131d20e325027cd0d568723b28191c98a42efdd9f8fa2303123acc6d58"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 1146,
+      "id": "STR-GA-PAGE-TABLES",
+      "sha256": "512977691a6cd58b0c61e3912a768347b20b70d0c6f549d630b10df0c620420b"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 1188,
+      "id": "STR-GA-PAGE-CONTENT",
+      "sha256": "1c9c12d41fa8f0c936d18bca32ede8c7488ce82b5d262f276e10031f20fac32c"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 1248,
+      "id": "STR-GA-PAGE-MARKS",
+      "sha256": "8c39cbe674688195990d28444497006147d9648b542807357d09b5ddf85b988b"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 1272,
+      "id": "STR-GA-PAGE-STREAMING",
+      "sha256": "56a095b8ed0b303c9734cf67f0372d719689a3e05f24652362ef6cc9cd6f8001"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 1308,
+      "id": "STR-GA-VERDICT-READY",
+      "sha256": "12ec5916f07b2e88a3ddb6383fb91f5fe6fc6093a771064ed6d7db052fb7222f"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 1344,
+      "id": "STR-GA-VERDICT-ACCEPTED",
+      "sha256": "3eed4dc352b85b81a2ea0de2a4040903805f655c7ab1fc3e986b9f75bc83a26c"
+    },
+    {
+      "byteLength": 120,
+      "byteOffset": 1386,
+      "id": "STR-GA-VERDICT-RANGE",
+      "sha256": "deafa4f74a2956fa68d7157eb24978575105173cac56f979ca1491ca1e4a4537"
+    },
+    {
+      "byteLength": 102,
+      "byteOffset": 1506,
+      "id": "STR-GA-VERDICT-GRID",
+      "sha256": "d4bb88be0984dc4486b25a10a59ac369887073c2afd4011ee6e970456fceabe6"
+    },
+    {
+      "byteLength": 114,
+      "byteOffset": 1608,
+      "id": "STR-GA-VERDICT-SET",
+      "sha256": "0e277c434ed70c46419dbe175a4824d5dbad0fc6177373930c4c893aa14aa5db"
+    },
+    {
+      "byteLength": 120,
+      "byteOffset": 1722,
+      "id": "STR-GA-VERDICT-MANY",
+      "sha256": "ab25c244cf22a0ab95b2520550e81f547261a4bf4bc5eb8838cd2a7bebddd71d"
+    },
+    {
+      "byteLength": 90,
+      "byteOffset": 1842,
+      "id": "STR-GA-VERDICT-FINITE",
+      "sha256": "db074221749ebff9b1b673fe6568b704c58ffb0520a8361cba2acdcc07574244"
+    },
+    {
+      "byteLength": 78,
+      "byteOffset": 1932,
+      "id": "STR-GA-VERDICT-CHARSET",
+      "sha256": "94bf764e9e33c0627f647d259b05ad338cad67c8275f33e9dc3f79b9a8841803"
+    },
+    {
+      "byteLength": 126,
+      "byteOffset": 2010,
+      "id": "STR-GA-VERDICT-FULL",
+      "sha256": "b9d663af2a5d1ae292841efd1173fb67be5c50889699a0d34fd1c3295d15080c"
+    },
+    {
+      "byteLength": 72,
+      "byteOffset": 2136,
+      "id": "STR-GA-VERDICT-END",
+      "sha256": "ec671f3cc49a177350641f47eb73954426a885ac800a19424666bca46a1bf06b"
+    },
+    {
+      "byteLength": 108,
+      "byteOffset": 2208,
+      "id": "STR-GA-VERDICT-STATE",
+      "sha256": "0a1c10c0ebbfc88cf1735c08c1e0ed527e16b6025da2416d0f98dc8e420042a0"
+    },
+    {
+      "byteLength": 102,
+      "byteOffset": 2316,
+      "id": "STR-GA-VERDICT-OTHER",
+      "sha256": "50c6ee5a15bf20dc262873744c72b66ca1d6ce099e48d67eab601186c4d27c8c"
+    },
+    {
+      "byteLength": 78,
+      "byteOffset": 2418,
+      "id": "STR-GA-VERDICT-NONE",
+      "sha256": "5cac51d3f17527866ded04e5ee9d7ff0b3b09b80e0042f9a7cd1db74fea234f3"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 2496,
+      "id": "STR-GA-APPLY",
+      "sha256": "2efecd5688e525c44355057985c6b99b7fc53af8e52fb0e417be5e73baffd9b2"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 2550,
+      "id": "STR-GA-HALT",
+      "sha256": "a756b1281071f57874e178fb2b7c9b1fe74f5981fa3fa85105df4d76dcc792b0"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 2574,
+      "id": "STR-GA-NEXT-ITEM",
+      "sha256": "debf893cf714747c1222f62fb6a209b896edd40470f8c919f9df7db069050286"
+    },
+    {
+      "byteLength": 12,
+      "byteOffset": 2604,
+      "id": "STR-GA-CONFIRM",
+      "sha256": "856a43a86c38eb6e744c509d6d68e7ddffb8d641fe359bbffb35b7226958c847"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 2616,
+      "id": "STR-GA-HOLD",
+      "sha256": "51eb66fd972cf32c84fff71aca280e079d6c8a4d78f91331f1f10a788a37ae11"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 2676,
+      "id": "STR-GA-ITEM-1",
+      "sha256": "137ef0d8a8fc62ea96bd8103be772c92b47313b790ed1df43c1b7c67cb37ad9b"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 2718,
+      "id": "STR-GA-ITEM-2",
+      "sha256": "ceaea445b3854685aadfaed94556f5a2a836cea824376eb7bce41af7c720e845"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 2760,
+      "id": "STR-GA-ITEM-3",
+      "sha256": "497c31d507927f0c8c66d5c1484f6d335b43b87743d30105f63da2ab6d7e0f90"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 2802,
+      "id": "STR-GA-ITEM-4",
+      "sha256": "cf3ab4b9749d3034bfb69f5b09804c1c11ea81edb660dbc0a81525e728b70dee"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 2844,
+      "id": "STR-GA-ITEM-5",
+      "sha256": "3f327ec461b330add9e2d1a27eae68c2979048f6bfd37f7f3bb38b501b2880fb"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 2886,
+      "id": "STR-GA-ITEM-6",
+      "sha256": "2d6b423deb9d1421d0c97f080d7b34974b0e8f935c383b961ce47258b9ea2916"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 2928,
+      "id": "STR-GA-ITEM-7",
+      "sha256": "caf1f62f7ed93a4847f9e4a07a8e9e40d11e2ccc028eefcdf2107e87022ee184"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 2970,
+      "id": "STR-GA-LOCK",
+      "sha256": "58c29e634c810fa754417533cd7fb0d3a92a74cd151e9d50ffdc482bfc2cc491"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 3030,
+      "id": "STR-GA-OFF",
+      "sha256": "c3ff60a6909d91b76d1b460eee22f0116aacf6c03b036932dcfdcc5eea36a07d"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 3060,
+      "id": "STR-GA-ON",
+      "sha256": "8118124d98d6a9d0fc0da6c93cff43df5e9695808d49c261d3ac53b102ecb863"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 3084,
+      "id": "STR-GA-WAIT",
+      "sha256": "8900ccd738cf74b212d0616cdc79acbd6ec42ecb7262dfc1fff30ada27c270ff"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 3132,
+      "id": "STR-GA-FAULT",
+      "sha256": "5dd19ba5426bcaae54ea11dbca9d28b745236ebf60639ff4fd2e594070166843"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 3156,
+      "id": "STR-GA-FREEZE",
+      "sha256": "cef544ab69ceb788e37acc95180933d7df1e67f71507a3cbc1ad709d3b0d307c"
+    },
+    {
+      "byteLength": 18,
+      "byteOffset": 3210,
+      "id": "STR-GA-KIND",
+      "sha256": "8a1c10367ec1bf953dc88b776b58ab52169e2738c8eed737cfe4dd48101c3a28"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 3228,
+      "id": "STR-GA-VALUE",
+      "sha256": "0cced7e40041e665a2c23e1197506321336e67db51fecfa651cf637c58eee4f8"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 3276,
+      "id": "STR-GA-STATE-HEAD",
+      "sha256": "3df8cffd1fdfd71777b43d9b6d41915923002358669a5e8f1226a19efe107bcc"
+    },
+    {
+      "byteLength": 18,
+      "byteOffset": 3312,
+      "id": "STR-GA-C-ROW",
+      "sha256": "a05f8a1da9cf3205cb313462316c1c34c24cf30f1e25bff88726ac7fbf27a95b"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 3330,
+      "id": "STR-GA-C-COLUMN",
+      "sha256": "23eb75390c7bcb67d63b5398a42339f772ee7dfd5f5fda567155edf9e9724c7d"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 3366,
+      "id": "STR-GA-C-GRID",
+      "sha256": "a12fc1a22200edd526ef11669bf1c802ea8403f03ecd024ab9ca123a5ea23a2d"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 3390,
+      "id": "STR-GA-C-OVERLAY",
+      "sha256": "3386d1d743abd623028ab48151fcf26c9a89ccdfec0a47006320808c5153fae4"
+    },
+    {
+      "byteLength": 84,
+      "byteOffset": 3432,
+      "id": "STR-GA-C-CRITICALBUTTON",
+      "sha256": "e40ddb059e6160408754a64dc454ee6b0d9eea4b9ea780eb74535c94181d2362"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 3516,
+      "id": "STR-GA-C-BUTTON",
+      "sha256": "714187fbdd9caf61993d42283a4afbd712f742c5bff57bd92690916ced712ff7"
+    },
+    {
+      "byteLength": 84,
+      "byteOffset": 3552,
+      "id": "STR-GA-C-VULKANVIEWPORT",
+      "sha256": "0b8838e4d2f2012e4893b765edddce23838a946e323b0c734b2e7a937e1ca8a0"
+    },
+    {
+      "byteLength": 66,
+      "byteOffset": 3636,
+      "id": "STR-GA-C-SIGNALTRACE",
+      "sha256": "0ba3f3f18c7e63f7c0b9e700789586fa8faed6f28f80d216a889c21d69502797"
+    },
+    {
+      "byteLength": 84,
+      "byteOffset": 3702,
+      "id": "STR-GA-C-NUMERICDISPLAY",
+      "sha256": "ca4d1e0ed7853625df44846024632509d96a36543b0cd9698eb9bf051ff162eb"
+    },
+    {
+      "byteLength": 90,
+      "byteOffset": 3786,
+      "id": "STR-GA-C-STATUSINDICATOR",
+      "sha256": "cb8b213043304c5e8533305904efe597d71001b992bed50022dadc7229a1f65f"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 3876,
+      "id": "STR-GA-C-LABEL",
+      "sha256": "3135741d9408f2c181d853036a66fd3b49499339dd21a623e532188347b32554"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 3906,
+      "id": "STR-GA-C-CLOCK",
+      "sha256": "99384d576d597f38be5c5952078f0c58d095197109706e8326a683eaff2bc0bc"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 3936,
+      "id": "STR-GA-C-MESSAGE",
+      "sha256": "3e3e97c5f00a4d7590243130e21ee876267814904e367d360f0cc8779bfaa507"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 3978,
+      "id": "STR-GA-C-IMAGE",
+      "sha256": "f5a9cc6d0148a3c478704d29fc85d50d07855a60ef3f0df882ec7a0e9d7d1a5b"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 4008,
+      "id": "STR-GA-C-DROPDOWN",
+      "sha256": "839ea9242814df40ffe005df93bf11d76882e8f6fcc35a5eb0f630ad21d287be"
+    },
+    {
+      "byteLength": 66,
+      "byteOffset": 4056,
+      "id": "STR-GA-C-WHEELPICKER",
+      "sha256": "6905c4d3bf43922c92ac794517c4b04783b79be123dbd79faa8dc28e56965791"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 4122,
+      "id": "STR-GA-C-OPTIONLIST",
+      "sha256": "7f6b980423ed82736d48ef30df3d4bcae9578ea69339b7fcb9e4214c0e4fa8f7"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 4182,
+      "id": "STR-GA-C-TEXTINPUT",
+      "sha256": "5d291e40397c45b1bd5c3198ed0c9cbd5ddb38207016cea244d8b8c87842a154"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 4236,
+      "id": "STR-GA-C-TEXTAREA",
+      "sha256": "e34d6b3e7b75071e75e276bdbba971222b343522606eab16cd9f0f7c35fcc321"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 4284,
+      "id": "STR-GA-C-KEYBOARD",
+      "sha256": "66b2bd1edea251fcc674fd41f8333eba2e4c2b8486dc9d534cb41ab20b80a2bd"
+    },
+    {
+      "byteLength": 78,
+      "byteOffset": 4332,
+      "id": "STR-GA-C-NUMERICKEYPAD",
+      "sha256": "2187f23f58f8cadf630e251ca3d114e0628814c717eab239883100fc212c6b68"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 4410,
+      "id": "STR-GA-C-DATEPICKER",
+      "sha256": "6c3b9b0f5e7dac8901bb9fa9ba7b4fbe979b81e928db8040620f4fcafd5fa876"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 4470,
+      "id": "STR-GA-C-TIMEPICKER",
+      "sha256": "4132bbd6976fcb7c481c9369d42b63b40bd75636eb5c0c345abaab67a17cb186"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 4530,
+      "id": "STR-GA-C-CALENDAR",
+      "sha256": "de4acbf2cc4ab3c36edc67fe163b7534b1b9dc750d00506f76f50c947996702b"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 4578,
+      "id": "STR-GA-C-PARAGRAPH",
+      "sha256": "8b776007a6ffd7f28b7e7348681fd5045cd6ef859171e57bd4e7a80422d8b054"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 4632,
+      "id": "STR-GA-C-DIVIDER",
+      "sha256": "7fc5684137851e497d939d95e08282458e964315deadb36f4faf3c5c8f023038"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 4674,
+      "id": "STR-GA-C-ICON",
+      "sha256": "7c6fcc5cfa237a0494031d20e83e9cf9455c4172f21d886b9e611c032c76c93e"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 4698,
+      "id": "STR-GA-C-CHECKBOX",
+      "sha256": "4aee3170be8c5a4e7c785b219abb4b20690309e91a4ccc0602854ad0b2f681fc"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 4746,
+      "id": "STR-GA-C-SWITCH",
+      "sha256": "bfa19b215f4faacdc97957241daa9c40dc7f6a4de11391133b40014ab055d0f6"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 4782,
+      "id": "STR-GA-C-RADIOGROUP",
+      "sha256": "8245996c150ba14ebfbb80c492519cd9f5764d1f22933c97b728a29828dbb24a"
+    },
+    {
+      "byteLength": 96,
+      "byteOffset": 4842,
+      "id": "STR-GA-C-SEGMENTEDCONTROL",
+      "sha256": "4242e16e2b3fb6256f7cbd9b2c0acd05426df676793e15c26abf1f068c587c0e"
+    },
+    {
+      "byteLength": 72,
+      "byteOffset": 4938,
+      "id": "STR-GA-C-TOGGLEBUTTON",
+      "sha256": "c356e1798420f8a7bb9b97c6f3cdf785fa85e43bb824352ee61adb74e9c56ade"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 5010,
+      "id": "STR-GA-C-SLIDER",
+      "sha256": "189f4af3731dc59a8aeef001099b7f6ac6f9178acf991c0ccfe4d951f4228964"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 5046,
+      "id": "STR-GA-C-STEPPER",
+      "sha256": "6eb31a78f0ff71ddfe82332d27b69897beea4dc2fe2613ac76987abd890c10cb"
+    },
+    {
+      "byteLength": 66,
+      "byteOffset": 5088,
+      "id": "STR-GA-C-RANGESLIDER",
+      "sha256": "f312a448b5adc025a4186dba13ba7cc26ab35541dbc2dccfc2a6417348cbd35a"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 5154,
+      "id": "STR-GA-C-ICONBUTTON",
+      "sha256": "ca8dfc2f1db9e5d15da642eb365e657555f4aab015cb3b33dd81a5659538af23"
+    },
+    {
+      "byteLength": 66,
+      "byteOffset": 5214,
+      "id": "STR-GA-C-BUTTONGROUP",
+      "sha256": "c30f39f072369bd24a26201cc581b3d0f8726d769731e137a9604c5c0746f2b0"
+    },
+    {
+      "byteLength": 66,
+      "byteOffset": 5280,
+      "id": "STR-GA-C-PROGRESSBAR",
+      "sha256": "e4cc813e631655ebe1c7a8e35ad1f4c0dfdc77f155c0cf850fd1a1279b94f5e5"
+    },
+    {
+      "byteLength": 18,
+      "byteOffset": 5346,
+      "id": "STR-GA-C-BAR",
+      "sha256": "9c31b7fa6828331c8db71885ffc0ae551344652a4077d24df7b4bae2d74015a0"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 5364,
+      "id": "STR-GA-C-ARCGAUGE",
+      "sha256": "64ec88c1e299e19925504a7039ebf37d6a9443fc13feb3408731c5d2f3249054"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 5412,
+      "id": "STR-GA-C-SCALE",
+      "sha256": "948d479f59a760b4a07a0e3ce95ff8b2e0a0258943eb8b20ebe6b98f4cd35759"
+    },
+    {
+      "byteLength": 102,
+      "byteOffset": 5442,
+      "id": "STR-GA-C-ACTIVITYINDICATOR",
+      "sha256": "293aa3b24690be3c2c900665d1a7008f25408f6362d47bcbdd496c37dd7244cc"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 5544,
+      "id": "STR-GA-C-LINECHART",
+      "sha256": "49a1fd9e0b5f29ce17f8f7edc1d9ab70ed3648fcbb25a1cfe9352a2ab9acaa82"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 5598,
+      "id": "STR-GA-C-BARCHART",
+      "sha256": "2bd3c36693a37eb02e5298f304742b0ac247b4c147f7af1455eb6654f247b8b9"
+    },
+    {
+      "byteLength": 72,
+      "byteOffset": 5646,
+      "id": "STR-GA-C-SCATTERCHART",
+      "sha256": "55bc3a8380cc28ff9aba7174943b83873e3ebc793d04eb5ebaaa18d051cbb8cb"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 5718,
+      "id": "STR-GA-C-TABLE",
+      "sha256": "5e14d3e9304d3bf10e5cfbf1d597a22929554ec83903c7d1888af4f724917133"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 5748,
+      "id": "STR-GA-C-LIST",
+      "sha256": "43aa04139650d2027b1759953effbabc683c7e67b6a074da14fd87b441bbe20c"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 5772,
+      "id": "STR-GA-C-QRCODE",
+      "sha256": "691269eca92fbe89354846621831e21443e9316c92c428058af99de30287fbae"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 5808,
+      "id": "STR-GA-C-BARCODE",
+      "sha256": "d97bba6137d1a5a8241c15e3da152fe1a382055b30931ea90ae6c2aa21b5cc4d"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 5850,
+      "id": "MSG-GA-PENDING.0.0",
+      "sha256": "2bcc87493215f6f6b34adb729b582c1dcf77a01d475da69ee512957014a19846"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 5898,
+      "id": "MSG-GA-PENDING.0.2",
+      "sha256": "e93f2c76fd481442731fc6d6c28a6bd77f0a0729d8edeb5937bcaef3f728a67e"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 5958,
+      "id": "MSG-GA-PENDING.1.0",
+      "sha256": "58dc5ca4f957a15f74b094891b596f90cb3fcd908fff05c27ea95339bcf6ee2c"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 6006,
+      "id": "MSG-GA-PENDING.1.2",
+      "sha256": "b8930cd383057d4d171b024a2e3b6c29601fb7d0a836e8ba199a737c261c17f8"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 6066,
+      "id": "MSG-GA-PENDING.2.0",
+      "sha256": "2bcc87493215f6f6b34adb729b582c1dcf77a01d475da69ee512957014a19846"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 6114,
+      "id": "MSG-GA-PENDING.2.2",
+      "sha256": "29db5e1119b024984a2311e3a8b3126d0e1c08ded3c04327b033a1d9ecbb56e7"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 6174,
+      "id": "MSG-GA-INFUSION.0.0.0",
+      "sha256": "7670b06cf268ffcaa83cb06e1acbb6dc72f6378fc61f0240b6f0cece37f5ee5e"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 6234,
+      "id": "MSG-GA-INFUSION.0.0.1",
+      "sha256": "fed1268c6857ede431238507ebca4a62d96106b0e40d2c649eb114f9e5cec8e3"
+    },
+    {
+      "byteLength": 66,
+      "byteOffset": 6276,
+      "id": "MSG-GA-INFUSION.0.1",
+      "sha256": "2366c8941d8e03fefa296e326716a40c1d1448abbd0d90738c0556c138fe662d"
+    },
+    {
+      "byteLength": 66,
+      "byteOffset": 6342,
+      "id": "clock.DateFull.0.0.0",
+      "sha256": "33df57049501a3aaaaf682e209a8d4efeb47d7e946cd39eeec16b0ebfd273fc0"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 6408,
+      "id": "clock.DateFull.0.0.1",
+      "sha256": "d667da4d227760360ad749439c74b97ab5e79b8efab1c5ddbe084f526b1dc716"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 6450,
+      "id": "clock.DateFull.0.0.2",
+      "sha256": "cb869ea2b937c6039bcac9508b611a09935b48bc30d9b01b5af77d7cab54a23e"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 6480,
+      "id": "clock.DateFull.0.0.3",
+      "sha256": "60373954861a3aa6c0cc60de84ad4324b21ae76f071e78b2bc424949db9eea23"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 6522,
+      "id": "clock.DateFull.0.0.4",
+      "sha256": "98d4dc6a0ca5aae405f2f95a59c0765b386db8d37c0ecf68d7fd3862e5a95395"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 6564,
+      "id": "clock.DateFull.0.0.5",
+      "sha256": "03a06331a91196a4ecd99b4d737def858dc7b4bc2b29ad0f48654edc7c1fe661"
+    },
+    {
+      "byteLength": 66,
+      "byteOffset": 6606,
+      "id": "clock.DateFull.0.0.6",
+      "sha256": "3a2106741b2434fa746909c5a66c4001d416465850e961670a5ea0d0a58b93e9"
+    },
+    {
+      "byteLength": 12,
+      "byteOffset": 6672,
+      "id": "clock.DateFull.0.1",
+      "sha256": "d62b1d0b917092b079a47aff5fab1a9a636350f7018aa2615e820c6c6ca2ca5a"
+    },
+    {
+      "byteLength": 6,
+      "byteOffset": 6684,
+      "id": "clock.DateFull.0.3",
+      "sha256": "4106bae2bafc17b083d5a429fa16e6810d7afe7540d571e7a913001da8297945"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 6690,
+      "id": "clock.DateFull.0.4.0",
+      "sha256": "594a725d9e06a790038c3763b1aace1249215680e7b748a548c22b27de6615c3"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 6726,
+      "id": "clock.DateFull.0.4.1",
+      "sha256": "2cec0457f34bb81776df99d1518ac14429f3691fadc4dd6c4b2c233f56d30c24"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 6768,
+      "id": "clock.DateFull.0.4.2",
+      "sha256": "b294366bfdb5fd2fa27c54ef9ab10e96ca74d7343a98eebb0ec3d6df3f81831a"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 6798,
+      "id": "clock.DateFull.0.4.3",
+      "sha256": "1b07745036a5b2d33a44bb7ca312b79a1ee4ef224c7eee4f76b0617828f22c2a"
+    },
+    {
+      "byteLength": 18,
+      "byteOffset": 6834,
+      "id": "clock.DateFull.0.4.4",
+      "sha256": "a2e812ce428f997279318caef67ece0737137650e7cb497ba703780bd1611dfa"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 6852,
+      "id": "clock.DateFull.0.4.5",
+      "sha256": "97904c8f86eabedb7ca1dbbfc93770a048f04864561c1142d3bf2187b41eda54"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 6876,
+      "id": "clock.DateFull.0.4.6",
+      "sha256": "fe1fb18077d960c7006935d75ae21f817737c45e545e14baaf2dca8734ed9747"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 6900,
+      "id": "clock.DateFull.0.4.7",
+      "sha256": "dd7981e28c1515330f5d47e71823c8d510aca38a4dd7d12d24e38d202b2d8f87"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 6942,
+      "id": "clock.DateFull.0.4.8",
+      "sha256": "9ba313c0e70ae025a780fe9af5e94113eb0fbf5156b94a6a9cc9179b39b81a98"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 6990,
+      "id": "clock.DateFull.0.4.9",
+      "sha256": "ba116cfb66ef1e1f47154d124658773b8f3e0f3a065d8fc9f91d8bb3adaaf545"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 7032,
+      "id": "clock.DateFull.0.4.10",
+      "sha256": "674f463147b4d94a5f3d66f8b776651df10891051a314e853f66086b20a32b4b"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 7068,
+      "id": "clock.DateFull.0.4.11",
+      "sha256": "457bb47904f96e32d14816c881dbc8a7edad8c9d48aa2cfb82dac74da8e04080"
+    },
+    {
+      "byteLength": 6,
+      "byteOffset": 7110,
+      "id": "clock.DateFull.0.5",
+      "sha256": "d1916d318ba7ce22a46ba7198b313d9f2e920e7897431f86d7b39589be5d0715"
+    },
+    {
+      "byteLength": 18,
+      "byteOffset": 7116,
+      "id": "clock.DateFull.0.7",
+      "sha256": "c9fe15675caabefa73f58dc9fba147a4f710064f5c3b0fe39278e7639bc677fd"
+    },
+    {
+      "byteLength": 6,
+      "byteOffset": 7134,
+      "id": "clock.Time12.0.1",
+      "sha256": "116071973525348d65db017dd1e9437dabb9a9497025b1e1c7ea18c1fd57b143"
+    },
+    {
+      "byteLength": 6,
+      "byteOffset": 7140,
+      "id": "clock.Time12.0.3",
+      "sha256": "65b768d6aca4a85222af1ee4f47d9be731d6ea6b028065c12d0aa55f328116cf"
+    },
+    {
+      "byteLength": 6,
+      "byteOffset": 7146,
+      "id": "clock.Time12.0.5",
+      "sha256": "95356d5c8c7de6f601f348d3cda87dcde8fb31f6aae99c88b49b4cb4fca47bc8"
+    },
+    {
+      "byteLength": 12,
+      "byteOffset": 7152,
+      "id": "clock.Time12.0.6.0",
+      "sha256": "14260d1f4ab23bbc265de00a3117bf6de2ef36e3302dd1ff6b56412d6c826909"
+    },
+    {
+      "byteLength": 12,
+      "byteOffset": 7164,
+      "id": "clock.Time12.0.6.1",
+      "sha256": "a0f6823e5787f6ef80cdfd236c7ba7b700ea78d930818468d7f11f4d32a33a9b"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 7176,
+      "id": "calendar.field.0.0.0",
+      "sha256": "4e20ed11619e3a39251d68b462e02249ba84eba83fd2813b7c331e3b00c93c30"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 7200,
+      "id": "calendar.field.0.0.1",
+      "sha256": "8d793fee9dba838d2692c1b9e6c387f8fa6f5fb26f48ac881635064f726c6c0d"
+    },
+    {
+      "byteLength": 18,
+      "byteOffset": 7230,
+      "id": "calendar.field.0.0.2",
+      "sha256": "5764e440264eafdd47e530fa5a14c18ed336cce73eaa6b3ef36f7a25571db22d"
+    },
+    {
+      "byteLength": 18,
+      "byteOffset": 7248,
+      "id": "calendar.field.0.0.3",
+      "sha256": "52d155dea710bf521a51a17aff47bbddf74b86d09d3ed7e9259b1e1afb13d780"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 7266,
+      "id": "calendar.field.0.0.4",
+      "sha256": "0f2c3d8fd88bc6a70a4a5b0e995c3e91ba0b4040e463857b777f4f6d7f159cbe"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 7290,
+      "id": "calendar.month.0.0.0",
+      "sha256": "7057bb1b0bfd257ed21e5d9ed49089bf359f2f112c9f2d28112c94d5ea0ef11a"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 7326,
+      "id": "calendar.month.0.0.1",
+      "sha256": "2fc4ea67b89ad84377ed9e84d8ce610eb5331523a24d85cec9657db7dfc9c14a"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 7368,
+      "id": "calendar.month.0.0.2",
+      "sha256": "d6ad9d548ac0efc870ecf1e7b7cb791e6e6e6f99a945fabfe0a91fc3fea67e1e"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 7398,
+      "id": "calendar.month.0.0.3",
+      "sha256": "db305b40b87de7c67dc8a3c816feb47e5dc1c69e6a06cc566baa85bc57154880"
+    },
+    {
+      "byteLength": 18,
+      "byteOffset": 7434,
+      "id": "calendar.month.0.0.4",
+      "sha256": "2495733addd2ee4baa320e14d8e3c34746ada578d881d5a2db3a408d4655e941"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 7452,
+      "id": "calendar.month.0.0.5",
+      "sha256": "1874400a57a17169e42e436b6a11d0e7f9b06c1e4b02253eac3f9452744e63cf"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 7476,
+      "id": "calendar.month.0.0.6",
+      "sha256": "ddb3d61a9d180554460d6661b1eb8500da7f470cd8bb97e7e5f9d7c9a2f1ba67"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 7500,
+      "id": "calendar.month.0.0.7",
+      "sha256": "b05b4589bfeb94c5481aeab152bf201b89beacc27014a801a4c21a80e5c4f6ad"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 7542,
+      "id": "calendar.month.0.0.8",
+      "sha256": "b4f0feb1ce4510948349a6381bcaa1fcbe2d34078c61ffe52f74bc3d4320f0e8"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 7590,
+      "id": "calendar.month.0.0.9",
+      "sha256": "e11cc4442c2b034ae199478be9ff97bce739653ffc8e2053ed4e2dba59975bc3"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 7632,
+      "id": "calendar.month.0.0.10",
+      "sha256": "00a4781e1c17ae8c31d1b914b9b46e88dd367de7145ed2e7391abcd4f3da9ea9"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 7668,
+      "id": "calendar.month.0.0.11",
+      "sha256": "1b81f087d9ab982aaa5fcba314306815f23cb01d0247470019695c4319fc8f10"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 7710,
+      "id": "calendar.monthShort.0.0.0",
+      "sha256": "0072373b81c141e09ee5bc0a769ee0ba49efc828257e529c68861aa1f0479561"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 7734,
+      "id": "calendar.monthShort.0.0.1",
+      "sha256": "950f5f36ad341fed57b88be5e74375c2da5b1396bc7732a7b86544368d858810"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 7764,
+      "id": "calendar.monthShort.0.0.2",
+      "sha256": "90b42144a27528559a5258b5e8f5bc36ca18d70ae87eaaaaed03faeb614def64"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 7788,
+      "id": "calendar.monthShort.0.0.3",
+      "sha256": "a04341f25593334f263141f6ea1d7217dc753e6e4139519b9ff5bcbe8e908138"
+    },
+    {
+      "byteLength": 18,
+      "byteOffset": 7812,
+      "id": "calendar.monthShort.0.0.4",
+      "sha256": "2495733addd2ee4baa320e14d8e3c34746ada578d881d5a2db3a408d4655e941"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 7830,
+      "id": "calendar.monthShort.0.0.5",
+      "sha256": "42edab2ae98e877d34352a27b7aa191ab7b194b7c7011e166f4a2aed6989fe86"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 7854,
+      "id": "calendar.monthShort.0.0.6",
+      "sha256": "1608c8d2d1335f93f87294d9b0c99ba5c46e0652526bfa6e5e8d6d620032672c"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 7878,
+      "id": "calendar.monthShort.0.0.7",
+      "sha256": "5aa21ffadd3165132e4de86fb9d7551b77dbf10d685faa64a4254205bd908971"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 7902,
+      "id": "calendar.monthShort.0.0.8",
+      "sha256": "8c92a7460f74c2d015f1a1b2a37e3af7a2a5072e703bded94acc63334b71f514"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 7932,
+      "id": "calendar.monthShort.0.0.9",
+      "sha256": "7161b4a89c36a0da6aeee79e8b90119a2fcea9bd796217cf86a062e1aaa1ebf7"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 7956,
+      "id": "calendar.monthShort.0.0.10",
+      "sha256": "754cdc09c5317b02493ee03cb8e02fe06fb6cecec6e0663dc7c544372baccd33"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 7986,
+      "id": "calendar.monthShort.0.0.11",
+      "sha256": "704a0c582d896d82643deaf8ed560c036e469d063cb3a99509ded48e3383f557"
+    },
+    {
+      "byteLength": 12,
+      "byteOffset": 8010,
+      "id": "calendar.weekday.0.0.0",
+      "sha256": "494dbb966bf71008575e23d46b60eada329824bb5b3699e93a27e63341d00d7c"
+    },
+    {
+      "byteLength": 12,
+      "byteOffset": 8022,
+      "id": "calendar.weekday.0.0.1",
+      "sha256": "d536a5a7a7a8960c60b2deb61b5cb5ee3cef5fa0b9ebe448ca27be75b2535557"
+    },
+    {
+      "byteLength": 12,
+      "byteOffset": 8034,
+      "id": "calendar.weekday.0.0.2",
+      "sha256": "a95506111ccf31a9af2da9e47082de011774fb181d106882d8a9851c5a8d9cd6"
+    },
+    {
+      "byteLength": 12,
+      "byteOffset": 8046,
+      "id": "calendar.weekday.0.0.3",
+      "sha256": "e22cc6be38fcf4aeae5b847194d6ce18d17d34c0ba3aecd792f93c682a23827a"
+    },
+    {
+      "byteLength": 12,
+      "byteOffset": 8058,
+      "id": "calendar.weekday.0.0.4",
+      "sha256": "8c46ccefd7a385c772d04700d40b21d4bd5f514d036b235e96542debbeb1894d"
+    },
+    {
+      "byteLength": 12,
+      "byteOffset": 8070,
+      "id": "calendar.weekday.0.0.5",
+      "sha256": "8e75bd987d0c199821ad959402ca9b32673722eb49f39c07e58f20bb8ecc5ea1"
+    },
+    {
+      "byteLength": 12,
+      "byteOffset": 8082,
+      "id": "calendar.weekday.0.0.6",
+      "sha256": "b1e7360ef6bc208d18d4f70aa2520a0f538362f66cb1ad2d33630e78f07befa7"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 8094,
+      "id": "calendar.title.0.0.0",
+      "sha256": "7057bb1b0bfd257ed21e5d9ed49089bf359f2f112c9f2d28112c94d5ea0ef11a"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 8130,
+      "id": "calendar.title.0.0.1",
+      "sha256": "2fc4ea67b89ad84377ed9e84d8ce610eb5331523a24d85cec9657db7dfc9c14a"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 8172,
+      "id": "calendar.title.0.0.2",
+      "sha256": "d6ad9d548ac0efc870ecf1e7b7cb791e6e6e6f99a945fabfe0a91fc3fea67e1e"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 8202,
+      "id": "calendar.title.0.0.3",
+      "sha256": "db305b40b87de7c67dc8a3c816feb47e5dc1c69e6a06cc566baa85bc57154880"
+    },
+    {
+      "byteLength": 18,
+      "byteOffset": 8238,
+      "id": "calendar.title.0.0.4",
+      "sha256": "2495733addd2ee4baa320e14d8e3c34746ada578d881d5a2db3a408d4655e941"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 8256,
+      "id": "calendar.title.0.0.5",
+      "sha256": "1874400a57a17169e42e436b6a11d0e7f9b06c1e4b02253eac3f9452744e63cf"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 8280,
+      "id": "calendar.title.0.0.6",
+      "sha256": "ddb3d61a9d180554460d6661b1eb8500da7f470cd8bb97e7e5f9d7c9a2f1ba67"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 8304,
+      "id": "calendar.title.0.0.7",
+      "sha256": "b05b4589bfeb94c5481aeab152bf201b89beacc27014a801a4c21a80e5c4f6ad"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 8346,
+      "id": "calendar.title.0.0.8",
+      "sha256": "b4f0feb1ce4510948349a6381bcaa1fcbe2d34078c61ffe52f74bc3d4320f0e8"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 8394,
+      "id": "calendar.title.0.0.9",
+      "sha256": "e11cc4442c2b034ae199478be9ff97bce739653ffc8e2053ed4e2dba59975bc3"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 8436,
+      "id": "calendar.title.0.0.10",
+      "sha256": "00a4781e1c17ae8c31d1b914b9b46e88dd367de7145ed2e7391abcd4f3da9ea9"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 8472,
+      "id": "calendar.title.0.0.11",
+      "sha256": "1b81f087d9ab982aaa5fcba314306815f23cb01d0247470019695c4319fc8f10"
+    },
+    {
+      "byteLength": 6,
+      "byteOffset": 8514,
+      "id": "calendar.title.0.1",
+      "sha256": "18a743c29fe6a7a8fa3c55b26299013213194ef792b59115fccf2fcde288c8b2"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 8520,
+    "path": "runs.bin",
+    "sha256": "a61c7f89934e85e773befd71cb1d28cb59cc469d149f2b11ab8e75a5908e5192"
+  }
+}

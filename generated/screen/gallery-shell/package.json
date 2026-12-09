@@ -1,0 +1,531 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "01ac0147cc4c277dbf08a655892fbffd2d887c1447409b6488f01517f3e55f99"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "a8980df91932ccd4a87f570cfa4b7601b5765bfbd38764bc7c347781eac5a3a5"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "ac0078a7583a716bba25b211f2a3ae1f3d7d9a5e0ab5d5a4d01c41dfe9de8c8d"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "c74015d7ea638df40623a8b559267728ccc3479406cbc99115694417adc604fc"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "id": "gallery-shell",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 40,
+        "width": 168,
+        "x": 8,
+        "y": 8
+      },
+      "id": "page-previous",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 168,
+        "x": 1104,
+        "y": 8
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-PAGE-PREVIOUS",
+        "source": "gallery.page.previous"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 168,
+        "x": 184,
+        "y": 8
+      },
+      "id": "page-next",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 168,
+        "x": 928,
+        "y": 8
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-PAGE-NEXT",
+        "source": "gallery.page.next"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 312,
+        "x": 360,
+        "y": 8
+      },
+      "id": "page-name",
+      "kind": "StatusIndicator",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 312,
+        "x": 608,
+        "y": 8
+      },
+      "spec": {
+        "colorTokens": [
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Neutral"
+        ],
+        "requirement": "SRS-GA-REVIEW",
+        "source": "gallery.page",
+        "stateKeys": [
+          "STR-GA-PAGE-LAYOUT",
+          "STR-GA-PAGE-ACTIONS",
+          "STR-GA-PAGE-CHOICE",
+          "STR-GA-PAGE-SELECTION",
+          "STR-GA-PAGE-RANGE",
+          "STR-GA-PAGE-ENTRY",
+          "STR-GA-PAGE-DATE",
+          "STR-GA-PAGE-READINGS",
+          "STR-GA-PAGE-INDICATORS",
+          "STR-GA-PAGE-CHARTS",
+          "STR-GA-PAGE-TABLES",
+          "STR-GA-PAGE-CONTENT",
+          "STR-GA-PAGE-MARKS",
+          "STR-GA-PAGE-STREAMING"
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 184,
+        "x": 680,
+        "y": 8
+      },
+      "id": "language",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 184,
+        "x": 416,
+        "y": 8
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-LANGUAGE",
+        "source": "gallery.language"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 184,
+        "x": 872,
+        "y": 8
+      },
+      "id": "theme",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 184,
+        "x": 224,
+        "y": 8
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-THEME",
+        "source": "gallery.theme"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 208,
+        "x": 1064,
+        "y": 8
+      },
+      "id": "direction",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 208,
+        "x": 8,
+        "y": 8
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-DIRECTION",
+        "source": "gallery.direction"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 168,
+        "x": 8,
+        "y": 56
+      },
+      "id": "component-previous",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 168,
+        "x": 1104,
+        "y": 56
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-COMPONENT-PREVIOUS",
+        "source": "gallery.component.previous"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 168,
+        "x": 184,
+        "y": 56
+      },
+      "id": "component-next",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 168,
+        "x": 928,
+        "y": 56
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-COMPONENT-NEXT",
+        "source": "gallery.component.next"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 112,
+        "x": 360,
+        "y": 56
+      },
+      "id": "value-down",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 112,
+        "x": 808,
+        "y": 56
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-VALUE-DOWN",
+        "source": "gallery.value.down"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 112,
+        "x": 480,
+        "y": 56
+      },
+      "id": "value-up",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 112,
+        "x": 688,
+        "y": 56
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-VALUE-UP",
+        "source": "gallery.value.up"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 168,
+        "x": 600,
+        "y": 56
+      },
+      "id": "value-refused",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 168,
+        "x": 512,
+        "y": 56
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-VALUE-REFUSED",
+        "source": "gallery.value.refused"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 120,
+        "x": 776,
+        "y": 56
+      },
+      "id": "value-unbind",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 120,
+        "x": 384,
+        "y": 56
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-VALUE-UNBIND",
+        "source": "gallery.value.unbind"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 120,
+        "x": 904,
+        "y": 56
+      },
+      "id": "state-next",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 120,
+        "x": 256,
+        "y": 56
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-STATE",
+        "source": "gallery.state.next"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 120,
+        "x": 1032,
+        "y": 56
+      },
+      "id": "quality-next",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 120,
+        "x": 128,
+        "y": 56
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-QUALITY",
+        "source": "gallery.quality.next"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 104,
+        "x": 1160,
+        "y": 56
+      },
+      "id": "reset",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 104,
+        "x": 16,
+        "y": 56
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-RESET",
+        "source": "gallery.reset"
+      }
+    },
+    {
+      "bounds": {
+        "height": 32,
+        "width": 400,
+        "x": 8,
+        "y": 104
+      },
+      "id": "verdict",
+      "kind": "StatusIndicator",
+      "mirroredBounds": {
+        "height": 32,
+        "width": 400,
+        "x": 872,
+        "y": 104
+      },
+      "spec": {
+        "colorTokens": [
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Nominal",
+          "Theme.Colors.Alert",
+          "Theme.Colors.Alert",
+          "Theme.Colors.Alert",
+          "Theme.Colors.Alert",
+          "Theme.Colors.Alert",
+          "Theme.Colors.Alert",
+          "Theme.Colors.Alert",
+          "Theme.Colors.Alert",
+          "Theme.Colors.Alert",
+          "Theme.Colors.Alert",
+          "Theme.Colors.Neutral"
+        ],
+        "requirement": "SRS-GA-REVIEW",
+        "source": "gallery.verdict",
+        "stateKeys": [
+          "STR-GA-VERDICT-READY",
+          "STR-GA-VERDICT-ACCEPTED",
+          "STR-GA-VERDICT-RANGE",
+          "STR-GA-VERDICT-GRID",
+          "STR-GA-VERDICT-SET",
+          "STR-GA-VERDICT-MANY",
+          "STR-GA-VERDICT-FINITE",
+          "STR-GA-VERDICT-CHARSET",
+          "STR-GA-VERDICT-FULL",
+          "STR-GA-VERDICT-END",
+          "STR-GA-VERDICT-STATE",
+          "STR-GA-VERDICT-OTHER",
+          "STR-GA-VERDICT-NONE"
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 32,
+        "width": 856,
+        "x": 416,
+        "y": 104
+      },
+      "id": "context",
+      "kind": "TextInput",
+      "mirroredBounds": {
+        "height": 32,
+        "width": 856,
+        "x": 8,
+        "y": 104
+      },
+      "spec": {
+        "charset": "GALLERY-TEXT",
+        "charsetRanges": [
+          {
+            "first": 32,
+            "last": 126
+          }
+        ],
+        "colorToken": "Theme.Colors.Title",
+        "maxLength": 48,
+        "source": "gallery.context"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 1264,
+        "x": 8,
+        "y": 144
+      },
+      "id": "log-1",
+      "kind": "TextInput",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 1264,
+        "x": 8,
+        "y": 144
+      },
+      "spec": {
+        "charset": "GALLERY-TEXT",
+        "charsetRanges": [
+          {
+            "first": 32,
+            "last": 126
+          }
+        ],
+        "colorToken": "Theme.Colors.Title",
+        "maxLength": 64,
+        "source": "gallery.log.1"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 1264,
+        "x": 8,
+        "y": 176
+      },
+      "id": "log-2",
+      "kind": "TextInput",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 1264,
+        "x": 8,
+        "y": 176
+      },
+      "spec": {
+        "charset": "GALLERY-TEXT",
+        "charsetRanges": [
+          {
+            "first": 32,
+            "last": 126
+          }
+        ],
+        "colorToken": "Theme.Colors.Title",
+        "maxLength": 64,
+        "source": "gallery.log.2"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}

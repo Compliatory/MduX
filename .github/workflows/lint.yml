@@ -93,6 +93,11 @@ jobs:
     - name: Check the component inventory against the grammar and ADR-026
       run: python3 tools/docs-lint/check_component_inventory.py
 
+    # Issue #516: the component gallery is the one place every component can be looked at, so a
+    # component added to the dictionary and shown on no gallery page fails here.
+    - name: Check the gallery shows every dictionary component
+      run: python3 tools/docs-lint/check_gallery_coverage.py
+
     # Bans decimal float formatting anywhere in the evidence pipeline (ADR-007). There used to be a
     # check that every committed report.json's toolGitSha was not "unknown"; that field no longer
     # exists (ADR-007 decision 5, issue #52), and toolVersion needs no check beyond validate()'s

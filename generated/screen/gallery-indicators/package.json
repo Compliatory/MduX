@@ -1,0 +1,838 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "01ac0147cc4c277dbf08a655892fbffd2d887c1447409b6488f01517f3e55f99"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "a8980df91932ccd4a87f570cfa4b7601b5765bfbd38764bc7c347781eac5a3a5"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "ac0078a7583a716bba25b211f2a3ae1f3d7d9a5e0ab5d5a4d01c41dfe9de8c8d"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "c74015d7ea638df40623a8b559267728ccc3479406cbc99115694417adc604fc"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "id": "gallery-indicators",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 600,
+        "x": 8,
+        "y": 208
+      },
+      "id": "progress-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 600,
+        "x": 672,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-PROGRESSBAR"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 600,
+        "x": 624,
+        "y": 208
+      },
+      "id": "bar-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 600,
+        "x": 56,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-BAR"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 600,
+        "x": 8,
+        "y": 240
+      },
+      "id": "progress",
+      "kind": "ProgressBar",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 600,
+        "x": 672,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "fractionDigits": 0,
+        "maximum": 100,
+        "minimum": 0,
+        "orientation": "Horizontal",
+        "requirement": "SRS-GA-PROGRESS",
+        "source": "gallery.progress",
+        "startAngle": 0,
+        "sweepAngle": 0,
+        "zones": []
+      }
+    },
+    {
+      "bounds": {
+        "height": 32,
+        "width": 600,
+        "x": 624,
+        "y": 240
+      },
+      "id": "fill",
+      "kind": "Bar",
+      "mirroredBounds": {
+        "height": 32,
+        "width": 600,
+        "x": 56,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "fractionDigits": 0,
+        "maximum": 100,
+        "minimum": 0,
+        "orientation": "Horizontal",
+        "source": "gallery.fill",
+        "startAngle": 0,
+        "sweepAngle": 0,
+        "zones": [
+          {
+            "colorToken": "Theme.Colors.Alert",
+            "high": 20,
+            "low": 0
+          },
+          {
+            "colorToken": "Theme.Colors.Fault",
+            "high": 100,
+            "low": 80
+          }
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 600,
+        "x": 8,
+        "y": 280
+      },
+      "id": "scale-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 600,
+        "x": 672,
+        "y": 280
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-SCALE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 200,
+        "x": 624,
+        "y": 280
+      },
+      "id": "gauge-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 200,
+        "x": 456,
+        "y": 280
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-ARCGAUGE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 260,
+        "x": 840,
+        "y": 280
+      },
+      "id": "activity-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 260,
+        "x": 180,
+        "y": 280
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-ACTIVITYINDICATOR"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 600,
+        "x": 8,
+        "y": 312
+      },
+      "id": "ruler",
+      "kind": "Scale",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 600,
+        "x": 672,
+        "y": 312
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "fractionDigits": 0,
+        "labels": "Major",
+        "majorStep": 25,
+        "maximum": 100,
+        "minimum": 0,
+        "minorStep": 5,
+        "orientation": "Horizontal",
+        "shape": "Linear",
+        "startAngle": 0,
+        "sweepAngle": 0,
+        "ticks": [
+          {
+            "label": {
+              "height": 20,
+              "width": 10,
+              "x": 29,
+              "y": 329
+            },
+            "line": [
+              34,
+              319,
+              34,
+              327
+            ],
+            "major": true,
+            "pattern": "#",
+            "value": 0
+          },
+          {
+            "line": [
+              61,
+              319,
+              61,
+              323
+            ],
+            "major": false,
+            "value": 5
+          },
+          {
+            "line": [
+              89,
+              319,
+              89,
+              323
+            ],
+            "major": false,
+            "value": 10
+          },
+          {
+            "line": [
+              116,
+              319,
+              116,
+              323
+            ],
+            "major": false,
+            "value": 15
+          },
+          {
+            "line": [
+              143,
+              319,
+              143,
+              323
+            ],
+            "major": false,
+            "value": 20
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 161,
+              "y": 329
+            },
+            "line": [
+              171,
+              319,
+              171,
+              327
+            ],
+            "major": true,
+            "pattern": "##",
+            "value": 25
+          },
+          {
+            "line": [
+              198,
+              319,
+              198,
+              323
+            ],
+            "major": false,
+            "value": 30
+          },
+          {
+            "line": [
+              225,
+              319,
+              225,
+              323
+            ],
+            "major": false,
+            "value": 35
+          },
+          {
+            "line": [
+              253,
+              319,
+              253,
+              323
+            ],
+            "major": false,
+            "value": 40
+          },
+          {
+            "line": [
+              280,
+              319,
+              280,
+              323
+            ],
+            "major": false,
+            "value": 45
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 298,
+              "y": 329
+            },
+            "line": [
+              308,
+              319,
+              308,
+              327
+            ],
+            "major": true,
+            "pattern": "##",
+            "value": 50
+          },
+          {
+            "line": [
+              335,
+              319,
+              335,
+              323
+            ],
+            "major": false,
+            "value": 55
+          },
+          {
+            "line": [
+              362,
+              319,
+              362,
+              323
+            ],
+            "major": false,
+            "value": 60
+          },
+          {
+            "line": [
+              390,
+              319,
+              390,
+              323
+            ],
+            "major": false,
+            "value": 65
+          },
+          {
+            "line": [
+              417,
+              319,
+              417,
+              323
+            ],
+            "major": false,
+            "value": 70
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 434,
+              "y": 329
+            },
+            "line": [
+              444,
+              319,
+              444,
+              327
+            ],
+            "major": true,
+            "pattern": "##",
+            "value": 75
+          },
+          {
+            "line": [
+              472,
+              319,
+              472,
+              323
+            ],
+            "major": false,
+            "value": 80
+          },
+          {
+            "line": [
+              499,
+              319,
+              499,
+              323
+            ],
+            "major": false,
+            "value": 85
+          },
+          {
+            "line": [
+              526,
+              319,
+              526,
+              323
+            ],
+            "major": false,
+            "value": 90
+          },
+          {
+            "line": [
+              554,
+              319,
+              554,
+              323
+            ],
+            "major": false,
+            "value": 95
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 30,
+              "x": 566,
+              "y": 329
+            },
+            "line": [
+              581,
+              319,
+              581,
+              327
+            ],
+            "major": true,
+            "pattern": "###",
+            "value": 100
+          }
+        ],
+        "zones": [
+          {
+            "colorToken": "Theme.Colors.Alert",
+            "high": 20,
+            "low": 0
+          },
+          {
+            "colorToken": "Theme.Colors.Fault",
+            "high": 100,
+            "low": 80
+          }
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 200,
+        "width": 200,
+        "x": 624,
+        "y": 312
+      },
+      "id": "gauge",
+      "kind": "ArcGauge",
+      "mirroredBounds": {
+        "height": 200,
+        "width": 200,
+        "x": 456,
+        "y": 312
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "fractionDigits": 1,
+        "maximum": 100,
+        "minimum": -100,
+        "source": "gallery.gauge",
+        "startAngle": 135,
+        "sweepAngle": 270,
+        "zones": [
+          {
+            "colorToken": "Theme.Colors.Alert",
+            "high": -50,
+            "low": -100
+          },
+          {
+            "colorToken": "Theme.Colors.Fault",
+            "high": 100,
+            "low": 50
+          }
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 200,
+        "width": 200,
+        "x": 840,
+        "y": 312
+      },
+      "id": "dial",
+      "kind": "Scale",
+      "mirroredBounds": {
+        "height": 200,
+        "width": 200,
+        "x": 240,
+        "y": 312
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "fractionDigits": 0,
+        "labels": "Major",
+        "majorStep": 25,
+        "maximum": 100,
+        "minimum": 0,
+        "minorStep": 5,
+        "shape": "Radial",
+        "startAngle": 135,
+        "sweepAngle": 270,
+        "ticks": [
+          {
+            "label": {
+              "height": 20,
+              "width": 10,
+              "x": 893,
+              "y": 444
+            },
+            "line": [
+              875,
+              477,
+              881,
+              471
+            ],
+            "major": true,
+            "pattern": "#",
+            "value": 0
+          },
+          {
+            "line": [
+              862,
+              460,
+              865,
+              458
+            ],
+            "major": false,
+            "value": 5
+          },
+          {
+            "line": [
+              853,
+              440,
+              856,
+              439
+            ],
+            "major": false,
+            "value": 10
+          },
+          {
+            "line": [
+              848,
+              419,
+              852,
+              419
+            ],
+            "major": false,
+            "value": 15
+          },
+          {
+            "line": [
+              849,
+              398,
+              853,
+              398
+            ],
+            "major": false,
+            "value": 20
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 875,
+              "y": 379
+            },
+            "line": [
+              855,
+              377,
+              862,
+              380
+            ],
+            "major": true,
+            "pattern": "##",
+            "value": 25
+          },
+          {
+            "line": [
+              866,
+              358,
+              869,
+              360
+            ],
+            "major": false,
+            "value": 30
+          },
+          {
+            "line": [
+              880,
+              342,
+              883,
+              345
+            ],
+            "major": false,
+            "value": 35
+          },
+          {
+            "line": [
+              898,
+              330,
+              900,
+              334
+            ],
+            "major": false,
+            "value": 40
+          },
+          {
+            "line": [
+              919,
+              323,
+              919,
+              326
+            ],
+            "major": false,
+            "value": 45
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 930,
+              "y": 342
+            },
+            "line": [
+              940,
+              320,
+              940,
+              328
+            ],
+            "major": true,
+            "pattern": "##",
+            "value": 50
+          },
+          {
+            "line": [
+              961,
+              323,
+              961,
+              326
+            ],
+            "major": false,
+            "value": 55
+          },
+          {
+            "line": [
+              982,
+              330,
+              980,
+              334
+            ],
+            "major": false,
+            "value": 60
+          },
+          {
+            "line": [
+              1000,
+              342,
+              997,
+              345
+            ],
+            "major": false,
+            "value": 65
+          },
+          {
+            "line": [
+              1014,
+              358,
+              1011,
+              360
+            ],
+            "major": false,
+            "value": 70
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 985,
+              "y": 379
+            },
+            "line": [
+              1025,
+              377,
+              1018,
+              380
+            ],
+            "major": true,
+            "pattern": "##",
+            "value": 75
+          },
+          {
+            "line": [
+              1031,
+              398,
+              1027,
+              398
+            ],
+            "major": false,
+            "value": 80
+          },
+          {
+            "line": [
+              1032,
+              419,
+              1028,
+              419
+            ],
+            "major": false,
+            "value": 85
+          },
+          {
+            "line": [
+              1027,
+              440,
+              1024,
+              439
+            ],
+            "major": false,
+            "value": 90
+          },
+          {
+            "line": [
+              1018,
+              460,
+              1015,
+              458
+            ],
+            "major": false,
+            "value": 95
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 30,
+              "x": 967,
+              "y": 444
+            },
+            "line": [
+              1005,
+              477,
+              999,
+              471
+            ],
+            "major": true,
+            "pattern": "###",
+            "value": 100
+          }
+        ],
+        "zones": []
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 64,
+        "x": 1056,
+        "y": 312
+      },
+      "id": "busy",
+      "kind": "ActivityIndicator",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 64,
+        "x": 160,
+        "y": 312
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "requirement": "SRS-GA-BUSY"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}

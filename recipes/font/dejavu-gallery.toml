@@ -1,0 +1,77 @@
+# The component gallery's Body face (#516): `dejavu-ui` with its strings, so that changing a word of the
+# gallery re-bakes this package and no product screen. Provenance and licence are as stated in dejavu-ui.toml.
+
+[package]
+id = "dejavu-gallery"
+source = "recipes/font/dejavu-ui/DejaVuSans.ttf"
+sidecar = "atlas.bin"
+
+# Em size in pixels. The rasteriser scales font units by pixelSize/unitsPerEm, so this is the
+# only knob that changes the atlas' size, and it is recorded in report.json's options because a
+# silently changed default must not leave every report looking unchanged (ADR-007).
+pixelSize = 16
+
+# A fixed page extent, shared by every font a screen can stack (#452). Fixed rather than chosen by the packer
+# because a subset atlas (#453) changes size with the strings, and one string must not move the page extent
+# the other fonts of a screen have to match. A set outgrowing a page spills to the next.
+[atlas]
+pageWidth  = 256
+pageHeight = 128
+maxPages   = 4
+
+# Locales this package is approved for. Declared rather than inferred: the .medui compiler (#15)
+# checks a screen's locale against this list, and a font that happens to contain a glyph is not
+# the same as a font a manufacturer approved for that locale. `fr-FR` was added by #318, together
+# with the `latin1-accented` charset range its text package needs.
+[locales]
+ids = ["en-US", "fr-FR", "vi-VN", "ru-RU"]
+
+# The character set, as parallel arrays of scalars.
+#
+# mdux.tools.toml implements a deliberate subset of TOML with no [[table]] support, so a list of
+# ranges is spelled as one array per field with entry N of each describing range N - the same
+# shape recipes/model/ecg-demo.toml uses for its layers. The baker rejects a length mismatch by
+# name rather than truncating to the shortest array.
+[charset]
+# Tier 1 (#401): basic Latin, Latin-1, the whole of Latin Extended-A, the Romanian comma-below
+# letters, the Vietnamese horns and Latin Extended Additional, Greek, and the Cyrillic of Russian and
+# Ukrainian. Every range is one DejaVu Sans maps, and the baker fails the bake on a code point the font
+# does not, so the list is checked rather than hoped. A stacked-mark letter such as `ẫ` is a
+# precomposed glyph here (a composite the baker flattens on the host), so no mark positioning is
+# needed to draw it; combining marks are listed apart, under [marks].
+names           = ["basic-latin-printable", "no-break-space", "latin1-accented", "latin-extended-a", "latin-extended-b-o-horn", "latin-extended-b-u-horn", "latin-extended-b-comma-below", "latin-extended-additional", "greek-alpha-tonos", "greek-epsilon-to-iota-tonos", "greek-omicron-tonos", "greek-upsilon-tonos-to-rho", "greek-sigma-to-omega-tonos", "cyrillic-core", "cyrillic-ghe-upturn", "cyrillic-shha-descender", "cyrillic-el-descender"]
+firstCodePoints = [32, 160, 171, 256, 416, 431, 536, 7840, 902, 904, 908, 910, 931, 1024, 1168, 1318, 1326]
+lastCodePoints  = [126, 160, 255, 383, 417, 432, 539, 7929, 902, 906, 908, 929, 974, 1119, 1169, 1319, 1327]
+
+# Fallback faces (#454, ADR-042), in order, for what `source` does not draw. DejaVu Sans has no U+0526..U+0527 or
+# U+052E..U+052F, so those four letters come from Noto Sans (recipes/font/noto-sans/), scaled to the same pixel
+# size on the same baseline. report.json names the face of every glyph; one that no face draws fails the bake.
+[fallback]
+sources = ["recipes/font/noto-sans/NotoSans-Regular.ttf"]
+
+# Combining marks (#451). Baked into the atlas so that mdux-textbake can place them, from this font's
+# GPOS anchors, on a sequence that has no precomposed letter. They are not part of the restricted
+# charset: no TextInput, template or status can produce one, because the device positions nothing.
+# U+031B (horn) is absent on purpose: DejaVu anchors it nowhere, and `ơ`/`ư` are precomposed.
+[marks]
+names           = ["grave-to-macron", "breve-to-caron", "dot-below", "comma-below-to-ogonek"]
+firstCodePoints = [768, 774, 803, 806]
+lastCodePoints  = [772, 780, 803, 808]
+
+# Glyph subsetting (#453, ADR-041). The atlas holds the dynamic ranges below whole, and of everything else
+# [charset] and [marks] approve only what the strings of these text recipes need; report.json records which
+# string required each. A recipe added to the product is added here, or its first new character fails its bake.
+#
+# The ranges are what a device may compose at run time - a field's characters, a reading's digits and unit, a
+# clock - and are never subset. They are the package's restricted charset. The three beyond ASCII are what a number
+# is written with outside it (#496): the digit-grouping space, and the signs of the units table.
+[subset]
+texts = [
+    "recipes/text/gallery-en-us.toml",
+    "recipes/text/gallery-fr-fr.toml",
+    "recipes/text/gallery-ru-ru.toml",
+    "recipes/text/gallery-vi-vn.toml",
+]
+names           = ["basic-latin-printable", "no-break-space", "degree-sign", "micro-sign"]
+firstCodePoints = [32, 160, 176, 181]
+lastCodePoints  = [126, 160, 176, 181]

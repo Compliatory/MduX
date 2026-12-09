@@ -1,0 +1,110 @@
+// Live readings (#258, #259, #496): a number, a clock, a status and a composed message.
+Screen GalleryReadings {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Row {
+        id: value-captions;
+        height: 24px;
+        spacing: 32px;
+    
+        Label {
+            id: numeric-caption;
+            width: 600px;
+            height: 24px;
+            text: t("STR-GA-C-NUMERICDISPLAY");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: clock-caption;
+            width: 400px;
+            height: 24px;
+            text: t("STR-GA-C-CLOCK");
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: values;
+        height: 64px;
+        spacing: 16px;
+    
+        // `Bounds` only: under lavapipe `ColorHash` refuses the partial-coverage field of a reading that
+        // is bound to a sample, as this one is.
+        @safety_critical(cv_check: [Bounds])
+        NumericDisplay {
+            id: temperature;
+            width: 600px;
+            height: 64px;
+            requirement: "SRS-GA-TEMPERATURE";
+            template: "TPL-GA-TEMPERATURE";
+            source: "gallery.temperature";
+            color: Theme.Colors.ScoreDigits;
+        }
+    
+        Clock {
+            id: seconds;
+            width: 300px;
+            height: 64px;
+            format: TimeSeconds;
+        }
+    
+        Clock {
+            id: day;
+            width: 324px;
+            height: 64px;
+            format: DateFull;
+        }
+    }
+
+    Label {
+        id: status-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-STATUSINDICATOR");
+        color: Theme.Colors.Title;
+    }
+
+    StatusIndicator {
+        id: condition;
+        width: 400px;
+        height: 48px;
+        requirement: "SRS-GA-CONDITION";
+        source: "gallery.condition";
+        states: [t("STR-GA-OFF"), t("STR-GA-ON"), t("STR-GA-WAIT"), t("STR-GA-FAULT")];
+        colors: [Theme.Colors.Neutral, Theme.Colors.Nominal, Theme.Colors.Alert, Theme.Colors.Fault];
+    }
+
+    Label {
+        id: message-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-MESSAGE");
+        color: Theme.Colors.Title;
+    }
+
+    Message {
+        id: pending;
+        width: 1264px;
+        height: 32px;
+        source: "gallery.pending";
+        text: t("MSG-GA-PENDING");
+        color: Theme.Colors.Title;
+    }
+
+    Message {
+        id: infusion;
+        width: 1264px;
+        height: 32px;
+        source: "gallery.infusion";
+        text: t("MSG-GA-INFUSION");
+        color: Theme.Colors.Title;
+    }
+}

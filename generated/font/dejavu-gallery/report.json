@@ -1,0 +1,2217 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+      "sha256": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c"
+    },
+    {
+      "path": "recipes/font/noto-sans/NotoSans-Regular.ttf",
+      "sha256": "89c3c497f618fdaa0b2d1e98fef93582f28c71debd2c4a8cdf41f190ced2909d"
+    },
+    {
+      "path": "recipes/text/gallery-en-us.toml",
+      "sha256": "52652765a8f7b23b568c28bc1ab5885dd2f1c242bf1fbbd6961c7dad20448a1d"
+    },
+    {
+      "path": "recipes/text/gallery-fr-fr.toml",
+      "sha256": "e92e9ed4986473ea44cf987ef6c0c67d8579a3d66f2d7b3fa2b3ed822b83e36a"
+    },
+    {
+      "path": "recipes/text/gallery-ru-ru.toml",
+      "sha256": "c82369314b9bd25a75809c34180e5e6365428e0a1a67044f6f651d936bee27ed"
+    },
+    {
+      "path": "recipes/text/gallery-vi-vn.toml",
+      "sha256": "21c216ede61eec5c02373e61a5963b3f4929b3fa1045ba4ecfb671896cdc9933"
+    }
+  ],
+  "options": {
+    "atlas": "",
+    "charset": [
+      {
+        "first": 32,
+        "last": 126,
+        "name": "basic-latin-printable"
+      },
+      {
+        "first": 160,
+        "last": 160,
+        "name": "no-break-space"
+      },
+      {
+        "first": 171,
+        "last": 255,
+        "name": "latin1-accented"
+      },
+      {
+        "first": 256,
+        "last": 383,
+        "name": "latin-extended-a"
+      },
+      {
+        "first": 416,
+        "last": 417,
+        "name": "latin-extended-b-o-horn"
+      },
+      {
+        "first": 431,
+        "last": 432,
+        "name": "latin-extended-b-u-horn"
+      },
+      {
+        "first": 536,
+        "last": 539,
+        "name": "latin-extended-b-comma-below"
+      },
+      {
+        "first": 7840,
+        "last": 7929,
+        "name": "latin-extended-additional"
+      },
+      {
+        "first": 902,
+        "last": 902,
+        "name": "greek-alpha-tonos"
+      },
+      {
+        "first": 904,
+        "last": 906,
+        "name": "greek-epsilon-to-iota-tonos"
+      },
+      {
+        "first": 908,
+        "last": 908,
+        "name": "greek-omicron-tonos"
+      },
+      {
+        "first": 910,
+        "last": 929,
+        "name": "greek-upsilon-tonos-to-rho"
+      },
+      {
+        "first": 931,
+        "last": 974,
+        "name": "greek-sigma-to-omega-tonos"
+      },
+      {
+        "first": 1024,
+        "last": 1119,
+        "name": "cyrillic-core"
+      },
+      {
+        "first": 1168,
+        "last": 1169,
+        "name": "cyrillic-ghe-upturn"
+      },
+      {
+        "first": 1318,
+        "last": 1319,
+        "name": "cyrillic-shha-descender"
+      },
+      {
+        "first": 1326,
+        "last": 1327,
+        "name": "cyrillic-el-descender"
+      }
+    ],
+    "dynamic": [
+      {
+        "first": 32,
+        "last": 126,
+        "name": "basic-latin-printable"
+      },
+      {
+        "first": 160,
+        "last": 160,
+        "name": "no-break-space"
+      },
+      {
+        "first": 176,
+        "last": 176,
+        "name": "degree-sign"
+      },
+      {
+        "first": 181,
+        "last": 181,
+        "name": "micro-sign"
+      }
+    ],
+    "fallback": [
+      "recipes/font/noto-sans/NotoSans-Regular.ttf"
+    ],
+    "glyphs": [
+      {
+        "codePoint": 32,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 33,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 34,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 35,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 36,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 37,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 38,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 39,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 40,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 41,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 42,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 43,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 44,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 45,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 46,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 47,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 48,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 49,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 50,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 51,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 52,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 53,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 54,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 55,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 56,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 57,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 58,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 59,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 60,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 61,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 62,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 63,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 64,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 65,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 66,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 67,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 68,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 69,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 70,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 71,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 72,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 73,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 74,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 75,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 76,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 77,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 78,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 79,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 80,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 81,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 82,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 83,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 84,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 85,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 86,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 87,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 88,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 89,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 90,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 91,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 92,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 93,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 94,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 95,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 96,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 97,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 98,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 99,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 100,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 101,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 102,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 103,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 104,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 105,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 106,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 107,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 108,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 109,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 110,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 111,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 112,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 113,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 114,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 115,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 116,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 117,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 118,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 119,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 120,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 121,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 122,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 123,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 124,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 125,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 126,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 160,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:no-break-space"
+        ]
+      },
+      {
+        "codePoint": 176,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:degree-sign"
+        ]
+      },
+      {
+        "codePoint": 181,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:micro-sign"
+        ]
+      },
+      {
+        "codePoint": 193,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-APPLY"
+        ]
+      },
+      {
+        "codePoint": 201,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-fr-fr/STR-GA-STATE",
+          "text:gallery-fr-fr/STR-GA-STATE-HEAD"
+        ]
+      },
+      {
+        "codePoint": 224,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-fr-fr/STR-GA-VERDICT-NONE",
+          "text:gallery-vi-vn/STR-GA-COMPONENT-PREVIOUS",
+          "text:gallery-vi-vn/STR-GA-COMPONENT-NEXT",
+          "text:gallery-vi-vn/STR-GA-PAGE-DATE",
+          "text:gallery-vi-vn/STR-GA-VERDICT-READY",
+          "text:gallery-vi-vn/STR-GA-VERDICT-RANGE",
+          "text:gallery-vi-vn/STR-GA-VERDICT-SET",
+          "text:gallery-vi-vn/STR-GA-VERDICT-FINITE",
+          "text:gallery-vi-vn/calendar.field"
+        ]
+      },
+      {
+        "codePoint": 225,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-VALUE-DOWN",
+          "text:gallery-vi-vn/STR-GA-VALUE-UP",
+          "text:gallery-vi-vn/STR-GA-VALUE-REFUSED",
+          "text:gallery-vi-vn/STR-GA-VALUE-UNBIND",
+          "text:gallery-vi-vn/STR-GA-STATE",
+          "text:gallery-vi-vn/STR-GA-PAGE-ACTIONS",
+          "text:gallery-vi-vn/STR-GA-PAGE-SELECTION",
+          "text:gallery-vi-vn/STR-GA-PAGE-INDICATORS",
+          "text:gallery-vi-vn/STR-GA-VERDICT-MANY",
+          "text:gallery-vi-vn/STR-GA-VERDICT-STATE",
+          "text:gallery-vi-vn/STR-GA-CONFIRM",
+          "text:gallery-vi-vn/STR-GA-VALUE",
+          "text:gallery-vi-vn/STR-GA-STATE-HEAD",
+          "text:gallery-vi-vn/clock.DateFull",
+          "text:gallery-vi-vn/calendar.field",
+          "text:gallery-vi-vn/calendar.month",
+          "text:gallery-vi-vn/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 227,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-PAGE-MARKS",
+          "text:gallery-vi-vn/STR-GA-VERDICT-ACCEPTED",
+          "text:gallery-vi-vn/STR-GA-VERDICT-FULL",
+          "text:gallery-vi-vn/STR-GA-VERDICT-END"
+        ]
+      },
+      {
+        "codePoint": 231,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-fr-fr/STR-GA-DIRECTION"
+        ]
+      },
+      {
+        "codePoint": 232,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-fr-fr/STR-GA-THEME",
+          "text:gallery-fr-fr/STR-GA-VERDICT-CHARSET"
+        ]
+      },
+      {
+        "codePoint": 233,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-fr-fr/STR-GA-VALUE-REFUSED",
+          "text:gallery-fr-fr/STR-GA-VALUE-UNBIND",
+          "text:gallery-fr-fr/STR-GA-QUALITY",
+          "text:gallery-fr-fr/STR-GA-RESET",
+          "text:gallery-fr-fr/STR-GA-VERDICT-ACCEPTED",
+          "text:gallery-fr-fr/STR-GA-VERDICT-RANGE",
+          "text:gallery-fr-fr/STR-GA-VERDICT-GRID",
+          "text:gallery-fr-fr/STR-GA-VERDICT-SET",
+          "text:gallery-fr-fr/STR-GA-VERDICT-MANY",
+          "text:gallery-fr-fr/STR-GA-VERDICT-FINITE",
+          "text:gallery-fr-fr/STR-GA-VERDICT-CHARSET",
+          "text:gallery-fr-fr/STR-GA-VERDICT-FULL",
+          "text:gallery-fr-fr/STR-GA-VERDICT-END",
+          "text:gallery-fr-fr/STR-GA-VERDICT-STATE",
+          "text:gallery-fr-fr/STR-GA-VERDICT-OTHER",
+          "text:gallery-fr-fr/STR-GA-OFF",
+          "text:gallery-fr-fr/STR-GA-FAULT",
+          "text:gallery-fr-fr/MSG-GA-INFUSION",
+          "text:gallery-fr-fr/clock.DateFull",
+          "text:gallery-fr-fr/calendar.field",
+          "text:gallery-fr-fr/calendar.month",
+          "text:gallery-fr-fr/calendar.monthShort",
+          "text:gallery-fr-fr/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 234,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-fr-fr/STR-GA-VERDICT-READY",
+          "text:gallery-fr-fr/STR-GA-HALT",
+          "text:gallery-fr-fr/STR-GA-OFF"
+        ]
+      },
+      {
+        "codePoint": 236,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-VERDICT-NONE"
+        ]
+      },
+      {
+        "codePoint": 243,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-VERDICT-NONE",
+          "text:gallery-vi-vn/STR-GA-LOCK",
+          "text:gallery-vi-vn/STR-GA-FREEZE"
+        ]
+      },
+      {
+        "codePoint": 244,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-LANGUAGE",
+          "text:gallery-vi-vn/STR-GA-VERDICT-FINITE",
+          "text:gallery-vi-vn/STR-GA-VERDICT-FULL",
+          "text:gallery-vi-vn/STR-GA-VERDICT-NONE"
+        ]
+      },
+      {
+        "codePoint": 250,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/calendar.field"
+        ]
+      },
+      {
+        "codePoint": 251,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-fr-fr/clock.DateFull",
+          "text:gallery-fr-fr/calendar.month",
+          "text:gallery-fr-fr/calendar.monthShort",
+          "text:gallery-fr-fr/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 253,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-VERDICT-CHARSET",
+          "text:gallery-vi-vn/STR-GA-VERDICT-OTHER"
+        ]
+      },
+      {
+        "codePoint": 259,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-PAGE-ENTRY",
+          "text:gallery-vi-vn/STR-GA-FREEZE",
+          "text:gallery-vi-vn/clock.DateFull",
+          "text:gallery-vi-vn/calendar.field"
+        ]
+      },
+      {
+        "codePoint": 272,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-RESET",
+          "text:gallery-vi-vn/STR-GA-VERDICT-ACCEPTED",
+          "text:gallery-vi-vn/STR-GA-WAIT",
+          "text:gallery-vi-vn/STR-GA-FREEZE",
+          "text:gallery-vi-vn/MSG-GA-PENDING"
+        ]
+      },
+      {
+        "codePoint": 273,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-PAGE-READINGS",
+          "text:gallery-vi-vn/STR-GA-PAGE-CHARTS",
+          "text:gallery-vi-vn/STR-GA-VERDICT-FULL",
+          "text:gallery-vi-vn/STR-GA-VERDICT-END",
+          "text:gallery-vi-vn/STR-GA-VERDICT-NONE",
+          "text:gallery-vi-vn/STR-GA-HOLD",
+          "text:gallery-vi-vn/MSG-GA-INFUSION"
+        ]
+      },
+      {
+        "codePoint": 432,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-QUALITY",
+          "text:gallery-vi-vn/STR-GA-VERDICT-GRID",
+          "text:gallery-vi-vn/MSG-GA-INFUSION",
+          "text:gallery-vi-vn/clock.DateFull"
+        ]
+      },
+      {
+        "codePoint": 1041,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-LOCK"
+        ]
+      },
+      {
+        "codePoint": 1042,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-PAGE-CHOICE",
+          "text:gallery-ru-ru/STR-GA-PAGE-ENTRY",
+          "text:gallery-ru-ru/STR-GA-OFF",
+          "text:gallery-ru-ru/STR-GA-ON"
+        ]
+      },
+      {
+        "codePoint": 1043,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-PAGE-CHARTS",
+          "text:gallery-ru-ru/STR-GA-VERDICT-READY",
+          "text:gallery-ru-ru/MSG-GA-INFUSION",
+          "text:gallery-ru-ru/calendar.field"
+        ]
+      },
+      {
+        "codePoint": 1044,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-PAGE-ACTIONS",
+          "text:gallery-ru-ru/STR-GA-PAGE-RANGE",
+          "text:gallery-ru-ru/STR-GA-PAGE-DATE",
+          "text:gallery-ru-ru/STR-GA-NEXT-ITEM",
+          "text:gallery-ru-ru/STR-GA-CONFIRM",
+          "text:gallery-ru-ru/calendar.field"
+        ]
+      },
+      {
+        "codePoint": 1047,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-VALUE-DOWN",
+          "text:gallery-ru-ru/STR-GA-VALUE-UP",
+          "text:gallery-ru-ru/STR-GA-VALUE"
+        ]
+      },
+      {
+        "codePoint": 1048,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-PAGE-INDICATORS"
+        ]
+      },
+      {
+        "codePoint": 1050,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-QUALITY",
+          "text:gallery-ru-ru/STR-GA-PAGE-LAYOUT",
+          "text:gallery-ru-ru/STR-GA-PAGE-MARKS"
+        ]
+      },
+      {
+        "codePoint": 1052,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-VERDICT-NONE",
+          "text:gallery-ru-ru/calendar.field"
+        ]
+      },
+      {
+        "codePoint": 1053,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-DIRECTION",
+          "text:gallery-ru-ru/STR-GA-VALUE-REFUSED"
+        ]
+      },
+      {
+        "codePoint": 1054,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-VALUE-UNBIND",
+          "text:gallery-ru-ru/STR-GA-VERDICT-RANGE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-GRID",
+          "text:gallery-ru-ru/STR-GA-VERDICT-SET",
+          "text:gallery-ru-ru/STR-GA-VERDICT-MANY",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FINITE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-CHARSET",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FULL",
+          "text:gallery-ru-ru/STR-GA-VERDICT-END",
+          "text:gallery-ru-ru/STR-GA-VERDICT-STATE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-OTHER",
+          "text:gallery-ru-ru/STR-GA-WAIT",
+          "text:gallery-ru-ru/MSG-GA-PENDING"
+        ]
+      },
+      {
+        "codePoint": 1055,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-PAGE-READINGS",
+          "text:gallery-ru-ru/STR-GA-PAGE-STREAMING",
+          "text:gallery-ru-ru/STR-GA-VERDICT-ACCEPTED",
+          "text:gallery-ru-ru/STR-GA-APPLY",
+          "text:gallery-ru-ru/STR-GA-ITEM-1",
+          "text:gallery-ru-ru/STR-GA-ITEM-2",
+          "text:gallery-ru-ru/STR-GA-ITEM-3",
+          "text:gallery-ru-ru/STR-GA-ITEM-4",
+          "text:gallery-ru-ru/STR-GA-ITEM-5",
+          "text:gallery-ru-ru/STR-GA-ITEM-6",
+          "text:gallery-ru-ru/STR-GA-ITEM-7"
+        ]
+      },
+      {
+        "codePoint": 1057,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-PAGE-PREVIOUS",
+          "text:gallery-ru-ru/STR-GA-PAGE-NEXT",
+          "text:gallery-ru-ru/STR-GA-STATE",
+          "text:gallery-ru-ru/STR-GA-RESET",
+          "text:gallery-ru-ru/STR-GA-PAGE-SELECTION",
+          "text:gallery-ru-ru/STR-GA-PAGE-CONTENT",
+          "text:gallery-ru-ru/STR-GA-HALT",
+          "text:gallery-ru-ru/STR-GA-FAULT",
+          "text:gallery-ru-ru/STR-GA-FREEZE",
+          "text:gallery-ru-ru/STR-GA-STATE-HEAD"
+        ]
+      },
+      {
+        "codePoint": 1058,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-THEME",
+          "text:gallery-ru-ru/STR-GA-PAGE-TABLES",
+          "text:gallery-ru-ru/STR-GA-KIND"
+        ]
+      },
+      {
+        "codePoint": 1059,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-HOLD"
+        ]
+      },
+      {
+        "codePoint": 1060,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/MSG-GA-INFUSION"
+        ]
+      },
+      {
+        "codePoint": 1063,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/calendar.field"
+        ]
+      },
+      {
+        "codePoint": 1069,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-COMPONENT-PREVIOUS",
+          "text:gallery-ru-ru/STR-GA-COMPONENT-NEXT"
+        ]
+      },
+      {
+        "codePoint": 1071,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-LANGUAGE"
+        ]
+      },
+      {
+        "codePoint": 1072,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-THEME",
+          "text:gallery-ru-ru/STR-GA-DIRECTION",
+          "text:gallery-ru-ru/STR-GA-VALUE-DOWN",
+          "text:gallery-ru-ru/STR-GA-VALUE-UP",
+          "text:gallery-ru-ru/STR-GA-VALUE-REFUSED",
+          "text:gallery-ru-ru/STR-GA-VALUE-UNBIND",
+          "text:gallery-ru-ru/STR-GA-STATE",
+          "text:gallery-ru-ru/STR-GA-QUALITY",
+          "text:gallery-ru-ru/STR-GA-PAGE-LAYOUT",
+          "text:gallery-ru-ru/STR-GA-PAGE-RANGE",
+          "text:gallery-ru-ru/STR-GA-PAGE-ENTRY",
+          "text:gallery-ru-ru/STR-GA-PAGE-DATE",
+          "text:gallery-ru-ru/STR-GA-PAGE-READINGS",
+          "text:gallery-ru-ru/STR-GA-PAGE-INDICATORS",
+          "text:gallery-ru-ru/STR-GA-PAGE-CHARTS",
+          "text:gallery-ru-ru/STR-GA-PAGE-TABLES",
+          "text:gallery-ru-ru/STR-GA-VERDICT-RANGE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-GRID",
+          "text:gallery-ru-ru/STR-GA-VERDICT-SET",
+          "text:gallery-ru-ru/STR-GA-VERDICT-MANY",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FINITE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-CHARSET",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FULL",
+          "text:gallery-ru-ru/STR-GA-VERDICT-END",
+          "text:gallery-ru-ru/STR-GA-VERDICT-STATE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-OTHER",
+          "text:gallery-ru-ru/STR-GA-NEXT-ITEM",
+          "text:gallery-ru-ru/STR-GA-CONFIRM",
+          "text:gallery-ru-ru/STR-GA-HOLD",
+          "text:gallery-ru-ru/STR-GA-LOCK",
+          "text:gallery-ru-ru/STR-GA-WAIT",
+          "text:gallery-ru-ru/STR-GA-FREEZE",
+          "text:gallery-ru-ru/STR-GA-VALUE",
+          "text:gallery-ru-ru/STR-GA-STATE-HEAD",
+          "text:gallery-ru-ru/MSG-GA-PENDING",
+          "text:gallery-ru-ru/MSG-GA-INFUSION",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.field",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.monthShort",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 1073,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-RESET",
+          "text:gallery-ru-ru/STR-GA-PAGE-CHOICE",
+          "text:gallery-ru-ru/STR-GA-PAGE-TABLES",
+          "text:gallery-ru-ru/STR-GA-VERDICT-SET",
+          "text:gallery-ru-ru/STR-GA-FAULT",
+          "text:gallery-ru-ru/MSG-GA-PENDING",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.monthShort",
+          "text:gallery-ru-ru/calendar.weekday",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 1074,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-DIRECTION",
+          "text:gallery-ru-ru/STR-GA-VALUE-REFUSED",
+          "text:gallery-ru-ru/STR-GA-VALUE-UNBIND",
+          "text:gallery-ru-ru/STR-GA-QUALITY",
+          "text:gallery-ru-ru/STR-GA-PAGE-LAYOUT",
+          "text:gallery-ru-ru/STR-GA-PAGE-ACTIONS",
+          "text:gallery-ru-ru/STR-GA-PAGE-ENTRY",
+          "text:gallery-ru-ru/STR-GA-PAGE-DATE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-READY",
+          "text:gallery-ru-ru/STR-GA-VERDICT-RANGE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-SET",
+          "text:gallery-ru-ru/STR-GA-VERDICT-CHARSET",
+          "text:gallery-ru-ru/STR-GA-HOLD",
+          "text:gallery-ru-ru/STR-GA-LOCK",
+          "text:gallery-ru-ru/MSG-GA-INFUSION",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.monthShort",
+          "text:gallery-ru-ru/calendar.weekday",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 1075,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-VERDICT-GRID",
+          "text:gallery-ru-ru/STR-GA-VERDICT-MANY",
+          "text:gallery-ru-ru/STR-GA-VERDICT-NONE",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.monthShort",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 1076,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-PAGE-ENTRY",
+          "text:gallery-ru-ru/STR-GA-PAGE-INDICATORS",
+          "text:gallery-ru-ru/STR-GA-PAGE-CONTENT",
+          "text:gallery-ru-ru/STR-GA-PAGE-MARKS",
+          "text:gallery-ru-ru/STR-GA-VERDICT-RANGE",
+          "text:gallery-ru-ru/STR-GA-HOLD",
+          "text:gallery-ru-ru/STR-GA-WAIT",
+          "text:gallery-ru-ru/STR-GA-FREEZE",
+          "text:gallery-ru-ru/MSG-GA-PENDING",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.field",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.monthShort",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 1077,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-THEME",
+          "text:gallery-ru-ru/STR-GA-DIRECTION",
+          "text:gallery-ru-ru/STR-GA-COMPONENT-PREVIOUS",
+          "text:gallery-ru-ru/STR-GA-COMPONENT-NEXT",
+          "text:gallery-ru-ru/STR-GA-VALUE-REFUSED",
+          "text:gallery-ru-ru/STR-GA-QUALITY",
+          "text:gallery-ru-ru/STR-GA-PAGE-ACTIONS",
+          "text:gallery-ru-ru/STR-GA-PAGE-ENTRY",
+          "text:gallery-ru-ru/STR-GA-PAGE-DATE",
+          "text:gallery-ru-ru/STR-GA-PAGE-CONTENT",
+          "text:gallery-ru-ru/STR-GA-VERDICT-RANGE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-GRID",
+          "text:gallery-ru-ru/STR-GA-VERDICT-SET",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FINITE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FULL",
+          "text:gallery-ru-ru/STR-GA-VERDICT-END",
+          "text:gallery-ru-ru/STR-GA-VERDICT-STATE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-NONE",
+          "text:gallery-ru-ru/STR-GA-APPLY",
+          "text:gallery-ru-ru/STR-GA-NEXT-ITEM",
+          "text:gallery-ru-ru/STR-GA-HOLD",
+          "text:gallery-ru-ru/STR-GA-WAIT",
+          "text:gallery-ru-ru/STR-GA-VALUE",
+          "text:gallery-ru-ru/MSG-GA-PENDING",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.field",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.monthShort",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 1078,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-PAGE-CONTENT",
+          "text:gallery-ru-ru/STR-GA-VERDICT-OTHER",
+          "text:gallery-ru-ru/STR-GA-HOLD",
+          "text:gallery-ru-ru/STR-GA-WAIT",
+          "text:gallery-ru-ru/MSG-GA-PENDING"
+        ]
+      },
+      {
+        "codePoint": 1079,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-LANGUAGE",
+          "text:gallery-ru-ru/STR-GA-VALUE-REFUSED",
+          "text:gallery-ru-ru/STR-GA-VALUE-UNBIND",
+          "text:gallery-ru-ru/STR-GA-PAGE-RANGE",
+          "text:gallery-ru-ru/STR-GA-PAGE-READINGS",
+          "text:gallery-ru-ru/STR-GA-VERDICT-RANGE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-GRID",
+          "text:gallery-ru-ru/STR-GA-VERDICT-SET",
+          "text:gallery-ru-ru/STR-GA-VERDICT-MANY",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FINITE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-CHARSET",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FULL",
+          "text:gallery-ru-ru/STR-GA-VERDICT-END",
+          "text:gallery-ru-ru/STR-GA-VERDICT-STATE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-OTHER",
+          "text:gallery-ru-ru/MSG-GA-INFUSION"
+        ]
+      },
+      {
+        "codePoint": 1080,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-DIRECTION",
+          "text:gallery-ru-ru/STR-GA-PAGE-ACTIONS",
+          "text:gallery-ru-ru/STR-GA-PAGE-SELECTION",
+          "text:gallery-ru-ru/STR-GA-PAGE-RANGE",
+          "text:gallery-ru-ru/STR-GA-PAGE-DATE",
+          "text:gallery-ru-ru/STR-GA-PAGE-READINGS",
+          "text:gallery-ru-ru/STR-GA-PAGE-INDICATORS",
+          "text:gallery-ru-ru/STR-GA-PAGE-CHARTS",
+          "text:gallery-ru-ru/STR-GA-PAGE-TABLES",
+          "text:gallery-ru-ru/STR-GA-PAGE-CONTENT",
+          "text:gallery-ru-ru/STR-GA-PAGE-STREAMING",
+          "text:gallery-ru-ru/STR-GA-VERDICT-ACCEPTED",
+          "text:gallery-ru-ru/STR-GA-VERDICT-RANGE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-MANY",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FINITE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-CHARSET",
+          "text:gallery-ru-ru/STR-GA-APPLY",
+          "text:gallery-ru-ru/STR-GA-HOLD",
+          "text:gallery-ru-ru/STR-GA-LOCK",
+          "text:gallery-ru-ru/STR-GA-WAIT",
+          "text:gallery-ru-ru/STR-GA-KIND",
+          "text:gallery-ru-ru/STR-GA-VALUE",
+          "text:gallery-ru-ru/MSG-GA-PENDING",
+          "text:gallery-ru-ru/MSG-GA-INFUSION",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.field",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.monthShort",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 1081,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-PAGE-ACTIONS",
+          "text:gallery-ru-ru/STR-GA-FAULT",
+          "text:gallery-ru-ru/MSG-GA-PENDING"
+        ]
+      },
+      {
+        "codePoint": 1082,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-LANGUAGE",
+          "text:gallery-ru-ru/STR-GA-PAGE-LAYOUT",
+          "text:gallery-ru-ru/STR-GA-PAGE-SELECTION",
+          "text:gallery-ru-ru/STR-GA-PAGE-ENTRY",
+          "text:gallery-ru-ru/STR-GA-PAGE-READINGS",
+          "text:gallery-ru-ru/STR-GA-PAGE-INDICATORS",
+          "text:gallery-ru-ru/STR-GA-PAGE-CHARTS",
+          "text:gallery-ru-ru/STR-GA-PAGE-STREAMING",
+          "text:gallery-ru-ru/STR-GA-VERDICT-RANGE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-GRID",
+          "text:gallery-ru-ru/STR-GA-VERDICT-SET",
+          "text:gallery-ru-ru/STR-GA-VERDICT-MANY",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FINITE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-CHARSET",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FULL",
+          "text:gallery-ru-ru/STR-GA-VERDICT-END",
+          "text:gallery-ru-ru/STR-GA-VERDICT-STATE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-OTHER",
+          "text:gallery-ru-ru/STR-GA-ITEM-1",
+          "text:gallery-ru-ru/STR-GA-ITEM-2",
+          "text:gallery-ru-ru/STR-GA-ITEM-3",
+          "text:gallery-ru-ru/STR-GA-ITEM-4",
+          "text:gallery-ru-ru/STR-GA-ITEM-5",
+          "text:gallery-ru-ru/STR-GA-ITEM-6",
+          "text:gallery-ru-ru/STR-GA-ITEM-7",
+          "text:gallery-ru-ru/STR-GA-LOCK",
+          "text:gallery-ru-ru/STR-GA-OFF",
+          "text:gallery-ru-ru/STR-GA-ON",
+          "text:gallery-ru-ru/STR-GA-FREEZE",
+          "text:gallery-ru-ru/MSG-GA-INFUSION",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.monthShort",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 1083,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-DIRECTION",
+          "text:gallery-ru-ru/STR-GA-COMPONENT-PREVIOUS",
+          "text:gallery-ru-ru/STR-GA-COMPONENT-NEXT",
+          "text:gallery-ru-ru/STR-GA-PAGE-TABLES",
+          "text:gallery-ru-ru/STR-GA-VERDICT-MANY",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FINITE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-CHARSET",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FULL",
+          "text:gallery-ru-ru/STR-GA-VERDICT-OTHER",
+          "text:gallery-ru-ru/STR-GA-NEXT-ITEM",
+          "text:gallery-ru-ru/STR-GA-LOCK",
+          "text:gallery-ru-ru/STR-GA-OFF",
+          "text:gallery-ru-ru/STR-GA-ON",
+          "text:gallery-ru-ru/MSG-GA-INFUSION",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.monthShort",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 1084,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-THEME",
+          "text:gallery-ru-ru/STR-GA-COMPONENT-PREVIOUS",
+          "text:gallery-ru-ru/STR-GA-COMPONENT-NEXT",
+          "text:gallery-ru-ru/STR-GA-PAGE-LAYOUT",
+          "text:gallery-ru-ru/STR-GA-PAGE-DATE",
+          "text:gallery-ru-ru/STR-GA-PAGE-CONTENT",
+          "text:gallery-ru-ru/STR-GA-VERDICT-MANY",
+          "text:gallery-ru-ru/STR-GA-VERDICT-CHARSET",
+          "text:gallery-ru-ru/STR-GA-VERDICT-OTHER",
+          "text:gallery-ru-ru/STR-GA-APPLY",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.monthShort",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 1085,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-DIRECTION",
+          "text:gallery-ru-ru/STR-GA-COMPONENT-PREVIOUS",
+          "text:gallery-ru-ru/STR-GA-COMPONENT-NEXT",
+          "text:gallery-ru-ru/STR-GA-VALUE-DOWN",
+          "text:gallery-ru-ru/STR-GA-VALUE-UP",
+          "text:gallery-ru-ru/STR-GA-VALUE-REFUSED",
+          "text:gallery-ru-ru/STR-GA-PAGE-LAYOUT",
+          "text:gallery-ru-ru/STR-GA-PAGE-RANGE",
+          "text:gallery-ru-ru/STR-GA-PAGE-READINGS",
+          "text:gallery-ru-ru/STR-GA-PAGE-INDICATORS",
+          "text:gallery-ru-ru/STR-GA-VERDICT-ACCEPTED",
+          "text:gallery-ru-ru/STR-GA-VERDICT-RANGE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-GRID",
+          "text:gallery-ru-ru/STR-GA-VERDICT-SET",
+          "text:gallery-ru-ru/STR-GA-VERDICT-MANY",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FINITE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FULL",
+          "text:gallery-ru-ru/STR-GA-VERDICT-END",
+          "text:gallery-ru-ru/STR-GA-VERDICT-STATE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-OTHER",
+          "text:gallery-ru-ru/STR-GA-VERDICT-NONE",
+          "text:gallery-ru-ru/STR-GA-APPLY",
+          "text:gallery-ru-ru/STR-GA-ITEM-1",
+          "text:gallery-ru-ru/STR-GA-ITEM-2",
+          "text:gallery-ru-ru/STR-GA-ITEM-3",
+          "text:gallery-ru-ru/STR-GA-ITEM-4",
+          "text:gallery-ru-ru/STR-GA-ITEM-5",
+          "text:gallery-ru-ru/STR-GA-ITEM-6",
+          "text:gallery-ru-ru/STR-GA-ITEM-7",
+          "text:gallery-ru-ru/STR-GA-WAIT",
+          "text:gallery-ru-ru/STR-GA-VALUE",
+          "text:gallery-ru-ru/MSG-GA-PENDING",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.field",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.monthShort",
+          "text:gallery-ru-ru/calendar.weekday",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 1086,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-VALUE-REFUSED",
+          "text:gallery-ru-ru/STR-GA-QUALITY",
+          "text:gallery-ru-ru/STR-GA-RESET",
+          "text:gallery-ru-ru/STR-GA-PAGE-LAYOUT",
+          "text:gallery-ru-ru/STR-GA-PAGE-CHOICE",
+          "text:gallery-ru-ru/STR-GA-PAGE-RANGE",
+          "text:gallery-ru-ru/STR-GA-PAGE-ENTRY",
+          "text:gallery-ru-ru/STR-GA-PAGE-READINGS",
+          "text:gallery-ru-ru/STR-GA-PAGE-INDICATORS",
+          "text:gallery-ru-ru/STR-GA-PAGE-CONTENT",
+          "text:gallery-ru-ru/STR-GA-PAGE-MARKS",
+          "text:gallery-ru-ru/STR-GA-PAGE-STREAMING",
+          "text:gallery-ru-ru/STR-GA-VERDICT-READY",
+          "text:gallery-ru-ru/STR-GA-VERDICT-ACCEPTED",
+          "text:gallery-ru-ru/STR-GA-VERDICT-RANGE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-GRID",
+          "text:gallery-ru-ru/STR-GA-VERDICT-SET",
+          "text:gallery-ru-ru/STR-GA-VERDICT-MANY",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FINITE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-CHARSET",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FULL",
+          "text:gallery-ru-ru/STR-GA-VERDICT-END",
+          "text:gallery-ru-ru/STR-GA-VERDICT-NONE",
+          "text:gallery-ru-ru/STR-GA-HALT",
+          "text:gallery-ru-ru/STR-GA-LOCK",
+          "text:gallery-ru-ru/STR-GA-FAULT",
+          "text:gallery-ru-ru/STR-GA-FREEZE",
+          "text:gallery-ru-ru/MSG-GA-PENDING",
+          "text:gallery-ru-ru/MSG-GA-INFUSION",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.field",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.monthShort",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 1087,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-DIRECTION",
+          "text:gallery-ru-ru/STR-GA-PAGE-LAYOUT",
+          "text:gallery-ru-ru/STR-GA-PAGE-SELECTION",
+          "text:gallery-ru-ru/STR-GA-PAGE-RANGE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-RANGE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-GRID",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FULL",
+          "text:gallery-ru-ru/STR-GA-HALT",
+          "text:gallery-ru-ru/STR-GA-FREEZE",
+          "text:gallery-ru-ru/STR-GA-KIND",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.monthShort",
+          "text:gallery-ru-ru/calendar.weekday",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 1088,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-PAGE-PREVIOUS",
+          "text:gallery-ru-ru/STR-GA-PAGE-NEXT",
+          "text:gallery-ru-ru/STR-GA-DIRECTION",
+          "text:gallery-ru-ru/STR-GA-VALUE-REFUSED",
+          "text:gallery-ru-ru/STR-GA-RESET",
+          "text:gallery-ru-ru/STR-GA-PAGE-CHOICE",
+          "text:gallery-ru-ru/STR-GA-PAGE-DATE",
+          "text:gallery-ru-ru/STR-GA-PAGE-INDICATORS",
+          "text:gallery-ru-ru/STR-GA-PAGE-CHARTS",
+          "text:gallery-ru-ru/STR-GA-PAGE-CONTENT",
+          "text:gallery-ru-ru/STR-GA-VERDICT-ACCEPTED",
+          "text:gallery-ru-ru/STR-GA-VERDICT-SET",
+          "text:gallery-ru-ru/STR-GA-VERDICT-OTHER",
+          "text:gallery-ru-ru/STR-GA-APPLY",
+          "text:gallery-ru-ru/STR-GA-HOLD",
+          "text:gallery-ru-ru/STR-GA-LOCK",
+          "text:gallery-ru-ru/STR-GA-FREEZE",
+          "text:gallery-ru-ru/MSG-GA-INFUSION",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.monthShort",
+          "text:gallery-ru-ru/calendar.weekday",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 1089,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-STATE",
+          "text:gallery-ru-ru/STR-GA-QUALITY",
+          "text:gallery-ru-ru/STR-GA-RESET",
+          "text:gallery-ru-ru/STR-GA-PAGE-ACTIONS",
+          "text:gallery-ru-ru/STR-GA-PAGE-SELECTION",
+          "text:gallery-ru-ru/STR-GA-PAGE-ENTRY",
+          "text:gallery-ru-ru/STR-GA-VERDICT-MANY",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FINITE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-CHARSET",
+          "text:gallery-ru-ru/STR-GA-VERDICT-STATE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-OTHER",
+          "text:gallery-ru-ru/STR-GA-STATE-HEAD",
+          "text:gallery-ru-ru/MSG-GA-PENDING",
+          "text:gallery-ru-ru/MSG-GA-INFUSION",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.field",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.monthShort",
+          "text:gallery-ru-ru/calendar.weekday",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 1090,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-PAGE-PREVIOUS",
+          "text:gallery-ru-ru/STR-GA-PAGE-NEXT",
+          "text:gallery-ru-ru/STR-GA-COMPONENT-PREVIOUS",
+          "text:gallery-ru-ru/STR-GA-COMPONENT-NEXT",
+          "text:gallery-ru-ru/STR-GA-VALUE-UNBIND",
+          "text:gallery-ru-ru/STR-GA-STATE",
+          "text:gallery-ru-ru/STR-GA-QUALITY",
+          "text:gallery-ru-ru/STR-GA-PAGE-ACTIONS",
+          "text:gallery-ru-ru/STR-GA-PAGE-ENTRY",
+          "text:gallery-ru-ru/STR-GA-PAGE-DATE",
+          "text:gallery-ru-ru/STR-GA-PAGE-INDICATORS",
+          "text:gallery-ru-ru/STR-GA-PAGE-STREAMING",
+          "text:gallery-ru-ru/STR-GA-VERDICT-READY",
+          "text:gallery-ru-ru/STR-GA-VERDICT-ACCEPTED",
+          "text:gallery-ru-ru/STR-GA-VERDICT-RANGE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-GRID",
+          "text:gallery-ru-ru/STR-GA-VERDICT-SET",
+          "text:gallery-ru-ru/STR-GA-VERDICT-MANY",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FINITE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-CHARSET",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FULL",
+          "text:gallery-ru-ru/STR-GA-VERDICT-END",
+          "text:gallery-ru-ru/STR-GA-VERDICT-STATE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-OTHER",
+          "text:gallery-ru-ru/STR-GA-VERDICT-NONE",
+          "text:gallery-ru-ru/STR-GA-APPLY",
+          "text:gallery-ru-ru/STR-GA-HALT",
+          "text:gallery-ru-ru/STR-GA-HOLD",
+          "text:gallery-ru-ru/STR-GA-ITEM-1",
+          "text:gallery-ru-ru/STR-GA-ITEM-2",
+          "text:gallery-ru-ru/STR-GA-ITEM-3",
+          "text:gallery-ru-ru/STR-GA-ITEM-4",
+          "text:gallery-ru-ru/STR-GA-ITEM-5",
+          "text:gallery-ru-ru/STR-GA-ITEM-6",
+          "text:gallery-ru-ru/STR-GA-ITEM-7",
+          "text:gallery-ru-ru/STR-GA-FREEZE",
+          "text:gallery-ru-ru/STR-GA-STATE-HEAD",
+          "text:gallery-ru-ru/MSG-GA-PENDING",
+          "text:gallery-ru-ru/MSG-GA-INFUSION",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.monthShort",
+          "text:gallery-ru-ru/calendar.weekday",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 1091,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-STATE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-GRID",
+          "text:gallery-ru-ru/STR-GA-VERDICT-STATE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-OTHER",
+          "text:gallery-ru-ru/STR-GA-ITEM-1",
+          "text:gallery-ru-ru/STR-GA-ITEM-2",
+          "text:gallery-ru-ru/STR-GA-ITEM-3",
+          "text:gallery-ru-ru/STR-GA-ITEM-4",
+          "text:gallery-ru-ru/STR-GA-ITEM-5",
+          "text:gallery-ru-ru/STR-GA-ITEM-6",
+          "text:gallery-ru-ru/STR-GA-ITEM-7",
+          "text:gallery-ru-ru/STR-GA-STATE-HEAD",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 1092,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-PAGE-CHARTS",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.monthShort",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 1094,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-PAGE-TABLES",
+          "text:gallery-ru-ru/STR-GA-VERDICT-END",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.field"
+        ]
+      },
+      {
+        "codePoint": 1095,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-VALUE-DOWN",
+          "text:gallery-ru-ru/STR-GA-VALUE-UP",
+          "text:gallery-ru-ru/STR-GA-VALUE-REFUSED",
+          "text:gallery-ru-ru/STR-GA-QUALITY",
+          "text:gallery-ru-ru/STR-GA-VERDICT-FINITE",
+          "text:gallery-ru-ru/STR-GA-VERDICT-NONE",
+          "text:gallery-ru-ru/STR-GA-VALUE",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.weekday"
+        ]
+      },
+      {
+        "codePoint": 1096,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-VERDICT-GRID",
+          "text:gallery-ru-ru/STR-GA-VERDICT-MANY"
+        ]
+      },
+      {
+        "codePoint": 1097,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/MSG-GA-PENDING"
+        ]
+      },
+      {
+        "codePoint": 1099,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-LANGUAGE",
+          "text:gallery-ru-ru/STR-GA-PAGE-CHOICE",
+          "text:gallery-ru-ru/STR-GA-PAGE-RANGE",
+          "text:gallery-ru-ru/STR-GA-PAGE-INDICATORS",
+          "text:gallery-ru-ru/STR-GA-PAGE-TABLES",
+          "text:gallery-ru-ru/STR-GA-PAGE-MARKS",
+          "text:gallery-ru-ru/STR-GA-OFF"
+        ]
+      },
+      {
+        "codePoint": 1100,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-VALUE-UNBIND",
+          "text:gallery-ru-ru/STR-GA-VERDICT-NONE",
+          "text:gallery-ru-ru/STR-GA-APPLY",
+          "text:gallery-ru-ru/STR-GA-HOLD",
+          "text:gallery-ru-ru/MSG-GA-INFUSION",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.field"
+        ]
+      },
+      {
+        "codePoint": 1102,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/MSG-GA-PENDING",
+          "text:gallery-ru-ru/MSG-GA-INFUSION",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.monthShort",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 1103,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-VALUE-UNBIND",
+          "text:gallery-ru-ru/STR-GA-PAGE-ACTIONS",
+          "text:gallery-ru-ru/STR-GA-PAGE-DATE",
+          "text:gallery-ru-ru/STR-GA-PAGE-READINGS",
+          "text:gallery-ru-ru/STR-GA-VERDICT-ACCEPTED",
+          "text:gallery-ru-ru/STR-GA-VERDICT-NONE",
+          "text:gallery-ru-ru/MSG-GA-PENDING",
+          "text:gallery-ru-ru/clock.DateFull",
+          "text:gallery-ru-ru/calendar.field",
+          "text:gallery-ru-ru/calendar.month",
+          "text:gallery-ru-ru/calendar.monthShort",
+          "text:gallery-ru-ru/calendar.title"
+        ]
+      },
+      {
+        "codePoint": 7841,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-STATE",
+          "text:gallery-vi-vn/STR-GA-RESET",
+          "text:gallery-vi-vn/STR-GA-PAGE-MARKS",
+          "text:gallery-vi-vn/STR-GA-VERDICT-STATE",
+          "text:gallery-vi-vn/STR-GA-KIND",
+          "text:gallery-vi-vn/STR-GA-STATE-HEAD"
+        ]
+      },
+      {
+        "codePoint": 7843,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-PAGE-RANGE",
+          "text:gallery-vi-vn/STR-GA-PAGE-ENTRY",
+          "text:gallery-vi-vn/STR-GA-PAGE-TABLES",
+          "text:gallery-vi-vn/STR-GA-VERDICT-RANGE",
+          "text:gallery-vi-vn/clock.DateFull"
+        ]
+      },
+      {
+        "codePoint": 7845,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-QUALITY"
+        ]
+      },
+      {
+        "codePoint": 7847,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-COMPONENT-PREVIOUS",
+          "text:gallery-vi-vn/STR-GA-COMPONENT-NEXT",
+          "text:gallery-vi-vn/STR-GA-VERDICT-FULL"
+        ]
+      },
+      {
+        "codePoint": 7853,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-PAGE-ENTRY",
+          "text:gallery-vi-vn/STR-GA-VERDICT-ACCEPTED",
+          "text:gallery-vi-vn/STR-GA-VERDICT-SET",
+          "text:gallery-vi-vn/STR-GA-VERDICT-OTHER",
+          "text:gallery-vi-vn/STR-GA-CONFIRM",
+          "text:gallery-vi-vn/STR-GA-ON",
+          "text:gallery-vi-vn/clock.DateFull"
+        ]
+      },
+      {
+        "codePoint": 7855,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-OFF",
+          "text:gallery-vi-vn/MSG-GA-PENDING"
+        ]
+      },
+      {
+        "codePoint": 7861,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-VERDICT-READY"
+        ]
+      },
+      {
+        "codePoint": 7863,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-RESET",
+          "text:gallery-vi-vn/STR-GA-HOLD"
+        ]
+      },
+      {
+        "codePoint": 7871,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-VERDICT-END",
+          "text:gallery-vi-vn/STR-GA-NEXT-ITEM"
+        ]
+      },
+      {
+        "codePoint": 7873,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-DIRECTION",
+          "text:gallery-vi-vn/STR-GA-VERDICT-MANY",
+          "text:gallery-vi-vn/MSG-GA-INFUSION"
+        ]
+      },
+      {
+        "codePoint": 7875,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-PAGE-CHARTS",
+          "text:gallery-vi-vn/STR-GA-VERDICT-NONE",
+          "text:gallery-vi-vn/STR-GA-HOLD"
+        ]
+      },
+      {
+        "codePoint": 7879,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-THEME"
+        ]
+      },
+      {
+        "codePoint": 7881,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-PAGE-INDICATORS"
+        ]
+      },
+      {
+        "codePoint": 7883,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-VALUE-DOWN",
+          "text:gallery-vi-vn/STR-GA-VALUE-UP",
+          "text:gallery-vi-vn/STR-GA-VALUE-REFUSED",
+          "text:gallery-vi-vn/STR-GA-VALUE"
+        ]
+      },
+      {
+        "codePoint": 7885,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-PAGE-CHOICE",
+          "text:gallery-vi-vn/STR-GA-PAGE-READINGS"
+        ]
+      },
+      {
+        "codePoint": 7887,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-VALUE-UNBIND"
+        ]
+      },
+      {
+        "codePoint": 7889,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-DIRECTION",
+          "text:gallery-vi-vn/STR-GA-PAGE-LAYOUT",
+          "text:gallery-vi-vn/STR-GA-PAGE-READINGS",
+          "text:gallery-vi-vn/STR-GA-VERDICT-RANGE",
+          "text:gallery-vi-vn/STR-GA-VERDICT-GRID",
+          "text:gallery-vi-vn/STR-GA-VERDICT-SET",
+          "text:gallery-vi-vn/STR-GA-VERDICT-MANY",
+          "text:gallery-vi-vn/STR-GA-VERDICT-FINITE",
+          "text:gallery-vi-vn/STR-GA-VERDICT-CHARSET",
+          "text:gallery-vi-vn/STR-GA-VERDICT-FULL",
+          "text:gallery-vi-vn/STR-GA-VERDICT-END",
+          "text:gallery-vi-vn/STR-GA-VERDICT-STATE",
+          "text:gallery-vi-vn/STR-GA-VERDICT-OTHER",
+          "text:gallery-vi-vn/MSG-GA-INFUSION"
+        ]
+      },
+      {
+        "codePoint": 7891,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-PAGE-CHARTS",
+          "text:gallery-vi-vn/STR-GA-PAGE-STREAMING"
+        ]
+      },
+      {
+        "codePoint": 7893,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-VERDICT-NONE"
+        ]
+      },
+      {
+        "codePoint": 7895,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-FAULT"
+        ]
+      },
+      {
+        "codePoint": 7897,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-PAGE-CONTENT",
+          "text:gallery-vi-vn/MSG-GA-INFUSION"
+        ]
+      },
+      {
+        "codePoint": 7899,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-VERDICT-GRID",
+          "text:gallery-vi-vn/MSG-GA-INFUSION"
+        ]
+      },
+      {
+        "codePoint": 7901,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-PAGE-DATE",
+          "text:gallery-vi-vn/STR-GA-WAIT",
+          "text:gallery-vi-vn/MSG-GA-PENDING",
+          "text:gallery-vi-vn/calendar.field"
+        ]
+      },
+      {
+        "codePoint": 7907,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-QUALITY"
+        ]
+      },
+      {
+        "codePoint": 7909,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-DIRECTION",
+          "text:gallery-vi-vn/STR-GA-PAGE-LAYOUT",
+          "text:gallery-vi-vn/STR-GA-APPLY",
+          "text:gallery-vi-vn/STR-GA-ITEM-1",
+          "text:gallery-vi-vn/STR-GA-ITEM-2",
+          "text:gallery-vi-vn/STR-GA-ITEM-3",
+          "text:gallery-vi-vn/STR-GA-ITEM-4",
+          "text:gallery-vi-vn/STR-GA-ITEM-5",
+          "text:gallery-vi-vn/STR-GA-ITEM-6",
+          "text:gallery-vi-vn/STR-GA-ITEM-7"
+        ]
+      },
+      {
+        "codePoint": 7911,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/clock.DateFull"
+        ]
+      },
+      {
+        "codePoint": 7913,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/clock.DateFull"
+        ]
+      },
+      {
+        "codePoint": 7915,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-VERDICT-RANGE",
+          "text:gallery-vi-vn/STR-GA-VERDICT-GRID",
+          "text:gallery-vi-vn/STR-GA-VERDICT-SET",
+          "text:gallery-vi-vn/STR-GA-VERDICT-MANY",
+          "text:gallery-vi-vn/STR-GA-VERDICT-FINITE",
+          "text:gallery-vi-vn/STR-GA-VERDICT-CHARSET",
+          "text:gallery-vi-vn/STR-GA-VERDICT-FULL",
+          "text:gallery-vi-vn/STR-GA-VERDICT-END",
+          "text:gallery-vi-vn/STR-GA-VERDICT-STATE",
+          "text:gallery-vi-vn/STR-GA-VERDICT-OTHER",
+          "text:gallery-vi-vn/STR-GA-HALT"
+        ]
+      },
+      {
+        "codePoint": 7919,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-LANGUAGE",
+          "text:gallery-vi-vn/STR-GA-HOLD"
+        ]
+      },
+      {
+        "codePoint": 7921,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-PAGE-CHOICE",
+          "text:gallery-vi-vn/STR-GA-VERDICT-CHARSET"
+        ]
+      }
+    ],
+    "id": "dejavu-gallery",
+    "lineBox": {
+      "ascent": 15,
+      "descent": 4
+    },
+    "locale": "",
+    "locales": [
+      "en-US",
+      "fr-FR",
+      "vi-VN",
+      "ru-RU"
+    ],
+    "marks": [
+      {
+        "first": 768,
+        "last": 772,
+        "name": "grave-to-macron"
+      },
+      {
+        "first": 774,
+        "last": 780,
+        "name": "breve-to-caron"
+      },
+      {
+        "first": 803,
+        "last": 803,
+        "name": "dot-below"
+      },
+      {
+        "first": 806,
+        "last": 808,
+        "name": "comma-below-to-ogonek"
+      }
+    ],
+    "maxPages": 4,
+    "pageHeight": 128,
+    "pageWidth": 256,
+    "pixelSize": 16,
+    "sidecar": "atlas.bin",
+    "source": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+    "subsetTexts": [
+      "recipes/text/gallery-en-us.toml",
+      "recipes/text/gallery-fr-fr.toml",
+      "recipes/text/gallery-ru-ru.toml",
+      "recipes/text/gallery-vi-vn.toml"
+    ]
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "b3caa707acc6070e1a41188db50026f3322510beabb4033cffe18542e4bc4487"
+    },
+    {
+      "path": "atlas.bin",
+      "sha256": "8176b80d82aafab9b07402b0c037fc6a9504300dcf1173e2a0c3965f16be36ea"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/font/dejavu-gallery.toml",
+    "sha256": "754fe4db9c4f01651606e20dbb53aa7e02b654f054b04789e2678ccfe9ef8133"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

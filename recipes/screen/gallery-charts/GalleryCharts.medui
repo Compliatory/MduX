@@ -1,0 +1,92 @@
+// Charts (#491) with axes measured at build time. A gap is never bridged.
+Screen GalleryCharts {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Row {
+        id: chart-captions;
+        height: 24px;
+        spacing: 16px;
+    
+        Label {
+            id: line-caption;
+            width: 624px;
+            height: 24px;
+            text: t("STR-GA-C-LINECHART");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: bar-chart-caption;
+            width: 300px;
+            height: 24px;
+            text: t("STR-GA-C-BARCHART");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: scatter-caption;
+            width: 300px;
+            height: 24px;
+            text: t("STR-GA-C-SCATTERCHART");
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: charts;
+        height: 320px;
+        spacing: 16px;
+    
+        LineChart {
+            id: trend;
+            width: 624px;
+            height: 320px;
+            source: "gallery.trend";
+            series: 2;
+            max_points: 16;
+            x_min: 0;
+            x_max: 60;
+            y_min: 0;
+            y_max: 100;
+            colors: [Theme.Colors.Title, Theme.Colors.ScoreDigits];
+            axis_color: Theme.Colors.Title;
+            grid: MajorMinor;
+        }
+    
+        BarChart {
+            id: counts;
+            width: 304px;
+            height: 320px;
+            source: "gallery.counts";
+            categories: [t("STR-GA-ITEM-1"), t("STR-GA-ITEM-2"), t("STR-GA-ITEM-3")];
+            series: 2;
+            y_min: -50;
+            y_max: 50;
+            colors: [Theme.Colors.Title, Theme.Colors.ScoreDigits];
+            axis_color: Theme.Colors.Title;
+            grid: Major;
+        }
+    
+        ScatterChart {
+            id: spread;
+            width: 304px;
+            height: 320px;
+            source: "gallery.spread";
+            max_points: 16;
+            x_min: 0.0;
+            x_max: 10.0;
+            y_min: 0.0;
+            y_max: 10.0;
+            color: Theme.Colors.Title;
+            axis_color: Theme.Colors.Title;
+            grid: Major;
+        }
+    }
+}

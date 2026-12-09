@@ -1,0 +1,143 @@
+// Static content (#447, #448, #452): the four typography roles, a Paragraph, symbols and an image.
+Screen GalleryContent {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Label {
+        id: label-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-LABEL");
+        color: Theme.Colors.Title;
+    }
+
+    Label {
+        id: heading;
+        width: 600px;
+        height: 32px;
+        text: t("STR-GA-HEADING");
+        color: Theme.Colors.Title;
+        typography: Theme.Typography.Heading;
+    }
+
+    Label {
+        id: body;
+        width: 600px;
+        height: 24px;
+        text: t("STR-GA-BODY");
+        color: Theme.Colors.Title;
+    }
+
+    Label {
+        id: small;
+        width: 600px;
+        height: 16px;
+        text: t("STR-GA-CAPTION");
+        color: Theme.Colors.Title;
+        typography: Theme.Typography.Caption;
+    }
+
+    NumericDisplay {
+        id: rate;
+        width: 600px;
+        height: 48px;
+        requirement: "SRS-GA-RATE";
+        template: "TPL-GA-RATE";
+        source: "gallery.rate";
+        color: Theme.Colors.ScoreDigits;
+        typography: Theme.Typography.Value;
+    }
+
+    Label {
+        id: paragraph-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-PARAGRAPH");
+        color: Theme.Colors.Title;
+    }
+
+    Paragraph {
+        id: advice;
+        width: 480px;
+        height: 44px;
+        text: t("STR-GA-ADVICE");
+        color: Theme.Colors.Title;
+        max_lines: 2;
+        overflow: Ellipsis;
+    }
+
+    Row {
+        id: symbol-captions;
+        height: 24px;
+        spacing: 16px;
+    
+        Label {
+            id: icon-caption;
+            width: 200px;
+            height: 24px;
+            text: t("STR-GA-C-ICON");
+            color: Theme.Colors.Title;
+        }
+    
+        Label {
+            id: image-caption;
+            width: 240px;
+            height: 24px;
+            text: t("STR-GA-C-IMAGE");
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: symbols;
+        height: 72px;
+        spacing: 16px;
+    
+        @safety_critical(cv_check: [Bounds, ColorHash])
+        Icon {
+            id: caution;
+            width: 48px;
+            height: 48px;
+            icon: icon("warning");
+            color: Theme.Colors.Title;
+            requirement: "SRS-GA-ICON";
+        }
+    
+        Icon {
+            id: caution-small;
+            width: 24px;
+            height: 24px;
+            icon: icon("warning");
+            color: Theme.Colors.Title;
+        }
+    
+        Icon {
+            id: done;
+            width: 24px;
+            height: 22px;
+            icon: icon("check");
+            color: Theme.Colors.Title;
+        }
+    
+        Icon {
+            id: forward;
+            width: 24px;
+            height: 24px;
+            icon: icon("arrow-forward");
+            color: Theme.Colors.Title;
+        }
+    
+        Image {
+            id: brand;
+            width: 240px;
+            height: 72px;
+            source: img("brand-mark");
+        }
+    }
+}

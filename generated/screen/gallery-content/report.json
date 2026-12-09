@@ -1,0 +1,201 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/gallery-content/GalleryContent.medui",
+      "sha256": "a3f8ace91d9c8b577b07d93f06ab660ab642922148879ce1b981ffad3f2c9164"
+    },
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
+    },
+    {
+      "path": "generated/text/gallery-content-en-us/package.json",
+      "sha256": "a80c6beaaf74ceaa692d9c750d74b761ed5b7862dde27d10874df378564995be"
+    },
+    {
+      "path": "generated/text/gallery-content-en-us/runs.bin",
+      "sha256": "0092a9e7f06a6ff32e0d79d86b103b7a6dfde6b1439404250afa4709e8d2f72f"
+    },
+    {
+      "path": "generated/text/gallery-content-fr-fr/package.json",
+      "sha256": "8af89f4b135274caf56335298ee7bde12d3f15391d48c02b3ddb3c63ebca818d"
+    },
+    {
+      "path": "generated/text/gallery-content-fr-fr/runs.bin",
+      "sha256": "e9aeaa7a38803e8581699062cdbcb9f84faa0dcb76e7a72277fa46c13309e4b9"
+    },
+    {
+      "path": "generated/text/gallery-content-ru-ru/package.json",
+      "sha256": "d11ae3ef7b3bbdf684c1ef1af99c1670a60c04cb5c0c32068879897149acdb92"
+    },
+    {
+      "path": "generated/text/gallery-content-ru-ru/runs.bin",
+      "sha256": "a6068dda5d617f04b4c617768da89c0114ae79315e051b047651c1819de19183"
+    },
+    {
+      "path": "generated/text/gallery-content-vi-vn/package.json",
+      "sha256": "a17be7e053b1cfcd89efb5b7259f8532258b958d6657945649a8dcb31b23d05b"
+    },
+    {
+      "path": "generated/text/gallery-content-vi-vn/runs.bin",
+      "sha256": "b2179865a2f86f66d68d7c0ad2e5246b5459991e42e4dce8ef2c1c5f6004cace"
+    },
+    {
+      "path": "generated/font/dejavu-ui-12/package.json",
+      "sha256": "9e0848bd5a41971fc8a4a84e4c8da63a253be31a7304aca6d5655f091f55d952"
+    },
+    {
+      "path": "generated/font/dejavu-ui-bold-24/package.json",
+      "sha256": "0caeb72362e6240b490ff4bea81964530515e682eac49ab7d33fdcd3125803c2"
+    },
+    {
+      "path": "generated/font/dejavu-digits-bold-40/package.json",
+      "sha256": "49ea227e6c15e6f5933e8b2c81be55413f0139fe5d2ea90669444eab5d59e0d6"
+    },
+    {
+      "path": "generated/image/brand-mark/package.json",
+      "sha256": "f778b0361c8fd93b577094e505a328115f6d306451da0648c7e63d81e722eb22"
+    },
+    {
+      "path": "generated/image/brand-mark/pixels.rgba",
+      "sha256": "f94113d65f2c6ee6e4c101b025ce60b69db3553152f1ca34048f85c25c8bdb9e"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    },
+    {
+      "path": "generated/icon/ui-symbols/package.json",
+      "sha256": "4329c4c298842972ad89350a182440253928495af8d7fa9c226e8a25f50adeca"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 1024,
+      "maxIndices": 24576,
+      "maxVertices": 16384
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [
+        "caution"
+      ],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-ui/package.json",
+    "fontRoles": [
+      {
+        "fontPackage": "generated/font/dejavu-ui-12/package.json",
+        "role": "Caption"
+      },
+      {
+        "fontPackage": "generated/font/dejavu-ui-bold-24/package.json",
+        "role": "Heading"
+      },
+      {
+        "fontPackage": "generated/font/dejavu-digits-bold-40/package.json",
+        "role": "Value"
+      }
+    ],
+    "iconPackages": [
+      "generated/icon/ui-symbols/package.json"
+    ],
+    "id": "gallery-content",
+    "imagePackages": [
+      "generated/image/brand-mark/package.json"
+    ],
+    "numericTemplates": [
+      {
+        "name": "TPL-GA-RATE",
+        "rendering": "###"
+      }
+    ],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
+    "samples": {
+      "readings": [
+        {
+          "nodeId": "rate",
+          "rendering": "###",
+          "values": [
+            16
+          ]
+        }
+      ]
+    },
+    "source": "recipes/screen/gallery-content/GalleryContent.medui",
+    "surfaceHeight": 800,
+    "surfaceWidth": 1280,
+    "textPackages": [
+      "generated/text/gallery-content-en-us/package.json",
+      "generated/text/gallery-content-fr-fr/package.json",
+      "generated/text/gallery-content-ru-ru/package.json",
+      "generated/text/gallery-content-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "b908c7b14eb2da18d83393f6d2196eb1810a401fb9d720e9c5c967d75b32e7ea"
+    },
+    {
+      "path": "package.json",
+      "sha256": "3b3d25dfbf4ba2de0b6e6f711073f87af75781d2e1feb619c4e45e8f0b2a83fc"
+    },
+    {
+      "path": "states.json",
+      "sha256": "9fa75ecd3b9e9439b443b54a7aff0c07fd4e9d4bdcf416784ba5e3e999a8dc81"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "35014dc33b6e502332f7d05e89cc712602cb29fe6e8db3ba3cbf879ba9816c80"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/gallery-content.toml",
+    "sha256": "6d954a9ec7399f1bddcf01a980d8475a4b3610352cc80de9a6d273539bfc4186"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

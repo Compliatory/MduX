@@ -28,6 +28,16 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### Component gallery screens (#516)
+
+Fifteen ordinary `.medui` screens, `gallery-shell` and one page per family, put every component of the
+dictionary on a page, in every approved locale and theme, baked, committed and checked by `mdux-verify-ui`
+in both arrangements. `check_gallery_coverage.py` fails when the dictionary gains a component no page shows.
+The gallery has its own Body face, `dejavu-gallery`, so a change to its words re-bakes no product screen;
+`dejavu-ui`, `dejavu-entry` and the two role faces gain the gallery's strings in their subset lists, which
+changes their bake reports and no glyph. A review aid: no certification, usability-validation or
+production-readiness claim.
+
 ### ADR-028 accepted: shaping stays in the baker, written in this repository (#396)
 
 The maintainer accepted [ADR-028](docs/adr/ADR-028-script-support-shaping-in-the-baker.md) on 8 December

@@ -1,0 +1,564 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "01ac0147cc4c277dbf08a655892fbffd2d887c1447409b6488f01517f3e55f99"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "a8980df91932ccd4a87f570cfa4b7601b5765bfbd38764bc7c347781eac5a3a5"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "ac0078a7583a716bba25b211f2a3ae1f3d7d9a5e0ab5d5a4d01c41dfe9de8c8d"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "c74015d7ea638df40623a8b559267728ccc3479406cbc99115694417adc604fc"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "id": "gallery-charts",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 624,
+        "x": 8,
+        "y": 208
+      },
+      "id": "line-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 624,
+        "x": 648,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-LINECHART"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 300,
+        "x": 648,
+        "y": 208
+      },
+      "id": "bar-chart-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 300,
+        "x": 332,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-BARCHART"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 300,
+        "x": 964,
+        "y": 208
+      },
+      "id": "scatter-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 300,
+        "x": 16,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-SCATTERCHART"
+      }
+    },
+    {
+      "bounds": {
+        "height": 320,
+        "width": 624,
+        "x": 8,
+        "y": 240
+      },
+      "id": "trend",
+      "kind": "LineChart",
+      "mirroredBounds": {
+        "height": 320,
+        "width": 624,
+        "x": 648,
+        "y": 240
+      },
+      "spec": {
+        "axisColorToken": "Theme.Colors.Title",
+        "categoryKeys": [],
+        "colorTokens": [
+          "Theme.Colors.Title",
+          "Theme.Colors.ScoreDigits"
+        ],
+        "grid": "MajorMinor",
+        "maxPoints": 16,
+        "plot": {
+          "height": 272,
+          "width": 542,
+          "x": 64,
+          "y": 252
+        },
+        "series": 2,
+        "source": "gallery.trend",
+        "xFractionDigits": 0,
+        "xMaximum": 60,
+        "xMinimum": 0,
+        "xTicks": [
+          {
+            "label": {
+              "height": 20,
+              "width": 10,
+              "x": 59,
+              "y": 535
+            },
+            "pattern": "#",
+            "position": 64,
+            "value": 0
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 162,
+              "y": 535
+            },
+            "pattern": "##",
+            "position": 172,
+            "value": 12
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 270,
+              "y": 535
+            },
+            "pattern": "##",
+            "position": 280,
+            "value": 24
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 379,
+              "y": 535
+            },
+            "pattern": "##",
+            "position": 389,
+            "value": 36
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 487,
+              "y": 535
+            },
+            "pattern": "##",
+            "position": 497,
+            "value": 48
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 595,
+              "y": 535
+            },
+            "pattern": "##",
+            "position": 605,
+            "value": 60
+          }
+        ],
+        "yFractionDigits": 0,
+        "yMaximum": 100,
+        "yMinimum": 0,
+        "yTicks": [
+          {
+            "label": {
+              "height": 20,
+              "width": 10,
+              "x": 28,
+              "y": 513
+            },
+            "pattern": "#",
+            "position": 523,
+            "value": 0
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 23,
+              "y": 459
+            },
+            "pattern": "##",
+            "position": 469,
+            "value": 20
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 23,
+              "y": 405
+            },
+            "pattern": "##",
+            "position": 415,
+            "value": 40
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 23,
+              "y": 350
+            },
+            "pattern": "##",
+            "position": 360,
+            "value": 60
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 23,
+              "y": 296
+            },
+            "pattern": "##",
+            "position": 306,
+            "value": 80
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 30,
+              "x": 18,
+              "y": 242
+            },
+            "pattern": "###",
+            "position": 252,
+            "value": 100
+          }
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 320,
+        "width": 304,
+        "x": 648,
+        "y": 240
+      },
+      "id": "counts",
+      "kind": "BarChart",
+      "mirroredBounds": {
+        "height": 320,
+        "width": 304,
+        "x": 328,
+        "y": 240
+      },
+      "spec": {
+        "axisColorToken": "Theme.Colors.Title",
+        "categoryKeys": [
+          "STR-GA-ITEM-1",
+          "STR-GA-ITEM-2",
+          "STR-GA-ITEM-3"
+        ],
+        "colorTokens": [
+          "Theme.Colors.Title",
+          "Theme.Colors.ScoreDigits"
+        ],
+        "grid": "Major",
+        "maxPoints": 3,
+        "plot": {
+          "height": 272,
+          "width": 241,
+          "x": 704,
+          "y": 252
+        },
+        "series": 2,
+        "source": "gallery.counts",
+        "xFractionDigits": 0,
+        "xMaximum": 0,
+        "xMinimum": 0,
+        "xTicks": [],
+        "yFractionDigits": 0,
+        "yMaximum": 50,
+        "yMinimum": -50,
+        "yTicks": [
+          {
+            "label": {
+              "height": 20,
+              "width": 26,
+              "x": 660,
+              "y": 513
+            },
+            "pattern": "-##",
+            "position": 523,
+            "value": -50
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 26,
+              "x": 660,
+              "y": 459
+            },
+            "pattern": "-##",
+            "position": 469,
+            "value": -30
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 26,
+              "x": 660,
+              "y": 405
+            },
+            "pattern": "-##",
+            "position": 415,
+            "value": -10
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 663,
+              "y": 350
+            },
+            "pattern": "##",
+            "position": 360,
+            "value": 10
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 663,
+              "y": 296
+            },
+            "pattern": "##",
+            "position": 306,
+            "value": 30
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 663,
+              "y": 242
+            },
+            "pattern": "##",
+            "position": 252,
+            "value": 50
+          }
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 320,
+        "width": 304,
+        "x": 968,
+        "y": 240
+      },
+      "id": "spread",
+      "kind": "ScatterChart",
+      "mirroredBounds": {
+        "height": 320,
+        "width": 304,
+        "x": 8,
+        "y": 240
+      },
+      "spec": {
+        "axisColorToken": "Theme.Colors.Title",
+        "categoryKeys": [],
+        "colorTokens": [
+          "Theme.Colors.Title"
+        ],
+        "grid": "Major",
+        "maxPoints": 16,
+        "plot": {
+          "height": 272,
+          "width": 222,
+          "x": 1024,
+          "y": 252
+        },
+        "series": 1,
+        "source": "gallery.spread",
+        "xFractionDigits": 1,
+        "xMaximum": 100,
+        "xMinimum": 0,
+        "xTicks": [
+          {
+            "label": {
+              "height": 20,
+              "width": 25,
+              "x": 1012,
+              "y": 535
+            },
+            "pattern": "#.#",
+            "position": 1024,
+            "value": 0
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 25,
+              "x": 1067,
+              "y": 535
+            },
+            "pattern": "#.#",
+            "position": 1079,
+            "value": 25
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 25,
+              "x": 1123,
+              "y": 535
+            },
+            "pattern": "#.#",
+            "position": 1135,
+            "value": 50
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 25,
+              "x": 1178,
+              "y": 535
+            },
+            "pattern": "#.#",
+            "position": 1190,
+            "value": 75
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 35,
+              "x": 1228,
+              "y": 535
+            },
+            "pattern": "##.#",
+            "position": 1245,
+            "value": 100
+          }
+        ],
+        "yFractionDigits": 1,
+        "yMaximum": 100,
+        "yMinimum": 0,
+        "yTicks": [
+          {
+            "label": {
+              "height": 20,
+              "width": 25,
+              "x": 981,
+              "y": 513
+            },
+            "pattern": "#.#",
+            "position": 523,
+            "value": 0
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 25,
+              "x": 981,
+              "y": 459
+            },
+            "pattern": "#.#",
+            "position": 469,
+            "value": 20
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 25,
+              "x": 981,
+              "y": 405
+            },
+            "pattern": "#.#",
+            "position": 415,
+            "value": 40
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 25,
+              "x": 981,
+              "y": 350
+            },
+            "pattern": "#.#",
+            "position": 360,
+            "value": 60
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 25,
+              "x": 981,
+              "y": 296
+            },
+            "pattern": "#.#",
+            "position": 306,
+            "value": 80
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 35,
+              "x": 976,
+              "y": 242
+            },
+            "pattern": "##.#",
+            "position": 252,
+            "value": 100
+          }
+        ]
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}

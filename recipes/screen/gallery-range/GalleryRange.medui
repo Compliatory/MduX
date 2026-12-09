@@ -1,0 +1,100 @@
+// Range controls (#450) over the baked unit table, and a repeating Stepper.
+Screen GalleryRange {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Label {
+        id: slider-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-SLIDER");
+        color: Theme.Colors.Title;
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    Slider {
+        id: level;
+        width: 1264px;
+        height: 64px;
+        source: "gallery.level";
+        requirement: "SRS-GA-LEVEL";
+        min: 0;
+        max: 100;
+        step: 5;
+        unit: unit("percent");
+        color: Theme.Colors.Title;
+    }
+
+    Label {
+        id: stepper-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-STEPPER");
+        color: Theme.Colors.Title;
+    }
+
+    Row {
+        id: steppers;
+        height: 64px;
+        spacing: 32px;
+    
+        Stepper {
+            id: count;
+            width: 616px;
+            height: 64px;
+            source: "gallery.count";
+            requirement: "SRS-GA-COUNT";
+            min: 0;
+            max: 100;
+            step: 5;
+            unit: unit("percent");
+            wrap: Stop;
+            color: Theme.Colors.Title;
+            repeat: Repeat;
+            repeat_delay: 1 s;
+            repeat_interval: 250 ms;
+        }
+    
+        Stepper {
+            id: turn;
+            width: 616px;
+            height: 64px;
+            source: "gallery.turn";
+            requirement: "SRS-GA-TURN";
+            min: 0;
+            max: 100;
+            step: 25;
+            unit: unit("percent");
+            wrap: Wrap;
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Label {
+        id: range-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-RANGESLIDER");
+        color: Theme.Colors.Title;
+    }
+
+    RangeSlider {
+        id: window;
+        width: 1264px;
+        height: 112px;
+        low_source: "gallery.window.low";
+        high_source: "gallery.window.high";
+        requirement: "SRS-GA-WINDOW";
+        min: 0;
+        max: 100;
+        step: 5;
+        unit: unit("percent");
+        color: Theme.Colors.Title;
+    }
+}

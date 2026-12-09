@@ -1,0 +1,34 @@
+# The words of the gallery's content page (#516) in vi-VN. `dejavu-ui` is the Body role's face, so these
+# are words the typography panel and the monitor already draw. No native reader has reviewed them.
+
+[package]
+id      = "gallery-content-vi-vn"
+atlas   = "dejavu-ui"
+locale  = "vi-VN"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-GA-HEADING", "STR-GA-BODY", "STR-GA-CAPTION", "STR-GA-ADVICE", "STR-GA-C-LABEL", "STR-GA-C-PARAGRAPH", "STR-GA-C-ICON", "STR-GA-C-IMAGE"]
+values = ["Thông khí", "Nhịp thở", "lần thở mỗi phút", "Đóng van bơm khí, kiểm tra đầu nối bệnh nhân đã khớp chắc chắn, sau đó khởi động lại thiết bị và xác nhận áp suất trở về giá trị cài đặt trước khi tiếp tục thủ thuật.", "Label", "Paragraph", "Icon", "Image"]
+
+# The Heading and Caption strings are positioned in their role's font (#452).
+[fonts]
+keys     = ["STR-GA-HEADING", "STR-GA-CAPTION"]
+packages = ["generated/font/dejavu-ui-bold-24/package.json", "generated/font/dejavu-ui-12/package.json"]
+
+# The build breaks and shortens the paragraph (ADR-035).
+[wrap]
+lineAdvance = 20
+keys        = ["STR-GA-ADVICE"]
+maxWidths   = [440]
+
+[elide]
+keys     = ["STR-GA-ADVICE"]
+maxLines = [2]
+
+[numberFormat]
+decimal   = ","
+group     = "."
+minus     = "-"
+zeroDigit = "0"

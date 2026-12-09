@@ -1,0 +1,60 @@
+# The `gallery-entry` screen of the component gallery (#516), in every approved theme and locale.
+
+[package]
+id            = "gallery-entry"
+source        = "recipes/screen/gallery-entry/GalleryEntry.medui"
+surfaceWidth  = 1280
+surfaceHeight = 800
+
+[budget]
+maxVertices = 16384
+maxIndices  = 24576
+maxCommands = 1024
+
+[text]
+fontPackage = "generated/font/dejavu-entry/package.json"
+packages    = [
+    "generated/text/gallery-entry-en-us/package.json",
+    "generated/text/gallery-entry-fr-fr/package.json",
+    "generated/text/gallery-entry-ru-ru/package.json",
+    "generated/text/gallery-entry-vi-vn/package.json",
+]
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]
+
+# The same provisional minima as the other committed screens (ADR-033); neither has been clinically
+# validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455
+
+# `NAME`: the Latin and Cyrillic letters the four locales type. `CODE`: digits and both separators.
+[dynamicText]
+names           = ["NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "NAME", "CODE", "CODE", "CODE"]
+firstCodePoints = [32, 65, 97, 192, 216, 248, 258, 272, 296, 360, 416, 431, 1025, 1040, 1105, 7840, 44, 46, 48]
+lastCodePoints  = [32, 90, 122, 214, 246, 255, 259, 273, 297, 361, 417, 432, 1025, 1103, 1105, 7929, 44, 46, 57]
+
+[keyboards]
+names    = ["main", "main", "main", "main"]
+packages = [
+    "generated/keyboard/latin-en-us/package.json",
+    "generated/keyboard/latin-fr-fr/package.json",
+    "generated/keyboard/cyrillic-ru-ru/package.json",
+    "generated/keyboard/latin-vi-vn/package.json",
+]
+
+# A demonstration panel pitch, touch profile and viewing distance (ADR-049, ADR-050); they describe no
+# product, and the minima are provisional.
+[panel]
+pixelPitchMicrometres = 420
+
+[touch]
+profile = "standard"
+
+[viewing]
+distanceMillimetres = 700

@@ -1,0 +1,262 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/gallery-entry/GalleryEntry.medui",
+      "sha256": "83e72c481403d3bf1ecad10bbdd90c282613f450dec8060127e5f670f85cb7b1"
+    },
+    {
+      "path": "generated/font/dejavu-entry/package.json",
+      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+    },
+    {
+      "path": "generated/text/gallery-entry-en-us/package.json",
+      "sha256": "9c0f13d43a4447497a22eba53744b9ade115a3188ece282ca152dfa86b8196ee"
+    },
+    {
+      "path": "generated/text/gallery-entry-en-us/runs.bin",
+      "sha256": "8d7d9083af0947859f9a88da1d0409b6100c601748f1a350626929664902a207"
+    },
+    {
+      "path": "generated/text/gallery-entry-fr-fr/package.json",
+      "sha256": "59ac93d6c4a3e4716c5695a45a463126653835ccb3ec9016da5f78455e254e1e"
+    },
+    {
+      "path": "generated/text/gallery-entry-fr-fr/runs.bin",
+      "sha256": "8d7d9083af0947859f9a88da1d0409b6100c601748f1a350626929664902a207"
+    },
+    {
+      "path": "generated/text/gallery-entry-ru-ru/package.json",
+      "sha256": "a63efcae897de7e80164372a11be0b4505e1c9ed43c4482e04812eebfeb686b7"
+    },
+    {
+      "path": "generated/text/gallery-entry-ru-ru/runs.bin",
+      "sha256": "8d7d9083af0947859f9a88da1d0409b6100c601748f1a350626929664902a207"
+    },
+    {
+      "path": "generated/text/gallery-entry-vi-vn/package.json",
+      "sha256": "db1647f5f3b3fc6a42a91400e05d729e663e73b4cd30deca826e311c90e98639"
+    },
+    {
+      "path": "generated/text/gallery-entry-vi-vn/runs.bin",
+      "sha256": "8d7d9083af0947859f9a88da1d0409b6100c601748f1a350626929664902a207"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    },
+    {
+      "path": "generated/keyboard/latin-en-us/package.json",
+      "sha256": "592e74b583dc46ea5005b7f26b08635381e8e0c98ad55aaf96759c13f0270fcf"
+    },
+    {
+      "path": "generated/keyboard/latin-fr-fr/package.json",
+      "sha256": "89b95f6a87ae7363d276958aa75f3bd584076e1a7279adb5f0d295fe66e39a0c"
+    },
+    {
+      "path": "generated/keyboard/cyrillic-ru-ru/package.json",
+      "sha256": "d9a3b79925e2ddc50a5d77ae77ddf5f3f7f03a861b44165ae072413d1a7e49a2"
+    },
+    {
+      "path": "generated/keyboard/latin-vi-vn/package.json",
+      "sha256": "4f8c03f7292f11904f89e2c5444e1f4a5b2291d9d09865cd7504eca29cc473e8"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 1024,
+      "maxIndices": 24576,
+      "maxVertices": 16384
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [
+      {
+        "name": "NAME",
+        "produces": [
+          {
+            "first": 32,
+            "last": 32
+          },
+          {
+            "first": 65,
+            "last": 90
+          },
+          {
+            "first": 97,
+            "last": 122
+          },
+          {
+            "first": 192,
+            "last": 214
+          },
+          {
+            "first": 216,
+            "last": 246
+          },
+          {
+            "first": 248,
+            "last": 255
+          },
+          {
+            "first": 258,
+            "last": 259
+          },
+          {
+            "first": 272,
+            "last": 273
+          },
+          {
+            "first": 296,
+            "last": 297
+          },
+          {
+            "first": 360,
+            "last": 361
+          },
+          {
+            "first": 416,
+            "last": 417
+          },
+          {
+            "first": 431,
+            "last": 432
+          },
+          {
+            "first": 1025,
+            "last": 1025
+          },
+          {
+            "first": 1040,
+            "last": 1103
+          },
+          {
+            "first": 1105,
+            "last": 1105
+          },
+          {
+            "first": 7840,
+            "last": 7929
+          }
+        ]
+      },
+      {
+        "name": "CODE",
+        "produces": [
+          {
+            "first": 44,
+            "last": 44
+          },
+          {
+            "first": 46,
+            "last": 46
+          },
+          {
+            "first": 48,
+            "last": 57
+          }
+        ]
+      }
+    ],
+    "fontPackage": "generated/font/dejavu-entry/package.json",
+    "id": "gallery-entry",
+    "imagePackages": [],
+    "keyboardNames": [
+      "main",
+      "main",
+      "main",
+      "main"
+    ],
+    "keyboardPackages": [
+      "generated/keyboard/latin-en-us/package.json",
+      "generated/keyboard/latin-fr-fr/package.json",
+      "generated/keyboard/cyrillic-ru-ru/package.json",
+      "generated/keyboard/latin-vi-vn/package.json"
+    ],
+    "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
+    "source": "recipes/screen/gallery-entry/GalleryEntry.medui",
+    "surfaceHeight": 800,
+    "surfaceWidth": 1280,
+    "textPackages": [
+      "generated/text/gallery-entry-en-us/package.json",
+      "generated/text/gallery-entry-fr-fr/package.json",
+      "generated/text/gallery-entry-ru-ru/package.json",
+      "generated/text/gallery-entry-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "touch": {
+      "criticalMinSizeMicrometres": 10000,
+      "criticalMinSpacingMicrometres": 2000,
+      "minSizeMicrometres": 9000,
+      "minSpacingMicrometres": 1000,
+      "profile": "standard"
+    },
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "path": "package.json",
+      "sha256": "404bdce687e24f7695b144f23f87538c5abb02e610283d45a905a904a8e2c99f"
+    },
+    {
+      "path": "states.json",
+      "sha256": "41d1c388ad761cf85358576ce996740fb2d4b649c7a52a29da949e8be6ab421d"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "592e25a874e1d285a2a75a0793fbd150a90d88b53f7c6fc34a0e6f777bf927f5"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/gallery-entry.toml",
+    "sha256": "045f371f27b643aa9c1746aab04bd06c53f29b17512a14f466af3d3fc3f11c65"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

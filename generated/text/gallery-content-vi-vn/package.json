@@ -1,0 +1,74 @@
+{
+  "atlas": "dejavu-ui",
+  "id": "gallery-content-vi-vn",
+  "kind": "text",
+  "locale": "vi-VN",
+  "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 46,
+    "minus": 45,
+    "zeroDigit": 48
+  },
+  "runs": [
+    {
+      "atlas": "dejavu-ui-bold-24",
+      "atlasLayoutSha256": "a5e6f659c8e948fc44ff544355fe075f6d6909a4a5828abe508ae12eff41c02f",
+      "byteLength": 54,
+      "byteOffset": 0,
+      "id": "STR-GA-HEADING",
+      "sha256": "300ab04ad37064460c08284a2d1d032962ad5efed4c36d6fe9a48ad5a44b53ce"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 54,
+      "id": "STR-GA-BODY",
+      "sha256": "a60781ea2d619ce0c6cec530e8d7cd675a945a382c95618c2bcf96f2d06ea96e"
+    },
+    {
+      "atlas": "dejavu-ui-12",
+      "atlasLayoutSha256": "4dd30a3b9adb52ecfafeeab7c6eec69ccd2977da67bc772a47a8959dc72c0f7e",
+      "byteLength": 96,
+      "byteOffset": 102,
+      "id": "STR-GA-CAPTION",
+      "sha256": "b4f9cb59632526dd96a87c3d56b7aae7389422fd164a2b82b558d2568dfeaa24"
+    },
+    {
+      "byteLength": 612,
+      "byteOffset": 198,
+      "elidedAtLines": 2,
+      "id": "STR-GA-ADVICE",
+      "sha256": "c8fbcb2b572beaab1d09d56a95c59d82eba40e1d3262db3bf894faf443b724a8"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 810,
+      "id": "STR-GA-C-LABEL",
+      "sha256": "3135741d9408f2c181d853036a66fd3b49499339dd21a623e532188347b32554"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 840,
+      "id": "STR-GA-C-PARAGRAPH",
+      "sha256": "8b776007a6ffd7f28b7e7348681fd5045cd6ef859171e57bd4e7a80422d8b054"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 894,
+      "id": "STR-GA-C-ICON",
+      "sha256": "7c6fcc5cfa237a0494031d20e83e9cf9455c4172f21d886b9e611c032c76c93e"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 918,
+      "id": "STR-GA-C-IMAGE",
+      "sha256": "f5a9cc6d0148a3c478704d29fc85d50d07855a60ef3f0df882ec7a0e9d7d1a5b"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 948,
+    "path": "runs.bin",
+    "sha256": "b2179865a2f86f66d68d7c0ad2e5246b5459991e42e4dce8ef2c1c5f6004cace"
+  }
+}

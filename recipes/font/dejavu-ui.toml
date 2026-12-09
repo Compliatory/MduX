@@ -167,6 +167,10 @@ texts = [
     "recipes/text/typography-panel-fr-fr.toml",
     "recipes/text/typography-panel-ru-ru.toml",
     "recipes/text/typography-panel-vi-vn.toml",
+    "recipes/text/gallery-content-en-us.toml",
+    "recipes/text/gallery-content-fr-fr.toml",
+    "recipes/text/gallery-content-ru-ru.toml",
+    "recipes/text/gallery-content-vi-vn.toml",
 ]
 names           = ["basic-latin-printable", "no-break-space", "degree-sign", "micro-sign"]
 firstCodePoints = [32, 160, 176, 181]

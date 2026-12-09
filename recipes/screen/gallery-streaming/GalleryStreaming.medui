@@ -1,0 +1,42 @@
+// The streaming components (#257, #323): the host feeds both from its own rings.
+Screen GalleryStreaming {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Label {
+        id: trace-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-SIGNALTRACE");
+        color: Theme.Colors.Title;
+    }
+
+    SignalTrace {
+        id: waveform;
+        width: 1264px;
+        height: 160px;
+        stream_source: "GALLERY_TRACE";
+        color: Theme.Colors.Nominal;
+    }
+
+    Label {
+        id: viewport-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-VULKANVIEWPORT");
+        color: Theme.Colors.Title;
+    }
+
+    VulkanViewport {
+        id: waterfall;
+        width: 1264px;
+        height: 320px;
+        stream_source: "GALLERY_WATERFALL";
+    }
+}
