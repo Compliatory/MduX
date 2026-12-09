@@ -240,6 +240,189 @@ if(UNIX)
     target_link_libraries(MedicalScreenMonitorExample PRIVATE Threads::Threads)
 endif()
 
+# The component gallery (#516): every component of the dictionary on the committed `gallery-*` screens, in a
+# window or rendered headless to images. Windowing stays here, as for the monitor (ADR-019). Its packages are
+# embedded so that it opens no input file.
+add_executable(ComponentGalleryExample
+    ComponentGalleryExample.cpp
+)
+
+target_sources(ComponentGalleryExample
+    PRIVATE
+        FILE_SET generated_screen_modules
+            TYPE CXX_MODULES
+            BASE_DIRS ${MDUX_GENERATED_SCREEN_DIR}
+            FILES ${MDUX_GALLERY_SCREEN_MODULES}
+        FILE_SET generated_ui_shader_modules
+            TYPE CXX_MODULES
+            BASE_DIRS ${MDUX_GENERATED_SHADER_DIR}
+            FILES ${MDUX_UI_SHADER_MODULE}
+)
+add_dependencies(ComponentGalleryExample
+    emit-shader-mdux-ui
+    emit-screen-gallery-shell
+    emit-screen-gallery-layout
+    emit-screen-gallery-actions
+    emit-screen-gallery-choice
+    emit-screen-gallery-selection
+    emit-screen-gallery-range
+    emit-screen-gallery-entry
+    emit-screen-gallery-date
+    emit-screen-gallery-readings
+    emit-screen-gallery-indicators
+    emit-screen-gallery-charts
+    emit-screen-gallery-tables
+    emit-screen-gallery-content
+    emit-screen-gallery-marks
+    emit-screen-gallery-streaming
+)
+
+target_link_libraries(ComponentGalleryExample PRIVATE MduX::MduX glfw)
+target_include_directories(ComponentGalleryExample PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/font/dejavu-gallery/package.json
+    SYMBOL gallery_font_gallery_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/font/dejavu-gallery/atlas.bin
+    SYMBOL gallery_font_gallery_atlas)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/font/dejavu-entry/package.json
+    SYMBOL gallery_font_entry_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/font/dejavu-entry/atlas.bin
+    SYMBOL gallery_font_entry_atlas)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/font/dejavu-ui/package.json
+    SYMBOL gallery_font_ui_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/font/dejavu-ui/atlas.bin
+    SYMBOL gallery_font_ui_atlas)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/font/dejavu-ui-12/package.json
+    SYMBOL gallery_font_ui12_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/font/dejavu-ui-12/atlas.bin
+    SYMBOL gallery_font_ui12_atlas)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/font/dejavu-ui-bold-24/package.json
+    SYMBOL gallery_font_bold24_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/font/dejavu-ui-bold-24/atlas.bin
+    SYMBOL gallery_font_bold24_atlas)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/font/dejavu-digits-bold-40/package.json
+    SYMBOL gallery_font_digits40_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/font/dejavu-digits-bold-40/atlas.bin
+    SYMBOL gallery_font_digits40_atlas)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-en-us/package.json
+    SYMBOL gallery_text_en_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-en-us/runs.bin
+    SYMBOL gallery_text_en_runs)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-fr-fr/package.json
+    SYMBOL gallery_text_fr_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-fr-fr/runs.bin
+    SYMBOL gallery_text_fr_runs)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-ru-ru/package.json
+    SYMBOL gallery_text_ru_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-ru-ru/runs.bin
+    SYMBOL gallery_text_ru_runs)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-vi-vn/package.json
+    SYMBOL gallery_text_vi_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-vi-vn/runs.bin
+    SYMBOL gallery_text_vi_runs)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-entry-en-us/package.json
+    SYMBOL gallery_entry_en_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-entry-en-us/runs.bin
+    SYMBOL gallery_entry_en_runs)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-entry-fr-fr/package.json
+    SYMBOL gallery_entry_fr_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-entry-fr-fr/runs.bin
+    SYMBOL gallery_entry_fr_runs)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-entry-ru-ru/package.json
+    SYMBOL gallery_entry_ru_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-entry-ru-ru/runs.bin
+    SYMBOL gallery_entry_ru_runs)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-entry-vi-vn/package.json
+    SYMBOL gallery_entry_vi_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-entry-vi-vn/runs.bin
+    SYMBOL gallery_entry_vi_runs)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-content-en-us/package.json
+    SYMBOL gallery_content_en_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-content-en-us/runs.bin
+    SYMBOL gallery_content_en_runs)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-content-fr-fr/package.json
+    SYMBOL gallery_content_fr_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-content-fr-fr/runs.bin
+    SYMBOL gallery_content_fr_runs)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-content-ru-ru/package.json
+    SYMBOL gallery_content_ru_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-content-ru-ru/runs.bin
+    SYMBOL gallery_content_ru_runs)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-content-vi-vn/package.json
+    SYMBOL gallery_content_vi_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/gallery-content-vi-vn/runs.bin
+    SYMBOL gallery_content_vi_runs)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/theme/light/package.json
+    SYMBOL gallery_theme_light_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/theme/dark/package.json
+    SYMBOL gallery_theme_dark_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/theme/high-contrast/package.json
+    SYMBOL gallery_theme_contrast_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/image/brand-mark/package.json
+    SYMBOL gallery_image_json)
+mdux_embed_blob(ComponentGalleryExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/image/brand-mark/pixels.rgba
+    SYMBOL gallery_image_pixels)
+
+set_target_properties(ComponentGalleryExample
+    PROPERTIES
+        CXX_STANDARD 23
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS OFF
+)
+
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(ComponentGalleryExample PROPERTIES CXX_MODULE_STD ON)
+endif()
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(ComponentGalleryExample PRIVATE /experimental:module /std:c++latest)
+endif()
+
+if(UNIX)
+    target_link_libraries(ComponentGalleryExample PRIVATE Threads::Threads)
+endif()
+
 # The CI presentation smoke test and the offscreen frame check are registered in
 # tests/CMakeLists.txt as `example.monitor.smoke` / `example.monitor.headless` (ADR-019 clause 5) -
 # `enable_testing()` has not run yet at this point in the configure, so `add_test()` here would be

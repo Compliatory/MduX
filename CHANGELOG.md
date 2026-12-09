@@ -38,6 +38,10 @@ The gallery has its own Body face, `dejavu-gallery`, so a change to its words re
 changes their bake reports and no glyph. A review aid: no certification, usability-validation or
 production-readiness claim.
 
+`ComponentGalleryExample` shows them in a window, switching page, locale, theme and layout direction without
+a restart and logging what each press resolved to. `--render=<dir>` writes every page, locale and theme to
+PNG files, which CI attaches to the GCC leg for review.
+
 ### ADR-028 accepted: shaping stays in the baker, written in this repository (#396)
 
 The maintainer accepted [ADR-028](docs/adr/ADR-028-script-support-shaping-in-the-baker.md) on 8 December

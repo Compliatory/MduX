@@ -229,9 +229,9 @@ extension and encodes the scope the same way, so pointing both flags at one dire
 images. Like `--diff-image-dir`, it chooses a location and never an expectation: the same
 obligations run in the same scopes, and the same exit status comes back, whether or not you pass it.
 
-This is the shortest path to seeing an authored `.medui` screen. There is no windowed viewer — the
-only target that opens a window is `VulkanSCTriangleExample`, and it draws the baked triangle rather
-than a compiled screen.
+This is the shortest path to seeing a screen you have just authored. There is no windowed viewer for
+an arbitrary screen: the examples that open a window show the screens they were built with
+(see [Examples](#examples)).
 
 You do not have to run it by hand to get it run. `mdux_compile_screen()` registers the same
 invocation as the ctest `verify.screen.<id>`, so:
@@ -287,6 +287,8 @@ Built when `MDUX_BUILD_EXAMPLES=ON`.
 | `MedicalUiExample` | building a frame with `mdux.draw` — no window, no device, no GLFW | no |
 | `EcgClassifierExample` | embedded ML: fail-closed startup, golden self-test, classification | no |
 | `VulkanSCTriangleExample` | a real Vulkan device rendering from the baked shader package | yes (or lavapipe) |
+| `MedicalScreenMonitorExample` | a compiled screen in a window, driven by pointer and keyboard | yes (or lavapipe) |
+| `ComponentGalleryExample` | every component of the dictionary, with locale, theme and direction switched live | yes (or lavapipe) |
 
 `EcgClassifierExample` opens no files at all: its model package is generated `constexpr` data and
 its weights are a separately linked byte array. It links no host-tools parser. Running it prints the
@@ -304,6 +306,30 @@ goldens re-run : 4 (all reproduced bit for bit)
 
 Its weights are synthetic and carry no clinical meaning whatsoever — see
 `recipes/model/ecg-demo.toml`.
+
+### The component gallery
+
+A review aid: one page per component family, over the committed `gallery-*` screens, which are ordinary
+`.medui` recipes verified like any other. **Everything it shows is demonstration data**, and nothing a
+press resolves to is executed. It establishes no certification, usability-validation or
+production-readiness claim.
+
+```bash
+cmake --build <build-dir> --target ComponentGalleryExample
+<build-dir>/examples/ComponentGalleryExample
+```
+
+The top band switches the page, the language (`en-US`, `fr-FR`, `ru-RU`, `vi-VN`), the theme (`light`,
+`dark`, `high-contrast`) and the layout direction, without a restart. The right-to-left arrangement is a
+**layout preview**: no right-to-left locale is approved. The page under the band takes the pointer and the
+keyboard, and each press is logged with the control, what it resolved to and the requirement it traces to,
+on screen (the first 64 characters) and on standard output. Page switching is the example's own code:
+screens and navigation are not a library facility yet. `--page=<1..14>`, `--locale=<tag>`, `--theme=<id>`
+and `--rtl` choose where it starts. (The band's row of parameter buttons does nothing yet.)
+
+With no window, `--render=<dir>` writes every page in every locale and theme, and right to left in
+`en-US`, as PNG files; `--check` drives the controls with no device at all. CI runs both
+(`ctest -R example.gallery`), and the GCC leg attaches the images as the `component-gallery` artifact.
 
 ## Consuming MduX
 

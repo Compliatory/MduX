@@ -31,6 +31,18 @@
 
 namespace mdux::examples {
 
+/// The bindings a `PanelHost` does not hold the data of: what a host reads from elsewhere, and the theme.
+/// Each is unbound by default, which draws what an unbound component draws.
+struct PanelExtras {
+    mdux::medui::SignalBinding   signals{};
+    mdux::medui::ReadingBinding  readings{};
+    mdux::medui::StatusBinding   status{};
+    mdux::medui::ViewportBinding viewports{};
+    mdux::medui::ThemeBinding    theme{};
+    mdux::medui::ScalarBinding   scalars{};
+    mdux::medui::ChartBinding    charts{};
+};
+
 /// The controls of one screen, as a host holds them between frames.
 class PanelHost {
 public:
@@ -140,6 +152,34 @@ public:
         return true;
     }
 
+    /// Another approved locale, for the same controls and values: only the words and the keys change. The
+    /// view must outlive the host, as the one given at construction does.
+    void setLocale(std::string_view locale) noexcept {
+        locale_  = locale;
+        shifted_ = {};
+    }
+
+    /// A `RangeSlider`'s two limits, which one scenario value cannot name. False where the control refuses them.
+    [[nodiscard]] bool setRange(std::string_view nodeId, std::int64_t value, std::int64_t upper) {
+        namespace ms                       = mdux::medui;
+        const ms::CompiledNode* const node = screen_->find(nodeId);
+        const auto* const             spec = node == nullptr ? nullptr : std::get_if<ms::RangeSpec>(&node->payload);
+        if (spec == nullptr || !ms::checkRangeValues(*spec, value, upper).has_value()) {
+            return false;
+        }
+        std::erase_if(ranges_, [&](const ms::RangeSlot& slot) { return slot.nodeId == node->id; });
+        ranges_.push_back(ms::RangeSlot{.nodeId = node->id, .value = value, .upper = upper});
+        return true;
+    }
+
+    /// The node the keyboard focus is on, and which of its options.
+    [[nodiscard]] std::string_view focused() const noexcept {
+        return keyboard_.focused();
+    }
+    [[nodiscard]] std::uint32_t focusedOption() const noexcept {
+        return keyboard_.focusedOption();
+    }
+
     /// The surface point at the centre of part `part` of `nodeId` as it is shown now, or nothing.
     [[nodiscard]] std::optional<mdux::medui::SurfacePoint> locate(std::string_view nodeId, std::string_view part) {
         namespace ms                       = mdux::medui;
@@ -206,6 +246,8 @@ public:
 
     /// What one update resolved, beside the values it changed.
     struct Outcome {
+        std::optional<mdux::medui::PressAction> pressed{};  ///< the last action activated, as it was resolved
+        std::optional<mdux::medui::InputError>  editRefusal{};  ///< why the last refused edit was
         std::optional<mdux::medui::ActionTrace> criticalAction{};
         std::string_view                        buttonNode{};
         std::string_view                        buttonSource{};
@@ -264,14 +306,18 @@ public:
                     }
                 }
             } else if (const auto* text = std::get_if<ms::TextEvent>(&*event)) {
-                if (ms::FieldEditor* const field = editing(); field != nullptr && !field->handleText(*text)) {
-                    ++outcome.refusedEdits;
+                if (ms::FieldEditor* const field = editing()) {
+                    if (const auto typed = field->handleText(*text); !typed) {
+                        ++outcome.refusedEdits;
+                        outcome.editRefusal = typed.error();
+                    }
                 }
             } else if (const auto* key = std::get_if<ms::KeyEvent>(&*event)) {
                 if (ms::FieldEditor* const field = editing()) {
                     const auto edited = field->handleKey(*key);
                     if (!edited) {
                         ++outcome.refusedEdits;
+                        outcome.editRefusal = edited.error();
                         continue;
                     }
                     if (*edited) {
@@ -395,7 +441,8 @@ public:
                                                                                             const mdux::medui::ImageBinding& imageBinding,
                                                                                             FrameStorage&                    storage,
                                                                                             std::span<const mdux::medui::StateSlot> stateSlots,
-                                                                                            mdux::medui::FrameStats*         stats = nullptr) const {
+                                                                                            mdux::medui::FrameStats*         stats  = nullptr,
+                                                                                            const PanelExtras&               extras = {}) const {
         namespace ms = mdux::medui;
         auto list = mdux::draw::DrawList::create(storage.vertices, storage.indices, storage.commands, screen_->budget);
         if (!list) {
@@ -434,7 +481,25 @@ public:
             return mdux::core::err(inputs.error());
         }
         const auto recorded =
-            ms::render(*screen_, *list, textBinding, imageBinding, {}, {}, {}, *inputs, {}, {}, *states, *choices, *ranges, *selections, {}, {}, *tables, keyboardView(), *dates);
+            ms::render(*screen_,
+                       *list,
+                       textBinding,
+                       imageBinding,
+                       extras.signals,
+                       extras.readings,
+                       extras.status,
+                       *inputs,
+                       extras.viewports,
+                       extras.theme,
+                       *states,
+                       *choices,
+                       *ranges,
+                       *selections,
+                       extras.scalars,
+                       extras.charts,
+                       *tables,
+                       keyboardView(),
+                       *dates);
         if (!recorded) {
             return mdux::core::err(recorded.error());
         }
@@ -621,6 +686,7 @@ private:
         }
         if (!edited) {
             ++outcome.refusedEdits;
+            outcome.editRefusal = edited.error();
         }
     }
 
@@ -632,8 +698,21 @@ private:
                 ++control.activations;
             }
         }
+        outcome.pressed                    = action;
         const ms::CompiledNode* const node = screen_->find(action.nodeId);
         if (node == nullptr) {
+            return;
+        }
+        if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node->payload)) {
+            // A press on an option selects it; a press on a boolean control asks for the other value, and
+            // from no value for "on", which is this host's decision: the library's press carries none.
+            const auto          held  = std::ranges::find(choices_, node->id, &ms::ChoiceSlot::nodeId);
+            const std::uint32_t value = ms::isExclusive(choice->kind) ? action.option : held != choices_.end() && held->value == 1U ? 0U : 1U;
+            if (held != choices_.end()) {
+                held->value = value;
+            } else {
+                choices_.push_back(ms::ChoiceSlot{.nodeId = node->id, .value = value});
+            }
             return;
         }
         if (std::holds_alternative<ms::KeyboardSpec>(node->payload)) {
@@ -715,7 +794,15 @@ private:
                 if (slot.nodeId != node->id) {
                     continue;
                 }
-                if (action.value.has_value()) {
+                if (action.value.has_value() && slot.upper.has_value()) {
+                    // One limit of a `RangeSlider`; a value that would cross the other is refused.
+                    const std::int64_t low  = action.option == 0 ? *action.value : slot.value;
+                    const std::int64_t high = action.option == 1 ? *action.value : *slot.upper;
+                    if (ms::checkRangeValues(*range, low, high).has_value()) {
+                        slot.value = low;
+                        slot.upper = high;
+                    }
+                } else if (action.value.has_value()) {
                     slot.value = *action.value;
                 } else if (const auto stepped = ms::steppedValue(*range, slot.value, action.option == 1)) {
                     slot.value = *stepped;

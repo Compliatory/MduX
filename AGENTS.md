@@ -224,13 +224,14 @@ carry their own `Compliance:` header lines and `@compliance` annotations referen
 Class C / ISO 14971.
 
 **Windowing-dependency policy**: the `MduX` library target itself has no windowing dependency.
-GLFW is linked only into `VulkanSCTriangleExample`, as *one* way a host application can create a
+GLFW is linked only into the examples that open a window (`VulkanSCTriangleExample`,
+`MedicalScreenMonitorExample` and `ComponentGalleryExample`), as *one* way a host application can create a
 window and Vulkan surface — it is not a library requirement. `MedicalUiExample` deliberately does
 not link it: building a frame needs neither a window nor a device, and that is part of what the
 example demonstrates. `EcgClassifierExample` links neither Vulkan nor GLFW either — it embeds its
 model and weights with `mdux_embed_blob()` and opens no files at all.
 
-All three examples in `examples/CMakeLists.txt` are active build targets; there is no inactive
+Every example in `examples/CMakeLists.txt` is an active build target; there is no inactive
 example source left in the tree.
 
 **Current implementation vs. planned/conceptual**: the shader pipeline (`mdux.shader.schema`,
@@ -249,6 +250,8 @@ in `include/` or `src/`.
 - `examples/` — example programs and their `CMakeLists.txt`. `MedicalUiExample`
   (`SimpleMedicalUiExample.cpp`) builds a frame with no device and no window;
   `VulkanSCTriangleExample` owns a device and a window and renders from the baked shader package.
+  `MedicalScreenMonitorExample` runs one compiled screen, and `ComponentGalleryExample` every dictionary
+  component (#516), both in a window or headless.
   `examples/*.html` are inactive/legacy mockups nothing consumes; issue #42 tracks their deletion.
 - `cmake/` — CMake support modules (compiler settings, warnings, sanitizers, Doxygen, Vulkan
   discovery helpers, etc.), included from the root `CMakeLists.txt`.
@@ -350,7 +353,8 @@ look-alike command line; they are not needed to build by hand, and each uses its
 - Examples: `MedicalUiExample`; `VulkanSCTriangleExample` (built on every supported compiler; the
   GCC 15 ICE guard was removed when the floor rose to GCC 16); `EcgClassifierExample` (epic #18 -
   links `MduX::Core`, needs no Vulkan or window, consumes generated `constexpr` model metadata, and
-  embeds only its weight blob with `mdux_embed_blob()`)
+  embeds only its weight blob with `mdux_embed_blob()`); `MedicalScreenMonitorExample`;
+  `ComponentGalleryExample` (the `gallery-*` screens, a review aid)
 - Spec suites use SpecLab's own facilities: `speclab::Test<State>` for state shared between
   Given/When/Then (state structs at namespace scope, an MSVC 19.44 constraint),
   `Assertions::require(cond, "fmt", args)` for a hard failure, `Assertions::fail` when the message
