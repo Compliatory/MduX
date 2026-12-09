@@ -975,6 +975,13 @@ public:
     [[nodiscard]] mdux::core::ColorRgba8 border() const noexcept {
         return border_;
     }
+    /// Whether the pixel (`x`, `y`) lies where a border can: within `faceInset()` of the node's edge. The border
+    /// colour is admitted only there, so a face painted wholly in it is still a face in the wrong colour.
+    [[nodiscard]] bool inBorderZone(mdux::core::Px x, mdux::core::Px y) const noexcept {
+        const mdux::medui::NodeRect bounds = node_->bounds;
+        const mdux::core::Px        inset  = mdux::medui::faceInset(mdux::medui::faceLookOf(node_->payload), bounds);
+        return x < bounds.x + inset || x >= bounds.x + bounds.width - inset || y < bounds.y + inset || y >= bounds.y + bounds.height - inset;
+    }
     [[nodiscard]] std::span<const CvCheck> checks() const noexcept {
         return checks_;
     }

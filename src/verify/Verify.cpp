@@ -958,8 +958,9 @@ CheckOutcome colorHash(const FramebufferView& frame, const GoldenExpectation& ex
             // no longer assumes is that a node is painted in one tint.
             const bool ofTint = couldBeBlend(*pixel, ground, tint, allowance);
             const bool ofInk  = !ofTint && expectation.hasInk() && couldBeBlend(*pixel, tint, expectation.ink(), allowance);
-            // A button's border (#524): the theme's text colour over the face, drawn at full coverage.
-            const bool ofBorder = !ofTint && !ofInk && expectation.hasBorder() && couldBeBlend(*pixel, tint, expectation.border(), allowance);
+            // A button's border (#524): the theme's text colour over the face, drawn at full coverage, and only where a
+            // border is - a face painted wholly in that colour is a face in the wrong colour.
+            const bool ofBorder = !ofTint && !ofInk && expectation.hasBorder() && expectation.inBorderZone(x, y) && couldBeBlend(*pixel, tint, expectation.border(), allowance);
             if (!ofTint && !ofInk && !ofBorder) {
                 outcome.found           = atPixel(x, y);
                 outcome.foundValid      = true;
