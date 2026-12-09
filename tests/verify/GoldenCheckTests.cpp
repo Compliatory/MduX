@@ -528,6 +528,60 @@ const mdux::spec::Register aButtonIsAFaceWithAWordOfASecondInk{
             .Execute();
     }};
 
+constexpr std::array<ms::CompiledNode, 1> bigHaltNodes{
+    ms::CompiledNode{.id = "halt", .bounds = {2, 2, 60, 40}, .payload = haltButton}
+};
+constexpr ms::ScreenPackage bigHaltScreen{.id                   = "halt-big",
+                                          .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                          .surfaceWidth         = 64,
+                                          .surfaceHeight        = 44,
+                                          .approvedTextPackages = approvals,
+                                          .nodes                = bigHaltNodes,
+                                          .budget               = budget};
+constexpr mv::GoldenEntry bigHaltGolden{
+    .nodeId     = "halt",
+    .bounds     = {2, 2, 60, 40},
+    .textKey    = "STR-HALT",
+    .colorToken = haltToken,
+    .cvChecks   = bothChecks
+};
+
+const mdux::spec::Register aButtonsBorderColourIsAdmittedOnlyWhereTheBorderIs{
+    "ColorHash admits a button's border colour in its border and not across its face (#524)",
+    "evidence-unit",
+    [] {
+        return speclab::Test("verify-golden-border-zone")
+            .Given("a 60x40 critical button, bordered in Theme.Colors.Title over its Fault face", [] {})
+            .When("ColorHash is run over a face with a border, and over a face painted wholly in the border colour", [] {})
+            .Then("the first holds and the second is ForeignColour in the interior",
+                  [] {
+                      mdux::spec::Checks checks;
+
+                      constexpr ColorRgba8 topbar{.r = 209, .g = 214, .b = 219, .a = 255};
+                      constexpr ColorRgba8 face{.r = 204, .g = 41, .b = 36, .a = 255};
+                      constexpr ColorRgba8 title{.r = 26, .g = 31, .b = 41, .a = 255};
+
+                      const auto expectation = mv::GoldenExpectation::create(bigHaltGolden, bigHaltScreen, mv::RenderScope::localeFree(), topbar);
+                      Assertions::require(expectation.has_value(), "the fixture golden must resolve");
+                      checks.expect(expectation->hasBorder() && expectation->border() == title, "a button's border is Title in every scope");
+                      checks.expect(expectation->inBorderZone(2, 20) && expectation->inBorderZone(30, 2) && !expectation->inBorderZone(30, 20),
+                                    "the border zone is the rim, not the interior");
+
+                      Canvas bordered{64, 44, topbar};
+                      bordered.fill({2, 2, 60, 40}, face);
+                      bordered.fill({2, 2, 60, 4}, title);
+                      checks.expect(mv::colorHash(bordered.view(), *expectation).held(), "a face with its border holds");
+
+                      Canvas wholly{64, 44, topbar};
+                      wholly.fill({2, 2, 60, 40}, title);
+                      wholly.set(3, 3, face);
+                      const auto outcome = mv::colorHash(wholly.view(), *expectation);
+                      checks.expect(outcome.finding == mv::Finding::ForeignColour, "a face painted wholly in the border colour is refused");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register aTwoLayerCompositeIsAllowedTwoStepsOfRounding{
     "A pixel two composites deep is admitted at two steps and refused at one",
     "evidence-unit",

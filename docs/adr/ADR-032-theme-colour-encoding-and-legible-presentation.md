@@ -182,6 +182,21 @@ Issue #523 added one placement rule to the face composition without changing its
 arithmetic on the ink box `measureInk()` already measures, and `mdux.verify` computes the expected
 position with the same function. Other captioned faces keep their start corner.
 
+Issue #524 gave a `Button` and a `CriticalButton` face the look of a button without changing what ADR-032
+decides about colour: the face stays opaque and the word stays the paired ink. The face is now a rounded
+rectangle with a border drawn inside the node's rectangle, from the existing theme-invariant tokens of
+[ADR-030](ADR-030-theme-tokens-and-baked-themes.md) decision 2 (`Theme.Radius.Medium`; `Theme.Stroke.Thin`, and
+`Theme.Stroke.Thick` for a critical control so the two differ in shape and not in colour alone). The border is
+`Theme.Colors.Title`, not the paired ink: in a dark theme the ink on a red face is the ground itself, which would draw
+a border nobody sees and shrink the painted rectangle below the golden's bounds. `ColorHash` admits it through
+`GoldenExpectation::hasBorder()`, the evidence configuration token records it, a word must clear `faceInset()` (the
+larger of the radius and the stroke) and is looked for only inside it, and the marks of a state are drawn inside the
+border so none takes its colour. No per-theme length was added; a theme changes the colour of the border, not its shape.
+Draw cost is fixed per button (`roundedRectCost` + `borderCost`, 109 vertices rather than 4); the compiler does not count
+controls against `[budget]`, so a recipe is sized by rendering it. Relief (a bevel) was not added: it would need a
+lighter and a darker variant of every face colour, which no token supplies. Neither the shape nor the thickness has been
+reviewed for legibility by someone with domain competence.
+
 `ThemeColor`/`themeColors`/`inkOn()` are in `include/mdux/medui/Schema.cppm`;
 `ThemeBinding::inkOnFace()` and the face composition (`recordCaptionedField()`, the `TextInput` field)
 are in `mdux.medui.screen` / `src/medui/Screen.cpp`; `GoldenExpectation::hasInk()`/`ink()` and

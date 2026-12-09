@@ -37,7 +37,7 @@ constexpr ms::ScreenPackage   stateful{.id                    = "stateful",
                                      .surfaceHeight         = 128,
                                      .approvedTextPackages  = {},
                                      .nodes                 = nodes,
-                                     .budget                = {.maxVertices = 256, .maxIndices = 384, .maxCommands = 16}};
+                                     .budget                = {.maxVertices = 1024, .maxIndices = 1536, .maxCommands = 16}};
 
 const mdux::spec::Register theMatrixIsEveryNodeTimesEveryState{
     "The state matrix plans every non-default state of every stateful node, per scope, and one budget",

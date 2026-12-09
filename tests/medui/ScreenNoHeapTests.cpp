@@ -2454,7 +2454,7 @@ const mdux::spec::Register drawingAndPressingAButtonAllocatesNothing{
                       const std::size_t after = allocations();
 
                       checks.expect(allRecorded, "each frame is recorded");
-                      checks.expect(lastRects == 2, std::format("both faces are drawn, got {}", lastRects));
+                      checks.expect(lastRects == 4, std::format("both faces and their borders are drawn (#524), got {}", lastRects));
                       checks.expect(resolved == 200 * 60, std::format("every pixel of the two controls resolves to one, got {}", resolved));
                       checks.expect(after == before, std::format("no allocation across eight frames and every press, counter went {} to {}", before, after));
                       checks.raise();

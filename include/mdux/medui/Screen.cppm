@@ -124,9 +124,12 @@
 // there; it is the failure that looks most like a working control, which is the same objection
 // `StatusBinding` raises against an indicator with no per-state tint.
 //
-// What that face is *not* is a border, a bevel, a pressed state or a disabled one. It fills the
-// rectangle the compiler resolved with the token the author gave it, which is the whole of what the
-// screen says about how a button looks. A *state* is a different thing and arrived with #399
+// What that face is *not* is a bevel or a gradient: it fills the rectangle the compiler resolved with
+// the token the author gave it, which is the whole of what the screen says about how a button looks.
+// Since #524 it is also **rounded and bordered**, from the theme-invariant radius and stroke tokens
+// (`faceLookOf()`), in `faceBorderToken`; the border lies inside the rectangle, so the hit target and the
+// golden's bounds are unchanged, a word must clear it (`faceInset()`), and a state's marks are drawn
+// inside it so a mark never takes the border's colour. A *state* is a different thing and arrived with #399
 // (ADR-031): the host selects it through a `StateBinding`, and the runtime draws a fixed set of marks
 // over the finished face from theme tokens. The face itself is still never altered, so a node whose
 // state is `Enabled` and `Valid` is byte-identical to one drawn before.

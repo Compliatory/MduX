@@ -1820,6 +1820,47 @@ namespace {
 }
 
 /**
+ * @brief Records a face: an opaque rectangle of `face`, rounded and bordered when `look` says so.
+ *
+ * The border is `faceBorderToken`, not the ink paired with the face: that ink is chosen for the word against
+ * the face and may be the ground itself, which would draw a border nobody could see and leave the face's painted
+ * rectangle smaller than its node. It lies inside the
+ * node's rectangle (`addBorder()`), so the face's bounds, its hit target and its layout are unchanged.
+ * Counts each primitive in `stats.rects`.
+ */
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordFace(mdux::draw::DrawList&    list,
+                                                             const NodeRect&          bounds,
+                                                             mdux::core::ColorRgba8   face,
+                                                             FaceLook                 look,
+                                                             const ThemeBinding&      theme,
+                                                             FrameStats&              stats) noexcept {
+    const mdux::core::Rect rect = toRect(bounds);
+    if (look.radius == 0 && look.stroke == 0) {
+        if (const auto recorded = list.addSolidRect(rect, face); !recorded.has_value()) {
+            return mdux::core::err(ScreenError::BudgetExhausted);
+        }
+        ++stats.rects;
+        return {};
+    }
+    const FaceLook fitted = fittedTo(look, bounds);
+    if (const auto recorded = list.addRoundedRect(rect, fitted.radius, face); !recorded.has_value()) {
+        return mdux::core::err(ScreenError::BudgetExhausted);
+    }
+    ++stats.rects;
+    if (fitted.stroke > 0) {
+        const auto border = theme.resolve(faceBorderToken);
+        if (!border.has_value()) {
+            return mdux::core::err(border.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+        }
+        if (const auto recorded = list.addBorder(rect, fitted.radius, fitted.stroke, quantise(*border)); !recorded.has_value()) {
+            return mdux::core::err(ScreenError::BudgetExhausted);
+        }
+        ++stats.rects;
+    }
+    return {};
+}
+
+/**
  * @brief Records a captioned field: the node's whole rectangle as an opaque face of `colour`, with
  *        one run over it in the ink `theme.inkOnFace()` pairs with that face.
  *
@@ -1843,6 +1884,7 @@ namespace {
  * carrying a rectangle whose word was refused - and the field's coverage depends on whether a word
  * will cover it, so the measurement has to come first in any case.
  *
+ * `look` rounds and borders the face (#524), where `faceLookOf()` says so: a button's.
  * `centred` puts the word in the middle of the face rather than on its start corner (#523): a button's
  * word, where `centresWord()` says so. The ink box is the one measured above, so this is arithmetic.
  *
@@ -1857,7 +1899,8 @@ namespace {
                                                                        const ThemeBinding&         theme,
                                                                        FrameStats&                 stats,
                                                                        bool                        fromEnd = false,
-                                                                       bool                        centred = false) noexcept {
+                                                                       bool                        centred = false,
+                                                                       FaceLook                    look    = {}) noexcept {
     std::span<const std::byte> records{};
     InkBox                     ink{};
     if (text.bound()) {
@@ -1880,7 +1923,11 @@ namespace {
         // The label path's re-measurement, for the label path's reason. #195 proved the widest text
         // this node can carry fits its box in every approved locale; this proves the text actually
         // on screen fits it in the package actually bound.
-        if (ink.inked && (ink.width() > static_cast<mdux::core::Px>(bounds.width) || ink.height() > static_cast<mdux::core::Px>(bounds.height))) {
+        // Clear of the face's border, where a button's word has to lie (#524): a word touching it could not
+        // be told from it, and `mdux.verify` looks for the word only inside `faceInset()`.
+        const mdux::core::Px band = faceInset(look, bounds);
+        if (ink.inked
+            && (ink.width() > static_cast<mdux::core::Px>(bounds.width) - 2 * band || ink.height() > static_cast<mdux::core::Px>(bounds.height) - 2 * band)) {
             return mdux::core::err(ScreenError::TextOverflowsNode);
         }
     }
@@ -1888,10 +1935,9 @@ namespace {
     // The face is opaque whether or not a word will cover it: the word is a different colour now, so
     // nothing has to be dimmed for it to be seen.
     const mdux::core::ColorRgba8 fieldColour = quantise(colour);
-    if (const auto recorded = list.addSolidRect(toRect(bounds), fieldColour); !recorded.has_value()) {
-        return mdux::core::err(ScreenError::BudgetExhausted);
+    if (const auto recorded = recordFace(list, bounds, fieldColour, look, theme, stats); !recorded.has_value()) {
+        return recorded;
     }
-    ++stats.rects;
 
     if (ink.inked) {
         const auto wordColour = theme.inkOnFace(fieldColour);
@@ -2771,7 +2817,8 @@ public:
                const StatusSlot*     shownState,
                bool                  liveContent) noexcept
         : list_{list},
-          rect_{toRect(area)},
+          rect_{toRect(insideBorder(node.payload, area))},
+          radius_{innerRadius(node.payload, area)},
           screen_{screen},
           node_{node},
           payload_{node.payload},
@@ -2779,6 +2826,20 @@ public:
           inputDrawn_{inputDrawn},
           shownState_{shownState},
           liveContent_{liveContent} {}
+
+    /// What a state's marks are drawn in: the node's area, less the border of a button's face (#524). A mark
+    /// colour is chosen to stand clear of the face (`ink()`), never of the border, and one the colour of the
+    /// border could not be told from it; inside the border it is seen against the face it was chosen for.
+    [[nodiscard]] static NodeRect insideBorder(const NodePayload& payload, const NodeRect& area) noexcept {
+        const mdux::core::Px band = fittedTo(faceLookOf(payload), area).stroke;
+        return NodeRect{.x = area.x + band, .y = area.y + band, .width = area.width - 2 * band, .height = area.height - 2 * band};
+    }
+
+    /// The radius of the border's inner edge: the face's, less the band.
+    [[nodiscard]] static mdux::core::Px innerRadius(const NodePayload& payload, const NodeRect& area) noexcept {
+        const FaceLook fitted = fittedTo(faceLookOf(payload), area);
+        return fitted.radius > fitted.stroke ? fitted.radius - fitted.stroke : mdux::core::Px{0};
+    }
 
     /// How many primitives the marks recorded, for `FrameStats::rects`.
     [[nodiscard]] std::uint32_t recorded() const noexcept {
@@ -2868,7 +2929,13 @@ private:
         if (!colour.has_value()) {
             return mdux::core::err(colour.error());
         }
-        return lift(list_.addSolidRect(rect_, *colour));
+        return lift(list_.addRoundedRect(rect_, radius(), *colour));
+    }
+
+    /// The corner radius of the area the marks are drawn in, so a scrim and an outline follow a rounded
+    /// button's corners instead of painting its ground square (#524).
+    [[nodiscard]] mdux::core::Px radius() const noexcept {
+        return radius_;
     }
 
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> outline(std::string_view token, mdux::core::Px thickness) noexcept {
@@ -2876,7 +2943,7 @@ private:
         if (!colour.has_value()) {
             return mdux::core::err(colour.error());
         }
-        return lift(list_.addBorder(rect_, 0, band(thickness), *colour));
+        return lift(list_.addBorder(rect_, radius(), band(thickness), *colour));
     }
 
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> bar(std::string_view token, mdux::core::Rect where) noexcept {
@@ -2887,18 +2954,19 @@ private:
         return lift(list_.addSolidRect(where, *colour));
     }
 
+    // A bar spans the straight part of an edge, not its rounded corners (#524): `radius_` is the inner radius of a
+    // button's border, and a bar reaching the corner of `rect_` would leave the rounded interior there.
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> leadingBar(std::string_view token) noexcept {
-        return bar(token, {node_.mirrored ? rect_.right() - band(heavy) : rect_.x, rect_.y, band(heavy), rect_.height});
+        return bar(token, {node_.mirrored ? rect_.right() - band(heavy) : rect_.x, rect_.y + radius_, band(heavy), rect_.height - 2 * radius_});
     }
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> footBar(std::string_view token) noexcept {
         const auto thickness = band(heavy);
-        return bar(token, {rect_.x, rect_.bottom() - thickness, rect_.width, thickness});
+        return bar(token, {rect_.x + radius_, rect_.bottom() - thickness, rect_.width - 2 * radius_, thickness});
     }
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> headBar(std::string_view token) noexcept {
-        return bar(token, {rect_.x, rect_.y, rect_.width, band(heavy)});
+        return bar(token, {rect_.x + radius_, rect_.y, rect_.width - 2 * radius_, band(heavy)});
     }
 
-    /// The rising diagonal, corner to corner.
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> strike(std::string_view token, std::uint8_t alpha) noexcept {
         const auto colour = markColour(token, alpha);
         if (!colour.has_value()) {
@@ -2906,8 +2974,10 @@ private:
         }
         // Inset by one pixel at each end, which is half the stroke: a two-pixel line centred on a
         // corner would put its vertices outside the node, over a neighbour.
-        return lift(list_.addLine({static_cast<float>(rect_.x + 1), static_cast<float>(rect_.bottom() - 1)},
-                                  {static_cast<float>(rect_.right() - 1), static_cast<float>(rect_.y + 1)},
+        // And by the corner radius on a rounded face (#524), so the line's ends stay inside the interior.
+        const auto in = static_cast<float>(1 + radius_);
+        return lift(list_.addLine({static_cast<float>(rect_.x) + in, static_cast<float>(rect_.bottom()) - in},
+                                  {static_cast<float>(rect_.right()) - in, static_cast<float>(rect_.y) + in},
                                   2.0F,
                                   *colour));
     }
@@ -2918,8 +2988,9 @@ private:
         if (!colour.has_value()) {
             return mdux::core::err(colour.error());
         }
-        return lift(list_.addLine({static_cast<float>(rect_.x + 1), static_cast<float>(rect_.y + 1)},
-                                  {static_cast<float>(rect_.right() - 1), static_cast<float>(rect_.bottom() - 1)},
+        const auto in = static_cast<float>(1 + radius_);
+        return lift(list_.addLine({static_cast<float>(rect_.x) + in, static_cast<float>(rect_.y) + in},
+                                  {static_cast<float>(rect_.right()) - in, static_cast<float>(rect_.bottom()) - in},
                                   2.0F,
                                   *colour));
     }
@@ -3177,6 +3248,7 @@ private:
 
     mdux::draw::DrawList& list_;
     mdux::core::Rect      rect_;
+    mdux::core::Px        radius_{0};
     const ScreenPackage&  screen_;
     const CompiledNode&   node_;
     const NodePayload&    payload_;
@@ -4385,7 +4457,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             if (!colour.has_value()) {
                 return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
             }
-            if (const auto captioned = recordCaptionedField(list, text, node.bounds, face->labelKey, *colour, theme, stats, node.mirrored, centresWord(node.payload)); !captioned.has_value()) {
+            if (const auto captioned = recordCaptionedField(list, text, node.bounds, face->labelKey, *colour, theme, stats, node.mirrored, centresWord(node.payload), faceLookOf(node.payload)); !captioned.has_value()) {
                 return refuse(captioned.error());
             }
             if (!withinScreenBudget()) {
@@ -4663,8 +4735,9 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
         }
 
-        if (const auto recorded = list.addSolidRect(toRect(node.bounds), quantise(*colour)); !recorded.has_value()) {
-            return refuse(ScreenError::BudgetExhausted);
+        // A button with no locale bound is its face alone, with the look it has beside its word (#524).
+        if (const auto recorded = recordFace(list, node.bounds, quantise(*colour), faceLookOf(node.payload), theme, stats); !recorded.has_value()) {
+            return refuse(recorded.error());
         }
         // Measured rather than predicted: a rectangle costs four vertices and six indices, and
         // extends the current command or starts a new one depending on the clip. Reading the deltas
@@ -4672,7 +4745,6 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         if (!withinScreenBudget()) {
             return refuse(ScreenError::BudgetExhausted);
         }
-        ++stats.rects;
         ++stats.steps;
     }
 

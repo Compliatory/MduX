@@ -53,7 +53,7 @@ namespace theme = mdux::theme;
     return *digest;
 }
 
-constexpr mdux::draw::DrawBudget budget{.maxVertices = 64, .maxIndices = 96, .maxCommands = 8};
+constexpr mdux::draw::DrawBudget budget{.maxVertices = 512, .maxIndices = 768, .maxCommands = 8};
 
 constexpr ms::PanelSpec                   panelSpec{.colorToken = "Theme.Colors.Alert"};
 constexpr std::array<ms::CompiledNode, 1> nodes{
@@ -74,8 +74,8 @@ constexpr std::array<ms::CompiledNode, 1> nodes{
 }
 
 struct Frame {
-    std::array<mdux::draw::UiVertex, 64>   vertices{};
-    std::array<mdux::draw::Index, 96>      indices{};
+    std::array<mdux::draw::UiVertex, 512>  vertices{};
+    std::array<mdux::draw::Index, 768>     indices{};
     std::array<mdux::draw::DrawCommand, 8> commands{};
 };
 

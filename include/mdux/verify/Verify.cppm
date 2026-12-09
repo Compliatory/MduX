@@ -965,6 +965,23 @@ public:
     [[nodiscard]] mdux::core::ColorRgba8 ink() const noexcept {
         return ink_;
     }
+    /// Whether the node's face has a border (#524): a `Button` and a `CriticalButton`, in every scope, because the
+    /// border is drawn whether or not a locale is bound.
+    [[nodiscard]] bool hasBorder() const noexcept {
+        return hasBorder_;
+    }
+    /// The border's colour, `mdux::medui::faceBorderToken`. Meaningless unless `hasBorder()`; `colorHash()` accepts
+    /// it as a blend over the tint, so it is the one colour besides the ink that it admits.
+    [[nodiscard]] mdux::core::ColorRgba8 border() const noexcept {
+        return border_;
+    }
+    /// Whether the pixel (`x`, `y`) lies where a border can: within `faceInset()` of the node's edge. The border
+    /// colour is admitted only there, so a face painted wholly in it is still a face in the wrong colour.
+    [[nodiscard]] bool inBorderZone(mdux::core::Px x, mdux::core::Px y) const noexcept {
+        const mdux::medui::NodeRect bounds = node_->bounds;
+        const mdux::core::Px        inset  = mdux::medui::faceInset(mdux::medui::faceLookOf(node_->payload), bounds);
+        return x < bounds.x + inset || x >= bounds.x + bounds.width - inset || y < bounds.y + inset || y >= bounds.y + bounds.height - inset;
+    }
     [[nodiscard]] std::span<const CvCheck> checks() const noexcept {
         return checks_;
     }
@@ -987,8 +1004,20 @@ private:
                       mdux::core::ColorRgba8           tint,
                       bool                             hasInk,
                       mdux::core::ColorRgba8           ink,
+                      bool                             hasBorder,
+                      mdux::core::ColorRgba8           border,
                       std::size_t                      composites) noexcept
-        : node_{node}, scope_{scope}, checks_{checks}, ground_{ground}, tint_{tint}, ink_{ink}, hasTint_{hasTint}, hasInk_{hasInk}, composites_{composites} {}
+        : node_{node},
+          scope_{scope},
+          checks_{checks},
+          ground_{ground},
+          tint_{tint},
+          ink_{ink},
+          border_{border},
+          hasTint_{hasTint},
+          hasInk_{hasInk},
+          hasBorder_{hasBorder},
+          composites_{composites} {}
 
     const mdux::medui::CompiledNode* node_{nullptr};
     RenderScope                      scope_{RenderScope::localeFree()};
@@ -996,8 +1025,10 @@ private:
     mdux::core::ColorRgba8           ground_{};
     mdux::core::ColorRgba8           tint_{};
     mdux::core::ColorRgba8           ink_{};
+    mdux::core::ColorRgba8           border_{};
     bool                             hasTint_{false};
     bool                             hasInk_{false};
+    bool                             hasBorder_{false};
     std::size_t                      composites_{1};
 };
 
@@ -1440,6 +1471,21 @@ public:
     [[nodiscard]] mdux::medui::NodeRect bounds() const noexcept {
         return node_->bounds;
     }
+    /// Where the word is looked for: the node's rectangle, less `faceInset()` on each side of a button's face (#524).
+    ///
+    /// The border is drawn in the ink the word is drawn in, so a scan of the whole rectangle would read it
+    /// as ink the run does not place. The runtime refuses a word that does not fit inside the band's inner
+    /// edge, so nothing the run places lies outside this region.
+    [[nodiscard]] mdux::medui::NodeRect scanRegion() const noexcept {
+        if (!face_) {
+            return node_->bounds;
+        }
+        const mdux::core::Px band = mdux::medui::faceInset(mdux::medui::faceLookOf(node_->payload), node_->bounds);
+        return mdux::medui::NodeRect{.x      = node_->bounds.x + band,
+                                     .y      = node_->bounds.y + band,
+                                     .width  = node_->bounds.width - 2 * band,
+                                     .height = node_->bounds.height - 2 * band};
+    }
     [[nodiscard]] RenderScope scope() const noexcept {
         return scope_;
     }
@@ -1521,7 +1567,8 @@ private:
                     mdux::medui::NodeRect            visibleInk,
                     mdux::core::Px                   originX,
                     mdux::core::Px                   originY,
-                    std::size_t                      groundComposites) noexcept
+                    std::size_t                      groundComposites,
+                    bool                             face) noexcept
         : node_{node},
           scope_{scope},
           records_{records},
@@ -1533,7 +1580,8 @@ private:
           visibleInk_{visibleInk},
           originX_{originX},
           originY_{originY},
-          groundComposites_{groundComposites} {}
+          groundComposites_{groundComposites},
+          face_{face} {}
 
     const mdux::medui::CompiledNode* node_{nullptr};
     RenderScope                      scope_{RenderScope::localeFree()};
@@ -1547,6 +1595,7 @@ private:
     mdux::core::Px                   originX_{0};
     mdux::core::Px                   originY_{0};
     std::size_t                      groundComposites_{0};
+    bool                             face_{false};
 };
 
 static_assert(!std::is_aggregate_v<TextExpectation>, "a TextExpectation must only be obtainable through create()");

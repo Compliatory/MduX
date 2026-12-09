@@ -25,6 +25,7 @@ import mdux.tools.unitbake;
 import mdux.image.schema;
 import mdux.medui.reading;
 import mdux.medui.schema;
+import mdux.text.draw;
 import mdux.text.schema;
 import mdux.theme.schema;
 import mdux.tools.cli;
@@ -2421,6 +2422,64 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         tableIndices += quads * mdux::draw::quadCost.indices + borders * mdux::draw::borderCost.indices;
         tableCommands += quads * mdux::draw::quadCost.commands + borders * mdux::draw::borderCost.commands;
     }
+    // A button's face is a rounded rectangle and its border, and its word is one quad a glyph (#524): a fixed cost
+    // per button, so a recipe whose budget cannot hold the faces alone is refused here and not by the first frame.
+    // A floor, never a ceiling: what a screen's other controls draw is not counted, and no command is, because
+    // `DrawList` batches consecutive primitives of one clip into a command and a realizable bound is one. The words
+    // are summed within each locale and the largest sum taken, since one frame shows one locale.
+    {
+        std::uint64_t faceVertices = 0;
+        std::uint64_t faceIndices  = 0;
+        std::size_t   widest       = 0;
+        bool          any          = false;
+        for (const ms::CompiledNode& node : package.nodes) {
+            if (!std::holds_alternative<ms::ButtonSpec>(node.payload) && !std::holds_alternative<ms::CriticalButtonSpec>(node.payload)) {
+                continue;
+            }
+            any                 = true;
+            const auto fitted   = ms::fittedTo(ms::faceLookOf(node.payload), node.bounds);
+            const bool bordered = fitted.stroke > 0;
+            // A radius of zero is drawn as `addSolidRect()` is: a quad, which a one-pixel-wide face fits to.
+            const mdux::draw::PrimitiveCost fill = fitted.radius > 0 ? mdux::draw::roundedRectCost : mdux::draw::quadCost;
+            faceVertices += fill.vertices + (bordered ? mdux::draw::borderCost.vertices : 0);
+            faceIndices += fill.indices + (bordered ? mdux::draw::borderCost.indices : 0);
+        }
+        if (any) {
+            for (const auto& locale : locales) {
+                std::size_t glyphs = 0;
+                for (const ms::CompiledNode& node : package.nodes) {
+                    std::string_view labelKey;
+                    if (const auto* button = std::get_if<ms::ButtonSpec>(&node.payload); button != nullptr) {
+                        labelKey = button->labelKey;
+                    } else if (const auto* critical = std::get_if<ms::CriticalButtonSpec>(&node.payload); critical != nullptr) {
+                        labelKey = critical->labelKey;
+                    } else {
+                        continue;
+                    }
+                    // Only the glyphs that draw a rectangle (`addGlyphRect()` skips a blank one), and only in the
+                    // screen's body font: a word in another role's font is left out, so this stays a floor.
+                    if (!font.has_value() || ms::fontIndexOf(node.payload) != 0) {
+                        continue;
+                    }
+                    for (const mdux::text::TextRun& run : locale.package.runs) {
+                        if (run.id != labelKey || run.byteOffset > locale.sidecar.size() || run.byteLength > locale.sidecar.size() - run.byteOffset) {
+                            continue;
+                        }
+                        const auto records = std::span<const std::byte>{locale.sidecar}.subspan(static_cast<std::size_t>(run.byteOffset), static_cast<std::size_t>(run.byteLength));
+                        for (std::size_t at = 0; at + mdux::text::draw::recordSize <= records.size(); at += mdux::text::draw::recordSize) {
+                            const auto placed = mdux::text::draw::decodeRecord(records.subspan(at, mdux::text::draw::recordSize));
+                            if (placed.has_value() && placed->packageIndex < font->glyphs.size() && !font->glyphs[placed->packageIndex].isBlank()) {
+                                ++glyphs;
+                            }
+                        }
+                    }
+                }
+                widest = std::max(widest, glyphs);
+            }
+            tableVertices += faceVertices + widest * mdux::draw::quadCost.vertices;
+            tableIndices += faceIndices + widest * mdux::draw::quadCost.indices;
+        }
+    }
     // A mark's cost is fixed by its payload (#493). Beside one, the nodes whose cost the screen also
     // fixes are counted: fields, symbols, images and static words. A control's or a reading's is not.
     if (std::ranges::any_of(package.nodes, [](const ms::CompiledNode& node) { return std::holds_alternative<ms::MarkSpec>(node.payload); })) {
@@ -2461,7 +2520,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                Code::DeclaredBoundExceedsLimit,
                std::string{recipePath},
                0,
-               std::format("the screen's tables, charts, date controls, marks and fixed content need {} vertices, {} indices and {} commands with every page full, beyond the declared budget of {}, {} and {}",
+               std::format("the screen's tables, charts, date controls, button faces, marks and fixed content need {} vertices, {} indices and {} commands with every page full, beyond the declared budget of {}, {} and {}",
                            chartVertices + tableVertices,
                            chartIndices + tableIndices,
                            chartCommands + tableCommands,

@@ -410,7 +410,8 @@ TEST_CASE("An authored screen draws its panel where the compiler put it", "pixel
     // The Row's synthetic panel, the two fields #255 taught the runtime to paint, and the two
     // control faces (`emergency-halt` and, since #318, `freeze`), which draw whether or not a
     // locale is bound.
-    CHECK_MESSAGE(recorded->rects == 5, std::format("5 rects, got {}", recorded->rects));
+    // Each button face is a rounded rectangle and its border since #524, so two more.
+    CHECK_MESSAGE(recorded->rects == 7, std::format("7 rects, got {}", recorded->rects));
     // Six of eleven nodes are visited and left undrawn, and the frame says so rather than looking
     // complete. See this file's header for which, and why each - the status indicator is among them
     // because no test here binds a state, the text input has no value to display, and the clock
@@ -443,6 +444,32 @@ TEST_CASE("An authored screen draws its panel where the compiler put it", "pixel
         const medui::CompiledNode* node = package.find(id);
         REQUIRE(node != nullptr);
         expected.paint(core::Rect{.x = node->bounds.x, .y = node->bounds.y, .width = node->bounds.width, .height = node->bounds.height}, tint);
+
+        // A button's face is rounded and bordered in `Title` (#524): paint what the geometry fixes exactly,
+        // the four straight bands of the border between the corners, in the colour written out, and take the
+        // corner squares, where the arcs are and the tessellation of a curve is not this test's to restate,
+        // from the frame. Every pixel outside those squares is still compared.
+        if (const auto look = medui::faceLookOf(node->payload); look.radius != 0 || look.stroke != 0) {
+            const core::ColorRgba8 title{.r = 26, .g = 31, .b = 41, .a = 255};
+            const std::int32_t     r = look.radius;
+            const std::int32_t     t = look.stroke;
+            const std::int32_t     x = node->bounds.x;
+            const std::int32_t     y = node->bounds.y;
+            const std::int32_t     w = node->bounds.width;
+            const std::int32_t     h = node->bounds.height;
+            expected.paint(core::Rect{.x = x + r, .y = y, .width = w - 2 * r, .height = t}, title);
+            expected.paint(core::Rect{.x = x + r, .y = y + h - t, .width = w - 2 * r, .height = t}, title);
+            expected.paint(core::Rect{.x = x, .y = y + r, .width = t, .height = h - 2 * r}, title);
+            expected.paint(core::Rect{.x = x + w - t, .y = y + r, .width = t, .height = h - 2 * r}, title);
+            for (const auto [cx, cy] : {std::pair{x, y}, std::pair{x + w - r, y}, std::pair{x, y + h - r}, std::pair{x + w - r, y + h - r}}) {
+                for (std::int32_t dy = 0; dy < r; ++dy) {
+                    for (std::int32_t dx = 0; dx < r; ++dx) {
+                        const auto index = static_cast<std::size_t>(cy + dy) * static_cast<std::size_t>(surface.width) + static_cast<std::size_t>(cx + dx);
+                        expected.paint(core::Rect{.x = cx + dx, .y = cy + dy, .width = 1, .height = 1}, (*pixels)[index]);
+                    }
+                }
+            }
+        }
     }
 
     const auto diff = compare(expected, *pixels);
@@ -608,9 +635,15 @@ TEST_CASE("Every golden region is painted where and in the tint the sidecar pins
         // `mdux/verify/Verify.cppm` states for `goldenBounds()`, met here for the same reason. The
         // "not one pixel larger" half is the first scenario's job, and it does it better: it paints
         // the whole expected surface and compares every pixel of it.
+        // A button's border and rounded corners are not its tint (#524), so its interior is what is held to the
+        // tint: the rectangle less `faceInset()` on every side. The border has its own check, above.
+        std::int64_t inset = 0;
+        if (const medui::CompiledNode* node = package.find(name); node != nullptr) {
+            inset = medui::faceInset(medui::faceLookOf(node->payload), node->bounds);
+        }
         std::size_t wrongInside = 0;
-        for (std::int64_t y = top; y < top + height; ++y) {
-            for (std::int64_t x = left; x < left + width; ++x) {
+        for (std::int64_t y = top + inset; y < top + height - inset; ++y) {
+            for (std::int64_t x = left + inset; x < left + width - inset; ++x) {
                 const auto index = static_cast<std::size_t>(y) * static_cast<std::size_t>(surface.width) + static_cast<std::size_t>(x);
                 REQUIRE(index < pixels->size());
                 wrongInside += static_cast<std::size_t>((*pixels)[index] != tint);
@@ -675,7 +708,7 @@ TEST_CASE("An authored screen's label and image reach the pixels the compiler ap
     // The panel, the two fields, the image and the two control faces, plus one rectangle per inked
     // glyph of the runs a bound locale draws: "Endoscope Monitor" is 16 inked glyphs, "HALT" four,
     // "FREEZE" six. Six filled rectangles and twenty-six glyphs.
-    CHECK_MESSAGE(recorded->rects == 32, std::format("32 rects, got {}", recorded->rects));
+    CHECK_MESSAGE(recorded->rects == 34, std::format("34 rects, got {}", recorded->rects));
 
     RecordContext recording{.renderer = &*renderer, .list = &*list};
     auto          pixels = target->renderAndRead(gpu.queue(), background, recordFrame, &recording);
@@ -1066,18 +1099,27 @@ TEST_CASE("An authored screen's critical control reaches the pixels as a face an
     // The topbar panel is what the button is drawn over, so "painted" means "differs from it".
     constexpr core::ColorRgba8 topbar{.r = 209, .g = 214, .b = 219, .a = 255};
 
-    // Every pixel of the node, not merely some of them. Written as a count rather than as a bounding
-    // box on purpose: a box would be satisfied by a border, and a border is exactly the appearance
-    // this module declined to invent.
-    std::size_t facePixels = 0;
+    // Every pixel of the node but its four rounded corners (#524), where the arc leaves the ground showing.
+    // Written as a count rather than as a bounding box on purpose: a box would be satisfied by a stray
+    // rectangle, and this holds every straight edge and the whole interior to being painted.
+    const auto look  = medui::faceLookOf(control->payload);
+    const auto inset = static_cast<std::int32_t>(medui::faceInset(look, control->bounds));
+    std::size_t facePixels   = 0;
+    std::size_t expectedFace = 0;
     for (std::int32_t y = 0; y < control->bounds.height; ++y) {
         for (std::int32_t x = 0; x < control->bounds.width; ++x) {
+            const bool inCornerX = x < look.radius || x >= control->bounds.width - look.radius;
+            const bool inCornerY = y < look.radius || y >= control->bounds.height - look.radius;
+            if (inCornerX && inCornerY) {
+                continue;
+            }
             const auto index = static_cast<std::size_t>(control->bounds.y + y) * static_cast<std::size_t>(surface.width)
                                + static_cast<std::size_t>(control->bounds.x + x);
             facePixels += static_cast<std::size_t>(pixels[index] != topbar);
+            ++expectedFace;
         }
     }
-    CHECK(facePixels == static_cast<std::size_t>(control->bounds.width) * static_cast<std::size_t>(control->bounds.height));
+    CHECK(facePixels == expectedFace);
 
     // The word is on the face, and it is not the face's colour. Since #432 the face is `Fault`
     // opaque, {204, 41, 36, 255}, and the word is white on it - the ink that contrasts with it
@@ -1087,11 +1129,11 @@ TEST_CASE("An authored screen's critical control reaches the pixels as a face an
     constexpr core::ColorRgba8 fault{.r = 204, .g = 41, .b = 36, .a = 255};
     constexpr core::ColorRgba8 white{.r = 255, .g = 255, .b = 255, .a = 255};
 
-    // Sampled at the node's *far* corner. The near one is where the run's ink box is placed, so a
+    // Sampled at the node's *far* corner, inside its border and its rounded corner (#524). The near one is where the run's ink box is placed, so a
     // glyph can and does own it - reading the face there would measure the word and call it the
     // field.
-    const auto faceIndex = static_cast<std::size_t>(control->bounds.y + control->bounds.height - 1) * static_cast<std::size_t>(surface.width)
-                           + static_cast<std::size_t>(control->bounds.x + control->bounds.width - 1);
+    const auto faceIndex = static_cast<std::size_t>(control->bounds.y + control->bounds.height - 1 - inset) * static_cast<std::size_t>(surface.width)
+                           + static_cast<std::size_t>(control->bounds.x + control->bounds.width - 1 - inset);
     CHECK(pixels[faceIndex] == fault);
     CHECK(pixels[faceIndex] != topbar);
 
@@ -1111,7 +1153,9 @@ TEST_CASE("An authored screen's critical control reaches the pixels as a face an
     const InkBox derived = inkOfRun(bound, "STR-EM-HALT");
     REQUIRE(derived.found);
 
-    const InkBox painted = paintedWithin(pixels, surface, control->bounds, pixels[faceIndex]);
+    // Within the border and the corners, which are not the face's colour and are not the word.
+    const medui::NodeRect interior{.x = control->bounds.x + inset, .y = control->bounds.y + inset, .width = control->bounds.width - 2 * inset, .height = control->bounds.height - 2 * inset};
+    const InkBox painted = paintedWithin(pixels, surface, interior, pixels[faceIndex]);
     REQUIRE(painted.found);
     // Centred on the face (#523): the same margin on both sides of an axis, rounded down.
     CHECK(painted.right - painted.left == derived.right - derived.left);
@@ -1195,7 +1239,7 @@ TEST_CASE("An authored screen's bound viewport waterfall reaches the pixels", "p
         // One fewer than the label/image scenario: the viewport now draws too. The clock, the
         // status indicator and the text input are the three left - this scenario binds neither.
         CHECK_MESSAGE(recorded->deferred == 3, std::format("3 deferred, got {}", recorded->deferred));
-        CHECK_MESSAGE(recorded->rects == 32 + (rows * bins), std::format("32 plus one rect per cell, got {}", recorded->rects));
+        CHECK_MESSAGE(recorded->rects == 34 + (rows * bins), std::format("34 plus one rect per cell, got {}", recorded->rects));
 
         RecordContext recording{.renderer = &*renderer, .list = &*list};
         auto          pixels = target->renderAndRead(gpu.queue(), background, recordFrame, &recording);

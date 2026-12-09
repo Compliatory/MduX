@@ -188,6 +188,15 @@ struct CheckClass {
             ink.push_back(json::Value::integer(outcome.ink.a));
             static_cast<void>(config.set("ink", json::Value::array(std::move(ink))));
         }
+        if (outcome.hasBorder) {
+            // And blends of the face's border colour (#524), likewise absent where it was not accepted.
+            std::vector<json::Value> border;
+            border.push_back(json::Value::integer(outcome.border.r));
+            border.push_back(json::Value::integer(outcome.border.g));
+            border.push_back(json::Value::integer(outcome.border.b));
+            border.push_back(json::Value::integer(outcome.border.a));
+            static_cast<void>(config.set("border", json::Value::array(std::move(border))));
+        }
     }
 
     const auto text = json::write(config);
