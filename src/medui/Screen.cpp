@@ -2954,18 +2954,19 @@ private:
         return lift(list_.addSolidRect(where, *colour));
     }
 
+    // A bar spans the straight part of an edge, not its rounded corners (#524): `radius_` is the inner radius of a
+    // button's border, and a bar reaching the corner of `rect_` would leave the rounded interior there.
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> leadingBar(std::string_view token) noexcept {
-        return bar(token, {node_.mirrored ? rect_.right() - band(heavy) : rect_.x, rect_.y, band(heavy), rect_.height});
+        return bar(token, {node_.mirrored ? rect_.right() - band(heavy) : rect_.x, rect_.y + radius_, band(heavy), rect_.height - 2 * radius_});
     }
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> footBar(std::string_view token) noexcept {
         const auto thickness = band(heavy);
-        return bar(token, {rect_.x, rect_.bottom() - thickness, rect_.width, thickness});
+        return bar(token, {rect_.x + radius_, rect_.bottom() - thickness, rect_.width - 2 * radius_, thickness});
     }
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> headBar(std::string_view token) noexcept {
-        return bar(token, {rect_.x, rect_.y, rect_.width, band(heavy)});
+        return bar(token, {rect_.x + radius_, rect_.y, rect_.width - 2 * radius_, band(heavy)});
     }
 
-    /// The rising diagonal, corner to corner.
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> strike(std::string_view token, std::uint8_t alpha) noexcept {
         const auto colour = markColour(token, alpha);
         if (!colour.has_value()) {
@@ -2973,8 +2974,10 @@ private:
         }
         // Inset by one pixel at each end, which is half the stroke: a two-pixel line centred on a
         // corner would put its vertices outside the node, over a neighbour.
-        return lift(list_.addLine({static_cast<float>(rect_.x + 1), static_cast<float>(rect_.bottom() - 1)},
-                                  {static_cast<float>(rect_.right() - 1), static_cast<float>(rect_.y + 1)},
+        // And by the corner radius on a rounded face (#524), so the line's ends stay inside the interior.
+        const auto in = static_cast<float>(1 + radius_);
+        return lift(list_.addLine({static_cast<float>(rect_.x) + in, static_cast<float>(rect_.bottom()) - in},
+                                  {static_cast<float>(rect_.right()) - in, static_cast<float>(rect_.y) + in},
                                   2.0F,
                                   *colour));
     }
@@ -2985,8 +2988,9 @@ private:
         if (!colour.has_value()) {
             return mdux::core::err(colour.error());
         }
-        return lift(list_.addLine({static_cast<float>(rect_.x + 1), static_cast<float>(rect_.y + 1)},
-                                  {static_cast<float>(rect_.right() - 1), static_cast<float>(rect_.bottom() - 1)},
+        const auto in = static_cast<float>(1 + radius_);
+        return lift(list_.addLine({static_cast<float>(rect_.x) + in, static_cast<float>(rect_.y) + in},
+                                  {static_cast<float>(rect_.right()) - in, static_cast<float>(rect_.bottom()) - in},
                                   2.0F,
                                   *colour));
     }

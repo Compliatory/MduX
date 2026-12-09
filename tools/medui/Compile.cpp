@@ -2421,6 +2421,31 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         tableIndices += quads * mdux::draw::quadCost.indices + borders * mdux::draw::borderCost.indices;
         tableCommands += quads * mdux::draw::quadCost.commands + borders * mdux::draw::borderCost.commands;
     }
+    // A button's face is a rounded rectangle and its border, and its word is one quad a glyph (#524): a fixed cost
+    // per button, so a recipe whose budget cannot hold the faces alone is refused here and not by the first frame.
+    // Only a floor - what a screen's other controls draw is not counted - but it is the cost this change added.
+    for (const ms::CompiledNode& node : package.nodes) {
+        std::string_view labelKey;
+        if (const auto* button = std::get_if<ms::ButtonSpec>(&node.payload); button != nullptr) {
+            labelKey = button->labelKey;
+        } else if (const auto* critical = std::get_if<ms::CriticalButtonSpec>(&node.payload); critical != nullptr) {
+            labelKey = critical->labelKey;
+        } else {
+            continue;
+        }
+        std::size_t glyphs = 0;
+        for (const mdux::text::TextPackage& text : textPackages) {
+            for (const mdux::text::TextRun& run : text.runs) {
+                if (run.id == labelKey) {
+                    glyphs = std::max(glyphs, static_cast<std::size_t>(run.byteLength / mdux::text::recordSize));
+                }
+            }
+        }
+        const bool bordered = ms::fittedTo(ms::faceLookOf(node.payload), node.bounds).stroke > 0;
+        tableVertices += mdux::draw::roundedRectCost.vertices + (bordered ? mdux::draw::borderCost.vertices : 0) + glyphs * mdux::draw::quadCost.vertices;
+        tableIndices += mdux::draw::roundedRectCost.indices + (bordered ? mdux::draw::borderCost.indices : 0) + glyphs * mdux::draw::quadCost.indices;
+        tableCommands += mdux::draw::roundedRectCost.commands + (bordered ? mdux::draw::borderCost.commands : 0) + glyphs * mdux::draw::quadCost.commands;
+    }
     // A mark's cost is fixed by its payload (#493). Beside one, the nodes whose cost the screen also
     // fixes are counted: fields, symbols, images and static words. A control's or a reading's is not.
     if (std::ranges::any_of(package.nodes, [](const ms::CompiledNode& node) { return std::holds_alternative<ms::MarkSpec>(node.payload); })) {
@@ -2461,7 +2486,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                Code::DeclaredBoundExceedsLimit,
                std::string{recipePath},
                0,
-               std::format("the screen's tables, charts, date controls, marks and fixed content need {} vertices, {} indices and {} commands with every page full, beyond the declared budget of {}, {} and {}",
+               std::format("the screen's tables, charts, date controls, button faces, marks and fixed content need {} vertices, {} indices and {} commands with every page full, beyond the declared budget of {}, {} and {}",
                            chartVertices + tableVertices,
                            chartIndices + tableIndices,
                            chartCommands + tableCommands,

@@ -319,6 +319,36 @@ const mdux::spec::Register widestTranslationDrivesTheBudget{
             .Execute();
     }};
 
+const mdux::spec::Register aButtonsWordHasToClearItsBorder{
+    "A button's word is held to its rectangle less the border it keeps clear of (#524)",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-textbudget-button-border-inset")
+            .Given("a 64px Button and a 64px Label, each with a label whose widest translation is 58px", [] {})
+            .When("both resolved screens are checked", [] {})
+            .Then("the Label fits and the Button is refused, naming the 52px its border leaves",
+                  [] {
+                      mdux::spec::Checks      checks;
+                      const font::FontPackage fontPackage = fixtureFont();
+                      const ApprovedText      approved    = approvedText("STR-TITLE", 3, 6);
+                      const auto              locales     = approved.views();
+
+                      const auto button = md::checkTextBudgets(
+                          layoutOf(screenWith("    Button { id: go; width: 64px; height: 40px; label: t(\"STR-TITLE\"); color: Theme.Colors.PrimaryAction; }\n")),
+                          "budget.medui",
+                          {.font = &fontPackage, .locales = locales, .dynamicText = {}});
+                      const auto label = md::checkTextBudgets(layoutOf(labelScreen(64, 40, "STR-TITLE")),
+                                                              "budget.medui",
+                                                              {.font = &fontPackage, .locales = locales, .dynamicText = {}});
+
+                      checks.expect(label.ok(), "a Label of the same box holds the word");
+                      checks.expect(!button.ok(), "the Button does not: its border takes 6px on each side");
+                      checks.expect(mentions(find(button, md::Code::TextBudgetExceeded), "52px"), "and the diagnostic names what is left");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register fittingScreenReportsItsWorstCase{
     "A screen that fits every locale reports the worst case for the emitter to budget",
     "evidence-unit",

@@ -3873,6 +3873,63 @@ using NodePayload = std::variant<PanelSpec,
                                  KeyboardSpec,
                                  DateTimeSpec>;
 
+/// The token a face's border is drawn in (#524): the colour a theme draws its text in over its ground. It differs
+/// from the ground in every theme by the same rule that keeps the text legible, so a border is always seen against
+/// the ground, which the paired ink of a face is not (a dark theme's ink on a red face is its own ground).
+inline constexpr std::string_view faceBorderToken = "Theme.Colors.Title";
+
+/// How an actionable face is drawn beyond its colour (#524): a corner radius and a border width, in pixels.
+/// Both are zero for a face that is only a rectangle.
+struct FaceLook {
+    mdux::core::Px radius{0};
+    mdux::core::Px stroke{0};
+};
+
+/// The look a node's face has: a `Button` and a `CriticalButton`, bordered in `faceBorderToken`, over the radius and stroke tokens of
+/// ADR-030 (`Theme.Radius.Medium`; `Theme.Stroke.Thin`, and `Theme.Stroke.Thick` for a critical control, so the two
+/// differ in shape and not in colour alone, ADR-034). The token families are theme-invariant
+/// (ADR-030 decision 2), so the look is the same in every approved theme; what a theme changes is the
+/// colour of the face and of the border, which is the ink paired with the face.
+[[nodiscard]] constexpr FaceLook faceLookOf(const NodePayload& payload) noexcept {
+    const auto token = [](std::string_view name, bool radius) constexpr noexcept {
+        const auto resolved = radius ? resolveRadiusToken(name) : resolveStrokeToken(name);
+        return resolved.has_value() ? static_cast<mdux::core::Px>(*resolved) : mdux::core::Px{0};
+    };
+    if (std::holds_alternative<ButtonSpec>(payload)) {
+        return FaceLook{.radius = token("Theme.Radius.Medium", true), .stroke = token("Theme.Stroke.Thin", false)};
+    }
+    if (std::holds_alternative<CriticalButtonSpec>(payload)) {
+        return FaceLook{.radius = token("Theme.Radius.Medium", true), .stroke = token("Theme.Stroke.Thick", false)};
+    }
+    return {};
+}
+
+/// The look of the component a `.medui` source names: the compiler resolves a node by name before it has a payload, and
+/// asks the same question of it the runtime asks of a payload.
+[[nodiscard]] constexpr FaceLook faceLookOfComponent(std::string_view component) noexcept {
+    if (component == "Button") {
+        return faceLookOf(NodePayload{ButtonSpec{}});
+    }
+    if (component == "CriticalButton") {
+        return faceLookOf(NodePayload{CriticalButtonSpec{}});
+    }
+    return {};
+}
+
+/// The look as far as a rectangle `bounds` can hold it: no radius or stroke beyond half the shorter side.
+[[nodiscard]] constexpr FaceLook fittedTo(FaceLook look, const NodeRect& bounds) noexcept {
+    const mdux::core::Px half = std::min(bounds.width, bounds.height) / 2;
+    return FaceLook{.radius = std::min(look.radius, half), .stroke = std::min(look.stroke, half)};
+}
+
+/// How far in from a face's edge nothing of its border lies, so a word placed beyond it cannot be taken for the
+/// border: the larger of the fitted radius, whose corners the band curves through, and the fitted stroke.
+[[nodiscard]] constexpr mdux::core::Px faceInset(FaceLook look, const NodeRect& bounds) noexcept {
+    const FaceLook fitted = fittedTo(look, bounds);
+    return std::max(fitted.radius, fitted.stroke);
+}
+
+
 /// Whether an open `Dropdown`'s list may be drawn over a node of this payload. Never over a critical
 /// control, a live value or a live picture. A later alarm component (#388 E1) is refused here too.
 [[nodiscard]] constexpr bool popupMayCover(NodePayload payload) noexcept {

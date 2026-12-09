@@ -369,6 +369,17 @@ private:
         return extra * metrics.advance + metrics.height;
     }
 
+    /// The room a node's text has: its rectangle, less `faceInset()` on every side for a button, whose border the
+    /// runtime keeps its word clear of (#524) - the same function, so a screen approved here is one the runtime draws.
+    [[nodiscard]] std::pair<std::int64_t, std::int64_t> roomOf(const ResolvedNode& node) const {
+        const mdux::medui::NodeRect bounds{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                           .y      = static_cast<std::int32_t>(node.bounds.y),
+                                           .width  = static_cast<std::int32_t>(node.bounds.width),
+                                           .height = static_cast<std::int32_t>(node.bounds.height)};
+        const std::int64_t inset = mdux::medui::faceInset(mdux::medui::faceLookOfComponent(node.source.component), bounds);
+        return {node.bounds.width - 2 * inset, node.bounds.height - 2 * inset};
+    }
+
     /// Holds one key to the supplied observations: the widest width and the most lines over every
     /// observed locale, each axis reported once (MEDUI-DEC-012 item 1) at the text value.
     void checkObservedKey(const ResolvedNode& node, const ast::Field& field, const ast::Value& value) {
@@ -394,20 +405,21 @@ private:
             throw std::logic_error(std::format("text budget was given no measurement of text key '{}'; the supplied measurements must cover every key", value.text));
         }
         const std::int64_t height = heightOfLines(lines);
-        if (width > node.bounds.width) {
+        const auto [roomWidth, roomHeight] = roomOf(node);
+        if (width > roomWidth) {
             report(Code::TextBudgetExceeded,
                    value.position,
-                   std::format("text key '{}' needs {}px of width in locale '{}', and '{}' resolved to {}px", value.text, width, widest, node.id, node.bounds.width));
+                   std::format("text key '{}' needs {}px of width in locale '{}', and '{}' leaves {}px", value.text, width, widest, node.id, roomWidth));
         }
         if (const auto limit = maxLinesOf(node); limit.has_value() && lines > *limit) {
             report(Code::TextBudgetExceeded,
                    value.position,
                    std::format("text key '{}' needs {} lines, and '{}' declares max_lines: {}", value.text, lines, node.id, *limit));
         }
-        if (height > node.bounds.height) {
+        if (height > roomHeight) {
             report(Code::TextBudgetExceeded,
                    value.position,
-                   std::format("text key '{}' needs {}px of height for {} line(s), and '{}' resolved to {}px", value.text, height, lines, node.id, node.bounds.height));
+                   std::format("text key '{}' needs {}px of height for {} line(s), and '{}' leaves {}px", value.text, height, lines, node.id, roomHeight));
         }
         measurements_.push_back(TextMeasurement{.nodeId = node.id, .field = field.name, .textKey = value.text, .locale = std::move(widest), .extent = {width, height}, .lines = lines});
     }
@@ -1142,25 +1154,26 @@ private:
             worstLines              = std::max(worstLines, lines);
             checkLines(node, value, locale, lines);
 
-            if (extent.width > node.bounds.width) {
+            const auto [roomWidth, roomHeight] = roomOf(node);
+            if (extent.width > roomWidth) {
                 report(Code::TextBudgetExceeded,
                        value.position,
-                       std::format("text key '{}' in locale '{}' needs {}px of width, and '{}' resolved to {}px",
+                       std::format("text key '{}' in locale '{}' needs {}px of width, and '{}' leaves {}px",
                                    value.text,
                                    locale.package->locale,
                                    extent.width,
                                    node.id,
-                                   node.bounds.width));
+                                   roomWidth));
             }
-            if (extent.height > node.bounds.height) {
+            if (extent.height > roomHeight) {
                 report(Code::TextBudgetExceeded,
                        value.position,
-                       std::format("text key '{}' in locale '{}' needs {}px of height, and '{}' resolved to {}px",
+                       std::format("text key '{}' in locale '{}' needs {}px of height, and '{}' leaves {}px",
                                    value.text,
                                    locale.package->locale,
                                    extent.height,
                                    node.id,
-                                   node.bounds.height));
+                                   roomHeight));
             }
 
             if (!measured || extent.width > worst.width) {
