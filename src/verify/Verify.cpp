@@ -483,6 +483,8 @@ Result<GoldenExpectation, VerifyError> GoldenExpectation::create(const GoldenEnt
     ColorRgba8 tint{};
     bool       hasInk = false;
     ColorRgba8 ink{};
+    bool       hasBorder = false;
+    ColorRgba8 border{};
     if (!entry.colorToken.empty()) {
         const auto resolved = theme.resolve(entry.colorToken);
         if (!resolved.has_value()) {
@@ -492,9 +494,10 @@ Result<GoldenExpectation, VerifyError> GoldenExpectation::create(const GoldenEnt
         tint    = mdux::medui::quantise(*resolved);
         // A button is a face with a word of a second colour over it (#432), so what `ColorHash` may
         // find in its rectangle is the face, the ground, and blends of the face and that ink - but
-        // only where the word is drawn. A locale-free render paints the opaque face alone, and a
+        // only where the word is drawn. A locale-free render paints the face alone, and a
         // button with no label key has no word in any scope, so a pixel of the ink there is a
-        // painting nothing explains and must stay `ForeignColour`.
+        // painting nothing explains and must stay `ForeignColour`. Its border (#524) is a third colour,
+        // admitted in every scope through `hasBorder()` rather than through the ink.
         // A choice or range control is the same composition (#449, #450), and its marks are in that ink
         // whether or not a locale is bound.
         // An `IconButton` and a `ButtonGroup` (#487) write their words and symbol only with a locale bound.
@@ -513,10 +516,19 @@ Result<GoldenExpectation, VerifyError> GoldenExpectation::create(const GoldenEnt
             hasInk = true;
             ink    = *paired;
         }
+        // A button's face is bordered in every scope (#524), in the theme's own text colour.
+        if (mdux::medui::buttonFace(node->payload).has_value()) {
+            const auto resolvedBorder = theme.resolve(mdux::medui::faceBorderToken);
+            if (!resolvedBorder.has_value()) {
+                return err(VerifyError::UnresolvedColorToken);
+            }
+            hasBorder = true;
+            border    = mdux::medui::quantise(*resolvedBorder);
+        }
     }
     // One composite at minimum: a node that painted nothing still had its ground written once, and an
     // allowance of zero would make every rounding a `ForeignColour`.
-    return GoldenExpectation{node, scope, entry.cvChecks, ground, hasTint, tint, hasInk, ink, composites == 0 ? 1 : composites};
+    return GoldenExpectation{node, scope, entry.cvChecks, ground, hasTint, tint, hasInk, ink, hasBorder, border, composites == 0 ? 1 : composites};
 }
 
 Result<TextExpectation, VerifyError> TextExpectation::create(const mdux::medui::ScreenPackage& screen,
@@ -774,7 +786,7 @@ Result<TextExpectation, VerifyError> TextExpectation::build(const mdux::medui::C
     // narrower to claim, and `NothingPainted` is the finding such a frame earns.
     const NodeRect seen = visible.inked ? asRect(visible) : placed;
 
-    return TextExpectation{&node, scope, records, &font, atlas, tint, ground, placed, seen, originX, originY, groundComposites};
+    return TextExpectation{&node, scope, records, &font, atlas, tint, ground, placed, seen, originX, originY, groundComposites, centred};
 }
 
 std::optional<PlacedGlyph> TextExpectation::glyph(std::size_t index) const noexcept {
@@ -946,7 +958,9 @@ CheckOutcome colorHash(const FramebufferView& frame, const GoldenExpectation& ex
             // no longer assumes is that a node is painted in one tint.
             const bool ofTint = couldBeBlend(*pixel, ground, tint, allowance);
             const bool ofInk  = !ofTint && expectation.hasInk() && couldBeBlend(*pixel, tint, expectation.ink(), allowance);
-            if (!ofTint && !ofInk) {
+            // A button's border (#524): the theme's text colour over the face, drawn at full coverage.
+            const bool ofBorder = !ofTint && !ofInk && expectation.hasBorder() && couldBeBlend(*pixel, tint, expectation.border(), allowance);
+            if (!ofTint && !ofInk && !ofBorder) {
                 outcome.found           = atPixel(x, y);
                 outcome.foundValid      = true;
                 outcome.foundColor      = *pixel;
@@ -1002,8 +1016,8 @@ CheckOutcome inkContainment(const FramebufferView& frame, const TextExpectation&
     // outside the prediction, and a clipped or lost one leaves the prediction outside the possible
     // box - while a correct frame whose outermost glyph column is too faint to tell from its own
     // background now holds, which it did not before.
-    const Box certain  = paintedBox(frame, expectation.bounds(), expectation.ground(), expectation.groundComposites());
-    const Box possible = paintedBox(frame, expectation.bounds(), expectation.ground(), 0);
+    const Box certain  = paintedBox(frame, expectation.scanRegion(), expectation.ground(), expectation.groundComposites());
+    const Box possible = paintedBox(frame, expectation.scanRegion(), expectation.ground(), 0);
     outcome.expected   = expectation.ink();
     if (!certain.inked) {
         return failed(outcome, Finding::NothingPainted);
@@ -1028,7 +1042,7 @@ CheckOutcome localizedTextPresence(const FramebufferView& frame, const TextExpec
         return failed(outcome, Finding::RegionOutsideFrame);
     }
 
-    const NodeRect    region           = expectation.bounds();
+    const NodeRect    region           = expectation.scanRegion();
     const ColorRgba8  ground           = expectation.ground();
     const ColorRgba8  tint             = expectation.tint();
     const std::size_t groundComposites = expectation.groundComposites();

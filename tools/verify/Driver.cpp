@@ -578,6 +578,10 @@ FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage&    screen,
             if (owned.hasInk) {
                 owned.ink = expectation->ink();
             }
+            owned.hasBorder = check == mv::CvCheck::ColorHash && expectation->hasBorder();
+            if (owned.hasBorder) {
+                owned.border = expectation->border();
+            }
             result.outcomes.push_back(std::move(owned));
         }
     }

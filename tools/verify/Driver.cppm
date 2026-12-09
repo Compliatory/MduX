@@ -130,6 +130,9 @@ struct Outcome {
     /// positional-initialisation reason as `profile`. Not written to any committed artifact.
     mdux::core::ColorRgba8 ink{};
     bool                   hasInk{false};
+    /// The border colour a `ColorHash` check also accepted (#524), for a button's face in every scope.
+    mdux::core::ColorRgba8 border{};
+    bool                   hasBorder{false};
     /// `Obligation::state` of the obligation this discharges; empty for a golden or text outcome.
     std::string            state{};
 

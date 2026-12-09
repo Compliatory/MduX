@@ -38,7 +38,7 @@ using speclab::core::Assertions;
 namespace ms   = mdux::medui;
 namespace draw = mdux::draw;
 
-constexpr draw::DrawBudget budget{.maxVertices = 1024, .maxIndices = 1536, .maxCommands = 64};
+constexpr draw::DrawBudget budget{.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 64};
 
 constexpr ms::PanelSpec           panel{.colorToken = "Theme.Colors.TopbarBackground"};
 constexpr ms::ButtonSpec          button{.labelKey = "STR-GO", .colorToken = "Theme.Colors.PrimaryAction", .source = "go"};
@@ -94,8 +94,8 @@ constexpr std::array boundIds{std::string_view{"num"},
                               std::string_view{"view"}};
 
 struct Frame {
-    std::array<draw::UiVertex, 1024>  vertices{};
-    std::array<draw::Index, 1536>     indices{};
+    std::array<draw::UiVertex, 4096>  vertices{};
+    std::array<draw::Index, 6144>     indices{};
     std::array<draw::DrawCommand, 64> commands{};
 };
 

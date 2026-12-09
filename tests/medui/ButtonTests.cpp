@@ -372,11 +372,13 @@ const mdux::spec::Register aButtonPaintsItsWholeRectangle{
                       // word to draw and is still not a node this runtime leaves out: its rectangle
                       // is where a press lands and what a `Bounds` golden reads as an equality.
                       checks.expect(frame->deferred == 0, std::format("neither button is deferred, got {}", frame->deferred));
-                      checks.expect(frame->rects == 2, std::format("one rectangle each, got {}", frame->rects));
+                      // A face is a rounded rectangle and its border (#524): 37 and 72 vertices.
+                      checks.expect(frame->rects == 4, std::format("a face and a border each, got {}", frame->rects));
 
                       const std::span<const draw::UiVertex> vertices = list.vertices();
-                      checks.expect(vertices.size() == 8, std::format("two rectangles, got {} vertices", vertices.size()));
-                      if (vertices.size() != 8) {
+                      constexpr std::size_t                 faceVertices = draw::roundedRectCost.vertices + draw::borderCost.vertices;
+                      checks.expect(vertices.size() == 2 * faceVertices, std::format("two faces with borders, got {} vertices", vertices.size()));
+                      if (vertices.size() != 2 * faceVertices) {
                           checks.raise();
                           return;
                       }
@@ -384,14 +386,16 @@ const mdux::spec::Register aButtonPaintsItsWholeRectangle{
                       // Written out rather than resolved through the function the runtime calls: an
                       // expectation that called it would agree with it whatever it returned.
                       // `Fault` is {0.80, 0.16, 0.14, 1.0} sRGB-encoded and `PrimaryAction`
-                      // {0.16, 0.44, 0.86, 1.0}.
+                      // {0.16, 0.44, 0.86, 1.0}; the border is `Title`, {0.10, 0.12, 0.16, 1.0}.
                       const std::uint32_t fault   = draw::packColor(mdux::core::ColorRgba8{.r = 204, .g = 41, .b = 36, .a = 255});
                       const std::uint32_t primary = draw::packColor(mdux::core::ColorRgba8{.r = 41, .g = 112, .b = 219, .a = 255});
+                      const std::uint32_t title   = draw::packColor(mdux::core::ColorRgba8{.r = 26, .g = 31, .b = 41, .a = 255});
 
-                      checks.expect(vertices[0].x == 20.0F && vertices[0].y == 30.0F, "the critical button starts at its node's corner");
-                      checks.expect(vertices[2].x == 120.0F && vertices[2].y == 70.0F, "and ends at its far corner");
+                      // A fan's first vertex is its centre; the border's strip follows the face.
+                      checks.expect(vertices[0].x == 70.0F && vertices[0].y == 50.0F, "the critical button's face is centred on its node");
                       checks.expect(vertices[0].color == fault, "drawn in Theme.Colors.Fault, at full coverage because no word covers it");
-                      checks.expect(vertices[4].color == primary, "and the ordinary button in its own Theme.Colors.PrimaryAction");
+                      checks.expect(vertices[draw::roundedRectCost.vertices].color == title, "bordered in Theme.Colors.Title");
+                      checks.expect(vertices[faceVertices].color == primary, "and the ordinary button in its own Theme.Colors.PrimaryAction");
                       checks.raise();
                   })
             .Execute();
@@ -418,15 +422,16 @@ const mdux::spec::Register aBoundButtonDrawsItsWordOverItsFace{
                           checks.raise();
                           return;
                       }
-                      // Two faces plus one rectangle per inked glyph: `STR-HALT` is two blocks and
-                      // `STR-FREEZE` one. The count therefore says *which* label each button drew
-                      // rather than only that something was drawn on it.
-                      checks.expect(frame->rects == 5, std::format("two faces and three glyphs, got {}", frame->rects));
+                      // Two faces, each a rounded rectangle and a border (#524), plus one rectangle per inked
+                      // glyph: `STR-HALT` is two blocks and `STR-FREEZE` one. The count therefore says *which*
+                      // label each button drew rather than only that something was drawn on it.
+                      checks.expect(frame->rects == 7, std::format("two faces, two borders and three glyphs, got {}", frame->rects));
                       checks.expect(frame->deferred == 0, std::format("nothing deferred, got {}", frame->deferred));
 
-                      const std::span<const draw::UiVertex> vertices = list.vertices();
-                      checks.expect(vertices.size() == 20, std::format("five rectangles, got {} vertices", vertices.size()));
-                      if (vertices.size() != 20) {
+                      constexpr std::size_t                 faceVertices = draw::roundedRectCost.vertices + draw::borderCost.vertices;
+                      const std::span<const draw::UiVertex> vertices     = list.vertices();
+                      checks.expect(vertices.size() == 2 * faceVertices + 3 * 4, std::format("two faces and three glyphs, got {} vertices", vertices.size()));
+                      if (vertices.size() != 2 * faceVertices + 3 * 4) {
                           checks.raise();
                           return;
                       }
@@ -438,14 +443,14 @@ const mdux::spec::Register aBoundButtonDrawsItsWordOverItsFace{
                       const std::uint32_t fullFault = draw::packColor(mdux::core::ColorRgba8{.r = 204, .g = 41, .b = 36, .a = 255});
                       const std::uint32_t white     = draw::packColor(mdux::core::ColorRgba8{.r = 255, .g = 255, .b = 255, .a = 255});
                       checks.expect(vertices[0].color == fullFault, "the critical button's face stays opaque under its word");
-                      checks.expect(vertices[4].color == white, "and its word is white, the ink that contrasts with Fault");
+                      checks.expect(vertices[faceVertices].color == white, "and its word is white, the ink that contrasts with Fault");
 
                       // The word is centred on the face (#523). `STR-HALT`'s ink box is two 4x6 blocks 5px
                       // apart, so 9px wide and 6px tall, on a 100x40 face at (20, 30): the margins are
                       // (100 - 9) / 2 = 45 and (40 - 6) / 2 = 17, so the first glyph lands at (65, 47)
                       // and the second five pixels along. Written out, not derived through `wordCorner()`.
-                      checks.expect(vertices[4].x == 65.0F && vertices[4].y == 47.0F, "the word's ink is centred on the face");
-                      checks.expect(vertices[8].x == 70.0F, std::format("the second block is 5px along, got {}", vertices[8].x));
+                      checks.expect(vertices[faceVertices].x == 65.0F && vertices[faceVertices].y == 47.0F, "the word's ink is centred on the face");
+                      checks.expect(vertices[faceVertices + 4].x == 70.0F, std::format("the second block is 5px along, got {}", vertices[faceVertices + 4].x));
                       checks.raise();
                   })
             .Execute();
