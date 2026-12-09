@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "pattern": "compiled-bound-content",
+  "title": "Compiled content shows only values the host bound within the declared bounds",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-010-no-on-device-text-shaping.md",
+    "docs/adr/ADR-012-compiled-screen-artifacts.md",
+    "docs/adr/ADR-022-streaming-viewport-data-and-composition-contract.md"
+  ],
+  "components": [
+    "Label",
+    "Image",
+    "NumericDisplay",
+    "Clock",
+    "StatusIndicator",
+    "SignalTrace",
+    "VulkanViewport"
+  ],
+  "issues": [
+    "#17",
+    "#257",
+    "#258",
+    "#259",
+    "#322"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-BOUND-01",
+      "title": "A binding that does not fit its compiled template, list or budget shall be refused, and an unbound node shall draw no value.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Runtime, trace, reading and viewport cases and the monitor screen."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-BOUND-01",
+      "description": "A value that does not fit is truncated or saturated and read as another value.",
+      "controlled_by": [
+        "REQ-IP-BOUND-01"
+      ]
+    },
+    {
+      "id": "HAZ-IP-BOUND-02",
+      "description": "Missing data is drawn as a plausible value.",
+      "controlled_by": [
+        "REQ-IP-BOUND-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-BOUND-01",
+      "requirement_id": "REQ-IP-BOUND-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ScreenRuntimeTests.cpp",
+        "tests/medui/ReadingTests.cpp",
+        "tests/medui/TraceTests.cpp",
+        "tests/medui/ViewportContractTests.cpp",
+        "generated/screen/endoscope-monitor"
+      ],
+      "passed": false
+    }
+  ]
+}

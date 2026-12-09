@@ -130,7 +130,12 @@ add_executable(evidence_tests
     governance/JustificationTests.cpp
     governance/ComplianceProgramTests.cpp
     governance/ComplianceTests.cpp
+    governance/RecordRegisterTests.cpp
 )
+
+# The interaction-pattern records are read from the source tree (ADR-057); the test writes nothing.
+set_source_files_properties(governance/RecordRegisterTests.cpp
+    PROPERTIES COMPILE_DEFINITIONS "MDUX_TEST_SOURCE_ROOT=\"${CMAKE_SOURCE_DIR}\"")
 
 target_link_libraries(evidence_tests PRIVATE mdux_test_framework MduX::Core)
 target_include_directories(evidence_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

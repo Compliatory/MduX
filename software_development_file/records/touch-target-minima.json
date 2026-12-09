@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "pattern": "touch-target-minima",
+  "title": "Every pressable target meets a declared physical size and spacing",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-049-touch-target-minima-in-physical-units.md"
+  ],
+  "components": [
+    "Button",
+    "CriticalButton",
+    "IconButton",
+    "ButtonGroup",
+    "Keyboard",
+    "NumericKeypad",
+    "Checkbox",
+    "Switch",
+    "RadioGroup",
+    "SegmentedControl",
+    "ToggleButton",
+    "Slider",
+    "Stepper",
+    "RangeSlider",
+    "Dropdown",
+    "WheelPicker",
+    "OptionList"
+  ],
+  "issues": [
+    "#494"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-TOUCH-01",
+      "title": "A screen with something to press shall declare its panel pitch and a touch profile, and a target below its minimum size or spacing shall be refused (MDUX-X015).",
+      "source_clause": "IEC 62366-1:2015 §5.3 Identify known or foreseeable hazards and hazardous situations",
+      "verification_intent": "Touch compile cases."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-TOUCH-001",
+      "description": "A press lands on a neighbouring control.",
+      "controlled_by": [
+        "REQ-IP-TOUCH-01"
+      ]
+    },
+    {
+      "id": "HAZ-TOUCH-002",
+      "description": "A press on a small target is missed and believed taken.",
+      "controlled_by": [
+        "REQ-IP-TOUCH-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-TOUCH-01",
+      "requirement_id": "REQ-IP-TOUCH-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/TouchTests.cpp"
+      ],
+      "passed": false
+    }
+  ]
+}

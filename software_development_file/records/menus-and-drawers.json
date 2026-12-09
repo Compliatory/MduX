@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "pattern": "menus-and-drawers",
+  "title": "Menus and drawers navigate only along compiled edges",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/parity/dictionary-extension/A2-DRAFT-D-containers.md"
+  ],
+  "components": [
+    "Menu",
+    "Drawer"
+  ],
+  "issues": [
+    "#534"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-MENU-01",
+      "title": "A menu target absent from the compiled navigation graph shall be refused.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Planned: compile and interaction cases of A2-DRAFT-D3."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-MENU-01",
+      "description": "The operator is taken somewhere other than the item named.",
+      "controlled_by": [
+        "REQ-IP-MENU-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-MENU-01",
+      "requirement_id": "REQ-IP-MENU-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-D-containers.md"
+      ],
+      "passed": false
+    }
+  ]
+}

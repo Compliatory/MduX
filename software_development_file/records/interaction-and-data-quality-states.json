@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "pattern": "interaction-and-data-quality-states",
+  "title": "A closed interaction or data-quality state is selected by the host and drawn over a node",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-031-interaction-and-data-quality-states.md"
+  ],
+  "components": [
+    "Button",
+    "CriticalButton",
+    "NumericDisplay",
+    "Clock",
+    "StatusIndicator",
+    "SignalTrace",
+    "TextInput",
+    "VulkanViewport",
+    "ProgressBar",
+    "Bar",
+    "ArcGauge",
+    "Scale",
+    "ActivityIndicator",
+    "LineChart",
+    "BarChart",
+    "ScatterChart"
+  ],
+  "issues": [
+    "#399",
+    "#455"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-STATE-01",
+      "title": "A host-selected state outside the closed set shall be refused, and each non-nominal state shall be drawn over its own node by more than colour.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "State runtime tests, the state matrix of mdux-verify-ui and committed states.json files."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-STATE-001",
+      "description": "A stale value is read as live because the host did not establish staleness or it was not drawn.",
+      "controlled_by": [
+        "REQ-IP-STATE-01"
+      ]
+    },
+    {
+      "id": "HAZ-STATE-002",
+      "description": "A disabled control, above all a CriticalButton, is read as enabled.",
+      "controlled_by": [
+        "REQ-IP-STATE-01"
+      ]
+    },
+    {
+      "id": "HAZ-STATE-003",
+      "description": "An invalid or out-of-range value is read as a reading.",
+      "controlled_by": [
+        "REQ-IP-STATE-01"
+      ]
+    },
+    {
+      "id": "HAZ-STATE-004",
+      "description": "A state of the wrong node is drawn after a slot was renamed.",
+      "controlled_by": [
+        "REQ-IP-STATE-01"
+      ]
+    },
+    {
+      "id": "HAZ-STATE-005",
+      "description": "State marks hide the value they qualify.",
+      "controlled_by": [
+        "REQ-IP-STATE-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-STATE-01",
+      "requirement_id": "REQ-IP-STATE-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/StateTests.cpp",
+        "tests/verify_ui/StateMatrixTests.cpp",
+        "generated/scenario/endoscope-monitor-states"
+      ],
+      "passed": false
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "pattern": "range-entry-with-units",
+  "title": "A ranged value is a fixed-point number on a declared grid with one unit per quantity",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-038-range-controls-over-a-baked-unit-table.md",
+    "docs/adr/ADR-051-locale-aware-dynamic-values.md"
+  ],
+  "components": [
+    "Slider",
+    "Stepper",
+    "RangeSlider",
+    "NumericDisplay"
+  ],
+  "issues": [
+    "#450",
+    "#496"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-RANGE-01",
+      "title": "A value off its grid or outside its range shall be refused, never clamped or snapped, and the unit shall be drawn as part of the number.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Range runtime and compile cases."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-RANGE-001",
+      "description": "A value is read in the wrong unit, mmHg taken for kPa.",
+      "controlled_by": [
+        "REQ-IP-RANGE-01"
+      ]
+    },
+    {
+      "id": "HAZ-RANGE-002",
+      "description": "A value shown is not the device's.",
+      "controlled_by": [
+        "REQ-IP-RANGE-01"
+      ]
+    },
+    {
+      "id": "HAZ-RANGE-003",
+      "description": "A setting is changed to an unintended value.",
+      "controlled_by": [
+        "REQ-IP-RANGE-01"
+      ]
+    },
+    {
+      "id": "HAZ-RANGE-004",
+      "description": "A number is misread through its locale format.",
+      "controlled_by": [
+        "REQ-IP-RANGE-01"
+      ]
+    },
+    {
+      "id": "HAZ-RANGE-005",
+      "description": "Low and high limits are taken for each other.",
+      "controlled_by": [
+        "REQ-IP-RANGE-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-RANGE-01",
+      "requirement_id": "REQ-IP-RANGE-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/RangeTests.cpp",
+        "tests/medui/RangeCompileTests.cpp",
+        "generated/screen/range-panel"
+      ],
+      "passed": false
+    }
+  ]
+}

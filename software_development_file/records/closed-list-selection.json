@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "pattern": "closed-list-selection",
+  "title": "An entry is chosen from a closed list shown page by page",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-043-selection-from-a-closed-list.md"
+  ],
+  "components": [
+    "Dropdown",
+    "WheelPicker",
+    "OptionList"
+  ],
+  "issues": [
+    "#486"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-LIST-01",
+      "title": "A selection outside the list shall be refused; an open list shall take every press but a reachable CriticalButton's, and the compiler shall decide what it may cover.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Selection runtime and compile cases and the replayed selection scenario."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-LIST-001",
+      "description": "An entry is chosen that was not meant.",
+      "controlled_by": [
+        "REQ-IP-LIST-01"
+      ]
+    },
+    {
+      "id": "HAZ-LIST-002",
+      "description": "A selection is shown that is not the device's.",
+      "controlled_by": [
+        "REQ-IP-LIST-01"
+      ]
+    },
+    {
+      "id": "HAZ-LIST-003",
+      "description": "An open list hides what must be seen.",
+      "controlled_by": [
+        "REQ-IP-LIST-01"
+      ]
+    },
+    {
+      "id": "HAZ-LIST-004",
+      "description": "A press falls through an open list, or a halt is swallowed by it.",
+      "controlled_by": [
+        "REQ-IP-LIST-01"
+      ]
+    },
+    {
+      "id": "HAZ-LIST-005",
+      "description": "A chosen entry is out of sight on another page.",
+      "controlled_by": [
+        "REQ-IP-LIST-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-LIST-01",
+      "requirement_id": "REQ-IP-LIST-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/SelectionTests.cpp",
+        "tests/medui/SelectionCompileTests.cpp",
+        "generated/scenario/selection-panel-interaction"
+      ],
+      "passed": false
+    }
+  ]
+}

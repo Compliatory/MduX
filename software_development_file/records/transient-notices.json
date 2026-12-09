@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "pattern": "transient-notices",
+  "title": "Transient notices carry no safety information",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/parity/dictionary-extension/A2-DRAFT-D-containers.md"
+  ],
+  "components": [
+    "Toast"
+  ],
+  "issues": [
+    "#536"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-TOAST-01",
+      "title": "A Toast that is safety-critical or traced to a requirement shall be refused, and a full queue shall count what it drops.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Planned: semantic and binding cases of A2-DRAFT-D5."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-TOAST-01",
+      "description": "Safety information disappears before it is read.",
+      "controlled_by": [
+        "REQ-IP-TOAST-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-TOAST-01",
+      "requirement_id": "REQ-IP-TOAST-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-D-containers.md"
+      ],
+      "passed": false
+    }
+  ]
+}

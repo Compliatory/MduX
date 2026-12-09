@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "pattern": "build-measured-charts",
+  "title": "Charts with axes measured at build time and gaps never bridged",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-046-charts-with-build-measured-axes.md"
+  ],
+  "components": [
+    "LineChart",
+    "BarChart",
+    "ScatterChart"
+  ],
+  "issues": [
+    "#491"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-CHT-01",
+      "title": "A gap shall never be bridged, only a finite y shall be saturated at the rail, and series shall differ by marker or pattern as well as colour.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Chart cases and rendered comparisons (VUI015)."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-CHT-001",
+      "description": "A point or bar is not where its value is.",
+      "controlled_by": [
+        "REQ-IP-CHT-01"
+      ]
+    },
+    {
+      "id": "HAZ-CHT-002",
+      "description": "One series is read as another.",
+      "controlled_by": [
+        "REQ-IP-CHT-01"
+      ]
+    },
+    {
+      "id": "HAZ-CHT-003",
+      "description": "A gap is read as data.",
+      "controlled_by": [
+        "REQ-IP-CHT-01"
+      ]
+    },
+    {
+      "id": "HAZ-CHT-004",
+      "description": "A saturated sample is read as a true value at the limit.",
+      "controlled_by": [
+        "REQ-IP-CHT-01"
+      ]
+    },
+    {
+      "id": "HAZ-CHT-005",
+      "description": "A series is named by nothing.",
+      "controlled_by": [
+        "REQ-IP-CHT-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-CHT-01",
+      "requirement_id": "REQ-IP-CHT-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ChartTests.cpp",
+        "tests/medui/ChartCompileTests.cpp",
+        "generated/screen/chart-panel"
+      ],
+      "passed": false
+    }
+  ]
+}

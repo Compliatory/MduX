@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "pattern": "build-time-line-breaking",
+  "title": "Line breaks and truncation are decided at bake time and never silently",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-035-paragraph-divider-and-build-time-truncation.md"
+  ],
+  "components": [
+    "Paragraph",
+    "Label"
+  ],
+  "issues": [
+    "#447"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-TRUNCATE-01",
+      "title": "A run shortened by the baker shall be marked in its package and refused (MDUX-X003) except in a non-critical Paragraph that authored the truncation.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Text bake and text budget cases."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-TRUNCATE-01",
+      "description": "A warning whose end is missing is read as complete.",
+      "controlled_by": [
+        "REQ-IP-TRUNCATE-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-TRUNCATE-01",
+      "requirement_id": "REQ-IP-TRUNCATE-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/text/TextBakeTests.cpp",
+        "tests/medui/TextBudgetTests.cpp",
+        "generated/screen/paragraph-panel"
+      ],
+      "passed": false
+    }
+  ]
+}

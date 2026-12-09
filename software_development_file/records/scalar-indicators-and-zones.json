@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "pattern": "scalar-indicators-and-zones",
+  "title": "A fixed-point value is drawn as a fill with static zone bands",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-045-scalar-indicators-and-zone-bands.md"
+  ],
+  "components": [
+    "ProgressBar",
+    "Bar",
+    "ArcGauge",
+    "Scale",
+    "ActivityIndicator"
+  ],
+  "issues": [
+    "#490"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-SCA-01",
+      "title": "A value outside the range shall be refused, no value shall draw no fill, and a zone band shall never recolour the fill.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Scalar cases and rendered minimum, middle and maximum comparisons (VUI015)."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-SCA-001",
+      "description": "No data is read as a low value.",
+      "controlled_by": [
+        "REQ-IP-SCA-01"
+      ]
+    },
+    {
+      "id": "HAZ-SCA-002",
+      "description": "A fill or needle is not where the value is.",
+      "controlled_by": [
+        "REQ-IP-SCA-01"
+      ]
+    },
+    {
+      "id": "HAZ-SCA-003",
+      "description": "A zone band is read as an alarm state or as the current value.",
+      "controlled_by": [
+        "REQ-IP-SCA-01"
+      ]
+    },
+    {
+      "id": "HAZ-SCA-004",
+      "description": "A scale beside a bar does not line up with it.",
+      "controlled_by": [
+        "REQ-IP-SCA-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-SCA-01",
+      "requirement_id": "REQ-IP-SCA-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ScalarTests.cpp",
+        "tests/medui/ScalarCompileTests.cpp",
+        "tests/verify_ui/IndicatorTests.cpp",
+        "generated/screen/scalar-panel"
+      ],
+      "passed": false
+    }
+  ]
+}

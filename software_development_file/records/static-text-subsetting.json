@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "pattern": "static-text-subsetting",
+  "title": "Atlases hold what static strings and declared dynamic ranges need",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-041-static-text-is-subset-at-bake-time.md"
+  ],
+  "components": [
+    "Label",
+    "NumericDisplay",
+    "Clock",
+    "Message"
+  ],
+  "issues": [
+    "#453"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-SUBSET-01",
+      "title": "Every character a declared dynamic range can compose shall be baked, and nothing composed on the device may depend on a glyph outside it.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Subset cases."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-SUBSET-01",
+      "description": "A glyph dropped from an atlas that a value later needs leaves a value that cannot be shown.",
+      "controlled_by": [
+        "REQ-IP-SUBSET-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-SUBSET-01",
+      "requirement_id": "REQ-IP-SUBSET-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/text/SubsetTests.cpp"
+      ],
+      "passed": false
+    }
+  ]
+}

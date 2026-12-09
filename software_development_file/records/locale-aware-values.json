@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "pattern": "locale-aware-values",
+  "title": "Dynamic values follow the locale by selection among shapes the baker measured",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-051-locale-aware-dynamic-values.md"
+  ],
+  "components": [
+    "NumericDisplay",
+    "Clock",
+    "Message"
+  ],
+  "issues": [
+    "#496"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-LOCALE-01",
+      "title": "A number or sentence shall be composed only from shapes the baker measured for the bound locale, and a rendering that does not write exactly the declared unit shall be refused.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Reading and locale verification cases."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-LOCALE-001",
+      "description": "A value is shown with another locale's convention and read as another number.",
+      "controlled_by": [
+        "REQ-IP-LOCALE-01"
+      ]
+    },
+    {
+      "id": "HAZ-LOCALE-002",
+      "description": "A sentence states something else than the source through a wrong plural or a dropped value.",
+      "controlled_by": [
+        "REQ-IP-LOCALE-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-LOCALE-01",
+      "requirement_id": "REQ-IP-LOCALE-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ReadingTests.cpp",
+        "tests/verify_ui/LocaleTests.cpp",
+        "generated/screen/locale-panel",
+        "generated/screen/notice-panel"
+      ],
+      "passed": false
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "pattern": "right-to-left-arrangement",
+  "title": "A right-to-left variant reflects slots and mirrors only a closed set of content",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-056-right-to-left-layout-variant.md"
+  ],
+  "components": [
+    "Row",
+    "Column",
+    "Grid",
+    "Overlay",
+    "Button",
+    "Label",
+    "Slider",
+    "SignalTrace",
+    "Image",
+    "NumericKeypad"
+  ],
+  "issues": [
+    "#499"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-MIRROR-01",
+      "title": "The right-to-left variant shall be selected by the host, presses shall resolve from the drawn arrangement, and content outside the closed mirroring set shall never be reflected.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Direction compile, draw and replay cases (VUI017)."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-MIRROR-001",
+      "description": "A waveform or time axis is read backwards.",
+      "controlled_by": [
+        "REQ-IP-MIRROR-01"
+      ]
+    },
+    {
+      "id": "HAZ-MIRROR-002",
+      "description": "An anatomical image is reflected and left read as right.",
+      "controlled_by": [
+        "REQ-IP-MIRROR-01"
+      ]
+    },
+    {
+      "id": "HAZ-MIRROR-003",
+      "description": "A press resolves to another control after mirroring.",
+      "controlled_by": [
+        "REQ-IP-MIRROR-01"
+      ]
+    },
+    {
+      "id": "HAZ-MIRROR-004",
+      "description": "A screen is drawn in the wrong arrangement for its reader.",
+      "controlled_by": [
+        "REQ-IP-MIRROR-01"
+      ]
+    },
+    {
+      "id": "HAZ-MIRROR-005",
+      "description": "A mirrored slider is adjusted the wrong way.",
+      "controlled_by": [
+        "REQ-IP-MIRROR-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-MIRROR-01",
+      "requirement_id": "REQ-IP-MIRROR-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/DirectionTests.cpp",
+        "tests/scenario/DirectionReplayTests.cpp"
+      ],
+      "passed": false
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "pattern": "date-and-time-entry",
+  "title": "Dates and times are entered field by field in the locale's order",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-055-date-and-time-entry.md"
+  ],
+  "components": [
+    "DatePicker",
+    "TimePicker",
+    "Calendar"
+  ],
+  "issues": [
+    "#489"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-DATE-01",
+      "title": "A step shall carry, wrap or clamp nothing, an unbound control shall show nothing, and field order and month names shall come from the bound locale.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Date and time cases and the replayed schedule scenario."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-DATE-001",
+      "description": "A date is read or entered with day and month exchanged.",
+      "controlled_by": [
+        "REQ-IP-DATE-01"
+      ]
+    },
+    {
+      "id": "HAZ-DATE-002",
+      "description": "A step silently changes another field.",
+      "controlled_by": [
+        "REQ-IP-DATE-01"
+      ]
+    },
+    {
+      "id": "HAZ-DATE-003",
+      "description": "A value defaults to a date nobody chose.",
+      "controlled_by": [
+        "REQ-IP-DATE-01"
+      ]
+    },
+    {
+      "id": "HAZ-DATE-004",
+      "description": "A reader of another calendar takes a Gregorian date for their own.",
+      "controlled_by": [
+        "REQ-IP-DATE-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-DATE-01",
+      "requirement_id": "REQ-IP-DATE-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/DateTimeTests.cpp",
+        "tests/medui/DateTimeCompileTests.cpp",
+        "generated/scenario/schedule-panel-entry"
+      ],
+      "passed": false
+    }
+  ]
+}

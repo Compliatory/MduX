@@ -38,11 +38,12 @@ architectural interfaces described in `SAD.md`.
   the `ComplianceProgram` that `mdux.governance` defines; no I/O in the module itself, and no
   types of its own. It declared its own `Requirement`/`VerificationCase`/`Hazard`/`ProblemReport`
   until those collided with `mdux.governance`'s; see that module's header for why the duplicates
-  were removed rather than kept alongside. **State the gap plainly:** no `ComplianceProgram`
-  has actually been populated for MduX's own release as of this document — only the types and
-  their unit tests (in `evidence_tests`, synthetic fixture IDs like `REQ-001`/`HAZ-001`,
-  not real MduX requirements) exist. A real, populated program for MduX itself is future work, not
-  something this document should imply already exists.
+  were removed rather than kept alongside. The requirements, hazards and verification records of MduX's own
+  interaction patterns are the register under `software_development_file/records/`
+  ([ADR-057](../../../docs/adr/ADR-057-lifecycle-records-per-interaction-pattern.md)), which
+  `evidence_tests` assembles into a `ComplianceProgram` and validates. **State the gap plainly:** it
+  covers interaction patterns only, records no problem report, audit event or safety class, claims no
+  verification outcome, and is not a release record for MduX.
 
 ## 3. Interface detailed design
 

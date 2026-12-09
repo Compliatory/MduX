@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "pattern": "script-shaping-in-the-baker",
+  "title": "Scripts beyond Tier 1 are shaped by the baker, approved per locale on evidence",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/adr/ADR-028-script-support-shaping-in-the-baker.md"
+  ],
+  "components": [
+    "Label",
+    "Paragraph"
+  ],
+  "issues": [
+    "#401",
+    "#551",
+    "#559"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-SCRIPT-01",
+      "title": "The baker shall refuse any lookup type or feature it does not implement for a locale's script tier instead of skipping it.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Planned: per lookup-type unit tests and the per-locale fixture corpora of ADR-028 D4."
+    },
+    {
+      "id": "REQ-IP-SCRIPT-02",
+      "title": "A locale shall be listed as approved only when its fixture corpus, review and verification evidence are recorded.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Planned: docs/i18n/locales.json generated and gated (#559)."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-SCRIPT-001",
+      "description": "A string is shaped wrongly and a clinical word reads as a different word.",
+      "controlled_by": [
+        "REQ-IP-SCRIPT-01",
+        "REQ-IP-SCRIPT-02"
+      ]
+    },
+    {
+      "id": "HAZ-SCRIPT-003",
+      "description": "Indic reordering places a pre-base matra or reph on the wrong syllable.",
+      "controlled_by": [
+        "REQ-IP-SCRIPT-01",
+        "REQ-IP-SCRIPT-02"
+      ]
+    },
+    {
+      "id": "HAZ-SCRIPT-004",
+      "description": "Bidirectional resolution reorders a value, unit, sign or range in right-to-left text.",
+      "controlled_by": [
+        "REQ-IP-SCRIPT-02"
+      ]
+    },
+    {
+      "id": "HAZ-SCRIPT-005",
+      "description": "Digits are drawn in an unexpected shape or two digit systems are mixed on one screen.",
+      "controlled_by": [
+        "REQ-IP-SCRIPT-02"
+      ]
+    },
+    {
+      "id": "HAZ-SCRIPT-006",
+      "description": "Layout is mirrored where it must not be, or a directional icon is not mirrored.",
+      "controlled_by": [
+        "REQ-IP-SCRIPT-02"
+      ]
+    },
+    {
+      "id": "HAZ-SCRIPT-007",
+      "description": "A glyph is taken from an unintended font, or a Han character drawn in another locale's form.",
+      "controlled_by": [
+        "REQ-IP-SCRIPT-02"
+      ]
+    },
+    {
+      "id": "HAZ-SCRIPT-008",
+      "description": "A line breaks inside a value, between a value and its unit, or inside a word.",
+      "controlled_by": [
+        "REQ-IP-SCRIPT-01"
+      ]
+    },
+    {
+      "id": "HAZ-SCRIPT-010",
+      "description": "A baker change silently re-shapes text that was already approved.",
+      "controlled_by": [
+        "REQ-IP-SCRIPT-02"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-SCRIPT-01",
+      "requirement_id": "REQ-IP-SCRIPT-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/adr/ADR-028-script-support-shaping-in-the-baker.md"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-SCRIPT-02",
+      "requirement_id": "REQ-IP-SCRIPT-02",
+      "method": "review",
+      "evidence_refs": [
+        "docs/adr/ADR-028-script-support-shaping-in-the-baker.md"
+      ],
+      "passed": false
+    }
+  ]
+}

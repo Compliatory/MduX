@@ -120,6 +120,33 @@ class CheckComponentInventoryTests(unittest.TestCase):
         """Accept the base document, so every rejection below is caused by its one change."""
         self.assertEqual(self.findings_for(BASE), [])
 
+    def records_findings(self, evidence: list, record: dict | None) -> list[str]:
+        """Return the AC-12 findings for `evidence`, with `record` committed as the one record file."""
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            (root / inventory.RECORDS).mkdir(parents=True)
+            if record is not None:
+                (root / inventory.RECORDS / "p.json").write_text(json.dumps(record), encoding="utf-8")
+            return inventory.check_records("Label", {"status": "met", "evidence": evidence}, root)
+
+    def test_accepts_a_record_listing_the_component(self) -> None:
+        record = {"components": ["Label"], "state": "delivered"}
+        self.assertEqual(self.records_findings([inventory.RECORDS + "p.json"], record), [])
+
+    def test_rejects_ac12_evidence_that_is_not_a_record(self) -> None:
+        self.assertIn("is not a record", self.records_findings(["docs/x.md"], None)[0])
+
+    def test_rejects_a_missing_record(self) -> None:
+        self.assertIn("cannot be read", self.records_findings([inventory.RECORDS + "p.json"], None)[0])
+
+    def test_rejects_a_record_for_another_component(self) -> None:
+        record = {"components": ["Image"], "state": "delivered"}
+        self.assertIn("listing Label", self.records_findings([inventory.RECORDS + "p.json"], record)[0])
+
+    def test_rejects_a_planned_record(self) -> None:
+        record = {"components": ["Label"], "state": "planned"}
+        self.assertIn("delivered record", self.records_findings([inventory.RECORDS + "p.json"], record)[0])
+
     def test_rejects_a_grammar_component_the_inventory_omits(self) -> None:
         """Refuse an inventory that is silent about a component the compiler accepts."""
         grammar = {"components": [{"name": "Label"}, {"name": "Image"}]}

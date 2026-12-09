@@ -437,9 +437,11 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/compiled-arrangement.json",
+            "software_development_file/records/right-to-left-arrangement.json"
+          ]
         }
       }
     },
@@ -512,9 +514,11 @@
           "note": "documented, in the grammar and in the authoring skill; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/compiled-arrangement.json",
+            "software_development_file/records/right-to-left-arrangement.json"
+          ]
         }
       }
     },
@@ -587,9 +591,11 @@
           "note": "documented, in the grammar and in the authoring skill; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/compiled-arrangement.json",
+            "software_development_file/records/right-to-left-arrangement.json"
+          ]
         }
       }
     },
@@ -662,9 +668,11 @@
           "note": "documented, in the grammar and in the authoring skill; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/compiled-arrangement.json",
+            "software_development_file/records/right-to-left-arrangement.json"
+          ]
         }
       }
     },
@@ -734,9 +742,19 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/bidirectional-text.json",
+            "software_development_file/records/build-time-line-breaking.json",
+            "software_development_file/records/compiled-bound-content.json",
+            "software_development_file/records/declared-text-contrast.json",
+            "software_development_file/records/font-fallback-at-bake-time.json",
+            "software_development_file/records/mark-positioning-and-normalisation.json",
+            "software_development_file/records/minimum-text-size.json",
+            "software_development_file/records/right-to-left-arrangement.json",
+            "software_development_file/records/static-text-subsetting.json",
+            "software_development_file/records/typography-roles.json"
+          ]
         }
       }
     },
@@ -806,9 +824,11 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/compiled-bound-content.json",
+            "software_development_file/records/right-to-left-arrangement.json"
+          ]
         }
       }
     },
@@ -888,9 +908,17 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/button-families-and-hold-to-repeat.json",
+            "software_development_file/records/declared-text-contrast.json",
+            "software_development_file/records/draw-primitives.json",
+            "software_development_file/records/interaction-and-data-quality-states.json",
+            "software_development_file/records/minimum-text-size.json",
+            "software_development_file/records/right-to-left-arrangement.json",
+            "software_development_file/records/touch-target-minima.json",
+            "software_development_file/records/traced-action-press.json"
+          ]
         }
       }
     },
@@ -971,9 +999,15 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/declared-text-contrast.json",
+            "software_development_file/records/draw-primitives.json",
+            "software_development_file/records/interaction-and-data-quality-states.json",
+            "software_development_file/records/minimum-text-size.json",
+            "software_development_file/records/touch-target-minima.json",
+            "software_development_file/records/traced-action-press.json"
+          ]
         }
       }
     },
@@ -1065,9 +1099,18 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/bidirectional-text.json",
+            "software_development_file/records/compiled-bound-content.json",
+            "software_development_file/records/declared-text-contrast.json",
+            "software_development_file/records/interaction-and-data-quality-states.json",
+            "software_development_file/records/locale-aware-values.json",
+            "software_development_file/records/minimum-text-size.json",
+            "software_development_file/records/range-entry-with-units.json",
+            "software_development_file/records/static-text-subsetting.json",
+            "software_development_file/records/typography-roles.json"
+          ]
         }
       }
     },
@@ -1156,9 +1199,16 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/compiled-bound-content.json",
+            "software_development_file/records/declared-text-contrast.json",
+            "software_development_file/records/interaction-and-data-quality-states.json",
+            "software_development_file/records/locale-aware-values.json",
+            "software_development_file/records/minimum-text-size.json",
+            "software_development_file/records/static-text-subsetting.json",
+            "software_development_file/records/typography-roles.json"
+          ]
         }
       }
     },
@@ -1236,9 +1286,14 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/compiled-bound-content.json",
+            "software_development_file/records/declared-text-contrast.json",
+            "software_development_file/records/interaction-and-data-quality-states.json",
+            "software_development_file/records/minimum-text-size.json",
+            "software_development_file/records/state-not-by-colour-alone.json"
+          ]
         }
       }
     },
@@ -1324,9 +1379,15 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/declared-text-contrast.json",
+            "software_development_file/records/governed-text-entry.json",
+            "software_development_file/records/interaction-and-data-quality-states.json",
+            "software_development_file/records/mark-positioning-and-normalisation.json",
+            "software_development_file/records/minimum-text-size.json",
+            "software_development_file/records/on-screen-keys.json"
+          ]
         }
       }
     },
@@ -1414,9 +1475,12 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/compiled-bound-content.json",
+            "software_development_file/records/interaction-and-data-quality-states.json",
+            "software_development_file/records/right-to-left-arrangement.json"
+          ]
         }
       }
     },
@@ -1500,9 +1564,11 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/compiled-bound-content.json",
+            "software_development_file/records/interaction-and-data-quality-states.json"
+          ]
         }
       }
     },
@@ -1585,9 +1651,11 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/closed-set-choice.json",
+            "software_development_file/records/touch-target-minima.json"
+          ]
         }
       }
     },
@@ -1671,9 +1739,11 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/closed-set-choice.json",
+            "software_development_file/records/touch-target-minima.json"
+          ]
         }
       }
     },
@@ -1758,9 +1828,11 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/closed-set-choice.json",
+            "software_development_file/records/touch-target-minima.json"
+          ]
         }
       }
     },
@@ -1843,9 +1915,11 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/closed-set-choice.json",
+            "software_development_file/records/touch-target-minima.json"
+          ]
         }
       }
     },
@@ -1928,9 +2002,12 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/closed-set-choice.json",
+            "software_development_file/records/state-not-by-colour-alone.json",
+            "software_development_file/records/touch-target-minima.json"
+          ]
         }
       }
     },
@@ -2013,9 +2090,12 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/range-entry-with-units.json",
+            "software_development_file/records/right-to-left-arrangement.json",
+            "software_development_file/records/touch-target-minima.json"
+          ]
         }
       }
     },
@@ -2100,9 +2180,12 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/button-families-and-hold-to-repeat.json",
+            "software_development_file/records/range-entry-with-units.json",
+            "software_development_file/records/touch-target-minima.json"
+          ]
         }
       }
     },
@@ -2185,9 +2268,11 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/range-entry-with-units.json",
+            "software_development_file/records/touch-target-minima.json"
+          ]
         }
       }
     },
@@ -2271,9 +2356,11 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/closed-list-selection.json",
+            "software_development_file/records/touch-target-minima.json"
+          ]
         }
       }
     },
@@ -2358,9 +2445,11 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/closed-list-selection.json",
+            "software_development_file/records/touch-target-minima.json"
+          ]
         }
       }
     },
@@ -2443,9 +2532,11 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/closed-list-selection.json",
+            "software_development_file/records/touch-target-minima.json"
+          ]
         }
       }
     },
@@ -2527,9 +2618,12 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/button-families-and-hold-to-repeat.json",
+            "software_development_file/records/symbol-package-icons.json",
+            "software_development_file/records/touch-target-minima.json"
+          ]
         }
       }
     },
@@ -2611,9 +2705,11 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/button-families-and-hold-to-repeat.json",
+            "software_development_file/records/touch-target-minima.json"
+          ]
         }
       }
     },
@@ -2697,9 +2793,12 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/governed-text-entry.json",
+            "software_development_file/records/mark-positioning-and-normalisation.json",
+            "software_development_file/records/on-screen-keys.json"
+          ]
         }
       }
     },
@@ -2783,9 +2882,11 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/on-screen-keys.json",
+            "software_development_file/records/touch-target-minima.json"
+          ]
         }
       }
     },
@@ -2869,9 +2970,12 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/on-screen-keys.json",
+            "software_development_file/records/right-to-left-arrangement.json",
+            "software_development_file/records/touch-target-minima.json"
+          ]
         }
       }
     },
@@ -2955,9 +3059,11 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/date-and-time-entry.json",
+            "software_development_file/records/declared-text-contrast.json"
+          ]
         }
       }
     },
@@ -3041,9 +3147,11 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/date-and-time-entry.json",
+            "software_development_file/records/declared-text-contrast.json"
+          ]
         }
       }
     },
@@ -3127,9 +3235,11 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/date-and-time-entry.json",
+            "software_development_file/records/declared-text-contrast.json"
+          ]
         }
       }
     },
@@ -3201,9 +3311,15 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/bidirectional-text.json",
+            "software_development_file/records/build-time-line-breaking.json",
+            "software_development_file/records/declared-text-contrast.json",
+            "software_development_file/records/font-fallback-at-bake-time.json",
+            "software_development_file/records/mark-positioning-and-normalisation.json",
+            "software_development_file/records/minimum-text-size.json"
+          ]
         }
       }
     },
@@ -3287,9 +3403,12 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/bidirectional-text.json",
+            "software_development_file/records/locale-aware-values.json",
+            "software_development_file/records/static-text-subsetting.json"
+          ]
         }
       }
     },
@@ -3361,9 +3480,11 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/compiled-arrangement.json",
+            "software_development_file/records/draw-primitives.json"
+          ]
         }
       }
     },
@@ -3437,9 +3558,11 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/draw-primitives.json",
+            "software_development_file/records/symbol-package-icons.json"
+          ]
         }
       }
     },
@@ -3524,9 +3647,12 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/draw-primitives.json",
+            "software_development_file/records/interaction-and-data-quality-states.json",
+            "software_development_file/records/scalar-indicators-and-zones.json"
+          ]
         }
       }
     },
@@ -3612,9 +3738,12 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/draw-primitives.json",
+            "software_development_file/records/interaction-and-data-quality-states.json",
+            "software_development_file/records/scalar-indicators-and-zones.json"
+          ]
         }
       }
     },
@@ -3700,9 +3829,12 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/draw-primitives.json",
+            "software_development_file/records/interaction-and-data-quality-states.json",
+            "software_development_file/records/scalar-indicators-and-zones.json"
+          ]
         }
       }
     },
@@ -3774,9 +3906,12 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/draw-primitives.json",
+            "software_development_file/records/interaction-and-data-quality-states.json",
+            "software_development_file/records/scalar-indicators-and-zones.json"
+          ]
         }
       }
     },
@@ -3850,9 +3985,12 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/draw-primitives.json",
+            "software_development_file/records/interaction-and-data-quality-states.json",
+            "software_development_file/records/scalar-indicators-and-zones.json"
+          ]
         }
       }
     },
@@ -3938,9 +4076,12 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/build-measured-charts.json",
+            "software_development_file/records/draw-primitives.json",
+            "software_development_file/records/interaction-and-data-quality-states.json"
+          ]
         }
       }
     },
@@ -4026,9 +4167,12 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/build-measured-charts.json",
+            "software_development_file/records/draw-primitives.json",
+            "software_development_file/records/interaction-and-data-quality-states.json"
+          ]
         }
       }
     },
@@ -4114,9 +4258,12 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/build-measured-charts.json",
+            "software_development_file/records/draw-primitives.json",
+            "software_development_file/records/interaction-and-data-quality-states.json"
+          ]
         }
       }
     },
@@ -4209,9 +4356,12 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/declared-text-contrast.json",
+            "software_development_file/records/paged-tables.json",
+            "software_development_file/records/state-not-by-colour-alone.json"
+          ]
         }
       }
     },
@@ -4304,9 +4454,12 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/declared-text-contrast.json",
+            "software_development_file/records/paged-tables.json",
+            "software_development_file/records/state-not-by-colour-alone.json"
+          ]
         }
       }
     },
@@ -4386,9 +4539,10 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/machine-readable-marks.json"
+          ]
         }
       }
     },
@@ -4468,9 +4622,10 @@
           "note": "documented, in the grammar, serialized and previewed; no component gallery"
         },
         "AC-12": {
-          "status": "partial",
-          "closedBy": "H4",
-          "note": "no per-component requirement and hazard record"
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/machine-readable-marks.json"
+          ]
         }
       }
     },

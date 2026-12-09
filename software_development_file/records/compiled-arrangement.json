@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "pattern": "compiled-arrangement",
+  "title": "A screen is arranged at build time into disjoint or declared-overlaid rectangles",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-012-compiled-screen-artifacts.md",
+    "docs/adr/ADR-011-deterministic-medui-compile-boundary.md"
+  ],
+  "components": [
+    "Row",
+    "Column",
+    "Grid",
+    "Overlay",
+    "Divider"
+  ],
+  "issues": [
+    "#400",
+    "#447"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-ARRANGE-01",
+      "title": "The compiler shall solve every node's rectangle at build time and refuse a screen in which a node does not fit its container or two nodes overlap outside a declared Overlay.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Layout and nesting cases refuse overflow and undeclared overlap; committed bundles are re-baked byte for byte."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-ARRANGE-01",
+      "description": "A control or value is hidden behind, or displaced from, the content it belongs to because the arrangement was computed on the device or overlapped unnoticed.",
+      "controlled_by": [
+        "REQ-IP-ARRANGE-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-ARRANGE-01",
+      "requirement_id": "REQ-IP-ARRANGE-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/LayoutTests.cpp",
+        "tests/medui/ContainerLayoutTests.cpp",
+        "generated/screen/container-layout"
+      ],
+      "passed": false
+    }
+  ]
+}

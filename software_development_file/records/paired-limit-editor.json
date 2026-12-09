@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "pattern": "paired-limit-editor",
+  "title": "Low and high limits are edited as a pair that cannot cross",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+  ],
+  "components": [
+    "LimitEditor"
+  ],
+  "issues": [
+    "#542"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-LIMITS-01",
+      "title": "Low above or equal to high shall be refused, and an edit that would cross the other limit shall be refused, not pushed.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Planned: binding and interaction cases of A2-DRAFT-E6."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-LIMITS-01",
+      "description": "Alarm limits are set inverted or one is moved without the operator meaning to.",
+      "controlled_by": [
+        "REQ-IP-LIMITS-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-LIMITS-01",
+      "requirement_id": "REQ-IP-LIMITS-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+      ],
+      "passed": false
+    }
+  ]
+}

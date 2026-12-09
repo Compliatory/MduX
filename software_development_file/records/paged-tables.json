@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "pattern": "paged-tables",
+  "title": "Tables and lists are paged, never scrolled, with data quality per cell",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-047-paged-tables-and-lists-with-per-cell-data-quality.md"
+  ],
+  "components": [
+    "Table",
+    "List"
+  ],
+  "issues": [
+    "#492"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-TBL-01",
+      "title": "Rows above max_rows and a page past either end shall be refused, an unbound table shall draw nothing, and data quality shall be per cell.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Table cases and the replayed paging scenario."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-TBL-001",
+      "description": "A value is read on the wrong row.",
+      "controlled_by": [
+        "REQ-IP-TBL-01"
+      ]
+    },
+    {
+      "id": "HAZ-TBL-002",
+      "description": "A stale or invalid cell is taken for current.",
+      "controlled_by": [
+        "REQ-IP-TBL-01"
+      ]
+    },
+    {
+      "id": "HAZ-TBL-003",
+      "description": "A row on another page is taken not to exist.",
+      "controlled_by": [
+        "REQ-IP-TBL-01"
+      ]
+    },
+    {
+      "id": "HAZ-TBL-004",
+      "description": "No data is read as an empty table.",
+      "controlled_by": [
+        "REQ-IP-TBL-01"
+      ]
+    },
+    {
+      "id": "HAZ-TBL-005",
+      "description": "A word index names the wrong word.",
+      "controlled_by": [
+        "REQ-IP-TBL-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-TBL-01",
+      "requirement_id": "REQ-IP-TBL-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/TableTests.cpp",
+        "tests/medui/TableCompileTests.cpp",
+        "generated/scenario/table-panel-paging"
+      ],
+      "passed": false
+    }
+  ]
+}

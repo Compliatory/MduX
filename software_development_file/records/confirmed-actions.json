@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "pattern": "confirmed-actions",
+  "title": "A critical action needs a declared second gesture",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+  ],
+  "components": [
+    "ConfirmAction"
+  ],
+  "issues": [
+    "#540"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-CONFIRM-01",
+      "title": "An action shall activate only on the second press, after the full hold or at the end of the slide, and cancel on early release or focus loss.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Planned: interaction cases of A2-DRAFT-E4."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-CONFIRM-01",
+      "description": "A critical action is triggered by an accidental touch.",
+      "controlled_by": [
+        "REQ-IP-CONFIRM-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-CONFIRM-01",
+      "requirement_id": "REQ-IP-CONFIRM-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+      ],
+      "passed": false
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "pattern": "typography-roles",
+  "title": "A text node draws with the baked font of its declared typography role",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-040-typography-roles-and-multi-page-atlases.md"
+  ],
+  "components": [
+    "Label",
+    "NumericDisplay",
+    "Clock"
+  ],
+  "issues": [
+    "#452"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-TYPE-01",
+      "title": "A run shall be drawn only with the glyph indices of the font that positioned it, and each text shall be measured against its box at its role's size.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Typography compile cases and the typography screen."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-TYPE-01",
+      "description": "A run drawn with another font's glyph indices shows other characters.",
+      "controlled_by": [
+        "REQ-IP-TYPE-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-TYPE-01",
+      "requirement_id": "REQ-IP-TYPE-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/TypographyCompileTests.cpp",
+        "generated/screen/typography-panel"
+      ],
+      "passed": false
+    }
+  ]
+}

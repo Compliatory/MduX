@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "pattern": "trend-charts",
+  "title": "Trends draw gaps as gaps with locale-formatted time",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+  ],
+  "components": [
+    "TrendChart"
+  ],
+  "issues": [
+    "#544"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-TREND-01",
+      "title": "A missing sample shall never be interpolated, and a marker outside the time span shall be refused.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Planned: cases of A2-DRAFT-E8."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-TREND-01",
+      "description": "An interval without data is read as stable physiology.",
+      "controlled_by": [
+        "REQ-IP-TREND-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-TREND-01",
+      "requirement_id": "REQ-IP-TREND-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+      ],
+      "passed": false
+    }
+  ]
+}

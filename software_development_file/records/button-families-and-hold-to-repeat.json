@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "pattern": "button-families-and-hold-to-repeat",
+  "title": "Symbol buttons, button matrices and declared hold-to-repeat",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-044-button-families-and-hold-to-repeat.md"
+  ],
+  "components": [
+    "IconButton",
+    "ButtonGroup",
+    "Button",
+    "Stepper"
+  ],
+  "issues": [
+    "#487"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-BTN-01",
+      "title": "A symbol shall never identify a control without a label, and a held control shall repeat only where declared, over injected time, never on a safety control.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Button family cases and the replayed repeat scenario."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-BTN-001",
+      "description": "A symbol is read as another action.",
+      "controlled_by": [
+        "REQ-IP-BTN-01"
+      ]
+    },
+    {
+      "id": "HAZ-BTN-002",
+      "description": "The wrong key of a matrix is pressed.",
+      "controlled_by": [
+        "REQ-IP-BTN-01"
+      ]
+    },
+    {
+      "id": "HAZ-BTN-003",
+      "description": "A held control steps a value far past the intent.",
+      "controlled_by": [
+        "REQ-IP-BTN-01"
+      ]
+    },
+    {
+      "id": "HAZ-BTN-004",
+      "description": "Repetition continues after the finger has left.",
+      "controlled_by": [
+        "REQ-IP-BTN-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-BTN-01",
+      "requirement_id": "REQ-IP-BTN-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ButtonFamilyTests.cpp",
+        "tests/medui/ButtonFamilyCompileTests.cpp",
+        "generated/scenario/button-panel-repeat"
+      ],
+      "passed": false
+    }
+  ]
+}

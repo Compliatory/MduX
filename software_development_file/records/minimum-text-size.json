@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "pattern": "minimum-text-size",
+  "title": "Text meets a minimum cap height at the declared viewing distance",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-050-minimum-text-size-at-a-declared-viewing-distance.md"
+  ],
+  "components": [
+    "Label",
+    "Paragraph",
+    "Button",
+    "CriticalButton",
+    "NumericDisplay",
+    "Clock",
+    "StatusIndicator",
+    "TextInput"
+  ],
+  "issues": [
+    "#495"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-LEGIBLE-01",
+      "title": "A screen that draws text shall declare a viewing distance, and a cap height below its script's minimum shall be refused (MDUX-X016); an unrecorded script is refused.",
+      "source_clause": "IEC 62366-1:2015 §5.3 Identify known or foreseeable hazards and hazardous situations",
+      "verification_intent": "Legibility cases."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-LEGIBLE-001",
+      "description": "Text too small at the working distance is read wrongly or not at all.",
+      "controlled_by": [
+        "REQ-IP-LEGIBLE-01"
+      ]
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-LEGIBLE-01",
+      "requirement_id": "REQ-IP-LEGIBLE-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/LegibilityTests.cpp"
+      ],
+      "passed": false
+    }
+  ]
+}

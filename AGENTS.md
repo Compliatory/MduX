@@ -583,6 +583,10 @@ records for workstreams B-E, and the contract release each epic child needs, are
 sequencing table there before adding a component. Read it before adding a component, and update it when one
 changes status.
 
+Each interaction pattern's requirements, hazards and verification records live in
+`software_development_file/records/` ([ADR-057](docs/adr/ADR-057-lifecycle-records-per-interaction-pattern.md)):
+add or update one with the change that touches the pattern, before implementing a new one.
+
 ## 8. Definition of done
 
 - Relevant build and tests were executed where the environment permits, with results reported
