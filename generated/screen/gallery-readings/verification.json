@@ -9,7 +9,7 @@
     {
       "id": "gallery-readings",
       "role": "goldens",
-      "sha256": "7e3ef65f1487c4b3c0fb674617f64305cfba81454af55e77c9dc47272b3a882a"
+      "sha256": "4bc951eef6a346f77212ce5520f15bbb5ce7233e1cf2d1574fa906ad35c2cba2"
     },
     {
       "id": "mdux-ui",
@@ -71,6 +71,11 @@
       "check": "Bounds",
       "nodeId": "temperature",
       "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    },
+    {
+      "check": "ColorHash",
+      "nodeId": "temperature",
+      "reason": "the mark composites other colours over the node's tint"
     }
   ],
   "outcomes": [
@@ -95,6 +100,26 @@
       "scope": "en-US"
     },
     {
+      "candidateProfile": {
+        "check": {
+          "id": "tint-composition",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "ColorHash",
+      "finding": "Held",
+      "nodeId": "temperature",
+      "observationProfile": {
+        "id": "mdux.local/tint-composition",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
       "check": "InkContainment",
       "finding": "Held",
       "nodeId": "numeric-caption",
@@ -195,6 +220,26 @@
       "scope": "fr-FR"
     },
     {
+      "candidateProfile": {
+        "check": {
+          "id": "tint-composition",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "ColorHash",
+      "finding": "Held",
+      "nodeId": "temperature",
+      "observationProfile": {
+        "id": "mdux.local/tint-composition",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
       "check": "InkContainment",
       "finding": "Held",
       "nodeId": "numeric-caption",
@@ -295,6 +340,26 @@
       "scope": "ru-RU"
     },
     {
+      "candidateProfile": {
+        "check": {
+          "id": "tint-composition",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "ColorHash",
+      "finding": "Held",
+      "nodeId": "temperature",
+      "observationProfile": {
+        "id": "mdux.local/tint-composition",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
       "check": "InkContainment",
       "finding": "Held",
       "nodeId": "numeric-caption",
@@ -390,6 +455,26 @@
       "nodeId": "temperature",
       "observationProfile": {
         "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "tint-composition",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "ColorHash",
+      "finding": "Held",
+      "nodeId": "temperature",
+      "observationProfile": {
+        "id": "mdux.local/tint-composition",
         "version": 1
       },
       "scope": "vi-VN"

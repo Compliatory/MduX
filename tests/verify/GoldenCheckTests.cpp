@@ -599,8 +599,10 @@ const mdux::spec::Register aTwoLayerCompositeIsAllowedTwoStepsOfRounding{
                       // Until #432 a bound button painted its field dimmed and then its word, two
                       // composites each quantised to eight bits, and this was a pixel lavapipe
                       // produced for it. The face is opaque now, so no committed screen needs a
-                      // second step and the driver passes one; the allowance stays because a node
-                      // that is composited twice still needs it, and the arithmetic is the same.
+                      // second step and the driver passes one - except for a reading bound to a sample
+                      // (#521), whose digits are a second composite of its field's tint and which
+                      // `gallery-readings` pins with `ColorHash`; the allowance stays because a node
+                      // that is composited twice needs it, and the arithmetic is the same.
                       // `Theme.Colors.Fault` over `Theme.Colors.TopbarBackground` spans five units
                       // of red against 173 of green, so one step of rounding on red implies a
                       // fifth of coverage while green and blue pin it to a hundredth - and the

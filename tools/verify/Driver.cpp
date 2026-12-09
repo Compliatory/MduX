@@ -258,7 +258,7 @@ groundFor(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledN
 /**
  * @brief How many device composites produced what `colorHash()` compares for a golden node.
  *
- * One, for every node. It was two for a bound button until #432, because the face was dimmed and the
+ * One, for every node but a reading bound to a sample (`goldenCompositesFor()`, #521). It was two for a bound button until #432, because the face was dimmed and the
  * word was a second composite of the same tint over it. The face is now opaque - `SRC_ALPHA` with an
  * alpha of one writes the source byte exactly - so the face is one write and a glyph edge is one
  * composite of the ink over it, which is the single step of slack `colorHash()` allows. Granting
@@ -266,6 +266,26 @@ groundFor(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledN
  */
 [[nodiscard]] constexpr std::size_t goldenComposites() noexcept {
     return 1U;
+}
+
+/**
+ * @brief `goldenComposites()` for a node, given whether a live reading is drawn in it (#521).
+ *
+ * A `NumericDisplay` bound to a sample paints its field at `boundFieldCoverage` and then its digits in the same tint
+ * over it, so a pixel under a glyph edge is two device composites of one tint, not one.
+ * `couldBeBlend()` allows one step per composite and a driver rounds each blend its own way: lavapipe's two blends
+ * left a blue channel two steps from the ideal where radv's left it within one, which one step of slack refused as
+ * `ForeignColour`. Granting the second step is the honest count, not a looser one - and it is bound into the
+ * evidence configuration token through `blendToleranceOf()`, so a reader sees which number decided.
+ */
+[[nodiscard]] constexpr std::size_t goldenCompositesFor(bool liveReading) noexcept {
+    return liveReading ? 2U : goldenComposites();
+}
+
+/// Whether `node` is a reading whose field a live value is drawn over, given the ids `layered` names.
+[[nodiscard]] bool isLayered(const mdux::medui::CompiledNode& node, std::span<const std::string> layered) {
+    return std::holds_alternative<mdux::medui::NumericDisplaySpec>(node.payload)
+           && std::ranges::any_of(layered, [&](const std::string& id) { return id == node.id; });
 }
 
 /// What a node's *run* is composited onto, and how many device composites produced it.
@@ -547,7 +567,8 @@ FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage&    screen,
                               const mdux::medui::ThemeBinding&     theme,
                               const mv::FramebufferView*           switchedOn,
                               std::span<const mv::FramebufferView> viewFrames,
-                              std::span<const std::string>         skippedWords) {
+                              std::span<const std::string>         skippedWords,
+                              std::span<const std::string>         layeredNodes) {
     FrameEvaluation result;
     const bool      hasText = binding != nullptr;
 
@@ -560,7 +581,7 @@ FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage&    screen,
             return result;
         }
         const auto expectation =
-            mv::GoldenExpectation::create(golden, screen, scope, groundFor(screen, *node, theme), goldenComposites(), theme);
+            mv::GoldenExpectation::create(golden, screen, scope, groundFor(screen, *node, theme), goldenCompositesFor(isLayered(*node, layeredNodes)), theme);
         if (!expectation.has_value()) {
             result.failure = "validated golden expectation for node '" + std::string{golden.nodeId}
                              + "' became unconstructible before render: " + std::string{mv::describe(expectation.error())};
@@ -2173,6 +2194,13 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
     if (!readDeclaredContrast(screenDirectory, *packageText, result) || !readSamples(screenDirectory, screen, samples, result)) {
         return result;
     }
+    // The readings a sample is bound to, whose field a live value is drawn over (#521).
+    std::vector<std::string> layeredNodes;
+    for (const mdux::medui::CompiledNode& candidate : screen.nodes) {
+        if (std::holds_alternative<mdux::medui::NumericDisplaySpec>(candidate.payload) && samples.covers(candidate)) {
+            layeredNodes.emplace_back(candidate.id);
+        }
+    }
     if ((!samples.readings.empty() || samples.now.has_value()) && !hasText) {
         report(result.diagnostics, screenDirectory / "report.json", "VUI014", "the screen declares samples and approves no locale-keyed text to draw them with");
         return result;
@@ -2337,7 +2365,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                                                    screen,
                                                                    scope,
                                                                    node == nullptr ? theme.ground() : groundFor(screen, *node, theme),
-                                                                   node == nullptr ? 1U : goldenComposites(),
+                                                                   node == nullptr ? 1U : goldenCompositesFor(node != nullptr && isLayered(*node, layeredNodes)),
                                                                    theme);
             if (!expectation.has_value()) {
                 report(result.diagnostics,
@@ -2961,7 +2989,9 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                        *framebuffer,
                                        theme,
                                        needsOn && switchedOn.has_value() ? &*switchedOn : nullptr,
-                                       viewFrames);
+                                       viewFrames,
+                                       {},
+                                       layeredNodes);
         if (evaluated.failure.has_value()) {
             report(result.diagnostics, packagePath, "VUI008", std::move(*evaluated.failure));
             return result;
