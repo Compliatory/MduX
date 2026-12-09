@@ -1107,17 +1107,17 @@ TEST_CASE("An authored screen's critical control reaches the pixels as a face an
     // over it would have none.
     CHECK(inkPixels > 0);
 
-    // Where the word is: the ink box the committed run predicts, at the node's corner, which is the
-    // placement rule a `Label` uses and this reuses unchanged.
+    // Where the word is: the ink box the committed run predicts, centred on the face (#523).
     const InkBox derived = inkOfRun(bound, "STR-EM-HALT");
     REQUIRE(derived.found);
 
     const InkBox painted = paintedWithin(pixels, surface, control->bounds, pixels[faceIndex]);
     REQUIRE(painted.found);
-    CHECK(painted.left == control->bounds.x);
-    CHECK(painted.top == control->bounds.y);
+    // Centred on the face (#523): the same margin on both sides of an axis, rounded down.
     CHECK(painted.right - painted.left == derived.right - derived.left);
     CHECK(painted.bottom - painted.top == derived.bottom - derived.top);
+    CHECK(painted.left == control->bounds.x + (control->bounds.width - (derived.right - derived.left)) / 2);
+    CHECK(painted.top == control->bounds.y + (control->bounds.height - (derived.bottom - derived.top)) / 2);
 
     // And the label's own pixels are a press target's, not a neighbour's: the build-time promise
     // that the widest approved translation fits this face, observable.

@@ -1843,6 +1843,9 @@ namespace {
  * carrying a rectangle whose word was refused - and the field's coverage depends on whether a word
  * will cover it, so the measurement has to come first in any case.
  *
+ * `centred` puts the word in the middle of the face rather than on its start corner (#523): a button's
+ * word, where `centresWord()` says so. The ink box is the one measured above, so this is arithmetic.
+ *
  * Writes `stats.rects` and `stats.steps` and nothing else: which counter a *node* increments is the
  * caller's, because a bound state and a drawn button are different facts about a frame.
  */
@@ -1853,7 +1856,8 @@ namespace {
                                                                        const std::array<float, 4>& colour,
                                                                        const ThemeBinding&         theme,
                                                                        FrameStats&                 stats,
-                                                                       bool                        fromEnd = false) noexcept {
+                                                                       bool                        fromEnd = false,
+                                                                       bool                        centred = false) noexcept {
     std::span<const std::byte> records{};
     InkBox                     ink{};
     if (text.bound()) {
@@ -1894,12 +1898,13 @@ namespace {
         if (!wordColour.has_value()) {
             return mdux::core::err(wordColour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
         }
-        // The ink box's corner on the node's corner, `measureInk()`'s placement rule and the label
-        // path's arithmetic - not a second copy of a decision, the same one.
+        // The ink box's corner on the face's corner, `measureInk()`'s placement rule and the label
+        // path's arithmetic - not a second copy of a decision, the same one - or, for a button, the box
+        // centred on the face (#523). `wordCorner()` is shared with `mdux.verify`.
         // A mirrored node's word keeps its distance from the right edge instead (ADR-056).
-        const auto originX = fromEnd ? static_cast<mdux::core::Px>(bounds.x + bounds.width) - ink.right
-                                     : static_cast<mdux::core::Px>(bounds.x) - ink.left;
-        const auto originY = static_cast<mdux::core::Px>(bounds.y) - ink.top;
+        const auto corner  = wordCorner(bounds, ink.width(), ink.height(), centred, fromEnd);
+        const auto originX = fromEnd ? corner.left + ink.width() - ink.right : corner.left - ink.left;
+        const auto originY = corner.top - ink.top;
 
         const std::size_t verticesBefore = list.vertices().size();
         if (const auto recorded = mdux::text::draw::recordRun(list, *text.font(), records, originX, originY, *wordColour, text.windowAt(0));
@@ -4380,7 +4385,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             if (!colour.has_value()) {
                 return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
             }
-            if (const auto captioned = recordCaptionedField(list, text, node.bounds, face->labelKey, *colour, theme, stats, node.mirrored); !captioned.has_value()) {
+            if (const auto captioned = recordCaptionedField(list, text, node.bounds, face->labelKey, *colour, theme, stats, node.mirrored, centresWord(node.payload)); !captioned.has_value()) {
                 return refuse(captioned.error());
             }
             if (!withinScreenBudget()) {

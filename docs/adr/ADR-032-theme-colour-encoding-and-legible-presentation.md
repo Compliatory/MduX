@@ -177,6 +177,11 @@ fixed here rather than reproduced there.
 
 ## Implementation Notes
 
+Issue #523 added one placement rule to the face composition without changing its colours: the word of a
+`Button` or `CriticalButton` is centred on the face by `wordCorner()` (`mdux.medui.screen`), integer
+arithmetic on the ink box `measureInk()` already measures, and `mdux.verify` computes the expected
+position with the same function. Other captioned faces keep their start corner.
+
 `ThemeColor`/`themeColors`/`inkOn()` are in `include/mdux/medui/Schema.cppm`;
 `ThemeBinding::inkOnFace()` and the face composition (`recordCaptionedField()`, the `TextInput` field)
 are in `mdux.medui.screen` / `src/medui/Screen.cpp`; `GoldenExpectation::hasInk()`/`ink()` and
