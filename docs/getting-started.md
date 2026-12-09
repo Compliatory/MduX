@@ -340,6 +340,36 @@ With no window, `--render=<dir>` writes every page in every locale and theme, an
 `en-US`, as PNG files; `--check` drives the controls with no device at all. CI runs both
 (`ctest -R example.gallery`), and the GCC leg attaches the images as the `component-gallery` artifact.
 
+#### Building and running it from a clean checkout
+
+You need CMake 4.0 or later and GCC 16.1 or later (see [Prerequisites](#prerequisites); a distribution's own
+CMake and `g++` are often older, and a GCC 16 pre-release snapshot is not enough). On Debian or Ubuntu the
+rest is, as the Linux CI leg installs it, the Vulkan loader and a software driver, and what GLFW needs to open
+a window:
+
+```bash
+sudo apt install ninja-build pkg-config libvulkan-dev vulkan-tools vulkan-utility-libraries-dev \
+    spirv-tools mesa-vulkan-drivers libglfw3-dev libwayland-dev wayland-protocols libxrandr-dev \
+    libxinerama-dev libxcursor-dev libxi-dev
+```
+
+Then the ordinary sequence for a new project:
+
+```bash
+git clone <this repository> && cd MduX
+mkdir build && cd build
+cmake .. -G Ninja
+cmake --build . --target ComponentGalleryExample
+./examples/ComponentGalleryExample
+```
+
+`-G Ninja` is required (see [Prerequisites](#prerequisites)); without it, `cmake ..` stops and says so. Building
+only that target compiles the library and the gallery's screens, not the test suite. The configure still
+fetches SpecLab, which the tests use (and GLFW, if the system has none at 3.4 or later), so the first
+configure needs network access. The window needs a
+display and a Vulkan device (a software driver such as Mesa's lavapipe is enough); without a display, use
+`--render=<dir>` instead.
+
 ## Consuming MduX
 
 Install, then `find_package`:

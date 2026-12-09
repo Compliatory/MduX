@@ -107,18 +107,6 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     _mdux_verify_llvm_archive_tool("${CMAKE_RANLIB}" "llvm-ranlib")
 endif()
 
-# Check after the compiler/platform diagnostics so unsupported macOS combinations get the specific
-# remediation rather than a generic missing-import-metadata error.
-if(23 IN_LIST CMAKE_CXX_COMPILER_IMPORT_STD)
-    message(STATUS "C++23 import std metadata available")
-elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL "19.40")
-    message(STATUS "__CMAKE::CXX23 target NOT available, but MSVC ${CMAKE_CXX_COMPILER_VERSION} should support import std with /experimental:module")
-else()
-    message(FATAL_ERROR
-        "The selected compiler and standard library do not provide C++23 import std support. "
-        "CMAKE_CXX_COMPILER_IMPORT_STD='${CMAKE_CXX_COMPILER_IMPORT_STD}'.")
-endif()
-
 # Generator validation.
 #
 # CMake implements C++ modules for the Ninja, Ninja Multi-Config and Visual Studio 17.4+
@@ -127,8 +115,10 @@ endif()
 #
 # This check exists so that a plain `cmake ..` - which picks the platform default, "Unix
 # Makefiles" on Linux - fails here with an actionable message. Without it, the first thing to
-# notice is `find_package(Threads)` below, which fails inside a try_compile with a CMake-internal
-# backtrace that never mentions the generator.
+# notice is the `import std` check just below, which reads "not supported" because only the Ninja
+# generators fill in `CMAKE_CXX_COMPILER_IMPORT_STD` - an error that never mentions the generator -
+# or, past it, `find_package(Threads)`, which fails inside a try_compile with a CMake-internal
+# backtrace. So this runs first, ahead of both.
 if(NOT CMAKE_GENERATOR MATCHES "Ninja")
     message(FATAL_ERROR
         "MduX requires the Ninja generator, but CMake selected \"${CMAKE_GENERATOR}\".\n"
@@ -142,6 +132,18 @@ if(NOT CMAKE_GENERATOR MATCHES "Ninja")
         "\n"
         "If Ninja is missing: `apt install ninja-build`, `dnf install ninja-build`,\n"
         "or `winget install Ninja-build.Ninja`.")
+endif()
+
+# Check after the compiler/platform diagnostics so unsupported macOS combinations get the specific
+# remediation rather than a generic missing-import-metadata error.
+if(23 IN_LIST CMAKE_CXX_COMPILER_IMPORT_STD)
+    message(STATUS "C++23 import std metadata available")
+elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL "19.40")
+    message(STATUS "__CMAKE::CXX23 target NOT available, but MSVC ${CMAKE_CXX_COMPILER_VERSION} should support import std with /experimental:module")
+else()
+    message(FATAL_ERROR
+        "The selected compiler and standard library do not provide C++23 import std support. "
+        "CMAKE_CXX_COMPILER_IMPORT_STD='${CMAKE_CXX_COMPILER_IMPORT_STD}'.")
 endif()
 
 # Platform validation
