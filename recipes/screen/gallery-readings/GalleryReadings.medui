@@ -36,9 +36,9 @@ Screen GalleryReadings {
         height: 64px;
         spacing: 16px;
     
-        // `Bounds` only: under lavapipe `ColorHash` refuses the partial-coverage field of a reading that
-        // is bound to a sample, as this one is.
-        @safety_critical(cv_check: [Bounds])
+        // A reading bound to a sample is a field at partial coverage with the digits over it in the same
+        // tint, so `ColorHash` has to allow for both composites (#521).
+        @safety_critical(cv_check: [Bounds, ColorHash])
         NumericDisplay {
             id: temperature;
             width: 600px;

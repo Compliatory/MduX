@@ -288,7 +288,8 @@ struct ChartData {
 
 /// `switchedOn` is the same frame with every `Switch` on, needed only where the screen carries one;
 /// `viewFrames` holds one frame per `TextTargets::views`, in order (#486). A text target named in
-/// `skippedWords` is not checked and needs no frame: a scenario capture shows one view of a control.
+/// `skippedWords` is not checked and needs no frame: a scenario capture shows one view of a control. A node named in
+/// `layeredNodes` is a reading with a live value over its field, which is two composites to `colorHash()` (#521).
 [[nodiscard]] FrameEvaluation evaluateFrame(const mdux::medui::ScreenPackage&              screen,
                                             std::span<const mdux::verify::GoldenEntry>     goldens,
                                             mdux::verify::RenderScope                      scope,
@@ -298,7 +299,8 @@ struct ChartData {
                                             const mdux::medui::ThemeBinding&               theme      = {},
                                             const mdux::verify::FramebufferView*           switchedOn = nullptr,
                                             std::span<const mdux::verify::FramebufferView> viewFrames   = {},
-                                            std::span<const std::string>                   skippedWords = {});
+                                            std::span<const std::string>                   skippedWords = {},
+                                            std::span<const std::string>                   layeredNodes = {});
 
 /**
  * @brief One committed artifact the run bound, named by role rather than by filesystem path.
