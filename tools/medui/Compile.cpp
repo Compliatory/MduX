@@ -2437,9 +2437,12 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                 continue;
             }
             any                 = true;
-            const bool bordered = ms::fittedTo(ms::faceLookOf(node.payload), node.bounds).stroke > 0;
-            faceVertices += mdux::draw::roundedRectCost.vertices + (bordered ? mdux::draw::borderCost.vertices : 0);
-            faceIndices += mdux::draw::roundedRectCost.indices + (bordered ? mdux::draw::borderCost.indices : 0);
+            const auto fitted   = ms::fittedTo(ms::faceLookOf(node.payload), node.bounds);
+            const bool bordered = fitted.stroke > 0;
+            // A radius of zero is drawn as `addSolidRect()` is: a quad, which a one-pixel-wide face fits to.
+            const mdux::draw::PrimitiveCost fill = fitted.radius > 0 ? mdux::draw::roundedRectCost : mdux::draw::quadCost;
+            faceVertices += fill.vertices + (bordered ? mdux::draw::borderCost.vertices : 0);
+            faceIndices += fill.indices + (bordered ? mdux::draw::borderCost.indices : 0);
         }
         if (any) {
             for (const auto& locale : locales) {
