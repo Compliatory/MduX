@@ -626,7 +626,9 @@ Result<TextExpectation, VerifyError> TextExpectation::create(const mdux::medui::
         atlas = atlas.subspan(static_cast<std::size_t>(pageBytes * approved.firstPage), static_cast<std::size_t>(pageBytes * approved.pageCount));
     }
 
-    return build(node, scope, records, *font, atlas, ground, groundComposites, theme);
+    // Only a node of the screen is a face: the word of a choice, a row or a cell is a `ButtonSpec` stand-in
+    // that keeps its start corner, as the runtime places it (#523).
+    return build(node, scope, records, *font, atlas, ground, groundComposites, theme, owner == &node && mdux::medui::centresWord(node.payload));
 }
 
 Result<TextExpectation, VerifyError> TextExpectation::createSynthetic(const mdux::medui::CompiledNode& node,
@@ -639,7 +641,7 @@ Result<TextExpectation, VerifyError> TextExpectation::createSynthetic(const mdux
     if (textKeyOf(node).empty()) {
         return err(VerifyError::NodeCarriesNoTextKey);
     }
-    return build(node, scope, records, font, atlas, ground, groundComposites, mdux::medui::ThemeBinding{});
+    return build(node, scope, records, font, atlas, ground, groundComposites, mdux::medui::ThemeBinding{}, false);
 }
 
 Result<TextExpectation, VerifyError> TextExpectation::build(const mdux::medui::CompiledNode& node,
@@ -649,7 +651,8 @@ Result<TextExpectation, VerifyError> TextExpectation::build(const mdux::medui::C
                                                             std::span<const std::byte>       atlas,
                                                             ColorRgba8                       ground,
                                                             std::size_t                      groundComposites,
-                                                            const mdux::medui::ThemeBinding& theme) noexcept {
+                                                            const mdux::medui::ThemeBinding& theme,
+                                                            bool                             centred) noexcept {
     if (scope.isLocaleFree()) {
         // The locale-free scope exists so a textless screen keeps its geometric obligations, not so
         // a text obligation can lose the only thing that distinguishes one of its two from another.
@@ -720,10 +723,15 @@ Result<TextExpectation, VerifyError> TextExpectation::build(const mdux::medui::C
     // The placement rule, restated as the arithmetic it is: the ink box's corner goes on the node's
     // corner, so the origin added to every record is the node's corner less where the ink starts.
     // A mirrored node's text keeps its distance from the right edge (ADR-056).
-    const Px       left    = node.mirrored ? node.bounds.x + node.bounds.width - (ink.right - ink.left) : node.bounds.x;
-    const Px       originX = left - ink.left;
-    const Px       originY = node.bounds.y - ink.top;
-    const NodeRect placed{.x = left, .y = node.bounds.y, .width = ink.right - ink.left, .height = ink.bottom - ink.top};
+    // A button's word is centred on its face (#523); `wordCorner()` is the runtime's own arithmetic, and
+    // `centred` is the caller's, because only a node of the screen is a face.
+    const Px       inkWidth  = ink.right - ink.left;
+    const Px       inkHeight = ink.bottom - ink.top;
+    const auto     corner    = mdux::medui::wordCorner(node.bounds, inkWidth, inkHeight, centred, node.mirrored);
+    const Px       left      = corner.left;
+    const Px       originX   = left - ink.left;
+    const Px       originY   = corner.top - ink.top;
+    const NodeRect placed{.x = left, .y = corner.top, .width = inkWidth, .height = inkHeight};
 
     // The same box again, but only over texels a blend can be told from the ground (#420). The
     // metrics' box is exact on extent; a frame is exact on pixels, and a texel whose blend lands

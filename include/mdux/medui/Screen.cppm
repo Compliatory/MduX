@@ -131,6 +131,13 @@
 // over the finished face from theme tokens. The face itself is still never altered, so a node whose
 // state is `Enabled` and `Valid` is byte-identical to one drawn before.
 //
+// **Since #523 a button's word is centred on its face**, horizontally and vertically, on the ink box
+// `measureInk()` returns: `wordCorner()` is two integer margins, so the device still shapes nothing
+// (ADR-010) and `mdux.verify` computes the expected word position with the same function. A mirrored
+// face measures its margin from the right edge, so it is the reflection of the left-to-right one to the
+// pixel. Only `Button` and `CriticalButton` centre (`centresWord()`): the word of a table cell, a choice
+// option or a chart category is read in a row or column and keeps its start corner.
+//
 // **Since #432 a button's face is opaque and its word is a second colour.** Everything above about the
 // face stands; what changed is the composition on it. The word used to be the face's own tint over the
 // face dimmed to `boundFieldCoverage`, which cannot reach 4.5:1 with these hues (1.3:1 to 3.2:1
@@ -328,6 +335,41 @@ struct ButtonFace {
         return ButtonFace{.labelKey = critical->labelKey, .colorToken = critical->colorToken};
     }
     return std::nullopt;
+}
+
+/// Whether a node's word is centred on its face (#523): a `Button` and a `CriticalButton`.
+///
+/// The one place that says so, read by the runtime when it places a word and by `mdux.verify` when it
+/// says where the word should be, so the expectation and the frame cannot disagree about a component.
+/// Every other captioned face keeps the word at its start corner: a cell of a table, an option of a
+/// choice and a category of a chart are read in a row or a column, where an aligned start is the
+/// reading, and a `StatusIndicator` is not checked for its word's position.
+[[nodiscard]] constexpr bool centresWord(const NodePayload& payload) noexcept {
+    return std::holds_alternative<ButtonSpec>(payload) || std::holds_alternative<CriticalButtonSpec>(payload);
+}
+
+/// Where the top-left corner of a word's ink box lands on a face.
+struct WordCorner {
+    mdux::core::Px left{0};
+    mdux::core::Px top{0};
+};
+
+/**
+ * @brief Where a word whose ink box is `inkWidth` x `inkHeight` has that box's corner on a face.
+ *
+ * Arithmetic on two integers per axis, so the device decides nothing about text (ADR-010): the ink
+ * box is what `measureInk()` already returns for a baked run. Not centred, the corner is the face's
+ * start corner - its right edge when `mirrored` (ADR-056). Centred, the margin is the same on both
+ * sides of an axis, rounded down, and it is measured from the same edge, so a mirrored face is the
+ * reflection of its left-to-right one to the pixel rather than within one. A word larger than its
+ * face (which `TextOverflowsNode` refuses before this is asked) gets no negative margin.
+ */
+[[nodiscard]] constexpr WordCorner wordCorner(const NodeRect& bounds, mdux::core::Px inkWidth, mdux::core::Px inkHeight, bool centred, bool mirrored) noexcept {
+    const mdux::core::Px spareX  = bounds.width > inkWidth ? bounds.width - inkWidth : 0;
+    const mdux::core::Px spareY  = bounds.height > inkHeight ? bounds.height - inkHeight : 0;
+    const mdux::core::Px marginX = centred ? spareX / 2 : 0;
+    const mdux::core::Px marginY = centred ? spareY / 2 : 0;
+    return WordCorner{.left = mirrored ? bounds.x + bounds.width - marginX - inkWidth : bounds.x + marginX, .top = bounds.y + marginY};
 }
 
 /// Why a frame was refused. Every one leaves the draw list exactly as it was found.

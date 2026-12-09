@@ -1507,7 +1507,8 @@ private:
                                                                                 std::span<const std::byte>       atlas,
                                                                                 mdux::core::ColorRgba8           ground,
                                                                                 std::size_t                      groundComposites,
-                                                                                const mdux::medui::ThemeBinding& theme) noexcept;
+                                                                                const mdux::medui::ThemeBinding& theme,
+                                                                                bool                             centred) noexcept;
 
     TextExpectation(const mdux::medui::CompiledNode* node,
                     RenderScope                      scope,

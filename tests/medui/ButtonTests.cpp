@@ -236,6 +236,16 @@ constexpr ms::ScreenPackage stackedScreen = screenOver(stackedNodes, "stacked");
 static_assert(controlScreen.validate().has_value(), "the reference screen must be one a device could hold");
 static_assert(underScreen.validate().has_value(), "and so is a button over a panel");
 
+// Where a word goes on a face (#523), written out rather than derived. A 9x6 word on a 100x40 face at (20, 30):
+// the start corner, the centre, and - mirrored - the same distance from the right edge as the centre is from the
+// left, to the pixel, which an odd spare width (here 91) would break if it were rounded the other way round.
+static_assert(ms::wordCorner({20, 30, 100, 40}, 9, 6, false, false).left == 20 && ms::wordCorner({20, 30, 100, 40}, 9, 6, false, false).top == 30);
+static_assert(ms::wordCorner({20, 30, 100, 40}, 9, 6, true, false).left == 65 && ms::wordCorner({20, 30, 100, 40}, 9, 6, true, false).top == 47);
+static_assert(ms::wordCorner({20, 30, 100, 40}, 9, 6, true, true).left == 120 - 45 - 9 && ms::wordCorner({20, 30, 100, 40}, 9, 6, true, true).top == 47);
+static_assert(ms::wordCorner({20, 30, 100, 40}, 9, 6, false, true).left == 120 - 9, "a mirrored start corner is the right edge");
+static_assert(ms::wordCorner({0, 0, 4, 4}, 9, 9, true, false).left == 0 && ms::wordCorner({0, 0, 4, 4}, 9, 9, true, false).top == 0, "no negative margin");
+static_assert(ms::centresWord(ms::ButtonSpec{}) && ms::centresWord(ms::CriticalButtonSpec{}) && !ms::centresWord(ms::IconButtonSpec{}));
+
 /// The same screen carrying the labels fixture's real approval, so `TextBinding::create()` accepts it.
 [[nodiscard]] ms::ScreenPackage approve(const ms::ScreenPackage& screen) {
     ms::ScreenPackage bound    = screen;
@@ -430,11 +440,12 @@ const mdux::spec::Register aBoundButtonDrawsItsWordOverItsFace{
                       checks.expect(vertices[0].color == fullFault, "the critical button's face stays opaque under its word");
                       checks.expect(vertices[4].color == white, "and its word is white, the ink that contrasts with Fault");
 
-                      // The ink box in run coordinates is (0, -6), so placing its corner on the
-                      // node's corner lands the first glyph at (20, 30) rather than at (20, 24) -
-                      // the `Label` placement rule, reused rather than reinvented.
-                      checks.expect(vertices[4].x == 20.0F && vertices[4].y == 30.0F, "the word's ink starts at the node's corner");
-                      checks.expect(vertices[8].x == 25.0F, std::format("the second block is 5px along, got {}", vertices[8].x));
+                      // The word is centred on the face (#523). `STR-HALT`'s ink box is two 4x6 blocks 5px
+                      // apart, so 9px wide and 6px tall, on a 100x40 face at (20, 30): the margins are
+                      // (100 - 9) / 2 = 45 and (40 - 6) / 2 = 17, so the first glyph lands at (65, 47)
+                      // and the second five pixels along. Written out, not derived through `wordCorner()`.
+                      checks.expect(vertices[4].x == 65.0F && vertices[4].y == 47.0F, "the word's ink is centred on the face");
+                      checks.expect(vertices[8].x == 70.0F, std::format("the second block is 5px along, got {}", vertices[8].x));
                       checks.raise();
                   })
             .Execute();
