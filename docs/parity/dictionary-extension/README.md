@@ -151,7 +151,8 @@ position, not by number. A child needing `R0` needs no contract change and is no
 | F9 #402 | R3 | height and line-count text budgets, the explicit `overflow` policy; drafted by F9. **Filed as MedUI#35, accepted as MEDUI-DEC-012 on `main`, not in the pinned release** |
 | F10 #496 | R9 | [A2-DRAFT-F10](A2-DRAFT-F-typography.md): locale number formats, the extended clock and date format sets, unit-bearing templates and `Message`, implemented ahead of the pin with `MDUX-X017` |
 | F11 #497 | R12 | [A2-DRAFT-F11](A2-DRAFT-F11-entry.md): NFC at the input boundary and the per-tier entry decision ([ADR-053](../../adr/ADR-053-governed-text-entry-across-scripts.md)) |
-| F12, F13, F14 | R0 | nothing: runtime locale selection, translation workflow and locale verification are implementation work |
+| F13 #558 | R9 | [A2-DRAFT-F13](A2-DRAFT-F-typography.md): the translation lints `MDUX-X035` and `MDUX-X036`, implemented ahead of the pin; no grammar |
+| F12, F14 | R0 | nothing: runtime locale selection and locale verification are implementation work |
 | G1 #445 | R2 | [A2-DRAFT-G1](A2-DRAFT-G-accessibility.md): the declared contrast minimum and its diagnostic, implemented ahead of the pin as `MDUX-X001` |
 | G2-G4 | R2 | contrast, colour-redundancy, touch-target and legibility diagnostics, reading R2's tokens; drafted by G |
 | H1, H3, H4 | R0 | nothing |
