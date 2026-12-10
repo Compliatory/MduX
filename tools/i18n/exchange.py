@@ -196,19 +196,22 @@ def record(root: Path, locale: str, reviewer: str, competence: str, date: str) -
     texts = registry_packages(root, "text", locale)
     if not texts:
         raise ValueError(f"no committed text package for '{locale}'")
-    stale = [entry["id"] for entry in texts if unbaked(root, entry["id"])]
+    keyboards = registry_packages(root, "keyboard", locale)
+    # The source packages too: the catalogue shows what is baked, and the record digests what the recipe says.
+    reviewed = [entry["id"] for entry in texts]
+    if locale != SOURCE_LOCALE:
+        reviewed += [source_recipe(root, entry["id"], locale).stem for entry in texts]
+    stale = [name for name in reviewed if unbaked(root, name)]
+    stale += [entry["id"] for entry in keyboards if unbaked(root, entry["id"], "keyboard")]
     if stale:
         raise ValueError(f"re-bake before recording: not baked from their recipes: {', '.join(stale)}")
     strings = {entry["id"]: string_digests(root / "recipes" / "text" / f"{entry['id']}.toml") for entry in texts}
     # The keyboard packages carry the locale's keys, so the record approves them with its words (ADR-066).
-    packages = texts + registry_packages(root, "keyboard", locale)
+    packages = texts + keyboards
     document = {"schemaVersion": 1, "locale": locale, "reviewer": reviewer, "competence": competence, "date": date,
                 "fonts": registry_packages(root, "font", locale), "packages": packages, "strings": strings}
     if locale != SOURCE_LOCALE:
         sources = [source_recipe(root, entry["id"], locale) for entry in texts]
-        missing = [path.stem for path in sources if not path.is_file()]
-        if missing:
-            raise ValueError(f"no source recipe to record against: {', '.join(missing)}")
         document["sourceStrings"] = {path.stem: string_digests(path) for path in sources}
     return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
 

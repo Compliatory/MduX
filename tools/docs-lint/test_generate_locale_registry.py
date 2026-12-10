@@ -136,13 +136,15 @@ class Registry(unittest.TestCase):
 
     def record(self, **changes):
         recipe = self.root / "recipes/text/panel-en-us.toml"
+        if not recipe.is_file():
+            self.write("recipes/text/panel-en-us.toml", '[package]\nlocale = "en-US"\n[strings]\nkeys = ["STR-A"]\nvalues = ["A"]\n')
         if recipe.is_file():
-            self.write("generated/text/panel-en-us/report.json", json.dumps({"recipe": {"sha256": registry._digest(recipe)}}))
+            self.write("generated/text/panel-en-us/report.json", json.dumps({"recipe": {"path": "recipes/text/panel-en-us.toml", "sha256": registry._digest(recipe)}}))
         packages = {kind: [{"id": name, "sha256": registry._digest(self.root / "generated" / kind / name / "package.json")}]
                     for kind, name in (("font", "ui"), ("text", "panel-en-us"))}
         self.write("record.json", json.dumps({"locale": "en-US", "reviewer": "R", "competence": "synthetic", "date": "2026-12-10",
                                               "fonts": packages["font"], "packages": packages["text"],
-                                              "strings": {"panel-en-us": registry.string_digests(recipe) if recipe.is_file() else {}},
+                                              "strings": {"panel-en-us": registry.string_digests(recipe)},
                                               **changes}))
 
     def test_a_changed_string_fails_the_lint_until_approved_again(self):
@@ -167,9 +169,12 @@ class Registry(unittest.TestCase):
     def test_a_changed_source_wording_withdraws_a_translation_approval(self):
         recipe = '[package]\nlocale = "{}"\n[strings]\nkeys = ["STR-A"]\nvalues = ["{}"]\n'
         self.write("recipes/text/panel-en-us.toml", recipe.format("en-US", "Stop"))
+        source = self.root / "recipes/text/panel-en-us.toml"
+        self.write("generated/text/panel-en-us/report.json",
+                   json.dumps({"recipe": {"path": "recipes/text/panel-en-us.toml", "sha256": registry._digest(source)}}))
         self.write("recipes/text/panel-fr-fr.toml", recipe.format("fr-FR", "Arrêt"))
         baked = self.root / "recipes/text/panel-fr-fr.toml"
-        self.write("generated/text/panel-fr-fr/report.json", json.dumps({"recipe": {"sha256": registry._digest(baked)}}))
+        self.write("generated/text/panel-fr-fr/report.json", json.dumps({"recipe": {"path": "recipes/text/panel-fr-fr.toml", "sha256": registry._digest(baked)}}))
         packages = [{"id": "panel-fr-fr", "sha256": "0"}]
         self.write("record.json", json.dumps({
             "reviewer": "R", "competence": "synthetic", "date": "2026-12-10", "locale": "fr-FR", "fonts": [], "packages": packages,
@@ -178,9 +183,12 @@ class Registry(unittest.TestCase):
         problems = lambda: registry._record_problems(self.root, self.root / "record.json", "fr-FR", [], packages)
         self.assertEqual(problems(), [])
         self.write("recipes/text/panel-en-us.toml", recipe.format("en-US", "Start"))
+        self.assertTrue(any("is gone or not baked" in problem for problem in problems()), problems())
+        self.write("generated/text/panel-en-us/report.json",
+                   json.dumps({"recipe": {"path": "recipes/text/panel-en-us.toml", "sha256": registry._digest(source)}}))
         self.assertTrue(any("strings:STR-A" in problem for problem in problems()), problems())
         (self.root / "recipes/text/panel-en-us.toml").unlink()
-        self.assertTrue(any("no recipe left" in problem for problem in problems()), problems())
+        self.assertTrue(any("is gone or not baked" in problem for problem in problems()), problems())
 
     def test_a_record_without_a_reviewer_fails_the_lint(self):
         self.record()

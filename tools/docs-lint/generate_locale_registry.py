@@ -190,21 +190,23 @@ def _record_problems(root: Path, path: Path, locale: str, fonts: list[dict], pac
     # The wording is compared on its own: a recipe edited and not yet re-baked leaves every package digest as reviewed.
     reviewed = record.get("strings") if isinstance(record.get("strings"), dict) else {}
     for package in packages:
-        recipe = root / "recipes" / "text" / f"{package['id']}.toml"
-        if not recipe.is_file():
-            continue
-        if unbaked(root, package["id"]):
+        # Every reviewed package that carries words or keys has to be the bake of a recipe still in the tree.
+        kind = "text" if (root / "generated" / "text" / package["id"]).is_dir() else "keyboard"
+        if unbaked(root, package["id"], kind):
             found.append(f"{package['id']} is not baked from its current recipe")
+        recipe = root / "recipes" / "text" / f"{package['id']}.toml"
+        if kind != "text" or not recipe.is_file():
+            continue
         now = string_digests(recipe)
         then = reviewed.get(package["id"]) if isinstance(reviewed.get(package["id"]), dict) else {}
         changed = sorted(key for key in {*now, *then} if now.get(key) != then.get(key))
         if changed:
             found.append(f"{package['id']} changed: {', '.join(changed)}")
         # A translation approves a meaning: the wording it translates is part of what was reviewed.
-        source = source_recipe(root, package["id"], locale)
-        if locale != "en-US" and (root / "recipes" / "text" / f"{package['id']}.toml").is_file():
-            if not source.is_file():
-                found.append(f"{source.stem}, which {package['id']} translates, has no recipe left to compare")
+        if locale != "en-US":
+            source = source_recipe(root, package["id"], locale)
+            if unbaked(root, source.stem):
+                found.append(f"{source.stem}, which {package['id']} translates, is gone or not baked")
                 continue
             sources = record.get("sourceStrings") if isinstance(record.get("sourceStrings"), dict) else {}
             now = string_digests(source)
@@ -215,16 +217,14 @@ def _record_problems(root: Path, path: Path, locale: str, fonts: list[dict], pac
     return found
 
 
-def unbaked(root: Path, package: str) -> bool:
-    """Whether the text package `package` was not baked from its recipe as it stands now."""
-    recipe = root / "recipes" / "text" / f"{package}.toml"
-    if not recipe.is_file():
-        return False
+def unbaked(root: Path, package: str, kind: str = "text") -> bool:
+    """Whether the package was not baked from its recipe as that stands now; a recipe that is gone counts."""
     try:
-        baked = _json(root / "generated" / "text" / package / "report.json")["recipe"]["sha256"]
+        baked = _json(root / "generated" / kind / package / "report.json")["recipe"]
+        recipe = root / baked["path"]
+        return not recipe.is_file() or _digest(recipe) != baked["sha256"]
     except (OSError, ValueError, KeyError, TypeError):
         return True
-    return baked != _digest(recipe)
 
 
 def string_digests(recipe: Path) -> dict[str, str]:
