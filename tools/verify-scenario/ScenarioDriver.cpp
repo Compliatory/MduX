@@ -143,6 +143,10 @@ struct OwnedScenario {
                 case ms::StepKind::Motion:
                     step.stateValue = s.stateValue;
                     break;
+                case ms::StepKind::Turn:
+                    step.stateNode = s.stateNode;
+                    step.bound     = s.bound;
+                    break;
                 case ms::StepKind::Key:
                     step.key = s.key;
                     break;
@@ -194,7 +198,8 @@ struct OwnedScenario {
                                     .sampleSeed    = script.sampleSeed,
                                     .requirements  = requirementViews,
                                     .captureNames  = captureViews,
-                                    .steps         = steps};
+                                    .steps         = steps,
+                                    .productId     = script.productId};
     }
 };
 
@@ -990,6 +995,15 @@ RunResult run(const std::filesystem::path& scenarioDirectory, const RunOptions& 
                scenarioPath,
                "VSC002",
                std::format("scenario.json id '{}' does not match its directory '{}'", scenario.id, dir.filename().generic_string()));
+        return result;
+    }
+    // A product's scenario (#529) moves between screens; this verifier renders one, so it refuses by name
+    // rather than replaying part of it. The spec suite replays those.
+    if (!scenario.productId.empty()) {
+        report(result.diagnostics,
+               scenarioPath,
+               "VSC003",
+               std::format("'{}' is a scenario over product '{}', which this verifier does not replay", scenario.id, scenario.productId));
         return result;
     }
     if (const auto valid = scenario.validate(); !valid.has_value()) {

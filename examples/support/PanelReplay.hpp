@@ -41,6 +41,7 @@ struct PanelExtras {
     mdux::medui::ThemeBinding    theme{};
     mdux::medui::ScalarBinding   scalars{};
     mdux::medui::ChartBinding    charts{};
+    std::uint8_t                 opacity{255};  ///< below 255 while the screen fades in or out (#529)
 };
 
 /// The controls of one screen, as a host holds them between frames.
@@ -521,6 +522,14 @@ public:
         return current_ ? fields_[*current_].editor->caret() : std::nullopt;
     }
 
+    /// Voids whatever is held: the armed press, the repeating control and a pending Enter. For a host that
+    /// navigates away from this panel or covers it, so that nothing held beneath keeps firing (#529).
+    void releaseHeld() noexcept {
+        latch_.cancel();
+        held_.cancel();
+        keyboard_.cancel();
+    }
+
     [[nodiscard]] std::string_view latchArmed() const noexcept {
         return latch_.armedNode();
     }
@@ -537,6 +546,7 @@ public:
         if (!list) {
             return mdux::core::err(ms::ScreenError::BudgetExhausted);
         }
+        list->setOpacity(extras.opacity);
         const auto states = ms::StateBinding::create(*screen_, stateSlots);
         if (!states) {
             return mdux::core::err(states.error());

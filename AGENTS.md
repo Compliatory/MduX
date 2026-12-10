@@ -147,14 +147,15 @@ nothing activatable while a transition runs; read
 [ADR-058](docs/adr/ADR-058-fixed-step-animation-over-injected-time.md) before animating anything.
 `#529` has begun A7: a product recipe names a closed set of screens and `mdux-meduic` bakes their navigation graph,
 which `mdux.medui.navigation` follows and nothing else; read
-[ADR-059](docs/adr/ADR-059-screens-layers-and-navigation.md) before adding a `navigate:` or a screen. Modal layers and
-screen paging are not delivered yet.
+[ADR-059](docs/adr/ADR-059-screens-layers-and-navigation.md) before adding a `navigate:` or a screen. It also has modal
+layers (a screen drawn over another, which D2's dialog is placed in) and screen pagers turned by a host-bound index;
+a swipe and keyboard confinement under a layer are A8's.
 `#499` has given every compiled screen a right-to-left arrangement the host selects with `ScreenPackage::variant()`:
 slots are reflected at build time and only the closed set in `mirrorsContent()` mirrors inside them - a waveform, an image,
 a range or a keypad never does; read [ADR-056](docs/adr/ADR-056-right-to-left-layout-variant.md) before adding a component.
 `#486` has added `Dropdown`, `WheelPicker` and `OptionList`, local extensions over a closed list shown page by
 page: an open list takes every press but a `CriticalButton`'s, and the compiler decides what it may cover; read
-[ADR-043](docs/adr/ADR-043-selection-from-a-closed-list.md) before touching them or `popupMayCover()`.
+[ADR-043](docs/adr/ADR-043-selection-from-a-closed-list.md) before touching them or `layerMayCover()`.
 `#487` has added `IconButton`, `ButtonGroup` and `repeat:` on `Button`, `IconButton` and `Stepper`, local
 extensions: a symbol never identifies a control alone, and a held control repeats only where declared, over
 injected time, never on a safety control; read
@@ -392,7 +393,8 @@ look-alike command line; they are not needed to build by hand, and each uses its
   a freshly baked one, and nothing else carries it), `evidence-unit`, `determinism`, `noheap`,
   `pixel`, `regulatory`, `verify` (`mdux-verify-ui` over a committed screen bundle, registered per
   screen by `mdux_compile_screen()`; asserted as a named step on all four CI legs since `#282`, and
-  distinct from `evidence` because it compares a frame to a screen rather than bytes to bytes — also
+  distinct from `evidence` because it compares a frame to a screen rather than bytes to bytes;
+  `verify.product.<id>` runs `mdux-verify-ui --product` over a product's composed frames, `#529`. It also
   carries `verify_ui_spec`'s end-to-end check of `--medui-evidence-out`, the derived, uncommitted
   `MEDUI-PROFILE-RENDERED` E01 envelope, since `#314`),
   `conformance` (`conformance_spec` runs the pinned MedUI observation-profile corpus — the

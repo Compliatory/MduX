@@ -516,6 +516,38 @@ const mdux::spec::Register identifierParity{
             .Execute();
     }};
 
+const mdux::spec::Register productScripts{
+    "A script over a product takes its own steps and a screen script refuses them",
+    "evidence-unit",
+    [] {
+        return speclab::Test("scenario-script-product")
+            .Given("a product with one screen, one layer and one pager", [] {})
+            .When("parseScript() runs", [] {})
+            .Then("moves are accepted over the product and refused where they do not apply",
+                  [] {
+                      mdux::spec::Checks     checks;
+                      const sc::ProductNames product{.id = "p", .screens = {"home"}, .layers = {"notice"}, .pagers = {"data"}};
+                      const auto             over = [&](std::string_view body) {
+                          std::vector<cli::Diagnostic> diags;
+                          const std::string            text = std::string{"scenario s\nproduct p\nversion 1\nclock 2026-01-02 03:04:05\n"} + std::string{body};
+                          std::vector<sc::ScreenNode>  nodes = fixtureNodes();
+                          nodes.push_back(sc::ScreenNode{.id = "home/freeze", .kind = "Button", .centreX = 200, .centreY = 20});
+                          return sc::parseScript(text, "fixture.scenario", "home", nodes, diags, product).has_value();
+                      };
+                      checks.expect(over("pointer down home/freeze\nturn data 1\nadvance\nexpect screen home\nexpect layer -\nexpect navigation beneath-layer\n"),
+                                    "its own steps");
+                      checks.expect(!over("pointer down freeze\nadvance\n"), "a press names its screen");
+                      checks.expect(!over("turn other 0\nadvance\n"), "an unknown pager");
+                      checks.expect(!over("advance\nexpect layer other\n"), "an unknown layer");
+                      checks.expect(!over("advance\nexpect navigation sideways\n"), "an unknown refusal");
+                      checks.expect(!over("advance\ncapture c\n"), "no frame is captured");
+                      std::vector<cli::Diagnostic> diags;
+                      checks.expect(!parse("turn data 0\nadvance\n", diags).has_value(), "a screen script turns no page");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 }  // namespace
 
 const mdux::spec::Register aScalarMayBeNamedByNumber{

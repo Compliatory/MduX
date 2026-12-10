@@ -606,6 +606,8 @@ struct Invocation {
     double minContrast{0.0};
     /// `--direction=rtl`: see `RunOptions::direction`.
     mdux::medui::LayoutDirection direction{mdux::medui::LayoutDirection::LeftToRight};
+    /// `--product=<bundle>`, in place of `--screen`: check that product's composed frames (#529).
+    std::filesystem::path productDirectory{};
 };
 
 [[nodiscard]] std::string usage();
@@ -625,5 +627,52 @@ struct Invocation {
     }
     return 3;
 }
+
+// ---------------------------------------------------------------------------
+// A product's composed frames (#529, ADR-059), implemented in Composite.cpp. The comparisons are exact: both sides are
+// the same geometry drawn by the same renderer, so a tolerance would only hide a part drawn over another.
+// ---------------------------------------------------------------------------
+
+/// A read-back frame, rows tightly packed.
+struct Raster {
+    std::span<const mdux::core::ColorRgba8> pixels{};
+    std::int32_t                            width{0};
+    std::int32_t                            height{0};
+};
+
+/// A node a layer may never cover, by name.
+struct ReservedRegion {
+    std::string          nodeId{};
+    mdux::medui::NodeRect bounds{};
+};
+
+/**
+ * @brief What is wrong with a layer drawn over a screen; empty when nothing is.
+ *
+ * `base` is the screen and its frame, `composite` the same with the layer drawn over, `alone` the layer by itself.
+ * Outside `extent` the base must show unchanged; inside it the layer alone must; and no reserved region may meet
+ * `extent`, whether or not it has anything drawn in it now.
+ */
+[[nodiscard]] std::vector<std::string> checkLayerComposite(Raster base, Raster composite, Raster alone, mdux::medui::NodeRect extent,
+                                                           std::span<const ReservedRegion> reserved);
+
+/// What is wrong with a screen drawn with the frame: each must show its own nodes as it does alone.
+[[nodiscard]] std::vector<std::string> checkFrameComposite(Raster composed, Raster frame, Raster screen,
+                                                           std::span<const mdux::medui::NodeRect> frameNodes,
+                                                           std::span<const mdux::medui::NodeRect> screenNodes);
+
+struct CompositeResult {
+    RunState                                  state{RunState::CouldNotRun};
+    std::size_t                               compositions{0};  ///< composed frames checked
+    std::vector<mdux::tools::cli::Diagnostic> diagnostics{};
+};
+
+/**
+ * @brief Renders and checks every composition of the product in `productDirectory`.
+ *
+ * Every screen package is held to the digest `product.json` records. One composition per locale of the screen, in
+ * `options.themeId` and `options.direction`. Layers open from the screens whose compiled edges name them.
+ */
+[[nodiscard]] CompositeResult runProduct(const std::filesystem::path& productDirectory, const RunOptions& options);
 
 }  // namespace mdux::tools::verify

@@ -55,6 +55,7 @@ import mdux.medui.generated.screen_gallery_content;
 import mdux.medui.generated.screen_gallery_marks;
 import mdux.medui.generated.screen_gallery_streaming;
 import mdux.medui.generated.product_gallery;
+import mdux.medui.generated.screen_gallery_notice;
 import mdux.render.vulkan;
 import mdux.render.offscreen;
 import mdux.shader.generated.mdux_ui;
@@ -126,17 +127,18 @@ namespace rnd  = mdux::render;
 struct Renderers {
     std::vector<std::byte>                                           sheet;  ///< the content faces, stacked
     std::optional<rnd::UiRenderer>                                   shell;
+    std::optional<rnd::UiRenderer>                                   layer;  ///< the modal layer, over the page (#529)
     std::array<std::optional<rnd::UiRenderer>, mx::galleryFaceCount> pages;
 
     [[nodiscard]] bool create(const rnd::VulkanRenderContext& context, const mx::GalleryAssets& assets, const mx::GalleryApp& app) {
         const auto screens = mx::galleryPages();
         const auto budget  = app.shellScreen().budget;
         const auto shader  = mdux::shader::generated::mdux_ui::package();
-        const auto face    = [&](std::string_view id) {
+        const auto face    = [&](std::string_view id, const draw::DrawBudget& room) {
             const mx::GalleryFont* const font = assets.font(id);
             return rnd::UiRenderer::createWithCoverageAtlas(context,
                                                             shader,
-                                                            budget,
+                                                            room,
                                                             font->atlas,
                                                             font->package.atlas.width,
                                                             font->package.atlas.height * font->package.atlas.pageCount);
@@ -162,7 +164,8 @@ struct Renderers {
         const auto gallery = static_cast<std::size_t>(mx::GalleryFace::Gallery);
         const auto entry   = static_cast<std::size_t>(mx::GalleryFace::Entry);
         const auto mixed   = static_cast<std::size_t>(mx::GalleryFace::Content);
-        return take(face("dejavu-gallery"), shell) && take(face("dejavu-gallery"), pages[gallery]) && take(face("dejavu-entry"), pages[entry])
+        return take(face("dejavu-gallery", budget), shell) && take(face("dejavu-gallery", app.layerBudget()), layer) && take(face("dejavu-gallery", budget), pages[gallery])
+               && take(face("dejavu-entry", budget), pages[entry])
                && take(rnd::UiRenderer::createWithAtlases(context,
                                                           shader,
                                                           budget,
@@ -182,12 +185,22 @@ struct Frame {
     mx::FrameStorage              pageStorage;
     std::optional<draw::DrawList> shell;
     std::optional<draw::DrawList> page;
+    mx::FrameStorage              layerStorage;
+    std::optional<draw::DrawList> layer;
 
-    explicit Frame(const mx::GalleryApp& app) : shellStorage{app.shellScreen().budget}, pageStorage{app.shellScreen().budget} {}
+    explicit Frame(const mx::GalleryApp& app)
+        : shellStorage{app.shellScreen().budget}, pageStorage{app.shellScreen().budget}, layerStorage{app.layerBudget()} {}
 
     [[nodiscard]] bool record(const mx::GalleryApp& app) {
         shell.reset();
         page.reset();
+        layer.reset();
+        auto layerList = app.recordLayer(layerStorage);
+        if (!layerList) {
+            std::cerr << std::format("gallery: the layer refused its frame: {}\n", ms::describe(layerList.error()));
+            return false;
+        }
+        layer.emplace(std::move(*layerList));
         auto shellList = app.recordShell(shellStorage);
         auto pageList  = app.recordPage(pageStorage);
         if (!shellList || !pageList) {
@@ -204,7 +217,9 @@ struct Frame {
     [[nodiscard]] bool replay(VkCommandBuffer commands, Renderers& renderers, mx::GalleryFace face) const {
         const auto first  = renderers.shell->record(commands, *shell);
         const auto second = renderers.pages[static_cast<std::size_t>(face)]->record(commands, *page);
-        return first.has_value() && second.has_value();
+        // An empty list records nothing, and the renderer refuses nothing about it.
+        const bool third = layer->commands().empty() || renderers.layer->record(commands, *layer).has_value();
+        return first.has_value() && second.has_value() && third;
     }
 };
 
@@ -396,6 +411,13 @@ int runCheck(const mx::GalleryAssets& assets) {
         return std::nullopt;
     };
 
+    // A shell page button, then the time its screen change takes (#529).
+    const auto turn = [&](std::string_view nodeId) {
+        press(app->shellScreen(), nodeId);
+        now += 1000;
+        step();
+    };
+
     // Every page, in every locale, theme and arrangement, records a frame within its budget.
     for (std::size_t page = 0; page < mx::galleryPageCount; ++page) {
         for (std::size_t locale = 0; locale < mx::galleryLocales.size(); ++locale) {
@@ -457,11 +479,11 @@ int runCheck(const mx::GalleryAssets& assets) {
     press(app->shellScreen(), "direction");
     expect(app->locale() == 1 && app->theme() == 1 && app->rightToLeft(), "the shell switches language, theme and direction");
     press(app->shellScreen(), "direction");
-    press(app->shellScreen(), "page-previous");
+    turn("page-previous");
     expect(app->page() == mx::galleryPageCount - 1, "page-previous wraps");
-    press(app->shellScreen(), "page-next");
-    press(app->shellScreen(), "page-next");
-    press(app->shellScreen(), "page-next");
+    turn("page-next");
+    turn("page-next");
+    turn("page-next");
     expect(app->pageName() == "choice", "page-next reaches the choice page");
 
     press(app->pageScreen(), "lock");
@@ -549,6 +571,30 @@ int runCheck(const mx::GalleryAssets& assets) {
     expect(app->show(1, 0, 0, false), "the actions page");
     press(app->pageScreen(), "halt");
     expect(app->log()[0] == "press: halt event=TriggerHalt req=SRS-GA-HALT", "a critical press is traced and logged");
+
+    // The modal layer (#529): opened from the actions page by pointer, it takes every press but the halt.
+    app->request("gallery.reset");
+    now += 1000;
+    press(app->pageScreen(), "open-notice");
+    now += 1000;
+    step();
+    expect(app->openLayer() == "gallery-notice" && !frame.layer->commands().empty(), "the notice opens over the page");
+    const std::string newest = app->log()[0];
+    press(app->pageScreen(), "plain");
+    expect(app->log()[0] == newest, "a press beneath the layer reaches nothing");
+    press(app->shellScreen(), "page-next");
+    expect(app->page() == 1 && app->openLayer() == "gallery-notice", "nor the shell");
+    press(app->pageScreen(), "halt");
+    expect(app->log()[0] == "press: halt event=TriggerHalt req=SRS-GA-HALT", "a critical button beneath the layer resolves");
+    press(app->layerScreen(), "notice-close");
+    now += 1000;
+    step();
+    expect(app->openLayer().empty(), "the notice closes");
+    press(app->shellScreen(), "page-next");
+    expect(app->page() == 1, "the page left is still drawn as the change begins");
+    now += 1000;
+    step();
+    expect(app->page() == 2, "a page change fades and arrives");
 
     if (passed) {
         std::println("gallery check: every page recorded in every locale, theme and arrangement; the shell, the "

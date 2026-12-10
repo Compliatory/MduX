@@ -27,6 +27,9 @@
 // screen = "endoscope-monitor"
 // ```
 //
+// A script over a product (#529) has `product = "<id>"` in place of `screen`; the baker reads
+// `generated/product/<id>/product.json` and every screen package it names.
+//
 // `screen` names the committed screen the scenario is scripted against; `run()` reads
 // `generated/screen/<screen>/package.json` to resolve `pointer <node>` directives and to reject a
 // directive naming a node the screen does not have.
@@ -52,7 +55,8 @@ inline constexpr std::string_view toolName = "mdux-scenariobake";
 struct Recipe {
     std::string id;      ///< the artifact slug: `generated/scenario/<id>/`
     std::string source;  ///< the `.scenario` file
-    std::string screen;  ///< the committed screen id the script is scripted against
+    std::string screen;   ///< the committed screen id the script is scripted against
+    std::string product;  ///< or the committed product id (#529); exactly one of the two is set
 };
 
 /// Everything a bake produces, held in memory so bake and verify share one code path.

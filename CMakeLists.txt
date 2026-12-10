@@ -1891,6 +1891,25 @@ mdux_compile_screen(
         generated/theme/high-contrast/package.json
 )
 mdux_compile_screen(
+    ID gallery-notice
+    RECIPE recipes/screen/gallery-notice.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
     ID gallery-choice
     RECIPE recipes/screen/gallery-choice.toml
     THEMES light dark high-contrast
@@ -2157,10 +2176,23 @@ mdux_bake_artifact(
         generated/screen/gallery-content/package.json
         generated/screen/gallery-marks/package.json
         generated/screen/gallery-streaming/package.json
+        generated/screen/gallery-notice/package.json
     OUTPUTS
         product.json
         report.json
 )
+
+# Its composed frames (#529): each modal layer over the screens that open it, and each screen with the frame.
+add_test(NAME "verify.product.gallery"
+    COMMAND mdux-verify-ui "--product=${CMAKE_SOURCE_DIR}/generated/product/gallery" "--locales=all")
+add_test(NAME "verify.product.gallery.rtl"
+    COMMAND mdux-verify-ui "--product=${CMAKE_SOURCE_DIR}/generated/product/gallery" "--locales=all" "--direction=rtl")
+set_tests_properties("verify.product.gallery" "verify.product.gallery.rtl" PROPERTIES LABELS "verify")
+foreach(theme light dark high-contrast)
+    add_test(NAME "verify.product.gallery.theme.${theme}"
+        COMMAND mdux-verify-ui "--product=${CMAKE_SOURCE_DIR}/generated/product/gallery" "--locales=all" "--theme=${theme}")
+    set_tests_properties("verify.product.gallery.theme.${theme}" PROPERTIES LABELS "verify")
+endforeach()
 
 # ...and the generated C++ for it (issue #201). Build-tree only, never committed. This is the last
 # link in the chain the epic set out to build: a `.medui` file becomes a committed artifact, the
@@ -2207,6 +2239,8 @@ list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
 mdux_emit_screen_package(ID gallery-marks OUT_MODULE MDUX_GALLERY_MODULE)
 list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
 mdux_emit_screen_package(ID gallery-streaming OUT_MODULE MDUX_GALLERY_MODULE)
+list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
+mdux_emit_screen_package(ID gallery-notice OUT_MODULE MDUX_GALLERY_MODULE)
 list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
 mdux_emit_screen_package(
     ID paragraph-panel
@@ -2255,6 +2289,41 @@ include(cmake/MduXScenarioEmit.cmake)
 mdux_emit_scenario_package(
     ID endoscope-monitor-basics
     OUT_MODULE MDUX_ENDOSCOPE_SCENARIO_MODULE
+    OUT_DIR MDUX_GENERATED_SCENARIO_DIR
+)
+
+# The gallery product's navigation replay (#529). It captures no frame, so it has no dynamic-capture stage.
+mdux_bake_artifact(
+    KIND scenario
+    ID gallery-navigation
+    TOOL mdux-scenariobake
+    RECIPE recipes/scenario/gallery-navigation.toml
+    SOURCES
+        recipes/scenario/gallery-navigation/navigation.scenario
+        generated/product/gallery/product.json
+        generated/screen/gallery-shell/package.json
+        generated/screen/gallery-layout/package.json
+        generated/screen/gallery-actions/package.json
+        generated/screen/gallery-choice/package.json
+        generated/screen/gallery-selection/package.json
+        generated/screen/gallery-range/package.json
+        generated/screen/gallery-entry/package.json
+        generated/screen/gallery-date/package.json
+        generated/screen/gallery-readings/package.json
+        generated/screen/gallery-indicators/package.json
+        generated/screen/gallery-charts/package.json
+        generated/screen/gallery-tables/package.json
+        generated/screen/gallery-content/package.json
+        generated/screen/gallery-marks/package.json
+        generated/screen/gallery-streaming/package.json
+        generated/screen/gallery-notice/package.json
+    OUTPUTS
+        scenario.json
+        report.json
+)
+mdux_emit_scenario_package(
+    ID gallery-navigation
+    OUT_MODULE MDUX_GALLERY_SCENARIO_MODULE
     OUT_DIR MDUX_GENERATED_SCENARIO_DIR
 )
 

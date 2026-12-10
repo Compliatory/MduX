@@ -106,6 +106,9 @@ enum class ExpectKind : std::uint8_t {
     View,          ///< a selection control shows the page starting at a pinned option, open or closed
     Activations,   ///< a control has been activated a pinned number of times since the replay began
     Motion,        ///< a pager's transition is at a named phase: settled, outgoing or incoming (#531)
+    Screen,        ///< the product shows a named screen (#529)
+    Layer,         ///< a named modal layer is open, or none (#529)
+    Navigation,    ///< the move this batch refused, or none (#529)
 };
 
 [[nodiscard]] constexpr std::string_view toWire(ExpectKind kind) noexcept {
@@ -124,6 +127,9 @@ enum class ExpectKind : std::uint8_t {
         case ExpectKind::View:         return "view";
         case ExpectKind::Activations:  return "activations";
         case ExpectKind::Motion:       return "motion";
+        case ExpectKind::Screen:       return "screen";
+        case ExpectKind::Layer:        return "layer";
+        case ExpectKind::Navigation:   return "navigation";
         case ExpectKind::Unspecified:  return {};
     }
     return {};
@@ -144,6 +150,9 @@ enum class ExpectKind : std::uint8_t {
     if (wire == "view")        return ExpectKind::View;
     if (wire == "activations") return ExpectKind::Activations;
     if (wire == "motion")      return ExpectKind::Motion;
+    if (wire == "screen")      return ExpectKind::Screen;
+    if (wire == "layer")       return ExpectKind::Layer;
+    if (wire == "navigation")  return ExpectKind::Navigation;
     return std::nullopt;
 }
 
@@ -208,10 +217,10 @@ struct Expectation {
     bool                      fieldHasCaret{false};
     std::uint32_t             caret{0};         ///< Field (when fieldHasCaret)
     std::uint32_t             count{0};         ///< RefusedEdits / State index / FrameStat / Activations count, View first option
-    std::string_view          nodeId{};         ///< Action / ButtonSource / Reading / State / LatchArmed / Value / View / Activations
+    std::string_view          nodeId{};         ///< Action / ButtonSource / Reading / State / LatchArmed / Value / View / Activations; Screen / Layer: its id
     mdux::medui::SystemEvent  event{mdux::medui::SystemEvent::Unspecified};  ///< Action
     std::string_view          requirement{};    ///< Action
-    std::string_view          source{};         ///< ButtonSource
+    std::string_view          source{};         ///< ButtonSource; Navigation: the refusal, empty for none
     std::int64_t              value{0};         ///< Reading, in the template's fixed-point units; Value (see `ScenarioBind`)
     FrameStatField            statField{FrameStatField::Unspecified};  ///< FrameStat
     bool                      flag{false};      ///< Overflow; Value: a value is bound; View: the list is open
@@ -240,6 +249,7 @@ enum class StepKind : std::uint8_t {
     Bind,         ///< the host gives a control a value, or takes it away (#486)
     Wait,         ///< injected time passes before the next batch (#486)
     Motion,       ///< the host selects full or reduced motion (#531)
+    Turn,         ///< the host asks a pager for a page (#529)
 };
 
 [[nodiscard]] constexpr std::string_view toWire(StepKind kind) noexcept {
@@ -256,6 +266,7 @@ enum class StepKind : std::uint8_t {
         case StepKind::Bind:        return "bind";
         case StepKind::Wait:        return "wait";
         case StepKind::Motion:      return "motion";
+        case StepKind::Turn:        return "turn";
     }
     return {};
 }
@@ -273,6 +284,7 @@ enum class StepKind : std::uint8_t {
     if (wire == "bind")        return StepKind::Bind;
     if (wire == "wait")        return StepKind::Wait;
     if (wire == "motion")      return StepKind::Motion;
+    if (wire == "turn")        return StepKind::Turn;
     return std::nullopt;
 }
 
@@ -294,7 +306,7 @@ struct ScenarioStep {
     std::uint32_t             frames{1};   ///< Advance: how many application updates this batch drives
     Expectation               expect{};    ///< Expect
     std::string_view          capture{};   ///< Capture: the marker name
-    /// Interaction / Quality / Bind: the node the step names. Pointer: the node `part` belongs to.
+    /// Interaction / Quality / Bind: the node the step names. Pointer: the node `part` belongs to. Turn: the pager.
     std::string_view          stateNode{};
     /// Interaction: an `InteractionState` position. Quality: a `DataQuality` position. Motion: 1 for reduced.
     std::uint8_t              stateValue{0};
@@ -304,7 +316,7 @@ struct ScenarioStep {
     /// when the batch is loaded.
     std::string_view          part{};
     bool                      hasBound{false};  ///< Bind: false unbinds the control
-    std::int64_t              bound{0};         ///< Bind: see `ScenarioBind`; a date is YYYYMMDD and a time HHMM (#489)
+    std::int64_t              bound{0};         ///< Bind: see `ScenarioBind`; a date is YYYYMMDD and a time HHMM (#489). Turn: the page
     std::uint32_t             waitMs{0};        ///< Wait
 
     // No defaulted operator==: `expect` holds a `std::span` (see `Expectation`).
@@ -382,13 +394,14 @@ enum class ScenarioError : std::uint8_t {
  */
 struct CompiledScenario {
     std::string_view                     id{};
-    std::string_view                     screenId{};
+    std::string_view                     screenId{};  ///< the screen scripted against; a product's start screen
     std::uint32_t                        schemaVersion{0};
     mdux::medui::CivilTime               pinnedClock{};
     ScenarioSampleSeed                   sampleSeed{};
     std::span<const std::string_view>    requirements{};
     std::span<const std::string_view>    captureNames{};
     std::span<const ScenarioStep>        steps{};
+    std::string_view                     productId{};  ///< empty for a single-screen scenario (#529)
 
     /// Structural checks only - the host compiler owns semantic validation against a screen. See
     /// `ScenarioError` for each.
@@ -472,6 +485,15 @@ struct CompiledScenario {
                     break;
                 case StepKind::Bind:
                     if (step.stateNode.empty()) {
+                        return mdux::core::err(ScenarioError::MalformedStep);
+                    }
+                    if (++binds > maxScenarioBatchBinds) {
+                        return mdux::core::err(ScenarioError::TooManyBinds);
+                    }
+                    eventsSinceAdvance = true;
+                    break;
+                case StepKind::Turn:
+                    if (productId.empty() || step.stateNode.empty() || step.bound < 0) {
                         return mdux::core::err(ScenarioError::MalformedStep);
                     }
                     if (++binds > maxScenarioBatchBinds) {
@@ -587,6 +609,12 @@ struct ScenarioBind {
     std::int64_t     value{0};
 };
 
+/// A page a `Turn` step asks a pager for, for the host to apply before the batch's events.
+struct ScenarioTurn {
+    std::string_view pager{};
+    std::size_t      index{0};
+};
+
 /// One control as the host holds it after an advance, keyed by node id.
 struct NamedControl {
     std::string_view nodeId{};
@@ -652,6 +680,9 @@ struct ScenarioObservation {
     std::span<const NamedReading>    readings{};
     std::span<const NamedState>      states{};
     std::span<const NamedControl>    controls{};
+    std::string_view                 screen{};      ///< the product's current screen (#529)
+    std::string_view                 layer{};       ///< its open modal layer, or empty
+    std::string_view                 navigation{};  ///< the move refused this batch, or empty
 };
 
 /// The outcome of one `Expect` step during a replay.
@@ -750,6 +781,11 @@ public:
         return std::span{binds_}.first(bindCount_);
     }
 
+    /// The page turns of the batch just loaded, in script order. The span views this runner's storage.
+    [[nodiscard]] constexpr std::span<const ScenarioTurn> turns() const noexcept {
+        return std::span{turns_}.first(turnCount_);
+    }
+
     /// Injected time, in milliseconds since the replay began: the sum of the `Wait` steps loaded.
     [[nodiscard]] constexpr std::uint64_t nowMs() const noexcept {
         return nowMs_;
@@ -773,6 +809,7 @@ public:
     [[nodiscard]] constexpr BatchLoad loadNextBatch(EventQueue& queue, Locate&& locate) noexcept {
         BatchLoad load;
         bindCount_ = 0;
+        turnCount_ = 0;
         while (cursor_ < scenario_->steps.size() && scenario_->steps[cursor_].kind != StepKind::Advance) {
             const ScenarioStep& step = scenario_->steps[cursor_];
             const auto push = [&](const InputEvent& event) {
@@ -803,6 +840,11 @@ public:
                 case StepKind::Bind:
                     if (bindCount_ < binds_.size()) {
                         binds_[bindCount_++] = ScenarioBind{.nodeId = step.stateNode, .hasValue = step.hasBound, .value = step.bound};
+                    }
+                    break;
+                case StepKind::Turn:
+                    if (turnCount_ < turns_.size()) {
+                        turns_[turnCount_++] = ScenarioTurn{.pager = step.stateNode, .index = static_cast<std::size_t>(step.bound)};
                     }
                     break;
                 case StepKind::Wait:
@@ -997,6 +1039,12 @@ private:
                 }
                 return false;
             }
+            case ExpectKind::Screen:
+                return obs.screen == e.nodeId;
+            case ExpectKind::Layer:
+                return obs.layer == e.nodeId;
+            case ExpectKind::Navigation:
+                return obs.navigation == e.source;
             case ExpectKind::Unspecified:
                 return false;
         }
@@ -1018,6 +1066,8 @@ private:
     std::size_t                                 stateCount_{0};
     std::array<ScenarioBind, maxScenarioBatchBinds> binds_{};
     std::size_t                                 bindCount_{0};
+    std::array<ScenarioTurn, maxScenarioBatchBinds> turns_{};
+    std::size_t                                 turnCount_{0};
     std::uint64_t                               nowMs_{0};
     bool                                        reducedMotion_{false};
     ReplayFault                                 fault_{ReplayFault::None};

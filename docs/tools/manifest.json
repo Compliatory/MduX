@@ -196,6 +196,7 @@
         "MDUX-X022",
         "MDUX-X023",
         "MDUX-X024",
+        "MDUX-X025",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -270,6 +271,7 @@
             "generated/screen/gallery-indicators/package.json",
             "generated/screen/gallery-layout/package.json",
             "generated/screen/gallery-marks/package.json",
+            "generated/screen/gallery-notice/package.json",
             "generated/screen/gallery-range/package.json",
             "generated/screen/gallery-readings/package.json",
             "generated/screen/gallery-selection/package.json",
@@ -793,6 +795,40 @@
             "generated/theme/high-contrast/package.json",
             "generated/theme/light/package.json",
             "recipes/screen/gallery-marks/GalleryMarks.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-notice",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-notice.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-notice/GalleryNotice.medui"
           ],
           "toolchain": [
             "mdux-meduic",
@@ -1432,6 +1468,7 @@
         "MDUX-X022",
         "MDUX-X023",
         "MDUX-X024",
+        "MDUX-X025",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -1721,6 +1758,38 @@
           ]
         },
         {
+          "id": "gallery-navigation",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/gallery-navigation.toml",
+          "sources": [
+            "generated/product/gallery/product.json",
+            "generated/screen/gallery-actions/package.json",
+            "generated/screen/gallery-charts/package.json",
+            "generated/screen/gallery-choice/package.json",
+            "generated/screen/gallery-content/package.json",
+            "generated/screen/gallery-date/package.json",
+            "generated/screen/gallery-entry/package.json",
+            "generated/screen/gallery-indicators/package.json",
+            "generated/screen/gallery-layout/package.json",
+            "generated/screen/gallery-marks/package.json",
+            "generated/screen/gallery-notice/package.json",
+            "generated/screen/gallery-range/package.json",
+            "generated/screen/gallery-readings/package.json",
+            "generated/screen/gallery-selection/package.json",
+            "generated/screen/gallery-shell/package.json",
+            "generated/screen/gallery-streaming/package.json",
+            "generated/screen/gallery-tables/package.json",
+            "recipes/scenario/gallery-navigation/navigation.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake"
+          ]
+        },
+        {
           "id": "keyboard-panel-typing",
           "kind": "scenario",
           "outputs": [
@@ -1939,6 +2008,7 @@
         "MDUX-X022",
         "MDUX-X023",
         "MDUX-X024",
+        "MDUX-X025",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -3606,6 +3676,40 @@
           ]
         },
         {
+          "id": "gallery-notice",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-notice.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-notice/GalleryNotice.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "gallery-range",
           "kind": "screen",
           "outputs": [
@@ -4226,6 +4330,8 @@
         "VUI016",
         "VUI017",
         "VUI018",
+        "VUI019",
+        "VUI020",
         "VUI101"
       ],
       "entryPoint": "tools/verify/VerifyBakeMain.cpp",
@@ -4566,6 +4672,8 @@
         "VUI016",
         "VUI017",
         "VUI018",
+        "VUI019",
+        "VUI020",
         "VUI101"
       ],
       "entryPoint": "tools/verify/VerifyUiMain.cpp",
@@ -4583,6 +4691,7 @@
         "--locales",
         "--medui-evidence-out",
         "--min-contrast",
+        "--product",
         "--screen",
         "--theme"
       ],

@@ -1,0 +1,136 @@
+# The gallery's product graph under an operator's presses (#529, ADR-059, ADR-020).
+#
+# The shell's buttons step through the screens, the actions page opens a modal layer, only the halt button is
+# reachable beneath it, and the data pager is turned by an index the host gives.
+
+scenario gallery-navigation
+product gallery
+version 1
+clock 2026-12-10 08:00:00
+requirement SRS-GA-REVIEW SRS-GA-NOTICE SRS-GA-HALT
+
+advance
+expect screen gallery-layout
+expect layer -
+
+# A screen change fades: while it runs nothing is activatable.
+pointer down gallery-shell/page-next
+pointer up gallery-shell/page-next
+advance
+expect screen gallery-actions
+expect navigation none
+pointer down gallery-actions/open-notice
+pointer up gallery-actions/open-notice
+advance
+expect navigation running
+expect layer -
+wait 1000
+advance
+
+# The layer opens over the page.
+pointer down gallery-actions/open-notice
+pointer up gallery-actions/open-notice
+advance
+expect screen gallery-actions
+expect layer gallery-notice
+wait 1000
+advance
+
+# A press beneath it is refused, on the page and on the shell.
+pointer down gallery-actions/plain
+pointer up gallery-actions/plain
+advance
+expect navigation beneath-layer
+expect button plain ""
+expect layer gallery-notice
+pointer down gallery-shell/page-next
+pointer up gallery-shell/page-next
+advance
+expect navigation beneath-layer
+expect screen gallery-actions
+
+# The halt button beneath it still resolves.
+pointer down gallery-actions/halt
+pointer up gallery-actions/halt
+advance
+expect action halt TriggerHalt SRS-GA-HALT
+expect navigation none
+expect layer gallery-notice
+
+# Its own control closes it.
+pointer down gallery-notice/notice-close
+pointer up gallery-notice/notice-close
+advance
+expect layer -
+expect screen gallery-actions
+wait 1000
+advance
+
+# Paging: forward to the charts, then turned by index; an index outside the pager is refused.
+pointer down gallery-shell/page-next
+pointer up gallery-shell/page-next
+advance
+expect screen gallery-choice
+wait 1000
+advance
+pointer down gallery-shell/page-next
+pointer up gallery-shell/page-next
+advance
+expect screen gallery-selection
+wait 1000
+advance
+pointer down gallery-shell/page-next
+pointer up gallery-shell/page-next
+advance
+expect screen gallery-range
+wait 1000
+advance
+pointer down gallery-shell/page-next
+pointer up gallery-shell/page-next
+advance
+expect screen gallery-entry
+wait 1000
+advance
+pointer down gallery-shell/page-next
+pointer up gallery-shell/page-next
+advance
+expect screen gallery-date
+wait 1000
+advance
+pointer down gallery-shell/page-next
+pointer up gallery-shell/page-next
+advance
+expect screen gallery-readings
+wait 1000
+advance
+pointer down gallery-shell/page-next
+pointer up gallery-shell/page-next
+advance
+expect screen gallery-indicators
+wait 1000
+advance
+pointer down gallery-shell/page-next
+pointer up gallery-shell/page-next
+advance
+expect screen gallery-charts
+wait 1000
+advance
+turn pager-data 1
+advance
+expect screen gallery-tables
+expect navigation none
+wait 1000
+advance
+turn pager-data 2
+advance
+expect navigation page-out-of-range
+expect screen gallery-tables
+motion reduced
+turn pager-data 0
+advance
+expect screen gallery-charts
+expect navigation none
+pointer down gallery-shell/page-next
+pointer up gallery-shell/page-next
+advance
+expect screen gallery-tables

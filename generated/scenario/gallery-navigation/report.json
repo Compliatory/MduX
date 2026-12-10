@@ -1,0 +1,98 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/gallery-navigation/navigation.scenario",
+      "sha256": "f2ef9401e3482f4fb1a9926de6ab55cedf1904ce1d7f37a2e20fbc7f47800a2b"
+    },
+    {
+      "path": "generated/product/gallery/product.json",
+      "sha256": "f54f44e8100ea88eaacf34ddccb6f2c0fbcf025029ce1af44ed38356f662c185"
+    },
+    {
+      "path": "generated/screen/gallery-layout/package.json",
+      "sha256": "f5f3128a05192088644869423e52a0c62fdf2a7b00107bed2f3485fb9b87b7f3"
+    },
+    {
+      "path": "generated/screen/gallery-actions/package.json",
+      "sha256": "cf0ac1f54373a955110d6f64ff9d6c2a2b3def356356c7be886eaab7cb2655e4"
+    },
+    {
+      "path": "generated/screen/gallery-choice/package.json",
+      "sha256": "07a49414c4a46f68c367f571eecb1143031afd303da9f51471ca9b6ea59ba546"
+    },
+    {
+      "path": "generated/screen/gallery-selection/package.json",
+      "sha256": "ef9391df2c4fed93beeb3895c69c9c945f921f7213afe545b9ad04d012781636"
+    },
+    {
+      "path": "generated/screen/gallery-range/package.json",
+      "sha256": "9b07b7dac2e43cea199aa6775c19d56c699ff930c8b27923bb264669df713eeb"
+    },
+    {
+      "path": "generated/screen/gallery-entry/package.json",
+      "sha256": "404bdce687e24f7695b144f23f87538c5abb02e610283d45a905a904a8e2c99f"
+    },
+    {
+      "path": "generated/screen/gallery-date/package.json",
+      "sha256": "a1518de3b71aa6e9062f3915114f3b059908e5ec196c67672592f95cd6452c8d"
+    },
+    {
+      "path": "generated/screen/gallery-readings/package.json",
+      "sha256": "855470f57e4cbd6cdb66304b107139b93e8b6c9a74291e10123adbcc1a732ce9"
+    },
+    {
+      "path": "generated/screen/gallery-indicators/package.json",
+      "sha256": "32de4185b32951d6d7575bfa420432b98cafe07655569b30fbc0abe50cd4b055"
+    },
+    {
+      "path": "generated/screen/gallery-charts/package.json",
+      "sha256": "0520c3829d03298141a8b8c24b08f3bf9eceb61da4c98497c2f6092ba0680675"
+    },
+    {
+      "path": "generated/screen/gallery-tables/package.json",
+      "sha256": "349855d140c2ab0b7b4276583170a491c84a937a533e9f18fedc7728e88faf0d"
+    },
+    {
+      "path": "generated/screen/gallery-content/package.json",
+      "sha256": "3b3d25dfbf4ba2de0b6e6f711073f87af75781d2e1feb619c4e45e8f0b2a83fc"
+    },
+    {
+      "path": "generated/screen/gallery-marks/package.json",
+      "sha256": "c82809b2a82db188baf349ebf1d65e12a2fa0fc8053c26d883c6596b442df83e"
+    },
+    {
+      "path": "generated/screen/gallery-streaming/package.json",
+      "sha256": "7b4a30663338efc54bf778442a7e99d1fe1840678e7ded4ac0227f975b5fa356"
+    },
+    {
+      "path": "generated/screen/gallery-shell/package.json",
+      "sha256": "53b39cd66b0a4a2256a1455c4729005e2f5034b21e6f63fff85ea06670f4076a"
+    },
+    {
+      "path": "generated/screen/gallery-notice/package.json",
+      "sha256": "6af2d667a39e6656023cbc317b3e44180be831720eb5a53039c8555b0dc5bc01"
+    },
+    {
+      "path": "generated/screen/gallery-shell/package.json",
+      "sha256": "53b39cd66b0a4a2256a1455c4729005e2f5034b21e6f63fff85ea06670f4076a"
+    }
+  ],
+  "options": {
+    "id": "gallery-navigation",
+    "product": "gallery",
+    "source": "recipes/scenario/gallery-navigation/navigation.scenario"
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "87362b9608316024d4797b2579bc72585489da72cf391ea98b466b17ab68741d"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/gallery-navigation.toml",
+    "sha256": "0e03eabe4dcc221aa413903be71062af17f991eb70878d533b850a4716031882"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

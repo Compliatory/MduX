@@ -33,7 +33,13 @@ nothing here claims it.
 A product recipe (`recipes/product/`) names a closed set of screens, baked to `generated/product/<id>/`. `Button` and
 `IconButton` take `navigate:` (`screen("ID")`, `Next`, `Previous`, `Back`), traced to a `requirement`; unknown targets,
 unreachable screens and screens with no way back are refused (`MDUX-X022` to `X024`). `mdux.medui.navigation` follows
-only compiled edges. The gallery's page buttons use it. Modal layers and screen paging are not delivered.
+only compiled edges. A product also names modal `layers` (screens drawn over another, closed by `Back`; only a
+`CriticalButton` resolves beneath, and a layer over a protected node is refused, `MDUX-X025`) and `pagers` (screens
+turned by a host-bound index, refused outside the count). `popupMayCover()` is renamed `layerMayCover()`. The gallery
+follows its product graph and opens one layer. A scenario over a product (`product`, `turn`,
+`expect screen|layer|navigation`) replays navigation, paging and a press beneath a layer. `mdux-verify-ui --product`
+renders each layer over the screens it opens from and each screen with the frame (`VUI019`, `VUI020`). Not delivered:
+a swipe and keyboard confinement under a layer.
 
 ### Fixed-step animation over injected time (#531, ADR-058)
 

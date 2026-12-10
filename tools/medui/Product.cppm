@@ -16,6 +16,7 @@ export module mdux.tools.medui.product;
 
 import std;
 import mdux.medui.navigation;
+import mdux.medui.schema;
 import mdux.tools.cli;
 import mdux.tools.input;
 
@@ -56,8 +57,18 @@ public:
     std::string                        start;
     std::string                        frame;
     std::vector<std::string>           screens;
+    std::vector<std::pair<std::string, std::string>> digests;  ///< every screen, frame and layer: id, package sha256
     std::vector<std::array<std::string, 5>> edgeNames;  ///< from, nodeId, action, target, requirement
     std::vector<mdux::medui::TransitionSpec> transitions;
+
+    struct PagerRow {
+        std::string                   id;
+        std::vector<std::string>      screens;
+        mdux::medui::TransitionSpec   transition{};
+        std::vector<std::string_view> views;
+    };
+    std::vector<std::pair<std::string, std::array<mdux::medui::NodeRect, 2>>> layerRows;  ///< screen, extent, mirrored
+    std::vector<PagerRow>                                                     pagerRows;
 
     /// Rebuilds the views; call once after the members are set.
     void seal();
@@ -65,6 +76,8 @@ public:
 private:
     std::vector<std::string_view>             screenViews_;
     std::vector<mdux::medui::NavigationEdge> edges_;
+    std::vector<mdux::medui::ModalLayer>     layers_;
+    std::vector<mdux::medui::Pager>          pagers_;
 };
 
 /// Parses `product.json`; nothing, with a diagnostic, when it is not one.

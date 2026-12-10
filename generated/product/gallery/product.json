@@ -1,23 +1,76 @@
 {
   "edges": [
     {
+      "action": "Show",
+      "from": "gallery-actions",
+      "nodeId": "open-notice",
+      "requirement": "SRS-GA-NOTICE",
+      "target": "gallery-notice",
+      "transitionDurationMs": 200,
+      "transitionEasing": "EaseOut",
+      "transitionKind": "Fade"
+    },
+    {
       "action": "Previous",
       "from": "gallery-shell",
       "nodeId": "page-previous",
       "requirement": "SRS-GA-REVIEW",
-      "target": ""
+      "target": "",
+      "transitionDurationMs": 200,
+      "transitionEasing": "EaseInOut",
+      "transitionKind": "Fade"
     },
     {
       "action": "Next",
       "from": "gallery-shell",
       "nodeId": "page-next",
       "requirement": "SRS-GA-REVIEW",
+      "target": "",
+      "transitionDurationMs": 200,
+      "transitionEasing": "EaseInOut",
+      "transitionKind": "Fade"
+    },
+    {
+      "action": "Back",
+      "from": "gallery-notice",
+      "nodeId": "notice-close",
+      "requirement": "SRS-GA-NOTICE",
       "target": ""
     }
   ],
   "frame": "gallery-shell",
   "id": "gallery",
   "kind": "product",
+  "layers": [
+    {
+      "extent": {
+        "height": 120,
+        "width": 616,
+        "x": 632,
+        "y": 320
+      },
+      "id": "gallery-notice",
+      "mirroredExtent": {
+        "height": 120,
+        "width": 616,
+        "x": 32,
+        "y": 320
+      },
+      "sha256": "6af2d667a39e6656023cbc317b3e44180be831720eb5a53039c8555b0dc5bc01"
+    }
+  ],
+  "pagers": [
+    {
+      "id": "pager-data",
+      "screens": [
+        "gallery-charts",
+        "gallery-tables"
+      ],
+      "transitionDurationMs": 200,
+      "transitionEasing": "EaseInOut",
+      "transitionKind": "Fade"
+    }
+  ],
   "schemaVersion": 1,
   "screens": [
     {
@@ -26,7 +79,7 @@
     },
     {
       "id": "gallery-actions",
-      "sha256": "6c6c11b26e34a3677b4cdf8e330193eea7f77d049036b75fbf3e6898f638f080"
+      "sha256": "cf0ac1f54373a955110d6f64ff9d6c2a2b3def356356c7be886eaab7cb2655e4"
     },
     {
       "id": "gallery-choice",
@@ -78,7 +131,7 @@
     },
     {
       "id": "gallery-shell",
-      "sha256": "1cef81a694008794bec89819592f91821615aff8f5692c99d764ba0bc79d2298"
+      "sha256": "53b39cd66b0a4a2256a1455c4729005e2f5034b21e6f63fff85ea06670f4076a"
     }
   ],
   "start": "gallery-layout",

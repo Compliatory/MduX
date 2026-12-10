@@ -3,7 +3,7 @@
 // Created: 2026-09-09
 //
 // MduX — tests/scenario
-// Role: The no-heap property for `mdux.medui.scenario` (#319): building and validating a `CompiledScenario` over caller
+// Role: The no-heap property for `mdux.medui.scenario` (#319) and a product replay (#529): building and validating a `CompiledScenario` over caller
 //       storage makes no `operator new` call.
 // Zone: test | Alloc: none | Throws: allowed
 // Compliance: ADR-004 Trust zones in C++ (governed zone: std only, no allocation)
@@ -18,12 +18,33 @@
 
 import std;
 import speclab;
-import mdux.medui.scenario;
 import mdux.medui.input;
+import mdux.medui.navigation;
+import mdux.medui.scenario;
 import mdux.medui.schema;
+import mdux.medui.screen;
+import mdux.medui.generated.product_gallery;
+import mdux.medui.generated.scenario_gallery_navigation;
+import mdux.medui.generated.screen_gallery_shell;
+import mdux.medui.generated.screen_gallery_layout;
+import mdux.medui.generated.screen_gallery_actions;
+import mdux.medui.generated.screen_gallery_choice;
+import mdux.medui.generated.screen_gallery_selection;
+import mdux.medui.generated.screen_gallery_range;
+import mdux.medui.generated.screen_gallery_entry;
+import mdux.medui.generated.screen_gallery_date;
+import mdux.medui.generated.screen_gallery_readings;
+import mdux.medui.generated.screen_gallery_indicators;
+import mdux.medui.generated.screen_gallery_charts;
+import mdux.medui.generated.screen_gallery_tables;
+import mdux.medui.generated.screen_gallery_content;
+import mdux.medui.generated.screen_gallery_marks;
+import mdux.medui.generated.screen_gallery_streaming;
+import mdux.medui.generated.screen_gallery_notice;
 
 #include "../framework/SpecLabBridge.hpp"
 #include "../framework/CountingAllocations.hpp"
+#include "ProductReplay.hpp"
 
 namespace {
 
@@ -115,6 +136,32 @@ const mdux::spec::Register aFullReplayAllocatesNothing{
 
                       checks.expect(after == before, std::format("no allocation across a full replay, {} -> {}", before, after));
                       checks.expect(report.framesRun == 1, "one advance group ran");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register aProductReplayAllocatesNothing{
+    "Replaying navigation, layers and paging over a product makes no operator new call",
+    "noheap",
+    [] {
+        return speclab::Test("scenario-product-replay-no-heap")
+            .Given("the committed gallery product and navigation scenario", [] {})
+            .When("the whole replay runs inside an allocation counter", [] {})
+            .Then("the counter does not move",
+                  [] {
+                      mdux::spec::Checks                        checks;
+                      const mdux::spec::product::GalleryScreens screens{};
+                      constexpr ms::CompiledScenario            scenario = ms::generated::scenario_gallery_navigation::package();
+                      const ms::ProductPackage                  product  = ms::generated::product_gallery::package();
+                      std::array<ms::StepOutcome, ms::maxScenarioExpectations> outcomes{};
+
+                      const auto             before = allocations();
+                      const ms::ReplayReport report = mdux::spec::product::replayProduct(scenario, product, screens, outcomes);
+                      const auto             after  = allocations();
+
+                      checks.expect(after == before, std::format("no allocation across a product replay, {} -> {}", before, after));
+                      checks.expect(report.passed(), "the replay holds");
                       checks.raise();
                   })
             .Execute();

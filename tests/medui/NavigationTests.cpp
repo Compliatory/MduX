@@ -105,4 +105,66 @@ const mdux::spec::Register refusals{
         });
     }};
 
+constexpr std::array<std::string_view, 3> pages{"home", "first", "second"};
+constexpr std::array<std::string_view, 2> pagerPages{"first", "second"};
+constexpr std::array layerList{ms::ModalLayer{.screen = "notice", .extent = {.x = 100, .y = 100, .width = 200, .height = 100}, .mirroredExtent = {.x = 340, .y = 100, .width = 200, .height = 100}}};
+constexpr std::array pagerList{ms::Pager{.id = "data", .pages = pagerPages, .transition = fade}};
+constexpr std::array layered{
+    ms::NavigationEdge{.from = "home", .nodeId = "open", .action = ms::NavigationAction::Show, .target = "notice", .requirement = "REQ-1", .transition = fade},
+    ms::NavigationEdge{.from = "home", .nodeId = "go", .action = ms::NavigationAction::Show, .target = "first", .requirement = "REQ-1"},
+    ms::NavigationEdge{.from = "notice", .nodeId = "close", .action = ms::NavigationAction::Back, .requirement = "REQ-1", .transition = fade},
+    ms::NavigationEdge{.from = "shell", .nodeId = "next", .action = ms::NavigationAction::Next, .requirement = "REQ-1"},
+};
+constexpr ms::ProductPackage modal{.id = "m", .start = "home", .frame = "shell", .screens = pages, .edges = layered, .layers = layerList, .pagers = pagerList};
+static_assert(modal.consistent());
+
+const mdux::spec::Register layers{
+    "A modal layer takes every press but a CriticalButton's and closes by its own control",
+    "unit",
+    [] {
+        return scenario("medui-navigation-layer", [](mdux::spec::Checks& checks) {
+            ms::Navigator navigator{modal};
+            checks.expect(navigator.region(150, 150) == ms::PressRegion::Screens, "no layer, no region");
+            const auto opened = navigator.follow(press("open", ms::NavigationAction::Show, "notice"), false, 0);
+            checks.expect(opened.has_value() && *opened == "home" && navigator.layer() == "notice", "the layer opens over the screen");
+            checks.expect(navigator.view(50, false).running && navigator.view(50, false).layer.empty(), "nothing of it in the outgoing half");
+            checks.expect(navigator.view(150, false).layer == "notice" && navigator.view(150, false).screen == "home", "it fades in over the screen");
+            checks.expect(navigator.view(300, false).layer == "notice" && navigator.view(300, false).opacity == 255, "and stays, the screen unfaded");
+            checks.expect(navigator.region(150, 150) == ms::PressRegion::Layer, "inside its extent");
+            checks.expect(navigator.region(50, 150) == ms::PressRegion::BeneathLayer, "outside it");
+            checks.expect(navigator.region(400, 150, true) == ms::PressRegion::Layer, "the right-to-left arrangement has its own extent");
+            checks.expect(!ms::reachesBeneathLayer(press("go", ms::NavigationAction::Show, "first")), "a button beneath is not reached");
+            ms::PressAction halt{.nodeId = "halt", .requirement = "REQ-1", .event = ms::SystemEvent::TriggerHalt};
+            checks.expect(ms::reachesBeneathLayer(halt), "a CriticalButton is");
+            const auto frame = navigator.follow(press("next", ms::NavigationAction::Next), true, 300);
+            checks.expect(!frame.has_value() && frame.error() == ms::NavigationError::BeneathLayer, "the frame navigates nowhere under it");
+            const auto beneath = navigator.follow(press("go", ms::NavigationAction::Show, "first"), false, 300);
+            checks.expect(!beneath.has_value() && beneath.error() == ms::NavigationError::UnknownEdge, "nor does the screen beneath");
+            const auto closed = navigator.follow(press("close", ms::NavigationAction::Back), false, 300);
+            checks.expect(closed.has_value() && *closed == "home" && navigator.layer().empty(), "its own control closes it");
+            checks.expect(navigator.view(350, false).layer == "notice", "it fades out");
+            checks.expect(navigator.view(500, false).layer.empty(), "and is gone");
+        });
+    }};
+
+const mdux::spec::Register paging{
+    "A pager shows the page asked for and refuses an index outside its count",
+    "unit",
+    [] {
+        return scenario("medui-navigation-pager", [](mdux::spec::Checks& checks) {
+            ms::Navigator navigator{modal};
+            const auto away = navigator.showPage("data", 0, 0);
+            checks.expect(!away.has_value() && away.error() == ms::NavigationError::UnknownPager, "not from a screen outside it");
+            static_cast<void>(navigator.follow(press("go", ms::NavigationAction::Show, "first"), false, 0));
+            const auto past = navigator.showPage("data", 2, 0);
+            checks.expect(!past.has_value() && past.error() == ms::NavigationError::PageOutOfRange && navigator.screen() == "first", "never clamped");
+            const auto turned = navigator.showPage("data", 1, 0);
+            checks.expect(turned.has_value() && *turned == "second" && navigator.view(0, false).running, "the page turns with its transition");
+            const auto early = navigator.showPage("data", 0, 100);
+            checks.expect(!early.has_value() && early.error() == ms::NavigationError::Running, "not mid-change");
+            const auto still = navigator.showPage("data", 0, 300, true);
+            checks.expect(still.has_value() && *still == "first" && !navigator.view(300, true).running, "reduced motion changes at once");
+        });
+    }};
+
 }  // namespace

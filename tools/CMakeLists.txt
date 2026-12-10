@@ -824,6 +824,7 @@ target_sources(MduXVerifyUiLib
         verify/Artifact.cpp
         verify/Diff.cpp
         verify/MeduiEvidence.cpp
+        verify/Composite.cpp
 )
 
 target_compile_features(MduXVerifyUiLib PUBLIC cxx_std_23)

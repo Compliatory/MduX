@@ -32,13 +32,13 @@ struct Link {
     std::string_view     target{};
 };
 
-/// A screen of one button per link, as committed bytes.
-[[nodiscard]] std::string screenBytes(std::string_view id, std::span<const Link> links) {
+/// A screen of one button per link, as committed bytes, its buttons in a row `top` pixels down.
+[[nodiscard]] std::string screenBytes(std::string_view id, std::span<const Link> links, std::int32_t top = 0) {
     static constexpr std::array<std::string_view, 4> ids{"go-0", "go-1", "go-2", "go-3"};
     std::vector<ms::CompiledNode>                    nodes;
     for (std::size_t index = 0; index < links.size(); ++index) {
         nodes.push_back({.id      = ids[index],
-                         .bounds  = {.x = static_cast<std::int32_t>(index) * 100, .y = 0, .width = 96, .height = 48},
+                         .bounds  = {.x = static_cast<std::int32_t>(index) * 100, .y = top, .width = 96, .height = 48},
                          .payload = ms::ButtonSpec{.labelKey    = "STR-GO",
                                                    .colorToken  = "Theme.Colors.Title",
                                                    .source      = "go",
@@ -94,6 +94,44 @@ struct Link {
     return codes;
 }
 
+/// A product of one screen with a critical button at the top, and a layer of `links` placed `layerTop` down.
+[[nodiscard]] std::vector<std::string> layerCodes(std::int32_t layerTop, std::vector<Link> links, std::string_view extra = "") {
+    std::map<std::string, std::string> files;
+    const std::array                   open{Link{ms::NavigationAction::Show, "notice"}};
+    // The button that opens it, beside the critical one.
+    std::string home = screenBytes("home", open, 200);
+    {
+        std::vector<ms::CompiledNode> nodes{
+            {.id = "go-0", .bounds = {.x = 0, .y = 200, .width = 96, .height = 48}, .payload = ms::ButtonSpec{.labelKey = "STR-GO", .colorToken = "Theme.Colors.Title", .source = "go", .requirement = "REQ-1", .navigation = {.action = ms::NavigationAction::Show, .target = "notice"}}},
+            {.id = "halt", .bounds = {.x = 0, .y = 0, .width = 96, .height = 48}, .payload = ms::CriticalButtonSpec{.requirement = "REQ-1", .labelKey = "STR-GO", .colorToken = "Theme.Colors.Fault", .onPress = ms::SystemEvent::TriggerHalt}}};
+        static const std::array approvals{ms::TextPackageApproval{.locale = "en-US", .packageId = "t", .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"t"}}))}};
+        home = tools::writePackage(ms::ScreenPackage{.id = "home", .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 640, .surfaceHeight = 480, .approvedTextPackages = approvals, .nodes = nodes, .budget = {.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 64}});
+    }
+    files["home.json"]   = home;
+    files["notice.json"] = screenBytes("notice", links, layerTop);
+    const std::string recipe = std::format("[package]\nid = \"p\"\n[product]\nstart = \"home\"\nscreens = [\"home.json\"]\nlayers = [\"notice.json\"]\nterminal = []\n{}", extra);
+    const mdux::tools::InputReader reader = [&files](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
+        const auto found = files.find(path.filename().string());
+        if (found == files.end()) {
+            return std::nullopt;
+        }
+        const auto bytes = std::as_bytes(std::span{found->second});
+        return std::vector<std::byte>{bytes.begin(), bytes.end()};
+    };
+    std::vector<cli::Diagnostic> diagnostics;
+    const auto                   outputs = tools::compileProduct(recipe, "product.toml", ".", diagnostics, reader);
+    std::vector<std::string>     codes;
+    for (const cli::Diagnostic& diagnostic : diagnostics) {
+        codes.push_back(diagnostic.code);
+    }
+    if (outputs.has_value()) {
+        std::vector<cli::Diagnostic> read;
+        const auto                   product = tools::readProduct(outputs->productJson, "product.json", read);
+        codes.push_back(product.has_value() && product->package().consistent() && product->package().layers.size() == 1 ? "compiled" : "unreadable");
+    }
+    return codes;
+}
+
 template <class Body>
 [[nodiscard]] auto scenario(std::string_view name, Body body) {
     return speclab::Test(std::string{name})
@@ -124,6 +162,22 @@ const mdux::spec::Register graphs{
             checks.expect(is(codesFor({{"home", {{Show, "hub"}}}, {"hub", {{Show, "leaf"}, {Back}}}, {"leaf", {{Show, "hub"}}}}), "MDUX-X024"),
                           "a Back elsewhere is no way home");
             checks.expect(is(codesFor({{"home", {{Show, "detail"}}}, {"detail", {}}}, "\"detail\""), "compiled"), "unless terminal");
+        });
+    }};
+
+const mdux::spec::Register layering{
+    "A layer is refused over a reserved region, without a way to close and a pager outside the screens",
+    "unit",
+    [] {
+        return scenario("medui-product-layers", [](mdux::spec::Checks& checks) {
+            using enum ms::NavigationAction;
+            const auto is = [](const std::vector<std::string>& codes, std::string_view code) { return codes == std::vector<std::string>{std::string{code}}; };
+            checks.expect(is(layerCodes(300, {{Back}}), "compiled"), "a layer clear of the critical button compiles");
+            checks.expect(is(layerCodes(40, {{Back}}), "MDUX-X025"), "one over it is refused, its margin included");
+            checks.expect(is(layerCodes(300, {{Unspecified}}), "MDUX-X024"), "a layer with no way to close");
+            checks.expect(is(layerCodes(300, {{Next}}), "MDUX-X022"), "a layer does not step through the screens");
+            checks.expect(is(layerCodes(300, {{Back}}, "pagers = [\"data\"]\n[data]\nscreens = [\"home\", \"nowhere\"]\n"), "MDUX-X022"),
+                          "a pager over a screen the product does not hold");
         });
     }};
 

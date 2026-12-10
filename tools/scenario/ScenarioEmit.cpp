@@ -112,6 +112,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
         case ms::ExpectKind::View:         return "mdux::medui::ExpectKind::View";
         case ms::ExpectKind::Activations:  return "mdux::medui::ExpectKind::Activations";
         case ms::ExpectKind::Motion:       return "mdux::medui::ExpectKind::Motion";
+        case ms::ExpectKind::Screen:       return "mdux::medui::ExpectKind::Screen";
+        case ms::ExpectKind::Layer:        return "mdux::medui::ExpectKind::Layer";
+        case ms::ExpectKind::Navigation:   return "mdux::medui::ExpectKind::Navigation";
         case ms::ExpectKind::Unspecified:  return "mdux::medui::ExpectKind::Unspecified";
     }
     return "mdux::medui::ExpectKind::Unspecified";
@@ -204,6 +207,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                 case ms::StepKind::Bind:    return "Bind";
                 case ms::StepKind::Wait:    return "Wait";
                 case ms::StepKind::Motion:  return "Motion";
+                case ms::StepKind::Turn:    return "Turn";
             }
             return "Advance";
         }());
@@ -237,6 +241,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                 break;
             case ms::StepKind::Bind:
                 out += std::format(", .stateNode = {}, .hasBound = {}, .bound = {}", quotedLiteral(s.stateNode), s.hasBound, s.bound);
+                break;
+            case ms::StepKind::Turn:
+                out += std::format(", .stateNode = {}, .bound = {}", quotedLiteral(s.stateNode), s.bound);
                 break;
             case ms::StepKind::Wait:
                 out += std::format(", .waitMs = {}u", s.waitMs);
@@ -296,6 +303,13 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                     case ms::ExpectKind::Motion:
                         out += std::format(", .count = {}u, .nodeId = {}", e.count, quotedLiteral(e.nodeId));
                         break;
+                    case ms::ExpectKind::Screen:
+                    case ms::ExpectKind::Layer:
+                        out += std::format(", .nodeId = {}", quotedLiteral(e.nodeId));
+                        break;
+                    case ms::ExpectKind::Navigation:
+                        out += std::format(", .source = {}", quotedLiteral(e.source));
+                        break;
                     case ms::ExpectKind::Unspecified:
                         break;
                 }
@@ -317,6 +331,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
     out += "    .requirements = requirements,\n";
     out += "    .captureNames = captureNames,\n";
     out += "    .steps = steps,\n";
+    if (!script.productId.empty()) {
+        out += std::format("    .productId = {},\n", quotedLiteral(script.productId));
+    }
     out += "};\n\n";
 
     out += "// Checked where it is defined, so a malformed scenario is a build failure in whatever links it.\n";

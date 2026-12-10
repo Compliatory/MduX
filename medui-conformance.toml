@@ -101,3 +101,4 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # local-extension: MDUX-X022 A2-DRAFT-A7
 # local-extension: MDUX-X023 A2-DRAFT-A7
 # local-extension: MDUX-X024 A2-DRAFT-A7
+# local-extension: MDUX-X025 A2-DRAFT-A7

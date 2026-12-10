@@ -599,6 +599,33 @@
         "repeatIntervalMs": 200,
         "source": "gallery.demo.hold"
       }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 300,
+        "x": 8,
+        "y": 520
+      },
+      "id": "open-notice",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 300,
+        "x": 972,
+        "y": 520
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-C-OVERLAY",
+        "navigationAction": "Show",
+        "navigationTarget": "gallery-notice",
+        "requirement": "SRS-GA-NOTICE",
+        "source": "gallery.notice.open",
+        "transitionDurationMs": 200,
+        "transitionEasing": "EaseOut",
+        "transitionKind": "Fade"
+      }
     }
   ],
   "schemaVersion": 1,
