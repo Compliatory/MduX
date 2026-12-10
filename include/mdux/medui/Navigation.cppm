@@ -101,6 +101,17 @@ struct ProductPackage {
         return nullptr;
     }
 
+    /// Whether `screen` is one of the layers. By value, not `layer(screen) != nullptr`: under `-fsanitize=undefined`
+    /// GCC does not treat that comparison as a constant expression, and `consistent()` is evaluated at compile time.
+    [[nodiscard]] constexpr bool isLayer(std::string_view screen) const noexcept {
+        for (const ModalLayer& candidate : layers) {
+            if (candidate.screen == screen) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// The position of `screen` in the declared order, or the number of screens.
     [[nodiscard]] constexpr std::size_t indexOf(std::string_view screen) const noexcept {
         std::size_t index = 0;
@@ -142,13 +153,13 @@ struct ProductPackage {
             }
         }
         return std::ranges::all_of(edges, [this](const NavigationEdge& edge) {
-            const bool fromLayer = layer(edge.from) != nullptr;
+            const bool fromLayer = isLayer(edge.from);
             // A layer is closed or left; it opens no other layer and does not step through the screen order.
             const bool actionFits = !fromLayer || edge.action == NavigationAction::Back
-                                    || (edge.action == NavigationAction::Show && layer(edge.target) == nullptr);
+                                    || (edge.action == NavigationAction::Show && !isLayer(edge.target));
             return (fromLayer || indexOf(edge.from) < screens.size() || (!frame.empty() && edge.from == frame)) && !edge.nodeId.empty()
                    && !edge.requirement.empty() && edge.action != NavigationAction::Unspecified && actionFits
-                   && (edge.action == NavigationAction::Show ? (indexOf(edge.target) < screens.size() || layer(edge.target) != nullptr)
+                   && (edge.action == NavigationAction::Show ? (indexOf(edge.target) < screens.size() || isLayer(edge.target))
                                                              : edge.target.empty())
                    && transitionConsistent(edge.transition);
         });
