@@ -456,6 +456,14 @@ const mdux::spec::Register lookupTypes{
                       expect("context, nested expansion",
                              ccmpFont({{6, {chain3({}, {{5}}, {}, {{0, 1}})}}, {2, {multiple(5, {7, 5})}}}),
                              {5, 6}, {7, 5, 6});
+                      // A nested ligature consumes inputs: they leave the matched sequence, so a later record neither
+                      // reaches the ligature through them nor reaches past the input.
+                      expect("context, nested ligature",
+                             ccmpFont({{6, {chain3({}, {{5}, {6}, {7}}, {}, {{0, 1}, {1, 2}, {2, 3}})}},
+                                       {4, {ligature(5, {6}, 30)}},
+                                       {1, {singleList({{7, 47}, {30, 99}})}},
+                                       {1, {singleList({{30, 99}, {47, 99}})}}}),
+                             {5, 6, 7}, {30, 47});
                       Bytes extension;
                       u16(extension, 1);
                       u16(extension, 1);
@@ -527,6 +535,22 @@ const mdux::spec::Register closedList{
                       const std::vector<Lookup> two{{1, {singleDelta({5}, 5)}}, {1, {singleDelta({10}, 1)}}};
                       const Bytes               later = sfnt({{"GSUB", gsubTable({{.tag = "", .features = {0}, .required = 1}}, {{"ccmp", {0}}, {"liga", {1}}}, two)}});
                       checks.expect(!shaped(later, {5}, "", why).has_value() && why.contains("required feature"), "reached after ccmp: " + why);
+                      // A required contextual lookup is reached only where its whole context matches, flags included.
+                      const std::vector<Lookup> contextual{{6, {chain3({{4}}, {{5}}, {{7}}, {{0, 1}})}}, {1, {singleDelta({5}, 10)}}};
+                      const auto requiredContext = [](const std::vector<Lookup>& lookups, bool marks) {
+                          std::vector<std::pair<std::string, Bytes>> tables{
+                              {"GSUB", gsubTable({{.tag = "", .features = {}, .required = 0}}, {{"liga", {0}}}, lookups)}};
+                          if (marks) {
+                              tables.emplace_back("GDEF", gdefTable({9}));
+                          }
+                          return sfnt(std::move(tables));
+                      };
+                      const Bytes inContext = requiredContext(contextual, false);
+                      checks.expect(!shaped(inContext, {4, 5, 7}, "", why).has_value() && why.contains("required feature"), "context matched: " + why);
+                      checks.expect(shaped(inContext, {5, 7}, "", why).has_value() && shaped(inContext, {4, 5}, "", why).has_value(),
+                                    "the first glyph alone refuses nothing");
+                      const Bytes filtered = requiredContext({{1, {singleDelta({9}, 1)}, 0x0008}}, true);
+                      checks.expect(shaped(filtered, {9}, "", why).has_value(), "a glyph the lookup skips refuses nothing: " + why);
                       const Bytes optional = sfnt({{"GSUB", gsubTable({{.tag = "", .features = {0}}}, {{"liga", {0}}}, one)}});
                       checks.expect(shaped(optional, {5}, "", why) == std::vector<std::uint16_t>{5}, "an optional liga stays off");
                       checks.raise();

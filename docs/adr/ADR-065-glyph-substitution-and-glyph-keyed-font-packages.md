@@ -37,7 +37,9 @@ no certification or conformity claim.
    application are bounded (table entries, nesting depth, steps, sequence length) because the font is untrusted.
 4. **Refusals.** A string that reaches a lookup of type 3 or 8, or a lookup only a *required* feature outside the
    list names, checked in `LookupList` order against what the lookups before it made of the string, fails the bake
-   (`TXT052`); so does a substitution producing a mark from a character that is none.
+   (`TXT052`). Reached means that the lookup's whole context matches under its flags; a type 8 lookup is parsed that
+   far and no further. In a contextual rule, a glyph a nested ligature consumed leaves the matched input, which
+   later records index; so does a substitution producing a mark from a character that is none.
    A malformed table is `TXT051`. Nothing is skipped silently. `GPOS` keeps its own refusals (ADR-039).
 5. **Glyph-keyed records.** A font package may hold `shapedGlyphs`: records with a `glyphIndex` and no code point,
    after the code-point records in face then glyph order; one from a fallback face states its `face`, since a glyph

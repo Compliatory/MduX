@@ -93,7 +93,7 @@ private:
         std::uint16_t           flags{0};
         std::uint16_t           markSet{0};
         std::vector<Subtable>   subtables;
-        std::set<std::uint16_t> refused;  ///< the first glyphs of a lookup of a type that is not applied
+        std::set<std::uint16_t> refused;  ///< the glyphs of an alternate lookup (type 3), which is not applied
     };
     struct Selection {
         std::set<std::uint16_t> lookups;
@@ -102,7 +102,6 @@ private:
 
     [[nodiscard]] std::optional<Refusal> applyAt(std::uint16_t index, std::vector<Glyph>& glyphs, std::size_t at, std::size_t& next,
                                                  bool& applied, std::size_t depth, std::size_t& budget) const;
-    [[nodiscard]] bool reaches(const Lookup& lookup, std::span<const Glyph> glyphs) const;
 
     std::vector<Lookup>                                                lookups_;
     std::array<std::map<std::string, Selection, std::less<>>, 3>       selections_;  ///< [script][language]; "" the default

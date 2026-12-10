@@ -368,10 +368,31 @@ std::optional<Substitution> Substitution::parse(std::span<const std::byte> font,
                 }
                 break;
             }
-            case 8: {  // reverse chaining: no tier needs it yet
-                for (const std::uint16_t glyph : covered(at + r.u16(at + 2))) {
-                    lookup.refused.insert(glyph);
+            case 8: {  // reverse chaining: no tier needs it yet, so only its context is read, to refuse exactly what it reaches
+                if (format != 1) {
+                    r.overrun = true;
+                    break;
                 }
+                const auto matcher = [&](std::size_t coverageAt) {
+                    Matcher matched;
+                    for (const std::uint16_t glyph : covered(coverageAt)) {
+                        matched.glyphs.insert(glyph);
+                    }
+                    return matched;
+                };
+                Rule rule;
+                rule.input.push_back(matcher(at + r.u16(at + 2)));
+                std::size_t cursor  = at + 4;
+                const auto  coverages = [&](std::vector<Matcher>& into) {
+                    const std::uint16_t count = r.u16(cursor);
+                    cursor += 2;
+                    for (std::size_t i = 0; i < count && spend(0); ++i, cursor += 2) {
+                        into.push_back(matcher(at + r.u16(cursor)));
+                    }
+                };
+                coverages(rule.backtrack);
+                coverages(rule.lookahead);
+                parsed.rules.push_back(std::move(rule));
                 break;
             }
             default: r.overrun = true; break;
@@ -444,18 +465,6 @@ std::optional<Substitution> Substitution::parse(std::span<const std::byte> font,
     return result;
 }
 
-bool Substitution::reaches(const Lookup& lookup, std::span<const Glyph> glyphs) const {
-    return std::ranges::any_of(glyphs, [&](const Glyph& glyph) {
-        if (lookup.refused.contains(glyph.id)) {
-            return true;
-        }
-        return std::ranges::any_of(lookup.subtables, [&](const Subtable& table) {
-            return table.replacements.contains(glyph.id) || table.ligatures.contains(glyph.id)
-                   || std::ranges::any_of(table.rules, [&](const Rule& rule) { return rule.input.front().matches(glyph.id); });
-        });
-    });
-}
-
 std::optional<Refusal> Substitution::applyAt(std::uint16_t index, std::vector<Glyph>& glyphs, std::size_t at, std::size_t& next, bool& applied,
                                              std::size_t depth, std::size_t& budget) const {
     const Lookup& lookup = lookups_[index];
@@ -470,8 +479,7 @@ std::optional<Refusal> Substitution::applyAt(std::uint16_t index, std::vector<Gl
         return std::nullopt;
     }
     if (lookup.refused.contains(glyphs[at].id)) {
-        return Refusal{std::format("reaches GSUB lookup {} of type {} ({}), which Tier 1 does not apply", index, lookup.type,
-                                   lookup.type == 3 ? "alternate substitution" : "reverse chaining")};
+        return Refusal{std::format("reaches GSUB lookup {} of type 3 (alternate substitution), which Tier 1 does not apply", index)};
     }
     // The next position after `from` the lookup does not skip, or the size when there is none.
     const auto after = [&](std::size_t from) {
@@ -548,6 +556,9 @@ std::optional<Refusal> Substitution::applyAt(std::uint16_t index, std::vector<Gl
             if (!match) {
                 continue;
             }
+            if (lookup.type == 8) {
+                return Refusal{std::format("reaches GSUB lookup {} of type 8 (reverse chaining), which Tier 1 does not apply", index)};
+            }
             // One past the last matched input glyph, kept true while the records grow or shrink the sequence: the lookup
             // resumes there, never inside what a record produced.
             std::size_t end = matched.back() + 1;
@@ -565,9 +576,20 @@ std::optional<Refusal> Substitution::applyAt(std::uint16_t index, std::vector<Gl
                 if (delta != 0) {
                     end = static_cast<std::size_t>(std::max<std::ptrdiff_t>(static_cast<std::ptrdiff_t>(end) + delta,
                                                                             static_cast<std::ptrdiff_t>(matched[input])));
-                    for (std::size_t later = input + 1u; later < matched.size(); ++later) {
-                        const std::ptrdiff_t moved = static_cast<std::ptrdiff_t>(matched[later]) + delta;
-                        matched[later]             = static_cast<std::size_t>(std::max<std::ptrdiff_t>(moved, static_cast<std::ptrdiff_t>(matched[input])));
+                    // The matched input is the sequence the later records index. Glyphs a ligature consumed leave it,
+                    // so no record reaches them or the ligature through their place; produced glyphs join it.
+                    std::size_t later = input + 1u;
+                    if (delta < 0) {
+                        const std::size_t gone = std::min(static_cast<std::size_t>(-delta), matched.size() - later);
+                        const auto        from = matched.begin() + static_cast<std::ptrdiff_t>(later);
+                        matched.erase(from, from + static_cast<std::ptrdiff_t>(gone));
+                    } else {
+                        for (std::ptrdiff_t produced = 1; produced <= delta; ++produced, ++later) {
+                            matched.insert(matched.begin() + static_cast<std::ptrdiff_t>(later), matched[input] + static_cast<std::size_t>(produced));
+                        }
+                    }
+                    for (; later < matched.size(); ++later) {
+                        matched[later] = static_cast<std::size_t>(static_cast<std::ptrdiff_t>(matched[later]) + delta);
                     }
                 }
             }
@@ -595,8 +617,14 @@ std::optional<Refusal> Substitution::apply(Script script, std::string_view langu
     std::size_t budget = maxSteps;
     for (const std::uint16_t index : order) {
         if (!found->second.lookups.contains(index)) {
-            if (reaches(lookups_[index], glyphs)) {
-                return Refusal{std::format("reaches GSUB lookup {}, which only a required feature outside {{ccmp, locl}} names", index)};
+            // Tried as it would be applied, on a copy: its whole context and its flags decide whether it is reached.
+            std::vector<Glyph> probe = glyphs;
+            for (std::size_t at = 0; at < probe.size(); ++at) {
+                std::size_t next    = at + 1;
+                bool        applied = false;
+                if (applyAt(index, probe, at, next, applied, 0, budget).has_value() || applied) {
+                    return Refusal{std::format("reaches GSUB lookup {}, which only a required feature outside {{ccmp, locl}} names", index)};
+                }
             }
             continue;
         }
