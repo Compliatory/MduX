@@ -13,7 +13,7 @@ const tokenKey = "mdux-preview-token";
 const clearColor = { r: 245, g: 247, b: 250, a: 255 };
 const fixtureTables = {
     DataQuality: "quality",
-    NumericDisplay: "readings", StatusIndicator: "statuses", TextInput: "fields",
+    NumericDisplay: "readings", StatusIndicator: "statuses", TextInput: "fields", TextArea: "fields",
     SignalTrace: "signals", VulkanViewport: "viewports", Clock: "clock",
     Checkbox: "choices", Switch: "choices", RadioGroup: "choices",
     SegmentedControl: "choices", ToggleButton: "choices",
@@ -21,6 +21,7 @@ const fixtureTables = {
     ProgressBar: "scalars", Bar: "scalars", ArcGauge: "scalars",
     LineChart: "charts", BarChart: "charts", ScatterChart: "charts",
     Table: "tables", List: "tables", Message: "messages", ParameterTile: "parameters",
+    AlarmBanner: "alarms", AlarmList: "alarms",
     DatePicker: "dates", TimePicker: "dates", Calendar: "dates",
     Dropdown: "selections", WheelPicker: "selections", OptionList: "selections",
 };

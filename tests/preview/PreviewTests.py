@@ -332,6 +332,21 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
         if mode == "pixel":
             status, drawn = call("frame", shown)
             assert status == 200, drawn
+        # The alarm regions (#537): each takes its alarms in the order shown, or null for no binding.
+        alarms = {"schemaVersion": 1, "recipe": "recipes/screen/alarm-panel.toml"}
+        status, alarm_screen = call("compile", alarms)
+        assert status == 200 and [b["key"] for b in alarm_screen["requiredBindings"]] == ["banner", "active"], alarm_screen
+        entry = {"priority": "High", "message": 0, "acknowledged": False}
+        raised = {**alarms, "locale": "en-US", "fixture": {"alarms": {"banner": [entry], "active": [entry]}},
+                  "clearColor": {"r": 0, "g": 0, "b": 0, "a": 255}}
+        for refused in ({**entry, "priority": "Urgent"}, {**entry, "message": 99}):
+            assert call("frame", {**raised, "fixture": {"alarms": {"banner": [refused], "active": None}}})[0] == 422, refused
+        assert call("frame", {**raised, "fixture": {"alarms": {"banner": [entry, entry], "active": None}}})[0] == 422
+        if mode == "pixel":
+            status, drawn = call("frame", raised)
+            assert status == 200, drawn
+            status, empty = call("frame", {**raised, "fixture": {"alarms": {"banner": [], "active": None}}})
+            assert status == 200 and empty["pngBase64"] != drawn["pngBase64"], empty
         # The choice controls (#449): each needs its value, and an impossible one is refused.
         choices = {"schemaVersion": 1, "recipe": "recipes/screen/choice-panel.toml"}
         status, choice_screen = call("compile", choices)

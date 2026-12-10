@@ -626,6 +626,10 @@ records for workstreams B-E, and the contract release each epic child needs, are
 sequencing table there before adding a component. Read it before adding a component, and update it when one
 changes status.
 
+`check_tooling_parity.py` (#561) refuses a component without an authoring-skill entry, a committed screen, an entry
+in its `FIXTURES` table (the preview fixture table that binds it, or `None`) and an `--explain`able code for what the
+compiler spells; add all of these with a component.
+
 Each interaction pattern's requirements, hazards and verification records live in
 `software_development_file/records/` ([ADR-057](docs/adr/ADR-057-lifecycle-records-per-interaction-pattern.md)):
 add or update one with the change that touches the pattern, before implementing a new one.
