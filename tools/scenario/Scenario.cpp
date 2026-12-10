@@ -1018,10 +1018,30 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
         if (std::string frame = text(parsed->find("frame")); !frame.empty()) {
             packages.push_back(std::move(frame));
         }
+        // The digest the product records for each screen, frame and layer.
+        const auto recorded = [&](std::string_view id) {
+            for (const std::string_view member : {"screens", "layers"}) {
+                const json::Value* const rows = parsed->find(member);
+                for (const json::Value& row : rows != nullptr ? rows->elements() : std::span<const json::Value>{}) {
+                    if (text(row.find("id")) == id) {
+                        return text(row.find("sha256"));
+                    }
+                }
+            }
+            return std::string{};
+        };
         std::vector<ScreenNode> bare;
         for (const std::string& id : packages) {
             auto read = readPackage(screenPath(id));
             if (!read.has_value()) {
+                return std::nullopt;
+            }
+            // The script is read against the screens the product's graph was checked over, or not at all.
+            const auto digest = evidence::toHex(inputs.back().sha256);
+            if (recorded(id) != std::string_view{digest.data(), digest.size()}) {
+                report(diagnostics, screenPath(id), 0, screenMalformed,
+                       std::format("the screen '{}' is not the package product '{}' was baked over", id, recipe.product),
+                       "Run `cmake --build <dir> --target mdux-bake-update` to bake the product again.");
                 return std::nullopt;
             }
             for (ScreenNode node : *read) {
