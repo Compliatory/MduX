@@ -212,6 +212,7 @@ public:
         if (overflowed) {
             shellLatch_.cancel();
             layerLatch_.cancel();
+            layerKeys_.cancel();
             report(pages_[page_]->host->update(queue, true, nowMs));
             return;
         }
@@ -699,7 +700,11 @@ private:
         namespace ms        = mdux::medui;
         const auto* pointer = std::get_if<ms::PointerEvent>(&event);
         if (pointer == nullptr) {
-            if (std::holds_alternative<ms::FocusEvent>(event)) {
+            if (const auto* focus = std::get_if<ms::FocusEvent>(&event)) {
+                if (focus->kind == ms::FocusKind::Leave) {
+                    layerLatch_.cancel();
+                    layerKeys_.blur();  // nothing stays armed or engaged under a window that lost focus
+                }
                 forward(single, nowMs);
                 return;
             }
