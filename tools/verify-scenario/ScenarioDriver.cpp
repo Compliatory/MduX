@@ -150,6 +150,9 @@ struct OwnedScenario {
                 case ms::StepKind::Key:
                     step.key = s.key;
                     break;
+                case ms::StepKind::Rotary:
+                    step.rotary = s.rotary;
+                    break;
                 case ms::StepKind::Text:
                     step.text = s.text;
                     break;

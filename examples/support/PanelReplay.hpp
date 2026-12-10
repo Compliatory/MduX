@@ -75,6 +75,7 @@ public:
                 }
             }
         }
+        keyboard_.enter(screen);  // the screen's initial focus, or none
     }
 
     /// The value a `bind` step gives, or takes away. False where the control cannot hold it.
@@ -227,6 +228,13 @@ public:
     [[nodiscard]] std::uint32_t focusedOption() const noexcept {
         return keyboard_.focusedOption();
     }
+    /// The slider being adjusted by keyboard or encoder, and its staged value (ADR-060).
+    [[nodiscard]] std::string_view engaged() const noexcept {
+        return keyboard_.engaged();
+    }
+    [[nodiscard]] std::int64_t staged() const noexcept {
+        return keyboard_.staged();
+    }
 
     /// The surface point at the centre of part `part` of `nodeId` as it is shown now, or nothing.
     [[nodiscard]] std::optional<mdux::medui::SurfacePoint> locate(std::string_view nodeId, std::string_view part) {
@@ -326,6 +334,7 @@ public:
             outcome.droppedBatch = true;
             return outcome;
         }
+        keyboard_.beginBatch();
         while (const auto event = queue.pop()) {
             followKeyboardFocus();  // as the event before this one left it
             if (const auto* pointer = std::get_if<ms::PointerEvent>(&*event)) {
@@ -400,9 +409,31 @@ public:
                 if (key->key == ms::KeyCode::Commit) {
                     if (down) {
                         static_cast<void>(keyboard_.enterDown(*screen_, *key, {}, views, tableBinding(), motion()));
-                    } else if (const auto action = keyboard_.enterUp(*screen_, *key, {}, views, tableBinding(), motion()); action && action->has_value()) {
-                        activate(**action, outcome);
+                    } else {
+                        const auto ranges = ms::RangeBinding::create(*screen_, ranges_);
+                        const auto action = keyboard_.enterUp(*screen_, *key, {}, views, tableBinding(), motion(), ranges ? *ranges : ms::RangeBinding{});
+                        if (action && action->has_value()) {
+                            activate(**action, outcome);
+                        }
                     }
+                } else if (down && (key->key == ms::KeyCode::FocusGroupNext || key->key == ms::KeyCode::FocusGroupPrev)) {
+                    if (key->key == ms::KeyCode::FocusGroupNext) {
+                        keyboard_.focusNextGroup(*screen_, {}, views, tableBinding());
+                    } else {
+                        keyboard_.focusPreviousGroup(*screen_, {}, views, tableBinding());
+                    }
+                    latch_.cancel();
+                } else if (down && key->key == ms::KeyCode::Back) {
+                    // Back leaves what is engaged or open; going back a screen is the product host's.
+                    if (!keyboard_.leave()) {
+                        if (const auto action = keyboard_.escape(*screen_, *key, views, motion()); action && action->has_value()) {
+                            activate(**action, outcome);
+                        }
+                    }
+                } else if (key->key == ms::KeyCode::DirectionUp || key->key == ms::KeyCode::DirectionDown || key->key == ms::KeyCode::DirectionLeft
+                           || key->key == ms::KeyCode::DirectionRight || key->key == ms::KeyCode::CaretLeft || key->key == ms::KeyCode::CaretRight) {
+                    keyboard_.move(*screen_, *key, {}, views, tableBinding(), motion());
+                    latch_.cancel();
                 } else if (down && (key->key == ms::KeyCode::FocusNext || key->key == ms::KeyCode::FocusPrev)) {
                     if (key->key == ms::KeyCode::FocusNext) {
                         keyboard_.focusNext(*screen_, {}, views, tableBinding());
@@ -411,12 +442,18 @@ public:
                     }
                     latch_.cancel();
                 } else if (down && key->key == ms::KeyCode::Cancel) {
+                    if (keyboard_.leave()) {
+                        continue;  // the staged value is dropped and the focus stays
+                    }
                     if (const auto action = keyboard_.escape(*screen_, *key, views, motion()); action && action->has_value()) {
                         activate(**action, outcome);
                     } else {
                         keyboard_.blur();
                     }
                 }
+            } else if (const auto* turn = std::get_if<ms::RotaryEvent>(&*event)) {
+                keyboard_.rotate(*screen_, *turn, {}, selectionBinding(), tableBinding(), motion());
+                latch_.cancel();
             } else if (const auto* focus = std::get_if<ms::FocusEvent>(&*event)) {
                 // A field entered again puts its caret after the last scalar.
                 for (Field& field : fields_) {
@@ -555,7 +592,14 @@ public:
         if (!choices) {
             return mdux::core::err(choices.error());
         }
-        const auto ranges = ms::RangeBinding::create(*screen_, ranges_);
+        // An engaged slider shows what is staged; the host's own value is untouched until it is asked for.
+        std::vector<ms::RangeSlot> shownRanges{ranges_.begin(), ranges_.end()};
+        for (ms::RangeSlot& slot : shownRanges) {
+            if (slot.nodeId == keyboard_.engaged()) {
+                (slot.upper.has_value() && keyboard_.focusedOption() == 1 ? *slot.upper : slot.value) = keyboard_.staged();
+            }
+        }
+        const auto ranges = ms::RangeBinding::create(*screen_, shownRanges);
         if (!ranges) {
             return mdux::core::err(ranges.error());
         }
@@ -1015,6 +1059,10 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
         observation.frame        = frameObserver ? frameObserver(host, runner.states()) : ms::FrameCounts{};
         observation.overflowed   = batch.droppedBatch;
         observation.controls     = host.observe();
+        observation.focused      = host.focused();
+        observation.focusedPart  = host.focusedOption();
+        observation.engaged      = host.engaged();
+        observation.staged       = host.staged();
 
         runner.observe(observation);
         for (const std::string_view name : runner.capturesThisFrame()) {

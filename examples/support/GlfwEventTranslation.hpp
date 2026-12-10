@@ -30,6 +30,8 @@ namespace mdux::examples {
 /// member.
 [[nodiscard]] inline std::optional<mdux::medui::KeyCode> glfwKeyToKeyCode(int key, int mods) noexcept {
     switch (key) {
+        case GLFW_KEY_UP:        return mdux::medui::KeyCode::DirectionUp;
+        case GLFW_KEY_DOWN:      return mdux::medui::KeyCode::DirectionDown;
         case GLFW_KEY_LEFT:      return mdux::medui::KeyCode::CaretLeft;
         case GLFW_KEY_RIGHT:     return mdux::medui::KeyCode::CaretRight;
         case GLFW_KEY_HOME:      return mdux::medui::KeyCode::CaretHome;

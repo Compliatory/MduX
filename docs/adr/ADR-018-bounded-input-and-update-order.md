@@ -115,6 +115,9 @@ versioning when a consumer needs it: IME composition strings and candidate lists
 wheel, multi-touch and gestures, hover / pointer-enter styling, and host key-repeat synthesis
 (a repeat is whatever the platform chooses to deliver; MduX does not manufacture one).
 
+[ADR-060](ADR-060-focus-order-and-non-pointer-activation.md) (#530) adds the rotary and wheel events, direction,
+back and group keys, a repeat flag on text and a repeat policy; the rest of that list stays deferred.
+
 ### 2. The event queue is caller-owned, bounded, and drops the newest on overflow
 
 The queue is a ring over storage the caller allocated once — `maxInputEvents` is the named

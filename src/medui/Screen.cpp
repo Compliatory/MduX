@@ -5172,6 +5172,33 @@ selectionPress(const CompiledNode& node, const SelectionSpec& spec, std::int32_t
 
 }  // namespace
 
+std::size_t focusStopCount(const CompiledNode& node) noexcept {
+    const NodePayload payload = node.payload;  // copied for the reason `actionOf()` records
+    // On-screen keys are pointer targets only (ADR-054): a device with keys to move a focus has keys to type.
+    // So are a date control's buttons and days (ADR-055), whose columns are the locale's.
+    const bool control = hasInteraction(payload) && !std::holds_alternative<KeyboardSpec>(payload) && !std::holds_alternative<DateTimeSpec>(payload);
+    return control ? stopsOf(node) : 0U;
+}
+
+std::optional<NodeRect> focusStopArea(const CompiledNode& node, std::size_t part) noexcept {
+    if (part >= focusStopCount(node)) {
+        return std::nullopt;
+    }
+    const NodePayload payload = node.payload;
+    if (const auto* selection = std::get_if<SelectionSpec>(&payload); selection != nullptr) {
+        return selectionPartArea(*selection, node.bounds, SelectionSlot{.nodeId = node.id}, static_cast<std::uint32_t>(part), node.mirrored);
+    }
+    return controlPressArea(node, part);
+}
+
+bool focusStopReachable(const ScreenPackage& screen, std::size_t index, std::size_t part) noexcept {
+    if (index >= screen.nodes.size()) {
+        return false;
+    }
+    const auto area = focusStopArea(screen.nodes[index], part);
+    return area.has_value() && pointerReachable(screen, index, *area);
+}
+
 mdux::core::Result<std::optional<PressAction>, ScreenError>
 resolvePress(const ScreenPackage&    screen,
              std::int32_t            x,
@@ -5332,40 +5359,138 @@ resolvePress(const ScreenPackage&    screen,
     return std::optional<PressAction>{};
 }
 
+namespace {
+
+/// One stop as traversal sees it.
+struct Stop {
+    const ScreenPackage* package{nullptr};
+    std::size_t          index{0};
+    std::size_t          part{0};
+    std::uint8_t         group{0};
+    bool                 beneath{false};
+};
+
+/// Visits the stops in order: the authored order or the compiled one, then the critical controls beneath an
+/// open layer. `visit` returns true to end the walk.
+template <typename Visit>
+void forEachStop(const ScreenPackage& screen, const std::optional<ScreenPackage>& beneath, Visit visit) noexcept {
+    const auto parts = [&visit](const ScreenPackage& package, std::size_t index, std::uint8_t group, bool under) {
+        for (std::size_t part = 0; part < stopsOf(package.nodes[index]); ++part) {
+            if (visit(Stop{.package = &package, .index = index, .part = part, .group = group, .beneath = under})) {
+                return true;
+            }
+        }
+        return false;
+    };
+    if (screen.focusOrder.empty()) {
+        for (std::size_t index = 0; index < screen.nodes.size(); ++index) {
+            if (parts(screen, index, 0, false)) {
+                return;
+            }
+        }
+    } else {
+        for (const FocusStop& stop : screen.focusOrder) {
+            for (std::size_t index = 0; index < screen.nodes.size(); ++index) {
+                if (screen.nodes[index].id == stop.nodeId && parts(screen, index, stop.group, false)) {
+                    return;
+                }
+            }
+        }
+    }
+    if (beneath.has_value()) {
+        for (std::size_t index = 0; index < beneath->nodes.size(); ++index) {
+            const NodePayload payload = beneath->nodes[index].payload;
+            if (std::holds_alternative<CriticalButtonSpec>(payload) && parts(*beneath, index, 0, true)) {
+                return;
+            }
+        }
+    }
+}
+
+}  // namespace
+
+void KeyboardOperator::take(std::string_view nodeId, std::size_t part, bool beneath) noexcept {
+    if (nodeId != focused_ || part != option_ || beneath != onBeneath_) {
+        disengage();
+    }
+    focused_   = nodeId;
+    option_    = static_cast<std::uint32_t>(part);
+    onBeneath_ = beneath;
+}
+
 void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, bool forward) noexcept {
-    // The stops in order: every node, and every option of an exclusive choice within it.
     std::size_t count = 0;
     std::size_t from  = 0;
     bool        found = false;
-    for (const CompiledNode& node : screen.nodes) {
-        if (!found && !focused_.empty() && node.id == focused_) {
-            from  = count + option_;
+    Stop        here{};
+    forEachStop(screen, beneath_, [&](const Stop& stop) {
+        if (!found && !focused_.empty() && stop.beneath == onBeneath_ && stop.package->nodes[stop.index].id == focused_ && stop.part == option_) {
+            from  = count;
+            here  = stop;
             found = true;
         }
-        count += stopsOf(node);
-    }
+        ++count;
+        return false;
+    });
 
     armed_ = {};
+    // Groups bound Tab, except while a list is open (its stops are already the only ones) and for what is
+    // beneath a layer, which belongs to every group.
+    const bool bounded = found && !here.beneath && selections.open() == nullptr;
     for (std::size_t step = 1; step <= count; ++step) {
-        std::size_t stop = 0;
+        std::size_t wanted = 0;
         if (!found) {
-            stop = forward ? step - 1 : count - step;
+            wanted = forward ? step - 1 : count - step;
         } else {
-            stop = forward ? (from + step) % count : (from + count - step) % count;
+            wanted = forward ? (from + step) % count : (from + count - step) % count;
         }
-        std::size_t index = 0;
-        while (stop >= stopsOf(screen.nodes[index])) {
-            stop -= stopsOf(screen.nodes[index]);
-            ++index;
+        Stop        candidate{};
+        std::size_t position = 0;
+        forEachStop(screen, beneath_, [&](const Stop& stop) {
+            candidate = stop;
+            return position++ == wanted;
+        });
+        if (bounded && !candidate.beneath && candidate.group != here.group) {
+            continue;
         }
-        if (isFocusable(screen, index, stop, ineligible, selections, tables)) {
-            focused_ = screen.nodes[index].id;
-            option_  = static_cast<std::uint32_t>(stop);
+        const ScreenPackage& package = *candidate.package;
+        if (isFocusable(package, candidate.index, candidate.part, ineligible, candidate.beneath ? SelectionBinding{} : selections, tables)) {
+            take(package.nodes[candidate.index].id, candidate.part, candidate.beneath);
             return;
         }
     }
-    focused_ = {};
-    option_  = 0;
+    blur();
+}
+
+void KeyboardOperator::crossGroup(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, bool forward) noexcept {
+    armed_ = {};
+    std::optional<std::uint8_t> current;
+    std::uint8_t                last = 0;
+    forEachStop(screen, beneath_, [&](const Stop& stop) {
+        if (!stop.beneath) {
+            last = std::max(last, stop.group);
+            if (!onBeneath_ && stop.package->nodes[stop.index].id == focused_) {
+                current = stop.group;
+            }
+        }
+        return false;
+    });
+    const std::size_t groups = static_cast<std::size_t>(last) + 1;
+    for (std::size_t step = 1; step <= groups; ++step) {
+        const std::size_t from   = current.has_value() ? *current : (forward ? groups - 1 : 0);
+        const std::size_t wanted = forward ? (from + step) % groups : (from + groups - step % groups) % groups;
+        bool              taken  = false;
+        forEachStop(screen, beneath_, [&](const Stop& stop) {
+            if (!stop.beneath && stop.group == wanted && isFocusable(*stop.package, stop.index, stop.part, ineligible, selections, tables)) {
+                take(stop.package->nodes[stop.index].id, stop.part, false);
+                taken = true;
+            }
+            return taken;
+        });
+        if (taken) {
+            return;
+        }
+    }
 }
 
 void KeyboardOperator::focusNext(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
@@ -5376,8 +5501,167 @@ void KeyboardOperator::focusPrevious(const ScreenPackage& screen, Ineligible ine
     traverse(screen, ineligible, selections, tables, false);
 }
 
+void KeyboardOperator::focusNextGroup(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
+    crossGroup(screen, ineligible, selections, tables, true);
+}
+
+void KeyboardOperator::focusPreviousGroup(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
+    crossGroup(screen, ineligible, selections, tables, false);
+}
+
+void KeyboardOperator::enter(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
+    blur();
+    if (!screen.initialFocus.empty()) {
+        focus(screen, screen.initialFocus, ineligible, selections, tables);
+    }
+}
+
+void KeyboardOperator::openLayer(const ScreenPackage& layer, const ScreenPackage& beneath, Ineligible ineligible, const SelectionBinding& selections) noexcept {
+    marked_       = onBeneath_ ? std::string_view{} : focused_;
+    markedOption_ = option_;
+    beneath_      = beneath;
+    enter(layer, ineligible, selections);
+}
+
+void KeyboardOperator::closeLayer(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
+    beneath_.reset();
+    blur();
+    if (const std::size_t index = focusableIndex(screen, marked_, markedOption_, ineligible, selections, tables); index < screen.nodes.size()) {
+        take(screen.nodes[index].id, markedOption_, false);
+    }
+    marked_ = {};
+}
+
+void KeyboardOperator::step(bool increase) noexcept {
+    if (spec_ == nullptr) {
+        return;
+    }
+    // An end, or the other limit, is where the value stays: refused, never wrapped past or clamped to.
+    const auto next = steppedValue(*spec_, staged_, increase);
+    if (next.has_value() && *next >= low_ && *next <= high_) {
+        staged_ = *next;
+    }
+}
+
+void KeyboardOperator::move(const ScreenPackage&         screen,
+                            const mdux::medui::KeyEvent& event,
+                            Ineligible                   ineligible,
+                            const SelectionBinding&      selections,
+                            const TableBinding&          tables,
+                            const MotionView&            motion) noexcept {
+    std::size_t towards = 0;
+    switch (event.key) {
+        case KeyCode::DirectionUp:    towards = towardsUp; break;
+        case KeyCode::DirectionDown:  towards = towardsDown; break;
+        case KeyCode::CaretLeft:
+        case KeyCode::DirectionLeft:  towards = towardsLeft; break;
+        case KeyCode::CaretRight:
+        case KeyCode::DirectionRight: towards = towardsRight; break;
+        default:                      return;
+    }
+    if (event.kind != KeyKind::Down || event.modified || motionRunning(screen, motion)) {
+        return;
+    }
+    armed_              = {};
+    const bool forward  = towards == towardsDown || towards == towardsRight;
+    const bool increase = towards == towardsUp || towards == towardsRight;
+    if (!engaged_.empty()) {
+        if (!event.repeat) {
+            step(increase);
+        }
+        return;
+    }
+    revalidate(screen, ineligible, selections, tables);
+    if (focused_.empty()) {
+        traverse(screen, ineligible, selections, tables, true);
+        return;
+    }
+    const std::span<const FocusNeighbours> table = owner(screen).neighbours;
+    std::size_t                            at    = 0;
+    while (at < table.size() && (table[at].nodeId != focused_ || table[at].part != option_)) {
+        ++at;
+    }
+    if (!onBeneath_) {
+        // An open list's parts are shown only while it is open, so the table does not hold them. Its face is
+        // above them: down steps face, rows, then the paging buttons, and past either end the table is followed.
+        if (const SelectionSlot* open = selections.open(); open != nullptr && open->nodeId == focused_) {
+            const CompiledNode* node  = screen.find(focused_);
+            const std::size_t   stops = node == nullptr ? 0 : stopsOf(*node);
+            for (std::size_t position = stops == 0 ? 0 : (option_ + 1U) % stops; stops != 0;) {
+                if (forward ? position + 1 >= stops : position == 0) {
+                    break;
+                }
+                position = forward ? position + 1 : position - 1;
+                const std::size_t part = (position + stops - 1) % stops;
+                if (focusableIndex(screen, focused_, part, ineligible, selections, tables) < screen.nodes.size()) {
+                    take(node->id, part, false);
+                    return;
+                }
+            }
+        }
+        if (at == table.size()) {
+            at = 0;
+            while (at < table.size() && table[at].nodeId != focused_) {
+                ++at;
+            }
+        }
+        for (std::size_t hop = 0; at < table.size() && hop < table.size(); ++hop) {
+            const std::uint16_t next = table[at].towards[towards];
+            if (next == noFocusNeighbour || next >= table.size()) {
+                break;
+            }
+            at = next;
+            if (const std::size_t index = focusableIndex(screen, table[at].nodeId, table[at].part, ineligible, selections, tables); index < screen.nodes.size()) {
+                take(screen.nodes[index].id, table[at].part, false);
+                return;
+            }
+        }
+    }
+    // Beneath a layer is no neighbour of it: down reaches the critical controls there, and any direction
+    // returns to the layer.
+    if (beneath_.has_value() && (onBeneath_ || towards == towardsDown)) {
+        const bool leaving = !onBeneath_;
+        bool       taken   = false;
+        forEachStop(screen, beneath_, [&](const Stop& stop) {
+            if (stop.beneath == leaving && isFocusable(*stop.package, stop.index, stop.part, ineligible, leaving ? SelectionBinding{} : selections, tables)) {
+                take(stop.package->nodes[stop.index].id, stop.part, stop.beneath);
+                taken = true;
+            }
+            return taken;
+        });
+    }
+}
+
+void KeyboardOperator::rotate(const ScreenPackage&            screen,
+                              const mdux::medui::RotaryEvent& event,
+                              Ineligible                      ineligible,
+                              const SelectionBinding&         selections,
+                              const TableBinding&             tables,
+                              const MotionView&               motion) noexcept {
+    if (event.kind == RotaryKind::Unspecified || motionRunning(screen, motion)) {
+        return;
+    }
+    armed_ = {};
+    const std::int64_t asked   = event.detents;
+    const auto         applied = static_cast<std::int32_t>(std::min<std::int64_t>(asked < 0 ? -asked : asked, detents_));
+    detents_ -= applied;
+    const bool forward = event.detents > 0;
+    revalidate(screen, ineligible, selections, tables);
+    for (std::int32_t detent = 0; detent < applied; ++detent) {
+        if (!engaged_.empty()) {
+            if (event.kind == RotaryKind::Turn) {
+                step(forward);
+            }
+        } else if (event.kind == RotaryKind::PushTurn) {
+            crossGroup(screen, ineligible, selections, tables, forward);
+        } else {
+            traverse(screen, ineligible, selections, tables, forward);
+        }
+    }
+}
+
 void KeyboardOperator::focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
-    if (!nodeId.empty() && nodeId == focused_ && focusableIndex(screen, focused_, option_, ineligible, selections, tables) < screen.nodes.size()) {
+    if (!nodeId.empty() && nodeId == focused_ && !onBeneath_ && focusableIndex(screen, focused_, option_, ineligible, selections, tables) < screen.nodes.size()) {
         return;  // already there: the option and the arm stand
     }
     std::string_view target{};
@@ -5394,8 +5678,7 @@ void KeyboardOperator::focus(const ScreenPackage& screen, std::string_view nodeI
     if (target != focused_) {
         armed_ = {};
     }
-    focused_ = target;
-    option_  = static_cast<std::uint32_t>(option);
+    take(target, option, false);
 }
 
 void KeyboardOperator::pointerPressed(const ScreenPackage&    screen,
@@ -5425,14 +5708,16 @@ void KeyboardOperator::pointerPressed(const ScreenPackage&    screen,
         }
     }
     if (target != focused_) {
-        focused_ = target;
-        armed_   = {};
-        option_  = 0;
+        armed_ = {};
+        take(target, 0, false);
     }
+    disengage();
 }
 
 void KeyboardOperator::revalidate(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
-    if (!focused_.empty() && focusableIndex(screen, focused_, option_, ineligible, selections, tables) == screen.nodes.size()) {
+    const ScreenPackage& package = owner(screen);
+    if (!focused_.empty()
+        && focusableIndex(package, focused_, option_, ineligible, onBeneath_ ? SelectionBinding{} : selections, tables) == package.nodes.size()) {
         blur();
     }
 }
@@ -5451,15 +5736,16 @@ std::optional<KeyboardCommit> KeyboardOperator::enterDown(const ScreenPackage&  
         return std::nullopt;
     }
     revalidate(screen, ineligible, selections, tables);
-    const std::size_t index = focusableIndex(screen, focused_, option_, ineligible, selections, tables);
-    if (index == screen.nodes.size()) {
+    const ScreenPackage& package = owner(screen);
+    const std::size_t    index   = focusableIndex(package, focused_, option_, ineligible, onBeneath_ ? SelectionBinding{} : selections, tables);
+    if (index == package.nodes.size()) {
         return std::nullopt;
     }
-    const NodePayload payload = screen.nodes[index].payload;
+    const NodePayload payload = package.nodes[index].payload;
     if (const auto* field = std::get_if<TextInputSpec>(&payload); field != nullptr) {
-        return KeyboardCommit{.nodeId = screen.nodes[index].id, .source = field->source};
+        return KeyboardCommit{.nodeId = package.nodes[index].id, .source = field->source};
     }
-    armed_ = screen.nodes[index].id;
+    armed_ = package.nodes[index].id;
     return std::nullopt;
 }
 
@@ -5469,7 +5755,8 @@ KeyboardOperator::enterUp(const ScreenPackage&         screen,
                           Ineligible                   ineligible,
                           const SelectionBinding&      selections,
                           const TableBinding&          tables,
-                          const MotionView&            motion) noexcept {
+                          const MotionView&            motion,
+                          const RangeBinding&          ranges) noexcept {
     if (event.key != KeyCode::Commit || event.kind != KeyKind::Up) {
         return std::optional<PressAction>{};
     }
@@ -5487,11 +5774,46 @@ KeyboardOperator::enterUp(const ScreenPackage&         screen,
     }
     revalidate(screen, ineligible, selections, tables);
     const std::string_view armed = std::exchange(armed_, {});
-    const std::size_t      index = focusableIndex(screen, focused_, option_, ineligible, selections, tables);
-    if (event.modified || armed.empty() || armed != focused_ || index == screen.nodes.size()) {
+    const ScreenPackage&   package = owner(screen);
+    const std::size_t      index   = focusableIndex(package, focused_, option_, ineligible, onBeneath_ ? SelectionBinding{} : selections, tables);
+    if (event.modified || armed.empty() || armed != focused_ || index == package.nodes.size()) {
         return std::optional<PressAction>{};
     }
-    return actionOf(screen.nodes[index], option_, std::nullopt, selections);
+    const CompiledNode* const node  = &package.nodes[index];
+    const auto* const         range = std::get_if<RangeSpec>(&node->payload);
+    if (range == nullptr || range->kind == RangeKind::Stepper) {
+        auto action = actionOf(*node, option_, std::nullopt, selections);
+        // A choice or a cancel closes a Dropdown's list, so the row the focus is on is about to go: the face
+        // takes it, as `escape()` does.
+        const auto* const selection = std::get_if<SelectionSpec>(&node->payload);
+        if (selection != nullptr && selection->kind == SelectionKind::Dropdown && action.has_value() && action->has_value()
+            && ((*action)->command == SelectionCommand::Choose || (*action)->command == SelectionCommand::Cancel)) {
+            option_ = selectionFacePart(*selection);
+        }
+        return action;
+    }
+    // A slider: engage it, or ask for what was staged.
+    const RangeSlot* const slot = ranges.approvedBy(package) ? ranges.find(node->id) : nullptr;
+    const bool             high = range->kind == RangeKind::RangeSlider && option_ == 1;
+    if (slot == nullptr || (high && !slot->upper.has_value()) || !checkRangeValues(*range, slot->value, slot->upper).has_value()) {
+        disengage();
+        return std::optional<PressAction>{};
+    }
+    const std::int64_t held = high ? *slot->upper : slot->value;
+    if (engaged_ == node->id) {
+        // The host's value moved while the operator was adjusting it: what was staged answers a value that is
+        // no longer there, so it is dropped rather than written over the new one.
+        const bool current = held == baseline_;
+        disengage();
+        return current ? actionOf(*node, option_, staged_, selections) : mdux::core::Result<std::optional<PressAction>, ScreenError>{std::optional<PressAction>{}};
+    }
+    engaged_  = node->id;
+    spec_     = range;
+    staged_   = held;
+    baseline_ = held;
+    low_      = high ? slot->value : range->minimum;
+    high_     = range->kind == RangeKind::RangeSlider && !high ? slot->upper.value_or(range->maximum) : range->maximum;
+    return std::optional<PressAction>{};
 }
 
 mdux::core::Result<std::optional<PressAction>, ScreenError>
@@ -5500,7 +5822,7 @@ KeyboardOperator::escape(const ScreenPackage&         screen,
                          const SelectionBinding&      selections,
                          const MotionView&            motion) noexcept {
     const SelectionSlot* open = selections.open();
-    if (event.key != KeyCode::Cancel || event.kind != KeyKind::Down || event.repeat || event.modified || open == nullptr || motionRunning(screen, motion)) {
+    if ((event.key != KeyCode::Cancel && event.key != KeyCode::Back) || event.kind != KeyKind::Down || event.repeat || event.modified || open == nullptr || motionRunning(screen, motion)) {
         return std::optional<PressAction>{};
     }
     if (const auto accepted = stillAccepted(screen, selections); !accepted.has_value()) {

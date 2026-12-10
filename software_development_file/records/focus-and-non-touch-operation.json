@@ -3,11 +3,31 @@
   "pattern": "focus-and-non-touch-operation",
   "title": "Focus order and non-pointer activation are authored, compiled and visible",
   "registration": "prospective",
-  "state": "planned",
+  "state": "delivered",
   "design": [
-    "docs/adr/ADR-018-bounded-input-and-update-order.md"
+    "docs/adr/ADR-060-focus-order-and-non-pointer-activation.md",
+    "docs/adr/ADR-018-bounded-input-and-update-order.md",
+    "docs/adr/ADR-026-component-admission-criteria.md"
   ],
-  "components": [],
+  "components": [
+    "Button",
+    "CriticalButton",
+    "TextInput",
+    "Checkbox",
+    "Switch",
+    "RadioGroup",
+    "SegmentedControl",
+    "ToggleButton",
+    "Slider",
+    "Stepper",
+    "RangeSlider",
+    "Dropdown",
+    "WheelPicker",
+    "OptionList",
+    "IconButton",
+    "ButtonGroup",
+    "TextArea"
+  ],
   "issues": [
     "#530"
   ],
@@ -16,19 +36,25 @@
       "id": "REQ-IP-FOCUS-01",
       "title": "A focusable node missing from, listed twice in or unreachable by the declared focus order shall be refused, and focus shall never leave an open modal layer.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
-      "verification_intent": "Planned: compile refusals and rotary-only and keypad-only scenarios."
+      "verification_intent": "Compile refusals, and operator specs for groups and layer confinement."
     },
     {
       "id": "REQ-IP-FOCUS-02",
       "title": "Every focused kind shall be visibly marked, and a safety control shall never be activated by a repeated key.",
       "source_clause": "IEC 62366-1:2015 §5.3 Identify known or foreseeable hazards and hazardous situations",
-      "verification_intent": "Planned: rendered focus verification and repeat scenarios."
+      "verification_intent": "Rendered verification of each stop shown Focused on the committed focus-panel screen, and operator specs for repeats."
     },
     {
       "id": "REQ-IP-FOCUS-03",
       "title": "Which keys may repeat shall be declared, and the device shall manufacture no repeat.",
       "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
-      "verification_intent": "Planned: held-key and repeat scenarios."
+      "verification_intent": "Operator specs for the repeat policy and a held key."
+    },
+    {
+      "id": "REQ-IP-FOCUS-04",
+      "title": "A value adjusted by an encoder or keys shall be staged, bounded per batch and asked of the host only on a second activation.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Operator specs and the cancelled-change scenarios."
     }
   ],
   "hazards": [
@@ -53,34 +79,60 @@
         "REQ-IP-FOCUS-02",
         "REQ-IP-FOCUS-03"
       ]
+    },
+    {
+      "id": "HAZ-IP-FOCUS-04",
+      "description": "A value turned by an encoder changes device state before the operator confirms it.",
+      "controlled_by": [
+        "REQ-IP-FOCUS-04"
+      ]
     }
   ],
-  "open_hazards": [],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-FOCUS-05",
+      "description": "The traversal order and the engage rule do not match what an operator expects. Open: no usability review."
+    }
+  ],
   "verification_cases": [
     {
       "id": "VER-IP-FOCUS-01",
       "requirement_id": "REQ-IP-FOCUS-01",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/adr/ADR-018-bounded-input-and-update-order.md"
+        "tests/medui/FocusCompileTests.cpp",
+        "tests/medui/KeyboardTests.cpp",
+        "recipes/scenario/focus-panel-rotary/rotary.scenario",
+        "recipes/scenario/focus-panel-keypad/keypad.scenario"
       ],
       "passed": false
     },
     {
       "id": "VER-IP-FOCUS-02",
       "requirement_id": "REQ-IP-FOCUS-02",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/adr/ADR-018-bounded-input-and-update-order.md"
+        "tests/medui/KeyboardTests.cpp",
+        "generated/screen/focus-panel/states.json"
       ],
       "passed": false
     },
     {
       "id": "VER-IP-FOCUS-03",
       "requirement_id": "REQ-IP-FOCUS-03",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/adr/ADR-018-bounded-input-and-update-order.md"
+        "tests/medui/KeyboardTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-FOCUS-04",
+      "requirement_id": "REQ-IP-FOCUS-04",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/KeyboardTests.cpp",
+        "recipes/scenario/focus-panel-rotary/rotary.scenario"
       ],
       "passed": false
     }

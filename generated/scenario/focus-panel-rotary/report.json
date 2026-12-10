@@ -1,0 +1,52 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/focus-panel-rotary/rotary.scenario",
+      "sha256": "a672966e6872a1344da1b07d397af58c4e59df5fa18a379cf07ee5e513187223"
+    },
+    {
+      "path": "generated/screen/focus-panel/package.json",
+      "sha256": "c70505e76ca19e108a5615d24d9eb600bd5a43b38ef596995c440fb74cc187f6"
+    }
+  ],
+  "options": {
+    "id": "focus-panel-rotary",
+    "screen": "focus-panel",
+    "source": "recipes/scenario/focus-panel-rotary/rotary.scenario",
+    "verification": {
+      "captures": [
+        "staged"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "3cf27316e94acddfd778c51009cfa322198ab07bfa970ca6db34659febfc4cae"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "1245fac42d052fe86b4d78cdc2f40fd116af8ae0ae9f659caa2ebf7bfcba94e2"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/focus-panel-rotary.toml",
+    "sha256": "69450357876c94711e0e99c5b2ab7d8259f0a2769b49480e9191eddc4d767124"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

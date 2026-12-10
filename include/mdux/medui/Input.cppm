@@ -111,7 +111,58 @@ enum class KeyCode : std::uint8_t {
     FocusPrev,
     Commit,         ///< Enter/Return as an action, not as a text scalar
     Cancel,         ///< Escape
+    // ADR-060: a directional keypad and a back key. None of them is a character or edits a field.
+    DirectionUp,
+    DirectionDown,
+    DirectionLeft,
+    DirectionRight,
+    Back,             ///< leaves what is engaged or open; otherwise the host's navigation request
+    FocusGroupNext,
+    FocusGroupPrev,
 };
+
+/// Whether a held key may act again when the platform repeats it (ADR-060). Moving focus or a caret and
+/// deleting may; committing, cancelling, going back and Tab never do. MduX never manufactures a repeat.
+[[nodiscard]] constexpr bool mayRepeat(KeyCode code) noexcept {
+    switch (code) {
+        case KeyCode::CaretLeft:
+        case KeyCode::CaretRight:
+        case KeyCode::CaretHome:
+        case KeyCode::CaretEnd:
+        case KeyCode::DeleteBack:
+        case KeyCode::DeleteForward:
+        case KeyCode::DirectionUp:
+        case KeyCode::DirectionDown:
+        case KeyCode::DirectionLeft:
+        case KeyCode::DirectionRight: return true;
+        case KeyCode::Unspecified:
+        case KeyCode::FocusNext:
+        case KeyCode::FocusPrev:
+        case KeyCode::Commit:
+        case KeyCode::Cancel:
+        case KeyCode::Back:
+        case KeyCode::FocusGroupNext:
+        case KeyCode::FocusGroupPrev: return false;
+    }
+    return false;
+}
+
+/// How an encoder was turned (ADR-060). Its push button is `KeyCode::Commit`.
+enum class RotaryKind : std::uint8_t {
+    Unspecified,  ///< never valid in a delivered event
+    Turn,
+    PushTurn,     ///< turned while held: moves between focus groups
+};
+
+/// Which wheel was turned (ADR-060): a wheel asks a pager for the next or previous page.
+enum class WheelAxis : std::uint8_t {
+    Unspecified,
+    Horizontal,
+    Vertical,
+};
+
+/// The most detents one accepted batch can apply; the rest of a burst is dropped, never accumulated.
+inline constexpr std::int32_t maxDetentsPerBatch = 8;
 
 /// One pointer event, already in authored surface coordinates (clause 3).
 struct PointerEvent {
@@ -136,6 +187,7 @@ struct KeyEvent {
 /// mapping, no dead-key composition and no shaping (ADR-010).
 struct TextEvent {
     char32_t scalar{};
+    bool     repeat{false};  ///< the platform generated it from a held key; a field refuses it (ADR-060)
 
     [[nodiscard]] constexpr bool operator==(const TextEvent&) const noexcept = default;
 };
@@ -148,14 +200,119 @@ struct FocusEvent {
     [[nodiscard]] constexpr bool operator==(const FocusEvent&) const noexcept = default;
 };
 
+/// Detents of a rotary encoder; positive is clockwise: forward, or an increase.
+struct RotaryEvent {
+    RotaryKind   kind{RotaryKind::Unspecified};
+    std::int32_t detents{0};
+
+    [[nodiscard]] constexpr bool operator==(const RotaryEvent&) const noexcept = default;
+};
+
+/// Wheel steps; positive is towards the following page.
+struct WheelEvent {
+    WheelAxis    axis{WheelAxis::Unspecified};
+    std::int32_t steps{0};
+
+    [[nodiscard]] constexpr bool operator==(const WheelEvent&) const noexcept = default;
+};
+
+/// The page change a wheel event asks of a pager: at most one page per event, however far it spun.
+[[nodiscard]] constexpr std::int32_t wheelPageStep(const WheelEvent& event) noexcept {
+    if (event.axis == WheelAxis::Unspecified) {
+        return 0;
+    }
+    return event.steps > 0 ? 1 : event.steps < 0 ? -1 : 0;
+}
+
+/**
+ * @brief The page change a single-pointer swipe asks of a pager (ADR-060): +1 following, -1 previous, 0 none.
+ *
+ * Recognised from where the pointer went down and came up, with no motion between them read. It is a swipe
+ * only when the travel is at least `minimum` and at least twice the vertical drift; a swipe towards the
+ * logical start asks for the following page, so a right-to-left arrangement mirrors it. A caller that gets a
+ * non-zero step cancels the press the same pointer armed.
+ */
+[[nodiscard]] constexpr std::int32_t swipePageStep(const PointerEvent& down, const PointerEvent& up, std::int32_t minimum, bool rightToLeft) noexcept {
+    if (down.kind != PointerKind::Down || up.kind != PointerKind::Up || minimum <= 0) {
+        return 0;
+    }
+    const std::int64_t across = static_cast<std::int64_t>(up.x) - static_cast<std::int64_t>(down.x);
+    const std::int64_t drift  = static_cast<std::int64_t>(up.y) - static_cast<std::int64_t>(down.y);
+    const std::int64_t length = across < 0 ? -across : across;
+    if (length < minimum || length < 2 * (drift < 0 ? -drift : drift)) {
+        return 0;
+    }
+    return (across < 0) != rightToLeft ? 1 : -1;
+}
+
+/**
+ * @brief A held press reported once after an injected duration (ADR-060). MduX reads no clock.
+ *
+ * The caller says which controls may be held this way; nothing here fires on its own, and a release,
+ * a change of target or a dropped batch ends it.
+ */
+class LongPress {
+public:
+    constexpr void press(std::string_view nodeId, std::uint64_t nowMs, std::uint32_t durationMs) noexcept {
+        nodeId_   = durationMs == 0 ? std::string_view{} : nodeId;
+        since_    = nowMs;
+        duration_ = durationMs;
+    }
+    constexpr void release() noexcept {
+        nodeId_ = {};
+    }
+    /// The held node, once, when it has been held for its duration; empty otherwise.
+    [[nodiscard]] constexpr std::string_view advance(std::uint64_t nowMs) noexcept {
+        if (nodeId_.empty() || nowMs < since_ || nowMs - since_ < duration_) {
+            return {};
+        }
+        return std::exchange(nodeId_, std::string_view{});
+    }
+
+private:
+    std::string_view nodeId_{};
+    std::uint64_t    since_{0};
+    std::uint32_t    duration_{0};
+};
+
 /// One entry in the bounded queue (clause 2). A variant, not a fat struct, so an "unspecified"
 /// event is not representable: every alternative is a real event kind.
-using InputEvent = std::variant<PointerEvent, KeyEvent, TextEvent, FocusEvent>;
+using InputEvent = std::variant<PointerEvent, KeyEvent, TextEvent, FocusEvent, RotaryEvent, WheelEvent>;
 
 // ---------------------------------------------------------------------------
 // Contract spellings, under the same rule `toWire(SystemEvent)` follows: an out-of-set spelling,
 // `""` included, yields no member, so a missing field is refused rather than read as the default.
 // ---------------------------------------------------------------------------
+
+[[nodiscard]] constexpr std::string_view toWire(RotaryKind value) noexcept {
+    switch (value) {
+        case RotaryKind::Turn: return "Turn";
+        case RotaryKind::PushTurn: return "PushTurn";
+        case RotaryKind::Unspecified: return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<RotaryKind> rotaryKindFromWire(std::string_view wire) noexcept {
+    if (wire == "Turn") { return RotaryKind::Turn; }
+    if (wire == "PushTurn") { return RotaryKind::PushTurn; }
+    return std::nullopt;
+}
+
+[[nodiscard]] constexpr std::string_view toWire(WheelAxis value) noexcept {
+    switch (value) {
+        case WheelAxis::Horizontal: return "Horizontal";
+        case WheelAxis::Vertical: return "Vertical";
+        case WheelAxis::Unspecified: return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<WheelAxis> wheelAxisFromWire(std::string_view wire) noexcept {
+    if (wire == "Horizontal") { return WheelAxis::Horizontal; }
+    if (wire == "Vertical") { return WheelAxis::Vertical; }
+    return std::nullopt;
+}
 
 [[nodiscard]] constexpr std::string_view toWire(PointerKind kind) noexcept {
     switch (kind) {
@@ -218,6 +375,13 @@ using InputEvent = std::variant<PointerEvent, KeyEvent, TextEvent, FocusEvent>;
         case KeyCode::FocusPrev:     return "FocusPrev";
         case KeyCode::Commit:        return "Commit";
         case KeyCode::Cancel:        return "Cancel";
+        case KeyCode::DirectionUp: return "DirectionUp";
+        case KeyCode::DirectionDown: return "DirectionDown";
+        case KeyCode::DirectionLeft: return "DirectionLeft";
+        case KeyCode::DirectionRight: return "DirectionRight";
+        case KeyCode::Back: return "Back";
+        case KeyCode::FocusGroupNext: return "FocusGroupNext";
+        case KeyCode::FocusGroupPrev: return "FocusGroupPrev";
         case KeyCode::Unspecified:   return {};
     }
     return {};
@@ -234,6 +398,13 @@ using InputEvent = std::variant<PointerEvent, KeyEvent, TextEvent, FocusEvent>;
     if (wire == "FocusPrev")     { return KeyCode::FocusPrev; }
     if (wire == "Commit")        { return KeyCode::Commit; }
     if (wire == "Cancel")        { return KeyCode::Cancel; }
+    if (wire == "DirectionUp") { return KeyCode::DirectionUp; }
+    if (wire == "DirectionDown") { return KeyCode::DirectionDown; }
+    if (wire == "DirectionLeft") { return KeyCode::DirectionLeft; }
+    if (wire == "DirectionRight") { return KeyCode::DirectionRight; }
+    if (wire == "Back") { return KeyCode::Back; }
+    if (wire == "FocusGroupNext") { return KeyCode::FocusGroupNext; }
+    if (wire == "FocusGroupPrev") { return KeyCode::FocusGroupPrev; }
     return std::nullopt;
 }
 
@@ -262,6 +433,7 @@ enum class InputError : std::uint8_t {
     NotNormalised,         ///< a bound value holding a combining mark or a scalar NFC would replace
     FieldAtCapacity,       ///< an insertion into a field already holding `max_length` scalars
     EmptyEdit,             ///< a delete with nothing on the side it would remove from
+    RepeatedText,          ///< a `TextEvent` marked as a key repeat (ADR-060)
 };
 
 [[nodiscard]] constexpr std::string_view describe(InputError error) noexcept {
@@ -278,6 +450,7 @@ enum class InputError : std::uint8_t {
         case InputError::NotNormalised:        return "NFC text cannot hold the scalar on its own, or it is a combining mark";
         case InputError::FieldAtCapacity:      return "the field already holds max_length scalars";
         case InputError::EmptyEdit:            return "the delete has nothing to remove";
+        case InputError::RepeatedText:         return "a held key does not enter text again";
     }
     return {};
 }
@@ -876,6 +1049,13 @@ public:
             case KeyCode::Cancel:
             case KeyCode::FocusNext:
             case KeyCode::FocusPrev:
+            case KeyCode::DirectionUp:
+            case KeyCode::DirectionDown:
+            case KeyCode::DirectionLeft:
+            case KeyCode::DirectionRight:
+            case KeyCode::Back:
+            case KeyCode::FocusGroupNext:
+            case KeyCode::FocusGroupPrev:
             case KeyCode::Unspecified:
                 return false;
         }
@@ -889,6 +1069,9 @@ public:
     [[nodiscard]] constexpr mdux::core::Result<bool, InputError> handleText(const TextEvent& event) noexcept {
         if (!caret_.has_value()) {
             return false;
+        }
+        if (event.repeat) {
+            return mdux::core::err(InputError::RepeatedText);
         }
         if (auto r = apply(EditOp{.kind = EditKind::InsertScalar, .scalar = event.scalar}); !r) {
             return mdux::core::err(r.error());

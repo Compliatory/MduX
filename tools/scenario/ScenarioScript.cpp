@@ -740,6 +740,20 @@ std::optional<Script> parseScript(std::string_view              text,
             step.kind   = ms::StepKind::Wait;
             step.waitMs = *wait;
             ++pendingEvents;
+        } else if (directive == "rotate") {
+            // `rotate [push] <signed detents>`
+            const bool         pushed = f.size() == 3 && f[1] == "push";
+            std::string_view   amount   = f.size() == (pushed ? 3U : 2U) ? std::string_view{f[f.size() - 1]} : std::string_view{};
+            const bool         back   = amount.starts_with('-');
+            const auto         count  = parseU32(back ? amount.substr(1) : amount);
+            if (!count || *count == 0 || *count > 100) {
+                report(diagnostics, scriptPath, lineNo, badArity, "`rotate [push] <detents>`, from -100 to 100 and not 0");
+                return std::nullopt;
+            }
+            step.kind   = ms::StepKind::Rotary;
+            step.rotary = {.kind    = pushed ? ms::RotaryKind::PushTurn : ms::RotaryKind::Turn,
+                           .detents = back ? -static_cast<std::int32_t>(*count) : static_cast<std::int32_t>(*count)};
+            ++pendingEvents;
         } else if (directive == "motion") {
             if (f.size() != 2 || (f[1] != "full" && f[1] != "reduced")) {
                 report(diagnostics, scriptPath, lineNo, badArity, "`motion <full|reduced>`");
@@ -1116,6 +1130,38 @@ std::optional<Script> parseScript(std::string_view              text,
                     }
                     if (args[0] != "none") {
                         step.expect.source = args[0];
+                    }
+                    break;
+                }
+                case ms::ExpectKind::Focus:
+                case ms::ExpectKind::Engaged: {
+                    const bool engaged = *kind == ms::ExpectKind::Engaged;
+                    if (!arity(1, 2)) {
+                        return std::nullopt;
+                    }
+                    if (args[0] == "-") {
+                        break;
+                    }
+                    const ScreenNode* node = findNode(nodes, args[0]);
+                    if (node == nullptr) {
+                        report(diagnostics, scriptPath, lineNo, unknownTarget, std::format("the screen has no node '{}'", args[0]));
+                        return std::nullopt;
+                    }
+                    step.expect.nodeId = args[0];
+                    if (engaged) {
+                        const auto staged = args.size() == 2 ? parseValue(*node, args[1]) : std::nullopt;
+                        if (!staged.has_value()) {
+                            report(diagnostics, scriptPath, lineNo, malformedValue, "`expect engaged <node|-> <value>`");
+                            return std::nullopt;
+                        }
+                        step.expect.value = *staged;
+                    } else if (args.size() == 2) {
+                        const auto stop = parseU32(args[1]);
+                        if (!stop) {
+                            report(diagnostics, scriptPath, lineNo, malformedValue, "`expect focus <node|-> [part]`");
+                            return std::nullopt;
+                        }
+                        step.expect.count = *stop;
                     }
                     break;
                 }

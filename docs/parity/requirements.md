@@ -167,6 +167,12 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `MDUX-X023` | [A2-DRAFT-A7](dictionary-extension/A2-DRAFT-A7-navigation.md) | not filed | A7 #529 |
 | `MDUX-X024` | [A2-DRAFT-A7](dictionary-extension/A2-DRAFT-A7-navigation.md) | not filed | A7 #529 |
 | `MDUX-X025` | [A2-DRAFT-A7](dictionary-extension/A2-DRAFT-A7-navigation.md) | not filed | A7 #529 |
+| `MDUX-X026` | [A2-DRAFT-A8](dictionary-extension/A2-DRAFT-A8-focus.md) | not filed | A8 #530 |
+| `MDUX-X027` | [A2-DRAFT-A8](dictionary-extension/A2-DRAFT-A8-focus.md) | not filed | A8 #530 |
+| `MDUX-X028` | [A2-DRAFT-A8](dictionary-extension/A2-DRAFT-A8-focus.md) | not filed | A8 #530 |
+| `MDUX-X029` | [A2-DRAFT-A8](dictionary-extension/A2-DRAFT-A8-focus.md) | not filed | A8 #530 |
+| `MDUX-X030` | [A2-DRAFT-A8](dictionary-extension/A2-DRAFT-A8-focus.md) | not filed | A8 #530 |
+| `MDUX-X031` | [A2-DRAFT-A8](dictionary-extension/A2-DRAFT-A8-focus.md) | not filed | A8 #530 |
 | `DatePicker` | [A2-DRAFT-B6](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B6 #489 |
 | `TimePicker` | [A2-DRAFT-B6](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B6 #489 |
 | `Calendar` | [A2-DRAFT-B6](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B6 #489 |

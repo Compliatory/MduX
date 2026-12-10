@@ -125,6 +125,7 @@ struct ScriptStep {
     ms::PointerEvent      pointer{};
     ms::KeyEvent          key{};
     ms::TextEvent         text{};
+    ms::RotaryEvent       rotary{};
     ms::FocusKind         focusKind{ms::FocusKind::Unspecified};
     std::string           focusNode{};
     std::uint32_t         frames{1};

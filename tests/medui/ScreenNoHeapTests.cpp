@@ -338,6 +338,18 @@ const mdux::spec::Register rangesAllocateNothing{
                               resolved        += press.has_value() && press->has_value() ? 1U : 0U;
                           }
                       }
+                      // ADR-060: encoder, direction, engage and layer calls allocate nothing either.
+                      keys.enter(rangeScreen);
+                      keys.openLayer(rangeScreen, rangeScreen);
+                      keys.closeLayer(rangeScreen);
+                      keys.focus(rangeScreen, "slider");
+                      (void)keys.enterDown(rangeScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit});
+                      (void)keys.enterUp(rangeScreen, {.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit});
+                      keys.beginBatch();
+                      keys.rotate(rangeScreen, {.kind = ms::RotaryKind::Turn, .detents = 3});
+                      keys.move(rangeScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::DirectionDown});
+                      (void)keys.leave();
+                      keys.focusNextGroup(rangeScreen);
                       for (int stop = 0; stop < 5; ++stop) {
                           keys.focusNext(rangeScreen);
                           (void)keys.enterDown(rangeScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit});

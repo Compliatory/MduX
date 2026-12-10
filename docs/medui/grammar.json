@@ -3387,6 +3387,48 @@
       "fixHint": "move or shrink the layer's content, or open it only over screens that keep that area free. A local extension of this compiler (ADR-059), not part of the shared contract",
       "severity": "error",
       "summary": "a modal layer would lie over a critical control, a live value or a live picture of a screen it opens over"
+    },
+    {
+      "code": "MDUX-X026",
+      "contract": "local-extension",
+      "fixHint": "write focus_order: [a, b]; or focus_order: [[a, b], [c]];. A local extension of this compiler (ADR-060), not part of the shared contract",
+      "severity": "error",
+      "summary": "focus_order is not a list of node ids or of non-empty groups of node ids"
+    },
+    {
+      "code": "MDUX-X027",
+      "contract": "local-extension",
+      "fixHint": "name only controls of this screen. A local extension of this compiler (ADR-060), not part of the shared contract",
+      "severity": "error",
+      "summary": "focus_order names something the keyboard does not operate"
+    },
+    {
+      "code": "MDUX-X028",
+      "contract": "local-extension",
+      "fixHint": "list every control once. A local extension of this compiler (ADR-060), not part of the shared contract",
+      "severity": "error",
+      "summary": "focus_order names a node twice"
+    },
+    {
+      "code": "MDUX-X029",
+      "contract": "local-extension",
+      "fixHint": "add it to focus_order, in the place an operator expects it. A local extension of this compiler (ADR-060), not part of the shared contract",
+      "severity": "error",
+      "summary": "a control the keyboard can reach is missing from focus_order"
+    },
+    {
+      "code": "MDUX-X030",
+      "contract": "local-extension",
+      "fixHint": "uncover the control or remove it from the order. A local extension of this compiler (ADR-060), not part of the shared contract",
+      "severity": "error",
+      "summary": "focus_order names a control no pointer can reach"
+    },
+    {
+      "code": "MDUX-X031",
+      "contract": "local-extension",
+      "fixHint": "name a control of this screen, or remove initial_focus. A local extension of this compiler (ADR-060), not part of the shared contract",
+      "severity": "error",
+      "summary": "initial_focus does not name a control the keyboard can reach"
     }
   ],
   "fieldDomains": [
@@ -3700,6 +3742,20 @@
     },
     {
       "accepts": [
+        "Screen Ordered {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    focus_order: [[first, second], [third]];\n    initial_focus: first;\n}\n"
+      ],
+      "name": "focus",
+      "note": "A local extension (ADR-060): `focus_order` lists every control the keyboard operates, or non-empty groups of them, and `initial_focus` names one. The compiler checks both against the compiled screen. Not part of the pinned contract.",
+      "rejects": [
+        {
+          "code": "MEDUI-E010",
+          "source": "Screen Ordered {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    focus_order [first];\n}\n"
+        }
+      ],
+      "rule": "focus = ( \"focus_order\" | \"initial_focus\" ) \":\" value \";\" ;"
+    },
+    {
+      "accepts": [
         "Screen WithLabel {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    Label {\n        id: title;\n        width: 120px;\n        height: 20px;\n        text: t(\"STR-TITLE\");\n        color: Theme.Colors.Title;\n    }\n}\n"
       ],
       "name": "component",
@@ -3785,9 +3841,9 @@
         "Screen Members {\n    layout: Vertical { spacing: 8px; padding: 0px; }\n    surface: 400px, 200px;\n    Label {\n        id: title;\n        width: 120px;\n        height: 20px;\n        text: t(\"STR-TITLE\");\n        color: Theme.Colors.Title;\n    }\n}\n"
       ],
       "name": "screen-member",
-      "note": "A screen's body is these three in any order. `layout` and `surface` may each appear once; everything else is a node.",
+      "note": "A screen's body is these four in any order. `layout`, `surface`, `focus_order` and `initial_focus` may each appear once; everything else is a node.",
       "rejects": [],
-      "rule": "screen-member = layout | surface | node ;"
+      "rule": "screen-member = layout | surface | focus | node ;"
     },
     {
       "accepts": [

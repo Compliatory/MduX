@@ -115,6 +115,8 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
         case ms::ExpectKind::Screen:       return "mdux::medui::ExpectKind::Screen";
         case ms::ExpectKind::Layer:        return "mdux::medui::ExpectKind::Layer";
         case ms::ExpectKind::Navigation:   return "mdux::medui::ExpectKind::Navigation";
+        case ms::ExpectKind::Focus:        return "mdux::medui::ExpectKind::Focus";
+        case ms::ExpectKind::Engaged:      return "mdux::medui::ExpectKind::Engaged";
         case ms::ExpectKind::Unspecified:  return "mdux::medui::ExpectKind::Unspecified";
     }
     return "mdux::medui::ExpectKind::Unspecified";
@@ -208,6 +210,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                 case ms::StepKind::Wait:    return "Wait";
                 case ms::StepKind::Motion:  return "Motion";
                 case ms::StepKind::Turn:    return "Turn";
+                case ms::StepKind::Rotary:  return "Rotary";
             }
             return "Advance";
         }());
@@ -247,6 +250,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                 break;
             case ms::StepKind::Wait:
                 out += std::format(", .waitMs = {}u", s.waitMs);
+                break;
+            case ms::StepKind::Rotary:
+                out += std::format(", .rotary = {{.kind = mdux::medui::RotaryKind::{}, .detents = {}}}", ms::toWire(s.rotary.kind), s.rotary.detents);
                 break;
             case ms::StepKind::Motion:
                 out += std::format(", .stateValue = {}u", s.stateValue);
@@ -309,6 +315,12 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                         break;
                     case ms::ExpectKind::Navigation:
                         out += std::format(", .source = {}", quotedLiteral(e.source));
+                        break;
+                    case ms::ExpectKind::Focus:
+                        out += std::format(", .count = {}u, .nodeId = {}", e.count, quotedLiteral(e.nodeId));
+                        break;
+                    case ms::ExpectKind::Engaged:
+                        out += std::format(", .nodeId = {}, .value = {}", quotedLiteral(e.nodeId), e.value);
                         break;
                     case ms::ExpectKind::Unspecified:
                         break;

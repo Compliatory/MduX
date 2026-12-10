@@ -1,0 +1,91 @@
+# The focus panel by directional keypad alone (#530, ADR-060): four directions, Commit and Back.
+#
+# The directions follow the table the compiler measured. On the engaged slider they change the staged
+# value, up and right increasing; Back drops it.
+
+scenario focus-panel-keypad
+screen focus-panel
+version 1
+clock 2026-12-10 08:00:00
+requirement SRS-FP-LIMIT SRS-FP-CATEGORY SRS-FP-HALT
+
+bind limit 10
+bind category 0
+advance
+expect focus limit 0
+
+key down Commit
+key up Commit
+advance
+key down DirectionUp
+key down DirectionRight
+advance
+expect engaged limit 12
+key down Commit
+key up Commit
+advance
+expect value limit 12
+
+# A cancelled change.
+key down Commit
+key up Commit
+advance
+key down DirectionLeft
+advance
+expect engaged limit 11
+key down Back
+advance
+expect engaged -
+expect value limit 12
+expect focus limit 0
+
+# Down to the Dropdown, open it, down its list, choose.
+key down DirectionDown
+advance
+expect focus category 5
+key down Commit
+key up Commit
+advance
+expect view category 0 open
+key down DirectionDown
+key down DirectionDown
+advance
+expect focus category 1
+key down Commit
+key up Commit
+advance
+expect value category 1
+expect view category 0 closed
+
+# Back closes an opened list without choosing.
+key down Commit
+key up Commit
+advance
+expect view category 0 open
+key down Back
+advance
+expect view category 0 closed
+expect value category 1
+expect focus category 5
+
+# Down to the buttons, across, and down to the critical control.
+key down DirectionDown
+advance
+expect focus apply 0
+key down DirectionRight
+advance
+expect focus reset 0
+key down DirectionDown
+advance
+expect focus halt 0
+key down Commit
+key up Commit
+advance
+expect action halt TriggerHalt SRS-FP-HALT
+key down DirectionUp
+advance
+expect focus apply 0
+key down Commit
+key up Commit
+advance
+expect button apply panel.apply

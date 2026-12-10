@@ -133,6 +133,8 @@ struct Screen {
     Position layoutPosition{};
     Position layoutKindPosition{};  ///< where the kind is written; not serialized, so a document-loaded screen leaves it at 0:0
     std::optional<Point> surface;
+    /// `focus_order` and `initial_focus` (ADR-060), as written.
+    std::vector<Field> focus;
     std::vector<Node> nodes;
 };
 

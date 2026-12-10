@@ -40,6 +40,7 @@ import mdux.tools.medui.ir;
 import mdux.tools.medui.keyboard;
 import mdux.tools.kbdbake;
 import mdux.tools.medui.layout;
+import mdux.tools.medui.focus;
 import mdux.tools.medui.package;
 import mdux.tools.medui.parser;
 import mdux.tools.medui.semantic;
@@ -2274,7 +2275,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     for (const NumericTemplate& rule : recipe.numericTemplates) {
         compiledTemplates.push_back(NumericTemplateRule{.name = rule.name, .rendering = rule.rendering, .unit = rule.unit});
     }
-    const ScreenDocument    document = buildPackage(layout,
+    ScreenDocument          document = buildPackage(layout,
                                                     {.id                    = recipe.id,
                                                      .budget                = recipe.budget,
                                                      .approvedTextPackages  = approvals,
@@ -2290,6 +2291,16 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                                      .fontSheet             = fontSheet,
                                                      .fontRoles             = sheetRoles,
                                                      .labelFont             = font.has_value() ? &*font : nullptr});
+    // The focus order and its directional tables, measured from the compiled rectangles (ADR-060).
+    {
+        std::vector<cli::Diagnostic> unordered;
+        const FocusPlan              plan = planFocus(*parsed.screen, document.package(), recipe.source, unordered);
+        if (!unordered.empty()) {
+            diagnostics.insert(diagnostics.end(), unordered.begin(), unordered.end());
+            return std::nullopt;
+        }
+        document.setFocus(plan.order, plan.initial, plan.neighbours, plan.mirroredNeighbours);
+    }
     const ms::ScreenPackage package = document.package();
 
     // Every chart with every series full must fit the budget the recipe declares (#491): the data

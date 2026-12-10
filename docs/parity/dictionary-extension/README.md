@@ -22,6 +22,7 @@ claim.
 | Record | Scope | Contract release |
 |---|---|---|
 | [A2-DRAFT-V](A2-DRAFT-V-dictionary-versioning.md) | Dictionary versioning, the `local_extensions` manifest key, reserved unknown names | R1 |
+| [A2-DRAFT-A8](A2-DRAFT-A8-focus.md) | Focus order, initial focus and the non-pointer event members (a local extension until filed) | R7 |
 | [A2-DRAFT-A9](A2-DRAFT-A9-motion.md) | Motion: transitions, periodic animation and its diagnostics (a local extension until filed) | R8 |
 | [A2-DRAFT-B1 … B6](A2-DRAFT-B-controls.md) | Controls: choice, range, list selection, button families, text entry, date and time | R4, R6, R9 |
 | [A2-DRAFT-C1 … C6](A2-DRAFT-C-display.md) | Display and data: text, icons, scalar indicators, charts, tables, machine-readable marks | R3, R4, R5, R6 |
@@ -110,7 +111,7 @@ position, not by number. A child needing `R0` needs no contract change and is no
 | A5 #399 | R2 | the interaction-state and data-quality vocabularies, as PRESENTATION variants and BINDING members; drafted by A5 |
 | A6 #400 | R3 | nested containers, a grid, an overlay layer, alignment and logical `start`/`end`; [A2-DRAFT-A6](A2-DRAFT-A6-layout.md), which keeps `MEDUI-E015` for a Row under a Row; retiring it is left to A2-DRAFT-V. **Filed as MedUI#32, accepted as MEDUI-DEC-011 on `main`, not in the pinned release** |
 | A7 | R7 | several screens per product and the closed navigation graph, [A2-DRAFT-A7](A2-DRAFT-A7-navigation.md); modal layers and paging still to draft |
-| A8 | R7 | compiled focus order and non-pointer activation, as INTERACTION vectors; drafted by A8 |
+| A8 #530 | R7 | [A2-DRAFT-A8](A2-DRAFT-A8-focus.md): compiled focus order and non-pointer activation, implemented ahead of the pin with `MDUX-X026` to `MDUX-X031`; INTERACTION vectors still to write |
 | A9 #531 | R8 | [A2-DRAFT-A9](A2-DRAFT-A9-motion.md): fixed-step animation, the closed easing set, reduced motion, implemented ahead of the pin with `MDUX-X020` and `MDUX-X021` |
 | B1 | R4 | A2-DRAFT-B1 (reusing the `orientation` set C1 introduces in R3) |
 | B2 | R4 | A2-DRAFT-B2 |

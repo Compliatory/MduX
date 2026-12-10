@@ -1,0 +1,700 @@
+{
+  "captures": [],
+  "id": "focus-panel-keypad",
+  "inputs": [
+    {
+      "id": "focus-panel-keypad",
+      "role": "scenarioPackage",
+      "sha256": "a13a5aaabd77a6eb5492ce862764541104e385a125a70d9b0b8f2a5d0da9245e"
+    },
+    {
+      "id": "focus-panel",
+      "role": "screenPackage",
+      "sha256": "c70505e76ca19e108a5615d24d9eb600bd5a43b38ef596995c440fb74cc187f6"
+    },
+    {
+      "id": "focus-panel",
+      "role": "goldens",
+      "sha256": "e256204baf2b422a0446d96608ac37f085647451eda59085478638e49ce74c4e"
+    },
+    {
+      "id": "mdux-ui",
+      "role": "shaderPackage",
+      "sha256": "5389d2cdffeff9f971b925607a9be82d18cec559336fd420d8a440bd993cfb71"
+    },
+    {
+      "id": "selection-panel-en-us",
+      "locale": "en-US",
+      "role": "textPackage",
+      "sha256": "faa5da602f63d2a8067b620ca9ac7b903d20be3e2197ac9f90fdb8d29e9e7cc8"
+    },
+    {
+      "id": "dejavu-ui",
+      "locale": "en-US",
+      "role": "fontPackage",
+      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
+    },
+    {
+      "id": "selection-panel-fr-fr",
+      "locale": "fr-FR",
+      "role": "textPackage",
+      "sha256": "21ec3271b9273ba587309c3895146cce3533e2e1b76ed36b01d3cfc201864d3d"
+    },
+    {
+      "id": "dejavu-ui",
+      "locale": "fr-FR",
+      "role": "fontPackage",
+      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
+    },
+    {
+      "id": "selection-panel-ru-ru",
+      "locale": "ru-RU",
+      "role": "textPackage",
+      "sha256": "5c061f5b811af246cb02b073b6f482444ea93f45834e3303d85dde05a67c4e61"
+    },
+    {
+      "id": "dejavu-ui",
+      "locale": "ru-RU",
+      "role": "fontPackage",
+      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
+    },
+    {
+      "id": "selection-panel-vi-vn",
+      "locale": "vi-VN",
+      "role": "textPackage",
+      "sha256": "eb64fa995f1c442123ea841ff89dc2b08df1f5a75359b3c699a7df348ae3daaa"
+    },
+    {
+      "id": "dejavu-ui",
+      "locale": "vi-VN",
+      "role": "fontPackage",
+      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
+    }
+  ],
+  "kind": "scenario",
+  "outcomes": [
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 3
+    },
+    {
+      "expectKind": "engaged",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 10
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 14
+    },
+    {
+      "expectKind": "engaged",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 20
+    },
+    {
+      "expectKind": "engaged",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 23
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 24
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 25
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 28
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 32
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 36
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 40
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 41
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 45
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 48
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 49
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 50
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 53
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 56
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 59
+    },
+    {
+      "expectKind": "action",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 63
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 66
+    },
+    {
+      "expectKind": "button",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 70
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 3
+    },
+    {
+      "expectKind": "engaged",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 10
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 14
+    },
+    {
+      "expectKind": "engaged",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 20
+    },
+    {
+      "expectKind": "engaged",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 23
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 24
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 25
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 28
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 32
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 36
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 40
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 41
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 45
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 48
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 49
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 50
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 53
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 56
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 59
+    },
+    {
+      "expectKind": "action",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 63
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 66
+    },
+    {
+      "expectKind": "button",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 70
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 3
+    },
+    {
+      "expectKind": "engaged",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 10
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 14
+    },
+    {
+      "expectKind": "engaged",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 20
+    },
+    {
+      "expectKind": "engaged",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 23
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 24
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 25
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 28
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 32
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 36
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 40
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 41
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 45
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 48
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 49
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 50
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 53
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 56
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 59
+    },
+    {
+      "expectKind": "action",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 63
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 66
+    },
+    {
+      "expectKind": "button",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 70
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 3
+    },
+    {
+      "expectKind": "engaged",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 10
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 14
+    },
+    {
+      "expectKind": "engaged",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 20
+    },
+    {
+      "expectKind": "engaged",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 23
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 24
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 25
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 28
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 32
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 36
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 40
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 41
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 45
+    },
+    {
+      "expectKind": "view",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 48
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 49
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 50
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 53
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 56
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 59
+    },
+    {
+      "expectKind": "action",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 63
+    },
+    {
+      "expectKind": "focus",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 66
+    },
+    {
+      "expectKind": "button",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 70
+    }
+  ],
+  "renderScopes": [
+    "en-US",
+    "fr-FR",
+    "ru-RU",
+    "vi-VN"
+  ],
+  "schemaVersion": 1
+}

@@ -1,0 +1,52 @@
+# Keyboard, keypad and encoder operation (#530, ADR-060), in every approved theme. It shares the
+# selection panel's words, so no text package is added for it.
+
+[package]
+id            = "focus-panel"
+source        = "recipes/screen/focus-panel/FocusPanel.medui"
+surfaceWidth  = 480
+surfaceHeight = 360
+
+[budget]
+maxVertices = 8192
+maxIndices  = 12288
+maxCommands = 64
+
+[text]
+fontPackage = "generated/font/dejavu-ui/package.json"
+packages    = [
+    "generated/text/selection-panel-en-us/package.json",
+    "generated/text/selection-panel-fr-fr/package.json",
+    "generated/text/selection-panel-ru-ru/package.json",
+    "generated/text/selection-panel-vi-vn/package.json",
+]
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]
+
+# The same provisional minima as the other committed screens (ADR-033); neither has been clinically
+# validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455
+
+# The panel this demonstration screen declares (ADR-049): a coarse pitch, so that the fixed 24 px parts of
+# a paged or stepped control measure 10 mm. A product states its own panel's figure. The touch minima it is
+# held to are provisional and not clinically validated.
+[panel]
+pixelPitchMicrometres = 420
+
+[touch]
+profile = "standard"
+
+# A demonstration viewing distance (ADR-050); it describes no product, and the minima are provisional.
+[viewing]
+distanceMillimetres = 700
+
+# The baked unit table the slider's unit("ID") resolves against (ADR-038).
+[units]
+table = "generated/unit/ui-units/package.json"

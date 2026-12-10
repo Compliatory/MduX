@@ -109,6 +109,8 @@ enum class ExpectKind : std::uint8_t {
     Screen,        ///< the product shows a named screen (#529)
     Layer,         ///< a named modal layer is open, or none (#529)
     Navigation,    ///< the move this batch refused, or none (#529)
+    Focus,         ///< the keyboard focus is on a pinned node and part, or on none (ADR-060)
+    Engaged,       ///< a slider is engaged with a pinned staged value, or nothing is (ADR-060)
 };
 
 [[nodiscard]] constexpr std::string_view toWire(ExpectKind kind) noexcept {
@@ -130,6 +132,8 @@ enum class ExpectKind : std::uint8_t {
         case ExpectKind::Screen:       return "screen";
         case ExpectKind::Layer:        return "layer";
         case ExpectKind::Navigation:   return "navigation";
+        case ExpectKind::Focus:        return "focus";
+        case ExpectKind::Engaged:      return "engaged";
         case ExpectKind::Unspecified:  return {};
     }
     return {};
@@ -153,6 +157,8 @@ enum class ExpectKind : std::uint8_t {
     if (wire == "screen")      return ExpectKind::Screen;
     if (wire == "layer")       return ExpectKind::Layer;
     if (wire == "navigation")  return ExpectKind::Navigation;
+    if (wire == "focus")       return ExpectKind::Focus;
+    if (wire == "engaged")     return ExpectKind::Engaged;
     return std::nullopt;
 }
 
@@ -250,6 +256,7 @@ enum class StepKind : std::uint8_t {
     Wait,         ///< injected time passes before the next batch (#486)
     Motion,       ///< the host selects full or reduced motion (#531)
     Turn,         ///< the host asks a pager for a page (#529)
+    Rotary,       ///< an encoder is turned (ADR-060)
 };
 
 [[nodiscard]] constexpr std::string_view toWire(StepKind kind) noexcept {
@@ -267,6 +274,7 @@ enum class StepKind : std::uint8_t {
         case StepKind::Wait:        return "wait";
         case StepKind::Motion:      return "motion";
         case StepKind::Turn:        return "turn";
+        case StepKind::Rotary:      return "rotary";
     }
     return {};
 }
@@ -285,6 +293,7 @@ enum class StepKind : std::uint8_t {
     if (wire == "wait")        return StepKind::Wait;
     if (wire == "motion")      return StepKind::Motion;
     if (wire == "turn")        return StepKind::Turn;
+    if (wire == "rotary")      return StepKind::Rotary;
     return std::nullopt;
 }
 
@@ -303,6 +312,7 @@ struct ScenarioStep {
     mdux::medui::KeyEvent     key{};       ///< Key
     mdux::medui::TextEvent    text{};      ///< Text
     mdux::medui::FocusEvent   focus{};     ///< Focus
+    mdux::medui::RotaryEvent  rotary{};    ///< Rotary
     std::uint32_t             frames{1};   ///< Advance: how many application updates this batch drives
     Expectation               expect{};    ///< Expect
     std::string_view          capture{};   ///< Capture: the marker name
@@ -501,6 +511,12 @@ struct CompiledScenario {
                     }
                     eventsSinceAdvance = true;
                     break;
+                case StepKind::Rotary:
+                    if (step.rotary.kind == mdux::medui::RotaryKind::Unspecified) {
+                        return mdux::core::err(ScenarioError::MalformedStep);
+                    }
+                    eventsSinceAdvance = true;
+                    break;
                 case StepKind::Wait:
                     if (step.waitMs == 0 || step.waitMs > maxScenarioWaitMs) {
                         return mdux::core::err(ScenarioError::MalformedStep);
@@ -683,6 +699,10 @@ struct ScenarioObservation {
     std::string_view                 screen{};      ///< the product's current screen (#529)
     std::string_view                 layer{};       ///< its open modal layer, or empty
     std::string_view                 navigation{};  ///< the move refused this batch, or empty
+    std::string_view                 focused{};     ///< the keyboard focus, or empty (ADR-060)
+    std::uint32_t                    focusedPart{0};
+    std::string_view                 engaged{};     ///< the engaged slider, or empty
+    std::int64_t                     staged{0};
 };
 
 /// The outcome of one `Expect` step during a replay.
@@ -856,6 +876,7 @@ public:
                 case StepKind::Key:     push(InputEvent{step.key}); break;
                 case StepKind::Text:    push(InputEvent{step.text}); break;
                 case StepKind::Focus:   push(InputEvent{step.focus}); break;
+                case StepKind::Rotary:  push(InputEvent{step.rotary}); break;
                 case StepKind::Interaction:
                 case StepKind::Quality: apply(step); break;
                 default:                break;
@@ -1045,6 +1066,10 @@ private:
                 return obs.layer == e.nodeId;
             case ExpectKind::Navigation:
                 return obs.navigation == e.source;
+            case ExpectKind::Focus:
+                return obs.focused == e.nodeId && (e.nodeId.empty() || obs.focusedPart == e.count);
+            case ExpectKind::Engaged:
+                return obs.engaged == e.nodeId && (e.nodeId.empty() || obs.staged == e.value);
             case ExpectKind::Unspecified:
                 return false;
         }

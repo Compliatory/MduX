@@ -138,6 +138,12 @@ enum class Code : std::uint8_t {
     UnreachableScreen,       ///< MDUX-X023 (#529)
     NoWayBack,               ///< MDUX-X024 (#529)
     LayerCoversReserved,     ///< MDUX-X025 (#529)
+    FocusOrderMalformed,     ///< MDUX-X026 (#530)
+    FocusOrderNotFocusable,  ///< MDUX-X027 (#530)
+    FocusOrderDuplicate,     ///< MDUX-X028 (#530)
+    FocusOrderIncomplete,    ///< MDUX-X029 (#530)
+    FocusOrderUnreachable,   ///< MDUX-X030 (#530)
+    InitialFocusInvalid,     ///< MDUX-X031 (#530)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

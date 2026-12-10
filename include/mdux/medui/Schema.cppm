@@ -201,6 +201,7 @@ enum class SchemaError : std::uint8_t {
     KeyboardTargetNotAField,      ///< a keyboard whose target is no TextInput or TextArea of the screen
     DateTimeInconsistent,         ///< a date or time control whose format, range, step or locales disagree (#489)
     MirroredLayoutInconsistent,   ///< the right-to-left variant is not the reflection of the left-to-right one (ADR-056)
+    FocusInconsistent,            ///< a focus order, initial focus or neighbour table names no node, or twice (ADR-060)
     DateTimeTooSmall,             ///< a date or time control with a cell smaller than a control's least extent (#489)
     MarkInconsistent,             ///< a mark's kind, correction, symbology, payload or grid disagree
     MarkGeometryOutsideGrid,      ///< a mark has no dark module, too many runs, or a run outside its grid
@@ -349,6 +350,8 @@ enum class SchemaError : std::uint8_t {
             return "a keyboard key is smaller than a control's least extent";
         case SchemaError::KeyboardTargetNotAField:
             return "a keyboard's target is no TextInput or TextArea of the screen";
+        case SchemaError::FocusInconsistent:
+            return "the focus order, initial focus or neighbour table is inconsistent";
         case SchemaError::MirroredLayoutInconsistent:
             return "the right-to-left variant is not the reflection of the left-to-right layout under the never-mirror rule";
         case SchemaError::DateTimeInconsistent:
@@ -4508,6 +4511,28 @@ struct FontSheet {
     return 0;
 }
 
+/// One control of a screen's authored focus order (ADR-060), and the group Tab stays within.
+struct FocusStop {
+    std::string_view nodeId{};
+    std::uint8_t     group{0};
+
+    [[nodiscard]] constexpr bool operator==(const FocusStop&) const noexcept = default;
+};
+
+/// "No neighbour that way" in a `FocusNeighbours` table.
+inline constexpr std::uint16_t noFocusNeighbour = 0xFFFF;
+/// The positions of `FocusNeighbours::towards`.
+inline constexpr std::size_t towardsUp = 0, towardsDown = 1, towardsLeft = 2, towardsRight = 3;
+
+/// Where a directional key goes from one focus stop, measured by the compiler: indices into the same table.
+struct FocusNeighbours {
+    std::string_view             nodeId{};
+    std::uint8_t                 part{0};
+    std::array<std::uint16_t, 4> towards{noFocusNeighbour, noFocusNeighbour, noFocusNeighbour, noFocusNeighbour};
+
+    [[nodiscard]] constexpr bool operator==(const FocusNeighbours&) const noexcept = default;
+};
+
 struct ScreenPackage {
     std::string_view                      id;
     std::uint64_t                         schemaVersion{evidence::kSchemaVersion};
@@ -4531,6 +4556,13 @@ struct ScreenPackage {
     /// that carries one arrangement.
     std::span<const CompiledNode> mirroredNodes{};
     LayoutDirection               direction{LayoutDirection::LeftToRight};
+    /// The authored traversal order (ADR-060); empty means compiled node order, in one group.
+    std::span<const FocusStop> focusOrder{};
+    /// The control focused when the screen is entered, or empty for none.
+    std::string_view initialFocus{};
+    /// The directional table of this arrangement and of the other one. Empty without an authored order.
+    std::span<const FocusNeighbours> neighbours{};
+    std::span<const FocusNeighbours> mirroredNeighbours{};
 
     /// The screen arranged for `wanted`: this package, or this package with its two node sets
     /// exchanged. Selection, never layout; nullopt when the other arrangement was not compiled. A host
@@ -4544,8 +4576,10 @@ struct ScreenPackage {
         }
         ScreenPackage other = *this;
         other.nodes         = mirroredNodes;
-        other.mirroredNodes = nodes;
-        other.direction     = wanted;
+        other.mirroredNodes      = nodes;
+        other.neighbours         = mirroredNeighbours;
+        other.mirroredNeighbours = neighbours;
+        other.direction          = wanted;
         return other;
     }
 
@@ -5615,6 +5649,37 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
     // first rectangle it records would be refused and the frame would silently be blank.
     if (!nodes.empty() && (budget.maxVertices == 0 || budget.maxIndices == 0 || budget.maxCommands == 0)) {
         return err(SchemaError::EmptyBudget);
+    }
+
+    // The focus order names nodes of this screen, each once, in groups that are contiguous runs.
+    for (std::size_t index = 0; index < focusOrder.size(); ++index) {
+        if (find(focusOrder[index].nodeId) == nullptr) {
+            return err(SchemaError::FocusInconsistent);
+        }
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (focusOrder[earlier].nodeId == focusOrder[index].nodeId) {
+                return err(SchemaError::FocusInconsistent);
+            }
+        }
+        const std::uint8_t previous = index == 0 ? std::uint8_t{0} : focusOrder[index - 1].group;
+        if (focusOrder[index].group < previous || focusOrder[index].group > previous + (index == 0 ? 0 : 1)) {
+            return err(SchemaError::FocusInconsistent);
+        }
+    }
+    if (!initialFocus.empty() && find(initialFocus) == nullptr) {
+        return err(SchemaError::FocusInconsistent);
+    }
+    for (const std::span<const FocusNeighbours> table : {neighbours, mirroredNeighbours}) {
+        for (const FocusNeighbours& stop : table) {
+            if (find(stop.nodeId) == nullptr) {
+                return err(SchemaError::FocusInconsistent);
+            }
+            for (const std::uint16_t next : stop.towards) {
+                if (next != noFocusNeighbour && next >= table.size()) {
+                    return err(SchemaError::FocusInconsistent);
+                }
+            }
+        }
     }
 
     if (!mirroredNodes.empty() || direction != LayoutDirection::LeftToRight) {
