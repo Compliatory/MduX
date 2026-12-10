@@ -69,11 +69,28 @@ def _packages(root: Path, kind: str, locale: str) -> list[dict]:
     return found
 
 
+def _verified(root: Path, screen: Path, plan: dict, locale: str) -> bool:
+    """Whether the plan's inputs for `locale` are the committed files, and none of its outcomes there failed."""
+    inputs = [entry for entry in plan.get("inputs", []) if entry.get("locale") in (None, locale)]
+    paths = {"screenPackage": screen / "package.json", "goldens": screen / "goldens.json"}
+    kinds = {"shaderPackage": "shader", "textPackage": "text", "fontPackage": "font", "imagePackage": "image"}
+    for entry in inputs:
+        role = entry.get("role")
+        path = paths.get(role) or (root / "generated" / kinds[role] / str(entry.get("id")) / "package.json" if role in kinds else None)
+        # A role this does not know is evidence it cannot check, so it does not count.
+        if path is None or not path.is_file() or _digest(path) != entry.get("sha256"):
+            return False
+    return ("screenPackage" in [entry.get("role") for entry in inputs]
+            and all(outcome.get("finding") == "Held" for outcome in plan.get("outcomes", []) if outcome.get("scope") == locale))
+
+
 def _screens(root: Path, locale: str) -> tuple[list[str], list[str]]:
-    """The screens whose committed verification plan renders `locale`, and the components on them."""
+    """The screens whose committed verification, made of the packages as they are now, renders `locale` with every
+    outcome held, and the components on them."""
     screens, components = [], set()
     for path in sorted((root / "generated" / "screen").glob("*/verification.json")):
-        if locale not in _json(path).get("renderScopes", []):
+        plan = _json(path)
+        if locale not in plan.get("renderScopes", []) or not _verified(root, path.parent, plan, locale):
             continue
         screens.append(path.parent.name)
         for node in _json(path.parent / "package.json").get("nodes", []):

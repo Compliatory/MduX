@@ -20,8 +20,8 @@ class Registry(unittest.TestCase):
         self.write("recipes/font/ui.toml", '[locales]\nids = ["en-US"]\n')
         self.write("generated/font/ui/package.json", json.dumps({"locales": ["en-US"]}))
         self.write("generated/text/panel-en-us/package.json", json.dumps({"locale": "en-US"}))
-        self.write("generated/screen/panel/verification.json", json.dumps({"renderScopes": ["en-US"]}))
         self.write("generated/screen/panel/package.json", json.dumps({"nodes": [{"kind": "Label"}]}))
+        self.plan()
 
     def write(self, relative, text):
         path = self.root / relative
@@ -32,6 +32,28 @@ class Registry(unittest.TestCase):
         self.write("docs/i18n/locales.toml",
                    f'[tiers.1]\nshapingFeatures = ["cmap"]\nunimplemented = {unimplemented}\n'
                    '[locales."en-US"]\ntier = 1\nscript = "Latn"\ndirection = "ltr"\nadmission = "ADR-010"\n' + extra)
+
+    def plan(self, finding="Held"):
+        files = {"screenPackage": ("panel", "generated/screen/panel/package.json"),
+                 "textPackage": ("panel-en-us", "generated/text/panel-en-us/package.json"),
+                 "fontPackage": ("ui", "generated/font/ui/package.json")}
+        self.write("generated/screen/panel/verification.json", json.dumps({
+            "renderScopes": ["en-US"],
+            "inputs": [{"role": role, "id": name, "sha256": registry._digest(self.root / path)} for role, (name, path) in files.items()],
+            "outcomes": [{"scope": "en-US", "finding": finding}]}))
+
+    def test_a_stale_or_failed_verification_does_not_count(self):
+        stale = "L5: no screen is verified in this locale"
+        self.assertNotIn(stale, self.entry()["gaps"])
+        self.plan("Failed")
+        self.assertIn(stale, self.entry()["gaps"])
+        for relative in ("generated/screen/panel/package.json", "generated/text/panel-en-us/package.json", "generated/font/ui/package.json"):
+            with self.subTest(relative):
+                self.plan()
+                original = (self.root / relative).read_text(encoding="utf-8")
+                self.write(relative, original + " ")
+                self.assertIn(stale, self.entry()["gaps"])
+                self.write(relative, original)
 
     def entry(self):
         built, problems = registry.build(self.root)
@@ -70,6 +92,7 @@ class Registry(unittest.TestCase):
     def test_a_screen_approving_an_older_text_package_is_a_gap(self):
         self.write("generated/screen/panel/package.json",
                    json.dumps({"approvedTextPackages": [{"locale": "en-US", "packageId": "panel-en-us", "packageSha256": "0" * 64}], "nodes": []}))
+        self.plan()
         self.assertIn("L5: not verified in this locale with its current packages: panel", self.entry()["gaps"])
 
     def record(self, **changes):
