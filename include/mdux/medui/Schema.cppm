@@ -4143,6 +4143,7 @@ struct ParameterTileSpec {
     std::string_view colorToken{};
     std::uint8_t     fontIndex{0};    ///< the value's typography role; the label, limits and alarm word are Body
     std::string_view unit{};          ///< the symbol of `unit:`, which the template's rendering ends with
+    std::string_view pattern{};       ///< the template's compiled rendering; a bound one has to be exactly this
 
     [[nodiscard]] constexpr bool operator==(const ParameterTileSpec&) const noexcept = default;
 };

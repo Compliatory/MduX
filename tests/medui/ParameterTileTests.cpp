@@ -33,7 +33,8 @@ constexpr std::array<ms::CompiledNode, 1> nodes{ms::CompiledNode{.id      = "pre
                                                                                                   .source       = "a",
                                                                                                   .limitsSource = "a.limits",
                                                                                                   .colorToken   = "Theme.Colors.Title",
-                                                                                                  .unit         = "mmHg"}}};
+                                                                                                  .unit         = "mmHg",
+                                                                                                  .pattern      = "### mmHg"}}};
 
 constexpr mdux::draw::DrawBudget budget{.maxVertices = 2048, .maxIndices = 3072, .maxCommands = 32};
 
@@ -125,6 +126,9 @@ const mdux::spec::Register refusals{
                       auto other      = full;
                       other.rendering = "### %";
                       checks.expect(refused(other, ms::ScreenError::ReadingUnitMismatch), "another unit");
+                      auto scaled      = full;
+                      scaled.rendering = "##.# mmHg";
+                      checks.expect(refused(scaled, ms::ScreenError::ParameterRenderingMismatch), "the same unit at another scale");
                       auto unset  = full;
                       unset.alarm = ms::AlarmPriority::Unspecified;
                       checks.expect(refused(unset, ms::ScreenError::ParameterAlarmOutOfRange), "an unset alarm priority");

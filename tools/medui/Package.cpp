@@ -398,7 +398,9 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
     if (resolved.component == "ParameterTile") {
         const std::string_view templateId = name("template");
         std::string_view       symbol;
+        std::string_view       pattern;
         if (const auto rule = std::ranges::find(numericTemplates, templateId, &NumericTemplateRule::name); rule != numericTemplates.end()) {
+            pattern = document.intern(rule->rendering);
             if (const auto unit = std::ranges::find(units, rule->unit, &mdux::tools::unitbake::Unit::id); unit != units.end()) {
                 symbol = document.intern(unit->symbol);
             }
@@ -413,7 +415,8 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                      .limitsSource = name("limits_source"),
                                      .colorToken   = name("color"),
                                      .fontIndex    = fontIndex(),
-                                     .unit         = symbol};
+                                     .unit         = symbol,
+                                     .pattern      = pattern};
     }
     if (resolved.component == "NumericDisplay") {
         const std::string_view templateId = name("template");
@@ -1079,6 +1082,7 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putFontIndex(spec, tile->fontIndex);
         putName(spec, "labelKey", tile->labelKey);
         putName(spec, "limitsSource", tile->limitsSource);
+        putName(spec, "pattern", tile->pattern);
         putName(spec, "requirement", tile->requirement);
         putName(spec, "source", tile->source);
         putName(spec, "templateId", tile->templateId);
@@ -2451,8 +2455,8 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         return true;
     }
     if (kind == "ParameterTile") {
-        static constexpr std::array<std::string_view, 8> tileMembers{
-            "colorToken", "fontIndex", "labelKey", "limitsSource", "requirement", "source", "templateId", "unit"};
+        static constexpr std::array<std::string_view, 9> tileMembers{
+            "colorToken", "fontIndex", "labelKey", "limitsSource", "pattern", "requirement", "source", "templateId", "unit"};
         if (!expectObject(*spec, where, tileMembers, sink)) {
             return false;
         }
@@ -2462,9 +2466,10 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         const auto requirement  = name("requirement");
         const auto source       = name("source");
         const auto templateId   = name("templateId");
+        const auto pattern      = name("pattern");
         const auto unit         = name("unit");
         const auto fontIndex    = readFontIndex(*spec, where, sink);
-        if (!colorToken || !labelKey || !limitsSource || !requirement || !source || !templateId || !unit || !fontIndex) {
+        if (!colorToken || !labelKey || !limitsSource || !requirement || !source || !templateId || !unit || !pattern || !fontIndex) {
             return false;
         }
         payload = ms::ParameterTileSpec{.requirement  = *requirement,
@@ -2474,7 +2479,8 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                         .limitsSource = *limitsSource,
                                         .colorToken   = *colorToken,
                                         .fontIndex    = *fontIndex,
-                                        .unit         = *unit};
+                                        .unit         = *unit,
+                                        .pattern      = *pattern};
         return true;
     }
     if (kind == "ButtonGroup") {

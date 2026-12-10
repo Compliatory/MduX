@@ -30,6 +30,8 @@ holds them together: an edit moves the unit away from its number, or puts one pa
 2. **The unit is part of the number.** `unit:` names a unit of the baked table, and the template's rendering must
    end with that unit's symbol; the value is drawn from the template as one run. The host's `ParameterSlot`
    states the rendering it believes it is feeding, and another unit is refused (`ReadingUnitMismatch`).
+   The compiled tile carries the template's rendering, and any other shape is refused
+   (`ParameterRenderingMismatch`): the same unit with a moved point would show the value at another scale.
 3. **Limits belong to the node.** The host supplies `low` and `high` in the same slot as the value, keyed by the
    node; `limits_source` names where they come from. They are written in the value's template.
 4. **Nothing is adjusted.** A value or limit that is negative or too wide for the template, `low` above `high`, an

@@ -493,6 +493,7 @@ enum class ScreenError : std::uint8_t {
     AlarmTextUnbound,              ///< an active alarm with no bound text: its word and message cannot be shown
     UnknownParameterNode,          ///< a parameter slot names no `ParameterTile` on this screen
     DuplicateParameterSlot,        ///< two parameter slots name one node
+    ParameterRenderingMismatch,    ///< a tile slot's rendering is not the one its template was compiled with
     ParameterValueOffTemplate,     ///< a value or limit does not fit the template; never saturated
     ParameterLimitsInverted,       ///< a low limit above the high limit
     ParameterAlarmOutOfRange,      ///< an alarm state that is not a member of the closed `AlarmPriority` set

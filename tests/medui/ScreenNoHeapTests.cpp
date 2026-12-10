@@ -620,7 +620,8 @@ const mdux::spec::Register tilesAllocateNothing{
                                                                             .source       = "a",
                                                                             .limitsSource = "a.limits",
                                                                             .colorToken   = "Theme.Colors.Title",
-                                                                            .unit         = "mmHg"}}};
+                                                                            .unit         = "mmHg",
+                                                                            .pattern      = "### mmHg"}}};
                       static constexpr mdux::draw::DrawBudget tileBudget{.maxVertices = 2048, .maxIndices = 3072, .maxCommands = 32};
                       const ms::ScreenPackage                 tileScreen{.id                   = "noheap-tiles",
                                                                          .schemaVersion        = mdux::evidence::kSchemaVersion,

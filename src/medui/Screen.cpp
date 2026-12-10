@@ -690,6 +690,10 @@ mdux::core::Result<ParameterBinding, ScreenError> ParameterBinding::create(const
         if (!writesUnit(slot.rendering, spec->unit)) {
             return mdux::core::err(ScreenError::ReadingUnitMismatch);
         }
+        // So is the point: another shape would show the same fixed-point value at another scale (ADR-064).
+        if (slot.rendering != spec->pattern) {
+            return mdux::core::err(ScreenError::ParameterRenderingMismatch);
+        }
         for (const std::optional<std::int64_t>& number : {slot.value, slot.low, slot.high}) {
             if (number.has_value() && !fitsTemplate(slot.rendering, *number)) {
                 return mdux::core::err(ScreenError::ParameterValueOffTemplate);
@@ -1656,6 +1660,8 @@ std::string_view describe(ScreenError error) noexcept {
             return "a reading slot names no NumericDisplay on this screen";
         case ScreenError::DuplicateReading:
             return "two reading slots name the same node";
+        case ScreenError::ParameterRenderingMismatch:
+            return "a parameter's rendering is not the one its template was compiled with";
         case ScreenError::MalformedPattern:
             return "a reading slot's rendering is empty or longer than this runtime will draw";
         case ScreenError::ReadingRefused:
@@ -4516,6 +4522,10 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 }
                 ++stats.deferred;
                 continue;
+            }
+            // The slot is the host's storage, so a frame proves its shape again.
+            if (slot->rendering != tile->pattern) {
+                return refuse(ScreenError::ParameterRenderingMismatch);
             }
             const auto ink    = theme.resolve(faceBorderToken);
             const auto colour = theme.resolve(tile->colorToken);

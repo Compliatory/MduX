@@ -30,7 +30,7 @@
     },
     {
       "path": "generated/screen/gallery-readings/package.json",
-      "sha256": "a67a46f6fad38a0ea3a333037f69cb299d08125304bc15a0fb1092d7eda5fd3f"
+      "sha256": "d685643a1fcd272e914ac85887aa9b7ad18e760dfa23e381dcefa46878144460"
     },
     {
       "path": "generated/screen/gallery-indicators/package.json",
@@ -105,7 +105,7 @@
   "outputs": [
     {
       "path": "product.json",
-      "sha256": "6a17193fb0465f5753580671a961933612aba18c7043bad500bbb01071c0aaff"
+      "sha256": "a8295bb7a1fc58062dd859232288eadd412c681959c65e45b543152adb4a7b70"
     }
   ],
   "recipe": {

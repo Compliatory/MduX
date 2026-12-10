@@ -653,6 +653,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             first = false;
         }
         appendName(out, first, "unit", tile->unit);
+        appendName(out, first, "pattern", tile->pattern);
     } else if (const auto* numeric = std::get_if<ms::NumericDisplaySpec>(&node.payload)) {
         out = "mdux::medui::NumericDisplaySpec{";
         appendName(out, first, "requirement", numeric->requirement);

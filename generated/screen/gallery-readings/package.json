@@ -184,6 +184,7 @@
         "colorToken": "Theme.Colors.Title",
         "labelKey": "STR-GA-TILE-TEMPERATURE",
         "limitsSource": "gallery.body-temperature.limits",
+        "pattern": "##.# °C",
         "requirement": "SRS-GA-BODY-TEMPERATURE",
         "source": "gallery.body-temperature",
         "templateId": "TPL-GA-TEMPERATURE",
