@@ -1868,14 +1868,18 @@ struct SubsetPlan {
     }
     for (const MessageSpec& message : text.messages) {
         for (const MessageForm& form : message.forms) {
-            // Left to right, a slot simply leaves the literal. Right to left it keeps a stand-in, which
-            // decides the direction of what is written around it.
+            // Left to right, each literal between slots is a string of its own, as `layMessages()` shapes it: a
+            // context never reaches across a slot. Right to left the form stays whole, with a stand-in for each
+            // slot, which decides the direction of what is written around it.
             const bool  rtl = mdux::text::isRightToLeftLocale(text.locale);
             std::string literal;
             std::string name;
             bool        placeholder = false;
             for (const char character : form.value) {
                 if (character == '{') {
+                    if (!rtl && !literal.empty()) {
+                        drawn.push_back({.key = message.key, .text = std::exchange(literal, {})});
+                    }
                     placeholder = true;
                     name.clear();
                 } else if (character == '}') {
@@ -1891,7 +1895,9 @@ struct SubsetPlan {
                     literal += character;
                 }
             }
-            drawn.push_back({.key = message.key, .text = std::move(literal)});
+            if (!literal.empty()) {
+                drawn.push_back({.key = message.key, .text = std::move(literal)});
+            }
         }
         for (const MessageSlotSpec& slot : message.slots) {
             for (const std::string& word : slot.words) {

@@ -893,6 +893,28 @@ const mdux::spec::Register wrappedLines{
             .Execute();
     }};
 
+const mdux::spec::Register messageLiterals{
+    "A message's literals are shaped apart, as laid out, when the font bake plans its glyphs", "evidence-unit", [] {
+        return speclab::Test("textbake-shaping-message")
+            .Given("a message whose i is before a slot, and would be before a space if the slot were left out", [] {})
+            .When("the font and the message are baked", [] {})
+            .Then("the atlas holds the form the literal needs on its own",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const Repository   repository;
+                      const std::string  text = textRecipe("en-US", "\\u015F")
+                                               + "[messages]\nkeys = [\"M\"]\nforms = [\"other\"]\nvalues = [\"i{x} \\u015F\"]\n"
+                                                 "[slots]\nmessages = [\"M\"]\nnames = [\"x\"]\nkinds = [\"variant\"]\npatterns = [\"\"]\n"
+                                                 "units = [\"\"]\nwords = [\"\\u015F\"]\n";
+                      put(repository.root / "recipes/text/message.toml", text);
+                      static_cast<void>(bakeFont(repository, "line-end", builtRanges, {"recipes/text/message.toml"}));
+                      const Result baked = run(repository, "recipes/text/t.toml", text);
+                      checks.expect(baked.outputs.has_value(), "the message bakes: " + baked.code);
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register fallbackForms{
     "A character a fallback face draws takes that face's locl form, from a record that names the face", "evidence-unit", [] {
         return speclab::Test("textbake-locl-fallback")
