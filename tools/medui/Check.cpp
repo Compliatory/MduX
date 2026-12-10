@@ -22,6 +22,7 @@ import mdux.tools.medui.goldens;
 import mdux.tools.medui.layout;
 import mdux.tools.medui.parser;
 import mdux.tools.medui.semantic;
+import mdux.tools.normalize;
 
 namespace mdux::tools::medui {
 
@@ -108,10 +109,10 @@ struct Worded {
     return found;
 }
 
-/// Lowercase for the scripts the approved locales write: ASCII, Latin-1, Latin Extended-A and its Vietnamese
+/// NFC, as the baker will compose it, then lowercase for the scripts the approved locales write: ASCII, Latin-1, Latin Extended-A and its Vietnamese
 /// additions, and Cyrillic. Other letters are left alone.
 [[nodiscard]] std::u32string folded(std::string_view utf8) {
-    std::u32string out;
+    std::u32string decoded;
     for (std::size_t index = 0; index < utf8.size();) {
         const auto        lead   = static_cast<unsigned char>(utf8[index]);
         const std::size_t length = lead < 0x80 ? 1 : lead < 0xE0 ? 2 : lead < 0xF0 ? 3 : 4;
@@ -120,6 +121,10 @@ struct Worded {
             point = (point << 6U) | (static_cast<unsigned char>(utf8[index + next]) & 0x3FU);
         }
         index += length;
+        decoded.push_back(point);
+    }
+    std::u32string out = normalize::nfc(decoded);
+    for (char32_t& point : out) {
         const bool even = (point & 1U) == 0;
         // Latin Extended-A pairs its capitals on even code points in some runs and on odd ones in others.
         const bool extendedCapital = (even && ((point >= 0x100 && point <= 0x137) || (point >= 0x14A && point <= 0x177)))
@@ -133,9 +138,20 @@ struct Worded {
         } else if (extendedCapital || point == 0x1A0 || point == 0x1AF || (even && point >= 0x1EA0 && point <= 0x1EF9)) {
             point += 1;
         }
-        out.push_back(point);
     }
     return out;
+}
+
+/// `text` with each `{placeholder}` blanked: its name is syntax, not a word anybody translates.
+[[nodiscard]] std::u32string withoutPlaceholders(std::u32string text) {
+    for (std::size_t open = text.find(U'{'); open != std::u32string::npos; open = text.find(U'{', open + 1)) {
+        const std::size_t close = text.find(U'}', open);
+        if (close == std::u32string::npos) {
+            break;
+        }
+        std::fill(text.begin() + static_cast<std::ptrdiff_t>(open), text.begin() + static_cast<std::ptrdiff_t>(close) + 1, U' ');
+    }
+    return text;
 }
 
 /// Whether `term` stands in `text` as a word: no letter or digit of the approved scripts touches either end.
@@ -195,7 +211,9 @@ std::vector<cli::Diagnostic> checkTranslations(const TranslationInput& source, c
                 continue;
             }
             const std::u32string was = folded(original->text);
-            const std::u32string now = folded(translated.text);
+            const std::u32string now      = folded(translated.text);
+            const std::u32string wasWords = withoutPlaceholders(was);
+            const std::u32string nowWords = withoutPlaceholders(now);
             const bool           words =
                 std::ranges::any_of(was, [](char32_t point) { return (point >= U'a' && point <= U'z') || point >= 0xC0; });
             if (!sameTongue && words && original->text == translated.text && !std::ranges::any_of(identical, [&translated](const std::string& allowed) {
@@ -206,7 +224,7 @@ std::vector<cli::Diagnostic> checkTranslations(const TranslationInput& source, c
                                                std::format("'{}' is left as the source wrote it: \"{}\"", translated.id, translated.text)));
             }
             for (std::size_t index = 0; index < sourceTerms.size(); ++index) {
-                if (usesWord(was, folded(sourceTerms[index])) && !usesWord(now, folded(approvedTerms[index]))) {
+                if (usesWord(wasWords, folded(sourceTerms[index])) && !usesWord(nowWords, folded(approvedTerms[index]))) {
                     diagnostics.push_back(diagnose(Code::GlossaryTermMissing, target.file, 0, 0,
                                                    std::format("'{}' translates \"{}\" without the glossary's \"{}\": \"{}\"", translated.id,
                                                                sourceTerms[index], approvedTerms[index], translated.text)));
