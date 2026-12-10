@@ -47,6 +47,234 @@
     "maxIndices": 12288,
     "maxVertices": 8192
   },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "next",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "confirm",
+        "part": 0,
+        "towards": [
+          0,
+          3,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "modes",
+        "part": 0,
+        "towards": [
+          1,
+          5,
+          -1,
+          3
+        ]
+      },
+      {
+        "node": "modes",
+        "part": 1,
+        "towards": [
+          1,
+          6,
+          2,
+          4
+        ]
+      },
+      {
+        "node": "modes",
+        "part": 2,
+        "towards": [
+          1,
+          7,
+          3,
+          -1
+        ]
+      },
+      {
+        "node": "modes",
+        "part": 3,
+        "towards": [
+          2,
+          8,
+          -1,
+          6
+        ]
+      },
+      {
+        "node": "modes",
+        "part": 4,
+        "towards": [
+          3,
+          8,
+          5,
+          7
+        ]
+      },
+      {
+        "node": "modes",
+        "part": 5,
+        "towards": [
+          4,
+          8,
+          6,
+          -1
+        ]
+      },
+      {
+        "node": "scroll",
+        "part": 0,
+        "towards": [
+          6,
+          9,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "level",
+        "part": 0,
+        "towards": [
+          8,
+          -1,
+          -1,
+          10
+        ]
+      },
+      {
+        "node": "level",
+        "part": 1,
+        "towards": [
+          8,
+          -1,
+          9,
+          -1
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "next",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "confirm",
+        "part": 0,
+        "towards": [
+          0,
+          3,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "modes",
+        "part": 0,
+        "towards": [
+          1,
+          5,
+          -1,
+          3
+        ]
+      },
+      {
+        "node": "modes",
+        "part": 1,
+        "towards": [
+          1,
+          6,
+          2,
+          4
+        ]
+      },
+      {
+        "node": "modes",
+        "part": 2,
+        "towards": [
+          1,
+          7,
+          3,
+          -1
+        ]
+      },
+      {
+        "node": "modes",
+        "part": 3,
+        "towards": [
+          2,
+          8,
+          -1,
+          6
+        ]
+      },
+      {
+        "node": "modes",
+        "part": 4,
+        "towards": [
+          3,
+          8,
+          5,
+          7
+        ]
+      },
+      {
+        "node": "modes",
+        "part": 5,
+        "towards": [
+          4,
+          8,
+          6,
+          -1
+        ]
+      },
+      {
+        "node": "scroll",
+        "part": 0,
+        "towards": [
+          6,
+          9,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "level",
+        "part": 0,
+        "towards": [
+          8,
+          -1,
+          -1,
+          10
+        ]
+      },
+      {
+        "node": "level",
+        "part": 1,
+        "towards": [
+          8,
+          -1,
+          9,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
   "id": "button-panel",
   "kind": "screen",
   "nodes": [

@@ -2777,7 +2777,8 @@ private:
     std::string_view engaged_{};
     const RangeSpec* spec_{nullptr};
     std::int64_t     staged_{0};
-    std::int64_t     baseline_{0};  ///< the host's value when it was engaged
+    std::int64_t                baseline_{0};  ///< the host's value when it was engaged
+    std::optional<std::int64_t> baselineUpper_{};  ///< and its upper bound: either one moving drops what was staged
     std::int64_t     low_{0};       ///< the staged value's bounds: a RangeSlider's limits never cross
     std::int64_t     high_{0};
 };

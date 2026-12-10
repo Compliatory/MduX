@@ -41,6 +41,174 @@
     "maxIndices": 24576,
     "maxVertices": 16384
   },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "category",
+        "part": 9,
+        "towards": [
+          1,
+          2,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "profile",
+        "part": 7,
+        "towards": [
+          -1,
+          0,
+          3,
+          0
+        ]
+      },
+      {
+        "node": "profile",
+        "part": 8,
+        "towards": [
+          6,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "items",
+        "part": 0,
+        "towards": [
+          1,
+          4,
+          -1,
+          1
+        ]
+      },
+      {
+        "node": "items",
+        "part": 1,
+        "towards": [
+          3,
+          5,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "items",
+        "part": 2,
+        "towards": [
+          4,
+          6,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "items",
+        "part": 7,
+        "towards": [
+          5,
+          2,
+          7,
+          -1
+        ]
+      },
+      {
+        "node": "items",
+        "part": 8,
+        "towards": [
+          5,
+          2,
+          -1,
+          6
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "category",
+        "part": 9,
+        "towards": [
+          1,
+          2,
+          -1,
+          1
+        ]
+      },
+      {
+        "node": "profile",
+        "part": 7,
+        "towards": [
+          -1,
+          0,
+          0,
+          3
+        ]
+      },
+      {
+        "node": "profile",
+        "part": 8,
+        "towards": [
+          6,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "items",
+        "part": 0,
+        "towards": [
+          1,
+          4,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "items",
+        "part": 1,
+        "towards": [
+          3,
+          5,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "items",
+        "part": 2,
+        "towards": [
+          4,
+          6,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "items",
+        "part": 7,
+        "towards": [
+          5,
+          2,
+          -1,
+          7
+        ]
+      },
+      {
+        "node": "items",
+        "part": 8,
+        "towards": [
+          5,
+          2,
+          6,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
   "id": "gallery-selection",
   "kind": "screen",
   "nodes": [

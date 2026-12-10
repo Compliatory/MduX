@@ -177,10 +177,20 @@ FocusPlan planFocus(const ast::Screen& screen, const ms::ScreenPackage& package,
     if (diagnostics.size() != before) {
         return {};
     }
-    if (!plan.order.empty()) {
-        plan.neighbours = measure(package, plan.order);
+    // A screen declaring no order is traversed in compiled node order (ADR-060 decision 2), and its directions
+    // are measured over that order.
+    std::vector<ms::FocusStop> stops = plan.order;
+    if (stops.empty()) {
+        for (std::size_t index = 0; index < package.nodes.size(); ++index) {
+            if (ms::focusStopCount(package.nodes[index]) != 0 && anyStopReachable(package, index)) {
+                stops.push_back({.nodeId = package.nodes[index].id, .group = 0});
+            }
+        }
+    }
+    if (!stops.empty()) {
+        plan.neighbours = measure(package, stops);
         if (const auto other = package.variant(ms::LayoutDirection::RightToLeft); other.has_value()) {
-            plan.mirroredNeighbours = measure(*other, plan.order);
+            plan.mirroredNeighbours = measure(*other, stops);
         }
     }
     return plan;

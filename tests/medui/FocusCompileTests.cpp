@@ -147,7 +147,13 @@ const mdux::spec::Register tables{
                           "right to left: the same neighbour is to the left");
 
             const Compiled plain = compile(screenWith(""));
-            checks.expect(plain.outputs.has_value() && !plain.outputs->packageJson.contains("\"focus\""), "a screen without an order carries no table");
+            checks.expect(plain.outputs.has_value(), plain.first());
+            if (!plain.outputs.has_value()) {
+                return;
+            }
+            const auto defaulted = md::readPackage(plain.outputs->packageJson, "package.json");
+            checks.expect(defaulted.ok() && defaulted.document.package().focusOrder.empty() && defaulted.document.package().neighbours.size() == 3,
+                          "a screen without an order still carries its directions, over compiled node order");
         });
     }};
 

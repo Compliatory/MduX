@@ -41,6 +41,114 @@
     "maxIndices": 6144,
     "maxVertices": 4096
   },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "pressure-limit",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "flow-rate",
+        "part": 0,
+        "towards": [
+          0,
+          3,
+          -1,
+          2
+        ]
+      },
+      {
+        "node": "flow-rate",
+        "part": 1,
+        "towards": [
+          0,
+          3,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "alarm-band",
+        "part": 0,
+        "towards": [
+          1,
+          4,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "alarm-band",
+        "part": 1,
+        "towards": [
+          3,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "pressure-limit",
+        "part": 0,
+        "towards": [
+          -1,
+          2,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "flow-rate",
+        "part": 0,
+        "towards": [
+          0,
+          3,
+          -1,
+          2
+        ]
+      },
+      {
+        "node": "flow-rate",
+        "part": 1,
+        "towards": [
+          0,
+          3,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "alarm-band",
+        "part": 0,
+        "towards": [
+          2,
+          4,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "alarm-band",
+        "part": 1,
+        "towards": [
+          3,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
   "id": "range-panel",
   "kind": "screen",
   "nodes": [

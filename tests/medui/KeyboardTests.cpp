@@ -244,6 +244,12 @@ const mdux::spec::Register engagement{
             const auto stale  = enter();
             checks.expect(stale && !*stale && keys.engaged().empty(), "a value the host changed meanwhile is not written over");
 
+            adjust();
+            slots[0].upper  = 50;
+            const auto other = enter();
+            checks.expect(other && !*other && keys.engaged().empty(), "nor is one staged before the host moved the upper bound");
+            slots[0].upper.reset();
+
             keys.focus(groupedScreen, "level");
             (void)enter();
             ms::KeyEvent held{.kind = ms::KeyKind::Down, .key = ms::KeyCode::DirectionRight};

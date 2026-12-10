@@ -41,6 +41,34 @@
     "maxIndices": 3072,
     "maxVertices": 2048
   },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "operator-name",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "operator-name",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
   "id": "entry-panel",
   "kind": "screen",
   "nodes": [

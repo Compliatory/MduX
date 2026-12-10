@@ -41,6 +41,174 @@
     "maxIndices": 12288,
     "maxVertices": 8192
   },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "category",
+        "part": 7,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "items",
+        "part": 0,
+        "towards": [
+          0,
+          2,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "items",
+        "part": 1,
+        "towards": [
+          1,
+          3,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "items",
+        "part": 2,
+        "towards": [
+          2,
+          4,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "items",
+        "part": 7,
+        "towards": [
+          3,
+          6,
+          5,
+          -1
+        ]
+      },
+      {
+        "node": "items",
+        "part": 8,
+        "towards": [
+          3,
+          6,
+          -1,
+          4
+        ]
+      },
+      {
+        "node": "profile",
+        "part": 5,
+        "towards": [
+          4,
+          7,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "profile",
+        "part": 6,
+        "towards": [
+          6,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "category",
+        "part": 7,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "items",
+        "part": 0,
+        "towards": [
+          0,
+          2,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "items",
+        "part": 1,
+        "towards": [
+          1,
+          3,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "items",
+        "part": 2,
+        "towards": [
+          2,
+          4,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "items",
+        "part": 7,
+        "towards": [
+          3,
+          6,
+          -1,
+          5
+        ]
+      },
+      {
+        "node": "items",
+        "part": 8,
+        "towards": [
+          3,
+          6,
+          4,
+          -1
+        ]
+      },
+      {
+        "node": "profile",
+        "part": 5,
+        "towards": [
+          4,
+          7,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "profile",
+        "part": 6,
+        "towards": [
+          6,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
   "id": "selection-panel",
   "kind": "screen",
   "nodes": [

@@ -41,6 +41,34 @@
     "maxIndices": 24576,
     "maxVertices": 16384
   },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "notice-close",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "notice-close",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
   "id": "gallery-notice",
   "kind": "screen",
   "nodes": [

@@ -41,6 +41,74 @@
     "maxIndices": 24576,
     "maxVertices": 16384
   },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "name",
+        "part": 0,
+        "towards": [
+          -1,
+          2,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "code",
+        "part": 0,
+        "towards": [
+          -1,
+          2,
+          2,
+          0
+        ]
+      },
+      {
+        "node": "note",
+        "part": 0,
+        "towards": [
+          1,
+          -1,
+          -1,
+          1
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "name",
+        "part": 0,
+        "towards": [
+          -1,
+          2,
+          -1,
+          1
+        ]
+      },
+      {
+        "node": "code",
+        "part": 0,
+        "towards": [
+          -1,
+          2,
+          0,
+          2
+        ]
+      },
+      {
+        "node": "note",
+        "part": 0,
+        "towards": [
+          1,
+          -1,
+          1,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
   "id": "gallery-entry",
   "kind": "screen",
   "nodes": [

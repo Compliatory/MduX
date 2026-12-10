@@ -41,6 +41,54 @@
     "maxIndices": 6144,
     "maxVertices": 4096
   },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "access-code",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "note",
+        "part": 0,
+        "towards": [
+          0,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "access-code",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "note",
+        "part": 0,
+        "towards": [
+          0,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
   "id": "keyboard-panel",
   "kind": "screen",
   "nodes": [

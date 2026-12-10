@@ -5803,14 +5803,15 @@ KeyboardOperator::enterUp(const ScreenPackage&         screen,
     if (engaged_ == node->id) {
         // The host's value moved while the operator was adjusting it: what was staged answers a value that is
         // no longer there, so it is dropped rather than written over the new one.
-        const bool current = held == baseline_;
+        const bool current = slot->value == baseline_ && slot->upper == baselineUpper_;
         disengage();
         return current ? actionOf(*node, option_, staged_, selections) : mdux::core::Result<std::optional<PressAction>, ScreenError>{std::optional<PressAction>{}};
     }
     engaged_  = node->id;
     spec_     = range;
     staged_   = held;
-    baseline_ = held;
+    baseline_      = slot->value;
+    baselineUpper_ = slot->upper;
     low_      = high ? slot->value : range->minimum;
     high_     = range->kind == RangeKind::RangeSlider && !high ? slot->upper.value_or(range->maximum) : range->maximum;
     return std::optional<PressAction>{};

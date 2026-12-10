@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/product/gallery/product.json",
-      "sha256": "f54f44e8100ea88eaacf34ddccb6f2c0fbcf025029ce1af44ed38356f662c185"
+      "sha256": "860c37a555ee9da296ec331e0f1af973beb53c915d6e4e52f3edc982667e42ab"
     },
     {
       "path": "generated/screen/gallery-layout/package.json",
@@ -14,23 +14,23 @@
     },
     {
       "path": "generated/screen/gallery-actions/package.json",
-      "sha256": "cf0ac1f54373a955110d6f64ff9d6c2a2b3def356356c7be886eaab7cb2655e4"
+      "sha256": "3b6f9e756548573ab9c44a254bd8c9a20ebf70e2e473fa3fb5877f7dc4bf9cf3"
     },
     {
       "path": "generated/screen/gallery-choice/package.json",
-      "sha256": "07a49414c4a46f68c367f571eecb1143031afd303da9f51471ca9b6ea59ba546"
+      "sha256": "0626659a4e22098b271998d4dbcc5ce9051be8788435612c615604832ccb9dc2"
     },
     {
       "path": "generated/screen/gallery-selection/package.json",
-      "sha256": "ef9391df2c4fed93beeb3895c69c9c945f921f7213afe545b9ad04d012781636"
+      "sha256": "468ce17e8d1695dda1bfc89a2e807ae57cd84f9615917833a4c82c53c1d3cd9a"
     },
     {
       "path": "generated/screen/gallery-range/package.json",
-      "sha256": "9b07b7dac2e43cea199aa6775c19d56c699ff930c8b27923bb264669df713eeb"
+      "sha256": "de51ef29da13bcbd740f06b3ae29b0e4cf861e2ef7f8f3be804c696d6a516a54"
     },
     {
       "path": "generated/screen/gallery-entry/package.json",
-      "sha256": "404bdce687e24f7695b144f23f87538c5abb02e610283d45a905a904a8e2c99f"
+      "sha256": "f971f1bae3d7e95eea89202a9ee03af0ca16ce360cb66b8a49d4b7a666b8e863"
     },
     {
       "path": "generated/screen/gallery-date/package.json",
@@ -50,7 +50,7 @@
     },
     {
       "path": "generated/screen/gallery-tables/package.json",
-      "sha256": "349855d140c2ab0b7b4276583170a491c84a937a533e9f18fedc7728e88faf0d"
+      "sha256": "889852ba81e57c0381a7f365279bd20d50de1a096a3c462f0d9ae6700760e643"
     },
     {
       "path": "generated/screen/gallery-content/package.json",
@@ -66,15 +66,15 @@
     },
     {
       "path": "generated/screen/gallery-shell/package.json",
-      "sha256": "53b39cd66b0a4a2256a1455c4729005e2f5034b21e6f63fff85ea06670f4076a"
+      "sha256": "80a0c34c10377613a2ea5af19a4a31c8c6aac8b9a36bd2397406c8d26a907e22"
     },
     {
       "path": "generated/screen/gallery-notice/package.json",
-      "sha256": "6af2d667a39e6656023cbc317b3e44180be831720eb5a53039c8555b0dc5bc01"
+      "sha256": "64701466e3243a15e5f5545ae614a22a0cf8acb1a9a850bc3fac6777cf6357e5"
     },
     {
       "path": "generated/screen/gallery-shell/package.json",
-      "sha256": "53b39cd66b0a4a2256a1455c4729005e2f5034b21e6f63fff85ea06670f4076a"
+      "sha256": "80a0c34c10377613a2ea5af19a4a31c8c6aac8b9a36bd2397406c8d26a907e22"
     }
   ],
   "options": {

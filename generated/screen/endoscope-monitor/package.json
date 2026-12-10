@@ -48,6 +48,74 @@
     "maxIndices": 6144,
     "maxVertices": 4096
   },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "freeze",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "emergency-halt",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          2,
+          0
+        ]
+      },
+      {
+        "node": "patient-id",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          1
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "freeze",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          1
+        ]
+      },
+      {
+        "node": "emergency-halt",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          0,
+          2
+        ]
+      },
+      {
+        "node": "patient-id",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          1,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
   "id": "endoscope-monitor",
   "kind": "screen",
   "nodes": [

@@ -406,6 +406,10 @@ public:
                 }
                 const auto views = selectionBinding();
                 const bool down  = key->kind == ms::KeyKind::Down;
+                // A held key repeats only caret motion, deletion and directions (ADR-060 decision 6).
+                if (key->repeat && !ms::mayRepeat(key->key)) {
+                    continue;
+                }
                 if (key->key == ms::KeyCode::Commit) {
                     if (down) {
                         static_cast<void>(keyboard_.enterDown(*screen_, *key, {}, views, tableBinding(), motion()));

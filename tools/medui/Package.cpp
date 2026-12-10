@@ -1592,8 +1592,9 @@ std::string writePackage(const ms::ScreenPackage& package) {
         put(sheet, "pageWidth", json::Value::unsignedInteger(package.fontSheet.pageWidth));
         put(root, "fontSheet", std::move(sheet));
     }
-    // Written only for a screen that declares a focus order or an initial focus (ADR-060).
-    if (!package.focusOrder.empty() || !package.initialFocus.empty()) {
+    // Written for a screen with something to focus (ADR-060): its directions, and the order and initial focus it
+    // declares, either of which may be empty.
+    if (!package.focusOrder.empty() || !package.initialFocus.empty() || !package.neighbours.empty()) {
         const auto table = [](std::span<const ms::FocusNeighbours> stops) {
             std::vector<json::Value> entries;
             for (const ms::FocusNeighbours& stop : stops) {

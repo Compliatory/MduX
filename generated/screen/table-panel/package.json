@@ -41,6 +41,174 @@
     "maxIndices": 12288,
     "maxVertices": 8192
   },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "records",
+        "part": 0,
+        "towards": [
+          -1,
+          2,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "records",
+        "part": 1,
+        "towards": [
+          -1,
+          4,
+          -1,
+          0
+        ]
+      },
+      {
+        "node": "channels",
+        "part": 0,
+        "towards": [
+          0,
+          -1,
+          3,
+          -1
+        ]
+      },
+      {
+        "node": "channels",
+        "part": 1,
+        "towards": [
+          0,
+          -1,
+          6,
+          2
+        ]
+      },
+      {
+        "node": "pick",
+        "part": 0,
+        "towards": [
+          1,
+          5,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "pick",
+        "part": 1,
+        "towards": [
+          4,
+          6,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "pick",
+        "part": 3,
+        "towards": [
+          5,
+          -1,
+          7,
+          3
+        ]
+      },
+      {
+        "node": "pick",
+        "part": 4,
+        "towards": [
+          5,
+          -1,
+          -1,
+          6
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "records",
+        "part": 0,
+        "towards": [
+          -1,
+          2,
+          -1,
+          1
+        ]
+      },
+      {
+        "node": "records",
+        "part": 1,
+        "towards": [
+          -1,
+          4,
+          0,
+          -1
+        ]
+      },
+      {
+        "node": "channels",
+        "part": 0,
+        "towards": [
+          0,
+          -1,
+          -1,
+          3
+        ]
+      },
+      {
+        "node": "channels",
+        "part": 1,
+        "towards": [
+          0,
+          -1,
+          2,
+          6
+        ]
+      },
+      {
+        "node": "pick",
+        "part": 0,
+        "towards": [
+          1,
+          5,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "pick",
+        "part": 1,
+        "towards": [
+          4,
+          6,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "pick",
+        "part": 3,
+        "towards": [
+          5,
+          -1,
+          3,
+          7
+        ]
+      },
+      {
+        "node": "pick",
+        "part": 4,
+        "towards": [
+          5,
+          -1,
+          6,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
   "id": "table-panel",
   "kind": "screen",
   "nodes": [

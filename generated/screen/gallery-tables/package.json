@@ -41,6 +41,94 @@
     "maxIndices": 24576,
     "maxVertices": 16384
   },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "records",
+        "part": 0,
+        "towards": [
+          2,
+          -1,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "records",
+        "part": 1,
+        "towards": [
+          2,
+          -1,
+          -1,
+          0
+        ]
+      },
+      {
+        "node": "channels",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          3,
+          -1
+        ]
+      },
+      {
+        "node": "channels",
+        "part": 1,
+        "towards": [
+          -1,
+          1,
+          -1,
+          2
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "records",
+        "part": 0,
+        "towards": [
+          2,
+          -1,
+          -1,
+          1
+        ]
+      },
+      {
+        "node": "records",
+        "part": 1,
+        "towards": [
+          2,
+          -1,
+          0,
+          -1
+        ]
+      },
+      {
+        "node": "channels",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          3
+        ]
+      },
+      {
+        "node": "channels",
+        "part": 1,
+        "towards": [
+          -1,
+          1,
+          2,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
   "id": "gallery-tables",
   "kind": "screen",
   "nodes": [
