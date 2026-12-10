@@ -500,6 +500,7 @@ std::optional<Refusal> Substitution::applyAt(std::uint16_t index, std::vector<Gl
             for (const std::uint16_t id : found->second) {
                 produced.push_back({.id = id, .source = source, .substituted = true});
             }
+            produced.front().order = glyphs[at].order;  // the first stands where the replaced glyph stood
             const auto where = glyphs.erase(glyphs.begin() + static_cast<std::ptrdiff_t>(at));
             glyphs.insert(where, produced.begin(), produced.end());
             applied = true;
@@ -559,12 +560,28 @@ std::optional<Refusal> Substitution::applyAt(std::uint16_t index, std::vector<Gl
             if (lookup.type == 8) {
                 return Refusal{std::format("reaches GSUB lookup {} of type 8 (reverse chaining), which Tier 1 does not apply", index)};
             }
-            // One past the last matched input glyph, kept true while the records grow or shrink the sequence: the lookup
-            // resumes there, never inside what a record produced.
+            // The records index the matched input, which they change: it is followed by the glyphs' own marks, since a
+            // nested lookup filtering differently consumes glyphs that are not next to each other.
+            std::uint32_t last = 0;
+            for (const Glyph& glyph : glyphs) {
+                last = std::max(last, glyph.order);
+            }
+            for (Glyph& glyph : glyphs) {
+                glyph.order = glyph.order == 0 ? ++last : glyph.order;
+            }
+            // One past the last matched input glyph: the lookup resumes there, never inside what a record produced.
             std::size_t end = matched.back() + 1;
             for (const auto& [input, nested] : rule.records) {
                 if (input >= matched.size() || matched[input] >= glyphs.size()) {
                     continue;
+                }
+                std::vector<std::uint32_t> orders;
+                for (const std::size_t input_ : matched) {
+                    orders.push_back(glyphs[input_].order);
+                }
+                std::uint32_t limit = 0;
+                for (const Glyph& glyph : glyphs) {
+                    limit = std::max(limit, glyph.order);
                 }
                 const std::size_t before        = glyphs.size();
                 std::size_t       ignoredNext   = 0;
@@ -572,26 +589,33 @@ std::optional<Refusal> Substitution::applyAt(std::uint16_t index, std::vector<Gl
                 if (auto refusal = applyAt(nested, glyphs, matched[input], ignoredNext, nestedApplied, depth + 1, budget); refusal.has_value()) {
                     return refusal;
                 }
-                const std::ptrdiff_t delta = static_cast<std::ptrdiff_t>(glyphs.size()) - static_cast<std::ptrdiff_t>(before);
-                if (delta != 0) {
-                    end = static_cast<std::size_t>(std::max<std::ptrdiff_t>(static_cast<std::ptrdiff_t>(end) + delta,
-                                                                            static_cast<std::ptrdiff_t>(matched[input])));
-                    // The matched input is the sequence the later records index. Glyphs a ligature consumed leave it,
-                    // so no record reaches them or the ligature through their place; produced glyphs join it.
-                    std::size_t later = input + 1u;
-                    if (delta < 0) {
-                        const std::size_t gone = std::min(static_cast<std::size_t>(-delta), matched.size() - later);
-                        const auto        from = matched.begin() + static_cast<std::ptrdiff_t>(later);
-                        matched.erase(from, from + static_cast<std::ptrdiff_t>(gone));
-                    } else {
-                        for (std::ptrdiff_t produced = 1; produced <= delta; ++produced, ++later) {
-                            matched.insert(matched.begin() + static_cast<std::ptrdiff_t>(later), matched[input] + static_cast<std::size_t>(produced));
-                        }
+                // What a ligature consumed has left the input, so no later record reaches it; what a multiple
+                // substitution produced joins the input behind the glyph it replaced.
+                matched.clear();
+                std::size_t cursor = 0;
+                for (const std::uint32_t order : orders) {
+                    while (cursor < glyphs.size() && glyphs[cursor].order != order) {
+                        ++cursor;
                     }
-                    for (; later < matched.size(); ++later) {
-                        matched[later] = static_cast<std::size_t>(static_cast<std::ptrdiff_t>(matched[later]) + delta);
+                    if (cursor == glyphs.size()) {
+                        cursor = matched.empty() ? 0 : matched.back() + 1;
+                        continue;
+                    }
+                    matched.push_back(cursor);
+                    while (cursor + 1 < glyphs.size() && (glyphs[cursor + 1].order == 0 || glyphs[cursor + 1].order > limit)) {
+                        matched.push_back(++cursor);
                     }
                 }
+                for (Glyph& glyph : glyphs) {
+                    glyph.order = glyph.order == 0 ? ++limit : glyph.order;
+                }
+                if (matched.empty()) {
+                    break;
+                }
+                const std::ptrdiff_t delta = static_cast<std::ptrdiff_t>(glyphs.size()) - static_cast<std::ptrdiff_t>(before);
+                end = static_cast<std::size_t>(std::max<std::ptrdiff_t>(static_cast<std::ptrdiff_t>(end) + delta,
+                                                                        static_cast<std::ptrdiff_t>(matched.back()) + 1));
+                end = std::min(end, glyphs.size());
             }
             applied = true;
             next    = std::max(end, at);

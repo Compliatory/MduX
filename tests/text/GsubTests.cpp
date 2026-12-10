@@ -464,6 +464,14 @@ const mdux::spec::Register lookupTypes{
                                        {1, {singleList({{7, 47}, {30, 99}})}},
                                        {1, {singleList({{30, 99}, {47, 99}})}}}),
                              {5, 6, 7}, {30, 47});
+                      // The nested ligature skips marks and the context does not: the B it consumes is not next to the A, here
+                      // not even part of the input, and the mark between them stays in the input for the later record.
+                      expect("context, ligature over a mark",
+                             ccmpFont({{6, {chain3({}, {{5}, {9}}, {{6}}, {{0, 1}, {1, 2}})}},
+                                       {4, {ligature(5, {6}, 30)}, 0x0008},
+                                       {1, {singleList({{9, 49}})}}},
+                                      {9, 49}),
+                             {5, 9, 6}, {30, 49});
                       Bytes extension;
                       u16(extension, 1);
                       u16(extension, 1);
