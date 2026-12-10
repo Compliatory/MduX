@@ -326,7 +326,7 @@ const mdux::spec::Register derivedSectionsMatchTheirTables{
                       checks.expect(named != nullptr, "the document publishes the closed named-value sets");
                       if (named != nullptr) {
                           const std::span<const json::Value> events = arrayAt(*named, "on_press");
-                          checks.expect(events.size() == 2, std::format("on_press has two members, got {}", events.size()));
+                          checks.expect(events.size() == 4, std::format("on_press has four members, got {}", events.size()));
                           checks.expect(std::ranges::none_of(events,
                                                              [](const json::Value& value) {
                                                                  return value.asString().value_or("") == "Unspecified";

@@ -208,6 +208,14 @@ struct SafetyResult {
 [[nodiscard]] SafetyResult checkPopups(const LayoutResult& layout, std::string file);
 
 /**
+ * @brief Refuses anything that could be drawn over an alarm region (#537, `MDUX-X034`).
+ *
+ * Every node painted after an `AlarmBanner` or `AlarmList`, whatever it is and whether or not either is
+ * annotated, and every open `Dropdown` list whatever its paint order. A modal layer is checked per product.
+ */
+[[nodiscard]] SafetyResult checkAlarmRegions(const LayoutResult& layout, std::string file);
+
+/**
  * @brief Derives the golden set from a resolved screen.
  *
  * Entries follow resolved-node order, which is the order the compiled package lists its nodes in,

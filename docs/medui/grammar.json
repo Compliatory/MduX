@@ -3044,6 +3044,117 @@
           "required": true
         },
         {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "messages",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "AlarmBanner",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime writes each priority as its own word beside a distinct number of bars (ADR-062); two priority words or messages that draw the same text are MDUX-X006",
+          "states": "its bound alarm priority"
+        },
+        {
+          "carrier": "keyed-text",
+          "check": "MDUX-X006: no two messages draw the same text in any approved locale (ADR-062)",
+          "states": "its bound value"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "messages",
+          "required": true
+        },
+        {
+          "domain": "Number",
+          "name": "max_rows",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "AlarmList",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime writes each priority as its own word beside a distinct number of bars (ADR-062); two priority words or messages that draw the same text are MDUX-X006",
+          "states": "its bound alarm priority"
+        },
+        {
+          "carrier": "keyed-text",
+          "check": "MDUX-X006: no two messages draw the same text in any approved locale (ADR-062)",
+          "states": "its bound value"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
           "domain": "TextKey",
           "name": "title",
           "required": true
@@ -3559,6 +3670,13 @@
       "fixHint": "list the screen under the product's `layers`: a dialog is only modal in a layer. A local extension of this compiler (ADR-061), not part of the shared contract",
       "severity": "error",
       "summary": "a Dialog or MessageBox is on a screen the product does not show as a modal layer"
+    },
+    {
+      "code": "MDUX-X034",
+      "contract": "local-extension",
+      "fixHint": "move what overlaps the alarm region, or the region. A local extension of this compiler (ADR-062), not part of the shared contract",
+      "severity": "error",
+      "summary": "an AlarmBanner or AlarmList could be drawn over: by a node painted after it, by an open list or by a modal layer"
     }
   ],
   "fieldDomains": [
@@ -3812,7 +3930,9 @@
     ],
     "on_press": [
       "NoOp",
-      "TriggerHalt"
+      "TriggerHalt",
+      "AcknowledgeAlarm",
+      "PauseAudio"
     ],
     "orientation": [
       "Vertical",
@@ -4087,7 +4207,7 @@
         "Screen Listed {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    StatusIndicator {\n        id: state;\n        width: 100px;\n        height: 20px;\n        requirement: \"REQ-1\";\n        source: \"STATE\";\n        states: [t(\"STR-OK\"), t(\"STR-ALARM\")];\n        colors: [Theme.Colors.Nominal, Theme.Colors.Fault];\n    }\n}\n"
       ],
       "name": "list",
-      "note": "Used by `states:` and `colors:` on a StatusIndicator, which must pair one to one, by `states:` on a Switch (off, on) and by `options:` on a RadioGroup, SegmentedControl, Dropdown, WheelPicker or OptionList.",
+      "note": "Used by `states:` and `colors:` on a StatusIndicator, which must pair one to one, by `states:` on a Switch (off, on), by `messages:` on an AlarmBanner or AlarmList and by `options:` on a RadioGroup, SegmentedControl, Dropdown, WheelPicker or OptionList.",
       "rejects": [],
       "rule": "list = \"[\" [ value { \",\" value } ] \"]\" ;"
     },

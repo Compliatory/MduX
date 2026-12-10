@@ -1,0 +1,140 @@
+{
+  "captures": [],
+  "id": "alarm-panel-requests",
+  "inputs": [
+    {
+      "id": "alarm-panel-requests",
+      "role": "scenarioPackage",
+      "sha256": "9ed0f14fdb1ec58a6d5b9579eee16e28b5540ab560e1907da3b87bcb82c3a9a6"
+    },
+    {
+      "id": "alarm-panel",
+      "role": "screenPackage",
+      "sha256": "5fe7c5bb07a05e55d368a1cab3d9c3f90cd3d13310ad2087e7205de6819349ba"
+    },
+    {
+      "id": "alarm-panel",
+      "role": "goldens",
+      "sha256": "d6a6223fb15e0364bb5076ba15d65d775cbb7453be6fca05035a388f21c0fddf"
+    },
+    {
+      "id": "mdux-ui",
+      "role": "shaderPackage",
+      "sha256": "5389d2cdffeff9f971b925607a9be82d18cec559336fd420d8a440bd993cfb71"
+    },
+    {
+      "id": "alarm-panel-en-us",
+      "locale": "en-US",
+      "role": "textPackage",
+      "sha256": "3824b065405ddf98c6905ee75fe503b6b1fc19851831dd13ee36c712aadc8fe2"
+    },
+    {
+      "id": "dejavu-ui",
+      "locale": "en-US",
+      "role": "fontPackage",
+      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+    },
+    {
+      "id": "alarm-panel-fr-fr",
+      "locale": "fr-FR",
+      "role": "textPackage",
+      "sha256": "a7b9e8c5ee207b14811baf1753bd50ccb22f8cf4ab0c3ce5ffa60644f0643d87"
+    },
+    {
+      "id": "dejavu-ui",
+      "locale": "fr-FR",
+      "role": "fontPackage",
+      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+    },
+    {
+      "id": "alarm-panel-ru-ru",
+      "locale": "ru-RU",
+      "role": "textPackage",
+      "sha256": "0038bab9491df6bc9ad52928d5b7768b1dcfb6ed81d09953d3823f36694a7544"
+    },
+    {
+      "id": "dejavu-ui",
+      "locale": "ru-RU",
+      "role": "fontPackage",
+      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+    },
+    {
+      "id": "alarm-panel-vi-vn",
+      "locale": "vi-VN",
+      "role": "textPackage",
+      "sha256": "2112087ab5ca267029c4e9dc3ab32bd19fe5f70da3f9b8b3ffb12b6d85a1a3ed"
+    },
+    {
+      "id": "dejavu-ui",
+      "locale": "vi-VN",
+      "role": "fontPackage",
+      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+    }
+  ],
+  "kind": "scenario",
+  "outcomes": [
+    {
+      "expectKind": "action",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 5
+    },
+    {
+      "expectKind": "action",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 10
+    },
+    {
+      "expectKind": "action",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 5
+    },
+    {
+      "expectKind": "action",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 10
+    },
+    {
+      "expectKind": "action",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 5
+    },
+    {
+      "expectKind": "action",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 10
+    },
+    {
+      "expectKind": "action",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 5
+    },
+    {
+      "expectKind": "action",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 10
+    }
+  ],
+  "renderScopes": [
+    "en-US",
+    "fr-FR",
+    "ru-RU",
+    "vi-VN"
+  ],
+  "schemaVersion": 1
+}

@@ -41,6 +41,7 @@ struct PanelExtras {
     mdux::medui::ThemeBinding    theme{};
     mdux::medui::ScalarBinding   scalars{};
     mdux::medui::ChartBinding    charts{};
+    mdux::medui::AlarmBinding    alarms{};
     std::uint8_t                 opacity{255};  ///< below 255 while the screen fades in or out (#529)
 };
 
@@ -664,7 +665,8 @@ public:
                        *tables,
                        keyboardView(),
                        *dates,
-                       motion());
+                       motion(),
+                       extras.alarms);
         if (!recorded) {
             return mdux::core::err(recorded.error());
         }

@@ -409,6 +409,14 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             }
             out += "};\n\n";
         }
+        if (const auto* alarm = std::get_if<ms::AlarmSpec>(&package.nodes[index].payload)) {
+            out += std::format("/// The messages node '{}' selects among.\n", escape(package.nodes[index].id));
+            out += std::format("inline constexpr std::string_view {}[] = {{", arrayName("alarmMessages", index));
+            for (std::size_t key = 0; key < alarm->messageKeys.size(); ++key) {
+                out += std::format("{}{}", key == 0 ? "" : ", ", quoted(alarm->messageKeys[key]));
+            }
+            out += "};\n\n";
+        }
         const auto* status = std::get_if<ms::StatusIndicatorSpec>(&package.nodes[index].payload);
         if (status == nullptr) {
             continue;
@@ -609,6 +617,15 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         appendName(out, first, "textKey", dialog->textKey);
         appendName(out, first, "source", dialog->source);
         appendName(out, first, "requirement", dialog->requirement);
+    } else if (const auto* alarm = std::get_if<ms::AlarmSpec>(&node.payload)) {
+        out = "mdux::medui::AlarmSpec{";
+        // The member's name is not its wire spelling, which is the component's.
+        out  += std::format("{}.kind = mdux::medui::AlarmKind::{}", first ? "" : ", ", alarm->kind == ms::AlarmKind::Banner ? "Banner" : "List");
+        first = false;
+        appendName(out, first, "requirement", alarm->requirement);
+        appendName(out, first, "source", alarm->source);
+        appendSpan(out, first, "messageKeys", arrayName("alarmMessages", index));
+        out += std::format(", .maxRows = {}", unsigned{alarm->maxRows});
     } else if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&node.payload)) {
         out = "mdux::medui::ButtonGroupSpec{";
         appendName(out, first, "colorToken", group->colorToken);

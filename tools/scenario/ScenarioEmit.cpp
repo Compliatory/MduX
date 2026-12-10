@@ -94,7 +94,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
 }
 [[nodiscard]] std::string systemEventEnum(ms::SystemEvent e) {
     return std::string{"mdux::medui::SystemEvent::"}
-           + (e == ms::SystemEvent::TriggerHalt ? "TriggerHalt" : e == ms::SystemEvent::NoOp ? "NoOp" : "Unspecified");
+           + std::string{ms::toWire(e).empty() ? std::string_view{"Unspecified"} : ms::toWire(e)};
 }
 [[nodiscard]] std::string expectKindEnum(ms::ExpectKind k) {
     switch (k) {

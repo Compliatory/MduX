@@ -108,7 +108,8 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 36> components{
+    constexpr std::array<std::string_view, 38> components{
+        "AlarmBanner", "AlarmList",
         "BarChart",   "LineChart",   "ScatterChart", "Table",  "List",
         "Button",     "ButtonGroup", "Checkbox",  "Clock",        "CriticalButton", "Dropdown",       "Icon",             "IconButton", "Message",
         "Label",      "NumericDisplay",           "OptionList",   "Paragraph",      "RadioGroup",     "RangeSlider",      "SegmentedControl",
@@ -242,6 +243,10 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
                 face(iconButton->colorToken);
             } else if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&node.payload)) {
                 face(group->colorToken);
+            } else if (std::holds_alternative<ms::AlarmSpec>(node.payload)) {
+                // An alarm's priority word and message are in the ground's ink; its mark is told apart by its bars,
+                // which are drawn in an ink paired with whatever they lie on (#537).
+                overGround(ms::faceBorderToken, false);
             } else if (std::holds_alternative<ms::DialogSpec>(node.payload)) {
                 // The title and a `MessageBox`'s text are on the ground; the answers are faces of the same ink.
                 overGround(ms::faceBorderToken, false);

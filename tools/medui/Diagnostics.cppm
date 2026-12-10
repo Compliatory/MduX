@@ -146,6 +146,7 @@ enum class Code : std::uint8_t {
     InitialFocusInvalid,     ///< MDUX-X031 (#530)
     MultipleDialogs,         ///< MDUX-X032 (#533)
     DialogOutsideLayer,      ///< MDUX-X033 (#533)
+    AlarmRegionOccluded,     ///< MDUX-X034 (#537)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

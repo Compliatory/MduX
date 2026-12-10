@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 64> table{
+constexpr std::array<CodeInfo, 65> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -379,7 +379,12 @@ constexpr std::array<CodeInfo, 64> table{
          "MDUX-X033",
          Severity::Error,
          "a Dialog or MessageBox is on a screen the product does not show as a modal layer",
-         "list the screen under the product's `layers`: a dialog is only modal in a layer. A local extension of this compiler (ADR-061), not part of the shared contract"}
+         "list the screen under the product's `layers`: a dialog is only modal in a layer. A local extension of this compiler (ADR-061), not part of the shared contract"},
+     {Code::AlarmRegionOccluded,
+         "MDUX-X034",
+         Severity::Error,
+         "an AlarmBanner or AlarmList could be drawn over: by a node painted after it, by an open list or by a modal layer",
+         "move what overlaps the alarm region, or the region. A local extension of this compiler (ADR-062), not part of the shared contract"}
      }
 };
 

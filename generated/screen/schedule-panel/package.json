@@ -9,17 +9,17 @@
     {
       "locale": "fr-FR",
       "packageId": "schedule-panel-fr-fr",
-      "packageSha256": "b129535189e54bbe4f452183582c84ad764969c217aa13617a1fcb40b80d88fb"
+      "packageSha256": "5f8419b3ff2938e9969843e24f811d73bf36fd2995c9ba6c5a018e65301b4192"
     },
     {
       "locale": "ru-RU",
       "packageId": "schedule-panel-ru-ru",
-      "packageSha256": "6a9f3009d401d0791c3b21d436518da7f4888dd36680a31663ed429c2f89b5fc"
+      "packageSha256": "3bf68f2246440e016f6948aef05ad771a0e0ae09afd798c51ac6c8a0b426b5c5"
     },
     {
       "locale": "vi-VN",
       "packageId": "schedule-panel-vi-vn",
-      "packageSha256": "936b161724bb57207574c1873442954ec511d0867df09c3ed0722c4ae7dc7720"
+      "packageSha256": "d89081bd95d9a59f1bfccead8422aa644ace0c2856f19b053b3a7b393ef2303f"
     }
   ],
   "approvedThemes": [

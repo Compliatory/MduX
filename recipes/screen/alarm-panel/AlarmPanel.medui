@@ -1,0 +1,55 @@
+// Alarm presentation (#537, ADR-062): one banner, one list and the two requests an operator can make of the
+// host. The priorities, the order and the acknowledged state are the host's; the screen decides none of them.
+//
+// Nothing here is drawn after an alarm region (MDUX-X034). The words name no real clinical function.
+Screen AlarmPanel {
+    layout: Vertical { spacing: 8px; padding: 0px; }
+    surface: 480px, 320px;
+
+    @safety_critical(cv_check: [Bounds])
+    AlarmBanner {
+        id: banner;
+        width: 480px;
+        height: 40px;
+        source: "alarms.banner";
+        requirement: "SRS-AP-BANNER";
+        messages: [t("STR-AP-MSG-SENSOR"), t("STR-AP-MSG-LIMIT"), t("STR-AP-MSG-BATTERY"), t("STR-AP-MSG-SERVICE")];
+    }
+
+    @safety_critical(cv_check: [Bounds])
+    AlarmList {
+        id: active;
+        width: 480px;
+        height: 176px;
+        source: "alarms.active";
+        requirement: "SRS-AP-LIST";
+        messages: [t("STR-AP-MSG-SENSOR"), t("STR-AP-MSG-LIMIT"), t("STR-AP-MSG-BATTERY"), t("STR-AP-MSG-SERVICE")];
+        max_rows: 4;
+    }
+
+    Row {
+        id: requests;
+        height: 72px;
+        spacing: 16px;
+
+        CriticalButton {
+            id: acknowledge;
+            requirement: "SRS-AP-ACK";
+            width: 232px;
+            height: 72px;
+            label: t("STR-AP-ACK");
+            color: Theme.Colors.PrimaryAction;
+            on_press: AcknowledgeAlarm;
+        }
+
+        CriticalButton {
+            id: pause-audio;
+            requirement: "SRS-AP-PAUSE";
+            width: 232px;
+            height: 72px;
+            label: t("STR-AP-PAUSE");
+            color: Theme.Colors.PrimaryAction;
+            on_press: PauseAudio;
+        }
+    }
+}

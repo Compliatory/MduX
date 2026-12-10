@@ -30,10 +30,10 @@ cleared medical device.
   verified clause-numbering confidence only through §4). Included because a manufacturer building
   a connected device on MduX will need to address it regardless of MduX's own confidence level.
 - **IEC 60601-1-8:2006** (alarm systems, as amended in 2012 and 2020) — added by issue #389 as the
-  design input for the alarm components epic #388 proposes (E1). MduX can at most address the
+  design input for the alarm components (`AlarmBanner`, `AlarmList`, ADR-062). MduX addresses at most the
   on-screen half of an alarm system: presenting visual alarm signals and delivering acknowledge and
   pause as closed events. Detection, priority assignment, sound, limits, distribution and logging
-  stay with the device. **No alarm mechanism exists in the tree today**, and the corpus's clause
+  stay with the device. **No conformity is claimed**: the corpus's clause
   numbers were checked against the table of contents only, not the requirements' text
   (`docs/iec60601-1-8/README.md`).
 

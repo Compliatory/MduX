@@ -21,13 +21,13 @@
       "byteLength": 78,
       "byteOffset": 150,
       "id": "STR-CP-LAMP-OFF",
-      "sha256": "8b4e70abc9ff69da561a157122251b854c303dd02e0656d6ff9ef35e6d114897"
+      "sha256": "e32bb04ad195ceec55bddb8439ed4bef8d94a9a797a31f333d1afe0d74af7904"
     },
     {
       "byteLength": 78,
       "byteOffset": 228,
       "id": "STR-CP-LAMP-ON",
-      "sha256": "401b2f2e6c6d7a069d9b2f7b92ad933027f8a6d3bad38db47b49b0c744eb191b"
+      "sha256": "1a79bd5152515fb2e98e4ea23fc8f22f6ba0962c48c800c59956f42335916e96"
     },
     {
       "byteLength": 36,
@@ -76,6 +76,6 @@
   "sidecar": {
     "byteLength": 534,
     "path": "runs.bin",
-    "sha256": "f0cbec9cb57040b10541e3a49089314a57d8106d45a1e80e303594b93cc80af2"
+    "sha256": "20100afe3dad9d048828ac6d0110510f9250cbf2aa16c7cff0ffe8c91c0f9631"
   }
 }

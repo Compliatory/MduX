@@ -1,0 +1,75 @@
+{
+  "atlas": "dejavu-ui",
+  "id": "alarm-panel-ru-ru",
+  "kind": "text",
+  "locale": "ru-RU",
+  "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 160,
+    "minus": 45,
+    "zeroDigit": 48
+  },
+  "runs": [
+    {
+      "byteLength": 42,
+      "byteOffset": 0,
+      "id": "STR-ALARM-HIGH",
+      "sha256": "97fce58ed16efc7ce7ee7589e985186ec9b2c69c3698607bcd060af354bdccf1"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 42,
+      "id": "STR-ALARM-MEDIUM",
+      "sha256": "88cc20edffd0355a01cde74348c3a39784b2b82edb95229f23d73d4b06092e20"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 84,
+      "id": "STR-ALARM-LOW",
+      "sha256": "c7236ece7a296427050a16b18cd6637abb99246be9e72be54f89849503efa212"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 120,
+      "id": "STR-AP-ACK",
+      "sha256": "b60dcd117b2de38e7be44a500884433785a1962bfbe22e6734faf256b5a29005"
+    },
+    {
+      "byteLength": 66,
+      "byteOffset": 162,
+      "id": "STR-AP-PAUSE",
+      "sha256": "840ce5e30f691eead4c02da39d9d8cfc09db0756239c45e1b2e58848fff01b30"
+    },
+    {
+      "byteLength": 90,
+      "byteOffset": 228,
+      "id": "STR-AP-MSG-SENSOR",
+      "sha256": "e915c6283d9e2bbb061bdeeac526fad290f80af5a3a004debfe87ec719aebd80"
+    },
+    {
+      "byteLength": 114,
+      "byteOffset": 318,
+      "id": "STR-AP-MSG-LIMIT",
+      "sha256": "483556940232f84effd7a12c8e2d5a2175eae76d597157986070c46ee4341f15"
+    },
+    {
+      "byteLength": 72,
+      "byteOffset": 432,
+      "id": "STR-AP-MSG-BATTERY",
+      "sha256": "fa1f05057592182c7cd87905c3c454de10d6f03ac2f9fd8b78f80921ae7ca159"
+    },
+    {
+      "byteLength": 72,
+      "byteOffset": 504,
+      "id": "STR-AP-MSG-SERVICE",
+      "sha256": "44943c9a47fa03032f841c0f8c17c59e67602837c106e1bdf51e92c03eb4740f"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 576,
+    "path": "runs.bin",
+    "sha256": "f2af2cbe71291e2d4991ab6c63656dec2d13a6816e5b1a7e45466786845f6883"
+  }
+}

@@ -25,6 +25,14 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Alarm presentation (#537, ADR-062)
+
+`AlarmBanner` shows the highest alarm the host reports and `AlarmList` the active ones, coded by colour, shape and
+keyed priority word over a closed `AlarmPriority` set, flashing over injected time. `CriticalButton` gains
+`on_press: AcknowledgeAlarm` and `PauseAudio`, closed events the host acts on. Anything drawn over an alarm region is
+refused (`MDUX-X034`). The `alarm-panel` screen and its scenario are committed, and the gallery shows both
+components. MduX detects, prioritises, sounds and logs nothing, and claims no conformity to IEC 60601-1-8.
+
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 

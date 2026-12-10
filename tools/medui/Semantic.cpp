@@ -388,6 +388,16 @@ constexpr std::array messageBoxFields{field("id", true, Identifier),     field("
                                       field("source", true, String),     field("requirement", false, String),
                                       field("position", false, Point)};
 
+// Alarm presentation (#537, A2-DRAFT-E1). The priority is bound by the host, never authored.
+constexpr std::array alarmBannerFields{field("id", true, Identifier),     field("width", true, Size),
+                                       field("height", true, Size),       field("source", true, String),
+                                       field("requirement", true, String), field("messages", true, TextKeyList),
+                                       field("position", false, Point)};
+constexpr std::array alarmListFields{field("id", true, Identifier),     field("width", true, Size),
+                                     field("height", true, Size),       field("source", true, String),
+                                     field("requirement", true, String), field("messages", true, TextKeyList),
+                                     field("max_rows", true, Number),   field("position", false, Point)};
+
 // The scalar indicators (#490, A2-DRAFT-C3). They are read, not operated, so `requirement` is optional.
 constexpr std::array progressBarFields{field("id", true, Identifier),
                                        field("width", true, Size),
@@ -530,7 +540,7 @@ constexpr std::array listFields{field("id", true, Identifier),
                                  field("easing", false, EasingName),
                                  field("animation_requirement", false, String)};
 
-constexpr std::array<ComponentRule, 51> componentRules{
+constexpr std::array<ComponentRule, 53> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -581,6 +591,8 @@ constexpr std::array<ComponentRule, 51> componentRules{
      {"List", listFields},
      {"QrCode", qrCodeFields},
      {"Barcode", barcodeFields},
+     {"AlarmBanner", alarmBannerFields},
+     {"AlarmList", alarmListFields},
      {"Dialog", dialogFields},
      {"MessageBox", messageBoxFields},
      }
@@ -760,7 +772,7 @@ constexpr std::int64_t maxWritten = 65535;
         case ClockFormatName:
             return "TimeSeconds, DateTimeSeconds, Time12, DateNumeric, DateAbbreviated, DateFull";
         case SystemEventName:
-            return "NoOp, TriggerHalt";
+            return "NoOp, TriggerHalt, AcknowledgeAlarm, PauseAudio";
         case AlignName:
             return "Start, Center, End";
         case DistributeName:
@@ -966,6 +978,37 @@ private:
             ast::Value word = *buttons->value;
             word.kind       = ast::ValueKind::TextKey;
             word.text       = std::string{mdux::medui::dialogAnswerKey(*set, answer)};
+            analyzeTextKey(word, false);
+        }
+    }
+
+    /// An alarm component's priority words draw fixed keys no field names (#537), and its rows and messages are
+    /// bounded. The words are checked at the `messages` field's position.
+    void analyzeAlarm(const ast::Node& node) {
+        if (!mdux::medui::alarmKindFromWire(node.component).has_value()) {
+            return;
+        }
+        if (const ast::Field* rows = fieldFor(node, "max_rows");
+            rows != nullptr && rows->value != nullptr && rows->value->kind == ast::ValueKind::Number
+            && rows->value->number > static_cast<std::int64_t>(mdux::medui::maxAlarmRows)) {
+            report(Code::DeclaredBoundExceedsLimit,
+                   rows->value->position,
+                   std::format("'max_rows' is {}; at most {} alarms are drawn", rows->value->number, mdux::medui::maxAlarmRows));
+        }
+        const ast::Field* messages = fieldFor(node, "messages");
+        if (messages == nullptr || messages->value == nullptr) {
+            return;  // MEDUI-E012, already reported
+        }
+        if (messages->value->list.size() > mdux::medui::maxAlarmMessages) {
+            report(Code::DeclaredBoundExceedsLimit,
+                   messages->value->position,
+                   std::format("'messages' holds {} keys; at most {} are carried", messages->value->list.size(), mdux::medui::maxAlarmMessages));
+        }
+        for (const mdux::medui::AlarmPriority priority : mdux::medui::alarmPriorities) {
+            ast::Value word = *messages->value;
+            word.kind       = ast::ValueKind::TextKey;
+            word.list.clear();
+            word.text = std::string{mdux::medui::alarmWordKey(priority)};
             analyzeTextKey(word, false);
         }
     }
@@ -1831,6 +1874,7 @@ private:
             analyzeStateColors(node);
             analyzeChoiceList(node);
             analyzeDialogAnswers(node);
+            analyzeAlarm(node);
             analyzeSelection(node);
             analyzeRangeGrid(node);
             analyzeButtonFamilies(node);

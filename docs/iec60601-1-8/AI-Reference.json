@@ -7,7 +7,7 @@
       "title": "Scope, object and related standards",
       "file": "01-scope-and-terms.md",
       "anchor": "1-scope-object-and-related-standards",
-      "pointer": "MduX can at most present visual alarm signals and carry acknowledge/pause intent, both planned under #388 (E1) and absent today; the rest of the alarm chain is the device's.",
+      "pointer": "MduX presents the alarms its host reports (AlarmBanner, AlarmList) and carries acknowledge/pause intent (ADR-062); the rest of the alarm chain is the device's.",
       "justifications": []
     },
     {
@@ -23,7 +23,7 @@
       "title": "Terms and definitions",
       "file": "01-scope-and-terms.md",
       "anchor": "3-terms-and-definitions",
-      "pointer": "Defines no terms of its own; names the alarm concepts this corpus uses and where in MduX each would land, all planned under #388 or not provided.",
+      "pointer": "Defines no terms of its own; names the alarm concepts this corpus uses and where each lands in MduX, or that it is not provided.",
       "justifications": []
     },
     {
@@ -55,7 +55,7 @@
       "title": "Indicator lights and controls",
       "file": "02-general-requirements-and-documents.md",
       "anchor": "51-indicator-lights-and-controls",
-      "pointer": "Marking of physical indicator lights and controls is the device's; on-screen equivalents would be drawn by E1's planned components, not provided today.",
+      "pointer": "Marking of physical indicator lights and controls is the device's; the on-screen priority words and request labels are text keys of AlarmBanner, AlarmList and their buttons.",
       "justifications": []
     },
     {
@@ -63,7 +63,7 @@
       "title": "Accompanying documents",
       "file": "02-general-requirements-and-documents.md",
       "anchor": "52-accompanying-documents",
-      "pointer": "The documents describe the device's alarm behaviour; MduX provides no mechanism, and E1's documentation would describe the component, never the device.",
+      "pointer": "The documents describe the device's alarm behaviour; MduX provides no mechanism, and its documentation describes the alarm components, never the device.",
       "justifications": []
     },
     {
@@ -71,7 +71,7 @@
       "title": "Alarm condition",
       "file": "03-alarm-systems.md",
       "anchor": "61-alarm-condition",
-      "pointer": "Planned under #388 (E1) as a closed priority set the .medui compiler checks; determining a condition and assigning its priority stay with the manufacturer. Not provided today.",
+      "pointer": "A closed priority set, High, Medium and Low, bound by the host (ADR-062); determining a condition and assigning its priority stay with the manufacturer.",
       "justifications": []
     },
     {
@@ -87,7 +87,7 @@
       "title": "Generation of alarm signals",
       "file": "03-alarm-systems.md",
       "anchor": "63-generation-of-alarm-signals",
-      "pointer": "Visual signals are planned under #388 (E1), coded by colour, shape and text together with defined flashing; auditory signals are not provided and not planned.",
+      "pointer": "Visual signals are drawn by AlarmBanner and AlarmList, coded by colour, shape and text with flashing over injected time (ADR-062); auditory signals are not provided and not planned.",
       "justifications": []
     },
     {
@@ -127,7 +127,7 @@
       "title": "Alarm signal inactivation states",
       "file": "03-alarm-systems.md",
       "anchor": "68-alarm-signal-inactivation-states",
-      "pointer": "Planned under #388 (E1): acknowledge and audio pause become closed events delivered to the host, which owns the alarm state they change. Not provided today.",
+      "pointer": "AcknowledgeAlarm and PauseAudio are closed, traced events delivered to the host, which owns the alarm state; an acknowledged alarm is shown as such (ADR-062).",
       "justifications": []
     },
     {
@@ -135,7 +135,7 @@
       "title": "Alarm reset",
       "file": "03-alarm-systems.md",
       "anchor": "69-alarm-reset",
-      "pointer": "Not provided and not yet named by E1, which lists acknowledge and audio pause only; whether a reset event is carried is an open E1 decision.",
+      "pointer": "Not provided: no reset event is carried (ADR-062 decision 11).",
       "justifications": []
     },
     {
@@ -143,7 +143,7 @@
       "title": "Non-latching and latching alarm signals",
       "file": "03-alarm-systems.md",
       "anchor": "610-non-latching-and-latching-alarm-signals",
-      "pointer": "Not provided: whether a signal latches is device state; E1 would draw whichever state the host reports and never infer it.",
+      "pointer": "Not provided: whether a signal latches is device state; the alarm components draw whichever alarms the host reports and never infer that one ended.",
       "justifications": []
     },
     {
@@ -159,7 +159,7 @@
       "title": "Alarm condition system logging",
       "file": "03-alarm-systems.md",
       "anchor": "612-alarm-condition-system-logging",
-      "pointer": "Not provided: a record of alarm conditions and operator responses is a device record; E1's planned events would be inputs the host can log, not a log.",
+      "pointer": "Not provided: a record of alarm conditions and operator responses is a device record; the two events are inputs the host can log, not a log.",
       "justifications": []
     },
     {
@@ -167,7 +167,7 @@
       "title": "Alarm system functions",
       "file": "03-alarm-systems.md",
       "anchor": "613-alarm-system-functions",
-      "pointer": "Not provided: the clause describes the alarm system as a whole, of which MduX could at most be the on-screen part, planned under #388 and absent today.",
+      "pointer": "Not provided: the clause describes the alarm system as a whole, of which MduX is at most the on-screen part.",
       "justifications": []
     }
   ]

@@ -408,12 +408,15 @@ public:
         for (const Series& series : page.charts) {
             charts.push_back({.nodeId = series.nodeId, .series = series.series, .points = series.points});
         }
+        // The binding views these slots, so they live as long as the recording.
+        const std::vector<ms::AlarmSlot> alarms = alarmSlots(page);
         for (const auto error : {made(ms::SignalBinding::create(page.screen, signals), extras.signals),
                                  made(ms::ViewportBinding::create(page.screen, viewports), extras.viewports),
                                  made(ms::ReadingBinding::create(page.screen, page.readings, &clock_, "Theme.Colors.Title"), extras.readings),
                                  made(ms::StatusBinding::create(page.screen, page.statuses), extras.status),
                                  made(ms::ScalarBinding::create(page.screen, page.scalars), extras.scalars),
-                                 made(ms::ChartBinding::create(page.screen, charts), extras.charts)}) {
+                                 made(ms::ChartBinding::create(page.screen, charts), extras.charts),
+                                 made(ms::AlarmBinding::create(page.screen, alarms), extras.alarms)}) {
             if (error) {
                 return mdux::core::err(*error);
             }
@@ -466,6 +469,7 @@ private:
         std::vector<mdux::medui::StatusSlot>  statuses;
         std::vector<mdux::medui::ScalarSlot>  scalars;
         std::vector<Series>                   charts;
+        std::vector<std::string_view>         alarms;  ///< the alarm regions
         std::map<std::string_view, Chosen>    chosen;
         std::vector<std::string_view>         components;  ///< the nodes the parameter row offers
         std::size_t                           selected{0};
@@ -516,6 +520,8 @@ private:
                 if (value) {
                     page.scalars.push_back({.nodeId = node.id, .value = *value});
                 }
+            } else if (std::holds_alternative<ms::AlarmSpec>(node.payload)) {
+                page.alarms.push_back(node.id);
             } else if (const auto* chart = std::get_if<ms::ChartSpec>(&node.payload)) {
                 plot(page, node.id, *chart);
             } else if (const auto* range = std::get_if<ms::RangeSpec>(&node.payload); range != nullptr && !range->highSource.empty()) {
@@ -542,6 +548,26 @@ private:
         }
         static_cast<void>(queue.push(ms::FocusEvent{.kind = ms::FocusKind::Leave, .nodeId = nodeId}));
         static_cast<void>(page.host->update(queue, false, 0));
+    }
+
+    /// Synthetic alarms, highest first; the banner is given the first. No condition behind them is modelled.
+    [[nodiscard]] static std::vector<mdux::medui::AlarmSlot> alarmSlots(const Page& page) {
+        namespace ms = mdux::medui;
+        static constexpr std::array<ms::AlarmEntry, 3> entries{
+            {{.priority = ms::AlarmPriority::High, .message = 0, .acknowledged = false},
+             {.priority = ms::AlarmPriority::Medium, .message = 1, .acknowledged = false},
+             {.priority = ms::AlarmPriority::Low, .message = 2, .acknowledged = true}}
+        };
+        std::vector<ms::AlarmSlot> slots;
+        for (const std::string_view nodeId : page.alarms) {
+            const ms::CompiledNode* const node   = page.screen.find(nodeId);
+            const auto*                   region = node == nullptr ? nullptr : std::get_if<ms::AlarmSpec>(&node->payload);
+            if (region != nullptr) {
+                const std::size_t count = region->kind == ms::AlarmKind::Banner ? 1 : entries.size();
+                slots.push_back({.nodeId = nodeId, .entries = std::span<const ms::AlarmEntry>{entries}.first(count)});
+            }
+        }
+        return slots;
     }
 
     /// Synthetic series: two lines (one with a gap, which no line crosses), two bar groups and a cloud.

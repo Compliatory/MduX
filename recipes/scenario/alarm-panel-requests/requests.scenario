@@ -1,0 +1,22 @@
+# Acknowledge and audio pause as closed, traced system events (#537, ADR-062). The screen applies neither: it
+# reports what was asked for, and the host decides.
+
+scenario alarm-panel-requests
+screen alarm-panel
+version 1
+clock 2026-12-10 08:00:00
+requirement SRS-AP-ACK SRS-AP-PAUSE
+
+advance
+
+pointer down acknowledge
+advance
+pointer up acknowledge
+advance
+expect action acknowledge AcknowledgeAlarm SRS-AP-ACK
+
+pointer down pause-audio
+advance
+pointer up pause-audio
+advance
+expect action pause-audio PauseAudio SRS-AP-PAUSE

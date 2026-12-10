@@ -1,0 +1,75 @@
+{
+  "atlas": "dejavu-ui",
+  "id": "alarm-panel-en-us",
+  "kind": "text",
+  "locale": "en-US",
+  "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 46,
+    "group": 44,
+    "minus": 45,
+    "zeroDigit": 48
+  },
+  "runs": [
+    {
+      "byteLength": 24,
+      "byteOffset": 0,
+      "id": "STR-ALARM-HIGH",
+      "sha256": "91cfd2f5e491b03c21a8c4b14ba7e7bd98ef8a3b6fe36b6a84cdeed3034ed323"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 24,
+      "id": "STR-ALARM-MEDIUM",
+      "sha256": "cfab5208dac61c8d3821a34cc875548e52121221744b2fbbe7a83499a5059362"
+    },
+    {
+      "byteLength": 18,
+      "byteOffset": 60,
+      "id": "STR-ALARM-LOW",
+      "sha256": "6d2fe9d1651153af39cdba4bfbd3b08a1ea8c63892c0e0e8d94dbb1957240f0e"
+    },
+    {
+      "byteLength": 66,
+      "byteOffset": 78,
+      "id": "STR-AP-ACK",
+      "sha256": "a6cbd576b6cd4b94143d6d43790f969d78674b32faca6ab11e48e63a00132402"
+    },
+    {
+      "byteLength": 66,
+      "byteOffset": 144,
+      "id": "STR-AP-PAUSE",
+      "sha256": "0bbedef326be962a4d8e845eb285a0e0f5c959a7b537211cef6926770968fc64"
+    },
+    {
+      "byteLength": 114,
+      "byteOffset": 210,
+      "id": "STR-AP-MSG-SENSOR",
+      "sha256": "4ecab08b8d743569b7000316269eba42cc15a4a7c47c1556d634a521cb34af8d"
+    },
+    {
+      "byteLength": 102,
+      "byteOffset": 324,
+      "id": "STR-AP-MSG-LIMIT",
+      "sha256": "3818d5692ca2f6f8cce74e04b481065844fd191c2ed5fe4178da58a3637a1cf9"
+    },
+    {
+      "byteLength": 66,
+      "byteOffset": 426,
+      "id": "STR-AP-MSG-BATTERY",
+      "sha256": "f0d0bcd18070b60dba4ae90bda52c0ffe1f49060d9ce0c813d10c59ef49b0172"
+    },
+    {
+      "byteLength": 96,
+      "byteOffset": 492,
+      "id": "STR-AP-MSG-SERVICE",
+      "sha256": "30d004153b486cf17b8da2abffdf6b5d5d16a4949ea006909d2490e7249ec92c"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 588,
+    "path": "runs.bin",
+    "sha256": "d620d6e93a0034b38919a5d8421c9058fd79774902776bb3c98cfcdd109af373"
+  }
+}

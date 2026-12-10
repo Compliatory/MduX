@@ -23,7 +23,7 @@
       "byteLength": 90,
       "byteOffset": 60,
       "id": "STR-GA-BODY",
-      "sha256": "18468958428be74f4fa1f12d29795a7552045b464e3fc51e31809c2eb766cee6"
+      "sha256": "81e24ef5c8ffedbab49e5da9f21061f6d2320010ed883909866e1204f8a15f41"
     },
     {
       "atlas": "dejavu-ui-12",
@@ -38,7 +38,7 @@
       "byteOffset": 240,
       "elidedAtLines": 2,
       "id": "STR-GA-ADVICE",
-      "sha256": "919e05d88315135bf3a6890fa0a10209277f475ed4c66e5cd307ae28a4d5f92c"
+      "sha256": "150216016698734e91163d0121d005a62e2d8f83abcba36918ce0bfd00fe8247"
     },
     {
       "byteLength": 30,
@@ -69,6 +69,6 @@
   "sidecar": {
     "byteLength": 828,
     "path": "runs.bin",
-    "sha256": "a6068dda5d617f04b4c617768da89c0114ae79315e051b047651c1819de19183"
+    "sha256": "fc7ee6a489031250dc9d0ab1f3a153b781b856f97d11bb498d82192ba5048b96"
   }
 }

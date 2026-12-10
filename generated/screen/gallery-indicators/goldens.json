@@ -26,5 +26,29 @@
       "ColorHash"
     ],
     "nodeId": "busy"
+  },
+  {
+    "bounds": {
+      "height": 40,
+      "width": 600,
+      "x": 8,
+      "y": 552
+    },
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "banner"
+  },
+  {
+    "bounds": {
+      "height": 176,
+      "width": 600,
+      "x": 624,
+      "y": 552
+    },
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "active"
   }
 ]

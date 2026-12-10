@@ -88,17 +88,16 @@ application as closed events. Everything else belongs to the device and its manu
 |---|---|
 | Alarm-condition detection, and the delays between a condition and its signal | The device |
 | Priority assignment for a given condition | The manufacturer's risk management |
-| Visual alarm-signal presentation | **Planned** for MduX under epic #388 (E1); not provided today |
+| Visual alarm-signal presentation | `AlarmBanner` and `AlarmList` draw what the host reports ([ADR-062](../adr/ADR-062-alarm-presentation.md)) |
 | Auditory alarm signals | The host — epic #388 lists audio as an explicit non-goal |
-| Acknowledge and pause as operator inputs | **Planned** for MduX under E1, as closed events the host acts on; not provided today |
+| Acknowledge and pause as operator inputs | `AcknowledgeAlarm` and `PauseAudio`, traced events the host acts on |
 | Alarm limits and their clinical defaults | The manufacturer; a paired limit editor is proposed separately as E6 |
 | Distributed alarm systems | The device and its network; no MduX mechanism |
 | Alarm logging | The device; no MduX mechanism |
 
-**Until E1 lands there is no alarm mechanism in this tree.** Every pointer in this directory
-therefore says either "planned under #388" or "not provided", and none may be read as describing
-code that exists. A sentence that names a type, a component or a check as present is a defect in
-this corpus, and should be reported as one.
+**What exists is presentation and intent only** (#537): the two components, the closed priority set, the two
+events and the refusal of anything drawn over an alarm region. A pointer in this directory names one of those or
+says "not provided". None of it is a claim of conformity: the text of the clauses has not been read.
 
 ## Relationship to IEC 62366-1 and ISO 14971
 
@@ -122,14 +121,8 @@ per-activity mapping.
 
 ## Schemas
 
-None yet, and the omission is a decision rather than a gap. The record shape this corpus would
-introduce — an alarm condition, with its priority, its signals and its inactivation behaviour — is
-the governance type E1 will define, and [`AGENTS.md`](../../AGENTS.md) § 6 requires canonical types
-to land before their consumers rather than beside them on a parallel guess. A schema written here
-first would either constrain E1's type before E1 has designed it, or drift from it once E1 does,
-and `tools/docs-lint/check_schema_type_drift.py` can only check a schema against a type that
-exists. E1 adds `schemas/alarm-condition.schema.json` together with the type it is field-aligned
-with.
+[`schemas/alarm-condition.schema.json`](schemas/alarm-condition.schema.json): one alarm as a host presents it,
+field-aligned with `mdux::medui::AlarmEntry` and checked by `tools/docs-lint/check_schema_type_drift.py`.
 
 ## Index
 

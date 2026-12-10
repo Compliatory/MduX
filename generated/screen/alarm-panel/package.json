@@ -1,0 +1,197 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "alarm-panel-en-us",
+      "packageSha256": "3824b065405ddf98c6905ee75fe503b6b1fc19851831dd13ee36c712aadc8fe2"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "alarm-panel-fr-fr",
+      "packageSha256": "a7b9e8c5ee207b14811baf1753bd50ccb22f8cf4ab0c3ce5ffa60644f0643d87"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "alarm-panel-ru-ru",
+      "packageSha256": "0038bab9491df6bc9ad52928d5b7768b1dcfb6ed81d09953d3823f36694a7544"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "alarm-panel-vi-vn",
+      "packageSha256": "2112087ab5ca267029c4e9dc3ab32bd19fe5f70da3f9b8b3ffb12b6d85a1a3ed"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 12288,
+    "maxVertices": 8192
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "acknowledge",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "pause-audio",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          0
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "acknowledge",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          1
+        ]
+      },
+      {
+        "node": "pause-audio",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          0,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
+  "id": "alarm-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 40,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
+      "id": "banner",
+      "kind": "AlarmBanner",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
+      "spec": {
+        "maxRows": 1,
+        "messageKeys": [
+          "STR-AP-MSG-SENSOR",
+          "STR-AP-MSG-LIMIT",
+          "STR-AP-MSG-BATTERY",
+          "STR-AP-MSG-SERVICE"
+        ],
+        "requirement": "SRS-AP-BANNER",
+        "source": "alarms.banner"
+      }
+    },
+    {
+      "bounds": {
+        "height": 176,
+        "width": 480,
+        "x": 0,
+        "y": 48
+      },
+      "id": "active",
+      "kind": "AlarmList",
+      "mirroredBounds": {
+        "height": 176,
+        "width": 480,
+        "x": 0,
+        "y": 48
+      },
+      "spec": {
+        "maxRows": 4,
+        "messageKeys": [
+          "STR-AP-MSG-SENSOR",
+          "STR-AP-MSG-LIMIT",
+          "STR-AP-MSG-BATTERY",
+          "STR-AP-MSG-SERVICE"
+        ],
+        "requirement": "SRS-AP-LIST",
+        "source": "alarms.active"
+      }
+    },
+    {
+      "bounds": {
+        "height": 72,
+        "width": 232,
+        "x": 0,
+        "y": 232
+      },
+      "id": "acknowledge",
+      "kind": "CriticalButton",
+      "mirroredBounds": {
+        "height": 72,
+        "width": 232,
+        "x": 248,
+        "y": 232
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "labelKey": "STR-AP-ACK",
+        "onPress": "AcknowledgeAlarm",
+        "requirement": "SRS-AP-ACK"
+      }
+    },
+    {
+      "bounds": {
+        "height": 72,
+        "width": 232,
+        "x": 248,
+        "y": 232
+      },
+      "id": "pause-audio",
+      "kind": "CriticalButton",
+      "mirroredBounds": {
+        "height": 72,
+        "width": 232,
+        "x": 0,
+        "y": 232
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "labelKey": "STR-AP-PAUSE",
+        "onPress": "PauseAudio",
+        "requirement": "SRS-AP-PAUSE"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 320,
+  "surfaceWidth": 480
+}

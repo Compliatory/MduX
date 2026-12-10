@@ -1801,6 +1801,13 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         return std::nullopt;
     }
 
+    // An alarm region first: it refuses more than the verified-node rule does, and names itself (MDUX-X034).
+    const SafetyResult alarmRegions = checkAlarmRegions(layout, recipe.source);
+    if (!alarmRegions.ok()) {
+        diagnostics.insert(diagnostics.end(), alarmRegions.diagnostics.begin(), alarmRegions.diagnostics.end());
+        return std::nullopt;
+    }
+
     // A verified node must not be covered by a later one (MEDUI-E072); this needs the rectangles, so it
     // cannot run with the annotation rules above.
     const SafetyResult covered = checkCoveredNodes(layout, recipe.source);
@@ -2491,6 +2498,37 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
             tableIndices += faceIndices + widest * mdux::draw::quadCost.indices;
         }
     }
+    // An alarm region's cost is fixed by its rows (#537): each with the longest priority word and message.
+    for (const ms::CompiledNode& node : package.nodes) {
+        const auto* alarm = std::get_if<ms::AlarmSpec>(&node.payload);
+        if (alarm == nullptr) {
+            continue;
+        }
+        const auto longest = [&textPackages](std::string_view key) {
+            std::size_t glyphs = 0;
+            for (const mdux::text::TextPackage& text : textPackages) {
+                for (const mdux::text::TextRun& run : text.runs) {
+                    if (run.id == key) {
+                        glyphs = std::max(glyphs, static_cast<std::size_t>(run.byteLength / mdux::text::recordSize));
+                    }
+                }
+            }
+            return glyphs;
+        };
+        std::size_t word    = 0;
+        std::size_t message = 0;
+        for (const ms::AlarmPriority priority : ms::alarmPriorities) {
+            word = std::max(word, longest(ms::alarmWordKey(priority)));
+        }
+        for (const std::string_view key : alarm->messageKeys) {
+            message = std::max(message, longest(key));
+        }
+        const std::size_t glyphs = (word + message) * alarm->maxRows;
+        const auto        cost   = ms::alarmCost(*alarm);
+        tableVertices += cost.vertices + glyphs * mdux::draw::quadCost.vertices;
+        tableIndices += cost.indices + glyphs * mdux::draw::quadCost.indices;
+        tableCommands += cost.commands + glyphs * mdux::draw::quadCost.commands;
+    }
     // A mark's cost is fixed by its payload (#493). Beside one, the nodes whose cost the screen also
     // fixes are counted: fields, symbols, images and static words. A control's or a reading's is not.
     if (std::ranges::any_of(package.nodes, [](const ms::CompiledNode& node) { return std::holds_alternative<ms::MarkSpec>(node.payload); })) {
@@ -2531,7 +2569,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                Code::DeclaredBoundExceedsLimit,
                std::string{recipePath},
                0,
-               std::format("the screen's tables, charts, date controls, button faces, marks and fixed content need {} vertices, {} indices and {} commands with every page full, beyond the declared budget of {}, {} and {}",
+               std::format("the screen's tables, charts, alarm regions, date controls, button faces, marks and fixed content need {} vertices, {} indices and {} commands with every page full, beyond the declared budget of {}, {} and {}",
                            chartVertices + tableVertices,
                            chartIndices + tableIndices,
                            chartCommands + tableCommands,

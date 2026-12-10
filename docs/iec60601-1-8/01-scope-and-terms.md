@@ -4,7 +4,7 @@ Clause numbers and headings in this directory were checked against the standard'
 contents; what each clause requires was not. See [`README.md`](README.md#authorized-source-verification).
 
 ## §1 Scope, object and related standards
-<!-- pointer: MduX can at most present visual alarm signals and carry acknowledge/pause intent, both planned under #388 (E1) and absent today; the rest of the alarm chain is the device's. -->
+<!-- pointer: MduX presents the alarms its host reports (AlarmBanner, AlarmList) and carries acknowledge/pause intent (ADR-062); the rest of the alarm chain is the device's. -->
 
 IEC 60601-1-8 is a collateral standard to the general safety standard for medical electrical
 equipment: it applies wherever such equipment, or a system built from it, has an alarm system. Its
@@ -13,10 +13,10 @@ classified, announced, and handled once announced — and it is written for the 
 equipment, not for a supplier of one of its parts.
 
 MduX is such a part. It is a library a manufacturer builds a user interface with, and the only
-portion of an alarm system it could contribute is the on-screen one: drawing the visual alarm
-signal and turning an operator's acknowledge or pause gesture into an event the host acts on. Both
-are **planned** under epic #388 (E1), and **neither exists today**. Detection, priority assignment,
-sound, limits, distribution and logging remain with the device whatever MduX later provides.
+portion of an alarm system it contributes is the on-screen one: drawing the alarms its host reports
+(`AlarmBanner`, `AlarmList`) and turning an operator's acknowledge or pause press into a closed event the host
+acts on ([ADR-062](../adr/ADR-062-alarm-presentation.md)). Detection, priority assignment,
+sound, limits, distribution and logging remain with the device.
 
 ## §2 Normative references
 <!-- pointer: Read alongside the general standard it is collateral to, and with docs/iec62366/ and docs/iso14971/ for the processes alarm design sits inside; no MduX mechanism. -->
@@ -32,19 +32,19 @@ engineering process in [`../iec62366/`](../iec62366/) and the risk management pr
 MduX mechanism corresponds to this clause.
 
 ## §3 Terms and definitions
-<!-- pointer: Defines no terms of its own; names the alarm concepts this corpus uses and where in MduX each would land, all planned under #388 or not provided. -->
+<!-- pointer: Defines no terms of its own; names the alarm concepts this corpus uses and where each lands in MduX, or that it is not provided. -->
 
 Definitions are not restated here. The concepts below recur across this directory as plain-English
 category names, not as quoted definitions, and the right-hand column records where in MduX each
-would become concrete — which, today, is nowhere.
+is concrete, or says that it is not.
 
-| Concept | Where MduX would make it concrete |
+| Concept | Where MduX makes it concrete |
 |---|---|
 | Alarm condition — the state that warrants an alarm | Not provided. Determined by the device; MduX would only be told it exists |
-| Alarm priority — how urgent a condition is | Planned under #388 (E1) as a closed priority set the compiler checks, not a free-form value |
-| Visual alarm signal — what the operator sees | Planned under #388 (E1): colour, shape and text coded by priority, with defined flashing |
+| Alarm priority — how urgent a condition is | The closed set `AlarmPriority`, bound by the host (ADR-062) |
+| Visual alarm signal — what the operator sees | `AlarmBanner` and `AlarmList`: colour, shape and text by priority, flashing over injected time |
 | Auditory alarm signal — what the operator hears | Not provided. Audio is an explicit non-goal of epic #388 |
-| Alarm signal inactivation — acknowledge, pause, silence | Planned under #388 (E1) as closed system events delivered to the host; the host owns the state they change |
+| Alarm signal inactivation — acknowledge, pause, silence | `AcknowledgeAlarm` and `PauseAudio`, delivered to the host, which owns the state they change |
 | Alarm limit and alarm preset | Not provided by E1. A paired limit editor is proposed separately as E6 |
 | Distributed alarm system | Not provided |
 

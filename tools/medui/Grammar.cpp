@@ -795,7 +795,7 @@ constexpr std::array<Production, 24> productions{
      {.name    = "list",
       .rule    = "list = \"[\" [ value { \",\" value } ] \"]\" ;",
       .note    = "Used by `states:` and `colors:` on a StatusIndicator, which must pair one to one, by `states:` on a "
-                 "Switch (off, on) and by `options:` on a RadioGroup, SegmentedControl, Dropdown, WheelPicker or OptionList.",
+                 "Switch (off, on), by `messages:` on an AlarmBanner or AlarmList and by `options:` on a RadioGroup, SegmentedControl, Dropdown, WheelPicker or OptionList.",
       .accepts = listAccepts,
       .rejects = noRejects},
      {.name    = "text-key",
@@ -888,8 +888,15 @@ constexpr std::string_view rangeMark = "the governed runtime writes the value wi
 
 constexpr std::string_view scalarMarkText = "the governed runtime draws a fill and a marker at the value, in the node's one colour (ADR-045); not a source check";
 
-constexpr std::array<StateCarrier, 59> stateCarriers{
+constexpr std::string_view alarmPriorityMark = "the governed runtime writes each priority as its own word beside a distinct number of bars (ADR-062); two "
+                                              "priority words or messages that draw the same text are MDUX-X006";
+
+constexpr std::array<StateCarrier, 63> stateCarriers{
     {
+     {"AlarmBanner", "its bound alarm priority", "shape", alarmPriorityMark},
+     {"AlarmBanner", ownValue, "keyed-text", "MDUX-X006: no two messages draw the same text in any approved locale (ADR-062)"},
+     {"AlarmList", "its bound alarm priority", "shape", alarmPriorityMark},
+     {"AlarmList", ownValue, "keyed-text", "MDUX-X006: no two messages draw the same text in any approved locale (ADR-062)"},
      {"Table", ownStates, "keyed-text", "MDUX-X006: no two states draw the same text in any approved locale (ADR-047)"},
      {"Table", dataQuality, "shape", markCheck},
      {"Table", interaction, "shape", markCheck},
@@ -985,7 +992,7 @@ constexpr std::array<StateCarrier, 59> stateCarriers{
             || mdux::medui::selectionKindFromWire(component.name) || mdux::medui::rangeKindFromWire(component.name) || component.name == "IconButton"
             || component.name == "ButtonGroup" || mdux::medui::scalarKindFromWire(component.name) || component.name == "Scale"
             || component.name == "ActivityIndicator" || mdux::medui::chartKindFromWire(component.name) || mdux::medui::tableKindFromWire(component.name)
-            || mdux::medui::markKindFromWire(component.name) || mdux::medui::dialogKindFromWire(component.name) || component.name == "Message" || component.name == "TextArea"
+            || mdux::medui::markKindFromWire(component.name) || mdux::medui::dialogKindFromWire(component.name) || mdux::medui::alarmKindFromWire(component.name) || component.name == "Message" || component.name == "TextArea"
             || component.name == "Keyboard" || component.name == "NumericKeypad" || mdux::medui::dateTimeKindFromWire(component.name)) {
             put(row, "contract", text("local-extension"));
         }

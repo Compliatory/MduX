@@ -64,6 +64,7 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-059](ADR-059-screens-layers-and-navigation.md) | Screens, navigation and layers | **Proposed** (maintainer acceptance) | 2026-12-09 |
 | [ADR-060](ADR-060-focus-order-and-non-pointer-activation.md) | Focus order and non-pointer activation | **Proposed** (maintainer acceptance) | 2026-12-10 |
 | [ADR-061](ADR-061-modal-dialogs.md) | Dialogs with a closed set of answers | **Proposed** (maintainer acceptance) | 2026-12-10 |
+| [ADR-062](ADR-062-alarm-presentation.md) | Alarm presentation with a closed priority set and an unoccludable region | **Proposed** (maintainer acceptance) | 2026-12-10 |
 | [ADR-054](ADR-054-text-entry-components.md) | Text entry components over baked keyboard layouts | **Proposed** (maintainer acceptance) | 2026-12-09 |
 | [ADR-055](ADR-055-date-and-time-entry.md) | Date and time entry resolved per locale | **Proposed** (maintainer acceptance) | 2026-12-08 |
 | [ADR-056](ADR-056-right-to-left-layout-variant.md) | Right-to-left layout as a second compiled arrangement | **Proposed** (maintainer acceptance) | 2026-12-08 |

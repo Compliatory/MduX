@@ -907,6 +907,7 @@ add_executable(medui_spec
     medui/MarkTests.cpp
     medui/ButtonTests.cpp
     medui/DialogTests.cpp
+    medui/AlarmTests.cpp
     medui/ChoiceTests.cpp
     medui/RangeTests.cpp
     medui/SelectionTests.cpp
@@ -1155,6 +1156,7 @@ add_executable(medui_tools_spec
     medui/MotionCompileTests.cpp
     medui/ProductTests.cpp
     medui/DialogCompileTests.cpp
+    medui/AlarmCompileTests.cpp
     medui/TextEntryCompileTests.cpp
     medui/SelectionCompileTests.cpp
     medui/TypographyCompileTests.cpp

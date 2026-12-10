@@ -6,39 +6,39 @@
     },
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
+      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
     },
     {
       "path": "generated/text/typography-panel-en-us/package.json",
-      "sha256": "875c128f704254ac77906b7d989c4a6eb25f9a73cbf1485dbd76553a756de008"
+      "sha256": "c1fa15ddd176cf4bbd6f7d323afe94e6b8b934e8508ae68bdf6f4a646c37a52e"
     },
     {
       "path": "generated/text/typography-panel-en-us/runs.bin",
-      "sha256": "d8c0d450bed7b629cb5fa6e990677482d05ac15e4b442ab0b2af7d8305203fa0"
+      "sha256": "1efcdd63f45a57a0a3e52c2855e8c2e8360472bf61c179c7be09cebf930ff41f"
     },
     {
       "path": "generated/text/typography-panel-fr-fr/package.json",
-      "sha256": "6fc20d94827a8e9362cf59d45b0bec9f79def27d2fd65151d36b01fa835bfc20"
+      "sha256": "072d32c35abee820ee2f1738ddb06d5237f3047f0babb64cc50c0219e9b37fa4"
     },
     {
       "path": "generated/text/typography-panel-fr-fr/runs.bin",
-      "sha256": "2d3919a122763d53ccc495dc72973783c2f3669589b125954ab6ac9d9227a5d4"
+      "sha256": "2a527566583764f07aa02992f901fdfb868c7f57814b218fdb6a6609f29fe3f9"
     },
     {
       "path": "generated/text/typography-panel-ru-ru/package.json",
-      "sha256": "a63dc581f86ba167fbfc098d365cb6722ff4590a5ee99ea03f49fb51afbc75ea"
+      "sha256": "6b4220d034bdb30b4791953932b5b0d1e09b8ac703008b1b68e83d41bf10fa1d"
     },
     {
       "path": "generated/text/typography-panel-ru-ru/runs.bin",
-      "sha256": "4b1c71cd3f8e23faa1ac407ca6872ff8b9467fa9b9f456925282ea0debfcd56b"
+      "sha256": "fe5862e6ff15260576eba7357fceabad9ecb3ce2e62f2a64e1cbe5f08ce27969"
     },
     {
       "path": "generated/text/typography-panel-vi-vn/package.json",
-      "sha256": "f9f43665b5f7ae05135eaa1c895097d062c0099b7c6402dde537baaa35dfd697"
+      "sha256": "aa1b15dbd76655613fb2f96fd260241be65d2fed41a72d22749cbccb1cb6eec8"
     },
     {
       "path": "generated/text/typography-panel-vi-vn/runs.bin",
-      "sha256": "456bcfc647fb7322451caf0e28ad7fa76cbd58c3e328f633a2f451fcf0cd3c6d"
+      "sha256": "17e1a69423e61bfb8999078acc90d5b8b0da23a11853aa2e64aceb96f0fda61d"
     },
     {
       "path": "generated/font/dejavu-ui-12/package.json",
@@ -140,7 +140,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "b303f0c0cd5c73d6c7561233339ccf9990b37bde7f9df7be35435b974bd2dc19"
+      "sha256": "5657d28d540fc7d8912f1cd4cb4da0a4ee8267f28aac9404691690bb74746b09"
     },
     {
       "path": "states.json",
@@ -148,7 +148,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "e667f3a12406d9169ba7ac83edb77ecb96123c416f6e7f81a2e98bd03680471f"
+      "sha256": "6f18127003e7b5d480aff924ed5771c1a9377aa3ba15a2f914ef636571b674e1"
     }
   ],
   "recipe": {

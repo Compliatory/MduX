@@ -88,6 +88,11 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
         const auto* group     = std::get_if<ms::ButtonGroupSpec>(&node.payload);
         const auto* table     = std::get_if<ms::TableSpec>(&node.payload);
         const auto* dialog    = std::get_if<ms::DialogSpec>(&node.payload);
+        const auto* alarm     = std::get_if<ms::AlarmSpec>(&node.payload);
+        // Nor two of an alarm's messages, nor two priority words (#537).
+        static constexpr std::array<std::string_view, 3> alarmWords{ms::alarmWordKey(ms::AlarmPriority::High),
+                                                                    ms::alarmWordKey(ms::AlarmPriority::Medium),
+                                                                    ms::alarmWordKey(ms::AlarmPriority::Low)};
         // Nor two answers of a dialog (#533): the word is what says which is which.
         std::array<std::string_view, 2> answers{};
         if (dialog != nullptr) {
@@ -95,7 +100,8 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
                 answers[answer] = ms::dialogAnswerKey(dialog->buttons, answer);
             }
         }
-        if (choice != nullptr || selection != nullptr || group != nullptr || table != nullptr || (dialog != nullptr && ms::dialogAnswers(dialog->buttons) > 1)) {
+        if (choice != nullptr || selection != nullptr || group != nullptr || table != nullptr || alarm != nullptr
+            || (dialog != nullptr && ms::dialogAnswers(dialog->buttons) > 1)) {
             // Nor two keys of a matrix that read the same (#487), nor two column headers, cell words or
             // cell states of a table (#492).
             std::array<std::span<const std::string_view>, 3> lists{};
@@ -103,6 +109,8 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
                 lists = {table->columnKeys, table->textKeys, table->stateKeys};
             } else if (dialog != nullptr) {
                 lists[0] = answers;
+            } else if (alarm != nullptr) {
+                lists = {alarm->messageKeys, alarmWords};
             } else {
                 lists[0] = choice != nullptr ? choice->keys : selection != nullptr ? selection->keys : group->keys;
             }

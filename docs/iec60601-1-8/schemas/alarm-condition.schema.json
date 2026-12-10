@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdux.dev/schemas/iec60601-1-8/alarm-condition.schema.json",
+  "title": "Presented alarm condition",
+  "description": "One alarm as a host gives it to an AlarmBanner or AlarmList (ADR-062): the members of mdux::medui::AlarmEntry in include/mdux/medui/Screen.cppm, which tools/docs-lint/check_schema_type_drift.py keeps in step. It records what is presented, not how the condition was determined: detection, priority assignment, delays and alarm state are the manufacturer's. Nothing here is a claim of conformity to IEC 60601-1-8.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "priority",
+    "message"
+  ],
+  "properties": {
+    "priority": {
+      "type": "string",
+      "description": "Field-aligned with AlarmEntry::priority: a member of the closed AlarmPriority set.",
+      "enum": [
+        "High",
+        "Medium",
+        "Low"
+      ]
+    },
+    "message": {
+      "type": "integer",
+      "description": "Field-aligned with AlarmEntry::message: a position in the node's closed messages list.",
+      "minimum": 0,
+      "maximum": 63
+    },
+    "acknowledged": {
+      "type": "boolean",
+      "description": "Field-aligned with AlarmEntry::acknowledged: shown, never removed, by the component."
+    }
+  }
+}
