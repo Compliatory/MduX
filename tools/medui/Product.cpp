@@ -607,7 +607,8 @@ std::optional<ProductDocument> readProduct(std::string_view text_, const std::st
         if (const json::Value* duration = row.find("transitionDurationMs"); duration != nullptr) {
             const auto length = duration->asUInt();
             transition        = {.kind       = ms::transitionKindFromWire(member(row, "transitionKind")).value_or(ms::TransitionKind::Unspecified),
-                                 .durationMs = static_cast<std::uint16_t>(length.has_value() ? *length : 0),
+                                 // Saturated, not wrapped: an out-of-range figure stays out of range for `consistent()` to refuse.
+                                 .durationMs = static_cast<std::uint16_t>(length.has_value() ? std::min<std::uint64_t>(*length, 0xffffU) : 0U),
                                  .easing     = ms::easingFromWire(member(row, "transitionEasing")).value_or(ms::Easing::Unspecified)};
         }
         return transition;
