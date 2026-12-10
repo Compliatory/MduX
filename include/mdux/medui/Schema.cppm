@@ -185,6 +185,8 @@ enum class SchemaError : std::uint8_t {
     IconButtonTooSmall,           ///< an IconButton too small for its symbol and its label
     ButtonGroupShape,             ///< a ButtonGroup with no key, too many, or a count its columns do not divide
     ButtonGroupKeyTooSmall,       ///< a ButtonGroup key smaller than a control's least extent
+    DialogInconsistent,           ///< a dialog whose kind, answers, keys and requirement do not agree
+    DialogTooSmall,               ///< a dialog too small for its title, its content and its answers
     ScalarInconsistent,           ///< an indicator's kind, range, angles or orientation do not agree
     ScalarZonesInvalid,           ///< zones out of the range, overlapping, unordered, too many or on a kind without them
     ScalarTooSmall,               ///< a node too small for the indicator or scale it holds
@@ -358,6 +360,10 @@ enum class SchemaError : std::uint8_t {
             return "a date or time control's format, range, step or locale list is inconsistent";
         case SchemaError::DateTimeTooSmall:
             return "a date or time control has a cell smaller than a control's least extent";
+        case SchemaError::DialogInconsistent:
+            return "a dialog's kind, answers, keys and requirement do not agree";
+        case SchemaError::DialogTooSmall:
+            return "a dialog is too small for its title, its content and its answers";
         case SchemaError::ButtonGroupKeyTooSmall:
             return "a ButtonGroup key is smaller than a control's least extent";
         case SchemaError::ScalarInconsistent:
@@ -3912,6 +3918,152 @@ inline constexpr std::int32_t tableHeaderRule   = 2;                    ///< the
     return cost;
 }
 
+/// The closed `dialog_buttons` set (#533, ADR-061): which answers a dialog offers. There is no free button list.
+enum class DialogButtons : std::uint8_t { Unspecified, Ok, OkCancel, YesNo, ConfirmCancel };
+
+[[nodiscard]] constexpr std::string_view toWire(DialogButtons buttons) noexcept {
+    switch (buttons) {
+        case DialogButtons::Ok:            return "Ok";
+        case DialogButtons::OkCancel:      return "OkCancel";
+        case DialogButtons::YesNo:         return "YesNo";
+        case DialogButtons::ConfirmCancel: return "ConfirmCancel";
+        case DialogButtons::Unspecified:   break;
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<DialogButtons> dialogButtonsFromWire(std::string_view wire) noexcept {
+    for (const DialogButtons buttons : {DialogButtons::Ok, DialogButtons::OkCancel, DialogButtons::YesNo, DialogButtons::ConfirmCancel}) {
+        if (wire == toWire(buttons)) {
+            return buttons;
+        }
+    }
+    return std::nullopt;
+}
+
+/// How many answers a set offers; 0 for `Unspecified`.
+[[nodiscard]] constexpr std::size_t dialogAnswers(DialogButtons buttons) noexcept {
+    switch (buttons) {
+        case DialogButtons::Ok:            return 1;
+        case DialogButtons::OkCancel:
+        case DialogButtons::YesNo:
+        case DialogButtons::ConfirmCancel: return 2;
+        case DialogButtons::Unspecified:   break;
+    }
+    return 0;
+}
+
+/// The member's button name for answer `answer`, which is what reaches the host with the dialog's `source`;
+/// empty past the set. The affirmative answer is first, in reading order.
+[[nodiscard]] constexpr std::string_view dialogAnswerName(DialogButtons buttons, std::size_t answer) noexcept {
+    if (answer >= dialogAnswers(buttons)) {
+        return {};
+    }
+    switch (buttons) {
+        case DialogButtons::Ok:            return "Ok";
+        case DialogButtons::OkCancel:      return answer == 0 ? "Ok" : "Cancel";
+        case DialogButtons::YesNo:         return answer == 0 ? "Yes" : "No";
+        case DialogButtons::ConfirmCancel: return answer == 0 ? "Confirm" : "Cancel";
+        case DialogButtons::Unspecified:   break;
+    }
+    return {};
+}
+
+/// The text key answer `answer`'s word is drawn from. The keys are fixed, so every approved text package of a
+/// screen holding a dialog has to carry the words of its set.
+[[nodiscard]] constexpr std::string_view dialogAnswerKey(DialogButtons buttons, std::size_t answer) noexcept {
+    const std::string_view name = dialogAnswerName(buttons, answer);
+    if (name == "Ok") {
+        return "STR-DIALOG-OK";
+    }
+    if (name == "Cancel") {
+        return "STR-DIALOG-CANCEL";
+    }
+    if (name == "Yes") {
+        return "STR-DIALOG-YES";
+    }
+    if (name == "No") {
+        return "STR-DIALOG-NO";
+    }
+    return name == "Confirm" ? std::string_view{"STR-DIALOG-CONFIRM"} : std::string_view{};
+}
+
+/// The answer `escape()` gives: the set's `Cancel`, or the number of answers where it has none.
+[[nodiscard]] constexpr std::size_t dialogCancelAnswer(DialogButtons buttons) noexcept {
+    return buttons == DialogButtons::OkCancel || buttons == DialogButtons::ConfirmCancel ? 1U : dialogAnswers(buttons);
+}
+
+/// `Dialog` holds child content below its title; `MessageBox` holds one text.
+enum class DialogKind : std::uint8_t { Unspecified, Dialog, MessageBox };
+
+[[nodiscard]] constexpr std::string_view toWire(DialogKind kind) noexcept {
+    switch (kind) {
+        case DialogKind::Dialog:      return "Dialog";
+        case DialogKind::MessageBox:  return "MessageBox";
+        case DialogKind::Unspecified: break;
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<DialogKind> dialogKindFromWire(std::string_view wire) noexcept {
+    if (wire == "Dialog") {
+        return DialogKind::Dialog;
+    }
+    if (wire == "MessageBox") {
+        return DialogKind::MessageBox;
+    }
+    return std::nullopt;
+}
+
+/// A closed question over a modal layer (#533, ADR-061). Its answers go to `source` by name; where it sits in a
+/// product's layer, every answer also closes the layer.
+struct DialogSpec {
+    DialogKind       kind{DialogKind::Unspecified};
+    DialogButtons    buttons{DialogButtons::Unspecified};
+    std::string_view titleKey{};
+    std::string_view textKey{};      ///< `MessageBox` only
+    std::string_view source{};
+    std::string_view requirement{};  ///< required on a `Dialog`
+
+    [[nodiscard]] constexpr bool operator==(const DialogSpec&) const noexcept = default;
+};
+
+inline constexpr std::int32_t dialogInset        = 8;   ///< between a dialog's edge and its content
+inline constexpr std::int32_t dialogTitleHeight  = 40;  ///< the band the title is drawn in
+inline constexpr std::int32_t dialogButtonHeight = 56;  ///< an answer's face
+inline constexpr std::int32_t dialogButtonBand   = dialogButtonHeight + 2 * dialogInset;
+inline constexpr std::int32_t dialogButtonWidth  = 160;  ///< an answer's face, where the dialog is wide enough
+inline constexpr std::int32_t dialogLeastButton  = 64;   ///< the narrowest face a dialog may give an answer
+
+[[nodiscard]] constexpr NodeRect dialogTitle(NodeRect bounds) noexcept {
+    return {.x = bounds.x + dialogInset, .y = bounds.y + dialogInset / 2, .width = bounds.width - 2 * dialogInset, .height = dialogTitleHeight - dialogInset};
+}
+
+/// What is left between the title and the answers: a `MessageBox`'s text, or a `Dialog`'s children.
+[[nodiscard]] constexpr NodeRect dialogBody(NodeRect bounds) noexcept {
+    return {.x      = bounds.x + dialogInset,
+            .y      = bounds.y + dialogTitleHeight,
+            .width  = bounds.width - 2 * dialogInset,
+            .height = bounds.height - dialogTitleHeight - dialogButtonBand};
+}
+
+/// The face of answer `answer`: the answers sit side by side at the bottom, towards the reading end.
+[[nodiscard]] constexpr NodeRect dialogButton(const DialogSpec& spec, NodeRect bounds, std::size_t answer) noexcept {
+    const auto count = static_cast<std::int32_t>(std::max<std::size_t>(dialogAnswers(spec.buttons), 1));
+    const auto width = std::min(dialogButtonWidth, (bounds.width - (count + 1) * dialogInset) / count);
+    const auto after = count - static_cast<std::int32_t>(answer);
+    return {.x      = bounds.x + bounds.width - after * (width + dialogInset),
+            .y      = bounds.y + bounds.height - dialogInset - dialogButtonHeight,
+            .width  = width,
+            .height = dialogButtonHeight};
+}
+
+/// Whether the node holds a title, a body and every answer.
+[[nodiscard]] constexpr bool dialogFits(const DialogSpec& spec, NodeRect bounds) noexcept {
+    const NodeRect body = dialogBody(bounds);
+    return dialogAnswers(spec.buttons) > 0 && body.width > 0 && body.height > 0 && dialogButton(spec, bounds, 0).width >= dialogLeastButton;
+}
+
 using NodePayload = std::variant<PanelSpec,
                                  LabelSpec,
                                  ClockSpec,
@@ -3939,7 +4091,8 @@ using NodePayload = std::variant<PanelSpec,
                                  MarkSpec,
                                  MessageSpec,
                                  KeyboardSpec,
-                                 DateTimeSpec>;
+                                 DateTimeSpec,
+                                 DialogSpec>;
 
 /// The token a face's border is drawn in (#524): the colour a theme draws its text in over its ground. It differs
 /// from the ground in every theme by the same rule that keeps the text legible, so a border is always seen against
@@ -4035,6 +4188,9 @@ struct FaceLook {
     if (const auto* group = std::get_if<ButtonGroupSpec>(&payload)) {
         return group->keys.size();
     }
+    if (const auto* dialog = std::get_if<DialogSpec>(&payload)) {
+        return dialogAnswers(dialog->buttons);
+    }
     // A paged table's two buttons, back then forward (#492).
     if (const auto* table = std::get_if<TableSpec>(&payload); table != nullptr && tablePaged(*table)) {
         return 2;
@@ -4055,6 +4211,9 @@ struct FaceLook {
     }
     if (const auto* group = std::get_if<ButtonGroupSpec>(&payload)) {
         return buttonGroupCell(*group, bounds, part);
+    }
+    if (const auto* dialog = std::get_if<DialogSpec>(&payload)) {
+        return dialogButton(*dialog, bounds, part);
     }
     if (const auto* table = std::get_if<TableSpec>(&payload); table != nullptr && tablePaged(*table)) {
         return tableButton(bounds, part == 1);
@@ -4112,7 +4271,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
     return std::holds_alternative<PanelSpec>(payload) || std::holds_alternative<DividerSpec>(payload) || std::holds_alternative<LabelSpec>(payload)
            || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<ButtonSpec>(payload)
            || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload)
-           || std::holds_alternative<SelectionSpec>(payload) || std::holds_alternative<TableSpec>(payload);
+           || std::holds_alternative<SelectionSpec>(payload) || std::holds_alternative<TableSpec>(payload) || std::holds_alternative<DialogSpec>(payload);
 }
 
 /// `rect` reflected across a surface `width` pixels wide. Computed wide and narrowed, so a rectangle
@@ -4199,6 +4358,12 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
     if (std::holds_alternative<ButtonGroupSpec>(node.payload)) {
         return "ButtonGroup";
     }
+    {
+        const NodePayload payload = node.payload;  // by value, for `validatePayload()`'s reason
+        if (const auto* dialog = std::get_if<DialogSpec>(&payload)) {
+            return toWire(dialog->kind);
+        }
+    }
     if (std::holds_alternative<ScaleSpec>(node.payload)) {
         return "Scale";
     }
@@ -4241,7 +4406,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 28, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 29, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -4300,6 +4465,9 @@ static_assert(std::variant_size_v<NodePayload> == 28, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<ButtonGroupSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<DialogSpec>(&payload)) {
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<ScalarSpec>(&payload)) {
@@ -4792,6 +4960,22 @@ template <typename Member>
         }
         return requireColor(spec->colorToken);
     }
+    if (const auto* spec = std::get_if<DialogSpec>(&payload)) {
+        if (toWire(spec->kind).empty() || toWire(spec->buttons).empty()) {
+            return mdux::core::err(SchemaError::DialogInconsistent);
+        }
+        if (const auto named = require(spec->titleKey); !named.has_value()) {
+            return named;
+        }
+        if (const auto named = require(spec->source); !named.has_value()) {
+            return named;
+        }
+        // The text belongs to a MessageBox and only to it; a Dialog is traced.
+        if (spec->kind == DialogKind::MessageBox ? spec->textKey.empty() : !spec->textKey.empty() || spec->requirement.empty()) {
+            return mdux::core::err(SchemaError::DialogInconsistent);
+        }
+        return {};
+    }
     if (const auto* spec = std::get_if<ScalarSpec>(&payload)) {
         if (const auto member = requireMember(spec->kind); !member.has_value()) {
             return member;
@@ -5233,7 +5417,7 @@ template <typename Member>
            || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload)
            || labelledScale(payload) || std::holds_alternative<ChartSpec>(payload) || std::holds_alternative<TableSpec>(payload)
            || std::holds_alternative<MessageSpec>(payload) || std::holds_alternative<KeyboardSpec>(payload)
-           || std::holds_alternative<DateTimeSpec>(payload);
+           || std::holds_alternative<DateTimeSpec>(payload) || std::holds_alternative<DialogSpec>(payload);
 }
 
 /// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or
@@ -5536,6 +5720,10 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
                     return err(SchemaError::ButtonGroupKeyTooSmall);
                 }
             }
+        }
+
+        if (const auto* dialog = std::get_if<DialogSpec>(&payload); dialog != nullptr && !dialogFits(*dialog, node.bounds)) {
+            return err(SchemaError::DialogTooSmall);
         }
 
         if (const auto* selection = std::get_if<SelectionSpec>(&payload);

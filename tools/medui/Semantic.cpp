@@ -376,6 +376,18 @@ constexpr std::array buttonGroupFields{field("id", true, Identifier),
                                        field("requirement", false, String)};
 
 
+// The dialogs (#533, A2-DRAFT-D2). A `Dialog` holds child content; its requirement is not optional.
+constexpr std::array dialogFields{field("id", true, Identifier),     field("width", true, Size),
+                                  field("height", true, Size),       field("title", true, TextKey),
+                                  field("buttons", true, DialogButtonsName), field("source", true, String),
+                                  field("requirement", true, String), field("spacing", false, Size),
+                                  field("position", false, Point)};
+constexpr std::array messageBoxFields{field("id", true, Identifier),     field("width", true, Size),
+                                      field("height", true, Size),       field("title", true, TextKey),
+                                      field("text", true, TextKey),      field("buttons", true, DialogButtonsName),
+                                      field("source", true, String),     field("requirement", false, String),
+                                      field("position", false, Point)};
+
 // The scalar indicators (#490, A2-DRAFT-C3). They are read, not operated, so `requirement` is optional.
 constexpr std::array progressBarFields{field("id", true, Identifier),
                                        field("width", true, Size),
@@ -518,7 +530,7 @@ constexpr std::array listFields{field("id", true, Identifier),
                                  field("easing", false, EasingName),
                                  field("animation_requirement", false, String)};
 
-constexpr std::array<ComponentRule, 49> componentRules{
+constexpr std::array<ComponentRule, 51> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -569,6 +581,8 @@ constexpr std::array<ComponentRule, 49> componentRules{
      {"List", listFields},
      {"QrCode", qrCodeFields},
      {"Barcode", barcodeFields},
+     {"Dialog", dialogFields},
+     {"MessageBox", messageBoxFields},
      }
 };
 
@@ -667,6 +681,7 @@ constexpr std::int64_t maxWritten = 65535;
         case SymbologyName:
         case KeypadKeysName:
         case MaskName:
+        case DialogButtonsName:
             return value.kind == ast::ValueKind::Identifier;
         case NavigationName:
             // The one domain that may name a screen.
@@ -711,6 +726,8 @@ constexpr std::int64_t maxWritten = 65535;
             return text == "Plain" || text == "Masked";
         case LabelPlacementName:
             return mdux::medui::labelPlacementFromWire(text).has_value();
+        case DialogButtonsName:
+            return mdux::medui::dialogButtonsFromWire(text).has_value();
         case RepeatName:
             return text == "None" || text == "Repeat";
         case ScaleShapeName:
@@ -774,6 +791,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "screen(\"ID\"), Next, Previous, Back";
         case LabelPlacementName:
             return "Below, End";
+        case DialogButtonsName:
+            return "Ok, OkCancel, YesNo, ConfirmCancel";
         case RepeatName:
             return "None, Repeat";
         case ScaleShapeName:
@@ -855,6 +874,7 @@ constexpr std::int64_t maxWritten = 65535;
         case SymbologyName:
         case KeypadKeysName:
         case MaskName:
+        case DialogButtonsName:
         case TransitionName:
         case EasingName:
             return "a named value";
@@ -909,12 +929,45 @@ public:
         for (const ast::Node& node : screen.nodes) {
             analyzeNode(node);
         }
+        std::size_t dialogs = 0;
+        for (const ast::Node& node : screen.nodes) {
+            analyzeDialogCount(node, dialogs);
+        }
         return SemanticResult{.diagnostics = std::move(diagnostics_)};
     }
 
 private:
     void report(Code code, ast::Position position, std::string message) {
         diagnostics_.push_back(diagnose(code, file_, position.line, position.column, std::move(message)));
+    }
+
+    /// One dialog a screen: with two, which one a cancel answers would be undefined (MDUX-X032).
+    void analyzeDialogCount(const ast::Node& node, std::size_t& dialogs) {
+        if (mdux::medui::dialogKindFromWire(node.component).has_value() && ++dialogs > 1) {
+            report(Code::MultipleDialogs, node.position, std::format("'{}' is the screen's second dialog", node.component));
+        }
+        for (const ast::Node& child : node.children) {
+            analyzeDialogCount(child, dialogs);
+        }
+    }
+
+    /// A dialog's answers draw fixed keys no field names (#533), so their presence in every approved locale is
+    /// checked here, at the `buttons` value that asks for them.
+    void analyzeDialogAnswers(const ast::Node& node) {
+        const ast::Field* buttons = mdux::medui::dialogKindFromWire(node.component).has_value() ? fieldFor(node, "buttons") : nullptr;
+        if (buttons == nullptr || buttons->value == nullptr) {
+            return;
+        }
+        const auto set = mdux::medui::dialogButtonsFromWire(buttons->value->text);
+        if (!set.has_value()) {
+            return;  // reported as a value outside the set
+        }
+        for (std::size_t answer = 0; answer < mdux::medui::dialogAnswers(*set); ++answer) {
+            ast::Value word = *buttons->value;
+            word.kind       = ast::ValueKind::TextKey;
+            word.text       = std::string{mdux::medui::dialogAnswerKey(*set, answer)};
+            analyzeTextKey(word, false);
+        }
     }
 
     /// A `Message` names a message of the text packages; every other component names a string.
@@ -1777,6 +1830,7 @@ private:
 
             analyzeStateColors(node);
             analyzeChoiceList(node);
+            analyzeDialogAnswers(node);
             analyzeSelection(node);
             analyzeRangeGrid(node);
             analyzeButtonFamilies(node);

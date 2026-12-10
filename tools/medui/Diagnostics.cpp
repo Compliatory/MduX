@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 62> table{
+constexpr std::array<CodeInfo, 64> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -369,7 +369,17 @@ constexpr std::array<CodeInfo, 62> table{
          "MDUX-X031",
          Severity::Error,
          "initial_focus does not name a control the keyboard can reach",
-         "name a control of this screen, or remove initial_focus. A local extension of this compiler (ADR-060), not part of the shared contract"}
+         "name a control of this screen, or remove initial_focus. A local extension of this compiler (ADR-060), not part of the shared contract"},
+     {Code::MultipleDialogs,
+         "MDUX-X032",
+         Severity::Error,
+         "a screen holds more than one Dialog or MessageBox, so which one a cancel answers is not defined",
+         "put each dialog on its own layer screen. A local extension of this compiler (ADR-061), not part of the shared contract"},
+     {Code::DialogOutsideLayer,
+         "MDUX-X033",
+         Severity::Error,
+         "a Dialog or MessageBox is on a screen the product does not show as a modal layer",
+         "list the screen under the product's `layers`: a dialog is only modal in a layer. A local extension of this compiler (ADR-061), not part of the shared contract"}
      }
 };
 

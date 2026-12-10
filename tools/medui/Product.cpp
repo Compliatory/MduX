@@ -229,6 +229,7 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
     std::string              frame;
     std::vector<json::Value> screenRows;
     std::vector<std::string> layerIds;
+    std::vector<Edge>        answers;  ///< one `Back` per dialog (#533): any answer closes the layer
     std::vector<Placed>      placed;
     std::vector<std::array<ms::NodeRect, 2>>    extents;
     std::vector<std::pair<std::int32_t, std::int32_t>> surfaces;
@@ -308,6 +309,20 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
                 navigation  = icon->navigation;
                 requirement = icon->requirement;
             }
+            if (const auto* dialog = std::get_if<ms::DialogSpec>(&payload)) {
+                if (as != As::Layer) {
+                    fail(diagnostics,
+                         Code::DialogOutsideLayer,
+                         file,
+                         std::format("'{}' of screen '{}' is a dialog, and the screen is not listed in 'layers'", node.id, screen));
+                } else {
+                    answers.push_back({.from        = screen,
+                                       .nodeId      = std::string{node.id},
+                                       .navigation  = {.action = ms::NavigationAction::Back},
+                                       .target      = {},
+                                       .requirement = std::string{dialog->requirement}});
+                }
+            }
             if (navigation.declared()) {
                 edges.push_back({.from        = screen,
                                  .nodeId      = std::string{node.id},
@@ -325,6 +340,20 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
     }
     for (const std::string& path : layerPaths) {
         load(path, As::Layer);
+    }
+    // A dialog's answers leave by the way it was entered: the opening control's transition, and its requirement
+    // where the dialog (a `MessageBox`) declares none of its own.
+    for (Edge& answer : answers) {
+        for (const Edge& edge : edges) {
+            if (edge.navigation.action == ms::NavigationAction::Show && edge.target == answer.from) {
+                answer.navigation.transition = edge.navigation.transition;
+                if (answer.requirement.empty()) {
+                    answer.requirement = edge.requirement;
+                }
+                break;
+            }
+        }
+        edges.push_back(std::move(answer));
     }
     if (!diagnostics.empty()) {
         return std::nullopt;

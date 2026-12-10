@@ -34,6 +34,8 @@ import mdux.medui.generated.screen_gallery_content;
 import mdux.medui.generated.screen_gallery_marks;
 import mdux.medui.generated.screen_gallery_streaming;
 import mdux.medui.generated.screen_gallery_notice;
+import mdux.medui.generated.screen_gallery_dialog;
+import mdux.medui.generated.screen_gallery_message;
 
 #include "../framework/SpecLabBridge.hpp"
 #include "ProductReplay.hpp"

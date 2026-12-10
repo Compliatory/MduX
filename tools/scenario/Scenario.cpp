@@ -112,6 +112,10 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::si
             static_cast<void>(o.set("event", json::Value::string(std::string{ms::toWire(e.event)})));
             static_cast<void>(o.set("requirement", json::Value::string(e.requirement)));
             break;
+        case ms::ExpectKind::Answer:
+            static_cast<void>(o.set("node", json::Value::string(e.nodeId)));
+            static_cast<void>(o.set("answer", json::Value::string(e.source)));  // empty = none
+            break;
         case ms::ExpectKind::ButtonSource:
             static_cast<void>(o.set("node", json::Value::string(e.nodeId)));
             static_cast<void>(o.set("source", json::Value::string(e.source)));
@@ -370,6 +374,12 @@ std::optional<std::vector<ScreenNode>> readScreenNodes(const std::filesystem::pa
             };
             if (const json::Value* keys = spec->find("keys"); keys != nullptr && keys->kind() == json::Value::Kind::Array) {
                 read.entries = static_cast<std::uint32_t>(keys->elements().size());
+            }
+            // A dialog's parts are its answers (#533).
+            if (const json::Value* buttons = spec->find("buttons"); buttons != nullptr) {
+                const auto written = buttons->asString();
+                const auto set     = written.has_value() ? ms::dialogButtonsFromWire(*written) : std::nullopt;
+                read.entries       = static_cast<std::uint32_t>(set.has_value() ? ms::dialogAnswers(*set) : 0U);
             }
             // A keyboard's keys differ between locales: a position every one of them has may be pressed.
             if (const json::Value* locales = spec->find("locales"); locales != nullptr && locales->kind() == json::Value::Kind::Array) {
@@ -751,6 +761,16 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
                         step.expect.nodeId      = *node;
                         step.expect.event       = *sysEvent;
                         step.expect.requirement = *req;
+                        break;
+                    }
+                    case ms::ExpectKind::Answer: {
+                        const auto node   = reqStr("node");
+                        const auto answer = reqStr("answer");
+                        if (!node || !answer) {
+                            return badShape("an answer expectation needs node and answer strings");
+                        }
+                        step.expect.nodeId = *node;
+                        step.expect.source = *answer;
                         break;
                     }
                     case ms::ExpectKind::ButtonSource: {

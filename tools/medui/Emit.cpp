@@ -601,6 +601,14 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         appendSpan(out, first, "rects", arrayName("iconRects", index));
         appendRepeat(out, first, iconButton->repeat);
         appendNavigation(out, first, iconButton->navigation);
+    } else if (const auto* dialog = std::get_if<ms::DialogSpec>(&node.payload)) {
+        out = "mdux::medui::DialogSpec{";
+        appendMember(out, first, "kind", "DialogKind", dialog->kind);
+        appendMember(out, first, "buttons", "DialogButtons", dialog->buttons);
+        appendName(out, first, "titleKey", dialog->titleKey);
+        appendName(out, first, "textKey", dialog->textKey);
+        appendName(out, first, "source", dialog->source);
+        appendName(out, first, "requirement", dialog->requirement);
     } else if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&node.payload)) {
         out = "mdux::medui::ButtonGroupSpec{";
         appendName(out, first, "colorToken", group->colorToken);

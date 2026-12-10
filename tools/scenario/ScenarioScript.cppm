@@ -43,12 +43,14 @@
 //
 // A script over a product (#529) opens with `product <id>` instead of `screen <id>`. Its `pointer` names a control as
 // `<screen>/<node>`, and it may use only `pointer`, `turn`, `wait`, `motion`, `advance` and the `expect` kinds
-// `screen`, `layer`, `navigation`, `action`, `button` and `latch`:
+// `screen`, `layer`, `navigation`, `action`, `button`, `latch` and `answer`; `focus` voids a pending press, and
+// a dialog's answer is pressed as `<screen>/<node> <index>`:
 //
 // ```
 // expect screen <id>
 // expect layer <id|->
 // expect navigation <none|beneath-layer|running|page-out-of-range|...>
+// expect answer <node> <Ok|Cancel|Yes|No|Confirm>   # or `expect answer -`
 // ```
 //
 // `expect` kinds and their arguments:

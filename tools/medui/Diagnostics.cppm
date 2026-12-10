@@ -144,6 +144,8 @@ enum class Code : std::uint8_t {
     FocusOrderIncomplete,    ///< MDUX-X029 (#530)
     FocusOrderUnreachable,   ///< MDUX-X030 (#530)
     InitialFocusInvalid,     ///< MDUX-X031 (#530)
+    MultipleDialogs,         ///< MDUX-X032 (#533)
+    DialogOutsideLayer,      ///< MDUX-X033 (#533)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

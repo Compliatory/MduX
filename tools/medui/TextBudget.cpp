@@ -474,6 +474,10 @@ private:
             checkIconButton(node);
             return;
         }
+        if (const auto kind = mdux::medui::dialogKindFromWire(node.source.component); kind.has_value()) {
+            checkDialog(node, *kind);
+            return;
+        }
         if (node.source.component == "ButtonGroup") {
             checkButtonGroup(node);
             return;
@@ -570,6 +574,52 @@ private:
             if (field.name == "label" && field.value != nullptr) {
                 keyed(boxedIn(node, label), field, *field.value);
             }
+        }
+    }
+
+    /// A dialog's title, a `MessageBox`'s text and each answer's word fit where the runtime draws them (#533).
+    /// The answers' keys are fixed by the set, so they are budgeted here although no field names them.
+    void checkDialog(const ResolvedNode& node, mdux::medui::DialogKind kind) {
+        const ast::Field* title   = nullptr;
+        const ast::Field* body    = nullptr;
+        const ast::Field* buttons = nullptr;
+        for (const ast::Field& field : node.source.fields) {
+            if (field.name == "title") {
+                title = &field;
+            } else if (field.name == "text") {
+                body = &field;
+            } else if (field.name == "buttons") {
+                buttons = &field;
+            }
+        }
+        if (title == nullptr || title->value == nullptr || buttons == nullptr || buttons->value == nullptr) {
+            return;  // MEDUI-E012, already reported
+        }
+        const auto set = mdux::medui::dialogButtonsFromWire(buttons->value->text);
+        if (!set.has_value()) {
+            return;  // MEDUI-E034, already reported
+        }
+        const mdux::medui::DialogSpec spec{.kind = kind, .buttons = *set};
+        const mdux::medui::NodeRect   bounds = rectOf(node);
+        if (!mdux::medui::dialogFits(spec, bounds)) {
+            report(Code::LayoutOverflow,
+                   node.source.position,
+                   std::format("'{}' is {}x{}px, which holds no title, content and {} answer(s)",
+                               node.id,
+                               bounds.width,
+                               bounds.height,
+                               mdux::medui::dialogAnswers(*set)));
+            return;
+        }
+        keyed(boxedIn(node, mdux::medui::dialogTitle(bounds)), *title, *title->value);
+        if (kind == mdux::medui::DialogKind::MessageBox && body != nullptr && body->value != nullptr) {
+            keyed(boxedIn(node, mdux::medui::dialogBody(bounds)), *body, *body->value);
+        }
+        for (std::size_t answer = 0; answer < mdux::medui::dialogAnswers(*set); ++answer) {
+            ast::Value word = *buttons->value;
+            word.kind       = ast::ValueKind::TextKey;
+            word.text       = std::string{mdux::medui::dialogAnswerKey(*set, answer)};
+            keyed(boxedIn(node, mdux::medui::dialogButton(spec, bounds, answer)), *buttons, word);
         }
     }
 

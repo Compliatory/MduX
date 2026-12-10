@@ -10,19 +10,19 @@
     },
     {
       "path": "recipes/text/gallery-en-us.toml",
-      "sha256": "52652765a8f7b23b568c28bc1ab5885dd2f1c242bf1fbbd6961c7dad20448a1d"
+      "sha256": "4eb2781bb22d096ef0910abaef254412c5bfd3a03846bcc1cfb82ddff968def9"
     },
     {
       "path": "recipes/text/gallery-fr-fr.toml",
-      "sha256": "e92e9ed4986473ea44cf987ef6c0c67d8579a3d66f2d7b3fa2b3ed822b83e36a"
+      "sha256": "0e948d489cc308bfabbedda519eb641fb44200db9940bc0555de6c9dc6051f2a"
     },
     {
       "path": "recipes/text/gallery-ru-ru.toml",
-      "sha256": "c82369314b9bd25a75809c34180e5e6365428e0a1a67044f6f651d936bee27ed"
+      "sha256": "cb8acbbc74bf446c64ad98e2b830831a77ce5e2f53df9f53596609744f3a9228"
     },
     {
       "path": "recipes/text/gallery-vi-vn.toml",
-      "sha256": "21c216ede61eec5c02373e61a5963b3f4929b3fa1045ba4ecfb671896cdc9933"
+      "sha256": "bd089f14a75c0ed5f2c6b2d5a6e7482d5887ae8772e902588b93f047e615559c"
     }
   ],
   "options": {
@@ -830,7 +830,8 @@
         "codePoint": 193,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:gallery-vi-vn/STR-GA-APPLY"
+          "text:gallery-vi-vn/STR-GA-APPLY",
+          "text:gallery-vi-vn/STR-GA-DIALOG-TEXT"
         ]
       },
       {
@@ -873,6 +874,7 @@
           "text:gallery-vi-vn/STR-GA-CONFIRM",
           "text:gallery-vi-vn/STR-GA-VALUE",
           "text:gallery-vi-vn/STR-GA-STATE-HEAD",
+          "text:gallery-vi-vn/STR-DIALOG-CONFIRM",
           "text:gallery-vi-vn/clock.DateFull",
           "text:gallery-vi-vn/calendar.field",
           "text:gallery-vi-vn/calendar.month",
@@ -955,7 +957,8 @@
         "requiredBy": [
           "text:gallery-vi-vn/STR-GA-VERDICT-NONE",
           "text:gallery-vi-vn/STR-GA-LOCK",
-          "text:gallery-vi-vn/STR-GA-FREEZE"
+          "text:gallery-vi-vn/STR-GA-FREEZE",
+          "text:gallery-vi-vn/STR-DIALOG-YES"
         ]
       },
       {
@@ -965,7 +968,8 @@
           "text:gallery-vi-vn/STR-GA-LANGUAGE",
           "text:gallery-vi-vn/STR-GA-VERDICT-FINITE",
           "text:gallery-vi-vn/STR-GA-VERDICT-FULL",
-          "text:gallery-vi-vn/STR-GA-VERDICT-NONE"
+          "text:gallery-vi-vn/STR-GA-VERDICT-NONE",
+          "text:gallery-vi-vn/STR-DIALOG-NO"
         ]
       },
       {
@@ -1024,6 +1028,7 @@
           "text:gallery-vi-vn/STR-GA-VERDICT-END",
           "text:gallery-vi-vn/STR-GA-VERDICT-NONE",
           "text:gallery-vi-vn/STR-GA-HOLD",
+          "text:gallery-vi-vn/STR-GA-DIALOG-TEXT",
           "text:gallery-vi-vn/MSG-GA-INFUSION"
         ]
       },
@@ -1073,6 +1078,7 @@
           "text:gallery-ru-ru/STR-GA-PAGE-DATE",
           "text:gallery-ru-ru/STR-GA-NEXT-ITEM",
           "text:gallery-ru-ru/STR-GA-CONFIRM",
+          "text:gallery-ru-ru/STR-DIALOG-YES",
           "text:gallery-ru-ru/calendar.field"
         ]
       },
@@ -1098,7 +1104,8 @@
         "requiredBy": [
           "text:gallery-ru-ru/STR-GA-QUALITY",
           "text:gallery-ru-ru/STR-GA-PAGE-LAYOUT",
-          "text:gallery-ru-ru/STR-GA-PAGE-MARKS"
+          "text:gallery-ru-ru/STR-GA-PAGE-MARKS",
+          "text:gallery-ru-ru/STR-DIALOG-OK"
         ]
       },
       {
@@ -1114,7 +1121,8 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:gallery-ru-ru/STR-GA-DIRECTION",
-          "text:gallery-ru-ru/STR-GA-VALUE-REFUSED"
+          "text:gallery-ru-ru/STR-GA-VALUE-REFUSED",
+          "text:gallery-ru-ru/STR-DIALOG-NO"
         ]
       },
       {
@@ -1133,6 +1141,8 @@
           "text:gallery-ru-ru/STR-GA-VERDICT-STATE",
           "text:gallery-ru-ru/STR-GA-VERDICT-OTHER",
           "text:gallery-ru-ru/STR-GA-WAIT",
+          "text:gallery-ru-ru/STR-DIALOG-OK",
+          "text:gallery-ru-ru/STR-DIALOG-CANCEL",
           "text:gallery-ru-ru/MSG-GA-PENDING"
         ]
       },
@@ -1150,7 +1160,9 @@
           "text:gallery-ru-ru/STR-GA-ITEM-4",
           "text:gallery-ru-ru/STR-GA-ITEM-5",
           "text:gallery-ru-ru/STR-GA-ITEM-6",
-          "text:gallery-ru-ru/STR-GA-ITEM-7"
+          "text:gallery-ru-ru/STR-GA-ITEM-7",
+          "text:gallery-ru-ru/STR-DIALOG-CONFIRM",
+          "text:gallery-ru-ru/STR-GA-DIALOG-TEXT"
         ]
       },
       {
@@ -1252,6 +1264,8 @@
           "text:gallery-ru-ru/STR-GA-FREEZE",
           "text:gallery-ru-ru/STR-GA-VALUE",
           "text:gallery-ru-ru/STR-GA-STATE-HEAD",
+          "text:gallery-ru-ru/STR-DIALOG-CANCEL",
+          "text:gallery-ru-ru/STR-DIALOG-YES",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -1364,6 +1378,9 @@
           "text:gallery-ru-ru/STR-GA-HOLD",
           "text:gallery-ru-ru/STR-GA-WAIT",
           "text:gallery-ru-ru/STR-GA-VALUE",
+          "text:gallery-ru-ru/STR-DIALOG-CANCEL",
+          "text:gallery-ru-ru/STR-DIALOG-NO",
+          "text:gallery-ru-ru/STR-GA-DIALOG-TEXT",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field",
@@ -1402,6 +1419,7 @@
           "text:gallery-ru-ru/STR-GA-VERDICT-END",
           "text:gallery-ru-ru/STR-GA-VERDICT-STATE",
           "text:gallery-ru-ru/STR-GA-VERDICT-OTHER",
+          "text:gallery-ru-ru/STR-GA-DIALOG-TEXT",
           "text:gallery-ru-ru/MSG-GA-INFUSION"
         ]
       },
@@ -1431,6 +1449,8 @@
           "text:gallery-ru-ru/STR-GA-WAIT",
           "text:gallery-ru-ru/STR-GA-KIND",
           "text:gallery-ru-ru/STR-GA-VALUE",
+          "text:gallery-ru-ru/STR-DIALOG-CONFIRM",
+          "text:gallery-ru-ru/STR-GA-DIALOG-TEXT",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -1527,6 +1547,8 @@
           "text:gallery-ru-ru/STR-GA-VERDICT-CHARSET",
           "text:gallery-ru-ru/STR-GA-VERDICT-OTHER",
           "text:gallery-ru-ru/STR-GA-APPLY",
+          "text:gallery-ru-ru/STR-DIALOG-CANCEL",
+          "text:gallery-ru-ru/STR-GA-DIALOG-TEXT",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.month",
           "text:gallery-ru-ru/calendar.monthShort",
@@ -1568,6 +1590,9 @@
           "text:gallery-ru-ru/STR-GA-ITEM-7",
           "text:gallery-ru-ru/STR-GA-WAIT",
           "text:gallery-ru-ru/STR-GA-VALUE",
+          "text:gallery-ru-ru/STR-DIALOG-CANCEL",
+          "text:gallery-ru-ru/STR-DIALOG-CONFIRM",
+          "text:gallery-ru-ru/STR-GA-DIALOG-TEXT",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field",
@@ -1659,6 +1684,8 @@
           "text:gallery-ru-ru/STR-GA-HOLD",
           "text:gallery-ru-ru/STR-GA-LOCK",
           "text:gallery-ru-ru/STR-GA-FREEZE",
+          "text:gallery-ru-ru/STR-DIALOG-CONFIRM",
+          "text:gallery-ru-ru/STR-GA-DIALOG-TEXT",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.month",
@@ -1734,6 +1761,10 @@
           "text:gallery-ru-ru/STR-GA-ITEM-7",
           "text:gallery-ru-ru/STR-GA-FREEZE",
           "text:gallery-ru-ru/STR-GA-STATE-HEAD",
+          "text:gallery-ru-ru/STR-DIALOG-CANCEL",
+          "text:gallery-ru-ru/STR-DIALOG-NO",
+          "text:gallery-ru-ru/STR-DIALOG-CONFIRM",
+          "text:gallery-ru-ru/STR-GA-DIALOG-TEXT",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -1836,6 +1867,8 @@
           "text:gallery-ru-ru/STR-GA-VERDICT-NONE",
           "text:gallery-ru-ru/STR-GA-APPLY",
           "text:gallery-ru-ru/STR-GA-HOLD",
+          "text:gallery-ru-ru/STR-DIALOG-CONFIRM",
+          "text:gallery-ru-ru/STR-GA-DIALOG-TEXT",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field"
@@ -1863,6 +1896,7 @@
           "text:gallery-ru-ru/STR-GA-PAGE-READINGS",
           "text:gallery-ru-ru/STR-GA-VERDICT-ACCEPTED",
           "text:gallery-ru-ru/STR-GA-VERDICT-NONE",
+          "text:gallery-ru-ru/STR-DIALOG-CONFIRM",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field",
@@ -1920,6 +1954,7 @@
           "text:gallery-vi-vn/STR-GA-VERDICT-OTHER",
           "text:gallery-vi-vn/STR-GA-CONFIRM",
           "text:gallery-vi-vn/STR-GA-ON",
+          "text:gallery-vi-vn/STR-DIALOG-CONFIRM",
           "text:gallery-vi-vn/clock.DateFull"
         ]
       },
@@ -2043,7 +2078,8 @@
         "codePoint": 7893,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:gallery-vi-vn/STR-GA-VERDICT-NONE"
+          "text:gallery-vi-vn/STR-GA-VERDICT-NONE",
+          "text:gallery-vi-vn/STR-GA-DIALOG-TEXT"
         ]
       },
       {
@@ -2099,13 +2135,15 @@
           "text:gallery-vi-vn/STR-GA-ITEM-4",
           "text:gallery-vi-vn/STR-GA-ITEM-5",
           "text:gallery-vi-vn/STR-GA-ITEM-6",
-          "text:gallery-vi-vn/STR-GA-ITEM-7"
+          "text:gallery-vi-vn/STR-GA-ITEM-7",
+          "text:gallery-vi-vn/STR-GA-DIALOG-TEXT"
         ]
       },
       {
         "codePoint": 7911,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:gallery-vi-vn/STR-DIALOG-CANCEL",
           "text:gallery-vi-vn/clock.DateFull"
         ]
       },

@@ -98,6 +98,10 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # local-extension: Button.transition A2-DRAFT-A7
 # local-extension: Button.duration A2-DRAFT-A7
 # local-extension: Button.easing A2-DRAFT-A7
+# local-extension: Dialog A2-DRAFT-D2
+# local-extension: MessageBox A2-DRAFT-D2
+# local-extension: MDUX-X032 A2-DRAFT-D2
+# local-extension: MDUX-X033 A2-DRAFT-D2
 # local-extension: MDUX-X022 A2-DRAFT-A7
 # local-extension: MDUX-X023 A2-DRAFT-A7
 # local-extension: MDUX-X024 A2-DRAFT-A7

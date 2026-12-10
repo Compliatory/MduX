@@ -1,0 +1,147 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/gallery-dialog/GalleryDialog.medui",
+      "sha256": "19940a440bbecc8e5f2547770e506c88dd8cf3971b1a29e75c47721ff3a798c1"
+    },
+    {
+      "path": "generated/font/dejavu-gallery/package.json",
+      "sha256": "b3caa707acc6070e1a41188db50026f3322510beabb4033cffe18542e4bc4487"
+    },
+    {
+      "path": "generated/text/gallery-en-us/package.json",
+      "sha256": "07a00b0944dc789826016d77d0017b3ac306c7ffb15a44f080375ca251b4ffa0"
+    },
+    {
+      "path": "generated/text/gallery-en-us/runs.bin",
+      "sha256": "8aa0ec851bbbcb0ed19692b764224f900e0169e5297c575401567bb7bbcc1df3"
+    },
+    {
+      "path": "generated/text/gallery-fr-fr/package.json",
+      "sha256": "b60cd134a1abde6f89056765618df300b0c47e4ebf62d291a2d3dd6511ba8bbf"
+    },
+    {
+      "path": "generated/text/gallery-fr-fr/runs.bin",
+      "sha256": "9b3d379f3d732caca5004cd7f9d71e02a33642a7731725101b33be1eda657935"
+    },
+    {
+      "path": "generated/text/gallery-ru-ru/package.json",
+      "sha256": "557abccb7296eefef3b42ecf06d2eeb832eb5ddfd79365e1d9e870feea57999b"
+    },
+    {
+      "path": "generated/text/gallery-ru-ru/runs.bin",
+      "sha256": "8fd579b5c0753943bdd359f739d2aaf219887c1d7447f2690165dbf22273f4c7"
+    },
+    {
+      "path": "generated/text/gallery-vi-vn/package.json",
+      "sha256": "471cb5c4cd4b5c0cfb0bb0493fc8aa71e5e1f2ca73fb7dfa0a1d1c31235b3882"
+    },
+    {
+      "path": "generated/text/gallery-vi-vn/runs.bin",
+      "sha256": "6e52ff8cee629ebbf75a421bd3697da08bf441418d050eb862f4f16707e3fbaf"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 1024,
+      "maxIndices": 24576,
+      "maxVertices": 16384
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-gallery/package.json",
+    "id": "gallery-dialog",
+    "imagePackages": [],
+    "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
+    "source": "recipes/screen/gallery-dialog/GalleryDialog.medui",
+    "surfaceHeight": 800,
+    "surfaceWidth": 1280,
+    "textPackages": [
+      "generated/text/gallery-en-us/package.json",
+      "generated/text/gallery-fr-fr/package.json",
+      "generated/text/gallery-ru-ru/package.json",
+      "generated/text/gallery-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "touch": {
+      "criticalMinSizeMicrometres": 10000,
+      "criticalMinSpacingMicrometres": 2000,
+      "minSizeMicrometres": 9000,
+      "minSpacingMicrometres": 1000,
+      "profile": "standard"
+    },
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "path": "package.json",
+      "sha256": "eca39a32cf1c611e375354b64365faed992bca4a0f17adccff6b1f71577bf4ed"
+    },
+    {
+      "path": "states.json",
+      "sha256": "67258f32dcf26e8c189c6b82c4db92f0bcbc431900f66e7c57c0a3c68e03087e"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "bbc2ec8671a6b970c93337aee7953a62323da1a384ef9bdd757fd35d708fd0bb"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/gallery-dialog.toml",
+    "sha256": "2499094f38c49263a0467be38190383679abf6de5991edd82f1b79ca5af6f5a6"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

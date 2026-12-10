@@ -249,6 +249,10 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
 [[nodiscard]] bool isSelection(std::string_view kind) {
     return kind == "Dropdown" || kind == "WheelPicker" || kind == "OptionList";
 }
+[[nodiscard]] bool isDialog(std::string_view kind) {
+    return kind == "Dialog" || kind == "MessageBox";
+}
+
 [[nodiscard]] bool isTable(std::string_view kind) {
     return kind == "Table" || kind == "List";
 }
@@ -534,10 +538,10 @@ std::optional<Script> parseScript(std::string_view              text,
         step.line = lineNo;
 
         const bool productExpect = directive == "expect" && f.size() >= 2
-                                   && (f[1] == "screen" || f[1] == "layer" || f[1] == "navigation");
+                                   && (f[1] == "screen" || f[1] == "layer" || f[1] == "navigation" || f[1] == "answer");
         const bool allowed = !overProduct
                                  ? directive != "turn" && !productExpect
-                                 : directive == "pointer" || directive == "turn" || directive == "wait" || directive == "motion"
+                                 : directive == "pointer" || directive == "focus" || directive == "turn" || directive == "wait" || directive == "motion"
                                        || directive == "advance" || productExpect
                                        || (directive == "expect" && f.size() >= 2 && (f[1] == "action" || f[1] == "button" || f[1] == "latch"));
         if (!allowed) {
@@ -546,8 +550,8 @@ std::optional<Script> parseScript(std::string_view              text,
                                directive == "expect" && f.size() >= 2 ? " " + f[1] : "", overProduct ? "product" : "screen"));
             return std::nullopt;
         }
-        if (overProduct && directive == "pointer" && (f.size() == 4 || (f.size() == 3 && f[2].find('/') == std::string::npos))) {
-            report(diagnostics, scriptPath, lineNo, unknownTarget, "a product script presses `<screen>/<node>`, and no part");
+        if (overProduct && directive == "pointer" && f.size() >= 3 && f[2].find('/') == std::string::npos) {
+            report(diagnostics, scriptPath, lineNo, unknownTarget, "a product script presses `<screen>/<node>`");
             return std::nullopt;
         }
 
@@ -595,7 +599,8 @@ std::optional<Script> parseScript(std::string_view              text,
                 }
                 if (f.size() == 4) {
                     // Located at replay: where a row is depends on the page and on whether a list is open.
-                    if (!hasPart(*node, f[3])) {
+                    // Over a product only a dialog's answers are named, whose places no state moves.
+                    if (!hasPart(*node, f[3]) || (overProduct && !isDialog(node->kind))) {
                         report(diagnostics, scriptPath, lineNo, unknownTarget,
                                std::format("'{}' is a {}, which has no part '{}'", f[2], node->kind, f[3]));
                         return std::nullopt;
@@ -932,6 +937,32 @@ std::optional<Script> parseScript(std::string_view              text,
                     step.expect.nodeId      = args[0];
                     step.expect.event       = *event;
                     step.expect.requirement = args[2];
+                    break;
+                }
+                case ms::ExpectKind::Answer: {
+                    // `expect answer <node> <Ok|Cancel|Yes|No|Confirm>`, or `expect answer -` for none.
+                    if (!arity(1, 2)) {
+                        return std::nullopt;
+                    }
+                    if (args.size() == 1) {
+                        if (args[0] != "-") {
+                            report(diagnostics, scriptPath, lineNo, badArity, "`expect answer <node> <name>` or `expect answer -`");
+                            return std::nullopt;
+                        }
+                        break;
+                    }
+                    const ScreenNode* node = findNode(nodes, args[0]);
+                    if (node == nullptr || !isDialog(node->kind)) {
+                        report(diagnostics, scriptPath, lineNo, unknownTarget, std::format("the screen has no dialog '{}'", args[0]));
+                        return std::nullopt;
+                    }
+                    constexpr std::array<std::string_view, 5> answers{"Ok", "Cancel", "Yes", "No", "Confirm"};
+                    if (std::ranges::find(answers, std::string_view{args[1]}) == answers.end()) {
+                        report(diagnostics, scriptPath, lineNo, unknownToken, std::format("'{}' is not a dialog answer", args[1]));
+                        return std::nullopt;
+                    }
+                    step.expect.nodeId = args[0];
+                    step.expect.source = args[1];
                     break;
                 }
                 case ms::ExpectKind::ButtonSource: {

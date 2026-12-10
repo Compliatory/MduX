@@ -1,0 +1,46 @@
+// The component gallery's dialog (#533): a modal layer whose two answers close it. The question is a child.
+Screen GalleryDialog {
+    layout: Vertical { spacing: 8px; padding: 0px; }
+    surface: 1280px, 800px;
+
+    // The band above the layer: nothing is drawn here.
+    Row {
+        id: above;
+        height: 320px;
+    }
+
+    Row {
+        id: body;
+        height: 184px;
+
+        Column {
+            id: beside;
+            width: 640px;
+            height: 184px;
+        }
+
+        Column {
+            id: content;
+            width: 600px;
+            height: 184px;
+
+            Dialog {
+                id: dialog;
+                width: 600px;
+                height: 184px;
+                title: t("STR-GA-C-DIALOG");
+                buttons: ConfirmCancel;
+                source: "gallery.dialog.answer";
+                requirement: "SRS-GA-DIALOG";
+
+                Label {
+                    id: dialog-question;
+                    width: 584px;
+                    height: 32px;
+                    text: t("STR-GA-DIALOG-TEXT");
+                    color: Theme.Colors.Title;
+                }
+            }
+        }
+    }
+}

@@ -430,6 +430,14 @@
     {
       "entry": "MDUX-X021",
       "proposal": "A2-DRAFT-A9"
+    },
+    {
+      "entry": "MDUX-X032",
+      "proposal": "A2-DRAFT-D2"
+    },
+    {
+      "entry": "MDUX-X033",
+      "proposal": "A2-DRAFT-D2"
     }
   ],
   "components": [
@@ -4761,13 +4769,169 @@
     },
     {
       "name": "Dialog",
-      "status": "proposed",
-      "workstream": "D2"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-D2",
+      "workstream": "D2",
+      "issue": 533,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "unmet",
+          "closedBy": "H2",
+          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/DialogTests.cpp"
+          ],
+          "note": "the answer is a member of a closed set; the content is fixed at build time"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "pointer, focus traversal and Cancel are covered; no usability evaluation"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "answers show the pressed state; no data-quality state applies to fixed words, and no state of the answers is pinned"
+        },
+        "AC-08": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "drawn and verified on the committed screen, which pins no golden of it"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F11",
+          "note": "words keyed in every approved locale; no native review"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized and previewed; opened from the gallery, with no page of its own"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/modal-dialogs.json"
+          ]
+        }
+      }
     },
     {
       "name": "MessageBox",
-      "status": "proposed",
-      "workstream": "D2"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-D2",
+      "workstream": "D2",
+      "issue": 533,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "unmet",
+          "closedBy": "H2",
+          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/DialogTests.cpp"
+          ],
+          "note": "the answer is a member of a closed set; the content is fixed at build time"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "pointer, focus traversal and Cancel are covered; no usability evaluation"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "answers show the pressed state; no data-quality state applies to fixed words, and no state of the answers is pinned"
+        },
+        "AC-08": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "drawn and verified on the committed screen, which pins no golden of it"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F11",
+          "note": "words keyed in every approved locale; no native review"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized and previewed; opened from the gallery, with no page of its own"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/modal-dialogs.json"
+          ]
+        }
+      }
     },
     {
       "name": "Menu",

@@ -87,12 +87,22 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
         const auto* selection = std::get_if<ms::SelectionSpec>(&node.payload);
         const auto* group     = std::get_if<ms::ButtonGroupSpec>(&node.payload);
         const auto* table     = std::get_if<ms::TableSpec>(&node.payload);
-        if (choice != nullptr || selection != nullptr || group != nullptr || table != nullptr) {
+        const auto* dialog    = std::get_if<ms::DialogSpec>(&node.payload);
+        // Nor two answers of a dialog (#533): the word is what says which is which.
+        std::array<std::string_view, 2> answers{};
+        if (dialog != nullptr) {
+            for (std::size_t answer = 0; answer < answers.size(); ++answer) {
+                answers[answer] = ms::dialogAnswerKey(dialog->buttons, answer);
+            }
+        }
+        if (choice != nullptr || selection != nullptr || group != nullptr || table != nullptr || (dialog != nullptr && ms::dialogAnswers(dialog->buttons) > 1)) {
             // Nor two keys of a matrix that read the same (#487), nor two column headers, cell words or
             // cell states of a table (#492).
             std::array<std::span<const std::string_view>, 3> lists{};
             if (table != nullptr) {
                 lists = {table->columnKeys, table->textKeys, table->stateKeys};
+            } else if (dialog != nullptr) {
+                lists[0] = answers;
             } else {
                 lists[0] = choice != nullptr ? choice->keys : selection != nullptr ? selection->keys : group->keys;
             }

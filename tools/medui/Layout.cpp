@@ -18,6 +18,7 @@ import std;
 import mdux.tools.cli;
 import mdux.tools.medui.ast;
 import mdux.tools.medui.diagnostics;
+import mdux.medui.schema;
 
 namespace mdux::tools::medui {
 
@@ -94,7 +95,7 @@ namespace {
 /// Whether a component holds children. `Row` is the pinned container; the others are local
 /// extensions (A2-DRAFT-A6).
 [[nodiscard]] bool isContainer(const ast::Node& node) noexcept {
-    return node.component == "Row" || node.component == "Column" || node.component == "Grid" || node.component == "Overlay";
+    return node.component == "Row" || node.component == "Column" || node.component == "Grid" || node.component == "Overlay" || node.component == "Dialog";
 }
 
 /// The most containers one node may sit inside; the parser enforces it for parsed sources, and
@@ -466,6 +467,9 @@ private:
     /// resolves its children inside `bounds`. `depth` counts the containers around the node,
     /// itself included.
     bool place(const ast::Node& node, LayoutRect bounds, bool positioned, std::size_t depth) {
+        if (node.component == "Dialog") {
+            return placeDialog(node, bounds, positioned, depth);
+        }
         if (!isContainer(node)) {
             appendLeaf(node, bounds, positioned);
             return true;
@@ -508,6 +512,25 @@ private:
             result_.nodes[*background].descendantsEnd = result_.nodes.size();
         }
         return ok;
+    }
+
+    /// A `Dialog` (#533) is a node of its own, drawn first, and holds its children as a `Column` does inside
+    /// what its title and its answers leave.
+    bool placeDialog(const ast::Node& dialog, LayoutRect bounds, bool positioned, std::size_t depth) {
+        appendLeaf(dialog, bounds, positioned);
+        const auto spacing = spacingOf(dialog);
+        if (!spacing) {
+            return false;
+        }
+        const LayoutRect body{.x      = bounds.x + mdux::medui::dialogInset,
+                              .y      = bounds.y + mdux::medui::dialogTitleHeight,
+                              .width  = bounds.width - 2 * mdux::medui::dialogInset,
+                              .height = bounds.height - mdux::medui::dialogTitleHeight - mdux::medui::dialogButtonBand};
+        if (body.width <= 0 || body.height <= 0) {
+            report(Code::LayoutOverflow, dialog.position, std::format("Dialog '{}' leaves no room for its content", idOf(dialog)));
+            return false;
+        }
+        return resolveColumn(dialog, body, *spacing, depth);
     }
 
     /// Places a positioned child at its absolute coordinates, which must lie inside `bounds`.
@@ -820,6 +843,13 @@ private:
                 const ResolvedNode& a = result_.nodes[first];
                 const ResolvedNode& b = result_.nodes[second];
                 if (a.synthetic || b.synthetic || (!a.positioned && !b.positioned) || !overlaps(a.bounds, b.bounds)) {
+                    continue;
+                }
+                // A Dialog's own node lies under what it holds.
+                const auto holds = [](const ResolvedNode& outer, const ResolvedNode& inner) {
+                    return outer.component == "Dialog" && contains(outer.bounds, inner.bounds);
+                };
+                if (holds(a, b) || holds(b, a)) {
                     continue;
                 }
                 // Two nodes under different children of the same Overlay are meant to overlap.
