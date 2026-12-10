@@ -265,7 +265,10 @@ constexpr mdux::draw::PrimitiveCost nodeCost(const CompiledNode& node) noexcept 
 constexpr mdux::draw::PrimitiveCost screenCost(const ScreenPackage& screen) noexcept {
     std::uint64_t vertices = 0;
     std::uint64_t indices  = 0;
-    for (const CompiledNode& node : screen.nodes) {
+    // By value: an emitted screen asserts this at compile time, where GCC with UBSan cannot compare the address of a
+    // namespace-scope payload with null, which `get_if` does. A local copy's address it can.
+    for (const CompiledNode& committed : screen.nodes) {
+        const CompiledNode              node = committed;
         const mdux::draw::PrimitiveCost cost = nodeCost(node);
         vertices                 += cost.vertices;
         indices                  += cost.indices;
