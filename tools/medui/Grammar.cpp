@@ -166,6 +166,8 @@ template <typename Enum, typename Name>
             return "Duration";
         case FieldDomain::NavigationName:
             return "NavigationName";
+        case FieldDomain::DialogButtonsName:
+            return "DialogButtonsName";
         case FieldDomain::TransitionName:
             return "TransitionName";
         case FieldDomain::EasingName:
@@ -273,6 +275,8 @@ template <typename Enum, typename Name>
             return "a member of namedValues.repeat";
         case FieldDomain::NavigationName:
             return "screen(\"ID\"), or a member of namedValues.navigate";
+        case FieldDomain::DialogButtonsName:
+            return "a member of namedValues.buttons";
         case FieldDomain::TransitionName:
             return "a member of namedValues.transition";
         case FieldDomain::EasingName:
@@ -693,8 +697,8 @@ constexpr std::array<Production, 24> productions{
       .rejects = focusRejects},
      {.name    = "component",
       .rule    = "component = leaf-component | row | container ;",
-      .note    = "Only a container takes children: Row, and the local extensions Column, Grid and "
-                 "Overlay. Every other component is a leaf, which is why this is an alternation "
+      .note    = "Only a container takes children: Row, and the local extensions Column, Grid, "
+                 "Overlay and Dialog. Every other component is a leaf, which is why this is an alternation "
                  "rather than one recursive rule - a rule that let any component nest would "
                  "describe a language this parser rejects.",
       .accepts = componentAccepts,
@@ -710,7 +714,8 @@ constexpr std::array<Production, 24> productions{
       .rule    = "container = ( \"Column\" | \"Grid\" | \"Overlay\" ) \"{\" { field | row-child } \"}\" ;",
       .note    = "Local extensions (A2-DRAFT-A6), solved at compile time to absolute rectangles with "
                  "integer arithmetic: a Column stacks its children, a Grid places them in `columns` "
-                 "equal cells, an Overlay places them over one box. They nest to four containers "
+                 "equal cells, an Overlay places them over one box. A Dialog also holds children, as a "
+                 "Column between its title and its answers. They nest to four containers "
                  "deep, and `align`/`distribute`/`valign` take logical `Start`/`End`, never "
                  "left/right. Not part of the pinned contract, so never a conformance claim.",
       .accepts = containerAccepts,
@@ -883,7 +888,7 @@ constexpr std::string_view rangeMark = "the governed runtime writes the value wi
 
 constexpr std::string_view scalarMarkText = "the governed runtime draws a fill and a marker at the value, in the node's one colour (ADR-045); not a source check";
 
-constexpr std::array<StateCarrier, 57> stateCarriers{
+constexpr std::array<StateCarrier, 59> stateCarriers{
     {
      {"Table", ownStates, "keyed-text", "MDUX-X006: no two states draw the same text in any approved locale (ADR-047)"},
      {"Table", dataQuality, "shape", markCheck},
@@ -902,6 +907,8 @@ constexpr std::array<StateCarrier, 57> stateCarriers{
      {"ArcGauge", dataQuality, "shape", markCheck},
      {"IconButton", interaction, "shape", markCheck},
      {"ButtonGroup", interaction, "shape", markCheck},
+     {"Dialog", interaction, "shape", markCheck},
+     {"MessageBox", interaction, "shape", markCheck},
      {"Dropdown", ownValue, "keyed-text", "MDUX-X006: no two options draw the same text in any approved locale (ADR-043)"},
      {"Dropdown", interaction, "shape", markCheck},
      {"WheelPicker", ownValue, "shape", selectionMark},
@@ -978,7 +985,7 @@ constexpr std::array<StateCarrier, 57> stateCarriers{
             || mdux::medui::selectionKindFromWire(component.name) || mdux::medui::rangeKindFromWire(component.name) || component.name == "IconButton"
             || component.name == "ButtonGroup" || mdux::medui::scalarKindFromWire(component.name) || component.name == "Scale"
             || component.name == "ActivityIndicator" || mdux::medui::chartKindFromWire(component.name) || mdux::medui::tableKindFromWire(component.name)
-            || mdux::medui::markKindFromWire(component.name) || component.name == "Message" || component.name == "TextArea"
+            || mdux::medui::markKindFromWire(component.name) || mdux::medui::dialogKindFromWire(component.name) || component.name == "Message" || component.name == "TextArea"
             || component.name == "Keyboard" || component.name == "NumericKeypad" || mdux::medui::dateTimeKindFromWire(component.name)) {
             put(row, "contract", text("local-extension"));
         }
@@ -1033,6 +1040,7 @@ constexpr std::array<StateCarrier, 57> stateCarriers{
     put(section, "selection", spellings(members<mdux::medui::SelectionMode>(wire)));
     // Local extensions (A2-DRAFT-B4). `repeat` is `None` when omitted.
     put(section, "label_placement", spellings(members<mdux::medui::LabelPlacement>(wire)));
+    put(section, "buttons", spellings(members<mdux::medui::DialogButtons>(wire)));
     put(section, "repeat", literals({"None", "Repeat"}));
     // Local extensions (A2-DRAFT-C3), both required on a Scale.
     put(section, "shape", spellings(members<mdux::medui::ScaleShape>(wire)));

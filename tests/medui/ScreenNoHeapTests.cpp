@@ -449,6 +449,59 @@ const mdux::spec::Register buttonFamiliesAllocateNothing{
             .Execute();
     }};
 
+const mdux::spec::Register dialogAllocatesNothing{
+    "Drawing and answering a dialog allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-dialog")
+            .Given("a screen carrying a MessageBox", [] {})
+            .When("it is drawn, pressed and cancelled", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks                               checks;
+                      static constexpr std::array<ms::CompiledNode, 1> boxNodes{ms::CompiledNode{
+                          .id      = "box",
+                          .bounds  = {0, 0, 400, 184},
+                          .payload = ms::DialogSpec{.kind     = ms::DialogKind::MessageBox,
+                                                    .buttons  = ms::DialogButtons::OkCancel,
+                                                    .titleKey = "STR-A",
+                                                    .textKey  = "STR-B",
+                                                    .source   = "box"}}};
+                      static constexpr mdux::draw::DrawBudget          boxBudget{.maxVertices = 512, .maxIndices = 768, .maxCommands = 16};
+                      const ms::ScreenPackage                          boxScreen{.id            = "noheap-dialog",
+                                                                                 .schemaVersion = mdux::evidence::kSchemaVersion,
+                                                                                 .surfaceWidth  = 400,
+                                                                                 .surfaceHeight = 200,
+                                                                                 .nodes         = boxNodes,
+                                                                                 .budget        = boxBudget};
+                      std::vector<mdux::draw::UiVertex>    vertices(boxBudget.maxVertices);
+                      std::vector<mdux::draw::Index>       indices(boxBudget.maxIndices);
+                      std::vector<mdux::draw::DrawCommand> commands(boxBudget.maxCommands);
+                      auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, boxBudget);
+                      checks.expect(list.has_value(), "the list is created");
+                      if (!list.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      ms::KeyboardOperator keyboard;
+                      std::size_t          answered = 0;
+                      const std::size_t    before   = allocations();
+                      for (std::uint32_t pass = 0; pass < 8; ++pass) {
+                          list->reset();
+                          (void)ms::render(boxScreen, *list);
+                          const auto pressed = ms::resolvePress(boxScreen, 300, 150);
+                          answered           += pressed.has_value() && pressed->has_value() && !(*pressed)->answer.empty() ? 1U : 0U;
+                          const auto typed   = keyboard.escape(boxScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel}, {});
+                          answered           += typed.has_value() && typed->has_value() ? 1U : 0U;
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(answered == 16, std::format("the press and the key both answered ({})", answered));
+                      checks.expect(after == before, std::format("{} allocation(s)", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register motionAllocatesNothing{
     "Advancing motion over injected time allocates nothing",
     "noheap",

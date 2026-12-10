@@ -106,6 +106,8 @@ enum class FieldDomain : std::uint8_t {
     EasingName,
     /// Local extension (#529): `screen("ID")`, or `Next | Previous | Back`.
     NavigationName,
+    /// Local extension (#533): the closed `dialog_buttons` set, `Ok | OkCancel | YesNo | ConfirmCancel`.
+    DialogButtonsName,
 };
 
 /// One field admitted by a component and the value form that field accepts.

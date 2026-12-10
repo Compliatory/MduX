@@ -3024,6 +3024,122 @@
       ],
       "name": "Barcode",
       "stateCarriers": []
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "TextKey",
+          "name": "title",
+          "required": true
+        },
+        {
+          "domain": "DialogButtonsName",
+          "name": "buttons",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "spacing",
+          "required": false
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "Dialog",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "TextKey",
+          "name": "title",
+          "required": true
+        },
+        {
+          "domain": "TextKey",
+          "name": "text",
+          "required": true
+        },
+        {
+          "domain": "DialogButtonsName",
+          "name": "buttons",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "MessageBox",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
     }
   ],
   "diagnostics": [
@@ -3429,6 +3545,20 @@
       "fixHint": "name a control of this screen, or remove initial_focus. A local extension of this compiler (ADR-060), not part of the shared contract",
       "severity": "error",
       "summary": "initial_focus does not name a control the keyboard can reach"
+    },
+    {
+      "code": "MDUX-X032",
+      "contract": "local-extension",
+      "fixHint": "put each dialog on its own layer screen. A local extension of this compiler (ADR-061), not part of the shared contract",
+      "severity": "error",
+      "summary": "a screen holds more than one Dialog or MessageBox, so which one a cancel answers is not defined"
+    },
+    {
+      "code": "MDUX-X033",
+      "contract": "local-extension",
+      "fixHint": "list the screen under the product's `layers`: a dialog is only modal in a layer. A local extension of this compiler (ADR-061), not part of the shared contract",
+      "severity": "error",
+      "summary": "a Dialog or MessageBox is on a screen the product does not show as a modal layer"
     }
   ],
   "fieldDomains": [
@@ -3603,6 +3733,10 @@
     {
       "form": "screen(\"ID\"), or a member of namedValues.navigate",
       "name": "NavigationName"
+    },
+    {
+      "form": "a member of namedValues.buttons",
+      "name": "DialogButtonsName"
     }
   ],
   "language": "medui",
@@ -3611,6 +3745,12 @@
       "Start",
       "Center",
       "End"
+    ],
+    "buttons": [
+      "Ok",
+      "OkCancel",
+      "YesNo",
+      "ConfirmCancel"
     ],
     "cell_kind": [
       "Text",
@@ -3759,7 +3899,7 @@
         "Screen WithLabel {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    Label {\n        id: title;\n        width: 120px;\n        height: 20px;\n        text: t(\"STR-TITLE\");\n        color: Theme.Colors.Title;\n    }\n}\n"
       ],
       "name": "component",
-      "note": "Only a container takes children: Row, and the local extensions Column, Grid and Overlay. Every other component is a leaf, which is why this is an alternation rather than one recursive rule - a rule that let any component nest would describe a language this parser rejects.",
+      "note": "Only a container takes children: Row, and the local extensions Column, Grid, Overlay and Dialog. Every other component is a leaf, which is why this is an alternation rather than one recursive rule - a rule that let any component nest would describe a language this parser rejects.",
       "rejects": [
         {
           "code": "MEDUI-E011",
@@ -3791,7 +3931,7 @@
         "Screen Nested {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    Column {\n        id: panel;\n        width: Fill;\n        height: 200px;\n        spacing: 4px;\n        align: Center;\n        Grid {\n            id: tiles;\n            width: Fill;\n            height: 100px;\n            columns: 2;\n            Label {\n                id: first;\n                width: Fill;\n                height: Fill;\n                text: t(\"STR-LABEL\");\n                color: Theme.Colors.Title;\n            }\n        }\n    }\n}\n"
       ],
       "name": "container",
-      "note": "Local extensions (A2-DRAFT-A6), solved at compile time to absolute rectangles with integer arithmetic: a Column stacks its children, a Grid places them in `columns` equal cells, an Overlay places them over one box. They nest to four containers deep, and `align`/`distribute`/`valign` take logical `Start`/`End`, never left/right. Not part of the pinned contract, so never a conformance claim.",
+      "note": "Local extensions (A2-DRAFT-A6), solved at compile time to absolute rectangles with integer arithmetic: a Column stacks its children, a Grid places them in `columns` equal cells, an Overlay places them over one box. A Dialog also holds children, as a Column between its title and its answers. They nest to four containers deep, and `align`/`distribute`/`valign` take logical `Start`/`End`, never left/right. Not part of the pinned contract, so never a conformance claim.",
       "rejects": [
         {
           "code": "MEDUI-E015",

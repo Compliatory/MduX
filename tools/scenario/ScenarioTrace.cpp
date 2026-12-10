@@ -51,6 +51,7 @@ namespace {
         case ms::ExpectKind::RefusedEdits: return std::format("refused {}", e.count);
         case ms::ExpectKind::Action:       return std::format("action {} {} {}", e.nodeId, ms::toWire(e.event), e.requirement);
         case ms::ExpectKind::ButtonSource: return std::format("button {} {}", e.nodeId, e.source);
+        case ms::ExpectKind::Answer:       return e.source.empty() ? std::string{"answer -"} : std::format("answer {} {}", e.nodeId, e.source);
         case ms::ExpectKind::Reading:      return std::format("reading {} {}", e.nodeId, e.value);
         case ms::ExpectKind::State:        return std::format("state {} {}", e.nodeId, e.count);
         case ms::ExpectKind::LatchArmed:   return std::format("latch {}", e.nodeId.empty() ? "-" : e.nodeId);

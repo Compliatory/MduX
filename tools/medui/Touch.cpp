@@ -68,7 +68,7 @@ void targetsOfNode(const ms::NodePayload& payload, ms::NodeRect bounds, std::siz
     }
     const bool choice = std::holds_alternative<ms::ChoiceSpec>(payload);
     const bool range  = std::holds_alternative<ms::RangeSpec>(payload);
-    const bool group  = std::holds_alternative<ms::ButtonGroupSpec>(payload);
+    const bool group  = std::holds_alternative<ms::ButtonGroupSpec>(payload) || std::holds_alternative<ms::DialogSpec>(payload);
     const auto* table = std::get_if<ms::TableSpec>(&payload);
     // A date control's buttons and day cells (#489). A picker's columns have the same rectangles in every locale.
     const bool date = std::holds_alternative<ms::DateTimeSpec>(payload);

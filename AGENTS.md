@@ -154,6 +154,9 @@ ADR-060 adds the swipe and the keyboard confinement under a layer.
 encoder and directions over compiled neighbour tables, a layer confines the focus, and a value adjusted without a pointer
 is staged until a second activation; date controls, on-screen keys and table rows stay pointer-only. Read
 [ADR-060](docs/adr/ADR-060-focus-order-and-non-pointer-activation.md) before adding a focusable kind.
+`#533` has added `Dialog` and `MessageBox`, local extensions: a closed set of answers, one dialog a screen, only as a
+modal layer, closed by its answer; `Cancel` from the keyboard answers only a set that has it, and nothing beneath is
+dimmed. Read [ADR-061](docs/adr/ADR-061-modal-dialogs.md) before touching them or `dialog_buttons`.
 `#499` has given every compiled screen a right-to-left arrangement the host selects with `ScreenPackage::variant()`:
 slots are reflected at build time and only the closed set in `mirrorsContent()` mirrors inside them - a waveform, an image,
 a range or a keypad never does; read [ADR-056](docs/adr/ADR-056-right-to-left-layout-variant.md) before adding a component.

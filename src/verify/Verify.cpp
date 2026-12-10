@@ -504,7 +504,8 @@ Result<GoldenExpectation, VerifyError> GoldenExpectation::create(const GoldenEnt
         const bool captioned = !scope.isLocaleFree()
                                && ((mdux::medui::buttonFace(node->payload).has_value() && !entry.textKey.empty())
                                    || std::holds_alternative<mdux::medui::IconButtonSpec>(node->payload)
-                                   || std::holds_alternative<mdux::medui::ButtonGroupSpec>(node->payload));
+                                   || std::holds_alternative<mdux::medui::ButtonGroupSpec>(node->payload)
+                                   || std::holds_alternative<mdux::medui::DialogSpec>(node->payload));
         if (captioned || std::holds_alternative<mdux::medui::ChoiceSpec>(node->payload) || std::holds_alternative<mdux::medui::RangeSpec>(node->payload)
             || std::holds_alternative<mdux::medui::SelectionSpec>(node->payload)
             // A date control (#489) is the same composition, drawn only with a locale bound.
@@ -564,7 +565,13 @@ Result<TextExpectation, VerifyError> TextExpectation::create(const mdux::medui::
     const auto matches = [&node](const std::optional<mdux::medui::CompiledNode>& word) noexcept {
         const auto* expected = word.has_value() ? std::get_if<mdux::medui::ButtonSpec>(&word->payload) : nullptr;
         const auto* given    = std::get_if<mdux::medui::ButtonSpec>(&node.payload);
-        return expected != nullptr && given != nullptr && word->bounds == node.bounds && word->mirrored == node.mirrored && *expected == *given;
+        if (expected != nullptr && given != nullptr) {
+            return word->bounds == node.bounds && word->mirrored == node.mirrored && *expected == *given;
+        }
+        // A dialog's title and a `MessageBox`'s text are labels on the ground, not captions (#533).
+        const auto* label = word.has_value() ? std::get_if<mdux::medui::LabelSpec>(&word->payload) : nullptr;
+        const auto* asked = std::get_if<mdux::medui::LabelSpec>(&node.payload);
+        return label != nullptr && asked != nullptr && word->bounds == node.bounds && word->mirrored == node.mirrored && *label == *asked;
     };
     if (owner != nullptr && owner != &node) {
         for (std::size_t index = 0; !isWord && choiceWord(*owner, index).has_value(); ++index) {

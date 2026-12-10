@@ -203,6 +203,8 @@
         "MDUX-X029",
         "MDUX-X030",
         "MDUX-X031",
+        "MDUX-X032",
+        "MDUX-X033",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -703,6 +705,40 @@
           ]
         },
         {
+          "id": "gallery-dialog",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-dialog.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-dialog/GalleryDialog.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "gallery-entry",
           "kind": "screen",
           "outputs": [
@@ -836,6 +872,40 @@
             "generated/theme/high-contrast/package.json",
             "generated/theme/light/package.json",
             "recipes/screen/gallery-marks/GalleryMarks.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-message",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-message.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-message/GalleryMessage.medui"
           ],
           "toolchain": [
             "mdux-meduic",
@@ -1516,6 +1586,8 @@
         "MDUX-X029",
         "MDUX-X030",
         "MDUX-X031",
+        "MDUX-X032",
+        "MDUX-X033",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -2122,6 +2194,8 @@
         "MDUX-X029",
         "MDUX-X030",
         "MDUX-X031",
+        "MDUX-X032",
+        "MDUX-X033",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -3684,6 +3758,40 @@
           ]
         },
         {
+          "id": "gallery-dialog",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-dialog.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-dialog/GalleryDialog.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "gallery-entry",
           "kind": "screen",
           "outputs": [
@@ -3817,6 +3925,40 @@
             "generated/theme/high-contrast/package.json",
             "generated/theme/light/package.json",
             "recipes/screen/gallery-marks/GalleryMarks.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-message",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-message.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-message/GalleryMessage.medui"
           ],
           "toolchain": [
             "mdux-meduic",

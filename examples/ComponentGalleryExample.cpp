@@ -56,6 +56,8 @@ import mdux.medui.generated.screen_gallery_marks;
 import mdux.medui.generated.screen_gallery_streaming;
 import mdux.medui.generated.product_gallery;
 import mdux.medui.generated.screen_gallery_notice;
+import mdux.medui.generated.screen_gallery_dialog;
+import mdux.medui.generated.screen_gallery_message;
 import mdux.render.vulkan;
 import mdux.render.offscreen;
 import mdux.shader.generated.mdux_ui;
@@ -616,6 +618,16 @@ int runCheck(const mx::GalleryAssets& assets) {
     now += 1000;
     step();
     expect(app->openLayer().empty(), "Cancel leaves the layer by its Back control");
+    // A dialog (#533): Cancel from the keyboard gives its Cancel answer where the set has one.
+    press(app->pageScreen(), "open-dialog");
+    now += 1000;
+    step();
+    static_cast<void>(queue.push(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel}));
+    step();
+    expect(app->log()[0] == "press: dialog source=gallery.dialog.answer answer=Cancel", "the keyboard cancels a dialog");
+    now += 1000;
+    step();
+    expect(app->openLayer().empty(), "the dialog closes");
     press(app->shellScreen(), "page-next");
     expect(app->page() == 1, "the page left is still drawn as the change begins");
     now += 1000;

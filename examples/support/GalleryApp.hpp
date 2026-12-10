@@ -184,7 +184,7 @@ public:
         return navigator_.view(lastNow_, false).layer;
     }
     [[nodiscard]] const mdux::medui::ScreenPackage& layerScreen() const noexcept {
-        return layer_;
+        return panel(openLayer()).screen;
     }
 
     [[nodiscard]] bool present(std::size_t page, std::size_t locale, std::size_t theme, bool rightToLeft) {
@@ -257,18 +257,26 @@ public:
 
     /// What a frame of the modal layer may need: its screen's budget and its ground.
     [[nodiscard]] mdux::draw::DrawBudget layerBudget() const noexcept {
-        return mdux::medui::layerBudget(layer_.budget);
+        // One storage and one renderer serve every layer, so each figure is the largest of any.
+        mdux::draw::DrawBudget largest{};
+        for (const ModalPanel& modal : layers_) {
+            largest.maxVertices = std::max(largest.maxVertices, modal.screen.budget.maxVertices);
+            largest.maxIndices  = std::max(largest.maxIndices, modal.screen.budget.maxIndices);
+            largest.maxCommands = std::max(largest.maxCommands, modal.screen.budget.maxCommands);
+        }
+        return mdux::medui::layerBudget(largest);
     }
 
     /// The modal layer's draw list: its opaque ground, then its screen. Empty with no layer open.
     [[nodiscard]] mdux::core::Result<mdux::draw::DrawList, mdux::medui::ScreenError> recordLayer(FrameStorage& storage) const {
         namespace ms = mdux::medui;
-        auto list    = mdux::draw::DrawList::create(storage.vertices, storage.indices, storage.commands, layerBudget());
+        const ms::NavigationView view  = navigator_.view(lastNow_, false);
+        const ModalPanel&        shown = panel(view.layer);
+        auto list = mdux::draw::DrawList::create(storage.vertices, storage.indices, storage.commands, layerBudget());
         if (!list) {
             return mdux::core::err(ms::ScreenError::BudgetExhausted);
         }
-        const ms::NavigationView      view  = navigator_.view(lastNow_, false);
-        const ms::ModalLayer* const   modal = view.layer == layer_.id ? product_.layer(view.layer) : nullptr;
+        const ms::ModalLayer* const modal = view.layer == shown.screen.id ? product_.layer(view.layer) : nullptr;
         if (modal == nullptr) {
             return std::move(*list);
         }
@@ -283,24 +291,24 @@ public:
         }
         std::vector<ms::StateSlot> pressed;
         if (const std::string_view armed = layerLatch_.armedNode(); !armed.empty()) {
-            if (const ms::CompiledNode* const node = layer_.find(armed)) {
+            if (const ms::CompiledNode* const node = shown.screen.find(armed)) {
                 pressed.push_back({.nodeId = node->id, .interaction = static_cast<std::uint8_t>(ms::InteractionState::Pressed)});
             }
         }
-        if (const ms::CompiledNode* const node = layer_.find(layerKeys_.focused());
+        if (const ms::CompiledNode* const node = shown.screen.find(layerKeys_.focused());
             node != nullptr && std::ranges::find(pressed, node->id, &ms::StateSlot::nodeId) == pressed.end()) {
             ms::StateSlot focus{.nodeId      = node->id,
                                 .interaction = static_cast<std::uint8_t>(ms::InteractionState::Focused),
                                 .option      = static_cast<std::uint8_t>(layerKeys_.focusedOption())};
-            if (ms::StateBinding::create(layer_, std::span{&focus, 1})) {
+            if (ms::StateBinding::create(shown.screen, std::span{&focus, 1})) {
                 pressed.push_back(focus);
             }
         }
-        const auto states = ms::StateBinding::create(layer_, pressed);
+        const auto states = ms::StateBinding::create(shown.screen, pressed);
         if (!states) {
             return mdux::core::err(states.error());
         }
-        const auto recorded = ms::render(layer_, *list, layerText_, {}, {}, {}, {}, {}, {}, layerTheme_, *states);
+        const auto recorded = ms::render(shown.screen, *list, shown.text, {}, {}, {}, {}, {}, {}, shown.theme, *states);
         if (!recorded) {
             return mdux::core::err(recorded.error());
         }
@@ -582,12 +590,17 @@ private:
             return false;
         }
         shell_ = *shellArranged;
-        const auto layerArranged = mdux::medui::generated::screen_gallery_notice::package().variant(direction_);
-        if (!layerArranged) {
-            std::cerr << "gallery: the layer has no such arrangement\n";
-            return false;
+        const std::array<ms::ScreenPackage, 3> modals{mdux::medui::generated::screen_gallery_notice::package(),
+                                                             mdux::medui::generated::screen_gallery_dialog::package(),
+                                                             mdux::medui::generated::screen_gallery_message::package()};
+        for (std::size_t index = 0; index < layers_.size(); ++index) {
+            const auto arranged = modals[index].variant(direction_);
+            if (!arranged) {
+                std::cerr << "gallery: a layer has no such arrangement\n";
+                return false;
+            }
+            layers_[index].screen = *arranged;
         }
-        layer_ = *layerArranged;
         for (const std::unique_ptr<Page>& page : pages_) {
             const auto arranged = page->info.screen.variant(direction_);
             if (!arranged) {
@@ -610,12 +623,14 @@ private:
         }
         shellTheme_ = *shellTheme;
         pageTheme_  = *pageTheme;
-        const auto layerTheme = ms::ThemeBinding::create(layer_, assets_->themes, static_cast<std::uint32_t>(theme_));
-        if (!layerTheme || !bindText(layer_, GalleryFace::Gallery, layerText_)) {
-            std::cerr << "gallery: the layer's theme or text was refused\n";
-            return false;
+        for (ModalPanel& modal : layers_) {
+            const auto theme = ms::ThemeBinding::create(modal.screen, assets_->themes, static_cast<std::uint32_t>(theme_));
+            if (!theme || !bindText(modal.screen, GalleryFace::Gallery, modal.text)) {
+                std::cerr << "gallery: a layer's theme or text was refused\n";
+                return false;
+            }
+            modal.theme = *theme;
         }
-        layerTheme_ = *layerTheme;
         image_      = {};
         if (!page.screen.approvedImagePackages.empty()) {
             const auto image = ms::ImageBinding::create(page.screen, assets_->image, gallery_image_json(), gallery_image_pixels());
@@ -712,7 +727,7 @@ private:
             if (const auto* key = std::get_if<ms::KeyEvent>(&event)) {
                 layerKey(*key);
             } else if (const auto* turn = std::get_if<ms::RotaryEvent>(&event)) {
-                layerKeys_.rotate(layer_, *turn);
+                layerKeys_.rotate(panel(keyedLayer_).screen, *turn);
             }
             return;
         }
@@ -722,7 +737,7 @@ private:
             forward(single, nowMs);
             return;
         }
-        const auto routed = ms::resolveProductPress(navigator_, &shell_, pages_[page_]->screen, &layer_, pointer->x, pointer->y, rightToLeft(), nowMs);
+        const auto routed = ms::resolveProductPress(navigator_, &shell_, pages_[page_]->screen, &panel(navigator_.layer()).screen, pointer->x, pointer->y, rightToLeft(), nowMs);
         if (navigator_.region(pointer->x, pointer->y, rightToLeft()) == ms::PressRegion::BeneathLayer) {
             layerLatch_.cancel();
             // The page's own control handles a reachable CriticalButton; every other press beneath is dropped.
@@ -736,10 +751,34 @@ private:
         static_cast<void>(single.pop());
         const bool hit = routed.has_value() && routed->has_value();
         const std::string_view node = hit ? (*routed)->press.nodeId : std::string_view{};
+        const std::uint32_t option = hit ? (*routed)->press.option : 0U;
         if (pointer->kind == ms::PointerKind::Down) {
-            layerLatch_.arm(node, 0);
-        } else if (pointer->kind == ms::PointerKind::Up && layerLatch_.release(node, 0) && hit && (*routed)->press.navigation.declared()) {
-            navigate((*routed)->press, false);
+            layerLatch_.arm(node, option);
+        } else if (pointer->kind == ms::PointerKind::Up && layerLatch_.release(node, option) && hit) {
+            answer((*routed)->press);
+        }
+    }
+
+    /// A compiled modal layer in the arrangement shown, with what it is recorded with.
+    struct ModalPanel {
+        mdux::medui::ScreenPackage screen{};
+        mdux::medui::TextBinding   text{};
+        mdux::medui::ThemeBinding  theme{};
+    };
+
+    /// The layer named `id`, or the first where none is.
+    [[nodiscard]] const ModalPanel& panel(std::string_view id) const noexcept {
+        const auto found = std::ranges::find_if(layers_, [id](const ModalPanel& each) { return each.screen.id == id; });
+        return found == layers_.end() ? layers_.front() : *found;
+    }
+
+    /// What a control of the layer asked for: a dialog's answer is logged by name, and the move is followed.
+    void answer(const mdux::medui::PressAction& press) {
+        if (!press.answer.empty()) {
+            note(std::format("press: {} source={} answer={}", press.nodeId, press.source, press.answer));
+        }
+        if (press.navigation.declared()) {
+            navigate(press, false);
         }
     }
 
@@ -747,50 +786,58 @@ private:
     /// `CriticalButton`s beneath it.
     void layerKey(const mdux::medui::KeyEvent& key) {
         namespace ms    = mdux::medui;
-        const bool down = key.kind == ms::KeyKind::Down;
+        const bool                       down  = key.kind == ms::KeyKind::Down;
+        const mdux::medui::ScreenPackage& layer = panel(keyedLayer_).screen;
         if (key.repeat && !ms::mayRepeat(key.key)) {
             return;
         }
         switch (key.key) {
             case ms::KeyCode::Commit:
                 if (down) {
-                    static_cast<void>(layerKeys_.enterDown(layer_, key));
-                } else if (const auto action = layerKeys_.enterUp(layer_, key); action && action->has_value()) {
+                    static_cast<void>(layerKeys_.enterDown(layer, key));
+                } else if (const auto action = layerKeys_.enterUp(layer, key); action && action->has_value()) {
                     if ((*action)->event) {
                         report({.pressed = **action});  // a `CriticalButton` beneath
-                    } else if ((*action)->navigation.declared()) {
-                        navigate(**action, false);
+                    } else {
+                        answer(**action);  // a dialog's answer, or the layer's own control
                     }
                 }
                 break;
             case ms::KeyCode::FocusNext:
                 if (down) {
-                    layerKeys_.focusNext(layer_);
+                    layerKeys_.focusNext(layer);
                 }
                 break;
             case ms::KeyCode::FocusPrev:
                 if (down) {
-                    layerKeys_.focusPrevious(layer_);
+                    layerKeys_.focusPrevious(layer);
                 }
                 break;
             case ms::KeyCode::FocusGroupNext:
                 if (down) {
-                    layerKeys_.focusNextGroup(layer_);
+                    layerKeys_.focusNextGroup(layer);
                 }
                 break;
             case ms::KeyCode::FocusGroupPrev:
                 if (down) {
-                    layerKeys_.focusPreviousGroup(layer_);
+                    layerKeys_.focusPreviousGroup(layer);
                 }
                 break;
             case ms::KeyCode::Cancel:
             case ms::KeyCode::Back:
                 // What is engaged is left first; then the layer, through its own `Back` control.
+                // A dialog answers `Cancel` only where its set holds one (#533).
                 if (down && !layerKeys_.leave()) {
-                    closeLayerByKey();
+                    if (std::ranges::any_of(layer.nodes, [](const ms::CompiledNode& node) { return std::holds_alternative<ms::DialogSpec>(node.payload); })) {
+                        if (const auto cancelled = layerKeys_.escape(layer, key, {}); cancelled && cancelled->has_value()) {
+                            answer(**cancelled);
+                        }
+                    } else {
+                        closeLayerByKey();
+                    }
                 }
                 break;
-            default: layerKeys_.move(layer_, key); break;  // directions; anything else it ignores
+            default: layerKeys_.move(layer, key); break;  // directions; anything else it ignores
         }
     }
 
@@ -798,8 +845,9 @@ private:
     /// without one is not left this way.
     void closeLayerByKey() {
         namespace ms = mdux::medui;
-        for (const ms::CompiledNode& node : layer_.nodes) {
-            const auto press = ms::resolvePress(layer_,
+        const ms::ScreenPackage& layer = panel(keyedLayer_).screen;
+        for (const ms::CompiledNode& node : layer.nodes) {
+            const auto press = ms::resolvePress(layer,
                                                 mdux::core::Px{node.bounds.x + node.bounds.width / 2},
                                                 mdux::core::Px{node.bounds.y + node.bounds.height / 2});
             if (press && *press && (*press)->navigation.action == ms::NavigationAction::Back) {
@@ -816,7 +864,7 @@ private:
             keyedLayer_ = navigator_.layer();
             layerKeys_  = {};
             if (!keyedLayer_.empty()) {
-                layerKeys_.openLayer(layer_, pages_[page_]->screen);
+                layerKeys_.openLayer(panel(keyedLayer_).screen, pages_[page_]->screen);
             }
         }
     }
@@ -1403,7 +1451,7 @@ private:
         // Under a layer the page's own focus is not shown; a `CriticalButton` the layer's keyboard reaches is.
         const bool             layered = !keyedLayer_.empty();
         const std::string_view focused = layered ? layerKeys_.focused() : page.host->focused();
-        if (!focused.empty() && (!layered || layer_.find(focused) == nullptr)) {
+        if (!focused.empty() && (!layered || panel(keyedLayer_).screen.find(focused) == nullptr)) {
             if (const ms::CompiledNode* const node = page.screen.find(focused)) {
                 const auto    held = std::ranges::find(states, node->id, &ms::StateSlot::nodeId);
                 ms::StateSlot slot = held != states.end() ? *held : ms::StateSlot{.nodeId = node->id};
@@ -1453,9 +1501,7 @@ private:
     std::size_t                                         page_{0};
     mdux::medui::ProductPackage                         product_{mdux::medui::generated::product_gallery::package()};
     mdux::medui::Navigator                              navigator_{product_};
-    mdux::medui::ScreenPackage                          layer_{};
-    mdux::medui::TextBinding                            layerText_{};
-    mdux::medui::ThemeBinding                           layerTheme_{};
+    std::array<ModalPanel, 3>                           layers_{};  ///< the notice, the dialog and the message box
     mdux::medui::PressLatch                             layerLatch_{};
     mdux::medui::KeyboardOperator                       layerKeys_{};
     std::string_view                                    keyedLayer_{};

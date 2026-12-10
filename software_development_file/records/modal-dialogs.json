@@ -3,8 +3,9 @@
   "pattern": "modal-dialogs",
   "title": "A dialog asks a closed question and covers nothing reserved",
   "registration": "prospective",
-  "state": "planned",
+  "state": "delivered",
   "design": [
+    "docs/adr/ADR-061-modal-dialogs.md",
     "docs/parity/dictionary-extension/A2-DRAFT-D-containers.md"
   ],
   "components": [
@@ -18,14 +19,14 @@
     {
       "id": "REQ-IP-DIALOG-01",
       "title": "A dialog shall resolve to a member of a closed button set, take input only inside it except a reachable CriticalButton, and never cover a reserved alarm or patient region.",
-      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
-      "verification_intent": "Planned: compile refusals and interaction scenarios of A2-DRAFT-D2."
+      "source_clause": "IEC 62304:2006 \u00a75.2 Software requirements analysis",
+      "verification_intent": "Compile refusals, press and keyboard cases, replayed product scenario."
     },
     {
       "id": "REQ-IP-DIALOG-02",
       "title": "Content beneath a dialog shall stay drawn and updated and keep its declared contrast.",
-      "source_clause": "IEC 62366-1:2015 §5.3 Identify known or foreseeable hazards and hazardous situations",
-      "verification_intent": "Planned: rendered open and closed verification."
+      "source_clause": "IEC 62366-1:2015 \u00a75.3 Identify known or foreseeable hazards and hazardous situations",
+      "verification_intent": "Rendered verification of the dialog screens and of the product composed with each layer."
     }
   ],
   "hazards": [
@@ -56,18 +57,23 @@
     {
       "id": "VER-IP-DIALOG-01",
       "requirement_id": "REQ-IP-DIALOG-01",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/parity/dictionary-extension/A2-DRAFT-D-containers.md"
+        "tests/medui/DialogTests.cpp",
+        "tests/medui/DialogCompileTests.cpp",
+        "tests/medui/ProductTests.cpp",
+        "generated/scenario/gallery-navigation"
       ],
       "passed": false
     },
     {
       "id": "VER-IP-DIALOG-02",
       "requirement_id": "REQ-IP-DIALOG-02",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/parity/dictionary-extension/A2-DRAFT-D-containers.md"
+        "generated/screen/gallery-dialog",
+        "generated/screen/gallery-message",
+        "recipes/product/gallery.toml"
       ],
       "passed": false
     }

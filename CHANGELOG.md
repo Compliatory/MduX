@@ -28,6 +28,16 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### Dialogs (#533, ADR-061)
+
+`Dialog` (holds child content, needs a `requirement`) and `MessageBox` (a title and a text) are placed in a modal
+layer and take `buttons`: `Ok`, `OkCancel`, `YesNo` or `ConfirmCancel`. A press yields the member's name to `source`
+and closes the layer. A second dialog on a screen (`MDUX-X032`) and a dialog outside a layer (`MDUX-X033`) are
+refused; a dialog over a protected node is refused by the existing `MDUX-X025`. The keyboard's `Cancel` answers only
+a set that has it. Content beneath is not dimmed. The words come from `STR-DIALOG-*` keys, which every approved
+locale of a screen with a dialog must hold. Scenarios take `expect answer`, and a product script may press an answer
+and move the focus. The gallery opens one of each. No usability evaluation or native review has taken place.
+
 ### Focus order and non-pointer activation (#530, ADR-060)
 
 A screen may declare `focus_order:` (nodes, or focus groups) and `initial_focus:`; mistakes are refused

@@ -111,6 +111,7 @@ enum class ExpectKind : std::uint8_t {
     Navigation,    ///< the move this batch refused, or none (#529)
     Focus,         ///< the keyboard focus is on a pinned node and part, or on none (ADR-060)
     Engaged,       ///< a slider is engaged with a pinned staged value, or nothing is (ADR-060)
+    Answer,        ///< the dialog answer a press gave in this batch, by name, or none (#533)
 };
 
 [[nodiscard]] constexpr std::string_view toWire(ExpectKind kind) noexcept {
@@ -134,6 +135,7 @@ enum class ExpectKind : std::uint8_t {
         case ExpectKind::Navigation:   return "navigation";
         case ExpectKind::Focus:        return "focus";
         case ExpectKind::Engaged:      return "engaged";
+        case ExpectKind::Answer:       return "answer";
         case ExpectKind::Unspecified:  return {};
     }
     return {};
@@ -159,6 +161,7 @@ enum class ExpectKind : std::uint8_t {
     if (wire == "navigation")  return ExpectKind::Navigation;
     if (wire == "focus")       return ExpectKind::Focus;
     if (wire == "engaged")     return ExpectKind::Engaged;
+    if (wire == "answer")      return ExpectKind::Answer;
     return std::nullopt;
 }
 
@@ -696,6 +699,8 @@ struct ScenarioObservation {
     std::span<const NamedReading>    readings{};
     std::span<const NamedState>      states{};
     std::span<const NamedControl>    controls{};
+    std::string_view                 answerNode{};  ///< the dialog answered in this batch (#533), or empty
+    std::string_view                 answer{};      ///< its answer's name, or empty
     std::string_view                 screen{};      ///< the product's current screen (#529)
     std::string_view                 layer{};       ///< its open modal layer, or empty
     std::string_view                 navigation{};  ///< the move refused this batch, or empty
@@ -1068,6 +1073,8 @@ private:
                 return obs.navigation == e.source;
             case ExpectKind::Focus:
                 return obs.focused == e.nodeId && (e.nodeId.empty() || obs.focusedPart == e.count);
+            case ExpectKind::Answer:
+                return e.source.empty() ? obs.answer.empty() : obs.answerNode == e.nodeId && obs.answer == e.source;
             case ExpectKind::Engaged:
                 return obs.engaged == e.nodeId && (e.nodeId.empty() || obs.staged == e.value);
             case ExpectKind::Unspecified:

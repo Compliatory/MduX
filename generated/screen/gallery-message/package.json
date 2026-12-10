@@ -1,0 +1,121 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "07a00b0944dc789826016d77d0017b3ac306c7ffb15a44f080375ca251b4ffa0"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "b60cd134a1abde6f89056765618df300b0c47e4ebf62d291a2d3dd6511ba8bbf"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "557abccb7296eefef3b42ecf06d2eeb832eb5ddfd79365e1d9e870feea57999b"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "471cb5c4cd4b5c0cfb0bb0493fc8aa71e5e1f2ca73fb7dfa0a1d1c31235b3882"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "message",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "message",
+        "part": 1,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          0
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "message",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          1
+        ]
+      },
+      {
+        "node": "message",
+        "part": 1,
+        "towards": [
+          -1,
+          -1,
+          0,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
+  "id": "gallery-message",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 184,
+        "width": 600,
+        "x": 640,
+        "y": 328
+      },
+      "id": "message",
+      "kind": "MessageBox",
+      "mirroredBounds": {
+        "height": 184,
+        "width": 600,
+        "x": 40,
+        "y": 328
+      },
+      "spec": {
+        "buttons": "YesNo",
+        "source": "gallery.message.answer",
+        "textKey": "STR-GA-DIALOG-TEXT",
+        "titleKey": "STR-GA-C-MESSAGEBOX"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}

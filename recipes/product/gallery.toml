@@ -23,7 +23,11 @@ screens  = [
     "generated/screen/gallery-marks/package.json",
     "generated/screen/gallery-streaming/package.json",
 ]
-layers   = ["generated/screen/gallery-notice/package.json"]
+layers   = [
+    "generated/screen/gallery-notice/package.json",
+    "generated/screen/gallery-dialog/package.json",
+    "generated/screen/gallery-message/package.json",
+]
 pagers   = ["pager-data"]
 terminal = []
 

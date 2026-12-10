@@ -57,6 +57,9 @@ rename the authored component (`Card` is the epic's alternative) or rename the s
 
 ## A2-DRAFT-D2 — Dialogs (R8)
 
+Implemented as a local extension by #533; [ADR-061](../../adr/ADR-061-modal-dialogs.md) records where it settles what
+is left open here, including that the reserved-region diagnostic is the existing `MDUX-X025`.
+
 ### Grammar
 
 | Component | Required fields | Optional fields |

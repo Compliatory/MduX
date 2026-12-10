@@ -81,6 +81,8 @@ struct ResolvedNode {
     /// For a synthetic background only: the index one past the last node inside its container, so
     /// the nodes after it and before this index are the container's descendants. Zero otherwise.
     std::size_t descendantsEnd{0};
+    /// The id of the `Dialog` this node is a child of, however deep; empty outside one.
+    std::string dialog{};
 };
 
 /// Flat nodes and any diagnostic that prevented a complete layout. `nodes` is empty whenever a

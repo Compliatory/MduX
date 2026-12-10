@@ -367,6 +367,14 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                   .repeat      = repeatOf(),
                                   .navigation  = navigationOf()};
     }
+    if (const auto kind = ms::dialogKindFromWire(resolved.component); kind.has_value()) {
+        return ms::DialogSpec{.kind        = *kind,
+                              .buttons     = ms::dialogButtonsFromWire(textOf(source, "buttons")).value_or(ms::DialogButtons::Unspecified),
+                              .titleKey    = name("title"),
+                              .textKey     = *kind == ms::DialogKind::MessageBox ? name("text") : std::string_view{},
+                              .source      = name("source"),
+                              .requirement = name("requirement")};
+    }
     if (resolved.component == "ButtonGroup") {
         return ms::ButtonGroupSpec{.colorToken  = name("color"),
                                    .source      = name("source"),
@@ -1033,6 +1041,12 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putNavigation(spec, iconButton->navigation);
         putName(spec, "requirement", iconButton->requirement);
         putName(spec, "source", iconButton->source);
+    } else if (const auto* dialog = std::get_if<ms::DialogSpec>(&payload)) {
+        putName(spec, "buttons", ms::toWire(dialog->buttons));
+        putName(spec, "requirement", dialog->requirement);
+        putName(spec, "source", dialog->source);
+        putName(spec, "textKey", dialog->textKey);
+        putName(spec, "titleKey", dialog->titleKey);
     } else if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&payload)) {
         putName(spec, "colorToken", group->colorToken);
         put(spec, "columns", json::Value::unsignedInteger(group->columns));
@@ -2340,6 +2354,31 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                      .rects       = document.internIconRects(*rects),
                                      .repeat      = *repeat,
                                      .navigation  = *navigation};
+        return true;
+    }
+    if (const auto dialogKind = ms::dialogKindFromWire(kind); dialogKind.has_value()) {
+        static constexpr std::array<std::string_view, 5> dialogMembers{"buttons", "requirement", "source", "textKey", "titleKey"};
+        if (!expectObject(*spec, where, dialogMembers, sink)) {
+            return false;
+        }
+        const auto buttons     = name("buttons");
+        const auto requirement = name("requirement");
+        const auto source      = name("source");
+        const auto textKey     = name("textKey");
+        const auto titleKey    = name("titleKey");
+        if (!buttons || !requirement || !source || !textKey || !titleKey) {
+            return false;
+        }
+        const auto set = ms::dialogButtonsFromWire(*buttons);
+        if (!set.has_value()) {
+            return sink.fail(memberWrong, std::format("{} member 'buttons' is not a dialog_buttons member", where));
+        }
+        payload = ms::DialogSpec{.kind        = *dialogKind,
+                                 .buttons     = *set,
+                                 .titleKey    = *titleKey,
+                                 .textKey     = *textKey,
+                                 .source      = *source,
+                                 .requirement = *requirement};
         return true;
     }
     if (kind == "ButtonGroup") {

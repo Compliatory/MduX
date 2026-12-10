@@ -165,6 +165,67 @@ const mdux::spec::Register graphs{
         });
     }};
 
+/// A layer holding one dialog, `top` pixels down, with the same home screen as `layerCodes()`.
+[[nodiscard]] std::string dialogBytes(std::string_view id, std::int32_t top) {
+    static const std::array approvals{ms::TextPackageApproval{.locale = "en-US", .packageId = "t", .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"t"}}))}};
+    const std::array<ms::CompiledNode, 1> nodes{ms::CompiledNode{.id      = "ask",
+                                                                 .bounds  = {.x = 0, .y = top, .width = 360, .height = 160},
+                                                                 .payload = ms::DialogSpec{.kind        = ms::DialogKind::Dialog,
+                                                                                           .buttons     = ms::DialogButtons::OkCancel,
+                                                                                           .titleKey    = "STR-GO",
+                                                                                           .source      = "ask",
+                                                                                           .requirement = "REQ-1"}}};
+    return tools::writePackage(ms::ScreenPackage{.id = id, .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 640, .surfaceHeight = 480, .approvedTextPackages = approvals, .nodes = nodes, .budget = {.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 64}});
+}
+
+/// A product whose home opens `layer`, or whose second screen is it.
+[[nodiscard]] std::vector<std::string> dialogCodes(std::int32_t top, bool asLayer) {
+    std::map<std::string, std::string> files;
+    const std::array                   open{Link{ms::NavigationAction::Show, "ask"}};
+    static const std::array approvals{ms::TextPackageApproval{.locale = "en-US", .packageId = "t", .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"t"}}))}};
+    const std::array<ms::CompiledNode, 2> home{
+        ms::CompiledNode{.id = "go-0", .bounds = {.x = 0, .y = 400, .width = 96, .height = 48}, .payload = ms::ButtonSpec{.labelKey = "STR-GO", .colorToken = "Theme.Colors.Title", .source = "go", .requirement = "REQ-1", .navigation = {.action = open[0].action, .target = open[0].target}}},
+        ms::CompiledNode{.id = "halt", .bounds = {.x = 0, .y = 0, .width = 96, .height = 48}, .payload = ms::CriticalButtonSpec{.requirement = "REQ-1", .labelKey = "STR-GO", .colorToken = "Theme.Colors.Fault", .onPress = ms::SystemEvent::TriggerHalt}}};
+    files["home.json"] = tools::writePackage(ms::ScreenPackage{.id = "home", .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 640, .surfaceHeight = 480, .approvedTextPackages = approvals, .nodes = home, .budget = {.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 64}});
+    files["ask.json"]  = dialogBytes("ask", top);
+    const std::string recipe = asLayer ? "[package]\nid = \"p\"\n[product]\nstart = \"home\"\nscreens = [\"home.json\"]\nlayers = [\"ask.json\"]\nterminal = []\n"
+                                       : "[package]\nid = \"p\"\n[product]\nstart = \"home\"\nscreens = [\"home.json\", \"ask.json\"]\nterminal = [\"ask\"]\n";
+    const mdux::tools::InputReader reader = [&files](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
+        const auto found = files.find(path.filename().string());
+        if (found == files.end()) {
+            return std::nullopt;
+        }
+        const auto bytes = std::as_bytes(std::span{found->second});
+        return std::vector<std::byte>{bytes.begin(), bytes.end()};
+    };
+    std::vector<cli::Diagnostic> diagnostics;
+    const auto                   outputs = tools::compileProduct(recipe, "product.toml", ".", diagnostics, reader);
+    std::vector<std::string>     codes;
+    for (const cli::Diagnostic& diagnostic : diagnostics) {
+        codes.push_back(diagnostic.code);
+    }
+    if (outputs.has_value()) {
+        std::vector<cli::Diagnostic> read;
+        const auto                   product = tools::readProduct(outputs->productJson, "product.json", read);
+        codes.push_back(product.has_value() && product->package().consistent() && outputs->productJson.contains("Back") ? "compiled" : "unreadable");
+    }
+    return codes;
+}
+
+const mdux::spec::Register dialogLayers{
+    "A dialog is a layer that closes on an answer, and is refused as a screen or over a reserved region",
+    "unit",
+    [] {
+        return scenario("medui-product-dialogs", [](mdux::spec::Checks& checks) {
+            const auto is = [](const std::vector<std::string>& codes, std::string_view code) {
+                return std::ranges::find(codes, code) != codes.end();
+            };
+            checks.expect(is(dialogCodes(200, true), "compiled"), "a dialog layer compiles, its answers a way back");
+            checks.expect(is(dialogCodes(200, false), "MDUX-X033"), "a dialog outside a layer is refused");
+            checks.expect(is(dialogCodes(40, true), "MDUX-X025"), "one over the critical button is refused");
+        });
+    }};
+
 const mdux::spec::Register layering{
     "A layer is refused over a reserved region, without a way to close and a pager outside the screens",
     "unit",

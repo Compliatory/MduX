@@ -118,18 +118,52 @@ Screen GalleryActions {
         repeat_interval: 200 ms;
     }
 
-    // Opens the gallery's modal layer (#529); the halt button stays reachable beneath it.
-    Button {
-        id: open-notice;
-        width: 300px;
+    // Open the gallery's modal layers (#529, #533); the halt button stays reachable beneath each.
+    Row {
+        id: openers;
         height: 64px;
-        label: t("STR-GA-C-OVERLAY");
-        color: Theme.Colors.Title;
-        source: "gallery.notice.open";
-        navigate: screen("gallery-notice");
-        requirement: "SRS-GA-NOTICE";
-        transition: Fade;
-        duration: 200 ms;
-        easing: EaseOut;
+        spacing: 16px;
+
+        Button {
+            id: open-notice;
+            width: 300px;
+            height: 64px;
+            label: t("STR-GA-C-OVERLAY");
+            color: Theme.Colors.Title;
+            source: "gallery.notice.open";
+            navigate: screen("gallery-notice");
+            requirement: "SRS-GA-NOTICE";
+            transition: Fade;
+            duration: 200 ms;
+            easing: EaseOut;
+        }
+
+        Button {
+            id: open-dialog;
+            width: 300px;
+            height: 64px;
+            label: t("STR-GA-C-DIALOG");
+            color: Theme.Colors.Title;
+            source: "gallery.dialog.open";
+            navigate: screen("gallery-dialog");
+            requirement: "SRS-GA-DIALOG";
+            transition: Fade;
+            duration: 200 ms;
+            easing: EaseOut;
+        }
+
+        Button {
+            id: open-message;
+            width: 300px;
+            height: 64px;
+            label: t("STR-GA-C-MESSAGEBOX");
+            color: Theme.Colors.Title;
+            source: "gallery.message.open";
+            navigate: screen("gallery-message");
+            requirement: "SRS-GA-DIALOG";
+            transition: Fade;
+            duration: 200 ms;
+            easing: EaseOut;
+        }
     }
 }

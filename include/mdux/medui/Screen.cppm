@@ -2416,6 +2416,8 @@ struct PressAction {
     HoldRepeat repeat{};
     /// Where a `Button` or `IconButton` leads (#529); `Navigator` resolves it. Undeclared on every other control.
     NavigationSpec navigation{};
+    /// The answer pressed on a `Dialog` or `MessageBox` (#533), as its button's name; empty otherwise.
+    std::string_view answer{};
 
     [[nodiscard]] constexpr bool operator==(const PressAction&) const noexcept = default;
 };

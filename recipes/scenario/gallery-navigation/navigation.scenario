@@ -7,7 +7,7 @@ scenario gallery-navigation
 product gallery
 version 1
 clock 2026-12-10 08:00:00
-requirement SRS-GA-REVIEW SRS-GA-NOTICE SRS-GA-HALT
+requirement SRS-GA-REVIEW SRS-GA-NOTICE SRS-GA-HALT SRS-GA-DIALOG
 
 advance
 expect screen gallery-layout
@@ -63,6 +63,92 @@ pointer up gallery-notice/notice-close
 advance
 expect layer -
 expect screen gallery-actions
+wait 1000
+advance
+
+# A dialog (#533): a press outside it activates nothing, the halt button beneath still resolves, and focus
+# leaving voids a press already held on an answer.
+pointer down gallery-actions/open-dialog
+pointer up gallery-actions/open-dialog
+advance
+expect layer gallery-dialog
+wait 1000
+advance
+
+pointer down gallery-actions/plain
+pointer up gallery-actions/plain
+advance
+expect navigation beneath-layer
+expect answer -
+expect layer gallery-dialog
+
+pointer down gallery-actions/halt
+pointer up gallery-actions/halt
+advance
+expect action halt TriggerHalt SRS-GA-HALT
+expect layer gallery-dialog
+
+pointer down gallery-dialog/dialog 1
+focus leave gallery-dialog/dialog
+pointer up gallery-dialog/dialog 1
+advance
+expect answer -
+expect layer gallery-dialog
+
+# A press that slides from one answer to the other gives neither.
+pointer down gallery-dialog/dialog 0
+pointer up gallery-dialog/dialog 1
+advance
+expect answer -
+expect layer gallery-dialog
+
+# Each answer resolves to its member and closes the dialog.
+pointer down gallery-dialog/dialog 1
+pointer up gallery-dialog/dialog 1
+advance
+expect answer dialog Cancel
+expect button dialog gallery.dialog.answer
+expect layer -
+wait 1000
+advance
+pointer down gallery-actions/open-dialog
+pointer up gallery-actions/open-dialog
+advance
+expect layer gallery-dialog
+wait 1000
+advance
+pointer down gallery-dialog/dialog 0
+pointer up gallery-dialog/dialog 0
+advance
+expect answer dialog Confirm
+expect layer -
+wait 1000
+advance
+pointer down gallery-actions/open-message
+pointer up gallery-actions/open-message
+advance
+expect layer gallery-message
+wait 1000
+advance
+pointer down gallery-message/message 0
+pointer up gallery-message/message 0
+advance
+expect answer message Yes
+expect button message gallery.message.answer
+expect layer -
+wait 1000
+advance
+pointer down gallery-actions/open-message
+pointer up gallery-actions/open-message
+advance
+expect layer gallery-message
+wait 1000
+advance
+pointer down gallery-message/message 1
+pointer up gallery-message/message 1
+advance
+expect answer message No
+expect layer -
 wait 1000
 advance
 

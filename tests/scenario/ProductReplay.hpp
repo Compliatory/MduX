@@ -20,7 +20,7 @@ namespace gen = mdux::medui::generated;
 
 /// The gallery's compiled screens by id, built once from `constexpr` packages.
 struct GalleryScreens {
-    std::array<ms::ScreenPackage, 16> screens{
+    std::array<ms::ScreenPackage, 18> screens{
         gen::screen_gallery_shell::package(),
         gen::screen_gallery_layout::package(),
         gen::screen_gallery_actions::package(),
@@ -37,6 +37,8 @@ struct GalleryScreens {
         gen::screen_gallery_marks::package(),
         gen::screen_gallery_streaming::package(),
         gen::screen_gallery_notice::package(),
+        gen::screen_gallery_dialog::package(),
+        gen::screen_gallery_message::package(),
     };
 
     [[nodiscard]] const ms::ScreenPackage* find(std::string_view id) const noexcept {
@@ -61,12 +63,27 @@ struct GalleryScreens {
     const ms::ScreenPackage* const   frame = screens.find(product.frame);
 
     while (!runner.finished()) {
-        static_cast<void>(runner.loadNextBatch(queue));
+        // A dialog's answer is named `<screen>/<node>` and its number; it is where the screen compiled it.
+        static_cast<void>(runner.loadNextBatch(queue, [&](std::string_view named, std::string_view part) -> std::optional<ms::SurfacePoint> {
+            const std::size_t              slash  = named.find('/');
+            const ms::ScreenPackage* const screen = slash == std::string_view::npos ? nullptr : screens.find(named.substr(0, slash));
+            const ms::CompiledNode* const  node   = screen == nullptr ? nullptr : screen->find(named.substr(slash + 1));
+            std::size_t                    number = 0;
+            const auto parsed = std::from_chars(part.data(), part.data() + part.size(), number);
+            if (node == nullptr || parsed.ec != std::errc{} || number >= ms::controlParts(node->payload)) {
+                return std::nullopt;
+            }
+            const ms::NodeRect area = ms::controlPressArea(*node, number);
+            return ms::SurfacePoint{.x = static_cast<decltype(ms::SurfacePoint::x)>(area.x + area.width / 2),
+                                    .y = static_cast<decltype(ms::SurfacePoint::x)>(area.y + area.height / 2)};
+        }));
         const std::uint64_t now = runner.nowMs();
         std::string_view    refusal{};
         std::string_view    buttonNode{};
         std::string_view    buttonSource{};
         std::optional<ms::ActionTrace> action{};
+        std::string_view               answerNode{};
+        std::string_view               answer{};
 
         for (const ms::ScenarioTurn& turn : runner.turns()) {
             if (const auto shown = navigator.showPage(turn.pager, turn.index, now, runner.reducedMotion()); !shown) {
@@ -76,6 +93,9 @@ struct GalleryScreens {
         while (const auto event = queue.pop()) {
             const auto* const pointer = std::get_if<ms::PointerEvent>(&*event);
             if (pointer == nullptr) {
+                if (const auto* focus = std::get_if<ms::FocusEvent>(&*event); focus != nullptr && focus->kind == ms::FocusKind::Leave) {
+                    latch.cancel();  // focus lost: whatever was held answers nothing
+                }
                 continue;
             }
             if (pointer->kind == ms::PointerKind::Cancel) {
@@ -94,10 +114,10 @@ struct GalleryScreens {
             }
             const std::string_view node = routed->has_value() ? (*routed)->press.nodeId : std::string_view{};
             if (pointer->kind == ms::PointerKind::Down) {
-                latch.arm(node, 0);
+                latch.arm(node, routed->has_value() ? (*routed)->press.option : 0);
                 continue;
             }
-            if (pointer->kind != ms::PointerKind::Up || !latch.release(node, 0) || !routed->has_value()) {
+            if (pointer->kind != ms::PointerKind::Up || !latch.release(node, routed->has_value() ? (*routed)->press.option : 0) || !routed->has_value()) {
                 continue;
             }
             const ms::PressAction& press = (*routed)->press;
@@ -106,6 +126,10 @@ struct GalleryScreens {
             } else {
                 buttonNode   = press.nodeId;
                 buttonSource = press.source;
+            }
+            if (!press.answer.empty()) {
+                answerNode = press.nodeId;
+                answer     = press.answer;
             }
             if (press.navigation.declared()) {
                 if (const auto moved = navigator.follow(press, (*routed)->frame, now, runner.reducedMotion()); !moved) {
@@ -118,6 +142,8 @@ struct GalleryScreens {
                         .buttonNode = buttonNode,
                         .buttonSource = buttonSource,
                         .latchArmed = latch.armedNode(),
+                        .answerNode = answerNode,
+                        .answer = answer,
                         .screen = navigator.screen(),
                         .layer = navigator.layer(),
                         .navigation = refusal});

@@ -180,6 +180,10 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `NumericDisplay.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |
 | `Clock.typography` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |
 | `MDUX-X008` | [A2-DRAFT-F2](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F2 #452 |
+| `Dialog` | [A2-DRAFT-D2](dictionary-extension/A2-DRAFT-D-containers.md) | not filed | D2 #533 |
+| `MessageBox` | [A2-DRAFT-D2](dictionary-extension/A2-DRAFT-D-containers.md) | not filed | D2 #533 |
+| `MDUX-X032` | [A2-DRAFT-D2](dictionary-extension/A2-DRAFT-D-containers.md) | not filed | D2 #533 |
+| `MDUX-X033` | [A2-DRAFT-D2](dictionary-extension/A2-DRAFT-D-containers.md) | not filed | D2 #533 |
 
 The re-pin of #434 moved `medui-conformance.toml` to MedUI `0872dfa` (0.4.0), which defines `Column`, `Grid` and `Overlay`
 (MEDUI-DEC-011) and `MEDUI-E036` and `MEDUI-E055` (MEDUI-DEC-015), so their rows are gone; the rows above are the

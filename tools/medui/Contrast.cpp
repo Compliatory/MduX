@@ -69,6 +69,10 @@ struct Grounds {
         if (!overlaps(node.bounds, target)) {
             continue;
         }
+        // A `Dialog` paints nothing in the body its children are laid out in (#533).
+        if (std::holds_alternative<ms::DialogSpec>(node.payload) && covers(ms::dialogBody(node.bounds), target)) {
+            continue;
+        }
         std::string_view token = ms::backingTokenOf(node);
         if (const auto face = ms::buttonFace(node.payload); face.has_value()) {
             token = face->colorToken;
@@ -104,12 +108,12 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 34> components{
+    constexpr std::array<std::string_view, 36> components{
         "BarChart",   "LineChart",   "ScatterChart", "Table",  "List",
         "Button",     "ButtonGroup", "Checkbox",  "Clock",        "CriticalButton", "Dropdown",       "Icon",             "IconButton", "Message",
         "Label",      "NumericDisplay",           "OptionList",   "Paragraph",      "RadioGroup",     "RangeSlider",      "SegmentedControl",
         "Slider",     "StatusIndicator",          "Stepper",      "Switch",         "TextInput",      "ToggleButton",     "WheelPicker",
-        "TextArea",   "Keyboard",    "NumericKeypad", "DatePicker", "TimePicker",   "Calendar"};
+        "TextArea",   "Keyboard",    "NumericKeypad", "DatePicker", "TimePicker",   "Calendar",         "Dialog",           "MessageBox"};
     return std::ranges::find(components, component) != components.end();
 }
 
@@ -238,6 +242,10 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
                 face(iconButton->colorToken);
             } else if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&node.payload)) {
                 face(group->colorToken);
+            } else if (std::holds_alternative<ms::DialogSpec>(node.payload)) {
+                // The title and a `MessageBox`'s text are on the ground; the answers are faces of the same ink.
+                overGround(ms::faceBorderToken, false);
+                face(ms::faceBorderToken);
             } else if (const auto* range = std::get_if<ms::RangeSpec>(&node.payload)) {
                 // Digits, track and thumb are all in the ink paired with the face.
                 face(range->colorToken);

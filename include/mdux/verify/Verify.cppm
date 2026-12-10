@@ -862,6 +862,9 @@ struct GoldenEntry {
     if (const auto* group = std::get_if<mdux::medui::ButtonGroupSpec>(&node.payload); group != nullptr) {
         return group->colorToken;
     }
+    if (std::holds_alternative<mdux::medui::DialogSpec>(node.payload)) {
+        return mdux::medui::faceBorderToken;
+    }
     // A node with zone bands paints several colours, so it has no single tint (#490).
     if (const auto* scalar = std::get_if<mdux::medui::ScalarSpec>(&node.payload); scalar != nullptr && scalar->zones.empty()) {
         return scalar->colorToken;
@@ -1239,6 +1242,30 @@ struct PlacedGlyph {
                                                .colorToken  = group->colorToken,
                                                .source      = group->source,
                                                .requirement = group->requirement}
+        };
+    }
+    // A dialog's title, its answers and a `MessageBox`'s text (#533), in that order.
+    if (const auto* dialog = std::get_if<mdux::medui::DialogSpec>(&node.payload); dialog != nullptr) {
+        const std::size_t answers = mdux::medui::dialogAnswers(dialog->buttons);
+        if (index >= 1 + answers + (dialog->kind == mdux::medui::DialogKind::MessageBox ? 1U : 0U)) {
+            return std::nullopt;
+        }
+        if (index >= 1 && index <= answers) {
+            return mdux::medui::CompiledNode{
+                .id      = node.id,
+                .bounds  = mdux::medui::facing(node, mdux::medui::dialogButton(*dialog, node.bounds, index - 1)),
+                .payload = mdux::medui::ButtonSpec{.labelKey    = mdux::medui::dialogAnswerKey(dialog->buttons, index - 1),
+                                                   .colorToken  = mdux::medui::faceBorderToken,
+                                                   .source      = dialog->source,
+                                                   .requirement = dialog->requirement},
+                .mirrored = node.mirrored
+            };
+        }
+        return mdux::medui::CompiledNode{
+            .id      = node.id,
+            .bounds  = mdux::medui::facing(node, index == 0 ? mdux::medui::dialogTitle(node.bounds) : mdux::medui::dialogBody(node.bounds)),
+            .payload = mdux::medui::LabelSpec{.textKey = index == 0 ? dialog->titleKey : dialog->textKey, .colorToken = mdux::medui::faceBorderToken},
+            .mirrored = node.mirrored
         };
     }
     // A `Table`'s column headers (#492); the words in its cells are `tableWord()`'s.

@@ -1318,7 +1318,7 @@ namespace {
     return std::holds_alternative<ButtonSpec>(payload) || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
            || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
            || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload) || pagedTable(payload)
-           || std::holds_alternative<KeyboardSpec>(payload) || std::holds_alternative<DateTimeSpec>(payload);
+           || std::holds_alternative<DialogSpec>(payload) || std::holds_alternative<KeyboardSpec>(payload) || std::holds_alternative<DateTimeSpec>(payload);
 }
 
 /// Whether a node of this kind shows a value whose quality can be qualified: the bound readings.
@@ -3015,6 +3015,8 @@ private:
             visit(iconButton->colorToken);
         } else if (const auto* group = std::get_if<ButtonGroupSpec>(&payload_)) {
             visit(group->colorToken);
+        } else if (std::holds_alternative<DialogSpec>(payload_)) {
+            visit(faceBorderToken);
         } else if (const auto* choice = std::get_if<ChoiceSpec>(&payload_)) {
             visit(choice->colorToken);
         } else if (const auto* range = std::get_if<RangeSpec>(&payload_)) {
@@ -4593,6 +4595,65 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             continue;
         }
 
+        // A dialog (#533): its title, a `MessageBox`'s text, and one face per answer, each with its word.
+        // A `Dialog`'s children are nodes of their own, drawn after it.
+        if (const auto* dialog = std::get_if<DialogSpec>(&node.payload); dialog != nullptr) {
+            const auto ink = theme.resolve(faceBorderToken);
+            if (!ink.has_value()) {
+                return refuse(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+            }
+            if (text.bound()) {
+                const std::size_t lines = dialog->kind == DialogKind::MessageBox ? 2U : 1U;
+                for (std::size_t line = 0; line < lines; ++line) {
+                    const NodeRect area    = facing(node, line == 0 ? dialogTitle(node.bounds) : dialogBody(node.bounds));
+                    const auto     records = runFor(text, line == 0 ? dialog->titleKey : dialog->textKey, 0);
+                    if (!records.has_value()) {
+                        return refuse(records.error());
+                    }
+                    const mdux::font::FontPackage& face = *text.fontAt(0);
+                    const auto                     extent = measureInk(face, *records);
+                    if (!extent.has_value()) {
+                        return refuse(extent.error());
+                    }
+                    stats.steps += static_cast<std::uint32_t>(records->size() / mdux::text::draw::recordSize);
+                    if (!extent->inked) {
+                        continue;
+                    }
+                    if (extent->width() > static_cast<mdux::core::Px>(area.width) || extent->height() > static_cast<mdux::core::Px>(area.height)) {
+                        return refuse(ScreenError::TextOverflowsNode);
+                    }
+                    const auto originX = node.mirrored ? static_cast<mdux::core::Px>(area.x + area.width) - extent->right
+                                                       : static_cast<mdux::core::Px>(area.x) - extent->left;
+                    const auto originY = static_cast<mdux::core::Px>(area.y) - extent->top;
+                    const std::size_t verticesBefore = list.vertices().size();
+                    if (const auto recorded = mdux::text::draw::recordRun(list, face, *records, originX, originY, quantise(*ink), text.windowAt(0));
+                        !recorded.has_value()) {
+                        return refuse(ScreenError::BudgetExhausted);
+                    }
+                    stats.rects += static_cast<std::uint32_t>((list.vertices().size() - verticesBefore) / 4);
+                }
+            }
+            for (std::size_t answer = 0; answer < dialogAnswers(dialog->buttons); ++answer) {
+                const NodeRect face = facing(node, dialogButton(*dialog, node.bounds, answer));
+                if (text.bound()) {
+                    if (const auto captioned = recordCaptionedField(list, text, face, dialogAnswerKey(dialog->buttons, answer), *ink, theme, stats, node.mirrored);
+                        !captioned.has_value()) {
+                        return refuse(captioned.error());
+                    }
+                } else {
+                    if (const auto recorded = list.addSolidRect(toRect(face), quantise(*ink)); !recorded.has_value()) {
+                        return refuse(ScreenError::BudgetExhausted);
+                    }
+                    ++stats.rects;
+                }
+                ++stats.steps;
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            continue;
+        }
+
         // A `ButtonGroup` (#487): one face per key, each with its word. Unbound, the faces alone, so
         // every press target is still visible.
         if (const auto* group = std::get_if<ButtonGroupSpec>(&node.payload); group != nullptr) {
@@ -5011,6 +5072,17 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
                            .option      = static_cast<std::uint32_t>(option)};
     }
 
+    // An answer closes the layer the dialog is shown in (#533): `Back` is the one move it asks for.
+    if (const auto* dialog = std::get_if<DialogSpec>(&payload); dialog != nullptr) {
+        return PressAction{.nodeId      = node.id,
+                           .requirement = dialog->requirement,
+                           .source      = dialog->source,
+                           .event       = std::nullopt,
+                           .option      = static_cast<std::uint32_t>(option),
+                           .navigation  = {.action = NavigationAction::Back},
+                           .answer      = dialogAnswerName(dialog->buttons, option)};
+    }
+
     if (const auto* critical = std::get_if<CriticalButtonSpec>(&payload); critical != nullptr) {
         // Both of these are already compile errors and neither can reach a device through the
         // normal path; see Screen.cppm for why a press is nevertheless the wrong place to be
@@ -5306,6 +5378,16 @@ resolvePress(const ScreenPackage&    screen,
                         const std::size_t step = pickerPart(pickerFieldAt(date->kind, *shown, column), increase);
                         return actionOf(node, 2 * column + (increase ? 1U : 0U), static_cast<std::int64_t>(step), selections);
                     }
+                }
+            }
+            return std::optional<PressAction>{};
+        }
+        if (const auto* dialog = std::get_if<DialogSpec>(&payload); dialog != nullptr) {
+            // Only an answer is pressed. Anywhere else on the dialog reaches nothing, a child's own node having
+            // been met first.
+            for (std::size_t answer = 0; answer < dialogAnswers(dialog->buttons); ++answer) {
+                if (covers(facing(node, dialogButton(*dialog, node.bounds, answer)), x, y)) {
+                    return actionOf(node, answer, std::nullopt, selections);
                 }
             }
             return std::optional<PressAction>{};
@@ -5826,7 +5908,21 @@ KeyboardOperator::escape(const ScreenPackage&         screen,
                          const SelectionBinding&      selections,
                          const MotionView&            motion) noexcept {
     const SelectionSlot* open = selections.open();
-    if ((event.key != KeyCode::Cancel && event.key != KeyCode::Back) || event.kind != KeyKind::Down || event.repeat || event.modified || open == nullptr || motionRunning(screen, motion)) {
+    if ((event.key != KeyCode::Cancel && event.key != KeyCode::Back) || event.kind != KeyKind::Down || event.repeat || event.modified || motionRunning(screen, motion)) {
+        return std::optional<PressAction>{};
+    }
+    // With no list open, a dialog answers `Cancel` where its set has one (#533).
+    if (open == nullptr) {
+        for (const CompiledNode& node : screen.nodes) {
+            const NodePayload payload = node.payload;
+            if (const auto* dialog = std::get_if<DialogSpec>(&payload); dialog != nullptr) {
+                const std::size_t cancel = dialogCancelAnswer(dialog->buttons);
+                if (cancel < dialogAnswers(dialog->buttons)) {
+                    armed_ = {};
+                    return actionOf(node, cancel, std::nullopt, selections);
+                }
+            }
+        }
         return std::optional<PressAction>{};
     }
     if (const auto accepted = stillAccepted(screen, selections); !accepted.has_value()) {

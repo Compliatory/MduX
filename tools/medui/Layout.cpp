@@ -18,6 +18,7 @@ import std;
 import mdux.tools.cli;
 import mdux.tools.medui.ast;
 import mdux.tools.medui.diagnostics;
+import mdux.medui.schema;
 
 namespace mdux::tools::medui {
 
@@ -94,7 +95,7 @@ namespace {
 /// Whether a component holds children. `Row` is the pinned container; the others are local
 /// extensions (A2-DRAFT-A6).
 [[nodiscard]] bool isContainer(const ast::Node& node) noexcept {
-    return node.component == "Row" || node.component == "Column" || node.component == "Grid" || node.component == "Overlay";
+    return node.component == "Row" || node.component == "Column" || node.component == "Grid" || node.component == "Overlay" || node.component == "Dialog";
 }
 
 /// The most containers one node may sit inside; the parser enforces it for parsed sources, and
@@ -466,6 +467,9 @@ private:
     /// resolves its children inside `bounds`. `depth` counts the containers around the node,
     /// itself included.
     bool place(const ast::Node& node, LayoutRect bounds, bool positioned, std::size_t depth) {
+        if (node.component == "Dialog") {
+            return placeDialog(node, bounds, positioned, depth);
+        }
         if (!isContainer(node)) {
             appendLeaf(node, bounds, positioned);
             return true;
@@ -481,7 +485,8 @@ private:
                                                  .positioned     = false,
                                                  .synthetic      = true,
                                                  .overlays       = overlays_,
-                                                 .descendantsEnd = 0});
+                                                 .descendantsEnd = 0,
+                                                 .dialog         = dialog_});
         }
         const auto spacing = spacingOf(node);
         if (!spacing) {
@@ -508,6 +513,28 @@ private:
             result_.nodes[*background].descendantsEnd = result_.nodes.size();
         }
         return ok;
+    }
+
+    /// A `Dialog` (#533) is a node of its own, drawn first, and holds its children as a `Column` does inside
+    /// what its title and its answers leave.
+    bool placeDialog(const ast::Node& dialog, LayoutRect bounds, bool positioned, std::size_t depth) {
+        appendLeaf(dialog, bounds, positioned);
+        const auto spacing = spacingOf(dialog);
+        if (!spacing) {
+            return false;
+        }
+        const LayoutRect body{.x      = bounds.x + mdux::medui::dialogInset,
+                              .y      = bounds.y + mdux::medui::dialogTitleHeight,
+                              .width  = bounds.width - 2 * mdux::medui::dialogInset,
+                              .height = bounds.height - mdux::medui::dialogTitleHeight - mdux::medui::dialogButtonBand};
+        if (body.width <= 0 || body.height <= 0) {
+            report(Code::LayoutOverflow, dialog.position, std::format("Dialog '{}' leaves no room for its content", idOf(dialog)));
+            return false;
+        }
+        dialog_           = idOf(dialog);
+        const bool placed = resolveColumn(dialog, body, *spacing, depth);
+        dialog_.clear();
+        return placed;
     }
 
     /// Places a positioned child at its absolute coordinates, which must lie inside `bounds`.
@@ -739,7 +766,8 @@ private:
                          .positioned     = positioned,
                          .synthetic      = false,
                          .overlays       = overlays_,
-                         .descendantsEnd = 0});
+                         .descendantsEnd = 0,
+                         .dialog         = dialog_});
     }
 
     /// Rechecks identifiers after synthetic background nodes have been added.
@@ -822,6 +850,13 @@ private:
                 if (a.synthetic || b.synthetic || (!a.positioned && !b.positioned) || !overlaps(a.bounds, b.bounds)) {
                     continue;
                 }
+                // A Dialog's own node lies under what it holds: its children, not whatever happens to fit inside it.
+                const auto holds = [](const ResolvedNode& outer, const ResolvedNode& inner) {
+                    return outer.component == "Dialog" && inner.dialog == outer.id;
+                };
+                if (holds(a, b) || holds(b, a)) {
+                    continue;
+                }
                 // Two nodes under different children of the same Overlay are meant to overlap.
                 if (underDifferentOverlayChildren(a, b)) {
                     continue;
@@ -850,6 +885,7 @@ private:
     std::int64_t padding_{0};
     /// The Overlays around the node being placed; each emitted node keeps a copy (`ResolvedNode::overlays`).
     std::vector<std::pair<std::size_t, std::size_t>> overlays_;
+    std::string dialog_;  ///< the Dialog being placed, or empty
     std::size_t                                      overlayCount_{0};
 };
 

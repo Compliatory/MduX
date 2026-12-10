@@ -103,6 +103,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
         case ms::ExpectKind::RefusedEdits: return "mdux::medui::ExpectKind::RefusedEdits";
         case ms::ExpectKind::Action:       return "mdux::medui::ExpectKind::Action";
         case ms::ExpectKind::ButtonSource: return "mdux::medui::ExpectKind::ButtonSource";
+        case ms::ExpectKind::Answer:       return "mdux::medui::ExpectKind::Answer";
         case ms::ExpectKind::Reading:      return "mdux::medui::ExpectKind::Reading";
         case ms::ExpectKind::State:        return "mdux::medui::ExpectKind::State";
         case ms::ExpectKind::LatchArmed:   return "mdux::medui::ExpectKind::LatchArmed";
@@ -278,6 +279,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                     case ms::ExpectKind::Action:
                         out += std::format(", .nodeId = {}, .event = {}, .requirement = {}", quotedLiteral(e.nodeId),
                                            systemEventEnum(e.event), quotedLiteral(e.requirement));
+                        break;
+                    case ms::ExpectKind::Answer:
+                        out += std::format(", .nodeId = {}, .source = {}", quotedLiteral(e.nodeId), quotedLiteral(e.source));
                         break;
                     case ms::ExpectKind::ButtonSource:
                         out += std::format(", .nodeId = {}, .source = {}", quotedLiteral(e.nodeId), quotedLiteral(e.source));
