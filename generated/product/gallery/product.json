@@ -5,50 +5,35 @@
       "from": "gallery-actions",
       "nodeId": "open-notice",
       "requirement": "SRS-GA-NOTICE",
-      "target": "gallery-notice",
-      "transitionDurationMs": 200,
-      "transitionEasing": "EaseOut",
-      "transitionKind": "Fade"
+      "target": "gallery-notice"
     },
     {
       "action": "Show",
       "from": "gallery-actions",
       "nodeId": "open-dialog",
       "requirement": "SRS-GA-DIALOG",
-      "target": "gallery-dialog",
-      "transitionDurationMs": 200,
-      "transitionEasing": "EaseOut",
-      "transitionKind": "Fade"
+      "target": "gallery-dialog"
     },
     {
       "action": "Show",
       "from": "gallery-actions",
       "nodeId": "open-message",
       "requirement": "SRS-GA-DIALOG",
-      "target": "gallery-message",
-      "transitionDurationMs": 200,
-      "transitionEasing": "EaseOut",
-      "transitionKind": "Fade"
+      "target": "gallery-message"
     },
     {
       "action": "Previous",
       "from": "gallery-shell",
       "nodeId": "page-previous",
       "requirement": "SRS-GA-REVIEW",
-      "target": "",
-      "transitionDurationMs": 200,
-      "transitionEasing": "EaseInOut",
-      "transitionKind": "Fade"
+      "target": ""
     },
     {
       "action": "Next",
       "from": "gallery-shell",
       "nodeId": "page-next",
       "requirement": "SRS-GA-REVIEW",
-      "target": "",
-      "transitionDurationMs": 200,
-      "transitionEasing": "EaseInOut",
-      "transitionKind": "Fade"
+      "target": ""
     },
     {
       "action": "Back",
@@ -62,20 +47,14 @@
       "from": "gallery-dialog",
       "nodeId": "dialog",
       "requirement": "SRS-GA-DIALOG",
-      "target": "",
-      "transitionDurationMs": 200,
-      "transitionEasing": "EaseOut",
-      "transitionKind": "Fade"
+      "target": ""
     },
     {
       "action": "Back",
       "from": "gallery-message",
       "nodeId": "message",
       "requirement": "SRS-GA-DIALOG",
-      "target": "",
-      "transitionDurationMs": 200,
-      "transitionEasing": "EaseOut",
-      "transitionKind": "Fade"
+      "target": ""
     }
   ],
   "frame": "gallery-shell",
@@ -151,7 +130,7 @@
     },
     {
       "id": "gallery-actions",
-      "sha256": "5c4e75ee80efd2801be6ce0d140b657d6cdd6e5b0d229bc71cf04b7d28917e22"
+      "sha256": "50ec9a1f136d3a44b4e34f6da0ba7aac824184d7abe14b36f46899a1ad7f6fe6"
     },
     {
       "id": "gallery-choice",
@@ -203,7 +182,7 @@
     },
     {
       "id": "gallery-shell",
-      "sha256": "c9eecc23d0685d13ad3accc4a34217e798a7d266bd9cc5221f3305c3cab85d08"
+      "sha256": "1f96c89d38ba1c206d3ef8cb3936a67e6983fc5ffe73801d2cefc729e73f0f66"
     }
   ],
   "start": "gallery-layout",

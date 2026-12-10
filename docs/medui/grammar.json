@@ -3968,6 +3968,13 @@
       "fixHint": "use the glossary's term, or have the glossary changed by whoever answers for clinical wording. A local extension of this compiler (ADR-067), not part of the shared contract",
       "severity": "error",
       "summary": "a source string uses a glossary term and its translation does not use the locale's approved term"
+    },
+    {
+      "code": "MDUX-X037",
+      "contract": "local-extension",
+      "fixHint": "remove the transition, or move the CriticalButton to a screen that no transition shows, leaves or turns. A local extension of this compiler (ADR-058), not part of the shared contract",
+      "severity": "error",
+      "summary": "a transition is declared where a CriticalButton can be on screen, and nothing is activatable while it runs"
     }
   ],
   "fieldDomains": [

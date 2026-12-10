@@ -31,7 +31,11 @@ reproduces every frame, layout is measured at build time, and the frame path all
    without `animation_requirement` (`MDUX-X020`). A duration or period outside the sets is `MDUX-X021`; an
    unknown easing or transition is `MEDUI-E034`.
 6. **Nothing is activatable while a transition runs**, by pointer or keyboard, including a `CriticalButton`.
-   The delay is at most 500 ms and is recorded as an open hazard (`HAZ-IP-ANIM-04`).
+   So that no critical action waits, **no transition is declared where a `CriticalButton` can be on screen**
+   (`MDUX-X037`, decided by the maintainer on 2026-12-10; `HAZ-IP-ANIM-04`). A screen holding one declares no
+   `transition`. The product compile applies the same rule across screens: the frame, a layer and what it opens
+   over, every screen a change names, and every screen where the change names no other end (`Back` from a screen,
+   `Next`, `Previous`, a control of the frame).
 7. **Evidence.** `mdux-verify-ui` renders the start, middle and end of each declared transition, with and without
    reduced motion, and a periodic node at two phases and a whole period (`VUI018`). A scenario selects reduced
    motion (`motion <full|reduced>`) and expects a named phase (`expect motion <node> <settled|outgoing|incoming>`).
@@ -48,6 +52,8 @@ reproduces every frame, layout is measured at build time, and the frame path all
 
 ## Consequences and limits
 
+- A screen with a `CriticalButton` has no animated page change, and a frame holding one leaves the product with
+  none. An `ActivityIndicator`'s period blocks no press and stays allowed.
 - Compiled packages carry motion members only where declared, so screens without motion are byte-identical.
 - `A7` (#529) is expected to reuse the transition model for pages and layers; nothing here provides either.
 - No usability review of durations, periods or the still face has been made, and nothing here is a

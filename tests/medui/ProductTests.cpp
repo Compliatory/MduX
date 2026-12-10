@@ -282,4 +282,91 @@ const mdux::spec::Register layering{
         });
     }};
 
+/// A product over `home` (screens by name) with `extra` recipe lines; `table-panel` is served from the tree.
+[[nodiscard]] std::vector<std::string> motionCodes(std::map<std::string, std::string> files, std::string_view screens, std::string_view extra = "", std::string_view terminal = "") {
+    std::ifstream stream{std::filesystem::path{MDUX_REPO_ROOT} / "generated/screen/table-panel/package.json", std::ios::binary};
+    files["table.json"] = std::string{std::istreambuf_iterator<char>{stream}, std::istreambuf_iterator<char>{}};
+    const std::string recipe = std::format("[package]\nid = \"p\"\n[product]\nstart = \"home\"\nscreens = [{}]\nterminal = [{}]\n{}", screens, terminal, extra);
+    const mdux::tools::InputReader reader = [&files](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
+        const auto found = files.find(path.filename().string());
+        if (found == files.end()) {
+            return std::nullopt;
+        }
+        const auto bytes = std::as_bytes(std::span{found->second});
+        return std::vector<std::byte>{bytes.begin(), bytes.end()};
+    };
+    std::vector<cli::Diagnostic> diagnostics;
+    const auto                   outputs = tools::compileProduct(recipe, "product.toml", ".", diagnostics, reader);
+    std::vector<std::string>     codes;
+    for (const cli::Diagnostic& diagnostic : diagnostics) {
+        codes.push_back(diagnostic.code);
+    }
+    if (outputs.has_value()) {
+        codes.push_back("compiled");
+    }
+    return codes;
+}
+
+/// A screen with one button to `target`, which fades if `fades`, beside a CriticalButton if `halt`.
+[[nodiscard]] std::string movingScreen(std::string_view id, ms::NavigationAction action, std::string_view target, bool fades, bool halt) {
+    ms::NavigationSpec navigation{.action = action, .target = target};
+    if (fades) {
+        navigation.transition = {.kind = ms::TransitionKind::Fade, .durationMs = 200, .easing = ms::Easing::EaseInOut};
+    }
+    std::vector<ms::CompiledNode> nodes{
+        {.id = "go-0", .bounds = {.x = 0, .y = 200, .width = 96, .height = 48}, .payload = ms::ButtonSpec{.labelKey = "STR-GO", .colorToken = "Theme.Colors.Title", .source = "go", .requirement = "REQ-1", .navigation = navigation}}};
+    if (halt) {
+        nodes.push_back({.id = "halt", .bounds = {.x = 0, .y = 0, .width = 96, .height = 48}, .payload = ms::CriticalButtonSpec{.requirement = "REQ-1", .labelKey = "STR-GO", .colorToken = "Theme.Colors.Fault", .onPress = ms::SystemEvent::TriggerHalt}});
+    }
+    static const std::array approvals{ms::TextPackageApproval{.locale = "en-US", .packageId = "t", .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"t"}}))}};
+    return tools::writePackage(ms::ScreenPackage{.id = id, .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 640, .surfaceHeight = 480, .approvedTextPackages = approvals, .nodes = nodes, .budget = {.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 64}});
+}
+
+const mdux::spec::Register transitionsAndCriticalButtons{
+    "No transition is declared where a CriticalButton can be on screen",
+    "unit",
+    [] {
+        return scenario("medui-product-critical-motion", [](mdux::spec::Checks& checks) {
+            using enum ms::NavigationAction;
+            const std::vector<std::string> refused{"MDUX-X037"};
+            const std::vector<std::string> accepted{"compiled"};
+            constexpr std::string_view     pair  = "\"home.json\", \"away.json\"";
+            const auto                     two   = [&](bool outFades, bool backFades, bool haltHome, bool haltAway) {
+                return motionCodes({{"home.json", movingScreen("home", Show, "away", outFades, haltHome)},
+                                    {"away.json", movingScreen("away", Show, "home", backFades, haltAway)}},
+                                   pair);
+            };
+            checks.expect(two(true, true, false, false) == accepted, "screens without a critical button fade");
+            checks.expect(two(false, false, true, true) == accepted, "critical screens without a fade compile");
+            checks.expect(two(true, false, false, true) == refused, "a change into a critical screen");
+            checks.expect(two(true, false, true, false) == refused, "a change out of one");
+            checks.expect(motionCodes({{"home.json", movingScreen("home", Next, "", true, false)},
+                                       {"away.json", movingScreen("away", Previous, "", false, true)}},
+                                      pair)
+                              == refused,
+                          "Next names no screen, so every critical screen counts");
+            // The table panel's own nodes fade, and a frame with a critical button is on screen with them.
+            const std::string frame = movingScreen("shell", Show, "table-panel", false, true);
+            checks.expect(motionCodes({{"home.json", movingScreen("home", Show, "table-panel", false, false)}, {"shell.json", frame}},
+                                      "\"home.json\", \"table.json\"",
+                                      "frame = \"shell.json\"\n",
+                                      "\"table-panel\"")
+                              == refused,
+                          "a node that moves under a critical frame");
+            const std::string plain = movingScreen("home", Show, "away", false, false);
+            const std::string other = movingScreen("away", Show, "home", false, true);
+            checks.expect(motionCodes({{"home.json", plain}, {"away.json", other}},
+                                      pair,
+                                      "pagers = [\"data\"]\n[data]\nscreens = [\"home\", \"away\"]\ntransition = \"Fade\"\ndurationMs = 200\neasing = \"EaseInOut\"\n")
+                              == refused,
+                          "a pager that fades over a critical page");
+            const std::string layer = movingScreen("notice", Back, "", false, true);
+            checks.expect(motionCodes({{"home.json", movingScreen("home", Show, "notice", true, false)}, {"notice.json", layer}},
+                                      "\"home.json\"",
+                                      "layers = [\"notice.json\"]\n")
+                              == refused,
+                          "a layer with a critical button that opens with a fade");
+        });
+    }};
+
 }  // namespace

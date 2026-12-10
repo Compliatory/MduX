@@ -15,6 +15,8 @@ import mdux.tools.cli;
 import mdux.tools.input;
 import mdux.tools.medui.compile;
 import mdux.tools.medui.package;
+import mdux.tools.medui.parser;
+import mdux.tools.medui.semantic;
 
 #include "../framework/SpecLabBridge.hpp"
 
@@ -65,6 +67,33 @@ struct Compiled {
     result.outputs = md::run(*parsed, recipePath, std::span<const std::byte>{*recipeBytes}, root, result.diagnostics, nullptr, reader);
     return result;
 }
+
+const mdux::spec::Register criticalScreens{
+    "A screen with a CriticalButton declares no transition",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-motion-critical")
+            .Given("a screen with a CriticalButton", [] {})
+            .When("another control of it declares a transition, and when none does", [] {})
+            .Then("it is refused with MDUX-X037, and only then",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         refusalsWith = [](std::string_view fields) {
+                          const std::string source = std::format(
+                              "Screen S {{ layout: Vertical {{ spacing: 0px; padding: 0px; }} surface: 640px, 480px; "
+                              "CriticalButton {{ id: halt; }} Row {{ id: row; width: Fill; height: 40px; Button {{ id: go; {} }} }} }}",
+                              fields);
+                          const auto parsed = md::parse(source, "s.medui");
+                          Assertions::require(parsed.ok(), "the source parses");
+                          const auto found = md::analyze(*parsed.screen, "s.medui", {}).diagnostics;
+                          return std::ranges::count(found, "MDUX-X037", &cli::Diagnostic::code);
+                      };
+                      checks.expect(refusalsWith("transition: Fade; duration: 200 ms; easing: Linear;") == 1, "a nested transition is refused");
+                      checks.expect(refusalsWith("") == 0, "without one it is not");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
 
 const mdux::spec::Register refusals{
     "Motion outside the closed sets, or unrequested on a critical node, is refused",

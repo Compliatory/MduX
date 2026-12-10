@@ -98,48 +98,6 @@
     },
     {
       "expect": {
-        "kind": "navigation",
-        "refusal": "running"
-      },
-      "kind": "expect"
-    },
-    {
-      "expect": {
-        "kind": "layer",
-        "node": ""
-      },
-      "kind": "expect"
-    },
-    {
-      "kind": "wait",
-      "milliseconds": 1000
-    },
-    {
-      "frames": 1,
-      "kind": "advance"
-    },
-    {
-      "kind": "pointer",
-      "pointer": {
-        "transition": "Down",
-        "x": 158,
-        "y": 552
-      }
-    },
-    {
-      "kind": "pointer",
-      "pointer": {
-        "transition": "Up",
-        "x": 158,
-        "y": 552
-      }
-    },
-    {
-      "frames": 1,
-      "kind": "advance"
-    },
-    {
-      "expect": {
         "kind": "screen",
         "node": "gallery-actions"
       },

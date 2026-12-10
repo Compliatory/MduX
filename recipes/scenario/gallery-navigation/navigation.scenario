@@ -13,19 +13,12 @@ advance
 expect screen gallery-layout
 expect layer -
 
-# A screen change fades: while it runs nothing is activatable.
+# A screen change is immediate: the actions page holds a CriticalButton, so nothing here fades (MDUX-X037).
 pointer down gallery-shell/page-next
 pointer up gallery-shell/page-next
 advance
 expect screen gallery-actions
 expect navigation none
-pointer down gallery-actions/open-notice
-pointer up gallery-actions/open-notice
-advance
-expect navigation running
-expect layer -
-wait 1000
-advance
 
 # The layer opens over the page.
 pointer down gallery-actions/open-notice

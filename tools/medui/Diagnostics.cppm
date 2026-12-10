@@ -149,6 +149,7 @@ enum class Code : std::uint8_t {
     AlarmRegionOccluded,     ///< MDUX-X034 (#537)
     UntranslatedString,      ///< MDUX-X035 (#558)
     GlossaryTermMissing,     ///< MDUX-X036 (#558)
+    CriticalActionMoves,     ///< MDUX-X037 (#531)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

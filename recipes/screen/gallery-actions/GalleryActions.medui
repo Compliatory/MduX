@@ -133,9 +133,6 @@ Screen GalleryActions {
             source: "gallery.notice.open";
             navigate: screen("gallery-notice");
             requirement: "SRS-GA-NOTICE";
-            transition: Fade;
-            duration: 200 ms;
-            easing: EaseOut;
         }
 
         Button {
@@ -147,9 +144,6 @@ Screen GalleryActions {
             source: "gallery.dialog.open";
             navigate: screen("gallery-dialog");
             requirement: "SRS-GA-DIALOG";
-            transition: Fade;
-            duration: 200 ms;
-            easing: EaseOut;
         }
 
         Button {
@@ -161,9 +155,6 @@ Screen GalleryActions {
             source: "gallery.message.open";
             navigate: screen("gallery-message");
             requirement: "SRS-GA-DIALOG";
-            transition: Fade;
-            duration: 200 ms;
-            easing: EaseOut;
         }
     }
 }

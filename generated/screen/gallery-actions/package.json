@@ -909,10 +909,7 @@
         "navigationAction": "Show",
         "navigationTarget": "gallery-notice",
         "requirement": "SRS-GA-NOTICE",
-        "source": "gallery.notice.open",
-        "transitionDurationMs": 200,
-        "transitionEasing": "EaseOut",
-        "transitionKind": "Fade"
+        "source": "gallery.notice.open"
       }
     },
     {
@@ -936,10 +933,7 @@
         "navigationAction": "Show",
         "navigationTarget": "gallery-dialog",
         "requirement": "SRS-GA-DIALOG",
-        "source": "gallery.dialog.open",
-        "transitionDurationMs": 200,
-        "transitionEasing": "EaseOut",
-        "transitionKind": "Fade"
+        "source": "gallery.dialog.open"
       }
     },
     {
@@ -963,10 +957,7 @@
         "navigationAction": "Show",
         "navigationTarget": "gallery-message",
         "requirement": "SRS-GA-DIALOG",
-        "source": "gallery.message.open",
-        "transitionDurationMs": 200,
-        "transitionEasing": "EaseOut",
-        "transitionKind": "Fade"
+        "source": "gallery.message.open"
       }
     }
   ],

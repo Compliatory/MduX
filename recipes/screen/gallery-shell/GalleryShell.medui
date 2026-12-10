@@ -19,9 +19,6 @@ Screen GalleryShell {
             source: "gallery.page.previous";
             navigate: Previous;
             requirement: "SRS-GA-REVIEW";
-            transition: Fade;
-            duration: 200 ms;
-            easing: EaseInOut;
         }
     
         Button {
@@ -33,9 +30,6 @@ Screen GalleryShell {
             source: "gallery.page.next";
             navigate: Next;
             requirement: "SRS-GA-REVIEW";
-            transition: Fade;
-            duration: 200 ms;
-            easing: EaseInOut;
         }
     
         StatusIndicator {

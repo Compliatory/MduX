@@ -232,6 +232,8 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
     std::vector<std::string> layerIds;
     std::vector<Edge>        answers;  ///< one `Back` per dialog (#533): any answer closes the layer
     std::vector<Placed>      placed;
+    std::set<std::string>    critical;  ///< screens, frame and layers holding a CriticalButton
+    std::set<std::string>    moving;    ///< those with a node that declares a transition
     std::vector<std::array<ms::NodeRect, 2>>    extents;
     std::vector<std::pair<std::int32_t, std::int32_t>> surfaces;
     std::vector<json::Value> layerDigests;
@@ -302,6 +304,14 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
             }
         }
         for (const ms::CompiledNode& node : package.nodes) {
+            if (std::holds_alternative<ms::CriticalButtonSpec>(node.payload)) {
+                critical.insert(screen);
+            }
+            const auto* table     = std::get_if<ms::TableSpec>(&node.payload);
+            const auto* selection = std::get_if<ms::SelectionSpec>(&node.payload);
+            if ((table != nullptr && table->transition.declared()) || (selection != nullptr && selection->transition.declared())) {
+                moving.insert(screen);
+            }
             const ms::NodePayload payload = node.payload;
             ms::NavigationSpec    navigation{};
             std::string_view      requirement;
@@ -472,6 +482,62 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
         if (screen != start && !back && std::ranges::find(terminal, screen) == terminal.end()
             && !reach(screen, ring, frame, edges, pagers).contains(start)) {
             fail(diagnostics, Code::NoWayBack, file, std::format("'{}' has no way back to '{}' and is not listed as terminal", screen, start));
+        }
+    }
+    if (!diagnostics.empty()) {
+        return std::nullopt;
+    }
+
+    // Nothing is activatable while a transition runs (ADR-058), so none may be declared where a CriticalButton is on
+    // screen with it. A way whose other end is not named (`Back`, `Next`, `Previous`, the frame) counts every screen.
+    const auto holds = [&critical](const std::string& screen) {
+        return critical.contains(screen);
+    };
+    const auto refuse = [&](std::string what) {
+        fail(diagnostics, Code::CriticalActionMoves, file, std::format("{} where a CriticalButton can be on screen with it", what));
+    };
+    for (const std::string& screen : moving) {
+        if (holds(screen) || (!critical.empty() && screen == frame) || (!frame.empty() && holds(frame))) {
+            refuse(std::format("'{}' holds a node with a transition", screen));
+        }
+    }
+    for (const Edge& edge : edges) {
+        if (!edge.navigation.transition.declared() || critical.empty()) {
+            continue;
+        }
+        bool unbounded = edge.from == frame || (!frame.empty() && holds(frame));
+        std::vector<std::string> shown{edge.from};
+        if (edge.navigation.action == ms::NavigationAction::Show) {
+            shown.push_back(edge.target);
+        } else if (edge.navigation.action == ms::NavigationAction::Back && isLayer(edge.from)) {
+            // Back from a layer returns to a screen that opened it.
+            for (const Edge& opener : edges) {
+                if (opener.navigation.action == ms::NavigationAction::Show && opener.target == edge.from) {
+                    unbounded = unbounded || opener.from == frame;
+                    shown.push_back(opener.from);
+                }
+            }
+        } else {
+            unbounded = true;
+        }
+        if (unbounded || std::ranges::any_of(shown, holds)) {
+            refuse(std::format("'{}' of '{}' declares a transition", edge.nodeId, edge.from));
+        }
+    }
+    for (const PagerDecl& pager : pagers) {
+        if (pager.transition.declared() && (std::ranges::any_of(pager.screens, holds) || (!frame.empty() && holds(frame)))) {
+            refuse(std::format("the pager '{}' declares a transition", pager.id));
+        }
+    }
+    // A layer and what it opens over are on screen together.
+    for (const Edge& edge : edges) {
+        if (edge.navigation.action != ms::NavigationAction::Show || !isLayer(edge.target)) {
+            continue;
+        }
+        for (const std::string& under : edge.from == frame ? ring : std::vector<std::string>{edge.from}) {
+            if ((holds(edge.target) && moving.contains(under)) || (holds(under) && moving.contains(edge.target))) {
+                refuse(std::format("the layer '{}' opens over '{}', and one of them holds a node with a transition", edge.target, under));
+            }
         }
     }
     if (!diagnostics.empty()) {

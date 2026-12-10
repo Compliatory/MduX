@@ -458,6 +458,10 @@
     {
       "entry": "MDUX-X036",
       "proposal": "A2-DRAFT-F13"
+    },
+    {
+      "entry": "MDUX-X037",
+      "proposal": "A2-DRAFT-A9"
     }
   ],
   "components": [

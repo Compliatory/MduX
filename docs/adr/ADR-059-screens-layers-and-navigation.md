@@ -62,7 +62,8 @@ kinetic scrolling is not offered, a later addition being possible only with rest
 
 A wrong target is a build error and a control's destination is in a committed, byte-compared artifact beside the
 requirement it is traced to. The graph is checked per product: a screen compiled alone does not say its targets
-exist. The gallery's page buttons follow its product graph, its screen changes fade and its actions page opens one layer.
+exist. The gallery's page buttons follow its product graph and its actions page opens layers; none of its screen changes fades,
+because that page holds a `CriticalButton` (ADR-058, `MDUX-X037`). Its pager still fades between two pages without one.
 Its other controls remain host code.
 
 `mdux-verify-ui --screen` verifies each screen, page and layer on its own. `--product` renders every layer over every
