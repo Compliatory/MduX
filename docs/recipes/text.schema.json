@@ -14,6 +14,16 @@
     "strings"
   ],
   "properties": {
+    "shaping": {
+      "type": "object",
+      "description": "The language system the locale selected and the closed feature list applied (ADR-065). Present when a substitution replaced a glyph or the locale selects a language system of its own.",
+      "additionalProperties": false,
+      "required": ["language", "features"],
+      "properties": {
+        "language": { "type": "string", "minLength": 4 },
+        "features": { "type": "array", "items": { "type": "string", "enum": ["ccmp", "locl"] }, "minItems": 2 }
+      }
+    },
     "id": {
       "type": "string",
       "description": "The artifact id, which names the directory under `generated/text/`.",

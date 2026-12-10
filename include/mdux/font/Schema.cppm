@@ -97,11 +97,15 @@ inline constexpr std::string_view packageKind = "font";
 /// up with two incompatible meanings for the same bytes.
 inline constexpr std::int64_t schemaVersion = 1;
 
+/// The version of a package that also holds glyph-keyed records (`shapedGlyphs`, ADR-065): glyphs a `GSUB` substitution
+/// reaches, which have no code point. A package without them stays `schemaVersion`, byte for byte as before.
+inline constexpr std::int64_t shapedSchemaVersion = 2;
+
 enum class SchemaError : std::uint8_t {
     NotAnObject,             ///< the document is not a JSON object
     MissingMember,           ///< a required member is absent
     WrongType,               ///< a member has the wrong JSON type
-    UnsupportedVersion,      ///< schemaVersion is not `schemaVersion`
+    UnsupportedVersion,      ///< schemaVersion is neither `schemaVersion` nor `shapedSchemaVersion`
     WrongKind,               ///< kind is not "font"
     EmptyId,                 ///< id is empty
     EmptyLocales,            ///< no approved locale
@@ -129,6 +133,8 @@ enum class SchemaError : std::uint8_t {
     IntegerOutOfRange,       ///< a JSON integer does not fit the field it was read into
     CodePointOutOfRange,     ///< a code point exceeds U+10FFFF, so it is not a Unicode scalar value
     InvalidAtlasDigest,      ///< the atlas sha256 is not 64 lowercase hexadecimal characters
+    ShapedGlyphsMismatch,    ///< `shapedGlyphs` is present without version 2, absent or empty with it
+    ShapedGlyphsMisplaced,   ///< glyph-keyed records are not last, not in strictly ascending glyph order, or carry a code point
 };
 
 [[nodiscard]] std::string_view describe(SchemaError error) noexcept;
@@ -165,6 +171,12 @@ struct GlyphRecord {
     std::int32_t  bitmapOriginX{0};
     std::int32_t  bitmapOriginY{0};
     std::uint32_t page{0};  ///< which atlas page the slot is on; `x` and `y` are relative to that page (#452)
+    /// A glyph-keyed record (ADR-065): reachable only through `GSUB`, so `codePoint` is zero and means nothing. Run
+    /// records index it like any other; `find()` never returns it.
+    bool shaped{false};
+    /// For a glyph-keyed record, which face of the fallback chain `glyphIndex` belongs to, 0 the source face: a glyph
+    /// index is only unique within one face. Zero for a code-point record, whose face its code point decides.
+    std::uint8_t face{0};
 
     [[nodiscard]] bool isBlank() const noexcept {
         return width == 0 || height == 0;
@@ -227,7 +239,7 @@ struct FontPackage {
     std::uint32_t             pixelSize{0};
     std::vector<std::string>  locales{};
     AtlasMetrics              atlas{};
-    std::vector<GlyphRecord>  glyphs{};             ///< sorted by code point
+    std::vector<GlyphRecord>  glyphs{};             ///< sorted by code point, then the glyph-keyed ones by glyph index
     std::vector<KerningPair>  kerning{};
     std::vector<CharsetRange> restrictedCharset{};  ///< sorted, non-overlapping
 

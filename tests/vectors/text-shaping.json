@@ -421,7 +421,8 @@
      "y": 0
     },
     {
-     "codePoint": 776,
+     "codePoint": 0,
+     "shapedGlyph": 5922,
      "x": 10,
      "y": -3
     },
@@ -551,8 +552,8 @@
    "refused": "TXT031"
   },
   {
-   "id": "refused-soft-dotted",
-   "description": "Ukrainian \u0456 with a stress would keep its dot",
+   "id": "cyrillic-soft-dotted-dotless",
+   "description": "Ukrainian \u0456 with a stress loses its dot through the font's ccmp",
    "input": [
     1110,
     769
@@ -561,7 +562,18 @@
     1110,
     769
    ],
-   "refused": "TXT032"
+   "records": [
+    {
+     "codePoint": 305,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "codePoint": 769,
+     "x": 6,
+     "y": 0
+    }
+   ]
   },
   {
    "id": "refused-no-base",

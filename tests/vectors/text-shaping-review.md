@@ -15,5 +15,8 @@ below is filled in by the reviewer or on their word.
 | Russian (stress marks) | `cyrillic-*` | | | pending |
 | Latin Extended combining sequences | `latin-*` | | | pending |
 
+Two rows changed with `ccmp` (ADR-065), and a review should look at them: `cyrillic-soft-dotted-dotless` (the
+font draws a dotless `i` under the stress) and `latin-capital-q-diaeresis-macron` (a capital form of the diaeresis).
+
 What a review looks at: each mark sits on the right letter, stacked marks read in the right order,
 nothing touches in a way that changes the reading, and the refused cases are acceptable to refuse.

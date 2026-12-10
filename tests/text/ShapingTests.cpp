@@ -51,6 +51,27 @@ namespace json = mdux::evidence::json;
     return result;
 }
 
+/// The text recipe naming every input of the corpus, which the fixture fonts list under `[shaping]` so that the glyphs
+/// `ccmp` reaches for them are baked (ADR-065).
+[[nodiscard]] std::string corpusRecipe(std::string_view id) {
+    const auto corpus = json::parse(slurp(std::filesystem::path{MDUX_REPO_ROOT} / "tests/vectors/text-shaping.json"));
+    Assertions::require(corpus.has_value(), "the corpus is not JSON");
+    std::string keys;
+    std::string values;
+    std::size_t index = 0;
+    for (const json::Value& entry : member(*corpus, "cases").elements()) {
+        keys += std::format("{}\"K{}\"", index == 0 ? "" : ", ", index);
+        values += index++ == 0 ? "\"" : ", \"";
+        for (const char32_t point : points(member(entry, "input"))) {
+            values += std::format("\\u{:04X}", static_cast<std::uint32_t>(point));
+        }
+        values += "\"";
+    }
+    return std::format("[package]\nid = \"corpus\"\natlas = \"{0}\"\nlocale = \"en-US\"\nfont = \"generated/font/{0}/package.json\"\n"
+                       "sidecar = \"runs.bin\"\n\n[strings]\nkeys = [{1}]\nvalues = [{2}]\n",
+                       id, keys, values);
+}
+
 /// A repository holding the DejaVu fonts baked without their `[subset]` table (#453): the corpus positions sequences
 /// no product string uses, so it needs the whole approved repertoire rather than what the product ships.
 [[nodiscard]] const std::filesystem::path& fullFontRoot() {
@@ -68,6 +89,10 @@ namespace json = mdux::evidence::json;
             const std::string recipePath = std::format("recipes/font/{}.toml", id);
             std::string       text       = slurp(repo / recipePath);
             text.erase(std::min(text.find("\n[subset]"), text.size()));
+            std::filesystem::create_directories(made / "recipes/text");
+            const std::string corpusPath = std::format("recipes/text/corpus-{}.toml", id);
+            std::ofstream{made / corpusPath, std::ios::binary} << corpusRecipe(id);
+            text += std::format("\n[shaping]\ntexts = [\"{}\"]\n", corpusPath);
             std::vector<cli::Diagnostic> diagnostics;
             const auto                   recipe = bake::parseRecipe(text, recipePath, diagnostics);
             Assertions::require(recipe.has_value(), "the full '{}' recipe parses", id);
@@ -107,7 +132,8 @@ struct Placement {
     char32_t     point;
     std::int32_t x;
     std::int32_t y;
-    bool         operator==(const Placement&) const = default;
+    std::uint32_t shapedGlyph{0};  ///< the glyph index of a glyph-keyed record, whose code point is zero
+    bool          operator==(const Placement&) const = default;
 };
 
 [[nodiscard]] std::vector<Placement> placements(const bake::BakeOutputs& outputs) {
@@ -119,8 +145,9 @@ struct Placement {
     };
     std::vector<Placement> result;
     for (std::size_t at = 0; at + 6 <= outputs.sidecar.size(); at += 6) {
-        result.push_back({font->glyphs.at(word(at)).codePoint, std::bit_cast<std::int16_t>(word(at + 2)),
-                          std::bit_cast<std::int16_t>(word(at + 4))});
+        const mdux::font::GlyphRecord& glyph = font->glyphs.at(word(at));
+        result.push_back({glyph.codePoint, std::bit_cast<std::int16_t>(word(at + 2)), std::bit_cast<std::int16_t>(word(at + 4)),
+                          glyph.shaped ? std::uint32_t{glyph.glyphIndex} : 0U});
     }
     return result;
 }
@@ -155,9 +182,11 @@ const mdux::spec::Register shapingCorpus{
                           }
                           std::vector<Placement> expected;
                           for (const json::Value& record : member(entry, "records").elements()) {
+                              const auto shaped = record.require("shapedGlyph");
                               expected.push_back({static_cast<char32_t>(member(record, "codePoint").asUInt().value_or(0)),
                                                   static_cast<std::int32_t>(member(record, "x").asInt().value_or(0)),
-                                                  static_cast<std::int32_t>(member(record, "y").asInt().value_or(0))});
+                                                  static_cast<std::int32_t>(member(record, "y").asInt().value_or(0)),
+                                                  shaped.has_value() ? static_cast<std::uint32_t>((*shaped)->asUInt().value_or(0)) : 0U});
                           }
                           checks.expect(placements(*baked.outputs) == expected, id + ": glyphs and offsets");
                           const Baked composed = bakeString(form);
