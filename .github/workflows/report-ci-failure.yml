@@ -21,8 +21,11 @@ on:
 permissions:
   contents: read
 
+# One group per failed workflow. GitHub keeps one pending run per group and replaces it, so a shared
+# group would drop reports when several workflows fail together; two runs of one workflow share an
+# issue, which is the case that is worth serialising.
 concurrency:
-  group: report-ci-failure
+  group: report-ci-failure-${{ github.event.workflow_run.workflow_id }}
   cancel-in-progress: false
 
 jobs:
