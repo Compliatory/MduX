@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from text_recipes import placeholders, rewrite, units  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "docs-lint"))
-from generate_locale_registry import _packages as registry_packages, string_digests  # noqa: E402
+from generate_locale_registry import _packages as registry_packages, string_digests, unbaked  # noqa: E402
 
 SOURCE_LOCALE = "en-US"
 NAMESPACE = "urn:oasis:names:tc:xliff:document:2.0"
@@ -196,6 +196,9 @@ def record(root: Path, locale: str, reviewer: str, competence: str, date: str) -
     texts = registry_packages(root, "text", locale)
     if not texts:
         raise ValueError(f"no committed text package for '{locale}'")
+    stale = [entry["id"] for entry in texts if unbaked(root, entry["id"])]
+    if stale:
+        raise ValueError(f"re-bake before recording: not baked from their recipes: {', '.join(stale)}")
     strings = {entry["id"]: string_digests(root / "recipes" / "text" / f"{entry['id']}.toml") for entry in texts}
     # The keyboard packages carry the locale's keys, so the record approves them with its words (ADR-066).
     packages = texts + registry_packages(root, "keyboard", locale)

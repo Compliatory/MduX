@@ -193,12 +193,26 @@ def _record_problems(root: Path, path: Path, locale: str, fonts: list[dict], pac
         recipe = root / "recipes" / "text" / f"{package['id']}.toml"
         if not recipe.is_file():
             continue
+        if unbaked(root, package["id"]):
+            found.append(f"{package['id']} is not baked from its current recipe")
         now = string_digests(recipe)
         then = reviewed.get(package["id"]) if isinstance(reviewed.get(package["id"]), dict) else {}
         changed = sorted(key for key in {*now, *then} if now.get(key) != then.get(key))
         if changed:
             found.append(f"{package['id']} changed: {', '.join(changed)}")
     return found
+
+
+def unbaked(root: Path, package: str) -> bool:
+    """Whether the text package `package` was not baked from its recipe as it stands now."""
+    recipe = root / "recipes" / "text" / f"{package}.toml"
+    if not recipe.is_file():
+        return False
+    try:
+        baked = _json(root / "generated" / "text" / package / "report.json")["recipe"]["sha256"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return True
+    return baked != _digest(recipe)
 
 
 def string_digests(recipe: Path) -> dict[str, str]:

@@ -85,8 +85,17 @@ struct Worded {
         return index < owner.size() && index < names.size() ? owner[index] + "." + names[index] : std::to_string(index);
     });
 
-    for (const std::string_view member : {"months", "weekdays", "fieldNames"}) {
-        keyed("calendar", arrayOf(document.table("calendar"), member), [&](std::size_t index) { return std::format("{}.{}", member, index); });
+    // The members of `tools/i18n/text_recipes.py`, under its ids.
+    const toml::Table* calendar = document.table("calendar");
+    for (const std::string_view member : {"dayPeriods", "months", "monthsAbbreviated", "weekdays", "weekdaysAbbreviated", "fieldNames"}) {
+        keyed("calendar", arrayOf(calendar, member), [&](std::size_t index) { return std::format("{}.{}", member, index); });
+    }
+    const auto formats = arrayOf(calendar, "formats");
+    keyed("calendar", arrayOf(calendar, "patterns"), [&](std::size_t index) {
+        return "patterns." + (index < formats.size() ? formats[index] : std::to_string(index));
+    });
+    if (const toml::Value* title = calendar == nullptr ? nullptr : calendar->find("monthTitle"); title != nullptr) {
+        found.push_back({"calendar:monthTitle", title->asString()});
     }
     return found;
 }

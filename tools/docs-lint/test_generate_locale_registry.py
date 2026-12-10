@@ -136,6 +136,8 @@ class Registry(unittest.TestCase):
 
     def record(self, **changes):
         recipe = self.root / "recipes/text/panel-en-us.toml"
+        if recipe.is_file():
+            self.write("generated/text/panel-en-us/report.json", json.dumps({"recipe": {"sha256": registry._digest(recipe)}}))
         packages = {kind: [{"id": name, "sha256": registry._digest(self.root / "generated" / kind / name / "package.json")}]
                     for kind, name in (("font", "ui"), ("text", "panel-en-us"))}
         self.write("record.json", json.dumps({"locale": "en-US", "reviewer": "R", "competence": "synthetic", "date": "2026-12-10",

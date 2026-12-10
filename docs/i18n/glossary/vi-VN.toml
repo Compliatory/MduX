@@ -7,6 +7,7 @@
 
 [identical]
 ids = [
+    "calendar:patterns.Time12",
     "strings:STR-GA-C-*",
     "strings:STR-CH-A",
     "strings:STR-CH-B",
