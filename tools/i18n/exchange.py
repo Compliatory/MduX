@@ -150,6 +150,8 @@ def parse(document: bytes) -> tuple[str, dict[str, dict[str, tuple[str, str]]]]:
             segments = unit.findall(f"{tag}segment")
             if unit.tag != f"{tag}unit" or not unit.get("id") or unit.get("id") in entries or len(segments) != 1:
                 raise ValueError(f"{file.get('id')}: expected uniquely named <unit> elements of one <segment>")
+            if [child.tag for child in unit] not in ([f"{tag}segment"], [f"{tag}notes", f"{tag}segment"]):
+                raise ValueError(f"{file.get('id')}/{unit.get('id')}: a unit holds its notes and one segment, and nothing else")
             # Nothing is skipped over: an element this subset does not read is a refusal, not a silent loss.
             if [child.tag for child in segments[0]] != [f"{tag}source", f"{tag}target"]:
                 raise ValueError(f"{file.get('id')}/{unit.get('id')}: a segment holds one source then one target, and nothing else")

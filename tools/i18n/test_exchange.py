@@ -71,6 +71,7 @@ class Exchange(unittest.TestCase):
             "a stale source": document.replace(">MEDIUM</source>", ">MIDDLE</source>"),
             "an inline code": document.replace(">MOYENNE</target>", '><ph id="1"/></target>'),
             "a second target": document.replace(">MOYENNE</target>", ">MOYENNE</target><target>x</target>"),
+            "an ignorable beside the segment": document.replace("</segment>", "</segment><ignorable/>", 1),
             "an empty target": document.replace(">MOYENNE</target>", "></target>"),
             "a document type": document.replace("?>\n", '?>\n<!DOCTYPE x [<!ENTITY a "b">]>\n', 1),
             "a lost placeholder": document.replace("{count} message en attente", "un message en attente"),
