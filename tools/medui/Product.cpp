@@ -489,7 +489,8 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
     }
 
     // Nothing is activatable while a transition runs (ADR-058), so none may be declared where a CriticalButton is on
-    // screen with it. A way whose other end is not named (`Back`, `Next`, `Previous`, the frame) counts every screen.
+    // screen with it. A way whose other end is not named (`Back`, `Next`, `Previous`, the frame) counts every screen that
+    // is not a layer.
     const auto holds = [&critical](const std::string& screen) {
         return critical.contains(screen);
     };
@@ -521,7 +522,8 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
                 }
             }
         }
-        if (unbounded || std::ranges::any_of(shown, holds)) {
+        // A way whose end is unnamed reaches screens and the frame only: a layer is opened by `Show`, which names it.
+        if (std::ranges::any_of(shown, holds) || (unbounded && (std::ranges::any_of(ring, holds) || (!frame.empty() && holds(frame))))) {
             refuse(std::format("'{}' of '{}' declares a transition", edge.nodeId, edge.from));
         }
     }
