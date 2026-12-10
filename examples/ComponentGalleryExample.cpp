@@ -609,6 +609,13 @@ int runCheck(const mx::GalleryAssets& assets) {
         step();
     }
     expect(app->openLayer().empty(), "the keyboard alone dismisses the notice");
+    press(app->pageScreen(), "open-notice");
+    now += 1000;
+    step();
+    tap(ms::KeyCode::Cancel);
+    now += 1000;
+    step();
+    expect(app->openLayer().empty(), "Cancel leaves the layer by its Back control");
     press(app->shellScreen(), "page-next");
     expect(app->page() == 1, "the page left is still drawn as the change begins");
     now += 1000;

@@ -778,7 +778,29 @@ private:
                     layerKeys_.focusPreviousGroup(layer_);
                 }
                 break;
+            case ms::KeyCode::Cancel:
+            case ms::KeyCode::Back:
+                // What is engaged is left first; then the layer, through its own `Back` control.
+                if (down && !layerKeys_.leave()) {
+                    closeLayerByKey();
+                }
+                break;
             default: layerKeys_.move(layer_, key); break;  // directions; anything else it ignores
+        }
+    }
+
+    /// Presses the layer's `Back` control, so leaving by keyboard is the compiled edge a pointer takes. A layer
+    /// without one is not left this way.
+    void closeLayerByKey() {
+        namespace ms = mdux::medui;
+        for (const ms::CompiledNode& node : layer_.nodes) {
+            const auto press = ms::resolvePress(layer_,
+                                                mdux::core::Px{node.bounds.x + node.bounds.width / 2},
+                                                mdux::core::Px{node.bounds.y + node.bounds.height / 2});
+            if (press && *press && (*press)->navigation.action == ms::NavigationAction::Back) {
+                navigate(**press, false);
+                return;
+            }
         }
     }
 
