@@ -1067,7 +1067,7 @@ endif()
 add_test(NAME verify_ui_pixel_test COMMAND verify_ui_pixel_test)
 
 # The pseudo-locale gate (ADR-067) has to be able to fail: four times the length fits no committed button.
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
+find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
 add_test(NAME pseudo_locale_refuses_an_overflow
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/i18n/pseudo.py
         "--root=${CMAKE_SOURCE_DIR}"
@@ -1926,7 +1926,7 @@ if(MDUX_BUILD_EXAMPLES AND TARGET ComponentGalleryExample)
 endif()
 
 if(MDUX_BUILD_PREVIEW)
-    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
     set(previewModes contract pixel)
     # Elevated Windows loaders ignore ICD environment overrides and use the registered driver.
     if(NOT WIN32)

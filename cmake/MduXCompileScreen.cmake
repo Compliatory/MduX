@@ -266,7 +266,10 @@ function(mdux_compile_screen)
 
     # The pseudo-locale gate (ADR-067): the screen's en-US strings accented and lengthened in a scratch copy
     # of the tree, then baked, compiled and verified. A layout that cannot absorb a longer translation fails here.
-    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    if(NOT MDUX_BUILD_TESTS)
+        return()
+    endif()
+    find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
     add_test(NAME "verify.screen.${ARG_ID}.pseudo"
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/i18n/pseudo.py
             "--root=${CMAKE_SOURCE_DIR}"

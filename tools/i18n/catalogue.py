@@ -19,7 +19,19 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from exchange import SOURCE_LOCALE, source_for  # noqa: E402
+from generate_locale_registry import _digest, unbaked  # noqa: E402
 from text_recipes import units  # noqa: E402
+
+
+def stale(root: Path, screen: str) -> list[str]:
+    """What of `screen` is older than its recipes, and would show words beside frames that do not hold them."""
+    package = json.loads((root / "generated" / "screen" / screen / "package.json").read_text(encoding="utf-8"))
+    found = [screen] if unbaked(root, screen, "screen") else []
+    for approved in package.get("approvedTextPackages", []):
+        name = approved["packageId"]
+        if unbaked(root, name) or _digest(root / "generated" / "text" / name / "package.json") != approved["packageSha256"]:
+            found.append(name)
+    return found
 
 
 def strings_of(root: Path, screen: str, locale: str) -> dict:
@@ -65,6 +77,10 @@ def main(argv: list[str] | None = None) -> int:
     sections, failed = [], []
     for screen in screens:
         bundle = root / "generated" / "screen" / screen
+        if behind := stale(root, screen):
+            failed.append(screen)
+            print(f"error: {screen}: re-bake before reviewing: {', '.join(sorted(set(behind)))}", file=sys.stderr)
+            continue
         locales = json.loads((bundle / "verification.json").read_text(encoding="utf-8")).get("renderScopes", [])
         result = subprocess.run([arguments.verify, f"--screen={bundle}", "--locales=all", f"--frame-image-dir={output}"],
                                 cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace")
