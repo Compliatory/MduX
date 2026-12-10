@@ -148,13 +148,20 @@ template <typename T>
     return value;
 }
 
-/// @brief Serializes glyph records into the package JSON representation.
-[[nodiscard]] json::Value glyphsJson(const std::vector<GlyphRecord>& glyphs) noexcept {
+/// @brief Serializes the code-point records, or with `shaped` the glyph-keyed ones, which carry no code point.
+[[nodiscard]] json::Value glyphsJson(const std::vector<GlyphRecord>& glyphs, bool shaped = false) noexcept {
     std::vector<json::Value> values;
     values.reserve(glyphs.size());
     for (const GlyphRecord& glyph : glyphs) {
+        if (glyph.shaped != shaped) {
+            continue;
+        }
         json::Value entry = json::Value::emptyObject();
-        static_cast<void>(entry.set("codePoint", json::Value::integer(glyph.codePoint)));
+        if (!shaped) {
+            static_cast<void>(entry.set("codePoint", json::Value::integer(glyph.codePoint)));
+        } else if (glyph.face != 0) {
+            static_cast<void>(entry.set("face", json::Value::integer(glyph.face)));
+        }
         static_cast<void>(entry.set("glyphIndex", json::Value::integer(glyph.glyphIndex)));
         static_cast<void>(entry.set("advanceWidth", json::Value::integer(glyph.advanceWidth)));
         static_cast<void>(entry.set("leftSideBearing", json::Value::integer(glyph.leftSideBearing)));
@@ -265,6 +272,10 @@ std::string_view describe(SchemaError error) noexcept {
             return "a code point exceeds U+10FFFF and is therefore not a Unicode scalar value";
         case SchemaError::InvalidAtlasDigest:
             return "the atlas sha256 is not 64 lowercase hexadecimal characters";
+        case SchemaError::ShapedGlyphsMismatch:
+            return "shapedGlyphs belongs to schema version 2 only, and version 2 needs it non-empty";
+        case SchemaError::ShapedGlyphsMisplaced:
+            return "glyph-keyed records come last, in ascending glyph order, without a code point";
     }
     return "unknown font schema error";
 }
@@ -383,7 +394,18 @@ ResultVoid<SchemaError> FontPackage::validate() const noexcept {
         if (glyph.codePoint >= surrogateFirst && glyph.codePoint <= surrogateLast) {
             return err(SchemaError::SurrogateCodePoint);
         }
-        if (i > 0) {
+        if (!glyph.shaped && glyph.face != 0) {
+            return err(SchemaError::ShapedGlyphsMisplaced);
+        }
+        if (glyph.shaped
+            && (i == 0 || glyph.codePoint != 0
+                || (glyphs[i - 1].shaped && std::pair{glyphs[i - 1].face, glyphs[i - 1].glyphIndex} >= std::pair{glyph.face, glyph.glyphIndex}))) {
+            return err(SchemaError::ShapedGlyphsMisplaced);
+        }
+        if (!glyph.shaped && i > 0 && glyphs[i - 1].shaped) {
+            return err(SchemaError::ShapedGlyphsMisplaced);
+        }
+        if (!glyph.shaped && i > 0) {
             // Sorted *and* strictly increasing, so find()'s binary search is well defined and a
             // duplicate cannot hide behind an unsorted list.
             if (glyph.codePoint == glyphs[i - 1].codePoint) {
@@ -473,7 +495,8 @@ Result<json::Value, SchemaError> FontPackage::toJson() const noexcept {
     const auto  set     = [&package](std::string key, json::Value value) noexcept {
         static_cast<void>(package.set(std::move(key), std::move(value)));
     };
-    set("schemaVersion", json::Value::integer(schemaVersion));
+    const bool shaped = std::ranges::any_of(glyphs, [](const GlyphRecord& glyph) { return glyph.shaped; });
+    set("schemaVersion", json::Value::integer(shaped ? shapedSchemaVersion : schemaVersion));
     set("id", json::Value::string(id));
     set("kind", json::Value::string(std::string{packageKind}));
     set("unitsPerEm", json::Value::integer(unitsPerEm));
@@ -482,6 +505,9 @@ Result<json::Value, SchemaError> FontPackage::toJson() const noexcept {
     set("locales", localeJson(locales));
     set("atlas", atlasJson(atlas));
     set("glyphs", glyphsJson(glyphs));
+    if (shaped) {
+        set("shapedGlyphs", glyphsJson(glyphs, true));
+    }
     set("kerning", kerningJson(kerning));
     set("restrictedCharset", charsetJson(restrictedCharset));
 
@@ -516,7 +542,7 @@ Result<FontPackage, SchemaError> FontPackage::parse(std::string_view text) noexc
     if (!version.has_value()) {
         return err(version.error());
     }
-    if (*version != schemaVersion) {
+    if (*version != schemaVersion && *version != shapedSchemaVersion) {
         return err(SchemaError::UnsupportedVersion);
     }
     auto kind = requireString(*document, "kind");
@@ -613,14 +639,47 @@ Result<FontPackage, SchemaError> FontPackage::parse(std::string_view text) noexc
     if (!glyphs.has_value()) {
         return err(glyphs.error());
     }
+    std::vector<std::pair<const json::Value*, bool>> records;
     for (const json::Value& entry : (*glyphs)->elements()) {
+        records.emplace_back(&entry, false);
+    }
+    if (*version == shapedSchemaVersion) {
+        auto shaped = requireArray(*document, "shapedGlyphs");
+        if (!shaped.has_value()) {
+            return err(shaped.error());
+        }
+        if ((*shaped)->elements().empty()) {
+            return err(SchemaError::ShapedGlyphsMismatch);
+        }
+        for (const json::Value& entry : (*shaped)->elements()) {
+            records.emplace_back(&entry, true);
+        }
+    } else if (document->find("shapedGlyphs") != nullptr) {
+        return err(SchemaError::ShapedGlyphsMismatch);
+    }
+    for (const auto& [record, isShaped] : records) {
+        const json::Value& entry = *record;
         if (entry.kind() != json::Value::Kind::Object) {
             return err(SchemaError::WrongType);
         }
         GlyphRecord glyph;
-        auto        point = requireCodePoint(entry, "codePoint");
+        glyph.shaped = isShaped;
+        auto point   = isShaped ? Result<char32_t, SchemaError>{char32_t{0}} : requireCodePoint(entry, "codePoint");
         if (!point.has_value()) {
             return err(point.error());
+        }
+        if (isShaped && entry.find("codePoint") != nullptr) {
+            return err(SchemaError::ShapedGlyphsMisplaced);
+        }
+        if (entry.find("face") != nullptr) {
+            if (!isShaped) {
+                return err(SchemaError::ShapedGlyphsMisplaced);
+            }
+            auto face = requireIntIn<std::uint8_t>(entry, "face");
+            if (!face.has_value()) {
+                return err(face.error());
+            }
+            glyph.face = *face;
         }
         auto index = requireIntIn<std::uint16_t>(entry, "glyphIndex");
         if (!index.has_value()) {
@@ -728,10 +787,11 @@ Result<FontPackage, SchemaError> FontPackage::parse(std::string_view text) noexc
 }
 
 const GlyphRecord* FontPackage::find(char32_t point) const noexcept {
-    const auto it = std::lower_bound(glyphs.begin(), glyphs.end(), point, [](const GlyphRecord& glyph, char32_t value) noexcept {
+    const auto keyed = std::ranges::partition_point(glyphs, [](const GlyphRecord& glyph) noexcept { return !glyph.shaped; });
+    const auto it    = std::lower_bound(glyphs.begin(), keyed, point, [](const GlyphRecord& glyph, char32_t value) noexcept {
         return glyph.codePoint < value;
     });
-    if (it == glyphs.end() || it->codePoint != point) {
+    if (it == keyed || it->codePoint != point) {
         return nullptr;
     }
     return &*it;

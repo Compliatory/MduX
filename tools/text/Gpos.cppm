@@ -16,6 +16,7 @@ module;
 export module mdux.tools.gpos;
 
 import std;
+import mdux.tools.otlayout;
 
 export namespace mdux::tools::gpos {
 
@@ -41,8 +42,12 @@ enum class Script : std::uint8_t { Latin, Greek, Cyrillic };
  */
 class MarkPositioning {
 public:
-    /// Reads `font` (a whole sfnt file). On failure returns nullopt and says why in `error`.
+    /// As below, reading the font's own `GDEF`.
     [[nodiscard]] static std::optional<MarkPositioning> parse(std::span<const std::byte> font, std::string& error);
+
+    /// Reads `font` (a whole sfnt file), classing glyphs by `definitions`, the `GDEF` read once for `GSUB` and `GPOS`.
+    /// On failure returns nullopt and says why in `error`.
+    [[nodiscard]] static std::optional<MarkPositioning> parse(std::span<const std::byte> font, const otlayout::Gdef& definitions, std::string& error);
 
     /// The offset of `mark` from `attachee`, or nullopt when the font anchors no such pair. A later lookup of the
     /// same feature overrides an earlier one, as OpenType applies them.

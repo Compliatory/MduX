@@ -13,6 +13,12 @@
 // LLM: Read ADR-010 and its decision 4 amendments first. A recipe with [charset] is a font recipe, without it a text
 //      recipe; shaping stays here at bake time and must never leak into the governed runtime.
 //
+// ## Substitution
+//
+// Where this file says one code point makes one glyph, `ccmp` and `locl` now sit between the two (#551, ADR-065):
+// each line is substituted by the locale's language system before it is positioned, and a glyph with no code point is
+// held by the font package as a glyph-keyed record.
+//
 // ## Two recipe kinds, one tool
 //
 // A recipe carrying a `[charset]` table is a **font** recipe: it bakes an R8 coverage atlas out
@@ -157,6 +163,9 @@ struct FontSpec {
     /// `dynamic` ranges whole plus exactly the code points those strings need; `charset` and `marks` stay the approved
     /// repertoire they must come from. Empty when the recipe has no `[subset]` table.
     std::vector<std::string> subsetTexts;
+    /// `[shaping]` (ADR-065): further text recipes whose strings' `GSUB` substitutions this font bakes glyphs for. The
+    /// `[subset]` texts are covered without being listed again.
+    std::vector<std::string> shapingTexts;
     /// The `[subset]` ranges a device may compose at run time (field charsets, digit patterns, clock formats, units).
     /// Never subset, and the package's restricted charset.
     std::vector<CharsetRange> dynamic;

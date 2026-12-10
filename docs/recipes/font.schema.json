@@ -16,6 +16,27 @@
     "charset"
   ],
   "properties": {
+    "shapingTexts": {
+      "type": "array",
+      "description": "The `[shaping]` text recipes whose strings' `GSUB` substitutions this font bakes glyph-keyed records for (ADR-065). Absent without the table.",
+      "items": { "type": "string", "minLength": 1 },
+      "minItems": 1
+    },
+    "shapedGlyphs": {
+      "type": "array",
+      "description": "The glyphs reached only through `ccmp` or `locl`, with what needs each (ADR-065). Absent when there is none.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["glyphIndex", "requiredBy"],
+        "properties": {
+          "glyphIndex": { "type": "integer", "minimum": 0, "maximum": 65535 },
+          "face": { "type": "string", "minLength": 1, "description": "The fallback face the glyph index belongs to; absent for the source face." },
+          "requiredBy": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 }
+        }
+      },
+      "minItems": 1
+    },
     "id": {
       "type": "string",
       "description": "The artifact id, which names the directory under `generated/font/`.",

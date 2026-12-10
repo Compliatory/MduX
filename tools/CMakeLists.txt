@@ -502,6 +502,8 @@ target_sources(MduXTextBakeLib
             text/TextBake.cppm
             text/Truetype.cppm
             text/Gpos.cppm
+            text/Gsub.cppm
+            text/OtLayout.cppm
             text/Normalize.cppm
             text/Bidi.cppm
             text/AtlasPacker.cppm
@@ -510,6 +512,8 @@ target_sources(MduXTextBakeLib
         text/TextBake.cpp
         text/Truetype.cpp
         text/Gpos.cpp
+        text/Gsub.cpp
+        text/OtLayout.cpp
         text/Normalize.cpp
         text/Bidi.cpp
         text/AtlasPacker.cpp
