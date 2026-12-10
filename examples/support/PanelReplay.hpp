@@ -75,7 +75,7 @@ public:
                 }
             }
         }
-        keyboard_.enter(screen, {}, selectionBinding(), tableBinding());  // the screen's initial focus, or none
+        keyboard_.enter(screen, disabled_, selectionBinding(), tableBinding());  // the screen's initial focus, or none
     }
 
     /// The value a `bind` step gives, or takes away. False where the control cannot hold it.
@@ -219,6 +219,9 @@ public:
     /// that state is the host's part, since a press is resolved from the geometry alone (ADR-031).
     void setDisabled(std::vector<std::string_view> nodeIds) noexcept {
         disabled_ = std::move(nodeIds);
+        if (disabled(keyboard_.engaged())) {
+            static_cast<void>(keyboard_.leave());  // nothing stays staged on a control now disabled
+        }
     }
 
     /// The node the keyboard focus is on, and which of its options.
@@ -426,19 +429,19 @@ public:
                 }
                 if (key->key == ms::KeyCode::Commit) {
                     if (down) {
-                        static_cast<void>(keyboard_.enterDown(*screen_, *key, {}, views, tableBinding(), motion()));
+                        static_cast<void>(keyboard_.enterDown(*screen_, *key, disabled_, views, tableBinding(), motion()));
                     } else {
                         const auto ranges = ms::RangeBinding::create(*screen_, ranges_);
-                        const auto action = keyboard_.enterUp(*screen_, *key, {}, views, tableBinding(), motion(), ranges ? *ranges : ms::RangeBinding{});
+                        const auto action = keyboard_.enterUp(*screen_, *key, disabled_, views, tableBinding(), motion(), ranges ? *ranges : ms::RangeBinding{});
                         if (action && action->has_value()) {
                             activate(**action, outcome);
                         }
                     }
                 } else if (down && (key->key == ms::KeyCode::FocusGroupNext || key->key == ms::KeyCode::FocusGroupPrev)) {
                     if (key->key == ms::KeyCode::FocusGroupNext) {
-                        keyboard_.focusNextGroup(*screen_, {}, views, tableBinding());
+                        keyboard_.focusNextGroup(*screen_, disabled_, views, tableBinding());
                     } else {
-                        keyboard_.focusPreviousGroup(*screen_, {}, views, tableBinding());
+                        keyboard_.focusPreviousGroup(*screen_, disabled_, views, tableBinding());
                     }
                     latch_.cancel();
                 } else if (down && key->key == ms::KeyCode::Back) {
@@ -450,13 +453,13 @@ public:
                     }
                 } else if (key->key == ms::KeyCode::DirectionUp || key->key == ms::KeyCode::DirectionDown || key->key == ms::KeyCode::DirectionLeft
                            || key->key == ms::KeyCode::DirectionRight || key->key == ms::KeyCode::CaretLeft || key->key == ms::KeyCode::CaretRight) {
-                    keyboard_.move(*screen_, *key, {}, views, tableBinding(), motion());
+                    keyboard_.move(*screen_, *key, disabled_, views, tableBinding(), motion());
                     latch_.cancel();
                 } else if (down && (key->key == ms::KeyCode::FocusNext || key->key == ms::KeyCode::FocusPrev)) {
                     if (key->key == ms::KeyCode::FocusNext) {
-                        keyboard_.focusNext(*screen_, {}, views, tableBinding());
+                        keyboard_.focusNext(*screen_, disabled_, views, tableBinding());
                     } else {
-                        keyboard_.focusPrevious(*screen_, {}, views, tableBinding());
+                        keyboard_.focusPrevious(*screen_, disabled_, views, tableBinding());
                     }
                     latch_.cancel();
                 } else if (down && key->key == ms::KeyCode::Cancel) {
@@ -470,7 +473,7 @@ public:
                     }
                 }
             } else if (const auto* turn = std::get_if<ms::RotaryEvent>(&*event)) {
-                keyboard_.rotate(*screen_, *turn, {}, selectionBinding(), tableBinding(), motion());
+                keyboard_.rotate(*screen_, *turn, disabled_, selectionBinding(), tableBinding(), motion());
                 latch_.cancel();
             } else if (const auto* focus = std::get_if<ms::FocusEvent>(&*event)) {
                 // A field entered again puts its caret after the last scalar.
@@ -478,7 +481,7 @@ public:
                     field.editor->focus(*focus);
                 }
                 if (focus->kind == ms::FocusKind::Enter) {
-                    keyboard_.focus(*screen_, focus->nodeId, {}, selectionBinding(), tableBinding());
+                    keyboard_.focus(*screen_, focus->nodeId, disabled_, selectionBinding(), tableBinding());
                 } else {
                     latch_.cancel();
                     held_.cancel();

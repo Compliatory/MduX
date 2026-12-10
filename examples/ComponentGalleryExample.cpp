@@ -590,6 +590,25 @@ int runCheck(const mx::GalleryAssets& assets) {
     now += 1000;
     step();
     expect(app->openLayer().empty(), "the notice closes");
+
+    // By keyboard alone (ADR-060): the focus is confined to the layer, whose close button dismisses it.
+    press(app->pageScreen(), "open-notice");
+    now += 1000;
+    step();
+    const auto tap = [&](ms::KeyCode key) {
+        static_cast<void>(queue.push(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = key}));
+        static_cast<void>(queue.push(ms::KeyEvent{.kind = ms::KeyKind::Up, .key = key}));
+        step();
+    };
+    // Tab until the layer closes: its stops are the close button and the halt beneath, in either order.
+    for (int tried = 0; tried < 3 && !app->openLayer().empty(); ++tried) {
+        tap(ms::KeyCode::FocusNext);
+        expect(frame.record(*app), "the focused control is drawn");
+        tap(ms::KeyCode::Commit);
+        now += 1000;
+        step();
+    }
+    expect(app->openLayer().empty(), "the keyboard alone dismisses the notice");
     press(app->shellScreen(), "page-next");
     expect(app->page() == 1, "the page left is still drawn as the change begins");
     now += 1000;
