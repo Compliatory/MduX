@@ -174,6 +174,9 @@ struct GlyphRecord {
     /// A glyph-keyed record (ADR-065): reachable only through `GSUB`, so `codePoint` is zero and means nothing. Run
     /// records index it like any other; `find()` never returns it.
     bool shaped{false};
+    /// For a glyph-keyed record, which face of the fallback chain `glyphIndex` belongs to, 0 the source face: a glyph
+    /// index is only unique within one face. Zero for a code-point record, whose face its code point decides.
+    std::uint8_t face{0};
 
     [[nodiscard]] bool isBlank() const noexcept {
         return width == 0 || height == 0;

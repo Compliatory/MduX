@@ -159,6 +159,8 @@ template <typename T>
         json::Value entry = json::Value::emptyObject();
         if (!shaped) {
             static_cast<void>(entry.set("codePoint", json::Value::integer(glyph.codePoint)));
+        } else if (glyph.face != 0) {
+            static_cast<void>(entry.set("face", json::Value::integer(glyph.face)));
         }
         static_cast<void>(entry.set("glyphIndex", json::Value::integer(glyph.glyphIndex)));
         static_cast<void>(entry.set("advanceWidth", json::Value::integer(glyph.advanceWidth)));
@@ -392,7 +394,12 @@ ResultVoid<SchemaError> FontPackage::validate() const noexcept {
         if (glyph.codePoint >= surrogateFirst && glyph.codePoint <= surrogateLast) {
             return err(SchemaError::SurrogateCodePoint);
         }
-        if (glyph.shaped && (i == 0 || glyph.codePoint != 0 || (glyphs[i - 1].shaped && glyphs[i - 1].glyphIndex >= glyph.glyphIndex))) {
+        if (!glyph.shaped && glyph.face != 0) {
+            return err(SchemaError::ShapedGlyphsMisplaced);
+        }
+        if (glyph.shaped
+            && (i == 0 || glyph.codePoint != 0
+                || (glyphs[i - 1].shaped && std::pair{glyphs[i - 1].face, glyphs[i - 1].glyphIndex} >= std::pair{glyph.face, glyph.glyphIndex}))) {
             return err(SchemaError::ShapedGlyphsMisplaced);
         }
         if (!glyph.shaped && i > 0 && glyphs[i - 1].shaped) {
@@ -663,6 +670,16 @@ Result<FontPackage, SchemaError> FontPackage::parse(std::string_view text) noexc
         }
         if (isShaped && entry.find("codePoint") != nullptr) {
             return err(SchemaError::ShapedGlyphsMisplaced);
+        }
+        if (entry.find("face") != nullptr) {
+            if (!isShaped) {
+                return err(SchemaError::ShapedGlyphsMisplaced);
+            }
+            auto face = requireIntIn<std::uint8_t>(entry, "face");
+            if (!face.has_value()) {
+                return err(face.error());
+            }
+            glyph.face = *face;
         }
         auto index = requireIntIn<std::uint16_t>(entry, "glyphIndex");
         if (!index.has_value()) {

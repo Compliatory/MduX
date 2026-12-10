@@ -548,6 +548,9 @@ std::optional<Refusal> Substitution::applyAt(std::uint16_t index, std::vector<Gl
             if (!match) {
                 continue;
             }
+            // One past the last matched input glyph, kept true while the records grow or shrink the sequence: the lookup
+            // resumes there, never inside what a record produced.
+            std::size_t end = matched.back() + 1;
             for (const auto& [input, nested] : rule.records) {
                 if (input >= matched.size() || matched[input] >= glyphs.size()) {
                     continue;
@@ -560,6 +563,8 @@ std::optional<Refusal> Substitution::applyAt(std::uint16_t index, std::vector<Gl
                 }
                 const std::ptrdiff_t delta = static_cast<std::ptrdiff_t>(glyphs.size()) - static_cast<std::ptrdiff_t>(before);
                 if (delta != 0) {
+                    end = static_cast<std::size_t>(std::max<std::ptrdiff_t>(static_cast<std::ptrdiff_t>(end) + delta,
+                                                                            static_cast<std::ptrdiff_t>(matched[input])));
                     for (std::size_t later = input + 1u; later < matched.size(); ++later) {
                         const std::ptrdiff_t moved = static_cast<std::ptrdiff_t>(matched[later]) + delta;
                         matched[later]             = static_cast<std::size_t>(std::max<std::ptrdiff_t>(moved, static_cast<std::ptrdiff_t>(matched[input])));
@@ -567,7 +572,7 @@ std::optional<Refusal> Substitution::applyAt(std::uint16_t index, std::vector<Gl
                 }
             }
             applied = true;
-            next    = std::max(matched.back() + 1, at + 1);
+            next    = std::max(end, at);
             return std::nullopt;
         }
     }
@@ -583,13 +588,18 @@ std::optional<Refusal> Substitution::apply(Script script, std::string_view langu
     if (found == selections.end()) {
         return std::nullopt;
     }
-    for (const std::uint16_t index : found->second.unlisted) {
-        if (!found->second.lookups.contains(index) && reaches(lookups_[index], glyphs)) {
-            return Refusal{std::format("reaches GSUB lookup {}, which only a required feature outside {{ccmp, locl}} names", index)};
-        }
-    }
+    // Both lists in lookup-list order, so a required lookup this baker does not apply is checked against what the
+    // lookups before it made of the string, which is what it would have seen.
+    std::set<std::uint16_t> order = found->second.lookups;
+    order.insert(found->second.unlisted.begin(), found->second.unlisted.end());
     std::size_t budget = maxSteps;
-    for (const std::uint16_t index : found->second.lookups) {
+    for (const std::uint16_t index : order) {
+        if (!found->second.lookups.contains(index)) {
+            if (reaches(lookups_[index], glyphs)) {
+                return Refusal{std::format("reaches GSUB lookup {}, which only a required feature outside {{ccmp, locl}} names", index)};
+            }
+            continue;
+        }
         for (std::size_t at = 0; at < glyphs.size();) {
             std::size_t next    = at + 1;
             bool        applied = false;

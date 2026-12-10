@@ -1433,14 +1433,30 @@ struct LineBox {
     return std::nullopt;
 }
 
+/// One face's glyph for a code point: the first face of the chain that maps it.
+struct FaceGlyph {
+    std::size_t   face{0};
+    std::uint16_t glyph{0};
+};
+
+[[nodiscard]] std::optional<FaceGlyph> faceGlyphFor(std::span<const truetype::Font> faces, char32_t point) {
+    for (std::size_t face = 0; face < faces.size(); ++face) {
+        if (const auto found = truetype::glyphForCodePoint(faces[face], point); found.has_value()) {
+            return FaceGlyph{face, *found};
+        }
+    }
+    return std::nullopt;
+}
+
 /**
  * @brief Substitutes `points`, one script run at a time, with the lookups of `ccmp` and `locl`.
  *
- * `mapped[i]` is the first face's glyph for `points[i]`, or nullopt for a code point that face does not draw, which
- * ends a run. The result carries, for each glyph, the position in `points` it came from.
+ * `mapped[i]` is the face of the chain that draws `points[i]` and its glyph there, or nullopt for a code point none
+ * draws, which ends a run, as a change of face does: a face's lookups see only its own glyphs. `substitutions` holds
+ * one entry a face. The result carries, for each glyph, the position in `points` it came from.
  */
-[[nodiscard]] std::optional<gsub::Refusal> substituteRuns(const gsub::Substitution& substitution, std::string_view language,
-                                                          std::span<const char32_t> points, std::span<const std::optional<std::uint16_t>> mapped,
+[[nodiscard]] std::optional<gsub::Refusal> substituteRuns(std::span<const gsub::Substitution> substitutions, std::string_view language,
+                                                          std::span<const char32_t> points, std::span<const std::optional<FaceGlyph>> mapped,
                                                           std::vector<gsub::Glyph>& out) {
     std::optional<gsub::Script> first;
     for (const char32_t point : points) {
@@ -1449,11 +1465,12 @@ struct LineBox {
         }
     }
     gsub::Script             current = first.value_or(gsub::Script::Latin);
+    std::size_t              face = 0;
     std::vector<gsub::Glyph> run;
     std::optional<gsub::Refusal> refusal;
     const auto flush = [&] {
         if (!run.empty() && !refusal.has_value()) {
-            refusal = substitution.apply(current, language, run);
+            refusal = substitutions[face].apply(current, language, run);
             out.insert(out.end(), run.begin(), run.end());
         }
         run.clear();
@@ -1468,14 +1485,18 @@ struct LineBox {
             flush();
             continue;
         }
-        run.push_back({.id = *mapped[i], .source = i, .substituted = false});
+        if (mapped[i]->face != face) {
+            flush();
+            face = mapped[i]->face;
+        }
+        run.push_back({.id = mapped[i]->glyph, .source = i, .substituted = false});
     }
     flush();
     return refusal;
 }
 
 [[nodiscard]] std::optional<std::vector<BakedGlyph>> rasteriseCharset(std::span<const truetype::Font> faces, const FontSpec& spec,
-                                                                      const std::set<char32_t>* wanted, const std::set<std::uint16_t>& shapedIds,
+                                                                      const std::set<char32_t>* wanted, const std::set<std::pair<std::size_t, std::uint16_t>>& shapedIds,
                                                                       std::string_view recipePath,
                                                                       std::vector<cli::Diagnostic>& diagnostics) {
     std::vector<BakedGlyph> baked;
@@ -1633,8 +1654,8 @@ struct LineBox {
             bake(point, face, *glyphIndex, false);
         }
     }
-    for (const std::uint16_t id : shapedIds) {
-        bake(0, 0, id, true);
+    for (const auto& [face, id] : shapedIds) {
+        bake(0, face, id, true);
     }
     if (failed) {
         return std::nullopt;
@@ -1761,14 +1782,15 @@ using SlotIndex = std::vector<const atlas::GlyphSlot*>;
                                                       .bitmapOriginX   = glyph.bitmapOriginX,
                                                       .bitmapOriginY   = glyph.bitmapOriginY,
                                                       .page            = slot.page,
-                                                      .shaped          = glyph.shaped});
+                                                      .shaped          = glyph.shaped,
+                                                      .face            = static_cast<std::uint8_t>(glyph.shaped ? glyph.face : 0)});
     }
     // The schema requires ascending code-point order so its find() can binary-search. The bake
     // walks the recipe's ranges in the order they were written, which is not necessarily sorted.
     // Glyph-keyed records follow the code-point ones, by glyph index (ADR-065).
     std::sort(package.glyphs.begin(), package.glyphs.end(), [](const fontpkg::GlyphRecord& a, const fontpkg::GlyphRecord& b) noexcept {
-        return std::tuple{a.shaped, a.shaped ? 0U : static_cast<std::uint32_t>(a.codePoint), a.glyphIndex}
-               < std::tuple{b.shaped, b.shaped ? 0U : static_cast<std::uint32_t>(b.codePoint), b.glyphIndex};
+        return std::tuple{a.shaped, a.shaped ? 0U : static_cast<std::uint32_t>(a.codePoint), a.face, a.glyphIndex}
+               < std::tuple{b.shaped, b.shaped ? 0U : static_cast<std::uint32_t>(b.codePoint), b.face, b.glyphIndex};
     });
 
     // The restricted charset is the recipe's ranges, sorted. It is what the .medui compiler (#15)
@@ -1880,9 +1902,40 @@ struct SubsetPlan {
     return drawn;
 }
 
+/// Every line `points` could be drawn as: the whole string, and for a wrapped one each stretch from a break
+/// opportunity to the end of a word, with the three full stops of a truncation (#447) where it may be truncated. A
+/// superset of what `breakLines()` and `elide()` try.
+[[nodiscard]] std::vector<std::u32string> possibleLines(const std::u32string& points, bool wrapped, bool elided) {
+    if (!wrapped) {
+        return {points};
+    }
+    std::vector<std::size_t> starts{0};
+    std::vector<std::size_t> ends{points.size()};
+    for (std::size_t i = 1; i < points.size(); ++i) {
+        if (points[i] != U' ' && (points[i - 1] == U' ' || points[i - 1] == U'-')) {
+            starts.push_back(i);
+        }
+        if (points[i - 1] != U' ' && (points[i] == U' ' || points[i - 1] == U'-')) {
+            ends.push_back(i);
+        }
+    }
+    std::vector<std::u32string> lines;
+    for (const std::size_t begin : starts) {
+        for (const std::size_t end : ends) {
+            if (end > begin) {
+                lines.push_back(points.substr(begin, end - begin));
+                if (elided) {
+                    lines.push_back(lines.back() + U"...");
+                }
+            }
+        }
+    }
+    return lines;
+}
+
 /// What the font bake adds to its atlas for `GSUB` (ADR-065).
 struct ShapedPlan {
-    std::map<std::uint16_t, std::vector<std::string>> glyphs;  ///< glyph index -> what needs it
+    std::map<std::pair<std::size_t, std::uint16_t>, std::vector<std::string>> glyphs;  ///< (face, glyph index) -> what needs it
     std::vector<evidence::FileRecord>                 texts;   ///< the `[shaping]` texts, as bake inputs
 };
 
@@ -1890,11 +1943,13 @@ struct ShapedPlan {
  * @brief Substitutes every string of the `[subset]` and `[shaping]` texts that this font draws, under that text's
  *        language, and collects the glyphs no code-point record of the atlas holds.
  *
- * `baked` is the glyph index of every code point the atlas takes from the first face.
+ * `baked` is the face and glyph index of every code point the atlas takes. For a wrapped string every line it could be
+ * broken or truncated into is substituted, since a context sees only its own line.
  */
 [[nodiscard]] std::optional<ShapedPlan> planShaping(const Recipe& recipe, std::string_view recipePath, const std::filesystem::path& root,
-                                                    const truetype::Font& face, std::span<const std::byte> faceBytes,
-                                                    const std::set<std::uint16_t>& baked, std::vector<cli::Diagnostic>& diagnostics) {
+                                                    std::span<const truetype::Font> faces, std::span<const std::span<const std::byte>> faceBytes,
+                                                    const std::set<std::pair<std::size_t, std::uint16_t>>& baked,
+                                                    std::vector<cli::Diagnostic>& diagnostics) {
     const FontSpec&   spec = *recipe.font;
     const std::string self = std::format("generated/font/{}/package.json", recipe.id);
     ShapedPlan        plan;
@@ -1903,11 +1958,16 @@ struct ShapedPlan {
     if (paths.empty()) {
         return plan;
     }
-    std::string error;
-    const auto  substitution = gsub::Substitution::parse(faceBytes, error);
-    if (!substitution.has_value()) {
-        report(diagnostics, std::string{recipePath}, 0, gsubUnusable, std::format("'{}': {}", spec.source, error));
-        return std::nullopt;
+    std::vector<gsub::Substitution> substitutions;
+    for (std::size_t face = 0; face < faceBytes.size(); ++face) {
+        std::string error;
+        auto        substitution = gsub::Substitution::parse(faceBytes[face], error);
+        if (!substitution.has_value()) {
+            report(diagnostics, std::string{recipePath}, 0, gsubUnusable,
+                   std::format("'{}': {}", face == 0 ? spec.source : spec.fallback[face - 1], error));
+            return std::nullopt;
+        }
+        substitutions.push_back(std::move(*substitution));
     }
     for (const std::string& path : paths) {
         const auto resolved = confine(root, path);
@@ -1936,23 +1996,33 @@ struct ShapedPlan {
                 report(diagnostics, path, 0, recipeStringsMalformed, std::format("the value for '{}' is not valid UTF-8", entry.key));
                 return std::nullopt;
             }
-            const std::u32string                      points = normalize::nfc(std::u32string{decoded->begin(), decoded->end()});
-            std::vector<std::optional<std::uint16_t>> mapped;
-            for (const char32_t point : points) {
-                mapped.push_back(truetype::glyphForCodePoint(face, point));
+            const std::u32string points = normalize::nfc(std::u32string{decoded->begin(), decoded->end()});
+            bool                 wrapped = false;
+            bool                 elided  = false;
+            if (text->wrap.has_value()) {
+                const auto at = static_cast<std::size_t>(std::ranges::find(text->wrap->keys, entry.key) - text->wrap->keys.begin());
+                wrapped       = at < text->wrap->keys.size();
+                elided        = at < text->wrap->elideAtLines.size() && text->wrap->elideAtLines[at] != 0;
             }
-            std::vector<gsub::Glyph> shaped;
-            if (const auto refusal = substituteRuns(*substitution, languageSystemOf(text->locale), points, mapped, shaped); refusal.has_value()) {
-                report(diagnostics, std::string{recipePath}, 0, substitutionRefused,
-                       std::format("'{}' of '{}' {}", entry.key, path, refusal->what), "Only the ccmp and locl features of Tier 1 are applied.");
-                return std::nullopt;
-            }
-            for (const gsub::Glyph& glyph : shaped) {
-                if (glyph.substituted && !baked.contains(glyph.id)) {
-                    std::vector<std::string>& needers = plan.glyphs[glyph.id];
-                    const std::string         who     = std::format("text:{}/{}", text->id, entry.key);
-                    if (needers.empty() || needers.back() != who) {
-                        needers.push_back(who);
+            for (const std::u32string& line : possibleLines(points, wrapped, elided)) {
+                std::vector<std::optional<FaceGlyph>> mapped;
+                for (const char32_t point : line) {
+                    mapped.push_back(faceGlyphFor(faces, point));
+                }
+                std::vector<gsub::Glyph> shaped;
+                if (const auto refusal = substituteRuns(substitutions, languageSystemOf(text->locale), line, mapped, shaped); refusal.has_value()) {
+                    report(diagnostics, std::string{recipePath}, 0, substitutionRefused,
+                           std::format("'{}' of '{}' {}", entry.key, path, refusal->what), "Only the ccmp and locl features of Tier 1 are applied.");
+                    return std::nullopt;
+                }
+                for (const gsub::Glyph& glyph : shaped) {
+                    const std::pair key{mapped[glyph.source]->face, glyph.id};
+                    if (glyph.substituted && !baked.contains(key)) {
+                        std::vector<std::string>& needers = plan.glyphs[key];
+                        const std::string         who     = std::format("text:{}/{}", text->id, entry.key);
+                        if (needers.empty() || needers.back() != who) {
+                            needers.push_back(who);
+                        }
                     }
                 }
             }
@@ -2108,23 +2178,25 @@ struct ShapedPlan {
 
     // The first face's glyph of every code point the atlas will hold: a substitution reaching one of those needs no
     // record of its own.
-    std::set<std::uint16_t> encoded;
+    std::set<std::pair<std::size_t, std::uint16_t>> encoded;
     for (const std::vector<CharsetRange>* ranges : {&spec.charset, &spec.marks}) {
         for (const CharsetRange& range : *ranges) {
             for (char32_t point = range.first; point <= range.last; ++point) {
                 if (!subset.has_value() || subset->wanted.contains(point)) {
-                    if (const auto index = truetype::glyphForCodePoint(faces.front(), point); index.has_value()) {
-                        encoded.insert(*index);
+                    if (const auto drawn = faceGlyphFor(faces, point); drawn.has_value()) {
+                        encoded.insert({drawn->face, drawn->glyph});
                     }
                 }
             }
         }
     }
-    const auto shaping = planShaping(recipe, recipePath, root, faces.front(), *fontBytes, encoded, diagnostics);
+    std::vector<std::span<const std::byte>> chainBytes{*fontBytes};
+    chainBytes.insert(chainBytes.end(), fallbackBytes.begin(), fallbackBytes.end());
+    const auto shaping = planShaping(recipe, recipePath, root, faces, chainBytes, encoded, diagnostics);
     if (!shaping.has_value()) {
         return std::nullopt;
     }
-    std::set<std::uint16_t> shapedIds;
+    std::set<std::pair<std::size_t, std::uint16_t>> shapedIds;
     for (const auto& [index, needers] : shaping->glyphs) {
         shapedIds.insert(index);
     }
@@ -2199,7 +2271,10 @@ struct ShapedPlan {
                 who.push_back(json::Value::string(needer));
             }
             json::Value entry = json::Value::emptyObject();
-            static_cast<void>(entry.set("glyphIndex", json::Value::integer(index)));
+            static_cast<void>(entry.set("glyphIndex", json::Value::integer(index.second)));
+            if (index.first != 0) {
+                static_cast<void>(entry.set("face", json::Value::string(spec.fallback[index.first - 1])));
+            }
             static_cast<void>(entry.set("requiredBy", json::Value::array(std::move(who))));
             shapedValues.push_back(std::move(entry));
         }
@@ -2428,9 +2503,11 @@ struct LoadedFont {
 /// The font file a package was baked from, with the mark anchors and substitutions read out of it.
 struct ShapingSource {
     std::string                          path;
-    std::vector<std::byte>               bytes;
-    truetype::Font                       face;  ///< spans into `bytes`
-    gsub::Substitution                   substitution;
+    std::vector<std::vector<std::byte>>  bytes;          ///< one a face of the chain, the source face first
+    std::vector<truetype::Font>          faces;          ///< spans into `bytes`
+    std::vector<gsub::Substitution>      substitutions;  ///< one a face
+    std::vector<std::string>             paths;          ///< one a face
+    mutable std::set<std::size_t>        replaced;       ///< the faces a substitution replaced a glyph of
     std::optional<gpos::MarkPositioning> anchors;  ///< read only for a string that holds a mark
     std::set<char32_t>                   foreign;  ///< code points of the package a fallback face drew
 };
@@ -2466,45 +2543,67 @@ struct ShapingSource {
         return refuse(std::format("'{}' does not attest the font package '{}'", reportName, fontPath));
     }
 
-    const evidence::FileRecord& input  = bake->inputs.front();
-    const auto                  source = confine(root, input.path);
-    auto                        bytes  = source.has_value() ? readFile(*source) : std::nullopt;
-    if (!bytes.has_value() || evidence::sha256(*bytes) != input.sha256) {
-        return refuse(std::format("'{}' is missing, or is not the file '{}' records", input.path, reportName));
+    // The source face, then the fallback faces the report's options name (#454), which follow it among the inputs.
+    const json::Value* fallback = bake->options.find("fallback");
+    const std::size_t  count    = 1 + (fallback != nullptr && fallback->kind() == json::Value::Kind::Array ? fallback->elements().size() : 0);
+    if (bake->inputs.size() < count) {
+        return refuse(std::format("'{}' records fewer inputs than its font chain has faces", reportName));
     }
-    std::string error;
-    auto        substitution = gsub::Substitution::parse(*bytes, error);
-    if (!substitution.has_value()) {
-        report(diagnostics, std::string{recipePath}, 0, gsubUnusable, std::format("'{}': {}", input.path, error));
-        return std::nullopt;
+    std::vector<std::vector<std::byte>> chain;
+    std::vector<gsub::Substitution>     substitutions;
+    std::vector<std::string>            paths;
+    for (std::size_t index = 0; index < count; ++index) {
+        const evidence::FileRecord& input  = bake->inputs[index];
+        const auto                  source = confine(root, input.path);
+        auto                        bytes  = source.has_value() ? readFile(*source) : std::nullopt;
+        if (!bytes.has_value() || evidence::sha256(*bytes) != input.sha256) {
+            return refuse(std::format("'{}' is missing, or is not the file '{}' records", input.path, reportName));
+        }
+        std::string error;
+        auto        substitution = gsub::Substitution::parse(*bytes, error);
+        if (!substitution.has_value()) {
+            report(diagnostics, std::string{recipePath}, 0, gsubUnusable, std::format("'{}': {}", input.path, error));
+            return std::nullopt;
+        }
+        substitutions.push_back(std::move(*substitution));
+        paths.push_back(input.path);
+        chain.push_back(std::move(*bytes));
     }
+    const evidence::FileRecord& input = bake->inputs.front();
+    std::string                 error;
     std::optional<gpos::MarkPositioning> anchors;
     if (wantAnchors) {
-        anchors = gpos::MarkPositioning::parse(*bytes, substitution->definitions(), error);
+        anchors = gpos::MarkPositioning::parse(chain.front(), substitutions.front().definitions(), error);
         if (!anchors.has_value()) {
             return refuse(std::format("'{}': {}", input.path, error));
         }
     }
-    // The face spans into `bytes`, whose buffer a move of the vector keeps.
-    const auto face = truetype::parse(*bytes);
-    if (!face.has_value()) {
-        return refuse(std::format("'{}': {}", input.path, truetype::describe(face.error())));
+    // A face spans into its bytes, whose buffer a move of the vector keeps.
+    std::vector<truetype::Font> faces;
+    for (std::size_t index = 0; index < chain.size(); ++index) {
+        const auto face = truetype::parse(chain[index]);
+        if (!face.has_value()) {
+            return refuse(std::format("'{}': {}", bake->inputs[index].path, truetype::describe(face.error())));
+        }
+        faces.push_back(*face);
     }
     std::set<char32_t> foreign;
     for (const fontpkg::GlyphRecord& glyph : font.package.glyphs) {
-        if (!glyph.shaped && !truetype::glyphForCodePoint(*face, glyph.codePoint).has_value()) {
+        if (!glyph.shaped && !truetype::glyphForCodePoint(faces.front(), glyph.codePoint).has_value()) {
             foreign.insert(glyph.codePoint);
         }
     }
     if (anchors.has_value()) {
         anchors->foreign = foreign;
     }
-    return ShapingSource{.path         = input.path,
-                         .bytes        = std::move(*bytes),
-                         .face         = *face,
-                         .substitution = std::move(*substitution),
-                         .anchors      = std::move(anchors),
-                         .foreign      = std::move(foreign)};
+    return ShapingSource{.path          = input.path,
+                         .bytes         = std::move(chain),
+                         .faces         = std::move(faces),
+                         .substitutions = std::move(substitutions),
+                         .paths         = std::move(paths),
+                         .replaced      = {},
+                         .anchors       = std::move(anchors),
+                         .foreign       = std::move(foreign)};
 }
 
 /**
@@ -2736,15 +2835,15 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
         return;
     }
     const ShapingSource&                      source = *shaping.source;
-    std::vector<char32_t>                     points;
-    std::vector<std::optional<std::uint16_t>> mapped;
+    std::vector<char32_t>                 points;
+    std::vector<std::optional<FaceGlyph>> mapped;
     for (const LineItem& item : items) {
         points.push_back(item.point);
-        mapped.push_back(source.foreign.contains(item.point) ? std::nullopt : truetype::glyphForCodePoint(source.face, item.point));
+        mapped.push_back(faceGlyphFor(source.faces, item.point));
     }
     std::vector<gsub::Glyph> shaped;
     std::vector<gsub::Glyph> runs;
-    if (const auto refusal = substituteRuns(source.substitution, shaping.language, points, mapped, runs); refusal.has_value()) {
+    if (const auto refusal = substituteRuns(source.substitutions, shaping.language, points, mapped, runs); refusal.has_value()) {
         fail(substitutionRefused, refusal->what, "Only the ccmp and locl features of Tier 1 are applied.");
         return;
     }
@@ -2771,9 +2870,16 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
             result.push_back(items[glyph.source]);
             continue;
         }
+        // A glyph index means something only within its face.
+        const std::size_t           face   = mapped[glyph.source]->face;
         const fontpkg::GlyphRecord* record = nullptr;
         for (const fontpkg::GlyphRecord& candidate : font.glyphs) {
-            if (candidate.glyphIndex == glyph.id && (candidate.shaped || !source.foreign.contains(candidate.codePoint))) {
+            std::size_t drawnBy = candidate.face;
+            if (!candidate.shaped) {
+                const auto own = faceGlyphFor(source.faces, candidate.codePoint);
+                drawnBy        = own.has_value() ? own->face : source.faces.size();
+            }
+            if (candidate.glyphIndex == glyph.id && drawnBy == face) {
                 record = &candidate;
                 break;
             }
@@ -2785,12 +2891,13 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
                  "List this text recipe in the font recipe's [shaping] texts (or its [subset] texts) and re-bake the font.");
             return;
         }
-        if (source.substitution.definitions().classOf(glyph.id) == 3 && !isMark(point)) {
+        if (source.substitutions[face].definitions().classOf(glyph.id) == 3 && !isMark(point)) {
             fail(substitutionRefused,
                  std::format("decomposes U+{:04X} into a mark the baker cannot place", static_cast<std::uint32_t>(point)),
                  "Write the string without this character.");
             return;
         }
+        source.replaced.insert(face);
         result.push_back({.point = point, .glyph = record, .substituted = true});
     }
     keepUnmapped(items.size());
@@ -2890,7 +2997,7 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
         const std::uint8_t combining = normalize::combiningClass(point);
         // A substitution to the font's dotless i or j (`ccmp`) removes the dot a mark above would otherwise sit on.
         const bool dotRemoved = base->substituted && std::ranges::any_of(std::array{U'\u0131', U'\u0237'}, [&](char32_t dotless) {
-            return truetype::glyphForCodePoint(shaping.source->face, dotless) == base->glyph->glyphIndex;
+            return truetype::glyphForCodePoint(shaping.source->faces.front(), dotless) == base->glyph->glyphIndex;
         });
         if (combining == 230 && isSoftDotted(base->point) && !dotRemoved) {
             fail(markOnSoftDotted,
@@ -3927,7 +4034,13 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
     for (const auto& [path, source] : shaping) {
         // A file that was read and changed nothing is not an input: the output does not depend on it.
         if ((needsAnchors.contains(path) || substitutedIn.contains(path)) && anchorFiles.insert(source.path).second) {
-            inputs.push_back(fileRecord(source.path, source.bytes));
+            inputs.push_back(fileRecord(source.path, source.bytes.front()));
+        }
+        // A fallback face (#454) is an input once its own lookups replaced a glyph.
+        for (const std::size_t face : source.replaced) {
+            if (face != 0 && anchorFiles.insert(source.paths[face]).second) {
+                inputs.push_back(fileRecord(source.paths[face], source.bytes[face]));
+            }
         }
     }
 

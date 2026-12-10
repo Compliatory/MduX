@@ -452,6 +452,10 @@ const mdux::spec::Register lookupTypes{
                       expect("chaining, classes", ccmpFont({{6, {chain2(6, 5, 1)}}, nested}), {6, 5, 6}, {6, 5, 46});
                       expect("chaining, coverage", ccmpFont({{6, {chain3({{4}}, {{6}}, {{7}}, {{0, 1}})}}, nested}), {4, 6, 7, 6, 7}, {4, 46, 7, 6, 7});
                       // Extension: type 7 wrapping a single substitution.
+                      // A multiple substitution on the last input: the lookup resumes after all it produced, not inside it.
+                      expect("context, nested expansion",
+                             ccmpFont({{6, {chain3({}, {{5}}, {}, {{0, 1}})}}, {2, {multiple(5, {7, 5})}}}),
+                             {5, 6}, {7, 5, 6});
                       Bytes extension;
                       u16(extension, 1);
                       u16(extension, 1);
@@ -519,6 +523,10 @@ const mdux::spec::Register closedList{
                       const Bytes required = sfnt({{"GSUB", gsubTable({{.tag = "", .features = {}, .required = 0}}, {{"liga", {0}}}, one)}});
                       checks.expect(!shaped(required, {5}, "", why).has_value() && why.contains("required feature"), "a required liga: " + why);
                       checks.expect(shaped(required, {7}, "", why).has_value(), "unreached, it refuses nothing");
+                      // ccmp turns 5 into 10, which the later required liga covers: seen only in lookup-list order.
+                      const std::vector<Lookup> two{{1, {singleDelta({5}, 5)}}, {1, {singleDelta({10}, 1)}}};
+                      const Bytes               later = sfnt({{"GSUB", gsubTable({{.tag = "", .features = {0}, .required = 1}}, {{"ccmp", {0}}, {"liga", {1}}}, two)}});
+                      checks.expect(!shaped(later, {5}, "", why).has_value() && why.contains("required feature"), "reached after ccmp: " + why);
                       const Bytes optional = sfnt({{"GSUB", gsubTable({{.tag = "", .features = {0}}}, {{"liga", {0}}}, one)}});
                       checks.expect(shaped(optional, {5}, "", why) == std::vector<std::uint16_t>{5}, "an optional liga stays off");
                       checks.raise();
@@ -597,7 +605,23 @@ constexpr std::uint16_t dottedForm   = 5;  // unencoded
 constexpr std::uint16_t glyphCount   = 6;
 
 /// Six square glyphs: a space, s-cedilla and i, and the two forms only `locl` reaches.
-[[nodiscard]] Bytes localisedFont() {
+[[nodiscard]] Bytes localisedLocl() {
+    return gsubTable({{.tag = "", .features = {}}, {.tag = "ROM ", .features = {0}}, {.tag = "TRK ", .features = {1}}},
+                     {{"locl", {0}}, {"locl", {1}}},
+                     {{1, {singleList({{cedillaGlyph, commaForm}})}}, {1, {singleList({{iGlyph, dottedForm}})}}});
+}
+
+/// `ccmp` gives an `i` before a space one form and any other `i` another, so a line's last `i` differs from the same
+/// `i` inside the whole string.
+[[nodiscard]] Bytes lineEndGsub() {
+    return gsubTable({{.tag = "", .features = {0}}},
+                     {{"ccmp", {0, 1}}},
+                     {{6, {chain3({}, {{iGlyph}}, {{spaceGlyph}}, {{0, 2}})}},
+                      {1, {singleList({{iGlyph, dottedForm}})}},
+                      {1, {singleList({{iGlyph, commaForm}})}}});
+}
+
+[[nodiscard]] Bytes localisedFont(const Bytes& substitutions = localisedLocl(), bool withCedilla = true) {
     Bytes square;
     u16(square, 1);
     u16(square, 100);
@@ -641,8 +665,8 @@ constexpr std::uint16_t glyphCount   = 6;
     Bytes hhea(36, 0);
     hhea[4]  = 0x03;  // ascender 800
     hhea[5]  = 0x20;
-    hhea[6]  = 0xFF;  // descender -200
-    hhea[7]  = 0x38;
+    hhea[6]  = 0xFE;  // descender -400, room for a fallback face's marks below
+    hhea[7]  = 0x70;
     hhea[35] = glyphCount;
     Bytes hmtx;
     for (std::uint16_t glyph = 0; glyph < glyphCount; ++glyph) {
@@ -657,17 +681,18 @@ constexpr std::uint16_t glyphCount   = 6;
     u32(cmap, 12);
     u16(cmap, 12);  // format 12
     u16(cmap, 0);
-    u32(cmap, 16 + 3 * 12);
+    std::vector<std::pair<std::uint32_t, std::uint16_t>> mapping{{0x20u, spaceGlyph}, {0x69u, iGlyph}};
+    if (withCedilla) {
+        mapping.emplace_back(0x15Fu, cedillaGlyph);
+    }
+    u32(cmap, static_cast<std::uint32_t>(16 + mapping.size() * 12));
     u32(cmap, 0);
-    u32(cmap, 3);
-    for (const auto& [point, glyph] : {std::pair{0x20u, spaceGlyph}, std::pair{0x69u, iGlyph}, std::pair{0x15Fu, cedillaGlyph}}) {
+    u32(cmap, static_cast<std::uint32_t>(mapping.size()));
+    for (const auto& [point, glyph] : mapping) {
         u32(cmap, point);
         u32(cmap, point);
         u32(cmap, glyph);
     }
-    const Bytes substitutions = gsubTable({{.tag = "", .features = {}}, {.tag = "ROM ", .features = {0}}, {.tag = "TRK ", .features = {1}}},
-                                          {{"locl", {0}}, {"locl", {1}}},
-                                          {{1, {singleList({{cedillaGlyph, commaForm}})}}, {1, {singleList({{iGlyph, dottedForm}})}}});
     return sfnt({{"GSUB", substitutions}, {"cmap", cmap}, {"glyf", glyf}, {"head", head}, {"hhea", hhea}, {"hmtx", hmtx}, {"loca", loca}, {"maxp", maxp}});
 }
 
@@ -685,6 +710,9 @@ struct Repository {
         std::filesystem::create_directories(root / "recipes/font");
         const Bytes font = localisedFont();
         put(root / "recipes/font/built.ttf", {reinterpret_cast<const char*>(font.data()), font.size()});
+        for (const auto& [name, bytes] : {std::pair{"line-end", localisedFont(lineEndGsub())}, std::pair{"no-cedilla", localisedFont(localisedLocl(), false)}}) {
+            put(root / std::format("recipes/font/{}.ttf", name), {reinterpret_cast<const char*>(bytes.data()), bytes.size()});
+        }
         std::filesystem::copy_file(std::filesystem::path{MDUX_REPO_ROOT} / "recipes/font/noto-sans/NotoSans-Regular.ttf", root / "recipes/font/noto.ttf");
     }
     ~Repository() {
@@ -840,6 +868,55 @@ const mdux::spec::Register realRomanian{
                       const auto* cedilla = font.find(U'ş');
                       Assertions::require(cedilla != nullptr, "the encoded glyph is baked");
                       checks.expect(glyphsOf(*baked.outputs, font) != std::vector<std::uint16_t>{cedilla->glyphIndex}, "locl replaced the glyph");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register wrappedLines{
+    "A wrapped string's lines are shaped as lines when the font bake plans its glyphs", "evidence-unit", [] {
+        return speclab::Test("textbake-shaping-wrapped")
+            .Given("a font whose line-end form of i appears only once the string is broken", [] {})
+            .When("the font and the wrapped text are baked", [] {})
+            .Then("the atlas holds the form the first line needs",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const Repository   repository;
+                      const std::string  text = textRecipe("en-US", "i \\u015F") + "[wrap]\nlineAdvance = 24\nkeys = [\"K\"]\nmaxWidths = [12]\n";
+                      put(repository.root / "recipes/text/wrapped.toml", text);
+                      const auto   font  = bakeFont(repository, "line-end", builtRanges, {"recipes/text/wrapped.toml"});
+                      const Result baked = run(repository, "recipes/text/t.toml", text);
+                      Assertions::require(baked.outputs.has_value(), "the text bakes: {}", baked.code);
+                      checks.expect(glyphsOf(*baked.outputs, font) == std::vector<std::uint16_t>{dottedForm, cedillaGlyph}, "each line as broken");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register fallbackForms{
+    "A character a fallback face draws takes that face's locl form, from a record that names the face", "evidence-unit", [] {
+        return speclab::Test("textbake-locl-fallback")
+            .Given("a first face without U+015F, Noto Sans behind it and a Romanian text", [] {})
+            .When("the font and the text are baked", [] {})
+            .Then("the text indexes a glyph-keyed record of face 1",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const Repository   repository;
+                      const std::string  text = textRecipe("ro-RO", "\\u015F");
+                      put(repository.root / "recipes/text/ro.toml", text);
+                      const Result baked = run(repository, "recipes/font/f.toml",
+                                               fontRecipe("no-cedilla", "names = [\"space\", \"s-cedilla\"]\nfirstCodePoints = [32, 351]\nlastCodePoints = [32, 351]",
+                                                          "[fallback]\nsources = [\"recipes/font/noto.ttf\"]\n[shaping]\ntexts = [\"recipes/text/ro.toml\"]\n"));
+                      Assertions::require(baked.outputs.has_value(), "the font bakes: {}", baked.code);
+                      std::vector<cli::Diagnostic> diagnostics;
+                      Assertions::require(bake::write(*baked.outputs, repository.root / "generated/font/f", diagnostics), "the font is written");
+                      const auto font = mdux::font::FontPackage::parse(baked.outputs->packageJson);
+                      Assertions::require(font.has_value(), "the package parses");
+                      checks.expect(font->glyphs.back().shaped && font->glyphs.back().face == 1, "a glyph-keyed record of the fallback face");
+                      checks.expect(font->write() == baked.outputs->packageJson, "which round-trips");
+                      const Result run1 = run(repository, "recipes/text/t.toml", text);
+                      Assertions::require(run1.outputs.has_value(), "the text bakes: {}", run1.code);
+                      checks.expect(glyphsOf(*run1.outputs, *font) == std::vector<std::uint16_t>{font->glyphs.back().glyphIndex}, "and the text uses it");
                       checks.raise();
                   })
             .Execute();

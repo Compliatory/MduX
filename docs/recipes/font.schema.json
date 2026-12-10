@@ -31,6 +31,7 @@
         "required": ["glyphIndex", "requiredBy"],
         "properties": {
           "glyphIndex": { "type": "integer", "minimum": 0, "maximum": 65535 },
+          "face": { "type": "string", "minLength": 1, "description": "The fallback face the glyph index belongs to; absent for the source face." },
           "requiredBy": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 }
         }
       },

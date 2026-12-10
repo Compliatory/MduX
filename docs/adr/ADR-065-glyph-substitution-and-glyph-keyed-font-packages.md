@@ -26,7 +26,8 @@ no certification or conformity claim.
 1. **Features.** `ccmp` and `locl`, together, in `LookupList` order, over each run of one script (Latin, Greek,
    Cyrillic; other characters join their neighbours'). `liga`, `dlig`, `hlig` and every other optional feature stay
    off. Substitution runs on each line of a text, after line breaking has chosen the characters and before marks
-   are positioned.
+   are positioned. With a fallback chain (#454) each face's own lookups apply to the characters it draws, and a
+   change of face ends a run.
 2. **Language system.** Derived from the locale's language subtag: `az`, `bg`, `ca`, `mk`, `mo`, `ro`, `sr`, `tr`
    select the OpenType tag of the same name; every other locale, and a font that does not declare the tag, takes the
    script's default. There is no recipe override. A text report records `shaping.language` and
@@ -35,15 +36,18 @@ no certification or conformity claim.
    (extension), honouring `GDEF` glyph classes, mark attachment classes and mark filtering sets. Parsing and
    application are bounded (table entries, nesting depth, steps, sequence length) because the font is untrusted.
 4. **Refusals.** A string that reaches a lookup of type 3 or 8, or a lookup only a *required* feature outside the
-   list names, fails the bake (`TXT052`); so does a substitution producing a mark from a character that is none.
+   list names, checked in `LookupList` order against what the lookups before it made of the string, fails the bake
+   (`TXT052`); so does a substitution producing a mark from a character that is none.
    A malformed table is `TXT051`. Nothing is skipped silently. `GPOS` keeps its own refusals (ADR-039).
 5. **Glyph-keyed records.** A font package may hold `shapedGlyphs`: records with a `glyphIndex` and no code point,
-   after the code-point records in glyph order. Run records index them like any other; `find()` never returns one, so
+   after the code-point records in face then glyph order; one from a fallback face states its `face`, since a glyph
+   index is unique only within a face. Run records index them like any other; `find()` never returns one, so
    dynamic text composed on the device cannot reach them. Such a package states `schemaVersion` 2; a package
    without them is written as version 1, byte for byte as before.
 6. **Which glyphs the atlas holds.** The font bake shapes the strings of its `[subset]` texts, and of the texts a
    new `[shaping] texts` table lists, under each text's language, and bakes the glyphs no code-point record holds,
-   recording them with what needs them. A text bake that reaches a glyph the package lacks fails (`TXT053`).
+   recording them with what needs them. For a wrapped string it shapes every line the text could be broken or
+   truncated into, because a context sees only its line. A text bake that reaches a glyph the package lacks fails (`TXT053`).
 7. **When the font file is read.** A text bake reads the face its package was baked from, proven by that package's
    report. A string holding a mark, or a locale with a language system of its own, requires it (`TXT034`); a package
    with no report beside it is otherwise shaped by `cmap` alone, which only hand-built fixtures are. The face is
