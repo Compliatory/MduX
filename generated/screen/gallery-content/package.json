@@ -191,6 +191,7 @@
       "spec": {
         "colorToken": "Theme.Colors.ScoreDigits",
         "fontIndex": 3,
+        "pattern": "###",
         "requirement": "SRS-GA-RATE",
         "source": "gallery.rate",
         "templateId": "TPL-GA-RATE"

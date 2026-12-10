@@ -137,6 +137,7 @@
       "spec": {
         "colorToken": "Theme.Colors.ScoreDigits",
         "fontIndex": 3,
+        "pattern": "###",
         "requirement": "SRS-TY-RATE",
         "source": "panel.rate",
         "templateId": "TPL-RATE"

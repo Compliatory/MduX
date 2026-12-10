@@ -149,6 +149,7 @@
       },
       "spec": {
         "colorToken": "Theme.Colors.Title",
+        "pattern": "##.# °C",
         "requirement": "SRS-LP-TEMPERATURE",
         "source": "panel.temperature",
         "templateId": "TPL-TEMPERATURE",

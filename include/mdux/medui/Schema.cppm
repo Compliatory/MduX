@@ -1221,6 +1221,9 @@ struct NumericDisplaySpec {
     /// The unit symbol the template declares (#496, ADR-051): a bound rendering must be digits, a space and
     /// exactly this. Empty for a template without a unit.
     std::string_view unit{};
+    /// The rendering of `templateId` as the build measured it (#258): a reading written any other way is refused,
+    /// because another shape shows the same fixed-point value at another scale. A compiled screen always has one.
+    std::string_view pattern{};
 
     [[nodiscard]] constexpr bool operator==(const NumericDisplaySpec&) const noexcept = default;
 };

@@ -664,6 +664,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         if (!numeric->unit.empty()) {
             appendName(out, first, "unit", numeric->unit);
         }
+        appendName(out, first, "pattern", numeric->pattern);
     } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node.payload)) {
         out = "mdux::medui::StatusIndicatorSpec{";
         appendName(out, first, "requirement", status->requirement);

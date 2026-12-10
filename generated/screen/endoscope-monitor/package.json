@@ -339,6 +339,7 @@
       },
       "spec": {
         "colorToken": "Theme.Colors.ScoreDigits",
+        "pattern": "##.# mmHg",
         "requirement": "REQ-EM-001",
         "source": "INSUFFLATION_PRESSURE",
         "templateId": "TPL-PRESSURE-MMHG",

@@ -47,6 +47,13 @@
       "controlled_by": [
         "REQ-IP-BOUND-01"
       ]
+    },
+    {
+      "id": "HAZ-IP-BOUND-03",
+      "description": "A host renders a reading in another shape than the one the build measured, and the fixed-point value is shown at another scale.",
+      "controlled_by": [
+        "REQ-IP-BOUND-01"
+      ]
     }
   ],
   "open_hazards": [],

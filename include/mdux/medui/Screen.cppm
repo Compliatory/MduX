@@ -494,6 +494,7 @@ enum class ScreenError : std::uint8_t {
     UnknownParameterNode,          ///< a parameter slot names no `ParameterTile` on this screen
     DuplicateParameterSlot,        ///< two parameter slots name one node
     ParameterRenderingMismatch,    ///< a tile slot's rendering is not the one its template was compiled with
+    ReadingRenderingMismatch,      ///< a reading's rendering is not the one its node's template was compiled with
     ParameterValueOffTemplate,     ///< a value or limit does not fit the template; never saturated
     ParameterLimitsInverted,       ///< a low limit above the high limit
     ParameterAlarmOutOfRange,      ///< an alarm state that is not a member of the closed `AlarmPriority` set
@@ -1048,22 +1049,13 @@ static_assert(!std::is_aggregate_v<ViewportBinding>, "a ViewportBinding must onl
  * the layout solver already address it by. Using the same handle means a caller wiring readings and
  * a reviewer reading `goldens.json` are naming the same thing.
  *
- * ## Why the pattern travels here rather than in the artifact
+ * ## Why the host writes the pattern when the screen already holds it
  *
- * The compiled node carries `templateId` - a validated *name*, as every other field is - and not the
- * shape that name stands for. Resolving it into the artifact was the alternative, and it was not
- * taken: it would put a product's rendering table inside a byte-compared screen package and, through
- * that, inside the shared contract's compiled-screen semantics, which is an upstream change this
- * needs no part of.
- *
- * So the shape arrives with the value, from the host that owns the table - and the obvious risk is
- * equally plain: the compiler certified the node against table A and the device could draw table B.
- * That is the same class of exposure `TextBinding` closes with a digest, and there is no digest to
- * hold here. What closes it instead is the same thing that closes it for a `Label` whose bound
- * package the runtime cannot authenticate: **the drawn extent is measured again, against the node,
- * and a reading that does not fit refuses the frame as `ReadingOverflowsNode`.** The build-time
- * check remains the one that reports a useful diagnostic to the person who can fix it; this one
- * exists so that a drifted table can never put digits over a neighbour.
+ * The compiled node carries `templateId` and the `pattern` that name stood for when the build measured the node.
+ * The host still states the rendering with the value, because the value is in that rendering's fixed-point units:
+ * the two are compared, and a host whose table has drifted is refused as `ReadingRenderingMismatch` rather than
+ * showing its number at another scale. The drawn extent is also measured against the node on each frame
+ * (`ReadingOverflowsNode`).
  *
  * `value` is in the template's own fixed-point units - `1234` under `###.#` is `123.4` - so no float
  * is formatted on device. That is not only about allocation: a decimal conversion has rounding this
@@ -1072,7 +1064,7 @@ static_assert(!std::is_aggregate_v<ViewportBinding>, "a ViewportBinding must onl
  */
 struct ReadingSlot {
     std::string_view nodeId{};     ///< the `NumericDisplay` or `Message` node this reading is for
-    std::string_view rendering{};  ///< what its `templateId` stands for, e.g. `###.# mmHg`; empty for a `Message`
+    std::string_view rendering{};  ///< the node's compiled `pattern`, e.g. `###.# mmHg`; empty for a `Message`
     std::int64_t     value{0};     ///< the reading, in the template's own fixed-point units
     /// A `Message`'s slot values, in the order the message declares its slots (#496): a number in fixed-point
     /// units, a count, or the index of a word. Empty for a `NumericDisplay`.

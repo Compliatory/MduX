@@ -86,7 +86,10 @@ struct Slots {
     Assertions::require(list.has_value(), "the draw storage is usable");
     const auto readings = ms::ReadingBinding::create(only, slots.readings, slots.now ? &*slots.now : nullptr, "Theme.Colors.Title");
     const auto ranges   = ms::RangeBinding::create(only, slots.ranges);
-    Assertions::require(readings.has_value() && ranges.has_value(), "the values bind");
+    // A reading in the wrong unit or shape is refused as it is bound, a value outside its set as it is drawn.
+    if (!readings.has_value() || !ranges.has_value()) {
+        return std::nullopt;
+    }
     if (!ms::render(only, *list, bound.text, {}, {}, *readings, {}, {}, {}, {}, {}, {}, *ranges).has_value()) {
         return std::nullopt;
     }

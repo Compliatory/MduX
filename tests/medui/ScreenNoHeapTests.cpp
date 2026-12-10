@@ -1931,7 +1931,8 @@ const mdux::spec::Register drawingAReadingAllocatesNothing{
                     constexpr ms::NumericDisplaySpec                 pressure{.requirement = "REQ-1",
                                                                               .templateId  = "TPL-X",
                                                                               .source      = "SRC",
-                                                                              .colorToken  = "Theme.Colors.ScoreDigits"};
+                                                                              .colorToken  = "Theme.Colors.ScoreDigits",
+                                                                              .pattern     = "##.#"};
                     constexpr ms::ClockSpec                          wall{.format = ms::ClockFormat::TimeSeconds};
                     static constexpr std::array<ms::CompiledNode, 2> readingNodes{
                         ms::CompiledNode{.id = "pressure",  .bounds = {0, 0, 200, 20}, .payload = pressure},
@@ -2241,7 +2242,8 @@ const mdux::spec::Register drawingInTwoFontsAllocatesNothing{
                                                                               .templateId  = "TPL-X",
                                                                               .source      = "SRC",
                                                                               .colorToken  = "Theme.Colors.ScoreDigits",
-                                                                              .fontIndex   = 1};
+                                                                              .fontIndex   = 1,
+                                                                              .pattern     = "##.#"};
                     constexpr ms::ClockSpec                          wall{.format = ms::ClockFormat::TimeSeconds};
                     static constexpr std::array<ms::CompiledNode, 2> readingNodes{
                         ms::CompiledNode{.id = "pressure",  .bounds = {0, 0, 200, 20}, .payload = pressure},
