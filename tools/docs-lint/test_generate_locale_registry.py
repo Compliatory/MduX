@@ -135,11 +135,12 @@ class Registry(unittest.TestCase):
         self.assertIn("L5: not verified in this locale with its current packages: panel", self.entry()["gaps"])
 
     def record(self, **changes):
+        recipe = self.root / "recipes/text/panel-en-us.toml"
         packages = {kind: [{"id": name, "sha256": registry._digest(self.root / "generated" / kind / name / "package.json")}]
                     for kind, name in (("font", "ui"), ("text", "panel-en-us"))}
         self.write("record.json", json.dumps({"locale": "en-US", "reviewer": "R", "competence": "synthetic", "date": "2026-12-10",
                                               "fonts": packages["font"], "packages": packages["text"],
-                                              "strings": {"panel-en-us": registry.string_digests(self.root / "recipes/text/panel-en-us.toml")},
+                                              "strings": {"panel-en-us": registry.string_digests(recipe) if recipe.is_file() else {}},
                                               **changes}))
 
     def test_a_changed_string_fails_the_lint_until_approved_again(self):
