@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from text_recipes import placeholders, rewrite, units  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "docs-lint"))
-from generate_locale_registry import _packages as registry_packages, string_digests, unbaked  # noqa: E402
+from generate_locale_registry import _packages as registry_packages, source_recipe, string_digests, unbaked  # noqa: E402
 
 SOURCE_LOCALE = "en-US"
 NAMESPACE = "urn:oasis:names:tc:xliff:document:2.0"
@@ -204,6 +204,9 @@ def record(root: Path, locale: str, reviewer: str, competence: str, date: str) -
     packages = texts + registry_packages(root, "keyboard", locale)
     document = {"schemaVersion": 1, "locale": locale, "reviewer": reviewer, "competence": competence, "date": date,
                 "fonts": registry_packages(root, "font", locale), "packages": packages, "strings": strings}
+    if locale != SOURCE_LOCALE:
+        sources = [source_recipe(root, entry["id"], locale) for entry in texts]
+        document["sourceStrings"] = {path.stem: string_digests(path) for path in sources if path.is_file()}
     return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
 
 

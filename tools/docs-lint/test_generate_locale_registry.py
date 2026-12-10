@@ -164,6 +164,22 @@ class Registry(unittest.TestCase):
         _, problems = registry.build(self.root)
         self.assertTrue(any("withdrawn" in problem and "strings:STR-A" in problem for problem in problems), problems)
 
+    def test_a_changed_source_wording_withdraws_a_translation_approval(self):
+        recipe = '[package]\nlocale = "{}"\n[strings]\nkeys = ["STR-A"]\nvalues = ["{}"]\n'
+        self.write("recipes/text/panel-en-us.toml", recipe.format("en-US", "Stop"))
+        self.write("recipes/text/panel-fr-fr.toml", recipe.format("fr-FR", "Arrêt"))
+        baked = self.root / "recipes/text/panel-fr-fr.toml"
+        self.write("generated/text/panel-fr-fr/report.json", json.dumps({"recipe": {"sha256": registry._digest(baked)}}))
+        packages = [{"id": "panel-fr-fr", "sha256": "0"}]
+        self.write("record.json", json.dumps({
+            "reviewer": "R", "competence": "synthetic", "date": "2026-12-10", "locale": "fr-FR", "fonts": [], "packages": packages,
+            "strings": {"panel-fr-fr": registry.string_digests(baked)},
+            "sourceStrings": {"panel-en-us": registry.string_digests(self.root / "recipes/text/panel-en-us.toml")}}))
+        problems = lambda: registry._record_problems(self.root, self.root / "record.json", "fr-FR", [], packages)
+        self.assertEqual(problems(), [])
+        self.write("recipes/text/panel-en-us.toml", recipe.format("en-US", "Start"))
+        self.assertTrue(any("strings:STR-A" in problem for problem in problems()), problems())
+
     def test_a_record_without_a_reviewer_fails_the_lint(self):
         self.record()
         document = json.loads((self.root / "record.json").read_text(encoding="utf-8"))

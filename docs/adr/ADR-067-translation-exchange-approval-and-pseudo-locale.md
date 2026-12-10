@@ -19,7 +19,7 @@ against which packages, and a layout's tolerance to a longer translation showed 
    whose value changed, so a round trip changes no byte. It bakes nothing: the baker and the budgets judge as
    before.
 2. **An approval record** is `software_development_file/translation-approvals/<locale>.json`: reviewer,
-   competence, date, the font, text and keyboard packages with their digests, and a digest per string. `exchange.py record`
+   competence, date, the font, text and keyboard packages with their digests, a digest per string, and a digest per source (en-US) string it translates. `exchange.py record`
    writes it from what a named person states; `docs/i18n/locales.toml` names it. A record that no longer matches
    the locale **fails the `Lint` job** and names the strings that changed. This replaces ADR-066 decision 2's gap
    alone. A re-bake that changes a package's bytes withdraws the approval even when no string changed.

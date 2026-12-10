@@ -200,6 +200,15 @@ def _record_problems(root: Path, path: Path, locale: str, fonts: list[dict], pac
         changed = sorted(key for key in {*now, *then} if now.get(key) != then.get(key))
         if changed:
             found.append(f"{package['id']} changed: {', '.join(changed)}")
+        # A translation approves a meaning: the wording it translates is part of what was reviewed.
+        source = source_recipe(root, package["id"], locale)
+        if locale != "en-US" and source.is_file():
+            sources = record.get("sourceStrings") if isinstance(record.get("sourceStrings"), dict) else {}
+            now = string_digests(source)
+            then = sources.get(source.stem) if isinstance(sources.get(source.stem), dict) else {}
+            moved = sorted(key for key in {*now, *then} if now.get(key) != then.get(key))
+            if moved:
+                found.append(f"{source.stem}, which {package['id']} translates, changed: {', '.join(moved)}")
     return found
 
 
@@ -219,6 +228,11 @@ def string_digests(recipe: Path) -> dict[str, str]:
     """Each translatable string of a text recipe, by id, as the digest a review records."""
     return {unit.id: hashlib.sha256(unit.text.encode("utf-8")).hexdigest()
             for unit in units(recipe.read_text(encoding="utf-8"))}
+
+
+def source_recipe(root: Path, package: str, locale: str) -> Path:
+    """The en-US recipe the text package `package` of `locale` translates."""
+    return root / "recipes" / "text" / f"{package.removesuffix(locale.lower())}en-us.toml"
 
 
 def build(root: Path) -> tuple[dict, list[str]]:

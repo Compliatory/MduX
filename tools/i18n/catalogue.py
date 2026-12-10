@@ -72,7 +72,12 @@ def main(argv: list[str] | None = None) -> int:
             failed.append(screen)
             print(f"error: {screen}: {(result.stdout + result.stderr).strip()}", file=sys.stderr)
         frames = {locale: sorted(path.name for path in output.glob(f"{screen}.{locale}*.frame.png")) for locale in locales}
-        if SOURCE_LOCALE in locales:
+        if SOURCE_LOCALE not in locales:
+            # A screen with no localised words (marks, symbols) is shown as it is: there is nothing to compare.
+            shown = sorted(path.name for path in output.glob(f"{screen}.*.frame.png"))
+            sections.append(f"<h2 id={screen!r}>{escape(screen)}</h2>"
+                            + "".join(f'<img src="{escape(name)}" alt="{escape(screen)}">' for name in shown))
+        else:
             sections.append(page(screen, locales, frames, {locale: strings_of(root, screen, locale) for locale in locales}))
     document = ("<!doctype html><meta charset=utf-8><title>MduX translation review</title>"
                 "<style>table{border-collapse:collapse}td,th{border:1px solid #888;padding:4px;vertical-align:top}"
