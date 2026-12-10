@@ -68,6 +68,7 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-063](ADR-063-stated-data-quality.md) | A screen may require every bound value to state its data quality | **Proposed** (maintainer acceptance) | 2026-12-10 |
 | [ADR-064](ADR-064-parameter-tile.md) | A parameter's value, unit, limits and alarm state are one compiled node | **Proposed** (maintainer acceptance) | 2026-12-10 |
 | [ADR-065](ADR-065-glyph-substitution-and-glyph-keyed-font-packages.md) | `ccmp` and `locl` in the baker, and glyph-keyed font records | **Proposed** (maintainer acceptance) | 2026-12-10 |
+| [ADR-066](ADR-066-locale-registry-and-admission.md) | A generated locale registry, and admission kept apart from approval | **Proposed** (maintainer acceptance) | 2026-12-10 |
 | [ADR-054](ADR-054-text-entry-components.md) | Text entry components over baked keyboard layouts | **Proposed** (maintainer acceptance) | 2026-12-09 |
 | [ADR-055](ADR-055-date-and-time-entry.md) | Date and time entry resolved per locale | **Proposed** (maintainer acceptance) | 2026-12-08 |
 | [ADR-056](ADR-056-right-to-left-layout-variant.md) | Right-to-left layout as a second compiled arrangement | **Proposed** (maintainer acceptance) | 2026-12-08 |

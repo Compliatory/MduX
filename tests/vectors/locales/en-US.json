@@ -1,0 +1,106 @@
+{
+ "locale": "en-US",
+ "font": "dejavu-ui",
+ "pixelSize": 16,
+ "provenance": "recorded from mdux-textbake output: it pins the baker's behaviour and is not independent evidence of correct shaping (ADR-028 D4)",
+ "cases": [
+  {
+   "id": "en-units",
+   "input": "Insufflation 12 mmHg",
+   "records": [
+    {"codePoint": 73, "x": 0, "y": 0},
+    {"codePoint": 110, "x": 5, "y": 0},
+    {"codePoint": 115, "x": 15, "y": 0},
+    {"codePoint": 117, "x": 23, "y": 0},
+    {"codePoint": 102, "x": 33, "y": 0},
+    {"codePoint": 102, "x": 39, "y": 0},
+    {"codePoint": 108, "x": 45, "y": 0},
+    {"codePoint": 97, "x": 49, "y": 0},
+    {"codePoint": 116, "x": 59, "y": 0},
+    {"codePoint": 105, "x": 65, "y": 0},
+    {"codePoint": 111, "x": 70, "y": 0},
+    {"codePoint": 110, "x": 79, "y": 0},
+    {"codePoint": 32, "x": 90, "y": 0},
+    {"codePoint": 49, "x": 95, "y": 0},
+    {"codePoint": 50, "x": 105, "y": 0},
+    {"codePoint": 32, "x": 115, "y": 0},
+    {"codePoint": 109, "x": 120, "y": 0},
+    {"codePoint": 109, "x": 136, "y": 0},
+    {"codePoint": 72, "x": 151, "y": 0},
+    {"codePoint": 103, "x": 163, "y": 0}
+   ]
+  },
+  {
+   "id": "en-ratio",
+   "input": "SpO2 98 %, 120/80",
+   "records": [
+    {"codePoint": 83, "x": 0, "y": 0},
+    {"codePoint": 112, "x": 10, "y": 0},
+    {"codePoint": 79, "x": 20, "y": 0},
+    {"codePoint": 50, "x": 33, "y": 0},
+    {"codePoint": 32, "x": 43, "y": 0},
+    {"codePoint": 57, "x": 48, "y": 0},
+    {"codePoint": 56, "x": 58, "y": 0},
+    {"codePoint": 32, "x": 69, "y": 0},
+    {"codePoint": 37, "x": 74, "y": 0},
+    {"codePoint": 44, "x": 89, "y": 0},
+    {"codePoint": 32, "x": 94, "y": 0},
+    {"codePoint": 49, "x": 99, "y": 0},
+    {"codePoint": 50, "x": 109, "y": 0},
+    {"codePoint": 48, "x": 119, "y": 0},
+    {"codePoint": 47, "x": 130, "y": 0},
+    {"codePoint": 56, "x": 135, "y": 0},
+    {"codePoint": 48, "x": 145, "y": 0}
+   ]
+  },
+  {
+   "id": "en-action",
+   "input": "Acknowledge: stop flow?",
+   "records": [
+    {"codePoint": 65, "x": 0, "y": 0},
+    {"codePoint": 99, "x": 11, "y": 0},
+    {"codePoint": 107, "x": 20, "y": 0},
+    {"codePoint": 110, "x": 29, "y": 0},
+    {"codePoint": 111, "x": 39, "y": 0},
+    {"codePoint": 119, "x": 49, "y": 0},
+    {"codePoint": 108, "x": 62, "y": 0},
+    {"codePoint": 101, "x": 66, "y": 0},
+    {"codePoint": 100, "x": 76, "y": 0},
+    {"codePoint": 103, "x": 86, "y": 0},
+    {"codePoint": 101, "x": 97, "y": 0},
+    {"codePoint": 58, "x": 106, "y": 0},
+    {"codePoint": 32, "x": 112, "y": 0},
+    {"codePoint": 115, "x": 117, "y": 0},
+    {"codePoint": 116, "x": 125, "y": 0},
+    {"codePoint": 111, "x": 132, "y": 0},
+    {"codePoint": 112, "x": 141, "y": 0},
+    {"codePoint": 32, "x": 152, "y": 0},
+    {"codePoint": 102, "x": 157, "y": 0},
+    {"codePoint": 108, "x": 162, "y": 0},
+    {"codePoint": 111, "x": 167, "y": 0},
+    {"codePoint": 119, "x": 176, "y": 0},
+    {"codePoint": 63, "x": 190, "y": 0}
+   ]
+  },
+  {
+   "id": "en-signs",
+   "input": "-4.5 +10 (max)",
+   "records": [
+    {"codePoint": 45, "x": 0, "y": 0},
+    {"codePoint": 52, "x": 6, "y": 0},
+    {"codePoint": 46, "x": 16, "y": 0},
+    {"codePoint": 53, "x": 21, "y": 0},
+    {"codePoint": 32, "x": 31, "y": 0},
+    {"codePoint": 43, "x": 36, "y": 0},
+    {"codePoint": 49, "x": 50, "y": 0},
+    {"codePoint": 48, "x": 60, "y": 0},
+    {"codePoint": 32, "x": 70, "y": 0},
+    {"codePoint": 40, "x": 75, "y": 0},
+    {"codePoint": 109, "x": 81, "y": 0},
+    {"codePoint": 97, "x": 97, "y": 0},
+    {"codePoint": 120, "x": 107, "y": 0},
+    {"codePoint": 41, "x": 116, "y": 0}
+   ]
+  }
+ ]
+}

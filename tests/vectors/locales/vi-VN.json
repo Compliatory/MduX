@@ -1,0 +1,87 @@
+{
+ "locale": "vi-VN",
+ "font": "dejavu-ui",
+ "pixelSize": 16,
+ "provenance": "recorded from mdux-textbake output: it pins the baker's behaviour and is not independent evidence of correct shaping (ADR-028 D4)",
+ "cases": [
+  {
+   "id": "vi-title",
+   "input": "Ma\u0301y theo do\u0303i no\u0323\u0302i soi",
+   "records": [
+    {"codePoint": 77, "x": 0, "y": 0},
+    {"codePoint": 225, "x": 14, "y": 0},
+    {"codePoint": 121, "x": 24, "y": 0},
+    {"codePoint": 32, "x": 33, "y": 0},
+    {"codePoint": 116, "x": 38, "y": 0},
+    {"codePoint": 104, "x": 44, "y": 0},
+    {"codePoint": 101, "x": 55, "y": 0},
+    {"codePoint": 111, "x": 64, "y": 0},
+    {"codePoint": 32, "x": 74, "y": 0},
+    {"codePoint": 100, "x": 79, "y": 0},
+    {"codePoint": 245, "x": 89, "y": 0},
+    {"codePoint": 105, "x": 99, "y": 0},
+    {"codePoint": 32, "x": 104, "y": 0},
+    {"codePoint": 110, "x": 109, "y": 0},
+    {"codePoint": 7897, "x": 119, "y": 0},
+    {"codePoint": 105, "x": 129, "y": 0},
+    {"codePoint": 32, "x": 133, "y": 0},
+    {"codePoint": 115, "x": 138, "y": 0},
+    {"codePoint": 111, "x": 147, "y": 0},
+    {"codePoint": 105, "x": 156, "y": 0}
+   ]
+  },
+  {
+   "id": "vi-pressure",
+   "input": "A\u0301p sua\u0302\u0301t o\u0302\u0309 bu\u0323ng",
+   "records": [
+    {"codePoint": 193, "x": 0, "y": 0},
+    {"codePoint": 112, "x": 11, "y": 0},
+    {"codePoint": 32, "x": 21, "y": 0},
+    {"codePoint": 115, "x": 26, "y": 0},
+    {"codePoint": 117, "x": 35, "y": 0},
+    {"codePoint": 7845, "x": 45, "y": 0},
+    {"codePoint": 116, "x": 54, "y": 0},
+    {"codePoint": 32, "x": 61, "y": 0},
+    {"codePoint": 7893, "x": 66, "y": 0},
+    {"codePoint": 32, "x": 76, "y": 0},
+    {"codePoint": 98, "x": 81, "y": 0},
+    {"codePoint": 7909, "x": 91, "y": 0},
+    {"codePoint": 110, "x": 101, "y": 0},
+    {"codePoint": 103, "x": 111, "y": 0}
+   ]
+  },
+  {
+   "id": "vi-stacked",
+   "input": "a\u0302\u0303 e\u0302\u0301 o\u031b\u0300 u\u031b\u0323 o\u0323\u0302",
+   "records": [
+    {"codePoint": 7851, "x": 0, "y": 0},
+    {"codePoint": 32, "x": 10, "y": 0},
+    {"codePoint": 7871, "x": 15, "y": 0},
+    {"codePoint": 32, "x": 25, "y": 0},
+    {"codePoint": 7901, "x": 30, "y": 0},
+    {"codePoint": 32, "x": 40, "y": 0},
+    {"codePoint": 7921, "x": 45, "y": 0},
+    {"codePoint": 32, "x": 55, "y": 0},
+    {"codePoint": 7897, "x": 60, "y": 0}
+   ]
+  },
+  {
+   "id": "vi-composed",
+   "input": "Nhiệt độ cao",
+   "records": [
+    {"codePoint": 78, "x": 0, "y": 0},
+    {"codePoint": 104, "x": 12, "y": 0},
+    {"codePoint": 105, "x": 22, "y": 0},
+    {"codePoint": 7879, "x": 27, "y": 0},
+    {"codePoint": 116, "x": 36, "y": 0},
+    {"codePoint": 32, "x": 43, "y": 0},
+    {"codePoint": 273, "x": 48, "y": 0},
+    {"codePoint": 7897, "x": 58, "y": 0},
+    {"codePoint": 32, "x": 68, "y": 0},
+    {"codePoint": 99, "x": 73, "y": 0},
+    {"codePoint": 97, "x": 82, "y": 0},
+    {"codePoint": 111, "x": 91, "y": 0}
+   ]
+  }
+ ]
+}

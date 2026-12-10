@@ -7,7 +7,7 @@
 // Zone: test | Alloc: unrestricted | Throws: allowed
 // Compliance: ADR-028 Script support, shaping in the baker
 // Compliance: ADR-039 Mark positioning and normalisation in the text baker
-// LLM: tests/vectors/text-shaping.json is the expectation, baked against the committed dejavu-ui package. Changing an
+// LLM: tests/vectors/text-shaping.json and locales/*.json are the expectations, baked against dejavu-ui. Changing an
 //      expected position needs a new reading of the glyphs; tests/vectors/text-shaping-review.md records who read them.
 
 import std;
@@ -110,15 +110,15 @@ struct Baked {
 };
 
 /// Bakes one string against the whole of the committed font recipe, written with `\u` escapes so no editor rewrites it.
-[[nodiscard]] Baked bakeString(std::u32string_view value, std::string_view extra = {}) {
+[[nodiscard]] Baked bakeString(std::u32string_view value, std::string_view extra = {}, std::string_view locale = "en-US") {
     std::string escaped;
     for (const char32_t point : value) {
         escaped += std::format("\\u{:04X}", static_cast<std::uint32_t>(point));
     }
     const std::string text = std::format(
-        "[package]\nid = \"shaping\"\natlas = \"dejavu-ui\"\nlocale = \"en-US\"\n"
+        "[package]\nid = \"shaping\"\natlas = \"dejavu-ui\"\nlocale = \"{}\"\n"
         "font = \"generated/font/dejavu-ui/package.json\"\nsidecar = \"runs.bin\"\n\n[strings]\nkeys = [\"K\"]\nvalues = [\"{}\"]\n{}",
-        escaped, extra);
+        locale, escaped, extra);
     std::vector<cli::Diagnostic> diagnostics;
     const auto                   recipe = bake::parseRecipe(text, "shaping.toml", diagnostics);
     Assertions::require(recipe.has_value(), "the fixture recipe does not parse");
@@ -194,6 +194,70 @@ const mdux::spec::Register shapingCorpus{
                                         id + ": composed input bakes the same bytes");
                       }
                       checks.expect(cases >= 20, std::format("the corpus holds {} cases", cases));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+/// The UTF-8 of a corpus input as code points. The corpus is committed and well formed.
+[[nodiscard]] std::u32string decodeUtf8(std::string_view text) {
+    std::u32string result;
+    for (const char byte : text) {
+        const auto value = static_cast<std::uint8_t>(byte);
+        if ((value & 0xC0U) == 0x80U) {
+            result.back() = (result.back() << 6) | (value & 0x3FU);
+        } else {
+            result.push_back(value < 0x80U ? value : value < 0xE0U ? value & 0x1FU : value < 0xF0U ? value & 0x0FU : value & 0x07U);
+        }
+    }
+    return result;
+}
+
+const mdux::spec::Register localeCorpora{
+    "Every case of each locale's fixture corpus bakes to its recorded glyphs and offsets in that locale", "evidence-unit", [] {
+        return speclab::Test("text-shaping-locale-corpora")
+            .Given("tests/vectors/locales/<locale>.json for the locales docs/i18n/locales.json lists", [] {})
+            .When("each input is baked as that locale", [] {})
+            .Then("glyphs and offsets match, and the composed form bakes the same bytes",
+                  [] {
+                      mdux::spec::Checks checks;
+                      for (const std::string_view locale : {"en-US", "fr-FR", "ru-RU", "vi-VN"}) {
+                          const auto path   = std::filesystem::path{MDUX_REPO_ROOT} / "tests/vectors/locales" / std::format("{}.json", locale);
+                          const auto corpus = json::parse(slurp(path));
+                          Assertions::require(corpus.has_value(), "the {} corpus is not JSON", locale);
+                          checks.expect(member(*corpus, "locale").asString().value_or("") == locale, std::format("{}: names itself", locale));
+                          std::size_t cases = 0;
+                          for (const json::Value& entry : member(*corpus, "cases").elements()) {
+                              ++cases;
+                              const std::string    id{member(entry, "id").asString().value_or("?")};
+                              const std::u32string input = decodeUtf8(member(entry, "input").asString().value_or(""));
+                              const Baked          baked = bakeString(input, {}, locale);
+                              if (!baked.outputs.has_value()) {
+                                  checks.expect(false, std::format("{}: did not bake ({})", id, baked.code));
+                                  continue;
+                              }
+                              const std::vector<Placement> got = placements(*baked.outputs);
+                              std::vector<Placement>       expected;
+                              if (const auto records = entry.require("records"); records.has_value()) {
+                                  for (const json::Value& record : (*records)->elements()) {
+                                      const auto shaped = record.require("shapedGlyph");
+                                      expected.push_back({static_cast<char32_t>(member(record, "codePoint").asUInt().value_or(0)),
+                                                          static_cast<std::int32_t>(member(record, "x").asInt().value_or(0)),
+                                                          static_cast<std::int32_t>(member(record, "y").asInt().value_or(0)),
+                                                          shaped.has_value() ? static_cast<std::uint32_t>((*shaped)->asUInt().value_or(0)) : 0U});
+                                  }
+                              }
+                              std::string seen;
+                              for (const Placement& at : got) {
+                                  seen += std::format("{}[{},{},{},{}]", seen.empty() ? "" : ",", static_cast<std::uint32_t>(at.point), at.x, at.y, at.shapedGlyph);
+                              }
+                              checks.expect(got == expected, std::format("{}: glyphs and offsets, baked {{{}}}", id, seen));
+                              const Baked composed = bakeString(mdux::tools::normalize::nfc(input), {}, locale);
+                              checks.expect(composed.outputs.has_value() && composed.outputs->sidecar == baked.outputs->sidecar,
+                                            id + ": composed input bakes the same bytes");
+                          }
+                          checks.expect(cases >= 4, std::format("the {} corpus holds {} cases", locale, cases));
+                      }
                       checks.raise();
                   })
             .Execute();

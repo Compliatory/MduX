@@ -116,6 +116,10 @@ under a font recipe's `[marks]` and kept out of the restricted charset; read
 list when a string reaches it; a font package holds a substituted glyph with no code point as a glyph-keyed record,
 baked for its `[subset]` and `[shaping]` texts; read
 [ADR-065](docs/adr/ADR-065-glyph-substitution-and-glyph-keyed-font-packages.md) before touching `mdux.tools.gsub`.
+`#559` has since generated `docs/i18n/locales.json`, each locale's approval evidence with its gaps, and refuses a
+recipe or package naming a locale it does not admit. No locale is `approved`: the four are admitted on ADR-010's
+terms. A change to a committed font or text package needs `generate_locale_registry.py` run again; read
+[ADR-066](docs/adr/ADR-066-locale-registry-and-admission.md) before adding a locale.
 `#452` has added typography roles (`typography:` on `Label`, `NumericDisplay` and `Clock`, a local extension) over
 one baked font per size and weight, and multi-page atlases; a screen's fonts are stacked into one coverage sheet and a
 run records the font that positioned it; read

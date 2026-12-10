@@ -1,0 +1,970 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "tools/docs-lint/generate_locale_registry.py",
+  "locales": [
+    {
+      "locale": "en-US",
+      "approved": false,
+      "admission": "ADR-010",
+      "tier": 1,
+      "script": "Latn",
+      "direction": "ltr",
+      "shapingFeatures": [
+        "cmap",
+        "ccmp",
+        "locl",
+        "mark",
+        "mkmk",
+        "NFC"
+      ],
+      "fonts": [
+        {
+          "id": "dejavu-digits-bold-40",
+          "sha256": "49ea227e6c15e6f5933e8b2c81be55413f0139fe5d2ea90669444eab5d59e0d6"
+        },
+        {
+          "id": "dejavu-entry",
+          "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+        },
+        {
+          "id": "dejavu-gallery",
+          "sha256": "6bbb107ce52ff195f8a413d327da8648dd589f6aa5c83b19928b8cd95bffc4f3"
+        },
+        {
+          "id": "dejavu-ui",
+          "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+        },
+        {
+          "id": "dejavu-ui-12",
+          "sha256": "9e0848bd5a41971fc8a4a84e4c8da63a253be31a7304aca6d5655f091f55d952"
+        },
+        {
+          "id": "dejavu-ui-bold-24",
+          "sha256": "0caeb72362e6240b490ff4bea81964530515e682eac49ab7d33fdcd3125803c2"
+        }
+      ],
+      "packages": [
+        {
+          "id": "alarm-panel-en-us",
+          "sha256": "3824b065405ddf98c6905ee75fe503b6b1fc19851831dd13ee36c712aadc8fe2"
+        },
+        {
+          "id": "button-panel-en-us",
+          "sha256": "5a0cee5a5aa0552261cdc52d17a6802277cd202deff081fdfc8a2c4641d41302"
+        },
+        {
+          "id": "chart-panel-en-us",
+          "sha256": "a940dd682c1535a2284452a71c24499032f1ff872d58d49a787fb8efc65e7bd2"
+        },
+        {
+          "id": "choice-panel-en-us",
+          "sha256": "82dee04d8e74102641b329b3e406ef122b92bbc3faa24b4461a0f858a50b1648"
+        },
+        {
+          "id": "endoscope-monitor-en-us",
+          "sha256": "053b39466c439d40019d4de604e5567b696a55c28be156ef906adf5e49e803fb"
+        },
+        {
+          "id": "entry-panel-en-us",
+          "sha256": "db7727ba81e161633fb1c6d97cbf3541f7909b851be0b0ffb4850e543b9b28f7"
+        },
+        {
+          "id": "gallery-content-en-us",
+          "sha256": "a80c6beaaf74ceaa692d9c750d74b761ed5b7862dde27d10874df378564995be"
+        },
+        {
+          "id": "gallery-en-us",
+          "sha256": "b2102a16196ea7844c60e0c7317a02dcce8c5ad61726b051995913598ebab255"
+        },
+        {
+          "id": "gallery-entry-en-us",
+          "sha256": "9c0f13d43a4447497a22eba53744b9ade115a3188ece282ca152dfa86b8196ee"
+        },
+        {
+          "id": "keyboard-panel-en-us",
+          "sha256": "c71bf44d8bf9141df4e9b03903b183ce3284e1d39255392d03e4ad20ad724af6"
+        },
+        {
+          "id": "locale-panel-en-us",
+          "sha256": "1241268ba83777ed662857e5544160619385d85b312d53382990b6f845552939"
+        },
+        {
+          "id": "range-panel-en-us",
+          "sha256": "6fc662c2e49b30e11b7b7256bcae41dd68b76c8ffc4b927d7ef6bb8026536e52"
+        },
+        {
+          "id": "scalar-panel-en-us",
+          "sha256": "59bfaeda77e8d3c7e714d0c372c6f5322594e1365d4e61c1ce4cb3fbc02e201b"
+        },
+        {
+          "id": "schedule-panel-en-us",
+          "sha256": "4db043137ca666c94ad42a88acf8acb2975d11b004554a4cecfd33605570ec9b"
+        },
+        {
+          "id": "selection-panel-en-us",
+          "sha256": "faa5da602f63d2a8067b620ca9ac7b903d20be3e2197ac9f90fdb8d29e9e7cc8"
+        },
+        {
+          "id": "table-panel-en-us",
+          "sha256": "eab082d31905ad95270fe07c4c65abec72c15948402f3a7abac0c5a385167190"
+        },
+        {
+          "id": "tile-panel-en-us",
+          "sha256": "3d08ede6a402b5685c894ac2acf2fe7a1b6b185dcf2e12d2d7d58cfe0c2ab27d"
+        },
+        {
+          "id": "typography-panel-en-us",
+          "sha256": "c1fa15ddd176cf4bbd6f7d323afe94e6b8b934e8508ae68bdf6f4a646c37a52e"
+        }
+      ],
+      "fixtureCorpus": {
+        "path": "tests/vectors/locales/en-US.json",
+        "sha256": "e28271fad3256c4d78a0b2dcad0f32baa3c9301ac735f617396b2f65444a38fa",
+        "cases": 4,
+        "font": "dejavu-ui",
+        "provenance": "recorded from mdux-textbake output: it pins the baker's behaviour and is not independent evidence of correct shaping (ADR-028 D4)"
+      },
+      "fixtureReview": null,
+      "verifiedScreens": [
+        "alarm-panel",
+        "button-panel",
+        "chart-panel",
+        "choice-panel",
+        "endoscope-monitor",
+        "entry-panel",
+        "focus-panel",
+        "gallery-actions",
+        "gallery-charts",
+        "gallery-choice",
+        "gallery-content",
+        "gallery-date",
+        "gallery-dialog",
+        "gallery-entry",
+        "gallery-indicators",
+        "gallery-layout",
+        "gallery-marks",
+        "gallery-message",
+        "gallery-notice",
+        "gallery-range",
+        "gallery-readings",
+        "gallery-selection",
+        "gallery-shell",
+        "gallery-streaming",
+        "gallery-tables",
+        "keyboard-panel",
+        "locale-panel",
+        "notice-panel",
+        "paragraph-panel",
+        "quality-panel",
+        "range-panel",
+        "scalar-panel",
+        "schedule-panel",
+        "selection-panel",
+        "table-panel",
+        "tile-panel",
+        "typography-panel"
+      ],
+      "components": [
+        "ActivityIndicator",
+        "AlarmBanner",
+        "AlarmList",
+        "ArcGauge",
+        "Bar",
+        "BarChart",
+        "Barcode",
+        "Button",
+        "ButtonGroup",
+        "Calendar",
+        "Checkbox",
+        "Clock",
+        "CriticalButton",
+        "DatePicker",
+        "Dialog",
+        "Divider",
+        "Dropdown",
+        "Icon",
+        "IconButton",
+        "Image",
+        "Keyboard",
+        "Label",
+        "LineChart",
+        "List",
+        "Message",
+        "MessageBox",
+        "NumericDisplay",
+        "NumericKeypad",
+        "OptionList",
+        "Panel",
+        "Paragraph",
+        "ParameterTile",
+        "ProgressBar",
+        "QrCode",
+        "RadioGroup",
+        "RangeSlider",
+        "Scale",
+        "ScatterChart",
+        "SegmentedControl",
+        "SignalTrace",
+        "Slider",
+        "StatusIndicator",
+        "Stepper",
+        "Switch",
+        "Table",
+        "TextArea",
+        "TextInput",
+        "TimePicker",
+        "ToggleButton",
+        "VulkanViewport",
+        "WheelPicker"
+      ],
+      "approvalRecord": null,
+      "hazardControls": [
+        {
+          "hazard": "HAZ-SCRIPT-002",
+          "status": "partial",
+          "note": "mark and mkmk tests, and containment of a single-line run; the line boxes of a wrapped run are not witnessed"
+        },
+        {
+          "hazard": "HAZ-SCRIPT-009",
+          "status": "implemented",
+          "note": "NFC at the baker's input; each locale corpus bakes the same bytes composed and decomposed"
+        },
+        {
+          "hazard": "HAZ-SCRIPT-010",
+          "status": "partial",
+          "note": "package digests are listed here, but no approval record holds them yet"
+        }
+      ],
+      "gaps": [
+        "L1: not implemented: kern",
+        "L4: no native reader has reviewed the corpus",
+        "L6: no approval record",
+        "L7: HAZ-SCRIPT-002 is partial",
+        "L7: HAZ-SCRIPT-010 is partial"
+      ]
+    },
+    {
+      "locale": "fr-FR",
+      "approved": false,
+      "admission": "ADR-010",
+      "tier": 1,
+      "script": "Latn",
+      "direction": "ltr",
+      "shapingFeatures": [
+        "cmap",
+        "ccmp",
+        "locl",
+        "mark",
+        "mkmk",
+        "NFC"
+      ],
+      "fonts": [
+        {
+          "id": "dejavu-digits-bold-40",
+          "sha256": "49ea227e6c15e6f5933e8b2c81be55413f0139fe5d2ea90669444eab5d59e0d6"
+        },
+        {
+          "id": "dejavu-entry",
+          "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+        },
+        {
+          "id": "dejavu-gallery",
+          "sha256": "6bbb107ce52ff195f8a413d327da8648dd589f6aa5c83b19928b8cd95bffc4f3"
+        },
+        {
+          "id": "dejavu-ui",
+          "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+        },
+        {
+          "id": "dejavu-ui-12",
+          "sha256": "9e0848bd5a41971fc8a4a84e4c8da63a253be31a7304aca6d5655f091f55d952"
+        },
+        {
+          "id": "dejavu-ui-bold-24",
+          "sha256": "0caeb72362e6240b490ff4bea81964530515e682eac49ab7d33fdcd3125803c2"
+        }
+      ],
+      "packages": [
+        {
+          "id": "alarm-panel-fr-fr",
+          "sha256": "a7b9e8c5ee207b14811baf1753bd50ccb22f8cf4ab0c3ce5ffa60644f0643d87"
+        },
+        {
+          "id": "button-panel-fr-fr",
+          "sha256": "a669e8a58f476daea37fb9fbd7903799798ae826d74a61db9e92caf3c301ab33"
+        },
+        {
+          "id": "chart-panel-fr-fr",
+          "sha256": "bc8ffd3d31923fb1d0693a8bc2d8cd2abb84aac6ae37a0562e3c65aa2a206ecf"
+        },
+        {
+          "id": "choice-panel-fr-fr",
+          "sha256": "2ef334d806c437a71e8f9d9e3bd93b7a5310a4f5e6adff38a6ca1b7b358aa2c4"
+        },
+        {
+          "id": "endoscope-monitor-fr-fr",
+          "sha256": "6fea8799133ac7342805fdef85569de811a7106feb232ee167c98cc2b6f38711"
+        },
+        {
+          "id": "entry-panel-fr-fr",
+          "sha256": "36a7261f6881f16ac7504eab164c035d22a58859d17774598098971a72b12ed9"
+        },
+        {
+          "id": "gallery-content-fr-fr",
+          "sha256": "356f4601a9cf768fa218bcba658565f390b4d68c96252ff0acdfd432117ad7da"
+        },
+        {
+          "id": "gallery-entry-fr-fr",
+          "sha256": "59ac93d6c4a3e4716c5695a45a463126653835ccb3ec9016da5f78455e254e1e"
+        },
+        {
+          "id": "gallery-fr-fr",
+          "sha256": "bb09e6352dc68efe53a87daa545b40eacbadf5db30ca75ec73164fa47a6aab34"
+        },
+        {
+          "id": "keyboard-panel-fr-fr",
+          "sha256": "6efe83a29ca95cb937a780b864cd576a1846202b70ca0debff196a5f488aa272"
+        },
+        {
+          "id": "locale-panel-fr-fr",
+          "sha256": "9cf0d2ca3162cbb9eecb999bc836aa407ac667325520a73cf3890dfdbb8203ac"
+        },
+        {
+          "id": "range-panel-fr-fr",
+          "sha256": "ddf601ced204aed83d5e97ac4b9ed35d1509779d50113bdbcb2006ffaed7788b"
+        },
+        {
+          "id": "scalar-panel-fr-fr",
+          "sha256": "edc589bb0710699ee59819ef61a8ab5968c3a232daf0cd38ebabbad6fcdec2aa"
+        },
+        {
+          "id": "schedule-panel-fr-fr",
+          "sha256": "5f8419b3ff2938e9969843e24f811d73bf36fd2995c9ba6c5a018e65301b4192"
+        },
+        {
+          "id": "selection-panel-fr-fr",
+          "sha256": "ef62464612b5c3db8555391b2f01f52d3eaf51d77ef2915cb65b313436fa6cd7"
+        },
+        {
+          "id": "table-panel-fr-fr",
+          "sha256": "46f8d1e05032123c5410ce6931734140f3e7cd42baa25a9003a90ec1b0ce3a4c"
+        },
+        {
+          "id": "tile-panel-fr-fr",
+          "sha256": "16bc41fff6603f35380ed30da14d7b4d667484a7951cc8a82b101f0bc8dabef6"
+        },
+        {
+          "id": "typography-panel-fr-fr",
+          "sha256": "072d32c35abee820ee2f1738ddb06d5237f3047f0babb64cc50c0219e9b37fa4"
+        }
+      ],
+      "fixtureCorpus": {
+        "path": "tests/vectors/locales/fr-FR.json",
+        "sha256": "d118087009bfd6f119918a1e03be528c32315ee2b081b7225557b3df77c62253",
+        "cases": 4,
+        "font": "dejavu-ui",
+        "provenance": "recorded from mdux-textbake output: it pins the baker's behaviour and is not independent evidence of correct shaping (ADR-028 D4)"
+      },
+      "fixtureReview": null,
+      "verifiedScreens": [
+        "alarm-panel",
+        "button-panel",
+        "chart-panel",
+        "choice-panel",
+        "endoscope-monitor",
+        "entry-panel",
+        "focus-panel",
+        "gallery-actions",
+        "gallery-charts",
+        "gallery-choice",
+        "gallery-content",
+        "gallery-date",
+        "gallery-dialog",
+        "gallery-entry",
+        "gallery-indicators",
+        "gallery-layout",
+        "gallery-marks",
+        "gallery-message",
+        "gallery-notice",
+        "gallery-range",
+        "gallery-readings",
+        "gallery-selection",
+        "gallery-shell",
+        "gallery-streaming",
+        "gallery-tables",
+        "keyboard-panel",
+        "locale-panel",
+        "notice-panel",
+        "paragraph-panel",
+        "quality-panel",
+        "range-panel",
+        "scalar-panel",
+        "schedule-panel",
+        "selection-panel",
+        "table-panel",
+        "tile-panel",
+        "typography-panel"
+      ],
+      "components": [
+        "ActivityIndicator",
+        "AlarmBanner",
+        "AlarmList",
+        "ArcGauge",
+        "Bar",
+        "BarChart",
+        "Barcode",
+        "Button",
+        "ButtonGroup",
+        "Calendar",
+        "Checkbox",
+        "Clock",
+        "CriticalButton",
+        "DatePicker",
+        "Dialog",
+        "Divider",
+        "Dropdown",
+        "Icon",
+        "IconButton",
+        "Image",
+        "Keyboard",
+        "Label",
+        "LineChart",
+        "List",
+        "Message",
+        "MessageBox",
+        "NumericDisplay",
+        "NumericKeypad",
+        "OptionList",
+        "Panel",
+        "Paragraph",
+        "ParameterTile",
+        "ProgressBar",
+        "QrCode",
+        "RadioGroup",
+        "RangeSlider",
+        "Scale",
+        "ScatterChart",
+        "SegmentedControl",
+        "SignalTrace",
+        "Slider",
+        "StatusIndicator",
+        "Stepper",
+        "Switch",
+        "Table",
+        "TextArea",
+        "TextInput",
+        "TimePicker",
+        "ToggleButton",
+        "VulkanViewport",
+        "WheelPicker"
+      ],
+      "approvalRecord": null,
+      "hazardControls": [
+        {
+          "hazard": "HAZ-SCRIPT-002",
+          "status": "partial",
+          "note": "mark and mkmk tests, and containment of a single-line run; the line boxes of a wrapped run are not witnessed"
+        },
+        {
+          "hazard": "HAZ-SCRIPT-009",
+          "status": "implemented",
+          "note": "NFC at the baker's input; each locale corpus bakes the same bytes composed and decomposed"
+        },
+        {
+          "hazard": "HAZ-SCRIPT-010",
+          "status": "partial",
+          "note": "package digests are listed here, but no approval record holds them yet"
+        }
+      ],
+      "gaps": [
+        "L1: not implemented: kern",
+        "L4: no native reader has reviewed the corpus",
+        "L6: no approval record",
+        "L7: HAZ-SCRIPT-002 is partial",
+        "L7: HAZ-SCRIPT-010 is partial"
+      ]
+    },
+    {
+      "locale": "ru-RU",
+      "approved": false,
+      "admission": "ADR-010",
+      "tier": 1,
+      "script": "Cyrl",
+      "direction": "ltr",
+      "shapingFeatures": [
+        "cmap",
+        "ccmp",
+        "locl",
+        "mark",
+        "mkmk",
+        "NFC"
+      ],
+      "fonts": [
+        {
+          "id": "dejavu-digits-bold-40",
+          "sha256": "49ea227e6c15e6f5933e8b2c81be55413f0139fe5d2ea90669444eab5d59e0d6"
+        },
+        {
+          "id": "dejavu-entry",
+          "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+        },
+        {
+          "id": "dejavu-gallery",
+          "sha256": "6bbb107ce52ff195f8a413d327da8648dd589f6aa5c83b19928b8cd95bffc4f3"
+        },
+        {
+          "id": "dejavu-ui",
+          "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+        },
+        {
+          "id": "dejavu-ui-12",
+          "sha256": "9e0848bd5a41971fc8a4a84e4c8da63a253be31a7304aca6d5655f091f55d952"
+        },
+        {
+          "id": "dejavu-ui-bold-24",
+          "sha256": "0caeb72362e6240b490ff4bea81964530515e682eac49ab7d33fdcd3125803c2"
+        }
+      ],
+      "packages": [
+        {
+          "id": "alarm-panel-ru-ru",
+          "sha256": "0038bab9491df6bc9ad52928d5b7768b1dcfb6ed81d09953d3823f36694a7544"
+        },
+        {
+          "id": "button-panel-ru-ru",
+          "sha256": "9825b2da6756e905a987a7a8fb26813bf5d191da8a2d1f0e7e4bb0374ca66a79"
+        },
+        {
+          "id": "chart-panel-ru-ru",
+          "sha256": "0f919d52b4e4eb2570d8a4d7a81d320ba8d18f62eff1e45d4f1d3a6e9f9125e8"
+        },
+        {
+          "id": "choice-panel-ru-ru",
+          "sha256": "1c3630d66d3815960e5bf83d68eb02286aa14d1d21d3c1b61d54c9836ce19c11"
+        },
+        {
+          "id": "endoscope-monitor-ru-ru",
+          "sha256": "3a4219c3847adfb0c01c146632151de1a63d60548066b136f8cb9dc5ae472eba"
+        },
+        {
+          "id": "entry-panel-ru-ru",
+          "sha256": "3674b4e6a696d33d6a20d97c3e3d2c832ffa324a5b296c4ca366b73c6080e19a"
+        },
+        {
+          "id": "gallery-content-ru-ru",
+          "sha256": "2b387812c79be99013db6da97b6b6a36091f8a2569fdc7813a197332f5256282"
+        },
+        {
+          "id": "gallery-entry-ru-ru",
+          "sha256": "a63efcae897de7e80164372a11be0b4505e1c9ed43c4482e04812eebfeb686b7"
+        },
+        {
+          "id": "gallery-ru-ru",
+          "sha256": "65a7a56bd44fb145c8dee5508930df0094aa8974256868cd7b52019fdae91191"
+        },
+        {
+          "id": "keyboard-panel-ru-ru",
+          "sha256": "a413b65bf6746b6019fbb25be8b44422bc9f407449626e465336f199dda51a59"
+        },
+        {
+          "id": "locale-panel-ru-ru",
+          "sha256": "323e73209ca5f6d6a7772d7d32e6046c9e15dfdf41686d0c2df6ea3de94d3316"
+        },
+        {
+          "id": "range-panel-ru-ru",
+          "sha256": "d494119d3d23f1820c6b261026e7c2ff2e4a158c8b301e3e6809f4a3d9aea045"
+        },
+        {
+          "id": "scalar-panel-ru-ru",
+          "sha256": "57c86c3bb01f663fa5bddc2b50c5b92a979523287c2e29f50ad3132dfb138260"
+        },
+        {
+          "id": "schedule-panel-ru-ru",
+          "sha256": "3bf68f2246440e016f6948aef05ad771a0e0ae09afd798c51ac6c8a0b426b5c5"
+        },
+        {
+          "id": "selection-panel-ru-ru",
+          "sha256": "69fc2e5811c7875472e9196e224bdfdbe7e0cb06142cebb748a5dc0cd7b871af"
+        },
+        {
+          "id": "table-panel-ru-ru",
+          "sha256": "803e4ac9a047d052e341541686c0dc2eee579f52e886d470af8dbb380c518a83"
+        },
+        {
+          "id": "tile-panel-ru-ru",
+          "sha256": "1fd272968f658356fa0070d47aed7015bb408f14cdbda80047cebcfa5eee5c84"
+        },
+        {
+          "id": "typography-panel-ru-ru",
+          "sha256": "6b4220d034bdb30b4791953932b5b0d1e09b8ac703008b1b68e83d41bf10fa1d"
+        }
+      ],
+      "fixtureCorpus": {
+        "path": "tests/vectors/locales/ru-RU.json",
+        "sha256": "f410bb64208b11bc1890444e22d6c434d1cf13cfb63ef29e2d90b9921ee428c3",
+        "cases": 4,
+        "font": "dejavu-ui",
+        "provenance": "recorded from mdux-textbake output: it pins the baker's behaviour and is not independent evidence of correct shaping (ADR-028 D4)"
+      },
+      "fixtureReview": null,
+      "verifiedScreens": [
+        "alarm-panel",
+        "button-panel",
+        "chart-panel",
+        "choice-panel",
+        "endoscope-monitor",
+        "entry-panel",
+        "focus-panel",
+        "gallery-actions",
+        "gallery-charts",
+        "gallery-choice",
+        "gallery-content",
+        "gallery-date",
+        "gallery-dialog",
+        "gallery-entry",
+        "gallery-indicators",
+        "gallery-layout",
+        "gallery-marks",
+        "gallery-message",
+        "gallery-notice",
+        "gallery-range",
+        "gallery-readings",
+        "gallery-selection",
+        "gallery-shell",
+        "gallery-streaming",
+        "gallery-tables",
+        "keyboard-panel",
+        "locale-panel",
+        "notice-panel",
+        "paragraph-panel",
+        "quality-panel",
+        "range-panel",
+        "scalar-panel",
+        "schedule-panel",
+        "selection-panel",
+        "table-panel",
+        "tile-panel",
+        "typography-panel"
+      ],
+      "components": [
+        "ActivityIndicator",
+        "AlarmBanner",
+        "AlarmList",
+        "ArcGauge",
+        "Bar",
+        "BarChart",
+        "Barcode",
+        "Button",
+        "ButtonGroup",
+        "Calendar",
+        "Checkbox",
+        "Clock",
+        "CriticalButton",
+        "DatePicker",
+        "Dialog",
+        "Divider",
+        "Dropdown",
+        "Icon",
+        "IconButton",
+        "Image",
+        "Keyboard",
+        "Label",
+        "LineChart",
+        "List",
+        "Message",
+        "MessageBox",
+        "NumericDisplay",
+        "NumericKeypad",
+        "OptionList",
+        "Panel",
+        "Paragraph",
+        "ParameterTile",
+        "ProgressBar",
+        "QrCode",
+        "RadioGroup",
+        "RangeSlider",
+        "Scale",
+        "ScatterChart",
+        "SegmentedControl",
+        "SignalTrace",
+        "Slider",
+        "StatusIndicator",
+        "Stepper",
+        "Switch",
+        "Table",
+        "TextArea",
+        "TextInput",
+        "TimePicker",
+        "ToggleButton",
+        "VulkanViewport",
+        "WheelPicker"
+      ],
+      "approvalRecord": null,
+      "hazardControls": [
+        {
+          "hazard": "HAZ-SCRIPT-002",
+          "status": "partial",
+          "note": "mark and mkmk tests, and containment of a single-line run; the line boxes of a wrapped run are not witnessed"
+        },
+        {
+          "hazard": "HAZ-SCRIPT-009",
+          "status": "implemented",
+          "note": "NFC at the baker's input; each locale corpus bakes the same bytes composed and decomposed"
+        },
+        {
+          "hazard": "HAZ-SCRIPT-010",
+          "status": "partial",
+          "note": "package digests are listed here, but no approval record holds them yet"
+        }
+      ],
+      "gaps": [
+        "L1: not implemented: kern",
+        "L4: no native reader has reviewed the corpus",
+        "L6: no approval record",
+        "L7: HAZ-SCRIPT-002 is partial",
+        "L7: HAZ-SCRIPT-010 is partial"
+      ]
+    },
+    {
+      "locale": "vi-VN",
+      "approved": false,
+      "admission": "ADR-010",
+      "tier": 1,
+      "script": "Latn",
+      "direction": "ltr",
+      "shapingFeatures": [
+        "cmap",
+        "ccmp",
+        "locl",
+        "mark",
+        "mkmk",
+        "NFC"
+      ],
+      "fonts": [
+        {
+          "id": "dejavu-digits-bold-40",
+          "sha256": "49ea227e6c15e6f5933e8b2c81be55413f0139fe5d2ea90669444eab5d59e0d6"
+        },
+        {
+          "id": "dejavu-entry",
+          "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+        },
+        {
+          "id": "dejavu-gallery",
+          "sha256": "6bbb107ce52ff195f8a413d327da8648dd589f6aa5c83b19928b8cd95bffc4f3"
+        },
+        {
+          "id": "dejavu-ui",
+          "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+        },
+        {
+          "id": "dejavu-ui-12",
+          "sha256": "9e0848bd5a41971fc8a4a84e4c8da63a253be31a7304aca6d5655f091f55d952"
+        },
+        {
+          "id": "dejavu-ui-bold-24",
+          "sha256": "0caeb72362e6240b490ff4bea81964530515e682eac49ab7d33fdcd3125803c2"
+        }
+      ],
+      "packages": [
+        {
+          "id": "alarm-panel-vi-vn",
+          "sha256": "2112087ab5ca267029c4e9dc3ab32bd19fe5f70da3f9b8b3ffb12b6d85a1a3ed"
+        },
+        {
+          "id": "button-panel-vi-vn",
+          "sha256": "1c507351dd34931bb00ba36df9dbd12c09ed16ede51acef7c3b498465ed8b220"
+        },
+        {
+          "id": "chart-panel-vi-vn",
+          "sha256": "80f23cb951d7066de55c42617003a315b4a220137ac7a36107d09819921c9117"
+        },
+        {
+          "id": "choice-panel-vi-vn",
+          "sha256": "94eb52323a609f4e0021245e1b9cc756090e5e2646c7a32f181417f9fed42583"
+        },
+        {
+          "id": "endoscope-monitor-vi-vn",
+          "sha256": "d0d0660b0a01cc50ef3294c5c12bea4ef926f2ddfcd6e04fe3e5fdb45622bd78"
+        },
+        {
+          "id": "entry-panel-vi-vn",
+          "sha256": "94db75d6ea5310cf5ffa460408b36a4b205f82f860fc110264c196fef5762761"
+        },
+        {
+          "id": "gallery-content-vi-vn",
+          "sha256": "5541a9f18c54a70482208dc792ffe8494d12567ab47b139a9f8ea09d9c531f2c"
+        },
+        {
+          "id": "gallery-entry-vi-vn",
+          "sha256": "db1647f5f3b3fc6a42a91400e05d729e663e73b4cd30deca826e311c90e98639"
+        },
+        {
+          "id": "gallery-vi-vn",
+          "sha256": "21c381769e5d31cd5531e24a9ea5c7c8978099c2449291810878adb30100faba"
+        },
+        {
+          "id": "keyboard-panel-vi-vn",
+          "sha256": "fbead5f414768dec0613c17699194ab674a2bfa4dc6372d69581f2c0ef2d0445"
+        },
+        {
+          "id": "locale-panel-vi-vn",
+          "sha256": "8390bfc262732667d7d96359bc5e8cfe939725aea03bf046f8ecba4d02fcf0f4"
+        },
+        {
+          "id": "range-panel-vi-vn",
+          "sha256": "81b25d35d9d4c98e791418a37a45a606b46ddcec6eb9c505cd88a49f6c55f34a"
+        },
+        {
+          "id": "scalar-panel-vi-vn",
+          "sha256": "f19ae9cd9b09db266a23b918af240993a7ac96467ec32c2c931024e88f72fba3"
+        },
+        {
+          "id": "schedule-panel-vi-vn",
+          "sha256": "d89081bd95d9a59f1bfccead8422aa644ace0c2856f19b053b3a7b393ef2303f"
+        },
+        {
+          "id": "selection-panel-vi-vn",
+          "sha256": "8d32e4b077a0b55eed190fc8d7ca9c4d57d4d2c7b70d709e3a598e8ab9d2125f"
+        },
+        {
+          "id": "table-panel-vi-vn",
+          "sha256": "6a3a362ab75a05a31a198ec8adf53992fc8175ad0968c4cb15a3f3537616d363"
+        },
+        {
+          "id": "tile-panel-vi-vn",
+          "sha256": "8b58b78533d98b79d596d49a4e6da0cc8957637bc5f9177ecba54d2b7531a3b0"
+        },
+        {
+          "id": "typography-panel-vi-vn",
+          "sha256": "aa1b15dbd76655613fb2f96fd260241be65d2fed41a72d22749cbccb1cb6eec8"
+        }
+      ],
+      "fixtureCorpus": {
+        "path": "tests/vectors/locales/vi-VN.json",
+        "sha256": "b0c0e91e567ad34146e8c819d912d938793b904a373e064993919248b4edacd2",
+        "cases": 4,
+        "font": "dejavu-ui",
+        "provenance": "recorded from mdux-textbake output: it pins the baker's behaviour and is not independent evidence of correct shaping (ADR-028 D4)"
+      },
+      "fixtureReview": null,
+      "verifiedScreens": [
+        "alarm-panel",
+        "button-panel",
+        "chart-panel",
+        "choice-panel",
+        "endoscope-monitor",
+        "entry-panel",
+        "focus-panel",
+        "gallery-actions",
+        "gallery-charts",
+        "gallery-choice",
+        "gallery-content",
+        "gallery-date",
+        "gallery-dialog",
+        "gallery-entry",
+        "gallery-indicators",
+        "gallery-layout",
+        "gallery-marks",
+        "gallery-message",
+        "gallery-notice",
+        "gallery-range",
+        "gallery-readings",
+        "gallery-selection",
+        "gallery-shell",
+        "gallery-streaming",
+        "gallery-tables",
+        "keyboard-panel",
+        "locale-panel",
+        "notice-panel",
+        "paragraph-panel",
+        "quality-panel",
+        "range-panel",
+        "scalar-panel",
+        "schedule-panel",
+        "selection-panel",
+        "table-panel",
+        "tile-panel",
+        "typography-panel"
+      ],
+      "components": [
+        "ActivityIndicator",
+        "AlarmBanner",
+        "AlarmList",
+        "ArcGauge",
+        "Bar",
+        "BarChart",
+        "Barcode",
+        "Button",
+        "ButtonGroup",
+        "Calendar",
+        "Checkbox",
+        "Clock",
+        "CriticalButton",
+        "DatePicker",
+        "Dialog",
+        "Divider",
+        "Dropdown",
+        "Icon",
+        "IconButton",
+        "Image",
+        "Keyboard",
+        "Label",
+        "LineChart",
+        "List",
+        "Message",
+        "MessageBox",
+        "NumericDisplay",
+        "NumericKeypad",
+        "OptionList",
+        "Panel",
+        "Paragraph",
+        "ParameterTile",
+        "ProgressBar",
+        "QrCode",
+        "RadioGroup",
+        "RangeSlider",
+        "Scale",
+        "ScatterChart",
+        "SegmentedControl",
+        "SignalTrace",
+        "Slider",
+        "StatusIndicator",
+        "Stepper",
+        "Switch",
+        "Table",
+        "TextArea",
+        "TextInput",
+        "TimePicker",
+        "ToggleButton",
+        "VulkanViewport",
+        "WheelPicker"
+      ],
+      "approvalRecord": null,
+      "hazardControls": [
+        {
+          "hazard": "HAZ-SCRIPT-002",
+          "status": "partial",
+          "note": "mark and mkmk tests, and containment of a single-line run; the line boxes of a wrapped run are not witnessed"
+        },
+        {
+          "hazard": "HAZ-SCRIPT-009",
+          "status": "implemented",
+          "note": "NFC at the baker's input; each locale corpus bakes the same bytes composed and decomposed"
+        },
+        {
+          "hazard": "HAZ-SCRIPT-010",
+          "status": "partial",
+          "note": "package digests are listed here, but no approval record holds them yet"
+        }
+      ],
+      "gaps": [
+        "L1: not implemented: kern",
+        "L4: no native reader has reviewed the corpus",
+        "L6: no approval record",
+        "L7: HAZ-SCRIPT-002 is partial",
+        "L7: HAZ-SCRIPT-010 is partial"
+      ]
+    }
+  ]
+}

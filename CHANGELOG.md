@@ -25,6 +25,13 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Locale registry (#559, ADR-066)
+
+`docs/i18n/locales.json` is generated from the tree and records, for `en-US`, `fr-FR`, `vi-VN` and `ru-RU`, the
+evidence of ADR-028 D5 and each gap; none is `approved`. The `Lint` job refuses a stale registry and any recipe or
+committed package naming a locale it does not admit. Each locale has a fixture corpus under `tests/vectors/locales/`,
+pinned by `text_tools_spec`, unreviewed.
+
 ### Glyph substitution (#551, ADR-065)
 
 `mdux-textbake` applies `ccmp` and `locl` by the language system of the text's locale, with `GSUB` lookup types 1, 2,

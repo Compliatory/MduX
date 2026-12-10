@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Generates docs/i18n/locales.json, the registry of ADR-028 D5's evidence per locale (ADR-066), and gates it.
+
+Host-only tool (ADR-004): standard library only, Python 3.11+.
+
+    generate_locale_registry.py            rewrites the registry
+    generate_locale_registry.py --check    writes nothing; fails when the registry is stale, or when a recipe,
+                                           a committed package or the declarations name a locale the registry
+                                           does not admit
+
+The registry records evidence. It is not an approval: `approved` is computed, and is false while one gap remains.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+import tomllib
+from pathlib import Path
+
+from schema_subset import violations
+
+REGISTRY = "docs/i18n/locales.json"
+DECLARATIONS = "docs/i18n/locales.toml"
+SCHEMA = "docs/i18n/locales.schema.json"
+CORPORA = "tests/vectors/locales"
+ADMISSIONS = ("ADR-010",)
+
+
+def _json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def recipe_locales(root: Path) -> dict[str, list[str]]:
+    """Every locale a recipe or a committed package names, with the files that name it."""
+    named: dict[str, list[str]] = {}
+
+    def add(locale: str, path: Path) -> None:
+        named.setdefault(locale, []).append(path.relative_to(root).as_posix())
+
+    for path in sorted((root / "recipes").glob("*/*.toml")):
+        document = tomllib.loads(path.read_text(encoding="utf-8"))
+        for locale in document.get("locales", {}).get("ids", []):
+            add(locale, path)
+        package = document.get("package", {})
+        if isinstance(package, dict) and "locale" in package:
+            add(package["locale"], path)
+    for kind in ("font", "text"):
+        for path in sorted((root / "generated" / kind).glob("*/package.json")):
+            document = _json(path)
+            for locale in document.get("locales", []) + ([document["locale"]] if "locale" in document else []):
+                add(locale, path)
+    return named
+
+
+def _packages(root: Path, kind: str, locale: str) -> list[dict]:
+    found = []
+    for path in sorted((root / "generated" / kind).glob("*/package.json")):
+        document = _json(path)
+        if document.get("locale") == locale or locale in document.get("locales", []):
+            found.append({"id": path.parent.name, "sha256": _digest(path)})
+    return found
+
+
+def _screens(root: Path, locale: str) -> tuple[list[str], list[str]]:
+    """The screens whose committed verification plan renders `locale`, and the components on them."""
+    screens, components = [], set()
+    for path in sorted((root / "generated" / "screen").glob("*/verification.json")):
+        if locale not in _json(path).get("renderScopes", []):
+            continue
+        screens.append(path.parent.name)
+        for node in _json(path.parent / "package.json").get("nodes", []):
+            components.add(node["kind"])
+    return screens, sorted(components)
+
+
+def _corpus(root: Path, locale: str) -> dict | None:
+    path = root / CORPORA / f"{locale}.json"
+    if not path.is_file():
+        return None
+    document = _json(path)
+    return {
+        "path": path.relative_to(root).as_posix(),
+        "sha256": _digest(path),
+        "cases": len(document.get("cases", [])),
+        "font": document.get("font"),
+        "provenance": document.get("provenance", ""),
+    }
+
+
+def build(root: Path) -> tuple[dict, list[str]]:
+    """The registry the tree describes, and what stops it being written."""
+    problems: list[str] = []
+    declared = tomllib.loads((root / DECLARATIONS).read_text(encoding="utf-8"))
+    locales = []
+    for name, facts in sorted(declared.get("locales", {}).items()):
+        tier = declared.get("tiers", {}).get(str(facts.get("tier")))
+        if tier is None:
+            problems.append(f"{DECLARATIONS}: '{name}' names tier {facts.get('tier')}, which is not declared")
+            continue
+        if facts.get("admission") not in ADMISSIONS:
+            problems.append(f"{DECLARATIONS}: '{name}' has no recognised admission (one of {', '.join(ADMISSIONS)})")
+            continue
+        fonts = _packages(root, "font", name)
+        packages = _packages(root, "text", name)
+        screens, components = _screens(root, name)
+        corpus = _corpus(root, name)
+        review = facts.get("fixtureReview")
+        record = facts.get("approvalRecord")
+        gaps = []
+        if tier.get("unimplemented"):
+            gaps.append(f"L1: not implemented: {', '.join(tier['unimplemented'])}")
+        if not fonts:
+            gaps.append("L2: no committed font package names the locale")
+        if not packages:
+            gaps.append("L3: no committed text package")
+        if corpus is None:
+            gaps.append("L4: no fixture corpus")
+        elif corpus["font"] not in [font["id"] for font in fonts]:
+            problems.append(f"{corpus['path']}: its font '{corpus['font']}' has no committed package approving {name}")
+        if review is None:
+            gaps.append("L4: no native reader has reviewed the corpus")
+        elif corpus is None or review.get("corpusSha256") != corpus["sha256"]:
+            gaps.append("L4: the recorded review is of another corpus")
+        if not screens:
+            gaps.append("L5: no screen is verified in this locale")
+        if record is None:
+            gaps.append("L6: no approval record")
+        elif not (root / record).is_file():
+            problems.append(f"{DECLARATIONS}: '{name}' names an approval record that does not exist: {record}")
+        controls = tier.get("hazardControls", [])
+        gaps += [f"L7: {control['hazard']} is {control['status']}" for control in controls if control["status"] != "implemented"]
+        locales.append({
+            "locale": name,
+            "approved": not gaps,
+            "admission": facts["admission"],
+            "tier": facts["tier"],
+            "script": facts["script"],
+            "direction": facts["direction"],
+            "shapingFeatures": tier["shapingFeatures"],
+            "fonts": fonts,
+            "packages": packages,
+            "fixtureCorpus": corpus,
+            "fixtureReview": review,
+            "verifiedScreens": screens,
+            "components": components,
+            "approvalRecord": record,
+            "hazardControls": controls,
+            "gaps": gaps,
+        })
+    registry = {"schemaVersion": 1, "generatedBy": "tools/docs-lint/generate_locale_registry.py", "locales": locales}
+    problems += [f"{SCHEMA}: {problem}" for problem in violations(registry, _json(root / SCHEMA))]
+
+    admitted = {entry["locale"] for entry in locales}
+    for locale, files in sorted(recipe_locales(root).items()):
+        if locale not in admitted:
+            problems.append(f"'{locale}' is not a locale {REGISTRY} admits, and is named by {', '.join(files[:3])}")
+    for path in sorted((root / CORPORA).glob("*.json")):
+        if path.stem not in admitted:
+            problems.append(f"{path.relative_to(root).as_posix()}: a corpus for a locale the registry does not list")
+    return registry, problems
+
+
+def render(registry: dict) -> str:
+    return json.dumps(registry, indent=2, ensure_ascii=False) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--check", action="store_true", help="write nothing; fail on a stale registry or an unlisted locale")
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
+    arguments = parser.parse_args(argv)
+    registry, problems = build(arguments.root)
+    target = arguments.root / REGISTRY
+    if not problems:
+        if not arguments.check:
+            target.write_text(render(registry), encoding="utf-8", newline="\n")
+        elif not target.is_file() or target.read_text(encoding="utf-8") != render(registry):
+            problems.append(f"{REGISTRY} is not what the tree describes; run tools/docs-lint/generate_locale_registry.py")
+    for problem in problems:
+        print(f"error: {problem}", file=sys.stderr)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
