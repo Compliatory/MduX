@@ -1,0 +1,25 @@
+# The glossary of vi-VN, read by `mdux-medui-check --translations` (ADR-067).
+#
+# [identical] ids are strings this locale writes exactly as en-US does, which MDUX-X035 would otherwise
+# report as untranslated. A trailing `*` covers a family: STR-GA-C-* are the gallery's component names,
+# which are identifiers. [terms] holds the approved clinical terms, source and target position by position.
+# It is empty: no clinical-wording reviewer has chosen one, and none is invented here.
+
+[identical]
+ids = [
+    "slots:MSG-GA-INFUSION.fluid.1",
+    "slots:MSG-LP-INFUSION.fluid.1",
+    "calendar:patterns.Time12",
+    "strings:STR-GA-C-*",
+    "strings:STR-CH-A",
+    "strings:STR-CH-B",
+    "strings:STR-CH-C",
+    "strings:STR-TB-A",
+    "strings:STR-TB-B",
+    "strings:STR-TB-C",
+    "strings:STR-DIALOG-OK"
+]
+
+[terms]
+source = []
+target = []

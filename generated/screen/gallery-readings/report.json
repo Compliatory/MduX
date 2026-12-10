@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "recipes/screen/gallery-readings/GalleryReadings.medui",
-      "sha256": "e41beeb314944f942a473f9997d2140a88d6cbbaf5ca1be3d701f2213f741a16"
+      "sha256": "a3a27386da7fccae2d1344750c817448153294c97fadd7a96de1e1fb0980c991"
     },
     {
       "path": "generated/font/dejavu-gallery/package.json",
@@ -151,19 +151,19 @@
   "outputs": [
     {
       "path": "goldens.json",
-      "sha256": "4bc951eef6a346f77212ce5520f15bbb5ce7233e1cf2d1574fa906ad35c2cba2"
+      "sha256": "b079e1d15d39fdb6aed67ae9dbf189eecf49d883ad4b17f75bef739c5cfdefa9"
     },
     {
       "path": "package.json",
-      "sha256": "d685643a1fcd272e914ac85887aa9b7ad18e760dfa23e381dcefa46878144460"
+      "sha256": "3b8d306a1eb2839df6fbc91404ac3f24218b2fa8d68c210b33786a1cbc5ad357"
     },
     {
       "path": "states.json",
-      "sha256": "d2bec2ca8ea1304be2ed578522aad36d605688f9c54e2ef312f3471bc77a14df"
+      "sha256": "7453dc9c05a4a930cd42a8e370ccb5aec26fba7dc103a0b04fb34c5e76dc2d97"
     },
     {
       "path": "verification.json",
-      "sha256": "a47b9fb4c1d7121addd9f336f8c156349a4b7cb00e36baa64b1e4f0e57cf52a8"
+      "sha256": "1b4d7f5d67e957d4e0842cb7875e76fa20182876c6708bdc25c7b84fe7ecab3d"
     }
   ],
   "recipe": {

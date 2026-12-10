@@ -3954,6 +3954,20 @@
       "fixHint": "move what overlaps the alarm region, or the region. A local extension of this compiler (ADR-062), not part of the shared contract",
       "severity": "error",
       "summary": "an AlarmBanner or AlarmList could be drawn over: by a node painted after it, by an open list or by a modal layer"
+    },
+    {
+      "code": "MDUX-X035",
+      "contract": "local-extension",
+      "fixHint": "translate it, or list its id under [identical] in the locale's glossary if the two languages really write it alike. A local extension of this compiler (ADR-067), not part of the shared contract",
+      "severity": "error",
+      "summary": "a string of a text recipe is identical to the source string although the locale's language differs"
+    },
+    {
+      "code": "MDUX-X036",
+      "contract": "local-extension",
+      "fixHint": "use the glossary's term, or have the glossary changed by whoever answers for clinical wording. A local extension of this compiler (ADR-067), not part of the shared contract",
+      "severity": "error",
+      "summary": "a source string uses a glossary term and its translation does not use the locale's approved term"
     }
   ],
   "fieldDomains": [

@@ -86,4 +86,23 @@ struct CheckResult {
  */
 [[nodiscard]] CheckResult checkScreen(std::string_view source, std::string file);
 
+/// A text recipe's or glossary's text and the path to name in its diagnostics.
+struct TranslationInput {
+    std::string_view text{};
+    std::string      file{};
+};
+
+/**
+ * @brief The two translation lints (ADR-067): a string left as the source wrote it (`MDUX-X035`) and a glossary
+ *        term the translation does not use (`MDUX-X036`).
+ *
+ * Compares the words of `target` with those of `source`: `[strings]`, `[messages]`, `[slots] words` and, under
+ * `[calendar]`, the month, weekday and field names. Abbreviations, day periods and layouts are conventions two
+ * languages often share, and are not compared. `glossary` may be empty. A file that cannot be read as the TOML
+ * subset is a `MEDUI-E003`, never a clean pass.
+ */
+[[nodiscard]] std::vector<mdux::tools::cli::Diagnostic> checkTranslations(const TranslationInput& source,
+                                                                          const TranslationInput& target,
+                                                                          const TranslationInput& glossary = {});
+
 }  // namespace mdux::tools::medui

@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/product/gallery/product.json",
-      "sha256": "a8295bb7a1fc58062dd859232288eadd412c681959c65e45b543152adb4a7b70"
+      "sha256": "01361b79c4e5fea4e29482ae3e12f0a0e14a45e303362a0ccebc4e11f2b3780e"
     },
     {
       "path": "generated/screen/gallery-layout/package.json",
@@ -38,7 +38,7 @@
     },
     {
       "path": "generated/screen/gallery-readings/package.json",
-      "sha256": "d685643a1fcd272e914ac85887aa9b7ad18e760dfa23e381dcefa46878144460"
+      "sha256": "3b8d306a1eb2839df6fbc91404ac3f24218b2fa8d68c210b33786a1cbc5ad357"
     },
     {
       "path": "generated/screen/gallery-indicators/package.json",

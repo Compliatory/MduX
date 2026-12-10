@@ -91,3 +91,21 @@ lacks a form, a field or a format.
 
 Whether a message belongs to the dictionary or to the text contract; digit sets other than European;
 other calendars; which languages' plural rules the contract fixes.
+
+---
+
+## A2-DRAFT-F13 — Translation lints (R9)
+
+Implemented by MduX ahead of the pin ([#558](https://github.com/Compliatory/MduX/issues/558),
+[ADR-067](../../adr/ADR-067-translation-exchange-approval-and-pseudo-locale.md)), so a local extension under ADR-027 D3.
+It adds no grammar: the two codes are reported over a product's text recipes, not over a `.medui` source.
+
+### Diagnostics
+
+`MDUX-X035`: a string in another language that is written exactly as the source wrote it, and that the locale's glossary
+does not list as identical. `MDUX-X036`: a string that translates a glossary term without the approved word for it.
+
+### Open for review
+
+Whether a translation lint belongs in the shared contract at all, or stays a tool's own concern. No glossary here has
+been reviewed by a competent speaker.

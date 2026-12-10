@@ -4,12 +4,12 @@
     {
       "id": "gallery-readings",
       "role": "screenPackage",
-      "sha256": "d685643a1fcd272e914ac85887aa9b7ad18e760dfa23e381dcefa46878144460"
+      "sha256": "3b8d306a1eb2839df6fbc91404ac3f24218b2fa8d68c210b33786a1cbc5ad357"
     },
     {
       "id": "gallery-readings",
       "role": "goldens",
-      "sha256": "4bc951eef6a346f77212ce5520f15bbb5ce7233e1cf2d1574fa906ad35c2cba2"
+      "sha256": "b079e1d15d39fdb6aed67ae9dbf189eecf49d883ad4b17f75bef739c5cfdefa9"
     },
     {
       "id": "mdux-ui",

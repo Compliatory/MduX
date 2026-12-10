@@ -87,7 +87,7 @@
     {
       "bounds": {
         "height": 64,
-        "width": 600,
+        "width": 576,
         "x": 8,
         "y": 240
       },
@@ -95,8 +95,8 @@
       "kind": "NumericDisplay",
       "mirroredBounds": {
         "height": 64,
-        "width": 600,
-        "x": 672,
+        "width": 576,
+        "x": 696,
         "y": 240
       },
       "spec": {
@@ -111,7 +111,7 @@
       "bounds": {
         "height": 64,
         "width": 300,
-        "x": 624,
+        "x": 600,
         "y": 240
       },
       "id": "seconds",
@@ -119,7 +119,7 @@
       "mirroredBounds": {
         "height": 64,
         "width": 300,
-        "x": 356,
+        "x": 380,
         "y": 240
       },
       "spec": {
@@ -129,15 +129,15 @@
     {
       "bounds": {
         "height": 64,
-        "width": 324,
-        "x": 940,
+        "width": 348,
+        "x": 916,
         "y": 240
       },
       "id": "day",
       "kind": "Clock",
       "mirroredBounds": {
         "height": 64,
-        "width": 324,
+        "width": 348,
         "x": 16,
         "y": 240
       },

@@ -22,6 +22,9 @@ from pathlib import Path
 
 from schema_subset import violations
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "i18n"))
+from text_recipes import units  # noqa: E402
+
 REGISTRY = "docs/i18n/locales.json"
 DECLARATIONS = "docs/i18n/locales.toml"
 SCHEMA = "docs/i18n/locales.schema.json"
@@ -166,16 +169,73 @@ def _is_review(review) -> bool:
             and all(isinstance(review.get(key), list) for key in ("fonts", "packages")))
 
 
-def _record_names(path: Path, fonts: list[dict], packages: list[dict]) -> bool:
-    """Whether the approval record is a JSON object naming a reviewer, a date and exactly these packages (ADR-028 D5):
-    a changed package withdraws it."""
+def _record_problems(root: Path, path: Path, locale: str, fonts: list[dict], packages: list[dict]) -> list[str]:
+    """What stops the record at `path` approving what `locale` holds today (ADR-067). Empty: it still does."""
     try:
         record = _json(path)
     except (OSError, ValueError):
-        return False
-    return (isinstance(record, dict) and record.get("fonts") == fonts and record.get("packages") == packages
-            and all(isinstance(record.get(key), str) and record[key].strip() for key in ("reviewer", "date"))
-            and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", record["date"]) is not None)
+        return ["it is not a JSON document"]
+    if not isinstance(record, dict):
+        return ["it is not a JSON object"]
+    found = [f"it names no {member}" for member in ("reviewer", "competence", "date")
+             if not (isinstance(record.get(member), str) and record[member].strip())]
+    if isinstance(record.get("date"), str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", record["date"]) is None:
+        found.append("its date is not YYYY-MM-DD")
+    if record.get("locale") != locale:
+        found.append(f"it is the record of {record.get('locale')!r}")
+    if record.get("fonts") != fonts:
+        found.append("the font packages are not the reviewed ones")
+    if record.get("packages") != packages:
+        found.append("the text and keyboard packages are not the reviewed ones")
+    # The wording is compared on its own: a recipe edited and not yet re-baked leaves every package digest as reviewed.
+    reviewed = record.get("strings") if isinstance(record.get("strings"), dict) else {}
+    for package in packages:
+        # Every reviewed package that carries words or keys has to be the bake of a recipe still in the tree.
+        kind = "text" if (root / "generated" / "text" / package["id"]).is_dir() else "keyboard"
+        if unbaked(root, package["id"], kind):
+            found.append(f"{package['id']} is not baked from its current recipe")
+        recipe = root / "recipes" / "text" / f"{package['id']}.toml"
+        if kind != "text" or not recipe.is_file():
+            continue
+        now = string_digests(recipe)
+        then = reviewed.get(package["id"]) if isinstance(reviewed.get(package["id"]), dict) else {}
+        changed = sorted(key for key in {*now, *then} if now.get(key) != then.get(key))
+        if changed:
+            found.append(f"{package['id']} changed: {', '.join(changed)}")
+        # A translation approves a meaning: the wording it translates is part of what was reviewed.
+        if locale != "en-US":
+            source = source_recipe(root, package["id"], locale)
+            if unbaked(root, source.stem):
+                found.append(f"{source.stem}, which {package['id']} translates, is gone or not baked")
+                continue
+            sources = record.get("sourceStrings") if isinstance(record.get("sourceStrings"), dict) else {}
+            now = string_digests(source)
+            then = sources.get(source.stem) if isinstance(sources.get(source.stem), dict) else {}
+            moved = sorted(key for key in {*now, *then} if now.get(key) != then.get(key))
+            if moved:
+                found.append(f"{source.stem}, which {package['id']} translates, changed: {', '.join(moved)}")
+    return found
+
+
+def unbaked(root: Path, package: str, kind: str = "text") -> bool:
+    """Whether the package was not baked from its recipe as that stands now; a recipe that is gone counts."""
+    try:
+        baked = _json(root / "generated" / kind / package / "report.json")["recipe"]
+        recipe = root / baked["path"]
+        return not recipe.is_file() or _digest(recipe) != baked["sha256"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return True
+
+
+def string_digests(recipe: Path) -> dict[str, str]:
+    """Each translatable string of a text recipe, by id, as the digest a review records."""
+    return {unit.id: hashlib.sha256(unit.text.encode("utf-8")).hexdigest()
+            for unit in units(recipe.read_text(encoding="utf-8"))}
+
+
+def source_recipe(root: Path, package: str, locale: str) -> Path:
+    """The en-US recipe the text package `package` of `locale` translates."""
+    return root / "recipes" / "text" / f"{package.removesuffix(locale.lower())}en-us.toml"
 
 
 def build(root: Path) -> tuple[dict, list[str]]:
@@ -228,8 +288,9 @@ def build(root: Path) -> tuple[dict, list[str]]:
             gaps.append("L6: no approval record")
         elif not (root / record).is_file():
             problems.append(f"{DECLARATIONS}: '{name}' names an approval record that does not exist: {record}")
-        elif not _record_names(root / record, fonts, packages):
-            gaps.append("L6: the approval record does not name its reviewer, date and the current package digests")
+        elif withdrawn := _record_problems(root, root / record, name, fonts, packages):
+            gaps.append("L6: the approval record does not approve what the locale holds now")
+            problems.append(f"{record}: the approval of {name} is withdrawn: {'; '.join(withdrawn)}")
         controls = tier.get("hazardControls", [])
         gaps += [f"L7: {control['hazard']} is {control['status']}" for control in controls if control["status"] != "implemented"]
         locales.append({

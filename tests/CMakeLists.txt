@@ -1065,6 +1065,29 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
     target_compile_options(verify_ui_pixel_test PRIVATE /experimental:module /std:c++latest)
 endif()
 add_test(NAME verify_ui_pixel_test COMMAND verify_ui_pixel_test)
+
+# The pseudo-locale gate (ADR-067) has to be able to fail: four times the length fits no committed button.
+find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
+add_test(NAME pseudo_locale_refuses_an_overflow
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/i18n/pseudo.py
+        "--root=${CMAKE_SOURCE_DIR}"
+        "--work=${CMAKE_BINARY_DIR}/pseudo/refusal"
+        "--textbake=$<TARGET_FILE:mdux-textbake>"
+        "--meduic=$<TARGET_FILE:mdux-meduic>"
+        "--verify-bake=$<TARGET_FILE:mdux-verify-bake>"
+        "--verify=$<TARGET_FILE:mdux-verify-ui>"
+        "--screen=alarm-panel"
+        "--factor=4"
+)
+set_tests_properties(pseudo_locale_refuses_an_overflow PROPERTIES
+    LABELS "verify" PASS_REGULAR_EXPRESSION "MEDUI-E050")  # the width diagnostic, not any failing subprocess
+add_test(NAME translation_review_catalogue
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/i18n/catalogue.py
+        "--verify=$<TARGET_FILE:mdux-verify-ui>"
+        "--output=${CMAKE_BINARY_DIR}/review-catalogue"
+        "--screen=alarm-panel"
+)
+set_tests_properties(translation_review_catalogue PROPERTIES LABELS "verify")
 set_tests_properties(verify_ui_pixel_test PROPERTIES LABELS "pixel" SKIP_RETURN_CODE 77)
 
 # verify_scenario_spec (issue #321, ADR-021) - the dynamic scenario-capture verifier.
@@ -1903,7 +1926,7 @@ if(MDUX_BUILD_EXAMPLES AND TARGET ComponentGalleryExample)
 endif()
 
 if(MDUX_BUILD_PREVIEW)
-    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
     set(previewModes contract pixel)
     # Elevated Windows loaders ignore ICD environment overrides and use the registered driver.
     if(NOT WIN32)

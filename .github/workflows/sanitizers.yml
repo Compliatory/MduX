@@ -263,7 +263,9 @@ jobs:
         # rather than assumed - `false | tee /dev/null` exits 0 under `bash -e` and 1 with pipefail.
         set -o pipefail
         LOG="$RUNNER_TEMP/asan-pixel.log"
-        ctest --test-dir build-asan -L 'pixel|verify' --output-on-failure --no-tests=error 2>&1 | tee "$LOG"
+        # The pseudo-locale gates (ADR-067) are left to the normal legs: they judge a layout by running the same
+        # baker, compiler and verifier the tests here already sanitize, and took this job from 1h45 past 3h.
+        ctest --test-dir build-asan -L 'pixel|verify' -E '[.]pseudo$|^pseudo_locale' --output-on-failure --no-tests=error 2>&1 | tee "$LOG"
         if grep -q "Skipped" "$LOG"; then
           echo "::error::a rendered-truth test was skipped - no Vulkan device, so part of the render path was not sanitized"
           exit 1

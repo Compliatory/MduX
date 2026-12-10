@@ -263,4 +263,22 @@ function(mdux_compile_screen)
         )
         set_tests_properties("verify.screen.${ARG_ID}.theme.${theme}" PROPERTIES LABELS "verify")
     endforeach()
+
+    # The pseudo-locale gate (ADR-067): the screen's en-US strings accented and lengthened in a scratch copy
+    # of the tree, then baked, compiled and verified. A layout that cannot absorb a longer translation fails here.
+    if(NOT MDUX_BUILD_TESTS)
+        return()
+    endif()
+    find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME "verify.screen.${ARG_ID}.pseudo"
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/i18n/pseudo.py
+            "--root=${CMAKE_SOURCE_DIR}"
+            "--work=${CMAKE_BINARY_DIR}/pseudo/${ARG_ID}"
+            "--textbake=$<TARGET_FILE:mdux-textbake>"
+            "--meduic=$<TARGET_FILE:mdux-meduic>"
+            "--verify-bake=$<TARGET_FILE:mdux-verify-bake>"
+            "--verify=$<TARGET_FILE:mdux-verify-ui>"
+            "--screen=${ARG_ID}"
+    )
+    set_tests_properties("verify.screen.${ARG_ID}.pseudo" PROPERTIES LABELS "verify")
 endfunction()

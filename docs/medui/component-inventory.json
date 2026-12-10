@@ -450,6 +450,14 @@
     {
       "entry": "MDUX-X034",
       "proposal": "A2-DRAFT-E1"
+    },
+    {
+      "entry": "MDUX-X035",
+      "proposal": "A2-DRAFT-F13"
+    },
+    {
+      "entry": "MDUX-X036",
+      "proposal": "A2-DRAFT-F13"
     }
   ],
   "components": [

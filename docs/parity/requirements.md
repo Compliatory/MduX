@@ -190,6 +190,8 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `CriticalButton.on_press=AcknowledgeAlarm` | [A2-DRAFT-E1](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E1 #537 |
 | `CriticalButton.on_press=PauseAudio` | [A2-DRAFT-E1](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E1 #537 |
 | `MDUX-X034` | [A2-DRAFT-E1](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E1 #537 |
+| `MDUX-X035` | [A2-DRAFT-F13](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F13 #558 |
+| `MDUX-X036` | [A2-DRAFT-F13](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F13 #558 |
 
 The re-pin of #434 moved `medui-conformance.toml` to MedUI `0872dfa` (0.4.0), which defines `Column`, `Grid` and `Overlay`
 (MEDUI-DEC-011) and `MEDUI-E036` and `MEDUI-E055` (MEDUI-DEC-015), so their rows are gone; the rows above are the

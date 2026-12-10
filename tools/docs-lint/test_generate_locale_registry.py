@@ -135,26 +135,77 @@ class Registry(unittest.TestCase):
         self.assertIn("L5: not verified in this locale with its current packages: panel", self.entry()["gaps"])
 
     def record(self, **changes):
+        recipe = self.root / "recipes/text/panel-en-us.toml"
+        if not recipe.is_file():
+            self.write("recipes/text/panel-en-us.toml", '[package]\nlocale = "en-US"\n[strings]\nkeys = ["STR-A"]\nvalues = ["A"]\n')
+        if recipe.is_file():
+            self.write("generated/text/panel-en-us/report.json", json.dumps({"recipe": {"path": "recipes/text/panel-en-us.toml", "sha256": registry._digest(recipe)}}))
         packages = {kind: [{"id": name, "sha256": registry._digest(self.root / "generated" / kind / name / "package.json")}]
                     for kind, name in (("font", "ui"), ("text", "panel-en-us"))}
-        self.write("record.json", json.dumps({"reviewer": "R", "date": "2026-12-10",
-                                              "fonts": packages["font"], "packages": packages["text"], **changes}))
+        self.write("record.json", json.dumps({"locale": "en-US", "reviewer": "R", "competence": "synthetic", "date": "2026-12-10",
+                                              "fonts": packages["font"], "packages": packages["text"],
+                                              "strings": {"panel-en-us": registry.string_digests(recipe)},
+                                              **changes}))
 
-    def test_a_changed_package_withdraws_the_approval_record(self):
+    def test_a_changed_string_fails_the_lint_until_approved_again(self):
         self.record()
         self.declare('approvalRecord = "record.json"\n')
-        stale = "L6: the approval record does not name its reviewer, date and the current package digests"
-        self.assertNotIn(stale, self.entry()["gaps"])
+        self.assertFalse(any(gap.startswith("L6") for gap in self.entry()["gaps"]))
+        self.write("recipes/text/panel-en-us.toml",
+                   '[package]\nlocale = "en-US"\n[strings]\nkeys = ["STR-A"]\nvalues = ["Changed"]\n')
         self.write("generated/text/panel-en-us/package.json", json.dumps({"locale": "en-US", "changed": True}))
-        self.assertIn(stale, self.entry()["gaps"])
+        built, problems = registry.build(self.root)
+        self.assertTrue(any("withdrawn" in problem and "strings:STR-A" in problem for problem in problems), problems)
+        self.assertFalse(built["locales"][0]["approved"])
 
-    def test_an_approval_record_without_a_reviewer_or_a_date_does_not_count(self):
+    def test_wording_edited_without_a_re_bake_withdraws_the_approval(self):
+        self.record()
         self.declare('approvalRecord = "record.json"\n')
-        stale = "L6: the approval record does not name its reviewer, date and the current package digests"
+        self.write("recipes/text/panel-en-us.toml",
+                   '[package]\nlocale = "en-US"\n[strings]\nkeys = ["STR-A"]\nvalues = ["Changed"]\n')
+        _, problems = registry.build(self.root)
+        self.assertTrue(any("withdrawn" in problem and "strings:STR-A" in problem for problem in problems), problems)
+
+    def test_a_changed_source_wording_withdraws_a_translation_approval(self):
+        recipe = '[package]\nlocale = "{}"\n[strings]\nkeys = ["STR-A"]\nvalues = ["{}"]\n'
+        self.write("recipes/text/panel-en-us.toml", recipe.format("en-US", "Stop"))
+        source = self.root / "recipes/text/panel-en-us.toml"
+        self.write("generated/text/panel-en-us/report.json",
+                   json.dumps({"recipe": {"path": "recipes/text/panel-en-us.toml", "sha256": registry._digest(source)}}))
+        self.write("recipes/text/panel-fr-fr.toml", recipe.format("fr-FR", "Arrêt"))
+        baked = self.root / "recipes/text/panel-fr-fr.toml"
+        self.write("generated/text/panel-fr-fr/report.json", json.dumps({"recipe": {"path": "recipes/text/panel-fr-fr.toml", "sha256": registry._digest(baked)}}))
+        packages = [{"id": "panel-fr-fr", "sha256": "0"}]
+        self.write("record.json", json.dumps({
+            "reviewer": "R", "competence": "synthetic", "date": "2026-12-10", "locale": "fr-FR", "fonts": [], "packages": packages,
+            "strings": {"panel-fr-fr": registry.string_digests(baked)},
+            "sourceStrings": {"panel-en-us": registry.string_digests(self.root / "recipes/text/panel-en-us.toml")}}))
+        problems = lambda: registry._record_problems(self.root, self.root / "record.json", "fr-FR", [], packages)
+        self.assertEqual(problems(), [])
+        self.write("recipes/text/panel-en-us.toml", recipe.format("en-US", "Start"))
+        self.assertTrue(any("is gone or not baked" in problem for problem in problems()), problems())
+        self.write("generated/text/panel-en-us/report.json",
+                   json.dumps({"recipe": {"path": "recipes/text/panel-en-us.toml", "sha256": registry._digest(source)}}))
+        self.assertTrue(any("strings:STR-A" in problem for problem in problems()), problems())
+        (self.root / "recipes/text/panel-en-us.toml").unlink()
+        self.assertTrue(any("is gone or not baked" in problem for problem in problems()), problems())
+
+    def test_a_record_without_a_reviewer_fails_the_lint(self):
+        self.record()
+        document = json.loads((self.root / "record.json").read_text(encoding="utf-8"))
+        del document["reviewer"]
+        self.write("record.json", json.dumps(document))
+        self.declare('approvalRecord = "record.json"\n')
+        _, problems = registry.build(self.root)
+        self.assertTrue(any("names no reviewer" in problem for problem in problems), problems)
+
+    def test_an_approval_record_without_a_reviewer_or_a_date_fails_the_lint(self):
+        self.declare('approvalRecord = "record.json"\n')
         for changes in ({"reviewer": ""}, {"date": None}, {"date": "today"}):
             with self.subTest(changes):
                 self.record(**changes)
-                self.assertIn(stale, self.entry()["gaps"])
+                _, problems = registry.build(self.root)
+                self.assertTrue(any("withdrawn" in problem for problem in problems), problems)
 
     def test_a_screen_drawing_the_locale_but_not_verified_in_it_is_a_gap(self):
         self.write("generated/screen/other/package.json", json.dumps({"approvedTextPackages": [{"locale": "en-US"}], "nodes": []}))

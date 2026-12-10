@@ -107,7 +107,9 @@ jobs:
     # Issue #559 (ADR-066): the registry of each locale's approval evidence, generated from the tree. A
     # recipe or a committed package naming a locale it does not admit fails here.
     - name: Check the locale registry is current and admits every locale used
-      run: python3 tools/docs-lint/generate_locale_registry.py --check
+      run: |
+        python3 -m unittest discover -s tools/i18n -p "test_*.py"
+        python3 tools/docs-lint/generate_locale_registry.py --check
 
     # Bans decimal float formatting anywhere in the evidence pipeline (ADR-007). There used to be a
     # check that every committed report.json's toolGitSha was not "unknown"; that field no longer

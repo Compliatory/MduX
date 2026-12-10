@@ -623,7 +623,7 @@ target_sources(MduXMeduiLib
 
 target_compile_features(MduXMeduiLib PUBLIC cxx_std_23)
 target_link_libraries(MduXMeduiLib PUBLIC MduX::ToolsCommon MduX::UnitBakeLib MduX::KbdBakeLib)
-target_link_libraries(MduXMeduiLib PRIVATE MduX_warnings)
+target_link_libraries(MduXMeduiLib PRIVATE MduX::TextBakeLib MduX_warnings)
 
 set_target_properties(MduXMeduiLib
     PROPERTIES

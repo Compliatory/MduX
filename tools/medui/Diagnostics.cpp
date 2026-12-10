@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 65> table{
+constexpr std::array<CodeInfo, 67> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -384,7 +384,17 @@ constexpr std::array<CodeInfo, 65> table{
          "MDUX-X034",
          Severity::Error,
          "an AlarmBanner or AlarmList could be drawn over: by a node painted after it, by an open list or by a modal layer",
-         "move what overlaps the alarm region, or the region. A local extension of this compiler (ADR-062), not part of the shared contract"}
+         "move what overlaps the alarm region, or the region. A local extension of this compiler (ADR-062), not part of the shared contract"},
+     {Code::UntranslatedString,
+         "MDUX-X035",
+         Severity::Error,
+         "a string of a text recipe is identical to the source string although the locale's language differs",
+         "translate it, or list its id under [identical] in the locale's glossary if the two languages really write it alike. A local extension of this compiler (ADR-067), not part of the shared contract"},
+     {Code::GlossaryTermMissing,
+         "MDUX-X036",
+         Severity::Error,
+         "a source string uses a glossary term and its translation does not use the locale's approved term",
+         "use the glossary's term, or have the glossary changed by whoever answers for clinical wording. A local extension of this compiler (ADR-067), not part of the shared contract"}
      }
 };
 
