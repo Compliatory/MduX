@@ -158,9 +158,10 @@ Value valueDocument(const ast::Value& value) {
         case ast::ValueKind::IconRef:
         case ast::ValueKind::UnitRef:
         case ast::ValueKind::KeyboardRef:
+        case ast::ValueKind::ScreenRef:
         case ast::ValueKind::ColorToken:
         case ast::ValueKind::Identifier: {
-            constexpr std::array<std::string_view, 8> names{"String", "TextKey", "ImageRef", "IconRef", "UnitRef", "KeyboardRef", "ColorToken", "Identifier"};
+            constexpr std::array<std::string_view, 9> names{"String", "TextKey", "ImageRef", "IconRef", "UnitRef", "KeyboardRef", "ScreenRef", "ColorToken", "Identifier"};
             put(row, "kind", Value::string(std::string{names[static_cast<std::size_t>(value.kind) - static_cast<std::size_t>(ast::ValueKind::String)]}));
             put(row, "text", Value::string(value.text));
             break;
@@ -267,7 +268,7 @@ std::shared_ptr<ast::Value> readValue(const Value& document, const std::string& 
         exactMembers(document, {"kind", "x", "y"}, path);
         value->kind  = ast::ValueKind::Point;
         value->point = {.x = magnitude(member(document, "x", path), path + ".x"), .y = magnitude(member(document, "y", path), path + ".y"), .position = {}};
-    } else if (kind == "String" || kind == "TextKey" || kind == "ImageRef" || kind == "IconRef" || kind == "UnitRef" || kind == "KeyboardRef" || kind == "ColorToken" || kind == "Identifier") {
+    } else if (kind == "String" || kind == "TextKey" || kind == "ImageRef" || kind == "IconRef" || kind == "UnitRef" || kind == "KeyboardRef" || kind == "ScreenRef" || kind == "ColorToken" || kind == "Identifier") {
         exactMembers(document, {"kind", "text"}, path);
         value->kind = kind == "String"       ? ast::ValueKind::String
                       : kind == "TextKey"    ? ast::ValueKind::TextKey
@@ -275,6 +276,7 @@ std::shared_ptr<ast::Value> readValue(const Value& document, const std::string& 
                       : kind == "IconRef"    ? ast::ValueKind::IconRef
                       : kind == "UnitRef"    ? ast::ValueKind::UnitRef
                       : kind == "KeyboardRef" ? ast::ValueKind::KeyboardRef
+                      : kind == "ScreenRef"  ? ast::ValueKind::ScreenRef
                       : kind == "ColorToken" ? ast::ValueKind::ColorToken
                                              : ast::ValueKind::Identifier;
         value->text = text(member(document, "text", path), path + ".text");
@@ -378,6 +380,7 @@ bool sameValue(const std::shared_ptr<ast::Value>& a, const std::shared_ptr<ast::
         case ast::ValueKind::IconRef:
         case ast::ValueKind::UnitRef:
         case ast::ValueKind::KeyboardRef:
+        case ast::ValueKind::ScreenRef:
         case ast::ValueKind::ColorToken:
         case ast::ValueKind::Identifier:
         case ast::ValueKind::Decimal:

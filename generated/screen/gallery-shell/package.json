@@ -62,6 +62,8 @@
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "labelKey": "STR-GA-PAGE-PREVIOUS",
+        "navigationAction": "Previous",
+        "requirement": "SRS-GA-REVIEW",
         "source": "gallery.page.previous"
       }
     },
@@ -83,6 +85,8 @@
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "labelKey": "STR-GA-PAGE-NEXT",
+        "navigationAction": "Next",
+        "requirement": "SRS-GA-REVIEW",
         "source": "gallery.page.next"
       }
     },

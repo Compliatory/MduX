@@ -1,0 +1,26 @@
+# The component gallery (#516) as a product (#529): its pages as screens, the shell as the frame shown with each, and
+# the navigation graph the shell's controls declare. The order of `screens` is the order Next and Previous follow.
+
+[package]
+id = "gallery"
+
+[product]
+start    = "gallery-layout"
+frame    = "generated/screen/gallery-shell/package.json"
+screens  = [
+    "generated/screen/gallery-layout/package.json",
+    "generated/screen/gallery-actions/package.json",
+    "generated/screen/gallery-choice/package.json",
+    "generated/screen/gallery-selection/package.json",
+    "generated/screen/gallery-range/package.json",
+    "generated/screen/gallery-entry/package.json",
+    "generated/screen/gallery-date/package.json",
+    "generated/screen/gallery-readings/package.json",
+    "generated/screen/gallery-indicators/package.json",
+    "generated/screen/gallery-charts/package.json",
+    "generated/screen/gallery-tables/package.json",
+    "generated/screen/gallery-content/package.json",
+    "generated/screen/gallery-marks/package.json",
+    "generated/screen/gallery-streaming/package.json",
+]
+terminal = []

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdux.dev/schemas/recipes/product.schema.json",
+  "title": "Resolved product recipe options",
+  "description": "What `mdux-meduic` was asked to compose into a product (ADR-059): the screens, the screen the product starts on, the screens declared terminal and the frame shown with each. Describes the **resolved** option set recorded in `report.json`'s `options`. Checked against every committed report by tools/docs-lint/check_schema_type_drift.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["frame", "screens", "start", "terminal"],
+  "properties": {
+    "frame": {
+      "type": "string",
+      "description": "The screen package drawn with every screen, whose controls belong to all of them; empty when the product has none."
+    },
+    "screens": {
+      "type": "array",
+      "description": "The screen packages of the product, in the order `Next` and `Previous` follow.",
+      "items": {"type": "string", "minLength": 1}
+    },
+    "start": {
+      "type": "string",
+      "description": "The id of the screen the product opens on.",
+      "minLength": 1
+    },
+    "terminal": {
+      "type": "array",
+      "description": "The ids of the screens that need no way back to the start.",
+      "items": {"type": "string", "minLength": 1}
+    }
+  },
+  "examples": [
+    {
+      "frame": "",
+      "screens": ["generated/screen/home/package.json", "generated/screen/detail/package.json"],
+      "start": "home",
+      "terminal": []
+    }
+  ]
+}

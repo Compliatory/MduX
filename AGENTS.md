@@ -145,6 +145,10 @@ first day of week baked per locale, and a step that carries, wraps or clamps not
 `ActivityIndicator`, local extensions advanced only from injected time, with reduced motion as a host setting and
 nothing activatable while a transition runs; read
 [ADR-058](docs/adr/ADR-058-fixed-step-animation-over-injected-time.md) before animating anything.
+`#529` has begun A7: a product recipe names a closed set of screens and `mdux-meduic` bakes their navigation graph,
+which `mdux.medui.navigation` follows and nothing else; read
+[ADR-059](docs/adr/ADR-059-screens-layers-and-navigation.md) before adding a `navigate:` or a screen. Modal layers and
+screen paging are not delivered yet.
 `#499` has given every compiled screen a right-to-left arrangement the host selects with `ScreenPackage::variant()`:
 slots are reflected at build time and only the closed set in `mirrorsContent()` mirrors inside them - a waveform, an image,
 a range or a keypad never does; read [ADR-056](docs/adr/ADR-056-right-to-left-layout-variant.md) before adding a component.
@@ -201,6 +205,7 @@ code*; treat this subsection as the direction that code is moving in.
 | `mdux.medui.screen` (governed) | `include/mdux/medui/Screen.cppm` | `src/medui/Screen.cpp` |
 | `mdux.medui.reading` (governed) | `include/mdux/medui/Reading.cppm` | `src/medui/Reading.cpp` |
 | `mdux.medui.trace` (governed) | `include/mdux/medui/Trace.cppm` | `src/medui/Trace.cpp` |
+| `mdux.medui.navigation` (governed) | `include/mdux/medui/Navigation.cppm` | `src/medui/Navigation.cpp` |
 | `mdux.medui.compose` (governed) | `include/mdux/medui/Compose.cppm` | header-only |
 | `mdux.medui.field` (governed) | `include/mdux/medui/Field.cppm` | `src/medui/Field.cpp` |
 | `mdux.verify` (governed) | `include/mdux/verify/Verify.cppm` | `src/verify/Verify.cpp` |

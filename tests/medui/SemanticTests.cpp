@@ -461,6 +461,29 @@ const mdux::spec::Register theLocalePolicyIsAskedForNotInferred{
 // give this compiler; neither had a scenario naming the component the issue is about, and an
 // unnamed property is one a later edit can take away without a test noticing.
 
+const mdux::spec::Register navigationTargets{
+    "A control may name the screen it leads to",
+    "unit",
+    [] {
+        return speclab::Test("medui-semantic-navigation-target")
+            .Given("a button with a screen reference", [] {})
+            .When("the screen is analysed", [] {})
+            .Then("the reference is not held to the bare action names",
+                  [] {
+                      constexpr std::string_view source = R"(Screen Home {
+    layout: Vertical { spacing: 0px; padding: 0px; }
+    Button { id: open; width: 80px; height: 24px; label: t("STR-STOP"); source: "NAV"; requirement: "REQ-1"; color: Theme.Colors.Title; navigate: screen("detail"); }
+})";
+                      const std::array<std::string_view, 1>        themes{"Theme.Colors.Title"};
+                      const std::array<mdux::text::TextPackage, 1> packages{package("en-US", {"STR-STOP"})};
+                      const md::SemanticResult                     result = analyze(source, themes, packages);
+                      mdux::spec::Checks                           checks;
+                      checks.expect(result.ok(), std::format("screen(\"detail\") is accepted (findings: {})", result.diagnostics.size()));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register aCriticalButtonMustDeclareItsRequirement{
     "A CriticalButton with no requirement: is refused, and the same button with one is accepted",
     "evidence-unit",

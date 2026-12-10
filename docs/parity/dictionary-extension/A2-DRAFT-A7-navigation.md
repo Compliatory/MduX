@@ -1,0 +1,19 @@
+# A2-DRAFT-A7: Screens, navigation and layers (R7)
+
+> Draft record, not filed upstream. Everything here is a local extension of MduX (ADR-027 D3) and no part of any
+> conformance claim. Decision record: [ADR-059](../../adr/ADR-059-screens-layers-and-navigation.md).
+
+## Delivered in this draft
+
+| Entry | On | Meaning |
+|---|---|---|
+| `navigate` | `Button`, `IconButton` | `screen("ID")` shows that screen of the product; `Next` and `Previous` follow the product's declared order; `Back` returns to the screen left. `requirement` becomes required |
+| `transition`, `duration`, `easing` | `Button`, `IconButton` with `navigate` | how the screen change is drawn, from the A9 closed sets |
+| product recipe | host | a closed set of screens, one start screen, an optional frame shown with every screen, and `terminal` screens |
+| `MDUX-X022` | product | a navigation target, a start or a terminal screen outside the product; a screen listed twice |
+| `MDUX-X023` | product | a screen no compiled edge reaches from the start |
+| `MDUX-X024` | product | a screen with no way back that does not declare itself terminal |
+
+## Proposed, not delivered
+
+Modal layers with a press opacity and a reserved-region rule, and screen-level paging (R7's remaining members).

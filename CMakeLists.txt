@@ -284,6 +284,7 @@ target_sources(MduXCore
             include/mdux/medui/Motion.cppm
             include/mdux/medui/Reading.cppm
             include/mdux/medui/Screen.cppm
+            include/mdux/medui/Navigation.cppm
             include/mdux/medui/Trace.cppm
             include/mdux/medui/Viewport.cppm
             include/mdux/medui/Scenario.cppm
@@ -305,6 +306,7 @@ target_sources(MduXCore
         src/medui/Field.cpp
         src/medui/Reading.cpp
         src/medui/Screen.cpp
+        src/medui/Navigation.cpp
         src/medui/Trace.cpp
         src/medui/Viewport.cpp
         src/verify/Verify.cpp
@@ -2132,6 +2134,34 @@ mdux_compile_screen(
         generated/theme/high-contrast/package.json
 )
 
+# The gallery as a product (#529): the navigation graph over the committed gallery screens, refused where a screen
+# is unreachable, has no way back or is not in the product.
+mdux_bake_artifact(
+    KIND product
+    ID gallery
+    TOOL mdux-meduic
+    RECIPE recipes/product/gallery.toml
+    SOURCES
+        generated/screen/gallery-shell/package.json
+        generated/screen/gallery-layout/package.json
+        generated/screen/gallery-actions/package.json
+        generated/screen/gallery-choice/package.json
+        generated/screen/gallery-selection/package.json
+        generated/screen/gallery-range/package.json
+        generated/screen/gallery-entry/package.json
+        generated/screen/gallery-date/package.json
+        generated/screen/gallery-readings/package.json
+        generated/screen/gallery-indicators/package.json
+        generated/screen/gallery-charts/package.json
+        generated/screen/gallery-tables/package.json
+        generated/screen/gallery-content/package.json
+        generated/screen/gallery-marks/package.json
+        generated/screen/gallery-streaming/package.json
+    OUTPUTS
+        product.json
+        report.json
+)
+
 # ...and the generated C++ for it (issue #201). Build-tree only, never committed. This is the last
 # link in the chain the epic set out to build: a `.medui` file becomes a committed artifact, the
 # artifact becomes `constexpr` C++, and a pixel test links that C++ and renders it - so the first
@@ -2146,6 +2176,10 @@ mdux_emit_screen_package(
 set(MDUX_GALLERY_SCREEN_MODULES "")
 mdux_emit_screen_package(ID gallery-shell OUT_MODULE MDUX_GALLERY_MODULE)
 list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
+if(EXISTS "${CMAKE_SOURCE_DIR}/generated/product/gallery/product.json")
+    mdux_emit_product_package(ID gallery OUT_MODULE MDUX_GALLERY_MODULE)
+    list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
+endif()
 mdux_emit_screen_package(ID gallery-layout OUT_MODULE MDUX_GALLERY_MODULE)
 list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
 mdux_emit_screen_package(ID gallery-actions OUT_MODULE MDUX_GALLERY_MODULE)

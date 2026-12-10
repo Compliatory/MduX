@@ -138,6 +138,7 @@ constexpr std::string_view schemaRefused = "SCP005";
         case ast::ValueKind::IconRef:
         case ast::ValueKind::UnitRef:
         case ast::ValueKind::KeyboardRef:
+        case ast::ValueKind::ScreenRef:
         case ast::ValueKind::ColorToken:
         case ast::ValueKind::Identifier:
             return field->value->text;
@@ -317,12 +318,29 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
         };
         return ms::HoldRepeat{.delayMs = milliseconds("repeat_delay"), .intervalMs = milliseconds("repeat_interval")};
     };
+    // `screen("ID")` is `Show`; a bare identifier names one of the other actions (semantic analysis checked it).
+    const auto navigationOf = [&source, &document]() -> ms::NavigationSpec {
+        const ast::Field* navigate = fieldFor(source, "navigate");
+        if (navigate == nullptr || navigate->value == nullptr) {
+            return {};
+        }
+        ms::NavigationSpec navigation;
+        if (navigate->value->kind == ast::ValueKind::ScreenRef) {
+            navigation.action = ms::NavigationAction::Show;
+            navigation.target = document.intern(navigate->value->text);
+        } else {
+            navigation.action = ms::navigationActionFromWire(navigate->value->text).value_or(ms::NavigationAction::Unspecified);
+        }
+        navigation.transition = motionOf(document, source).first;
+        return navigation;
+    };
     if (resolved.component == "Button") {
         return ms::ButtonSpec{.labelKey    = name("label"),
                               .colorToken  = name("color"),
                               .source      = name("source"),
                               .requirement = name("requirement"),
-                              .repeat      = repeatOf()};
+                              .repeat      = repeatOf(),
+                              .navigation  = navigationOf()};
     }
     if (resolved.component == "IconButton") {
         const std::string_view    id        = name("icon");
@@ -346,7 +364,8 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                   .iconWidth   = static_cast<std::uint16_t>(symbol->width),
                                   .iconHeight  = static_cast<std::uint16_t>(symbol->height),
                                   .rects       = document.internIconRects(symbol->rects),
-                                  .repeat      = repeatOf()};
+                                  .repeat      = repeatOf(),
+                                  .navigation  = navigationOf()};
     }
     if (resolved.component == "ButtonGroup") {
         return ms::ButtonGroupSpec{.colorToken  = name("color"),
@@ -872,6 +891,14 @@ void writeTransition(json::Value& spec, const ms::TransitionSpec& transition, st
 
 /// A symbol's rectangles, each as `[x, y, width, height]`, as the symbol package writes them.
 /// Hold-to-repeat is written only where it is declared, so a screen without it is unchanged.
+void putNavigation(json::Value& spec, const ms::NavigationSpec& navigation) {
+    if (navigation.declared()) {
+        putName(spec, "navigationAction", ms::toWire(navigation.action));
+        putName(spec, "navigationTarget", navigation.target);
+        writeTransition(spec, navigation.transition, {});
+    }
+}
+
 void putRepeat(json::Value& spec, ms::HoldRepeat repeat) {
     if (repeat.delayMs != 0 || repeat.intervalMs != 0) {
         put(spec, "repeatDelayMs", json::Value::unsignedInteger(repeat.delayMs));
@@ -990,6 +1017,7 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putName(spec, "colorToken", button->colorToken);
         putName(spec, "labelKey", button->labelKey);
         putRepeat(spec, button->repeat);
+        putNavigation(spec, button->navigation);
         putName(spec, "requirement", button->requirement);
         putName(spec, "source", button->source);
     } else if (const auto* iconButton = std::get_if<ms::IconButtonSpec>(&payload)) {
@@ -1002,6 +1030,7 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putName(spec, "placement", ms::toWire(iconButton->placement));
         put(spec, "rects", writeIconRects(iconButton->rects));
         putRepeat(spec, iconButton->repeat);
+        putNavigation(spec, iconButton->navigation);
         putName(spec, "requirement", iconButton->requirement);
         putName(spec, "source", iconButton->source);
     } else if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&payload)) {
@@ -1747,6 +1776,29 @@ readTransition(ScreenDocument& document, const json::Value& spec, std::string_vi
     return read;
 }
 
+/// `putNavigation()`'s members read back; a control with none navigates nowhere.
+[[nodiscard]] std::optional<ms::NavigationSpec>
+readNavigation(ScreenDocument& document, const json::Value& spec, std::string_view what, const Sink& sink) {
+    ms::NavigationSpec navigation{};
+    const auto action = readName(spec, "navigationAction", what, sink);
+    const auto target = readName(spec, "navigationTarget", what, sink);
+    const auto moving = readTransition(document, spec, what, sink);
+    if (!action.has_value() || !target.has_value() || !moving.has_value()) {
+        return std::nullopt;
+    }
+    if (!action->empty()) {
+        const auto known = ms::navigationActionFromWire(*action);
+        if (!known.has_value()) {
+            sink.fail(memberWrong, std::format("{} declares a navigation outside its closed set", what));
+            return std::nullopt;
+        }
+        navigation.action = *known;
+    }
+    navigation.target     = document.intern(*target);
+    navigation.transition = moving->first;
+    return navigation;
+}
+
 /// A node's `fontIndex`, absent meaning 0, the Body font (#452).
 [[nodiscard]] std::optional<std::uint8_t> readFontIndex(const json::Value& object, std::string_view what, const Sink& sink) {
     if (object.find("fontIndex") == nullptr) {
@@ -2035,7 +2087,9 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
     static constexpr std::array<std::string_view, 4> messageMembers{"colorToken", "requirement", "source", "textKey"};
     static constexpr std::array<std::string_view, 1> viewportMembers{"streamSource"};
     static constexpr std::array<std::string_view, 2> traceMembers{"colorToken", "streamSource"};
-    static constexpr std::array<std::string_view, 6> buttonMembers{"colorToken", "labelKey", "repeatDelayMs", "repeatIntervalMs", "requirement", "source"};
+    static constexpr std::array<std::string_view, 11> buttonMembers{"colorToken",           "labelKey",         "navigationAction",     "navigationTarget",
+                                                                  "repeatDelayMs",        "repeatIntervalMs", "requirement",          "source",
+                                                                  "transitionDurationMs", "transitionEasing", "transitionKind"};
     static constexpr std::array<std::string_view, 4> criticalMembers{"colorToken", "labelKey", "onPress", "requirement"};
     static constexpr std::array<std::string_view, 6> numericMembers{"colorToken", "fontIndex", "requirement", "source", "templateId", "unit"};
     static constexpr std::array<std::string_view, 4> statusMembers{"colorTokens", "requirement", "source", "stateKeys"};
@@ -2164,15 +2218,21 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         if (!labelKey.has_value() || !colorToken.has_value() || !source.has_value() || !requirement.has_value()) {
             return false;
         }
-        const auto repeat = readRepeat(*spec, where, sink);
-        if (!repeat.has_value()) {
+        const auto repeat     = readRepeat(*spec, where, sink);
+        const auto navigation = readNavigation(document, *spec, where, sink);
+        if (!repeat.has_value() || !navigation.has_value()) {
             return false;
         }
-        payload = ms::ButtonSpec{.labelKey = *labelKey, .colorToken = *colorToken, .source = *source, .requirement = *requirement, .repeat = *repeat};
+        payload = ms::ButtonSpec{.labelKey    = *labelKey,
+                                 .colorToken  = *colorToken,
+                                 .source      = *source,
+                                 .requirement = *requirement,
+                                 .repeat      = *repeat,
+                                 .navigation  = *navigation};
         return true;
     }
     if (kind == "IconButton") {
-        static constexpr std::array<std::string_view, 12> iconButtonMembers{"colorToken",
+        static constexpr std::array<std::string_view, 17> iconButtonMembers{"colorToken",
                                                                             "directional",
                                                                             "iconHeight",
                                                                             "iconId",
@@ -2183,7 +2243,12 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                                                             "repeatDelayMs",
                                                                             "repeatIntervalMs",
                                                                             "requirement",
-                                                                            "source"};
+                                                                            "source",
+                                                                            "navigationAction",
+                                                                            "navigationTarget",
+                                                                            "transitionDurationMs",
+                                                                            "transitionEasing",
+                                                                            "transitionKind"};
         if (!expectObject(*spec, where, iconButtonMembers, sink)) {
             return false;
         }
@@ -2197,9 +2262,10 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         const auto         width       = readUInt32(*spec, "iconWidth", where, sink);
         const auto         height      = readUInt32(*spec, "iconHeight", where, sink);
         const auto         repeat      = readRepeat(*spec, where, sink);
+        const auto         navigation  = readNavigation(document, *spec, where, sink);
         const json::Value* flag        = spec->find("directional");
         const auto         directional = flag != nullptr ? flag->asBool() : decltype(flag->asBool()){};
-        if (!labelKey || !colorToken || !source || !requirement || !iconId || !written || !rects || !width || !height || !repeat) {
+        if (!labelKey || !colorToken || !source || !requirement || !iconId || !written || !rects || !width || !height || !repeat || !navigation) {
             return false;
         }
         const auto placement = ms::labelPlacementFromWire(*written);
@@ -2216,7 +2282,8 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                      .iconWidth   = static_cast<std::uint16_t>(*width),
                                      .iconHeight  = static_cast<std::uint16_t>(*height),
                                      .rects       = document.internIconRects(*rects),
-                                     .repeat      = *repeat};
+                                     .repeat      = *repeat,
+                                     .navigation  = *navigation};
         return true;
     }
     if (kind == "ButtonGroup") {

@@ -193,6 +193,9 @@
         "MDUX-X019",
         "MDUX-X020",
         "MDUX-X021",
+        "MDUX-X022",
+        "MDUX-X023",
+        "MDUX-X024",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -249,6 +252,35 @@
     },
     {
       "bakes": [
+        {
+          "id": "gallery",
+          "kind": "product",
+          "outputs": [
+            "product.json",
+            "report.json"
+          ],
+          "recipe": "recipes/product/gallery.toml",
+          "sources": [
+            "generated/screen/gallery-actions/package.json",
+            "generated/screen/gallery-charts/package.json",
+            "generated/screen/gallery-choice/package.json",
+            "generated/screen/gallery-content/package.json",
+            "generated/screen/gallery-date/package.json",
+            "generated/screen/gallery-entry/package.json",
+            "generated/screen/gallery-indicators/package.json",
+            "generated/screen/gallery-layout/package.json",
+            "generated/screen/gallery-marks/package.json",
+            "generated/screen/gallery-range/package.json",
+            "generated/screen/gallery-readings/package.json",
+            "generated/screen/gallery-selection/package.json",
+            "generated/screen/gallery-shell/package.json",
+            "generated/screen/gallery-streaming/package.json",
+            "generated/screen/gallery-tables/package.json"
+          ],
+          "toolchain": [
+            "mdux-meduic"
+          ]
+        },
         {
           "id": "button-panel",
           "kind": "screen",
@@ -1397,6 +1429,9 @@
         "MDUX-X019",
         "MDUX-X020",
         "MDUX-X021",
+        "MDUX-X022",
+        "MDUX-X023",
+        "MDUX-X024",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -1901,6 +1936,9 @@
         "MDUX-X019",
         "MDUX-X020",
         "MDUX-X021",
+        "MDUX-X022",
+        "MDUX-X023",
+        "MDUX-X024",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",

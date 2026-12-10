@@ -164,6 +164,8 @@ template <typename Enum, typename Name>
             return "RepeatName";
         case FieldDomain::Duration:
             return "Duration";
+        case FieldDomain::NavigationName:
+            return "NavigationName";
         case FieldDomain::TransitionName:
             return "TransitionName";
         case FieldDomain::EasingName:
@@ -269,6 +271,8 @@ template <typename Enum, typename Name>
             return "a member of namedValues.label_placement";
         case FieldDomain::RepeatName:
             return "a member of namedValues.repeat";
+        case FieldDomain::NavigationName:
+            return "screen(\"ID\"), or a member of namedValues.navigate";
         case FieldDomain::TransitionName:
             return "a member of namedValues.transition";
         case FieldDomain::EasingName:
@@ -1025,6 +1029,8 @@ constexpr std::array<StateCarrier, 57> stateCarriers{
     // Local extensions (#531): how a pager shows a page change.
     put(section, "transition", literals({"Fade"}));
     put(section, "easing", literals({"Linear", "EaseIn", "EaseOut", "EaseInOut"}));
+    // Local extension (#529): where a control leads, other than a named screen.
+    put(section, "navigate", literals({"Next", "Previous", "Back"}));
     return section;
 }
 

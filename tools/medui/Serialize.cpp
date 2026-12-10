@@ -146,6 +146,11 @@ void appendValue(std::string& out, const ast::Value& value) {
             appendEscaped(out, value.text);
             out += ')';
             return;
+        case ast::ValueKind::ScreenRef:
+            out += "screen(";
+            appendEscaped(out, value.text);
+            out += ')';
+            return;
         case ast::ValueKind::ColorToken:
         case ast::ValueKind::Identifier:
         case ast::ValueKind::Decimal:

@@ -585,6 +585,7 @@ target_sources(MduXMeduiLib
             medui/Package.cppm
             medui/Emit.cppm
             medui/Compile.cppm
+            medui/Product.cppm
             medui/Check.cppm
             medui/Grammar.cppm
             medui/Ir.cppm
@@ -606,6 +607,7 @@ target_sources(MduXMeduiLib
         medui/Package.cpp
         medui/Emit.cpp
         medui/Compile.cpp
+        medui/Product.cpp
         medui/Check.cpp
         medui/Grammar.cpp
         medui/Ir.cpp

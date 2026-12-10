@@ -104,6 +104,8 @@ enum class FieldDomain : std::uint8_t {
     TransitionName,
     /// Local extension (#531): `Linear | EaseIn | EaseOut | EaseInOut`.
     EasingName,
+    /// Local extension (#529): `screen("ID")`, or `Next | Previous | Back`.
+    NavigationName,
 };
 
 /// One field admitted by a component and the value form that field accepts.

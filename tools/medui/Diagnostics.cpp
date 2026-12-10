@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 52> table{
+constexpr std::array<CodeInfo, 55> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -319,7 +319,22 @@ constexpr std::array<CodeInfo, 52> table{
          "MDUX-X021",
          Severity::Error,
          "a transition duration or a period is outside the closed range",
-         "give a transition 100 to 500 ms in whole steps of 20 ms, and a period of 500, 1000 or 2000 ms. A local extension of this compiler (ADR-058), not part of the shared contract"}
+         "give a transition 100 to 500 ms in whole steps of 20 ms, and a period of 500, 1000 or 2000 ms. A local extension of this compiler (ADR-058), not part of the shared contract"},
+     {Code::NavigationTargetUnknown,
+         "MDUX-X022",
+         Severity::Error,
+         "a control navigates to a screen its product does not hold, or the product names an unusable screen set",
+         "add the screen to the product recipe's 'screens', or navigate to one that is there. A local extension of this compiler (ADR-059), not part of the shared contract"},
+     {Code::UnreachableScreen,
+         "MDUX-X023",
+         Severity::Error,
+         "no compiled edge leads from the start screen to this screen",
+         "give a control of a reachable screen a 'navigate' that leads here, or drop the screen from the product. A local extension of this compiler (ADR-059), not part of the shared contract"},
+     {Code::NoWayBack,
+         "MDUX-X024",
+         Severity::Error,
+         "a screen has no way back to the start and does not declare itself terminal",
+         "give the screen a control that navigates Back or towards the start, or list it in the recipe's 'terminal'. A local extension of this compiler (ADR-059), not part of the shared contract"}
      }
 };
 

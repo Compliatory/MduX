@@ -3620,6 +3620,9 @@ std::optional<TransitionSpec> transitionOf(const ScreenPackage& screen, std::str
 }
 
 bool motionRunning(const ScreenPackage& screen, const MotionView& motion) noexcept {
+    if (motion.screenFade.has_value() && transitionFrame(motion.screenFade->transition, motion.screenFade->startMs, motion.nowMs, motion.reducedMotion).running) {
+        return true;
+    }
     for (const ActiveTransition& active : motion.transitions) {
         const auto spec = transitionOf(screen, active.nodeId);
         if (spec.has_value() && transitionFrame(*spec, active.startMs, motion.nowMs, motion.reducedMotion).running) {
@@ -4993,11 +4996,11 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
     }
 
     if (const auto* button = std::get_if<ButtonSpec>(&payload); button != nullptr) {
-        return PressAction{.nodeId = node.id, .requirement = button->requirement, .source = button->source, .event = std::nullopt, .repeat = button->repeat};
+        return PressAction{.nodeId = node.id, .requirement = button->requirement, .source = button->source, .event = std::nullopt, .repeat = button->repeat, .navigation = button->navigation};
     }
 
     if (const auto* button = std::get_if<IconButtonSpec>(&payload); button != nullptr) {
-        return PressAction{.nodeId = node.id, .requirement = button->requirement, .source = button->source, .event = std::nullopt, .repeat = button->repeat};
+        return PressAction{.nodeId = node.id, .requirement = button->requirement, .source = button->source, .event = std::nullopt, .repeat = button->repeat, .navigation = button->navigation};
     }
 
     if (const auto* group = std::get_if<ButtonGroupSpec>(&payload); group != nullptr) {

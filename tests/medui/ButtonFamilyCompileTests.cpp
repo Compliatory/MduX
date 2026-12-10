@@ -160,6 +160,11 @@ const mdux::spec::Register contrastRequired{
         return scenario("medui-button-contrast", [](mdux::spec::Checks& checks) {
             const Compiled keys = compile(group(fourKeys, "2"), false, false);
             checks.expect(!keys.outputs.has_value(), std::format("a ButtonGroup without [contrast] is refused (first: {})", keys.first()));
+            std::string leading = iconButton("check", "End", 40);
+            leading.insert(leading.find("source: \"S\""), "navigate: Next; requirement: \"REQ-1\"; ");
+            const Compiled navigating = compile(leading, true);
+            checks.expect(navigating.outputs.has_value() && navigating.outputs->packageJson.contains("\"navigationAction\": \"Next\""),
+                          std::format("an IconButton keeps its navigation (first: {})", navigating.first()));
             const Compiled symbol = compile(iconButton("check", "End", 40), true, false);
             checks.expect(!symbol.outputs.has_value(), std::format("an IconButton without [contrast] is refused (first: {})", symbol.first()));
             checks.expect(compile(group(fourKeys, "2")).outputs.has_value() && compile(iconButton("check", "End", 40), true).outputs.has_value(),
