@@ -300,6 +300,9 @@ const mdux::spec::Register translationsAreLinted{
                       checks.expect(translationCodes(source, textRecipe("fr-FR", "ALARME en pause"), glossary).empty(), "the term in capitals");
                       constexpr std::string_view vietnamese = "[terms]\nsource = [\"alarm\"]\ntarget = [\"ngưng\"]\n";
                       checks.expect(translationCodes(source, textRecipe("vi-VN", "NGƯNG báo động"), vietnamese).empty(), "an odd-numbered capital");
+                      constexpr std::string_view variants = "[package]\nlocale = \"en-US\"\n[slots]\nmessages = [\"K\"]\nnames = [\"n\"]\nwords = [\"saline|glucose\"]\n";
+                      constexpr std::string_view half     = "[package]\nlocale = \"fr-FR\"\n[slots]\nmessages = [\"K\"]\nnames = [\"n\"]\nwords = [\"saline|glucose traduit\"]\n";
+                      checks.expect(translationCodes(variants, half) == untranslated, "one variant left as the source wrote it");
                       checks.expect(translationCodes(source, "[strings", glossary) == std::vector<std::string>{"MEDUI-E003"}, "an unreadable file");
                       checks.raise();
                   })

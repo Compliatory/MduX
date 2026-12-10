@@ -81,9 +81,17 @@ struct Worded {
     const toml::Table* slots = document.table("slots");
     const auto         owner = arrayOf(slots, "messages");
     const auto         names = arrayOf(slots, "names");
-    keyed("slots", arrayOf(slots, "words"), [&](std::size_t index) {
-        return index < owner.size() && index < names.size() ? owner[index] + "." + names[index] : std::to_string(index);
-    });
+    // A variant slot's words are its alternatives, split on `|`: each is compared on its own.
+    const auto words = arrayOf(slots, "words");
+    for (std::size_t index = 0; index < words.size(); ++index) {
+        const std::string slot  = index < owner.size() && index < names.size() ? owner[index] + "." + names[index] : std::to_string(index);
+        std::size_t       begin = 0;
+        for (std::size_t position = 0; !words[index].empty() && begin <= words[index].size(); ++position) {
+            const std::size_t end = std::min(words[index].find('|', begin), words[index].size());
+            found.push_back({std::format("slots:{}.{}", slot, position), words[index].substr(begin, end - begin)});
+            begin = end + 1;
+        }
+    }
 
     // The members of `tools/i18n/text_recipes.py`, under its ids.
     const toml::Table* calendar = document.table("calendar");

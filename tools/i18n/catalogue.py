@@ -26,7 +26,11 @@ from text_recipes import units  # noqa: E402
 def stale(root: Path, screen: str) -> list[str]:
     """What of `screen` is older than its recipes, and would show words beside frames that do not hold them."""
     package = json.loads((root / "generated" / "screen" / screen / "package.json").read_text(encoding="utf-8"))
-    found = [screen] if unbaked(root, screen, "screen") else []
+    report = json.loads((root / "generated" / "screen" / screen / "report.json").read_text(encoding="utf-8"))
+    # The recipe and every input it was baked from, the `.medui` source among them.
+    moved = [each["path"] for each in report.get("inputs", [])
+             if not (root / each["path"]).is_file() or _digest(root / each["path"]) != each["sha256"]]
+    found = ([screen] if unbaked(root, screen, "screen") else []) + moved
     for approved in package.get("approvedTextPackages", []):
         name = approved["packageId"]
         if unbaked(root, name) or _digest(root / "generated" / "text" / name / "package.json") != approved["packageSha256"]:
