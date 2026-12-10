@@ -2675,6 +2675,20 @@ public:
     [[nodiscard]] constexpr std::int64_t staged() const noexcept {
         return staged_;
     }
+    /// Whether what is staged still answers `slot`: neither its value nor its upper bound moved since engagement.
+    [[nodiscard]] constexpr bool engagementHolds(const RangeSlot& slot) const noexcept {
+        return slot.nodeId == engaged_ && slot.value == baseline_ && slot.upper == baselineUpper_;
+    }
+    /// Drops what is staged once the host's binding moved (ADR-060), so it is never shown or stepped in place of
+    /// the new value. A host calls it with each frame's binding.
+    void revalidateEngagement(const RangeBinding& ranges) noexcept {
+        if (engaged_.empty()) {
+            return;
+        }
+        if (const RangeSlot* const slot = ranges.find(engaged_); slot == nullptr || !engagementHolds(*slot)) {
+            disengage();
+        }
+    }
     /// `Cancel` or `Back` while engaged: drops the staged value. False when nothing was engaged.
     constexpr bool leave() noexcept {
         const bool was = !engaged_.empty();

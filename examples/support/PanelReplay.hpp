@@ -75,7 +75,7 @@ public:
                 }
             }
         }
-        keyboard_.enter(screen);  // the screen's initial focus, or none
+        keyboard_.enter(screen, {}, selectionBinding(), tableBinding());  // the screen's initial focus, or none
     }
 
     /// The value a `bind` step gives, or takes away. False where the control cannot hold it.
@@ -334,6 +334,8 @@ public:
             outcome.droppedBatch = true;
             return outcome;
         }
+        const auto held = ms::RangeBinding::create(*screen_, ranges_);
+        keyboard_.revalidateEngagement(held ? *held : ms::RangeBinding{});
         keyboard_.beginBatch();
         while (const auto event = queue.pop()) {
             followKeyboardFocus();  // as the event before this one left it
@@ -599,7 +601,7 @@ public:
         // An engaged slider shows what is staged; the host's own value is untouched until it is asked for.
         std::vector<ms::RangeSlot> shownRanges{ranges_.begin(), ranges_.end()};
         for (ms::RangeSlot& slot : shownRanges) {
-            if (slot.nodeId == keyboard_.engaged()) {
+            if (keyboard_.engagementHolds(slot)) {
                 (slot.upper.has_value() && keyboard_.focusedOption() == 1 ? *slot.upper : slot.value) = keyboard_.staged();
             }
         }

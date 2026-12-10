@@ -250,6 +250,15 @@ const mdux::spec::Register engagement{
             checks.expect(other && !*other && keys.engaged().empty(), "nor is one staged before the host moved the upper bound");
             slots[0].upper.reset();
 
+            adjust();
+            keys.revalidateEngagement(*ranges);
+            checks.expect(keys.engaged() == "level" && keys.engagementHolds(slots[0]), "an unmoved value stays engaged");
+            slots[0].value = 11;
+            checks.expect(!keys.engagementHolds(slots[0]), "a moved one is not shown as staged");
+            keys.revalidateEngagement(*ranges);
+            checks.expect(keys.engaged().empty(), "and is dropped at the host's next frame");
+            slots[0].value = 9;
+
             keys.focus(groupedScreen, "level");
             (void)enter();
             ms::KeyEvent held{.kind = ms::KeyKind::Down, .key = ms::KeyCode::DirectionRight};
