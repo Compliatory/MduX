@@ -86,7 +86,7 @@ struct GalleryScreens {
             if (screen == nullptr) {
                 continue;
             }
-            const auto routed = ms::resolveProductPress(navigator, frame, *screen, screens.find(navigator.layer()), pointer->x, pointer->y, false, now);
+            const auto routed = ms::resolveProductPress(navigator, frame, *screen, screens.find(navigator.layer()), pointer->x, pointer->y, false, now, runner.reducedMotion());
             if (!routed) {
                 refusal = ms::toWire(routed.error());
                 latch.cancel();

@@ -189,7 +189,7 @@ bool recordLayerGround(mdux::draw::DrawList& list, const NodeRect& extent, mdux:
 
 mdux::core::Result<std::optional<RoutedPress>, NavigationError>
 resolveProductPress(const Navigator& navigator, const ScreenPackage* frame, const ScreenPackage& screen, const ScreenPackage* layer,
-                    mdux::core::Px x, mdux::core::Px y, bool mirrored, std::uint64_t nowMs) noexcept {
+                    mdux::core::Px x, mdux::core::Px y, bool mirrored, std::uint64_t nowMs, bool reducedMotion) noexcept {
     const auto at = [x, y](const ScreenPackage& package, bool onFrame) -> std::optional<RoutedPress> {
         const auto resolved = resolvePress(package, x, y);
         if (!resolved.has_value() || !resolved->has_value()) {
@@ -210,7 +210,7 @@ resolveProductPress(const Navigator& navigator, const ScreenPackage* frame, cons
             hit = at(*frame, true);
         }
     }
-    if (hit.has_value() && navigator.view(nowMs, false).running) {
+    if (hit.has_value() && navigator.view(nowMs, reducedMotion).running) {
         return mdux::core::err(NavigationError::Running);
     }
     if (hit.has_value() && beneath && !reachesBeneathLayer(hit->press)) {
