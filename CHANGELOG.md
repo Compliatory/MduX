@@ -25,6 +25,14 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Translation workflow (#558, ADR-067)
+
+`tools/i18n/` exports and imports XLIFF 2.0 without changing a byte it was not asked to, writes approval records, runs
+a pseudo-locale gate (`verify.screen.<id>.pseudo`: en-US accented and lengthened by 1.3, baked and verified) and builds
+a review catalogue from the verifier's frames. `mdux-medui-check --translations` refuses untranslated strings
+(`MDUX-X035`) and missing glossary terms (`MDUX-X036`). An approval record that no longer matches now fails `Lint`.
+Two boxes of `gallery-readings` were resized to absorb the expansion. No locale has a record or is approved.
+
 ### Locale registry (#559, ADR-066)
 
 `docs/i18n/locales.json` is generated from the tree and records, for `en-US`, `fr-FR`, `vi-VN` and `ru-RU`, the

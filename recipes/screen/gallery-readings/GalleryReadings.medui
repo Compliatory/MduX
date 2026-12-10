@@ -41,7 +41,7 @@ Screen GalleryReadings {
         @safety_critical(cv_check: [Bounds, ColorHash])
         NumericDisplay {
             id: temperature;
-            width: 600px;
+            width: 576px;
             height: 64px;
             requirement: "SRS-GA-TEMPERATURE";
             template: "TPL-GA-TEMPERATURE";
@@ -58,7 +58,7 @@ Screen GalleryReadings {
     
         Clock {
             id: day;
-            width: 324px;
+            width: 348px;
             height: 64px;
             format: DateFull;
         }

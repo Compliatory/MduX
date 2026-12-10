@@ -147,6 +147,8 @@ enum class Code : std::uint8_t {
     MultipleDialogs,         ///< MDUX-X032 (#533)
     DialogOutsideLayer,      ///< MDUX-X033 (#533)
     AlarmRegionOccluded,     ///< MDUX-X034 (#537)
+    UntranslatedString,      ///< MDUX-X035 (#558)
+    GlossaryTermMissing,     ///< MDUX-X036 (#558)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

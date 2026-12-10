@@ -1,0 +1,36 @@
+# The glossary of fr-FR, read by `mdux-medui-check --translations` (ADR-067).
+#
+# [identical] ids are strings this locale writes exactly as en-US does, which MDUX-X035 would otherwise
+# report as untranslated. A trailing `*` covers a family: STR-GA-C-* are the gallery's component names,
+# which are identifiers. [terms] holds the approved clinical terms, source and target position by position.
+# It is empty: no clinical-wording reviewer has chosen one, and none is invented here.
+
+[identical]
+ids = [
+    "strings:STR-GA-C-*",
+    "strings:STR-CH-A",
+    "strings:STR-CH-B",
+    "strings:STR-CH-C",
+    "strings:STR-TB-A",
+    "strings:STR-TB-B",
+    "strings:STR-TB-C",
+    "strings:STR-AP-PAUSE",
+    "strings:STR-BP-KEY-*",
+    "strings:STR-CH-TITLE",
+    "strings:STR-CP-MODE-*",
+    "strings:STR-GA-HEADING",
+    "strings:STR-GA-PAGE-PREVIOUS",
+    "strings:STR-GA-PAGE-NEXT",
+    "strings:STR-GA-PAGE-ACTIONS",
+    "strings:STR-GA-PAGE-MARKS",
+    "strings:STR-DIALOG-OK",
+    "calendar:fieldNames.4",
+    "strings:STR-SP-TITLE",
+    "strings:STR-TB-TYPE",
+    "strings:STR-TP-SATURATION",
+    "strings:STR-TY-HEADING"
+]
+
+[terms]
+source = []
+target = []

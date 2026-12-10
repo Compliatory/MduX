@@ -15,6 +15,7 @@ module mdux.tools.medui.check;
 import std;
 import mdux.medui.schema;
 import mdux.tools.cli;
+import mdux.tools.toml;
 import mdux.tools.medui.ast;
 import mdux.tools.medui.diagnostics;
 import mdux.tools.medui.goldens;
@@ -26,7 +27,8 @@ namespace mdux::tools::medui {
 
 namespace {
 
-namespace ms = mdux::medui;
+namespace ms   = mdux::medui;
+namespace toml = mdux::tools::toml;
 
 /// Codes for what a run could not cover. Local to this tool, in the sense `SHE0NN` and `SCP0NN` are:
 /// the `MEDUI-E0NN` registry is the shared contract for what a screen may *say*, and "this run did
@@ -45,7 +47,152 @@ void note(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::stri
     diagnostics.push_back(std::move(entry));
 }
 
+/// One translatable string, by an id every locale shares: `strings:KEY`, `messages:KEY.form`, ...
+struct Worded {
+    std::string id;
+    std::string text;
+};
+
+[[nodiscard]] std::vector<std::string> arrayOf(const toml::Table* table, std::string_view member) {
+    const toml::Value* value = table == nullptr ? nullptr : table->find(member);
+    return value == nullptr ? std::vector<std::string>{} : value->asStringArray();
+}
+
+[[nodiscard]] std::vector<Worded> wordsOf(const toml::Document& document) {
+    std::vector<Worded> found;
+    const auto          keyed = [&found](std::string_view table, const std::vector<std::string>& values, const auto& name) {
+        for (std::size_t index = 0; index < values.size(); ++index) {
+            if (!values[index].empty()) {
+                found.push_back({std::format("{}:{}", table, name(index)), values[index]});
+            }
+        }
+    };
+    const toml::Table* strings = document.table("strings");
+    const auto         keys    = arrayOf(strings, "keys");
+    keyed("strings", arrayOf(strings, "values"), [&](std::size_t index) { return index < keys.size() ? keys[index] : std::to_string(index); });
+
+    const toml::Table* messages    = document.table("messages");
+    const auto         messageKeys = arrayOf(messages, "keys");
+    const auto         forms       = arrayOf(messages, "forms");
+    keyed("messages", arrayOf(messages, "values"), [&](std::size_t index) {
+        return index < messageKeys.size() && index < forms.size() ? messageKeys[index] + "." + forms[index] : std::to_string(index);
+    });
+
+    const toml::Table* slots = document.table("slots");
+    const auto         owner = arrayOf(slots, "messages");
+    const auto         names = arrayOf(slots, "names");
+    keyed("slots", arrayOf(slots, "words"), [&](std::size_t index) {
+        return index < owner.size() && index < names.size() ? owner[index] + "." + names[index] : std::to_string(index);
+    });
+
+    for (const std::string_view member : {"months", "weekdays", "fieldNames"}) {
+        keyed("calendar", arrayOf(document.table("calendar"), member), [&](std::size_t index) { return std::format("{}.{}", member, index); });
+    }
+    return found;
+}
+
+/// Lowercase for the scripts the approved locales write: ASCII, Latin-1, Latin Extended-A and its Vietnamese
+/// additions, and Cyrillic. Other letters are left alone.
+[[nodiscard]] std::u32string folded(std::string_view utf8) {
+    std::u32string out;
+    for (std::size_t index = 0; index < utf8.size();) {
+        const auto        lead   = static_cast<unsigned char>(utf8[index]);
+        const std::size_t length = lead < 0x80 ? 1 : lead < 0xE0 ? 2 : lead < 0xF0 ? 3 : 4;
+        char32_t          point  = length == 1 ? lead : lead & (0x7FU >> length);
+        for (std::size_t next = 1; next < length && index + next < utf8.size(); ++next) {
+            point = (point << 6U) | (static_cast<unsigned char>(utf8[index + next]) & 0x3FU);
+        }
+        index += length;
+        const bool even = (point & 1U) == 0;
+        if ((point >= U'A' && point <= U'Z') || (point >= 0xC0 && point <= 0xDE && point != 0xD7) || (point >= 0x410 && point <= 0x42F)) {
+            point += 32;
+        } else if (point >= 0x400 && point <= 0x40F) {
+            point += 80;
+        } else if (even && ((point >= 0x100 && point <= 0x177) || point == 0x1A0 || point == 0x1AF || (point >= 0x1EA0 && point <= 0x1EF9))) {
+            point += 1;
+        }
+        out.push_back(point);
+    }
+    return out;
+}
+
+/// Whether `term` stands in `text` as a word: no ASCII letter or digit touches either end.
+[[nodiscard]] bool usesWord(const std::u32string& text, const std::u32string& term) {
+    const auto joins = [](char32_t point) { return (point >= U'a' && point <= U'z') || (point >= U'0' && point <= U'9'); };
+    for (std::size_t at = text.find(term); !term.empty() && at != std::u32string::npos; at = text.find(term, at + 1)) {
+        const std::size_t end = at + term.size();
+        if ((at == 0 || !joins(text[at - 1])) && (end == text.size() || !joins(text[end]))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+[[nodiscard]] std::string languageOf(const toml::Document& document) {
+    const toml::Table* package = document.table("package");
+    const toml::Value* locale  = package == nullptr ? nullptr : package->find("locale");
+    const std::string  tag     = locale == nullptr ? std::string{} : locale->asString();
+    return tag.substr(0, tag.find('-'));
+}
+
 }  // namespace
+
+std::vector<cli::Diagnostic> checkTranslations(const TranslationInput& source, const TranslationInput& target, const TranslationInput& glossary) {
+    std::vector<cli::Diagnostic> diagnostics;
+    const std::string*           reading = &source.file;
+    try {
+        const toml::Document from = toml::parse(source.text);
+        reading                   = &target.file;
+        const toml::Document to   = toml::parse(target.text);
+        reading                   = &glossary.file;
+        const toml::Document terms = toml::parse(glossary.text);
+
+        const std::vector<std::string> identical     = arrayOf(terms.table("identical"), "ids");
+        const std::vector<std::string> sourceTerms   = arrayOf(terms.table("terms"), "source");
+        const std::vector<std::string> approvedTerms = arrayOf(terms.table("terms"), "target");
+        if (sourceTerms.size() != approvedTerms.size()) {
+            diagnostics.push_back(diagnose(Code::SourceUnreadable, glossary.file, 0, 0, "[terms] source and target are not parallel"));
+            return diagnostics;
+        }
+
+        reading                               = &source.file;
+        const std::vector<Worded> sourceWords = wordsOf(from);
+        reading                               = &target.file;
+        const std::vector<Worded> targetWords = wordsOf(to);
+        const bool                sameTongue  = languageOf(from) == languageOf(to);
+        for (const Worded& translated : targetWords) {
+            auto original = std::ranges::find(sourceWords, translated.id, &Worded::id);
+            // A plural form the source language lacks was translated from its `other`.
+            if (original == sourceWords.end() && translated.id.starts_with("messages:")) {
+                original = std::ranges::find(sourceWords, translated.id.substr(0, translated.id.rfind('.')) + ".other", &Worded::id);
+            }
+            if (original == sourceWords.end()) {
+                continue;
+            }
+            const std::u32string was = folded(original->text);
+            const std::u32string now = folded(translated.text);
+            const bool           words =
+                std::ranges::any_of(was, [](char32_t point) { return (point >= U'a' && point <= U'z') || point >= 0xC0; });
+            if (!sameTongue && words && original->text == translated.text && !std::ranges::any_of(identical, [&translated](const std::string& allowed) {
+                    // A trailing `*` covers a family of ids, such as the names of components.
+                    return allowed.ends_with('*') ? translated.id.starts_with(allowed.substr(0, allowed.size() - 1)) : translated.id == allowed;
+                })) {
+                diagnostics.push_back(diagnose(Code::UntranslatedString, target.file, 0, 0,
+                                               std::format("'{}' is left as the source wrote it: \"{}\"", translated.id, translated.text)));
+            }
+            for (std::size_t index = 0; index < sourceTerms.size(); ++index) {
+                if (usesWord(was, folded(sourceTerms[index])) && !now.contains(folded(approvedTerms[index]))) {
+                    diagnostics.push_back(diagnose(Code::GlossaryTermMissing, target.file, 0, 0,
+                                                   std::format("'{}' translates \"{}\" without the glossary's \"{}\": \"{}\"", translated.id,
+                                                               sourceTerms[index], approvedTerms[index], translated.text)));
+                }
+            }
+        }
+    } catch (const std::exception& error) {
+        diagnostics.push_back(diagnose(Code::SourceUnreadable, *reading, 0, 0, error.what()));
+    }
+    return diagnostics;
+}
 
 CheckResult checkScreen(std::string_view source, std::string file) {
     CheckResult result;

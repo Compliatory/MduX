@@ -32,7 +32,11 @@ namespace medui = mdux::tools::medui;
     return std::format("usage:\n"
                        "  {} <screen.medui> [--format=json|text]\n"
                        "\n"
+                       "  {} --translations <source-text.toml> <target-text.toml> [--glossary=<file>]\n"
+                       "\n"
                        "Validates one .medui file and prints what it finds. Writes nothing.\n"
+                       "--translations instead compares a locale's text recipe with its source: a string\n"
+                       "left untranslated (MDUX-X035) or a glossary term not used (MDUX-X036).\n"
                        "\n"
                        "Checked: the grammar, the component dictionary, field value domains,\n"
                        "hardcoded strings, theme tokens, the @safety_critical rules, and - when the\n"
@@ -42,6 +46,7 @@ namespace medui = mdux::tools::medui;
                        "the approved locales a recipe names. Compile through mdux-meduic for those.\n"
                        "\n"
                        "Exits non-zero when anything of error severity was found.\n",
+                       medui::checkToolName,
                        medui::checkToolName);
 }
 
@@ -70,13 +75,23 @@ namespace medui = mdux::tools::medui;
 
 int main(int argc, char** argv) {
     std::vector<std::string_view> positional;
-    cli::Format                   format = cli::Format::Text;
+    cli::Format                   format       = cli::Format::Text;
+    bool                          translations = false;
+    std::string                   glossaryPath;
 
     for (int i = 1; i < argc; ++i) {
         const std::string_view argument{argv[i]};
         if (argument == "--help" || argument == "-h") {
             std::print(std::cout, "{}", usage());
             return 0;
+        }
+        if (argument == "--translations") {
+            translations = true;
+            continue;
+        }
+        if (argument.starts_with("--glossary=")) {
+            glossaryPath = argument.substr(std::string_view{"--glossary="}.size());
+            continue;
         }
         if (argument == "--format=json") {
             format = cli::Format::Json;
@@ -92,6 +107,32 @@ int main(int argc, char** argv) {
             return 2;
         }
         positional.push_back(argument);
+    }
+
+    if (translations) {
+        if (positional.size() != 2) {
+            std::println(std::cerr, "--translations takes a source and a target recipe\n\n{}", usage());
+            return 2;
+        }
+        const std::string                sourcePath{positional[0]};
+        const std::string                targetPath{positional[1]};
+        const std::optional<std::string> from     = readFile(sourcePath);
+        const std::optional<std::string> to       = readFile(targetPath);
+        const std::optional<std::string> glossary = glossaryPath.empty() ? std::optional<std::string>{std::in_place} : readFile(glossaryPath);
+        if (!from.has_value() || !to.has_value() || !glossary.has_value()) {
+            std::println(std::cerr, "a file could not be opened");
+            return 2;
+        }
+        const auto found = medui::checkTranslations({*from, sourcePath}, {*to, targetPath}, {*glossary, glossaryPath});
+        std::print(std::cout, "{}", cli::render(found, format, medui::checkToolName));
+        if (format == cli::Format::Text && found.empty()) {
+            std::println(std::cout, "{}: OK ({})", medui::checkToolName, targetPath);
+        }
+        return cli::exitStatus(found);
+    }
+    if (!glossaryPath.empty()) {
+        std::println(std::cerr, "--glossary applies to --translations\n\n{}", usage());
+        return 2;
     }
 
     if (positional.size() != 1) {

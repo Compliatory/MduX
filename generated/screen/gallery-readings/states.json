@@ -8,12 +8,12 @@
       "extentQuarterPixels": [
         32,
         960,
-        2432,
+        2336,
         1216
       ],
       "indices": 222,
       "nodeId": "temperature",
-      "sha256": "fd33d43e9547aac33819e464394fdac3d63231d205224563531d28d1ba190896",
+      "sha256": "3fa638769385817b2f539e5b43e9d0c9c5eae91879468fb5978be4498504bf12",
       "state": "quality:Stale",
       "theme": "",
       "vertices": 76
@@ -25,12 +25,12 @@
       "extentQuarterPixels": [
         36,
         960,
-        2428,
+        2332,
         1216
       ],
       "indices": 12,
       "nodeId": "temperature",
-      "sha256": "b5d01e664d9c278a64ccfdf7af7fcc68dbcd36a128cfc078ed6076d483a1a35d",
+      "sha256": "befb2395afe0f8b9207e02d4762d890a989c7a31e2f4077a48a7c399b4280329",
       "state": "quality:Invalid",
       "theme": "",
       "vertices": 8
@@ -42,12 +42,12 @@
       "extentQuarterPixels": [
         32,
         960,
-        2432,
+        2336,
         1216
       ],
       "indices": 222,
       "nodeId": "temperature",
-      "sha256": "dbbcf02b37302513d645411d17116e1c6fa8df7ecb1e1458dea41d1b3742987f",
+      "sha256": "164d158b134e3a4115291d743f510f8e9d70b1d5f6ba790917e9d2101c3e5fc5",
       "state": "quality:OutOfRange",
       "theme": "",
       "vertices": 76
@@ -58,14 +58,14 @@
         "#9ea8b3ff"
       ],
       "extentQuarterPixels": [
-        2496,
+        2400,
         960,
-        3696,
+        3600,
         1216
       ],
       "indices": 222,
       "nodeId": "seconds",
-      "sha256": "9ac395db74d0bb433b7045f0de771e78e652a454ced79438154aeb56b10ec049",
+      "sha256": "bda36ced8b5dcdc68b252be4e0b0d4ad6455586801c781476d122ec2283f1ff7",
       "state": "quality:Stale",
       "theme": "",
       "vertices": 76
@@ -75,14 +75,14 @@
         "#cc2924ff"
       ],
       "extentQuarterPixels": [
-        2499,
+        2403,
         960,
-        3693,
+        3597,
         1216
       ],
       "indices": 12,
       "nodeId": "seconds",
-      "sha256": "05b4dde515b51ec257b3345ae8735ad78f9c0e910b52533fa23232a212033c83",
+      "sha256": "d1b479494e5a0e4943b8a02c5fb2fb835ce5c6b764e85062ec3720ca86341ab9",
       "state": "quality:Invalid",
       "theme": "",
       "vertices": 8
@@ -92,14 +92,14 @@
         "#f2a626ff"
       ],
       "extentQuarterPixels": [
-        2496,
+        2400,
         960,
-        3696,
+        3600,
         1216
       ],
       "indices": 222,
       "nodeId": "seconds",
-      "sha256": "068e21f9e4ee06668fbb4e65a0301b381d53e55d088c66fbf5314f19264db8de",
+      "sha256": "dbdccc091452698f7988526625a84ce9a86602a4ff889473465319ab9f886b93",
       "state": "quality:OutOfRange",
       "theme": "",
       "vertices": 76
@@ -110,14 +110,14 @@
         "#9ea8b3ff"
       ],
       "extentQuarterPixels": [
-        3760,
+        3664,
         960,
         5056,
         1216
       ],
       "indices": 222,
       "nodeId": "day",
-      "sha256": "5fc9f4ce501dd49f2cf810db7fd12f26b0be9b4c3918b7b567bc8cd282023e07",
+      "sha256": "26115bf96f282850469b233152b2a5db018cff4050ab9eee5224638a8a14a317",
       "state": "quality:Stale",
       "theme": "",
       "vertices": 76
@@ -127,14 +127,14 @@
         "#cc2924ff"
       ],
       "extentQuarterPixels": [
-        3763,
+        3667,
         960,
         5053,
         1216
       ],
       "indices": 12,
       "nodeId": "day",
-      "sha256": "b48dfb7403ad9fb175c46930559b3f11942b412d1d0eca6057900cd0c26883dd",
+      "sha256": "c325b32854a079d702d6fd7f3782fd2f752eddb9dff0fcd08ad002c7f092f1d9",
       "state": "quality:Invalid",
       "theme": "",
       "vertices": 8
@@ -144,14 +144,14 @@
         "#f2a626ff"
       ],
       "extentQuarterPixels": [
-        3760,
+        3664,
         960,
         5056,
         1216
       ],
       "indices": 222,
       "nodeId": "day",
-      "sha256": "234aa61cf7e091282d5fc7f240e3f556f28c88d4ab725bb3df2fc02e3cbaf28f",
+      "sha256": "c21fb9e92138f8a9b14ab218daa41dcc90bd556cddfdfff3978a57548e78f23b",
       "state": "quality:OutOfRange",
       "theme": "",
       "vertices": 76
@@ -580,12 +580,12 @@
       "extentQuarterPixels": [
         32,
         960,
-        2432,
+        2336,
         1216
       ],
       "indices": 222,
       "nodeId": "temperature",
-      "sha256": "fd33d43e9547aac33819e464394fdac3d63231d205224563531d28d1ba190896",
+      "sha256": "3fa638769385817b2f539e5b43e9d0c9c5eae91879468fb5978be4498504bf12",
       "state": "quality:Stale",
       "theme": "light",
       "vertices": 76
@@ -597,12 +597,12 @@
       "extentQuarterPixels": [
         36,
         960,
-        2428,
+        2332,
         1216
       ],
       "indices": 12,
       "nodeId": "temperature",
-      "sha256": "b5d01e664d9c278a64ccfdf7af7fcc68dbcd36a128cfc078ed6076d483a1a35d",
+      "sha256": "befb2395afe0f8b9207e02d4762d890a989c7a31e2f4077a48a7c399b4280329",
       "state": "quality:Invalid",
       "theme": "light",
       "vertices": 8
@@ -614,12 +614,12 @@
       "extentQuarterPixels": [
         32,
         960,
-        2432,
+        2336,
         1216
       ],
       "indices": 222,
       "nodeId": "temperature",
-      "sha256": "dbbcf02b37302513d645411d17116e1c6fa8df7ecb1e1458dea41d1b3742987f",
+      "sha256": "164d158b134e3a4115291d743f510f8e9d70b1d5f6ba790917e9d2101c3e5fc5",
       "state": "quality:OutOfRange",
       "theme": "light",
       "vertices": 76
@@ -630,14 +630,14 @@
         "#9ea8b3ff"
       ],
       "extentQuarterPixels": [
-        2496,
+        2400,
         960,
-        3696,
+        3600,
         1216
       ],
       "indices": 222,
       "nodeId": "seconds",
-      "sha256": "9ac395db74d0bb433b7045f0de771e78e652a454ced79438154aeb56b10ec049",
+      "sha256": "bda36ced8b5dcdc68b252be4e0b0d4ad6455586801c781476d122ec2283f1ff7",
       "state": "quality:Stale",
       "theme": "light",
       "vertices": 76
@@ -647,14 +647,14 @@
         "#cc2924ff"
       ],
       "extentQuarterPixels": [
-        2499,
+        2403,
         960,
-        3693,
+        3597,
         1216
       ],
       "indices": 12,
       "nodeId": "seconds",
-      "sha256": "05b4dde515b51ec257b3345ae8735ad78f9c0e910b52533fa23232a212033c83",
+      "sha256": "d1b479494e5a0e4943b8a02c5fb2fb835ce5c6b764e85062ec3720ca86341ab9",
       "state": "quality:Invalid",
       "theme": "light",
       "vertices": 8
@@ -664,14 +664,14 @@
         "#f2a626ff"
       ],
       "extentQuarterPixels": [
-        2496,
+        2400,
         960,
-        3696,
+        3600,
         1216
       ],
       "indices": 222,
       "nodeId": "seconds",
-      "sha256": "068e21f9e4ee06668fbb4e65a0301b381d53e55d088c66fbf5314f19264db8de",
+      "sha256": "dbdccc091452698f7988526625a84ce9a86602a4ff889473465319ab9f886b93",
       "state": "quality:OutOfRange",
       "theme": "light",
       "vertices": 76
@@ -682,14 +682,14 @@
         "#9ea8b3ff"
       ],
       "extentQuarterPixels": [
-        3760,
+        3664,
         960,
         5056,
         1216
       ],
       "indices": 222,
       "nodeId": "day",
-      "sha256": "5fc9f4ce501dd49f2cf810db7fd12f26b0be9b4c3918b7b567bc8cd282023e07",
+      "sha256": "26115bf96f282850469b233152b2a5db018cff4050ab9eee5224638a8a14a317",
       "state": "quality:Stale",
       "theme": "light",
       "vertices": 76
@@ -699,14 +699,14 @@
         "#cc2924ff"
       ],
       "extentQuarterPixels": [
-        3763,
+        3667,
         960,
         5053,
         1216
       ],
       "indices": 12,
       "nodeId": "day",
-      "sha256": "b48dfb7403ad9fb175c46930559b3f11942b412d1d0eca6057900cd0c26883dd",
+      "sha256": "c325b32854a079d702d6fd7f3782fd2f752eddb9dff0fcd08ad002c7f092f1d9",
       "state": "quality:Invalid",
       "theme": "light",
       "vertices": 8
@@ -716,14 +716,14 @@
         "#f2a626ff"
       ],
       "extentQuarterPixels": [
-        3760,
+        3664,
         960,
         5056,
         1216
       ],
       "indices": 222,
       "nodeId": "day",
-      "sha256": "234aa61cf7e091282d5fc7f240e3f556f28c88d4ab725bb3df2fc02e3cbaf28f",
+      "sha256": "c21fb9e92138f8a9b14ab218daa41dcc90bd556cddfdfff3978a57548e78f23b",
       "state": "quality:OutOfRange",
       "theme": "light",
       "vertices": 76
@@ -1152,12 +1152,12 @@
       "extentQuarterPixels": [
         32,
         960,
-        2432,
+        2336,
         1216
       ],
       "indices": 222,
       "nodeId": "temperature",
-      "sha256": "0e5ca0fb3490e5fb71d4ac9c9ec73c64e533c54b0043b80da163d44c8ea87216",
+      "sha256": "535d5f3e94fa9fbef046eea263b03e79c46397d67074c9716eaac0cd95632b4d",
       "state": "quality:Stale",
       "theme": "dark",
       "vertices": 76
@@ -1169,12 +1169,12 @@
       "extentQuarterPixels": [
         36,
         960,
-        2428,
+        2332,
         1216
       ],
       "indices": 12,
       "nodeId": "temperature",
-      "sha256": "01e2c00bcc51e0038333316ac34893ae866763fb98217eedca2629cb5908f5e9",
+      "sha256": "9f581892cbb32243a308b2dbb339afbed697d1c7d2c58dc8e29a9c2396caf0a5",
       "state": "quality:Invalid",
       "theme": "dark",
       "vertices": 8
@@ -1186,12 +1186,12 @@
       "extentQuarterPixels": [
         32,
         960,
-        2432,
+        2336,
         1216
       ],
       "indices": 222,
       "nodeId": "temperature",
-      "sha256": "cb91fe32dbae57a959e4bb77c99e9bef4aa5f66024e100d7c7a4f02099457edc",
+      "sha256": "5d6fef5dc7e7b9a4fb4234e26e9ed4f1ef3485ac35cb5c01589834a2683bc86c",
       "state": "quality:OutOfRange",
       "theme": "dark",
       "vertices": 76
@@ -1202,14 +1202,14 @@
         "#8a939eff"
       ],
       "extentQuarterPixels": [
-        2496,
+        2400,
         960,
-        3696,
+        3600,
         1216
       ],
       "indices": 222,
       "nodeId": "seconds",
-      "sha256": "f9bc18eb26328bfc785386014e07b9dfe6b86cc26c0e5f96d90bc6ab242cb937",
+      "sha256": "ddaa0b8b157a357abeddfdf72f0ad2c0b457ac676d51081891218518f8211b4b",
       "state": "quality:Stale",
       "theme": "dark",
       "vertices": 76
@@ -1219,14 +1219,14 @@
         "#ff5252ff"
       ],
       "extentQuarterPixels": [
-        2499,
+        2403,
         960,
-        3693,
+        3597,
         1216
       ],
       "indices": 12,
       "nodeId": "seconds",
-      "sha256": "f7b25ceb77663f1c8c8a8898bba0775336deaca6b281cec051ccdfa8a75bd2ea",
+      "sha256": "b1e10d1c0e770c7a6d8eb3ab3b8c74d2e1958b252e063fd7adbc49672c4aae2b",
       "state": "quality:Invalid",
       "theme": "dark",
       "vertices": 8
@@ -1236,14 +1236,14 @@
         "#ffb74dff"
       ],
       "extentQuarterPixels": [
-        2496,
+        2400,
         960,
-        3696,
+        3600,
         1216
       ],
       "indices": 222,
       "nodeId": "seconds",
-      "sha256": "0dfa6688d072994fb1de93e97274e4dd42a74ce579a605ed9f20dc97abacfd56",
+      "sha256": "d2aa817f598a14210c8f23bac4552c5e8462975666b60a458c4b0e07db2ad60e",
       "state": "quality:OutOfRange",
       "theme": "dark",
       "vertices": 76
@@ -1254,14 +1254,14 @@
         "#8a939eff"
       ],
       "extentQuarterPixels": [
-        3760,
+        3664,
         960,
         5056,
         1216
       ],
       "indices": 222,
       "nodeId": "day",
-      "sha256": "5a0b4cd82b5b409b6f55a69ef5524001fedfe30fd0c9d8cdb28c33552f304912",
+      "sha256": "22734a07c012fa96589cc3bf3879a9d5b3ee7b75ab91d33fbd11ef8bd065fa75",
       "state": "quality:Stale",
       "theme": "dark",
       "vertices": 76
@@ -1271,14 +1271,14 @@
         "#ff5252ff"
       ],
       "extentQuarterPixels": [
-        3763,
+        3667,
         960,
         5053,
         1216
       ],
       "indices": 12,
       "nodeId": "day",
-      "sha256": "521e2e3d784a9f77a0ca225a5ac3d5ceade06a5c93e9339fc4fa88c1b440d2cd",
+      "sha256": "23d0406d7d0372e722143161cd7cacd6614ab1445ca6c7b7b87b7ef88a4d2a1a",
       "state": "quality:Invalid",
       "theme": "dark",
       "vertices": 8
@@ -1288,14 +1288,14 @@
         "#ffb74dff"
       ],
       "extentQuarterPixels": [
-        3760,
+        3664,
         960,
         5056,
         1216
       ],
       "indices": 222,
       "nodeId": "day",
-      "sha256": "27aa49ac64f7308f0ed7d05d992f356029adc23195defea60922e9af865db25a",
+      "sha256": "f05f5aec5f9c880f1cbcc9b2a6f3971642b45bf2730d5227aa4c40652f456371",
       "state": "quality:OutOfRange",
       "theme": "dark",
       "vertices": 76
@@ -1724,12 +1724,12 @@
       "extentQuarterPixels": [
         32,
         960,
-        2432,
+        2336,
         1216
       ],
       "indices": 222,
       "nodeId": "temperature",
-      "sha256": "c3d40312fa7163ef21a85f53de34267d0d220635081dae10f7a043185458f89d",
+      "sha256": "84c8a9852c6bc50663f594a3966c3438a3487dfc52984f6d883b1d8a022d51db",
       "state": "quality:Stale",
       "theme": "high-contrast",
       "vertices": 76
@@ -1741,12 +1741,12 @@
       "extentQuarterPixels": [
         36,
         960,
-        2428,
+        2332,
         1216
       ],
       "indices": 12,
       "nodeId": "temperature",
-      "sha256": "546516c8e358ff0aa554941391ee6589d7bd4d5c534aef30405dfaaead3f1e0e",
+      "sha256": "5badc7a41ddb68c5dab2869c55598750f3a3f95456598c1eb1755d4c1b3fb5e3",
       "state": "quality:Invalid",
       "theme": "high-contrast",
       "vertices": 8
@@ -1758,12 +1758,12 @@
       "extentQuarterPixels": [
         32,
         960,
-        2432,
+        2336,
         1216
       ],
       "indices": 222,
       "nodeId": "temperature",
-      "sha256": "b98fb7bc9341136540f162a104838013ff02664c22eb385e2cee0d30b09f18ce",
+      "sha256": "0843407789b677e433583496ebe58b8ca183d509af7348f75a64cbe56d89291d",
       "state": "quality:OutOfRange",
       "theme": "high-contrast",
       "vertices": 76
@@ -1774,14 +1774,14 @@
         "#c0c0c0ff"
       ],
       "extentQuarterPixels": [
-        2496,
+        2400,
         960,
-        3696,
+        3600,
         1216
       ],
       "indices": 222,
       "nodeId": "seconds",
-      "sha256": "69aa5e9a7374ee781b205653da62839c4750eef336acd79d9c6f8b05830507f6",
+      "sha256": "82499465d32e45f3070d4eaf2292e3fa2bc9e0fe93fadc259764db5ab70bc966",
       "state": "quality:Stale",
       "theme": "high-contrast",
       "vertices": 76
@@ -1791,14 +1791,14 @@
         "#ffffffff"
       ],
       "extentQuarterPixels": [
-        2499,
+        2403,
         960,
-        3693,
+        3597,
         1216
       ],
       "indices": 12,
       "nodeId": "seconds",
-      "sha256": "9dc4d693817424bdaebef1788681f08e56871b08be9b46dcda179ae47161157a",
+      "sha256": "3ba1d3f1f19d8b9e2eee1351ceb4b64e1e15f3604e9c9a625918d23401c41e1f",
       "state": "quality:Invalid",
       "theme": "high-contrast",
       "vertices": 8
@@ -1808,14 +1808,14 @@
         "#ffff00ff"
       ],
       "extentQuarterPixels": [
-        2496,
+        2400,
         960,
-        3696,
+        3600,
         1216
       ],
       "indices": 222,
       "nodeId": "seconds",
-      "sha256": "ba959820563c44b0d9580aeb2eb5e84f0b4846801304e64f2f7401da3e33b312",
+      "sha256": "995a3fa630ea1b516425043e36a48b83e886ee45b2fa2c16a0e51de3be6121c5",
       "state": "quality:OutOfRange",
       "theme": "high-contrast",
       "vertices": 76
@@ -1826,14 +1826,14 @@
         "#c0c0c0ff"
       ],
       "extentQuarterPixels": [
-        3760,
+        3664,
         960,
         5056,
         1216
       ],
       "indices": 222,
       "nodeId": "day",
-      "sha256": "8155f78ce95ff087731dee4752f21786b3c4de682dd5bb81482c6865b99acf84",
+      "sha256": "9d3f1b49016cfc44bcf85a636c6d927434428ebb6c3b6213b7fb9bf65ca98db5",
       "state": "quality:Stale",
       "theme": "high-contrast",
       "vertices": 76
@@ -1843,14 +1843,14 @@
         "#ffffffff"
       ],
       "extentQuarterPixels": [
-        3763,
+        3667,
         960,
         5053,
         1216
       ],
       "indices": 12,
       "nodeId": "day",
-      "sha256": "9236fba76fbdde98d7a80f159720415f75b2876c47918ed936ad4a93bf9b06ec",
+      "sha256": "e20106cf0ac1724665876893bec17624a19ce05b234fe3fd1e2ea35bf6997080",
       "state": "quality:Invalid",
       "theme": "high-contrast",
       "vertices": 8
@@ -1860,14 +1860,14 @@
         "#ffff00ff"
       ],
       "extentQuarterPixels": [
-        3760,
+        3664,
         960,
         5056,
         1216
       ],
       "indices": 222,
       "nodeId": "day",
-      "sha256": "6425d33d6426fd1f9761fd8a8bebcaf63263d156fb93d5483fc3a7b152e73031",
+      "sha256": "219a976517833f4412e3dd5e7680a6891b02b86c36c960187f419880b6fec387",
       "state": "quality:OutOfRange",
       "theme": "high-contrast",
       "vertices": 76

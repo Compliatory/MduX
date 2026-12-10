@@ -262,3 +262,77 @@ const mdux::spec::Register aCleanFileExitsZero{
                   })
             .Execute();
     }};
+
+namespace {
+
+/// A text recipe of one locale holding `value` under one key.
+[[nodiscard]] std::string textRecipe(std::string_view locale, std::string_view value) {
+    return std::format("[package]\nlocale = \"{}\"\n[strings]\nkeys = [\"STR-A\"]\nvalues = [\"{}\"]\n", locale, value);
+}
+
+[[nodiscard]] std::vector<std::string> translationCodes(std::string_view source, std::string_view target, std::string_view glossary = {}) {
+    std::vector<std::string> codes;
+    for (const auto& found : md::checkTranslations({source, "source.toml"}, {target, "target.toml"}, {glossary, "glossary.toml"})) {
+        codes.push_back(found.code);
+    }
+    return codes;
+}
+
+}  // namespace
+
+const mdux::spec::Register translationsAreLinted{
+    "An untranslated string and a missing glossary term are each refused", "evidence-unit", [] {
+        return speclab::Test("medui-check-translations")
+            .Given("a source string and its translations", [] {})
+            .When("they are compared", [] {})
+            .Then("X035 and X036 are reported, and the glossary's exceptions are honoured",
+                  [] {
+                      mdux::spec::Checks             checks;
+                      const std::string              source = textRecipe("en-US", "Alarm paused");
+                      const std::vector<std::string> untranslated{"MDUX-X035"};
+                      const std::vector<std::string> term{"MDUX-X036"};
+                      checks.expect(translationCodes(source, textRecipe("fr-FR", "Alarm paused")) == untranslated, "a copied string");
+                      checks.expect(translationCodes(source, textRecipe("en-GB", "Alarm paused")).empty(), "the same language");
+                      checks.expect(translationCodes(source, textRecipe("fr-FR", "Alarm paused"), "[identical]\nids = [\"strings:STR-*\"]\n").empty(),
+                                    "an id the glossary lists");
+                      constexpr std::string_view glossary = "[terms]\nsource = [\"alarm\"]\ntarget = [\"alarme\"]\n";
+                      checks.expect(translationCodes(source, textRecipe("fr-FR", "Alerte en pause"), glossary) == term, "another word for the term");
+                      checks.expect(translationCodes(source, textRecipe("fr-FR", "ALARME en pause"), glossary).empty(), "the term in capitals");
+                      checks.expect(translationCodes(source, "[strings", glossary) == std::vector<std::string>{"MEDUI-E003"}, "an unreadable file");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register committedTranslationsPass{
+    "Every committed translation passes both lints with its glossary", "evidence-unit", [] {
+        return speclab::Test("medui-check-committed-translations")
+            .Given("the committed text recipes and glossaries", [] {})
+            .When("each locale is compared with en-US", [] {})
+            .Then("nothing is reported",
+                  [] {
+                      mdux::spec::Checks          checks;
+                      const std::filesystem::path root{MDUX_REPO_ROOT};
+                      std::size_t                 compared = 0;
+                      for (const auto& entry : std::filesystem::directory_iterator{root / "recipes" / "text"}) {
+                          const std::string name = entry.path().filename().string();
+                          for (const std::string_view locale : {"fr-FR", "ru-RU", "vi-VN"}) {
+                              std::string suffix = "-" + std::string{locale} + ".toml";
+                              std::ranges::transform(suffix, suffix.begin(), [](char each) {
+                                  return static_cast<char>(std::tolower(static_cast<unsigned char>(each)));
+                              });
+                              if (!name.ends_with(suffix)) {
+                                  continue;
+                              }
+                              ++compared;
+                              const std::string source = contentsOf(root / "recipes" / "text" / (name.substr(0, name.size() - suffix.size()) + "-en-us.toml"));
+                              const std::string glossary = contentsOf(root / "docs" / "i18n" / "glossary" / (std::string{locale} + ".toml"));
+                              const auto        codes    = translationCodes(source, contentsOf(entry.path()), glossary);
+                              checks.expect(codes.empty(), std::format("{}: {} finding(s), the first {}", name, codes.size(), codes.empty() ? "" : codes.front()));
+                          }
+                      }
+                      checks.expect(compared > 0, "recipes were compared");
+                      checks.raise();
+                  })
+            .Execute();
+    }};

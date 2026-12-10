@@ -120,6 +120,11 @@ baked for its `[subset]` and `[shaping]` texts; read
 recipe or package naming a locale it does not admit. No locale is `approved`: the four are admitted on ADR-010's
 terms. A change to a committed font or text package needs `generate_locale_registry.py` run again; read
 [ADR-066](docs/adr/ADR-066-locale-registry-and-admission.md) before adding a locale.
+`#558` has added the translation workflow: `tools/i18n/exchange.py` (XLIFF 2.0 export and import, approval records),
+a pseudo-locale test per screen (`verify.screen.<id>.pseudo`, en-US accented and lengthened by 1.3, so a new box needs
+that slack), `mdux-medui-check --translations` (`MDUX-X035`, `MDUX-X036`, glossaries under `docs/i18n/glossary/`) and a
+review catalogue. A changed or re-baked package withdraws an approval record and fails `Lint`; never write one for a
+review nobody made. Read [ADR-067](docs/adr/ADR-067-translation-exchange-approval-and-pseudo-locale.md) first.
 `#452` has added typography roles (`typography:` on `Label`, `NumericDisplay` and `Clock`, a local extension) over
 one baked font per size and weight, and multi-page atlases; a screen's fonts are stacked into one coverage sheet and a
 run records the font that positioned it; read

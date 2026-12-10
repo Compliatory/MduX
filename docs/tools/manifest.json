@@ -206,6 +206,8 @@
         "MDUX-X032",
         "MDUX-X033",
         "MDUX-X034",
+        "MDUX-X035",
+        "MDUX-X036",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -256,7 +258,9 @@
       "name": "mdux-medui-check",
       "options": [
         "--format",
-        "--help"
+        "--glossary",
+        "--help",
+        "--translations"
       ],
       "sourceDirectory": "tools/medui"
     },
@@ -1693,6 +1697,8 @@
         "MDUX-X032",
         "MDUX-X033",
         "MDUX-X034",
+        "MDUX-X035",
+        "MDUX-X036",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -2392,6 +2398,8 @@
         "MDUX-X032",
         "MDUX-X033",
         "MDUX-X034",
+        "MDUX-X035",
+        "MDUX-X036",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
