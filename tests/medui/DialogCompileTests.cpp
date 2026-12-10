@@ -97,6 +97,11 @@ const mdux::spec::Register dialogs{
                       checks.expect(!untraced.built && untraced.says("requirement"), "a Dialog states a requirement: " + untraced.first());
                       const auto two = compile(screen(dialog("ask", asked) + dialog("more", asked)));
                       checks.expect(!two.built && two.coded("MDUX-X032"), "one dialog a screen: " + two.first());
+                      const std::string over = "    Label { id: over; position: 100px, 60px; width: 200px; height: 24px; text: t(\"STR-GA-C-DIALOG\");\n"
+                                               "        color: Theme.Colors.Title; }\n";
+                      const auto stranger = compile(screen(dialog("ask", asked) + over));
+                      checks.expect(!stranger.built, "a positioned sibling over a dialog is refused, though it fits inside it");
+                      checks.expect(stranger.says("overlaps"), "and for the overlap: " + stranger.first());
                       const auto small = compile(screen(dialog("ask", asked, 96)));
                       checks.expect(!small.built, "a dialog with no room for a body is refused");
                       checks.raise();

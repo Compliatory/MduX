@@ -343,13 +343,27 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
     }
     // A dialog's answers leave by the way it was entered: the opening control's transition, and its requirement
     // where the dialog (a `MessageBox`) declares none of its own.
+    // One edge answers for every way in, so the openers must agree on what it takes from them.
     for (Edge& answer : answers) {
+        const bool  inherits = answer.requirement.empty();
+        const Edge* first    = nullptr;
         for (const Edge& edge : edges) {
-            if (edge.navigation.action == ms::NavigationAction::Show && edge.target == answer.from) {
+            if (edge.navigation.action != ms::NavigationAction::Show || edge.target != answer.from) {
+                continue;
+            }
+            if (first == nullptr) {
+                first                        = &edge;
                 answer.navigation.transition = edge.navigation.transition;
-                if (answer.requirement.empty()) {
+                if (inherits) {
                     answer.requirement = edge.requirement;
                 }
+            } else if (edge.navigation.transition != first->navigation.transition || (inherits && edge.requirement != first->requirement)) {
+                fail(diagnostics,
+                     Code::NavigationTargetUnknown,
+                     file,
+                     std::format("'{}' of '{}' and '{}' of '{}' open the dialog '{}' with different {}, and its answer can carry only one",
+                                 first->nodeId, first->from, edge.nodeId, edge.from, answer.from,
+                                 edge.navigation.transition != first->navigation.transition ? "transitions" : "requirements"));
                 break;
             }
         }

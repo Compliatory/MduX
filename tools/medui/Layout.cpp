@@ -485,7 +485,8 @@ private:
                                                  .positioned     = false,
                                                  .synthetic      = true,
                                                  .overlays       = overlays_,
-                                                 .descendantsEnd = 0});
+                                                 .descendantsEnd = 0,
+                                                 .dialog         = dialog_});
         }
         const auto spacing = spacingOf(node);
         if (!spacing) {
@@ -530,7 +531,10 @@ private:
             report(Code::LayoutOverflow, dialog.position, std::format("Dialog '{}' leaves no room for its content", idOf(dialog)));
             return false;
         }
-        return resolveColumn(dialog, body, *spacing, depth);
+        dialog_           = idOf(dialog);
+        const bool placed = resolveColumn(dialog, body, *spacing, depth);
+        dialog_.clear();
+        return placed;
     }
 
     /// Places a positioned child at its absolute coordinates, which must lie inside `bounds`.
@@ -762,7 +766,8 @@ private:
                          .positioned     = positioned,
                          .synthetic      = false,
                          .overlays       = overlays_,
-                         .descendantsEnd = 0});
+                         .descendantsEnd = 0,
+                         .dialog         = dialog_});
     }
 
     /// Rechecks identifiers after synthetic background nodes have been added.
@@ -845,9 +850,9 @@ private:
                 if (a.synthetic || b.synthetic || (!a.positioned && !b.positioned) || !overlaps(a.bounds, b.bounds)) {
                     continue;
                 }
-                // A Dialog's own node lies under what it holds.
+                // A Dialog's own node lies under what it holds: its children, not whatever happens to fit inside it.
                 const auto holds = [](const ResolvedNode& outer, const ResolvedNode& inner) {
-                    return outer.component == "Dialog" && contains(outer.bounds, inner.bounds);
+                    return outer.component == "Dialog" && inner.dialog == outer.id;
                 };
                 if (holds(a, b) || holds(b, a)) {
                     continue;
@@ -880,6 +885,7 @@ private:
     std::int64_t padding_{0};
     /// The Overlays around the node being placed; each emitted node keeps a copy (`ResolvedNode::overlays`).
     std::vector<std::pair<std::size_t, std::size_t>> overlays_;
+    std::string dialog_;  ///< the Dialog being placed, or empty
     std::size_t                                      overlayCount_{0};
 };
 
