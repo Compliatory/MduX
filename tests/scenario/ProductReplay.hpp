@@ -78,6 +78,10 @@ struct GalleryScreens {
             if (pointer == nullptr) {
                 continue;
             }
+            if (pointer->kind == ms::PointerKind::Cancel) {
+                latch.cancel();  // whatever was held is void, wherever the pointer now is
+                continue;
+            }
             const ms::ScreenPackage* const screen = screens.find(navigator.screen());
             if (screen == nullptr) {
                 continue;

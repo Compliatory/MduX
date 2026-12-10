@@ -219,9 +219,12 @@ public:
         ms::EventQueue                single{one};
         while (const auto event = queue.pop()) {
             static_cast<void>(single.push(*event));
-            // Nothing is activatable while a screen or layer change runs (ADR-058); a cancel still voids.
+            // Nothing is activatable while a screen or layer change runs (ADR-058), by pointer or by keyboard; a
+            // pointer cancel and a focus change still arrive, since they void what was held.
             if (navigator_.view(nowMs, false).running) {
-                if (const auto* pointer = std::get_if<ms::PointerEvent>(&*event); pointer != nullptr && pointer->kind != ms::PointerKind::Cancel) {
+                const auto* pointer = std::get_if<ms::PointerEvent>(&*event);
+                const bool  voiding = (pointer != nullptr && pointer->kind == ms::PointerKind::Cancel) || std::holds_alternative<ms::FocusEvent>(*event);
+                if (!voiding) {
                     static_cast<void>(single.pop());
                     continue;
                 }
