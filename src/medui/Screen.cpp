@@ -5585,7 +5585,9 @@ void KeyboardOperator::move(const ScreenPackage&         screen,
     if (!onBeneath_) {
         // An open list's parts are shown only while it is open, so the table does not hold them. Its face is
         // above them: down steps face, rows, then the paging buttons, and past either end the table is followed.
-        if (const SelectionSlot* open = selections.open(); open != nullptr && open->nodeId == focused_) {
+        // Up and down only: left and right follow the table, open list or not.
+        const bool vertical = towards == towardsUp || towards == towardsDown;
+        if (const SelectionSlot* open = selections.open(); vertical && open != nullptr && open->nodeId == focused_) {
             const CompiledNode* node  = screen.find(focused_);
             const std::size_t   stops = node == nullptr ? 0 : stopsOf(*node);
             for (std::size_t position = stops == 0 ? 0 : (option_ + 1U) % stops; stops != 0;) {
