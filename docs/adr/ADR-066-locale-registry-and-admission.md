@@ -17,10 +17,13 @@ reviewed a corpus, and approval records are #558. A gate on approval alone would
    committed font and text packages, the screen bundles and the corpora. What the tree cannot state - tier, script,
    direction, features, hazard control status, a review, an approval record - is written in
    `docs/i18n/locales.toml`. `docs/i18n/locales.schema.json` fixes the shape.
-2. **`approved` is computed** and is false while one gap is listed. Nothing writes it by hand.
+2. **`approved` is computed** and is false while one gap is listed. Nothing writes it by hand. An approval record
+   counts only while it is a JSON object whose `fonts` and `packages` name, with their digests, exactly the
+   packages the locale has: a changed one withdraws the approval (ADR-028 D5).
 3. **`admission` is separate.** A recipe or committed package may name only a locale the registry lists with an
    admission. `ADR-010` is the one admission: the four locales approved before this registry, whose evidence is owed.
-   A new locale needs a new admission value, which is a change to the generator, its schema and an ADR.
+   It covers those four and no other: a new locale needs a new admission value, which is a change to the generator,
+   its schema and an ADR.
 4. **The gate is the `Lint` job.** An unlisted locale or a stale registry fails it. The compiler, the preview server
    and the device are unchanged: they read recipes and committed packages, which the gate covers.
 5. **Each locale has a fixture corpus**, `tests/vectors/locales/<locale>.json`, which `text_tools_spec` bakes as

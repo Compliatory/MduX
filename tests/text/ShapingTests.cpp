@@ -216,14 +216,22 @@ const mdux::spec::Register shapingCorpus{
 const mdux::spec::Register localeCorpora{
     "Every case of each locale's fixture corpus bakes to its recorded glyphs and offsets in that locale", "evidence-unit", [] {
         return speclab::Test("text-shaping-locale-corpora")
-            .Given("tests/vectors/locales/<locale>.json for the locales docs/i18n/locales.json lists", [] {})
+            .Given("every corpus under tests/vectors/locales, one a locale", [] {})
             .When("each input is baked as that locale", [] {})
             .Then("glyphs and offsets match, and the composed form bakes the same bytes",
                   [] {
                       mdux::spec::Checks checks;
-                      for (const std::string_view locale : {"en-US", "fr-FR", "ru-RU", "vi-VN"}) {
-                          const auto path   = std::filesystem::path{MDUX_REPO_ROOT} / "tests/vectors/locales" / std::format("{}.json", locale);
-                          const auto corpus = json::parse(slurp(path));
+                      // Discovered, not listed: a corpus the registry counts as evidence is one this runs.
+                      std::set<std::filesystem::path> corpora;
+                      for (const auto& file : std::filesystem::directory_iterator{std::filesystem::path{MDUX_REPO_ROOT} / "tests/vectors/locales"}) {
+                          if (file.path().extension() == ".json") {
+                              corpora.insert(file.path());
+                          }
+                      }
+                      checks.expect(corpora.size() >= 4, std::format("{} corpora found", corpora.size()));
+                      for (const std::filesystem::path& path : corpora) {
+                          const std::string locale = path.stem().string();
+                          const auto        corpus = json::parse(slurp(path));
                           Assertions::require(corpus.has_value(), "the {} corpus is not JSON", locale);
                           checks.expect(member(*corpus, "locale").asString().value_or("") == locale, std::format("{}: names itself", locale));
                           std::size_t cases = 0;

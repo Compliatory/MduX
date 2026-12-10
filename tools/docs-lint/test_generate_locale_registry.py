@@ -46,13 +46,38 @@ class Registry(unittest.TestCase):
 
     def test_complete_evidence_approves_and_a_changed_corpus_withdraws_it(self):
         self.write("tests/vectors/locales/en-US.json", json.dumps({"font": "ui", "cases": [{}], "provenance": "by hand"}))
-        self.write("record.md", "approved\n")
         digest = registry._digest(self.root / "tests/vectors/locales/en-US.json")
-        self.declare('approvalRecord = "record.md"\n'
+        self.record()
+        self.declare('approvalRecord = "record.json"\n'
                      f'fixtureReview = {{ reviewer = "R", date = "2026-12-10", corpusSha256 = "{digest}" }}\n')
         self.assertTrue(self.entry()["approved"])
         self.write("tests/vectors/locales/en-US.json", json.dumps({"font": "ui", "cases": [{}, {}], "provenance": "by hand"}))
         self.assertEqual(self.entry()["gaps"], ["L4: the recorded review is of another corpus"])
+
+    def record(self):
+        packages = {kind: [{"id": name, "sha256": registry._digest(self.root / "generated" / kind / name / "package.json")}]
+                    for kind, name in (("font", "ui"), ("text", "panel-en-us"))}
+        self.write("record.json", json.dumps({"fonts": packages["font"], "packages": packages["text"]}))
+
+    def test_a_changed_package_withdraws_the_approval_record(self):
+        self.record()
+        self.declare('approvalRecord = "record.json"\n')
+        stale = "L6: the approval record does not name the current font and text package digests"
+        self.assertNotIn(stale, self.entry()["gaps"])
+        self.write("generated/text/panel-en-us/package.json", json.dumps({"locale": "en-US", "changed": True}))
+        self.assertIn(stale, self.entry()["gaps"])
+
+    def test_the_old_admission_covers_no_new_locale(self):
+        self.declare('[locales."de-DE"]\ntier = 1\nscript = "Latn"\ndirection = "ltr"\nadmission = "ADR-010"\n')
+        _, problems = registry.build(self.root)
+        self.assertTrue(any("'de-DE'" in problem for problem in problems), problems)
+
+    def test_a_review_without_a_reviewer_and_date_is_refused(self):
+        for review in ('{ corpusSha256 = "' + "0" * 64 + '" }', '{ reviewer = "R", date = "today", corpusSha256 = "' + "0" * 64 + '" }'):
+            with self.subTest(review):
+                self.declare(f"fixtureReview = {review}\n")
+                _, problems = registry.build(self.root)
+                self.assertTrue(any("fixtureReview" in problem for problem in problems), problems)
 
     def test_a_locale_the_registry_does_not_admit_fails(self):
         for relative, text in [("recipes/font/other.toml", '[locales]\nids = ["de-DE"]\n'),

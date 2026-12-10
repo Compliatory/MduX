@@ -25,7 +25,8 @@ REGISTRY = "docs/i18n/locales.json"
 DECLARATIONS = "docs/i18n/locales.toml"
 SCHEMA = "docs/i18n/locales.schema.json"
 CORPORA = "tests/vectors/locales"
-ADMISSIONS = ("ADR-010",)
+# What each admission covers. ADR-010 is closed: another locale needs an admission, and an ADR, of its own (ADR-066).
+ADMISSIONS = {"ADR-010": ("en-US", "fr-FR", "ru-RU", "vi-VN")}
 
 
 def _json(path: Path):
@@ -93,6 +94,19 @@ def _corpus(root: Path, locale: str) -> dict | None:
     }
 
 
+def _is_review(review) -> bool:
+    return isinstance(review, dict) and all(isinstance(review.get(key), str) and review[key] for key in ("reviewer", "date", "corpusSha256"))
+
+
+def _record_names(path: Path, fonts: list[dict], packages: list[dict]) -> bool:
+    """Whether the approval record is a JSON object naming exactly these packages: a changed one withdraws it."""
+    try:
+        record = _json(path)
+    except (OSError, ValueError):
+        return False
+    return isinstance(record, dict) and record.get("fonts") == fonts and record.get("packages") == packages
+
+
 def build(root: Path) -> tuple[dict, list[str]]:
     """The registry the tree describes, and what stops it being written."""
     problems: list[str] = []
@@ -103,8 +117,8 @@ def build(root: Path) -> tuple[dict, list[str]]:
         if tier is None:
             problems.append(f"{DECLARATIONS}: '{name}' names tier {facts.get('tier')}, which is not declared")
             continue
-        if facts.get("admission") not in ADMISSIONS:
-            problems.append(f"{DECLARATIONS}: '{name}' has no recognised admission (one of {', '.join(ADMISSIONS)})")
+        if name not in ADMISSIONS.get(facts.get("admission"), ()):
+            problems.append(f"{DECLARATIONS}: '{name}' is covered by no recognised admission (one of {', '.join(ADMISSIONS)})")
             continue
         fonts = _packages(root, "font", name)
         packages = _packages(root, "text", name)
@@ -123,6 +137,9 @@ def build(root: Path) -> tuple[dict, list[str]]:
             gaps.append("L4: no fixture corpus")
         elif corpus["font"] not in [font["id"] for font in fonts]:
             problems.append(f"{corpus['path']}: its font '{corpus['font']}' has no committed package approving {name}")
+        if review is not None and not _is_review(review):
+            problems.append(f"{DECLARATIONS}: '{name}' has a fixtureReview without a reviewer, a date and a corpusSha256")
+            review = None
         if review is None:
             gaps.append("L4: no native reader has reviewed the corpus")
         elif corpus is None or review.get("corpusSha256") != corpus["sha256"]:
@@ -133,6 +150,8 @@ def build(root: Path) -> tuple[dict, list[str]]:
             gaps.append("L6: no approval record")
         elif not (root / record).is_file():
             problems.append(f"{DECLARATIONS}: '{name}' names an approval record that does not exist: {record}")
+        elif not _record_names(root / record, fonts, packages):
+            gaps.append("L6: the approval record does not name the current font and text package digests")
         controls = tier.get("hazardControls", [])
         gaps += [f"L7: {control['hazard']} is {control['status']}" for control in controls if control["status"] != "implemented"]
         locales.append({
