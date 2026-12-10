@@ -80,14 +80,21 @@ def _run(command: list[str], cwd: Path) -> str | None:
     return (result.stdout + result.stderr).strip() or f"{command[0]} exited {result.returncode} and said nothing"
 
 
+SCRATCH_MARK = ".pseudo-scratch"
+
+
 def prepare(root: Path, work: Path) -> None:
-    # `work` is deleted whole, so it may not be the tree being copied or anything holding it.
+    # `work` is deleted whole, so only a directory this tool made, or an empty one, is ever deleted.
     target = work.resolve()
     inputs = [(root / name).resolve() for name in ("recipes", "generated", "assets")]
     if root.resolve().is_relative_to(target) or any(target.is_relative_to(each) or each.is_relative_to(target) for each in inputs):
         raise SystemExit(f"error: --work {work} is the source tree, contains it or lies among its inputs")
     if work.exists():
+        if not (work / SCRATCH_MARK).is_file() and (not work.is_dir() or any(work.iterdir())):
+            raise SystemExit(f"error: --work {work} holds files this tool did not write")
         shutil.rmtree(work)
+    work.mkdir(parents=True)
+    (work / SCRATCH_MARK).write_text("Made by tools/i18n/pseudo.py, which deletes this directory.\n", encoding="utf-8")
     for name in ("recipes", "generated", "assets"):
         if (root / name).is_dir():
             shutil.copytree(root / name, work / name)

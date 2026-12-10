@@ -150,9 +150,10 @@ def parse(document: bytes) -> tuple[str, dict[str, dict[str, tuple[str, str]]]]:
             segments = unit.findall(f"{tag}segment")
             if unit.tag != f"{tag}unit" or not unit.get("id") or unit.get("id") in entries or len(segments) != 1:
                 raise ValueError(f"{file.get('id')}: expected uniquely named <unit> elements of one <segment>")
-            source, target = segments[0].find(f"{tag}source"), segments[0].find(f"{tag}target")
-            if source is None or target is None:
-                raise ValueError(f"{file.get('id')}/{unit.get('id')}: a source and a target are required")
+            # Nothing is skipped over: an element this subset does not read is a refusal, not a silent loss.
+            if [child.tag for child in segments[0]] != [f"{tag}source", f"{tag}target"]:
+                raise ValueError(f"{file.get('id')}/{unit.get('id')}: a segment holds one source then one target, and nothing else")
+            source, target = segments[0]
             entries[unit.get("id")] = (_text(source), _text(target))
     return locale, found
 
