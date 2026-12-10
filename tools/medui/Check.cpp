@@ -125,9 +125,12 @@ struct Worded {
     return out;
 }
 
-/// Whether `term` stands in `text` as a word: no ASCII letter or digit touches either end.
+/// Whether `term` stands in `text` as a word: no letter or digit of the approved scripts touches either end.
 [[nodiscard]] bool usesWord(const std::u32string& text, const std::u32string& term) {
-    const auto joins = [](char32_t point) { return (point >= U'a' && point <= U'z') || (point >= U'0' && point <= U'9'); };
+    const auto joins = [](char32_t point) {
+        return (point >= U'a' && point <= U'z') || (point >= U'0' && point <= U'9') || (point >= 0xC0 && point <= 0x24F && point != 0xD7 && point != 0xF7)
+               || (point >= 0x400 && point <= 0x4FF) || (point >= 0x1E00 && point <= 0x1EFF);
+    };
     for (std::size_t at = text.find(term); !term.empty() && at != std::u32string::npos; at = text.find(term, at + 1)) {
         const std::size_t end = at + term.size();
         if ((at == 0 || !joins(text[at - 1])) && (end == text.size() || !joins(text[end]))) {
@@ -190,7 +193,7 @@ std::vector<cli::Diagnostic> checkTranslations(const TranslationInput& source, c
                                                std::format("'{}' is left as the source wrote it: \"{}\"", translated.id, translated.text)));
             }
             for (std::size_t index = 0; index < sourceTerms.size(); ++index) {
-                if (usesWord(was, folded(sourceTerms[index])) && !now.contains(folded(approvedTerms[index]))) {
+                if (usesWord(was, folded(sourceTerms[index])) && !usesWord(now, folded(approvedTerms[index]))) {
                     diagnostics.push_back(diagnose(Code::GlossaryTermMissing, target.file, 0, 0,
                                                    std::format("'{}' translates \"{}\" without the glossary's \"{}\": \"{}\"", translated.id,
                                                                sourceTerms[index], approvedTerms[index], translated.text)));

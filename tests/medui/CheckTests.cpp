@@ -316,17 +316,19 @@ const mdux::spec::Register committedTranslationsPass{
                       std::size_t                 compared = 0;
                       for (const auto& entry : std::filesystem::directory_iterator{root / "recipes" / "text"}) {
                           const std::string name = entry.path().filename().string();
-                          for (const std::string_view locale : {"fr-FR", "ru-RU", "vi-VN"}) {
-                              std::string suffix = "-" + std::string{locale} + ".toml";
-                              std::ranges::transform(suffix, suffix.begin(), [](char each) {
-                                  return static_cast<char>(std::tolower(static_cast<unsigned char>(each)));
-                              });
-                              if (!name.ends_with(suffix)) {
-                                  continue;
-                              }
+                          // Every locale a recipe is written in, so a newly added one cannot pass unread.
+                          const auto dash = name.size() > 11 ? name.size() - 11 : std::string::npos;  // "-xx-yy.toml"
+                          if (dash == std::string::npos || name[dash] != '-' || name.ends_with("-en-us.toml")) {
+                              continue;
+                          }
+                          {
+                              const std::string suffix = name.substr(dash);
+                              std::string       locale = name.substr(dash + 1, 5);
+                              locale[3]                = static_cast<char>(std::toupper(static_cast<unsigned char>(locale[3])));
+                              locale[4]                = static_cast<char>(std::toupper(static_cast<unsigned char>(locale[4])));
                               ++compared;
                               const std::string source = contentsOf(root / "recipes" / "text" / (name.substr(0, name.size() - suffix.size()) + "-en-us.toml"));
-                              const std::string glossary = contentsOf(root / "docs" / "i18n" / "glossary" / (std::string{locale} + ".toml"));
+                              const std::string glossary = contentsOf(root / "docs" / "i18n" / "glossary" / (locale + ".toml"));
                               const auto        codes    = translationCodes(source, contentsOf(entry.path()), glossary);
                               checks.expect(codes.empty(), std::format("{}: {} finding(s), the first {}", name, codes.size(), codes.empty() ? "" : codes.front()));
                           }
