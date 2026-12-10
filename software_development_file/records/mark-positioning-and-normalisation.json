@@ -49,6 +49,8 @@
       "evidence_refs": [
         "tests/text/ShapingTests.cpp",
         "tests/text/ComposeTests.cpp",
+        "tests/verify/TextCheckTests.cpp",
+        "docs/i18n/locales.json",
         "generated/screen/mark-panel"
       ],
       "passed": false

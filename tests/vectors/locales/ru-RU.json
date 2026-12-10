@@ -1,0 +1,92 @@
+{
+ "locale": "ru-RU",
+ "font": "dejavu-ui",
+ "pixelSize": 16,
+ "provenance": "recorded from mdux-textbake output: it pins the baker's behaviour and is not independent evidence of correct shaping (ADR-028 D4)",
+ "cases": [
+  {
+   "id": "ru-units",
+   "input": "Давление 12 мм рт. ст.",
+   "records": [
+    {"codePoint": 1044, "x": 0, "y": 0},
+    {"codePoint": 1072, "x": 13, "y": 0},
+    {"codePoint": 1074, "x": 22, "y": 0},
+    {"codePoint": 1083, "x": 32, "y": 0},
+    {"codePoint": 1077, "x": 42, "y": 0},
+    {"codePoint": 1085, "x": 52, "y": 0},
+    {"codePoint": 1080, "x": 62, "y": 0},
+    {"codePoint": 1077, "x": 73, "y": 0},
+    {"codePoint": 32, "x": 83, "y": 0},
+    {"codePoint": 49, "x": 88, "y": 0},
+    {"codePoint": 50, "x": 98, "y": 0},
+    {"codePoint": 32, "x": 108, "y": 0},
+    {"codePoint": 1084, "x": 113, "y": 0},
+    {"codePoint": 1084, "x": 125, "y": 0},
+    {"codePoint": 32, "x": 137, "y": 0},
+    {"codePoint": 1088, "x": 142, "y": 0},
+    {"codePoint": 1090, "x": 152, "y": 0},
+    {"codePoint": 46, "x": 162, "y": 0},
+    {"codePoint": 32, "x": 167, "y": 0},
+    {"codePoint": 1089, "x": 172, "y": 0},
+    {"codePoint": 1090, "x": 181, "y": 0},
+    {"codePoint": 46, "x": 190, "y": 0}
+   ]
+  },
+  {
+   "id": "ru-halt",
+   "input": "СТОП: тревога",
+   "records": [
+    {"codePoint": 1057, "x": 0, "y": 0},
+    {"codePoint": 1058, "x": 11, "y": 0},
+    {"codePoint": 1054, "x": 21, "y": 0},
+    {"codePoint": 1055, "x": 34, "y": 0},
+    {"codePoint": 58, "x": 46, "y": 0},
+    {"codePoint": 32, "x": 51, "y": 0},
+    {"codePoint": 1090, "x": 56, "y": 0},
+    {"codePoint": 1088, "x": 65, "y": 0},
+    {"codePoint": 1077, "x": 76, "y": 0},
+    {"codePoint": 1074, "x": 85, "y": 0},
+    {"codePoint": 1086, "x": 95, "y": 0},
+    {"codePoint": 1075, "x": 105, "y": 0},
+    {"codePoint": 1072, "x": 113, "y": 0}
+   ]
+  },
+  {
+   "id": "ru-stress",
+   "input": "доза\u0301 и до\u0301ма",
+   "records": [
+    {"codePoint": 1076, "x": 0, "y": 0},
+    {"codePoint": 1086, "x": 11, "y": 0},
+    {"codePoint": 1079, "x": 21, "y": 0},
+    {"codePoint": 1072, "x": 29, "y": 0},
+    {"codePoint": 769, "x": 38, "y": 0},
+    {"codePoint": 32, "x": 39, "y": 0},
+    {"codePoint": 1080, "x": 44, "y": 0},
+    {"codePoint": 32, "x": 55, "y": 0},
+    {"codePoint": 1076, "x": 60, "y": 0},
+    {"codePoint": 1086, "x": 71, "y": 0},
+    {"codePoint": 769, "x": 80, "y": 0},
+    {"codePoint": 1084, "x": 81, "y": 0},
+    {"codePoint": 1072, "x": 93, "y": 0}
+   ]
+  },
+  {
+   "id": "ru-decomposed",
+   "input": "Подае\u0308тся и\u0306од",
+   "records": [
+    {"codePoint": 1055, "x": 0, "y": 0},
+    {"codePoint": 1086, "x": 12, "y": 0},
+    {"codePoint": 1076, "x": 22, "y": 0},
+    {"codePoint": 1072, "x": 33, "y": 0},
+    {"codePoint": 1105, "x": 43, "y": 0},
+    {"codePoint": 1090, "x": 53, "y": 0},
+    {"codePoint": 1089, "x": 62, "y": 0},
+    {"codePoint": 1103, "x": 71, "y": 0},
+    {"codePoint": 32, "x": 80, "y": 0},
+    {"codePoint": 1081, "x": 85, "y": 0},
+    {"codePoint": 1086, "x": 96, "y": 0},
+    {"codePoint": 1076, "x": 106, "y": 0}
+   ]
+  }
+ ]
+}

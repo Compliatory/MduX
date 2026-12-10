@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MduX locale registry (ADR-066, ADR-028 D5)",
+  "type": "object",
+  "required": ["schemaVersion", "generatedBy", "locales"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "generatedBy": { "type": "string" },
+    "locales": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["locale", "approved", "admission", "tier", "script", "direction", "shapingFeatures", "fonts", "packages", "fixtureCorpus", "fixtureReview", "verifiedScreens", "components", "approvalRecord", "hazardControls", "gaps"],
+        "additionalProperties": false,
+        "properties": {
+          "locale": { "type": "string", "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?-[A-Z]{2}$" },
+          "approved": { "type": "boolean" },
+          "admission": { "type": "string", "enum": ["ADR-010"] },
+          "tier": { "type": "integer", "minimum": 1 },
+          "script": { "type": "string", "pattern": "^[A-Z][a-z]{3}$" },
+          "direction": { "type": "string", "enum": ["ltr", "rtl"] },
+          "shapingFeatures": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "fonts": { "type": "array", "items": { "type": "object", "required": ["id", "sha256"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" } } } },
+          "packages": { "type": "array", "items": { "type": "object", "required": ["id", "sha256"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" } } } },
+          "fixtureCorpus": {
+            "type": ["object", "null"],
+            "required": ["path", "sha256", "cases", "font", "provenance"],
+            "additionalProperties": false,
+            "properties": { "path": { "type": "string" }, "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }, "cases": { "type": "integer", "minimum": 1 }, "font": { "type": "string" }, "provenance": { "type": "string", "minLength": 1 } }
+          },
+          "fixtureReview": {
+            "type": ["object", "null"],
+            "required": ["reviewer", "date", "corpusSha256", "fonts", "packages"],
+            "additionalProperties": false,
+            "properties": {
+              "reviewer": { "type": "string", "minLength": 1 }, "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }, "corpusSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+              "fonts": { "type": "array", "items": { "type": "object", "required": ["id", "sha256"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" } } } },
+              "packages": { "type": "array", "items": { "type": "object", "required": ["id", "sha256"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" } } } }
+            }
+          },
+          "verifiedScreens": { "type": "array", "items": { "type": "string" } },
+          "components": { "type": "array", "items": { "type": "string" } },
+          "approvalRecord": { "type": ["string", "null"] },
+          "hazardControls": { "type": "array", "items": { "type": "object", "required": ["hazard", "status", "note"], "additionalProperties": false, "properties": { "hazard": { "type": "string", "pattern": "^HAZ-SCRIPT-[0-9]{3}$" }, "status": { "type": "string", "enum": ["implemented", "partial", "open"] }, "note": { "type": "string" } } } },
+          "gaps": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

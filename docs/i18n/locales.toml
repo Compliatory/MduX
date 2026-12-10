@@ -1,0 +1,51 @@
+# The facts about each locale that the tree does not state, read by tools/docs-lint/generate_locale_registry.py
+# into docs/i18n/locales.json (ADR-066, ADR-028 D5). Everything else in that file is derived from recipes,
+# committed packages and screen bundles. Edit this file, then run the generator.
+#
+# `admission` is the only way a locale becomes usable by a recipe. It is not an approval: `approved` in the
+# registry is computed and stays false while any evidence is missing.
+
+# Features the baker implements (ADR-039, ADR-065), and those ADR-028 D2 lists for Tier 1 that it does not.
+[tiers.1]
+shapingFeatures = ["cmap", "ccmp", "locl", "mark", "mkmk", "NFC"]
+unimplemented = ["kern"]
+
+# Hazards of ADR-028 D6 whose control applies to the tier, and where each stands.
+[[tiers.1.hazardControls]]
+hazard = "HAZ-SCRIPT-002"
+status = "partial"
+note = "mark and mkmk tests, and containment of a single-line run; the line boxes of a wrapped run are not witnessed"
+
+[[tiers.1.hazardControls]]
+hazard = "HAZ-SCRIPT-009"
+status = "implemented"
+note = "NFC at the baker's input; each locale corpus bakes the same bytes composed and decomposed"
+
+[[tiers.1.hazardControls]]
+hazard = "HAZ-SCRIPT-010"
+status = "partial"
+note = "package digests are listed here, but no approval record holds them yet"
+
+[locales."en-US"]
+tier = 1
+script = "Latn"
+direction = "ltr"
+admission = "ADR-010"
+
+[locales."fr-FR"]
+tier = 1
+script = "Latn"
+direction = "ltr"
+admission = "ADR-010"
+
+[locales."ru-RU"]
+tier = 1
+script = "Cyrl"
+direction = "ltr"
+admission = "ADR-010"
+
+[locales."vi-VN"]
+tier = 1
+script = "Latn"
+direction = "ltr"
+admission = "ADR-010"

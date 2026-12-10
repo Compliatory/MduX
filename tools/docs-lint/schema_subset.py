@@ -86,9 +86,11 @@ def violations(value, schema: dict, path: str = "$") -> list[str]:
         if value < schema["minimum"]:
             problems.append(f"{path}: {value} is below minimum {schema['minimum']}")
 
-    # No isinstance guard needed in either branch: _type_problems() already returned if the value
-    # did not match the declared type, and these branches only run when `type` declared one.
-    if schema.get("type") == "object":
+    # The value matched the declared type, so it is checked as what it is: a union such as ["object", "null"]
+    # recurses into an object and has nothing more to say about null.
+    declared = schema.get("type")
+    names = declared if isinstance(declared, list) else [declared]
+    if "object" in names and isinstance(value, dict):
         for key in schema.get("required", []):
             if key not in value:
                 problems.append(f"{path}: missing required '{key}'")
@@ -100,7 +102,7 @@ def violations(value, schema: dict, path: str = "$") -> list[str]:
             if key in value:
                 problems.extend(violations(value[key], subschema, f"{path}.{key}"))
 
-    if schema.get("type") == "array":
+    if "array" in names and isinstance(value, list):
         if len(value) < schema.get("minItems", 0):
             problems.append(f"{path}: fewer than minItems {schema['minItems']}")
         if schema.get("uniqueItems") and len(value) != len(set(map(str, value))):

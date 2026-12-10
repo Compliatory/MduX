@@ -388,6 +388,71 @@ const mdux::spec::Register anUnpositionedTextNodeStillGetsBothChecks{
             .Execute();
     }};
 
+// The two obligations ADR-066 names for locale approval, held to a deliberately broken frame.
+const mdux::spec::Register aReorderedValueFailsPresence{
+    "A run drawn out of the visual order the build placed fails LocalizedTextPresence",
+    "evidence-unit",
+    [] {
+        return speclab::Test("verify-text-visual-order")
+            .Given("a frame drawing the run's two glyphs in each other's places", [] {})
+            .When("LocalizedTextPresence runs", [] {})
+            .Then("it fails, because each glyph is held to the position the build gave it",
+                  [] {
+                      mdux::spec::Checks checks;
+
+                      const mdux::font::FontPackage font    = twoGlyphFont();
+                      const std::vector<std::byte>  atlas   = syntheticAtlas();
+                      const std::vector<std::byte>  records = abRun();
+                      const std::array<std::array<std::byte, 6>, 3> swappedRecords{record(2, 0, 6), record(0, 6, 6), record(1, 10, 6)};
+                      const std::vector<std::byte>                  swapped = runOf(swappedRecords);
+                      const mv::TextExpectation                     title   = expect(titleNode(), records, font, atlas);
+                      const mv::TextExpectation                     other   = expect(titleNode(), swapped, font, atlas);
+
+                      Canvas canvas{64, 48, ground};
+                      paintRun(canvas, other, tintOf(titleToken));
+
+                      const mv::CheckOutcome presence = mv::localizedTextPresence(canvas.view(), title);
+                      checks.expect(presence.finding == mv::Finding::CoverageDiffers, std::format("a reordered run is caught: {}", mv::describe(presence.finding)));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register aStackPastTheLineBoxFailsContainment{
+    "A stack of marks taller than its line box fails InkContainment",
+    "evidence-unit",
+    [] {
+        return speclab::Test("verify-text-stacked-mark-containment")
+            .Given("a run of a base under two stacked marks in a node that holds only one of them", [] {})
+            .When("InkContainment runs", [] {})
+            .Then("it fails, and the same run in a node tall enough holds",
+                  [] {
+                      mdux::spec::Checks checks;
+
+                      const mdux::font::FontPackage font  = twoGlyphFont();
+                      const std::vector<std::byte>  atlas = syntheticAtlas();
+                      // The base on the baseline, then a mark seven pixels up and another fourteen up: ink 20 tall.
+                      const std::array<std::array<std::byte, 6>, 3> stack{record(2, 0, 6), record(1, 0, -1), record(1, 0, -8)};
+                      const std::vector<std::byte>                  records = runOf(stack);
+                      constexpr ms::CompiledNode                    shallow{.id = "title", .bounds = {10, 20, 40, 14}, .payload = titleLabel};
+
+                      const mv::TextExpectation tall = expect(titleNode(), records, font, atlas);
+                      Canvas                    held{64, 48, ground};
+                      paintRun(held, tall, tintOf(titleToken));
+                      checks.expect(mv::inkContainment(held.view(), tall).held(), "a 20-pixel box holds the stack");
+
+                      const auto made = mv::TextExpectation::createSynthetic(shallow, approvedLocale, records, font, atlas, ground);
+                      if (made.has_value()) {
+                          Canvas broken{64, 48, ground};
+                          paintRun(broken, *made, tintOf(titleToken));
+                          checks.expect(!mv::inkContainment(broken.view(), *made).held(), "a 14-pixel box does not");
+                      }
+                      checks.expect(made.has_value(), "the shallow expectation is built, so the check is what refuses it");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register sparseInkDoesNotSatisfyPresence{
     "Ink that merely occupies the glyph rectangles does not satisfy LocalizedTextPresence",
     "evidence-unit",
