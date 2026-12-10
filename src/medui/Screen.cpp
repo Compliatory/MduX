@@ -5566,13 +5566,13 @@ void KeyboardOperator::move(const ScreenPackage&         screen,
     armed_              = {};
     const bool forward  = towards == towardsDown || towards == towardsRight;
     const bool increase = towards == towardsUp || towards == towardsRight;
+    revalidate(screen, ineligible, selections, tables);  // an engaged slider no longer operable drops its stage
     if (!engaged_.empty()) {
         if (!event.repeat) {
             step(increase);
         }
         return;
     }
-    revalidate(screen, ineligible, selections, tables);
     if (focused_.empty()) {
         traverse(screen, ineligible, selections, tables, true);
         return;

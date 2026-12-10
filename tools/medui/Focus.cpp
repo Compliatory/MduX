@@ -151,7 +151,8 @@ FocusPlan planFocus(const ast::Screen& screen, const ms::ScreenPackage& package,
             if (ms::focusStopCount(node) == 0) {
                 continue;
             }
-            const bool reachable = anyStopReachable(package, index) && (!other.has_value() || anyStopReachable(*other, index));
+            // Reachable in either arrangement the host may select: that one must be able to traverse to it.
+            const bool reachable = anyStopReachable(package, index) || (other.has_value() && anyStopReachable(*other, index));
             const auto named     = std::ranges::find_if(listed, [&](const Listed& name) { return name.value->text == node.id; });
             if (named == listed.end()) {
                 if (reachable) {
@@ -181,8 +182,10 @@ FocusPlan planFocus(const ast::Screen& screen, const ms::ScreenPackage& package,
     // are measured over that order.
     std::vector<ms::FocusStop> stops = plan.order;
     if (stops.empty()) {
+        const auto mirrored = package.variant(ms::LayoutDirection::RightToLeft);
         for (std::size_t index = 0; index < package.nodes.size(); ++index) {
-            if (ms::focusStopCount(package.nodes[index]) != 0 && anyStopReachable(package, index)) {
+            if (ms::focusStopCount(package.nodes[index]) != 0
+                && (anyStopReachable(package, index) || (mirrored.has_value() && anyStopReachable(*mirrored, index)))) {
                 stops.push_back({.nodeId = package.nodes[index].id, .group = 0});
             }
         }
