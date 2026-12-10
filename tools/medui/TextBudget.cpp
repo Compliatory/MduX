@@ -474,6 +474,18 @@ private:
             checkIconButton(node);
             return;
         }
+        if (node.source.component == "Card") {
+            // The title band is narrower than the card, so the word is measured against it (#532).
+            if (const ast::Value* title = fieldValue(node, "title"); title != nullptr) {
+                const auto field = std::ranges::find(node.source.fields, "title", &ast::Field::name);
+                keyed(boxedIn(node, mdux::medui::cardTitle(rectOf(node))), *field, *title);
+            }
+            return;
+        }
+        if (node.source.component == "Tabs") {
+            checkTabs(node);
+            return;
+        }
         if (const auto kind = mdux::medui::dialogKindFromWire(node.source.component); kind.has_value()) {
             checkDialog(node, *kind);
             return;
@@ -581,6 +593,27 @@ private:
         for (const ast::Field& field : node.source.fields) {
             if (field.name == "label" && field.value != nullptr) {
                 keyed(boxedIn(node, label), field, *field.value);
+            }
+        }
+    }
+
+    /// Each tab's word fits the label rectangle of its cell (#532).
+    void checkTabs(const ResolvedNode& node) {
+        const auto field = std::ranges::find(node.source.fields, "tabs", &ast::Field::name);
+        if (field == node.source.fields.end() || field->value == nullptr || field->value->kind != ast::ValueKind::List) {
+            return;  // MEDUI-E012 or MEDUI-E033, already reported
+        }
+        const std::size_t count = field->value->list.size();
+        if (count < mdux::medui::leastPages || count > mdux::medui::maxTabs) {
+            return;  // reported as out of bounds
+        }
+        for (std::size_t tab = 0; tab < count; ++tab) {
+            // Equal cells, so only the count matters to their width.
+            const std::array<std::string_view, mdux::medui::maxTabs> keys{};
+            const mdux::medui::PagedSpec spec{.kind = mdux::medui::PagedKind::Tabs, .tabKeys = std::span{keys}.first(count)};
+            const mdux::medui::NodeRect  cell = mdux::medui::tabLabel(mdux::medui::tabCell(spec, rectOf(node), tab));
+            if (const std::shared_ptr<ast::Value>& element = field->value->list[tab]; element != nullptr) {
+                keyed(boxedIn(node, cell), *field, *element);
             }
         }
     }

@@ -375,6 +375,13 @@ std::optional<std::vector<ScreenNode>> readScreenNodes(const std::filesystem::pa
             if (const json::Value* keys = spec->find("keys"); keys != nullptr && keys->kind() == json::Value::Kind::Array) {
                 read.entries = static_cast<std::uint32_t>(keys->elements().size());
             }
+            // A `Tabs` has a tab per title, a `Pager` the pages it declares (#532).
+            if (const json::Value* tabs = spec->find("tabKeys"); tabs != nullptr && tabs->kind() == json::Value::Kind::Array) {
+                read.entries = static_cast<std::uint32_t>(tabs->elements().size());
+            }
+            if (read.kind == "Pager") {
+                read.entries = static_cast<std::uint32_t>(integer("pages"));
+            }
             // A dialog's parts are its answers (#533).
             if (const json::Value* buttons = spec->find("buttons"); buttons != nullptr) {
                 const auto written = buttons->asString();

@@ -185,6 +185,10 @@ enum class SchemaError : std::uint8_t {
     ButtonGroupKeyTooSmall,       ///< a ButtonGroup key smaller than a control's least extent
     DialogInconsistent,           ///< a dialog whose kind, answers, keys and requirement do not agree
     DialogTooSmall,               ///< a dialog too small for its title, its content and its answers
+    CardTooSmall,                 ///< a card too small for its title band and any content (#532)
+    PagedInconsistent,            ///< a Tabs or Pager whose kind, keys, page count and source do not agree
+    PagedTooSmall,                ///< a Tabs or Pager too small for its strip and any content
+    PageGuardInconsistent,        ///< a node placed in a page that no Tabs or Pager has, or that may not be hidden
     AlarmInconsistent,            ///< an alarm component whose kind, rows, messages and requirement do not agree
     AlarmTooSmall,                ///< an alarm component too small for its rows
     ParameterTileTooSmall,  ///< a tile's rectangle holds no label row, value and limit column (#538)
@@ -365,6 +369,14 @@ enum class SchemaError : std::uint8_t {
             return "a dialog's kind, answers, keys and requirement do not agree";
         case SchemaError::DialogTooSmall:
             return "a dialog is too small for its title, its content and its answers";
+        case SchemaError::CardTooSmall:
+            return "a card is too small for its title band and any content";
+        case SchemaError::PagedInconsistent:
+            return "a Tabs or Pager's kind, keys, page count and source do not agree";
+        case SchemaError::PagedTooSmall:
+            return "a Tabs or Pager is too small for its strip and any content";
+        case SchemaError::PageGuardInconsistent:
+            return "a node is in a page no Tabs or Pager has, or one that may not be hidden";
         case SchemaError::AlarmInconsistent:
             return "an alarm component's kind, rows, messages and requirement do not agree";
         case SchemaError::AlarmTooSmall:
@@ -4353,6 +4365,150 @@ inline constexpr std::int32_t dialogLeastButton  = 64;   ///< the narrowest face
     return dialogAnswers(spec.buttons) > 0 && body.width > 0 && body.height > 0 && dialogButton(spec, bounds, 0).width >= dialogLeastButton;
 }
 
+// Grouping containers (#532, ADR-070). A `Card` is a titled, bordered ground under its content; `Tabs` and
+// `Pager` show one of several compiled arrangements. The authored component is `Card`: `Panel` already names
+// the node the compiler synthesises under a `Row` background.
+
+struct CardSpec {
+    std::string_view titleKey{};    ///< empty for a card with no title
+    std::string_view colorToken{};  ///< the background
+    std::uint8_t     stroke{0};     ///< border width in pixels, a `Theme.Stroke` token; 0 draws none
+
+    [[nodiscard]] constexpr bool operator==(const CardSpec&) const noexcept = default;
+};
+
+inline constexpr std::int32_t cardInset       = 8;   ///< between a card's edge and its content
+inline constexpr std::int32_t cardTitleHeight = 40;  ///< the band a title is drawn in
+
+[[nodiscard]] constexpr NodeRect cardTitle(NodeRect bounds) noexcept {
+    return {.x = bounds.x + cardInset, .y = bounds.y + cardInset / 2, .width = bounds.width - 2 * cardInset, .height = cardTitleHeight - cardInset};
+}
+
+/// Where a card's children are laid out: inside the inset, below the title band when there is one.
+[[nodiscard]] constexpr NodeRect cardBody(bool titled, NodeRect bounds) noexcept {
+    const std::int32_t top = titled ? cardTitleHeight : cardInset;
+    return {.x = bounds.x + cardInset, .y = bounds.y + top, .width = bounds.width - 2 * cardInset, .height = bounds.height - top - cardInset};
+}
+
+[[nodiscard]] constexpr bool cardFits(const CardSpec& spec, NodeRect bounds) noexcept {
+    const NodeRect body = cardBody(!spec.titleKey.empty(), bounds);
+    return body.width > 0 && body.height > 0;
+}
+
+/// `Tabs` selects by pressing a tab; `Pager` moves one page at a time.
+enum class PagedKind : std::uint8_t { Unspecified, Tabs, Pager };
+
+[[nodiscard]] constexpr std::string_view toWire(PagedKind kind) noexcept {
+    switch (kind) {
+        case PagedKind::Tabs:        return "Tabs";
+        case PagedKind::Pager:       return "Pager";
+        case PagedKind::Unspecified: break;
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<PagedKind> pagedKindFromWire(std::string_view wire) noexcept {
+    if (wire == "Tabs") {
+        return PagedKind::Tabs;
+    }
+    if (wire == "Pager") {
+        return PagedKind::Pager;
+    }
+    return std::nullopt;
+}
+
+inline constexpr std::size_t leastPages = 2;
+inline constexpr std::size_t maxTabs    = 8;
+inline constexpr std::size_t maxPages   = 16;
+
+struct PagedSpec {
+    PagedKind                         kind{PagedKind::Unspecified};
+    std::span<const std::string_view> tabKeys{};  ///< `Tabs`: one title per child
+    std::uint8_t                      pages{0};   ///< `Pager`: the number of children
+    std::string_view                  source{};   ///< the host value holding the page shown
+    std::string_view                  requirement{};
+
+    [[nodiscard]] constexpr bool operator==(const PagedSpec& other) const noexcept {
+        return kind == other.kind && pages == other.pages && source == other.source && requirement == other.requirement
+               && std::ranges::equal(tabKeys, other.tabKeys);
+    }
+};
+
+/// The number of pages: tabs for `Tabs`, `pages` for `Pager`.
+[[nodiscard]] constexpr std::size_t pageCount(const PagedSpec& spec) noexcept {
+    return spec.kind == PagedKind::Tabs ? spec.tabKeys.size() : spec.pages;
+}
+
+/// The face of a tab that is not shown: the screen's ground, so only the shown tab stands out as a block.
+inline constexpr std::string_view unshownTabToken = "Theme.Colors.Background";
+
+inline constexpr std::int32_t pagedStripHeight = 56;  ///< the row of tabs, or of the pager's buttons
+inline constexpr std::int32_t leastTabWidth    = 64;
+inline constexpr std::int32_t pagerButtonWidth = 96;
+inline constexpr std::int32_t pagerTrackInset  = 8;
+
+/// The row of tabs at the top of a `Tabs`, or of buttons at the bottom of a `Pager`.
+[[nodiscard]] constexpr NodeRect pagedStrip(const PagedSpec& spec, NodeRect bounds) noexcept {
+    const std::int32_t y = spec.kind == PagedKind::Tabs ? bounds.y : bounds.y + bounds.height - pagedStripHeight;
+    return {.x = bounds.x, .y = y, .width = bounds.width, .height = pagedStripHeight};
+}
+
+/// Where each page is laid out: what the strip leaves.
+[[nodiscard]] constexpr NodeRect pagedBody(PagedKind kind, NodeRect bounds) noexcept {
+    const std::int32_t y = kind == PagedKind::Tabs ? bounds.y + pagedStripHeight : bounds.y;
+    return {.x = bounds.x, .y = y, .width = bounds.width, .height = bounds.height - pagedStripHeight};
+}
+
+/// Tab `index`: an equal share of the strip, an indivisible remainder left after the last.
+[[nodiscard]] constexpr NodeRect tabCell(const PagedSpec& spec, NodeRect bounds, std::size_t index) noexcept {
+    const auto count = static_cast<std::int32_t>(std::max<std::size_t>(spec.tabKeys.size(), 1));
+    const auto width = bounds.width / count;
+    return {.x = bounds.x + static_cast<std::int32_t>(index) * width, .y = bounds.y, .width = width, .height = pagedStripHeight};
+}
+
+/// A tab's face, inside its cell, and where its word starts on it. The runtime and the verifier both read these.
+[[nodiscard]] constexpr NodeRect tabFace(NodeRect cell) noexcept {
+    return {.x = cell.x + 2, .y = cell.y + 2, .width = cell.width - 4, .height = cell.height - 4};
+}
+
+[[nodiscard]] constexpr NodeRect tabLabel(NodeRect cell) noexcept {
+    return {.x = cell.x + 8, .y = cell.y + 16, .width = cell.width - 16, .height = cell.height - 32};
+}
+
+/// The previous button, or with `forward` the next one.
+[[nodiscard]] constexpr NodeRect pagerButton(NodeRect bounds, bool forward) noexcept {
+    return {.x      = forward ? bounds.x + bounds.width - pagerButtonWidth : bounds.x,
+            .y      = bounds.y + bounds.height - pagedStripHeight,
+            .width  = pagerButtonWidth,
+            .height = pagedStripHeight};
+}
+
+/// The bar between a pager's buttons, whose filled share says which page is shown.
+[[nodiscard]] constexpr NodeRect pagerTrack(NodeRect bounds) noexcept {
+    return {.x      = bounds.x + pagerButtonWidth + pagerTrackInset,
+            .y      = bounds.y + bounds.height - pagedStripHeight / 2 - 4,
+            .width  = bounds.width - 2 * (pagerButtonWidth + pagerTrackInset),
+            .height = 8};
+}
+
+/// The share of the track page `page` of `count` fills.
+[[nodiscard]] constexpr NodeRect pagerThumb(NodeRect bounds, std::size_t count, std::size_t page) noexcept {
+    const NodeRect     track = pagerTrack(bounds);
+    const std::int32_t share = track.width / static_cast<std::int32_t>(std::max<std::size_t>(count, 1));
+    return {.x = track.x + static_cast<std::int32_t>(page) * share, .y = track.y, .width = share, .height = track.height};
+}
+
+[[nodiscard]] constexpr bool pagedFits(const PagedSpec& spec, NodeRect bounds) noexcept {
+    const NodeRect body = pagedBody(spec.kind, bounds);
+    if (body.width <= 0 || body.height <= 0) {
+        return false;
+    }
+    if (spec.kind == PagedKind::Tabs) {
+        return !spec.tabKeys.empty() && tabCell(spec, bounds, 0).width >= leastTabWidth;
+    }
+    return pagerTrack(bounds).width >= static_cast<std::int32_t>(4 * pageCount(spec));
+}
+
 using NodePayload = std::variant<PanelSpec,
                                  LabelSpec,
                                  ClockSpec,
@@ -4383,7 +4539,9 @@ using NodePayload = std::variant<PanelSpec,
                                  DateTimeSpec,
                                  DialogSpec,
                                  AlarmSpec,
-                                 ParameterTileSpec>;
+                                 ParameterTileSpec,
+                                 CardSpec,
+                                 PagedSpec>;
 
 /// The token a face's border is drawn in (#524): the colour a theme draws its text in over its ground. It differs
 /// from the ground in every theme by the same rule that keeps the text legible, so a border is always seen against
@@ -4483,6 +4641,10 @@ struct FaceLook {
     if (const auto* dialog = std::get_if<DialogSpec>(&payload)) {
         return dialogAnswers(dialog->buttons);
     }
+    // One per tab, or the pager's two buttons, back then forward (#532).
+    if (const auto* paged = std::get_if<PagedSpec>(&payload)) {
+        return paged->kind == PagedKind::Tabs ? paged->tabKeys.size() : 2U;
+    }
     // A paged table's two buttons, back then forward (#492).
     if (const auto* table = std::get_if<TableSpec>(&payload); table != nullptr && tablePaged(*table)) {
         return 2;
@@ -4507,6 +4669,9 @@ struct FaceLook {
     if (const auto* dialog = std::get_if<DialogSpec>(&payload)) {
         return dialogButton(*dialog, bounds, part);
     }
+    if (const auto* paged = std::get_if<PagedSpec>(&payload)) {
+        return paged->kind == PagedKind::Tabs ? tabCell(*paged, bounds, part) : pagerButton(bounds, part == 1);
+    }
     if (const auto* table = std::get_if<TableSpec>(&payload); table != nullptr && tablePaged(*table)) {
         return tableButton(bounds, part == 1);
     }
@@ -4523,6 +4688,22 @@ struct FaceLook {
     }
     return controlPart(payload, bounds, part);
 }
+
+/// Whether a node of this payload may be placed in a tab or a page, where it is not on screen while another one
+/// shows: what `layerMayCover()` admits to be covered, minus what takes input until answered and a nested
+/// pager. A `@safety_critical` node is refused too, which a package does not record (ADR-070).
+[[nodiscard]] constexpr bool mayBeHidden(NodePayload payload) noexcept {
+    return layerMayCover(payload) && !std::holds_alternative<DialogSpec>(payload) && !std::holds_alternative<PagedSpec>(payload);
+}
+
+/// Where a node sits when it is in a tab or page: 1 + the index of the `Tabs` or `Pager` node, and which of
+/// its children holds it. `owner` 0 is a node that is always shown.
+struct PageRef {
+    std::uint16_t owner{0};
+    std::uint8_t  child{0};
+
+    [[nodiscard]] constexpr bool operator==(const PageRef&) const noexcept = default;
+};
 
 /**
  * @brief One compiled node: where it is, and everything the device needs to draw it.
@@ -4548,9 +4729,16 @@ struct CompiledNode {
     /// them longest, counted by the compiler from the approved text packages (ADR-068). The digits a compiled
     /// pattern places are not in it: `mdux.medui.cost` reads those from the payload.
     std::uint32_t glyphBound{0};
+    /// The tab or page holding this node (#532); empty for a node outside every `Tabs` and `Pager`.
+    PageRef page{};
 
     [[nodiscard]] constexpr bool operator==(const CompiledNode&) const noexcept = default;
 };
+
+/// Whether two nodes of one screen can be on screen at once: unless they are in different pages of one pager.
+[[nodiscard]] constexpr bool shownTogether(const CompiledNode& a, const CompiledNode& b) noexcept {
+    return a.page.owner == 0 || b.page.owner == 0 || a.page.owner != b.page.owner || a.page.child == b.page.child;
+}
 
 /// The direction a compiled screen's rectangles are arranged for (ADR-056).
 enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
@@ -4568,7 +4756,8 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
            || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<ButtonSpec>(payload)
            || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload)
            || std::holds_alternative<SelectionSpec>(payload) || std::holds_alternative<TableSpec>(payload) || std::holds_alternative<DialogSpec>(payload)
-           || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload);
+           || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload)
+           || std::holds_alternative<CardSpec>(payload) || std::holds_alternative<PagedSpec>(payload);
 }
 
 /// `rect` reflected across a surface `width` pixels wide. Computed wide and narrowed, so a rectangle
@@ -4633,6 +4822,12 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
     }
     if (std::holds_alternative<ParameterTileSpec>(node.payload)) {
         return "ParameterTile";
+    }
+    if (std::holds_alternative<CardSpec>(node.payload)) {
+        return "Card";
+    }
+    if (const auto* paged = std::get_if<PagedSpec>(&node.payload)) {
+        return toWire(paged->kind);
     }
     if (const auto* alarm = std::get_if<AlarmSpec>(&node.payload)) {
         return toWire(alarm->kind);
@@ -4709,7 +4904,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 31, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 33, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -4738,6 +4933,9 @@ static_assert(std::variant_size_v<NodePayload> == 31, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<ParameterTileSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<PagedSpec>(&payload)) {
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<TextInputSpec>(&payload)) {
@@ -5009,6 +5207,9 @@ struct FocusNeighbours {
     std::string_view             nodeId{};
     std::uint8_t                 part{0};
     std::array<std::uint16_t, 4> towards{noFocusNeighbour, noFocusNeighbour, noFocusNeighbour, noFocusNeighbour};
+    /// On a screen with a `Tabs` or `Pager`, which page this entry was measured for: 0 for none shown, else
+    /// 1 + the page. A node's own directions differ with what is shown (#532).
+    std::uint8_t view{0};
 
     [[nodiscard]] constexpr bool operator==(const FocusNeighbours&) const noexcept = default;
 };
@@ -5294,6 +5495,25 @@ template <typename Member>
             }
         }
         for (const std::string_view key : spec->messageKeys) {
+            if (const auto named = require(key); !named.has_value()) {
+                return named;
+            }
+        }
+        return {};
+    }
+    if (const auto* spec = std::get_if<CardSpec>(&payload)) {
+        return requireColor(spec->colorToken);
+    }
+    if (const auto* spec = std::get_if<PagedSpec>(&payload)) {
+        const bool        tabs  = spec->kind == PagedKind::Tabs;
+        const std::size_t count = pageCount(*spec);
+        if (toWire(spec->kind).empty() || count < leastPages || count > (tabs ? maxTabs : maxPages) || (tabs ? spec->pages != 0 : !spec->tabKeys.empty())) {
+            return mdux::core::err(SchemaError::PagedInconsistent);
+        }
+        if (const auto named = require(spec->source); !named.has_value()) {
+            return named;
+        }
+        for (const std::string_view key : spec->tabKeys) {
             if (const auto named = require(key); !named.has_value()) {
                 return named;
             }
@@ -5758,7 +5978,9 @@ template <typename Member>
            || labelledScale(payload) || std::holds_alternative<ChartSpec>(payload) || std::holds_alternative<TableSpec>(payload)
            || std::holds_alternative<MessageSpec>(payload) || std::holds_alternative<KeyboardSpec>(payload)
            || std::holds_alternative<DateTimeSpec>(payload) || std::holds_alternative<DialogSpec>(payload)
-           || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload);
+           || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload)
+           || (std::holds_alternative<CardSpec>(payload) && !std::get_if<CardSpec>(&payload)->titleKey.empty())
+           || (std::holds_alternative<PagedSpec>(payload) && std::get_if<PagedSpec>(&payload)->kind == PagedKind::Tabs);
 }
 
 /// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or
@@ -5772,6 +5994,10 @@ template <typename Member>
     }
     if (const auto* divider = std::get_if<DividerSpec>(&payload)) {
         return divider->colorToken;
+    }
+    // A card's title and border lie outside the body its content is laid out in (#532).
+    if (const auto* card = std::get_if<CardSpec>(&payload)) {
+        return card->colorToken;
     }
     return {};
 }
@@ -5793,7 +6019,7 @@ template <std::size_t... Index>
 /// generated screen's own node as a constant expression, and `validate()` must stay one.
 [[nodiscard]] constexpr bool isMirrorOf(const CompiledNode left, const CompiledNode right, std::int32_t surfaceWidth) noexcept {
     if (left.id != right.id || left.mirrored || right.mirrored != mirrorsContent(left.payload) || right.bounds != reflectedAcross(left.bounds, surfaceWidth)
-        || left.payload.index() != right.payload.index()) {
+        || left.payload.index() != right.payload.index() || left.page != right.page) {
         return false;
     }
     const std::int32_t shift = right.bounds.x - left.bounds.x;
@@ -6065,6 +6291,40 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
 
         if (const auto* dialog = std::get_if<DialogSpec>(&payload); dialog != nullptr && !dialogFits(*dialog, node.bounds)) {
             return err(SchemaError::DialogTooSmall);
+        }
+
+        if (const auto* card = std::get_if<CardSpec>(&payload); card != nullptr && !cardFits(*card, node.bounds)) {
+            return err(SchemaError::CardTooSmall);
+        }
+        if (const auto* paged = std::get_if<PagedSpec>(&payload); paged != nullptr && validatePayload(payload).has_value()) {
+            if (!pagedFits(*paged, node.bounds)) {
+                return err(SchemaError::PagedTooSmall);
+            }
+            for (std::size_t earlier = 0; earlier < index; ++earlier) {
+                const NodePayload before = nodes[earlier].payload;
+                if (std::holds_alternative<PagedSpec>(before)) {
+                    return err(SchemaError::PagedInconsistent);  // one a screen (ADR-070)
+                }
+            }
+        }
+        // A node in a page names an earlier pager, lies in its body and may be hidden.
+        if (node.page.owner != 0) {
+            if (node.page.owner > index) {
+                return err(SchemaError::PageGuardInconsistent);
+            }
+            const CompiledNode& holder  = nodes[node.page.owner - 1U];
+            const NodePayload   holding = holder.payload;
+            const auto*         paged   = std::get_if<PagedSpec>(&holding);
+            if (paged == nullptr || node.page.child >= pageCount(*paged) || !mayBeHidden(payload)) {
+                return err(SchemaError::PageGuardInconsistent);
+            }
+            const NodeRect body = pagedBody(paged->kind, holder.bounds);
+            if (node.bounds.x < body.x || node.bounds.y < body.y || node.bounds.x + node.bounds.width > body.x + body.width
+                || node.bounds.y + node.bounds.height > body.y + body.height) {
+                return err(SchemaError::PageGuardInconsistent);
+            }
+        } else if (node.page.child != 0) {
+            return err(SchemaError::PageGuardInconsistent);
         }
 
         if (const auto* selection = std::get_if<SelectionSpec>(&payload);

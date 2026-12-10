@@ -46,14 +46,22 @@ namespace ms = mdux::medui;
 /// The stops of one arrangement, each with where a direction goes. Left and right stay on the row: only a
 /// stop whose rows overlap this one's. Up and down take the nearest stop that way, a sideways gap weighed
 /// twice. Ties go to the nearer centre, then to the earlier stop in the order.
-[[nodiscard]] std::vector<ms::FocusNeighbours> measure(const ms::ScreenPackage& package, std::span<const ms::FocusStop> order) {
-    std::vector<ms::FocusNeighbours> table;
-    std::vector<ms::NodeRect>        places;
+/// One set of entries per page a `Tabs` or `Pager` can show, plus view 0 for none shown (#532); a screen
+/// without either has view 0 alone. A direction never leaves its view, and `towards` indexes the whole table.
+void measureView(const ms::ScreenPackage&           package,
+                 std::span<const ms::FocusStop>     order,
+                 std::uint8_t                       view,
+                 std::vector<ms::FocusNeighbours>&  table) {
+    const std::size_t         first = table.size();
+    std::vector<ms::NodeRect> places;
     for (const ms::FocusStop& stop : order) {
         const std::size_t index = nodeIndex(package, stop.nodeId);
-        for (std::size_t part = 0; index < package.nodes.size() && part < ms::focusStopCount(package.nodes[index]); ++part) {
+        if (index == package.nodes.size() || (package.nodes[index].page.owner != 0 && package.nodes[index].page.child + 1U != view)) {
+            continue;
+        }
+        for (std::size_t part = 0; part < ms::focusStopCount(package.nodes[index]); ++part) {
             if (const auto area = ms::focusStopArea(package.nodes[index], part); area.has_value()) {
-                table.push_back({.nodeId = stop.nodeId, .part = static_cast<std::uint8_t>(part)});
+                table.push_back({.nodeId = stop.nodeId, .part = static_cast<std::uint8_t>(part), .view = view});
                 places.push_back(*area);
             }
         }
@@ -61,12 +69,12 @@ namespace ms = mdux::medui;
     // Twice the centre, so halves need no fraction.
     const auto centreX = [](const ms::NodeRect& r) { return 2 * static_cast<std::int64_t>(r.x) + r.width; };
     const auto centreY = [](const ms::NodeRect& r) { return 2 * static_cast<std::int64_t>(r.y) + r.height; };
-    for (std::size_t from = 0; from < table.size(); ++from) {
+    for (std::size_t from = 0; from < places.size(); ++from) {
         const ms::NodeRect& a = places[from];
         for (const std::size_t towards : {ms::towardsUp, ms::towardsDown, ms::towardsLeft, ms::towardsRight}) {
             const bool vertical = towards == ms::towardsUp || towards == ms::towardsDown;
             auto       best     = std::pair{std::numeric_limits<std::int64_t>::max(), std::numeric_limits<std::int64_t>::max()};
-            for (std::size_t to = 0; to < table.size(); ++to) {
+            for (std::size_t to = 0; to < places.size(); ++to) {
                 const ms::NodeRect& b     = places[to];
                 const std::int64_t  dx    = centreX(b) - centreX(a);
                 const std::int64_t  dy    = centreY(b) - centreY(a);
@@ -79,10 +87,23 @@ namespace ms = mdux::medui;
                 const auto cost = std::pair{along + 4 * gap, vertical ? std::abs(dx) : std::abs(dy)};
                 if (cost < best) {
                     best                         = cost;
-                    table[from].towards[towards] = static_cast<std::uint16_t>(to);
+                    table[first + from].towards[towards] = static_cast<std::uint16_t>(first + to);
                 }
             }
         }
+    }
+}
+
+[[nodiscard]] std::vector<ms::FocusNeighbours> measure(const ms::ScreenPackage& package, std::span<const ms::FocusStop> order) {
+    std::size_t pages = 0;
+    for (const ms::CompiledNode& node : package.nodes) {
+        if (const auto* paged = std::get_if<ms::PagedSpec>(&node.payload)) {
+            pages = ms::pageCount(*paged);
+        }
+    }
+    std::vector<ms::FocusNeighbours> table;
+    for (std::size_t view = 0; view <= pages; ++view) {
+        measureView(package, order, static_cast<std::uint8_t>(view), table);
     }
     return table;
 }

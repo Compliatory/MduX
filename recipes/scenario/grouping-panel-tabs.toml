@@ -1,0 +1,13 @@
+# The grouping panel's tab scenario (#532, ADR-070), compiled and verified as the endoscope
+# monitor's scenarios are. `mdux-verify-scenario` replays it over a generic host of the screen's controls.
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/grouping-panel-tabs/.
+
+[package]
+id     = "grouping-panel-tabs"
+source = "recipes/scenario/grouping-panel-tabs/tabs.scenario"
+screen = "grouping-panel"

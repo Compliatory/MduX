@@ -189,9 +189,10 @@ bool recordLayerGround(mdux::draw::DrawList& list, const NodeRect& extent, mdux:
 
 mdux::core::Result<std::optional<RoutedPress>, NavigationError>
 resolveProductPress(const Navigator& navigator, const ScreenPackage* frame, const ScreenPackage& screen, const ScreenPackage* layer,
-                    mdux::core::Px x, mdux::core::Px y, bool mirrored, std::uint64_t nowMs, bool reducedMotion) noexcept {
-    const auto at = [x, y](const ScreenPackage& package, bool onFrame) -> std::optional<RoutedPress> {
-        const auto resolved = resolvePress(package, x, y);
+                    mdux::core::Px x, mdux::core::Px y, bool mirrored, std::uint64_t nowMs, bool reducedMotion, const PageBinding& pages) noexcept {
+    const auto at = [x, y, &pages](const ScreenPackage& package, bool onFrame) -> std::optional<RoutedPress> {
+        // The binding names one screen; the frame and a layer are resolved with no page shown.
+        const auto resolved = resolvePress(package, x, y, {}, {}, {}, {}, {}, pages.approvedBy(package) ? pages : PageBinding{});
         if (!resolved.has_value() || !resolved->has_value()) {
             return std::nullopt;
         }

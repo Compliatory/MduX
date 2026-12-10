@@ -122,7 +122,8 @@ constexpr std::string_view cvCheckArgument = "cv_check";
     // rectangle a golden would pin, so no single tint can be expected of it (A2-DRAFT-A6). It is
     // left empty, which makes `ColorHash` on a container refuse as underivable and leaves `Bounds`.
     // A tile paints its alarm mark and word beside its colour (#538): no single tint.
-    if (node.component == "ParameterTile" || node.component == "Column" || node.component == "Grid" || node.component == "Overlay") {
+    if (node.component == "ParameterTile" || node.component == "Column" || node.component == "Grid" || node.component == "Overlay" || node.component == "Card"
+        || node.component == "Tabs" || node.component == "Pager") {
         return {};
     }
     // A chart paints its axes in one colour and each series in another (#491): no single tint.
@@ -319,7 +320,8 @@ private:
             // A container's golden is its background and its children paint other colours inside it,
             // so the check does not apply to it: MEDUI-E073 (MEDUI-DEC-011). Another component with no
             // colour token keeps MEDUI-E071, which is what it reported before the contract named E073.
-            const bool container = node.component == "Column" || node.component == "Grid" || node.component == "Overlay";
+            const bool container = node.component == "Column" || node.component == "Grid" || node.component == "Overlay" || node.component == "Card"
+                                   || node.component == "Tabs" || node.component == "Pager";
             report(container ? Code::CvCheckNotApplicable : Code::UnknownCvCheck,
                    offending->position,
                    std::format("{} needs one declared colour token to compare against, and component '{}' declares "
@@ -396,6 +398,11 @@ namespace {
 
 namespace {
 
+/// Whether two nodes are on different pages of one `Tabs` or `Pager`, so never on screen together (#532).
+[[nodiscard]] bool onDifferentPages(const ResolvedNode& a, const ResolvedNode& b) {
+    return !a.pageOf.empty() && a.pageOf == b.pageOf && a.page != b.page;
+}
+
 /// The popup of a resolved `Dropdown`, or nothing where the surface holds it neither below nor above.
 /// Empty fields were reported by semantic analysis, which stops the compile before this.
 [[nodiscard]] std::optional<mdux::medui::NodeRect> popupOf(const ResolvedNode& node, std::int64_t surfaceHeight) {
@@ -445,7 +452,7 @@ SafetyResult checkPopups(const LayoutResult& layout, std::string file) {
             const ResolvedNode& covered = layout.nodes[other];
             // A container's background is the ground the list is drawn over, unless it is itself verified.
             const bool background = covered.synthetic && !std::ranges::any_of(covered.source.annotations, isSafetyCritical);
-            if (other == index || background || !sharePixel(area, covered.bounds) || (!isVerified(covered) && !isLive(covered.component))) {
+            if (other == index || background || onDifferentPages(dropdown, covered) || !sharePixel(area, covered.bounds) || (!isVerified(covered) && !isLive(covered.component))) {
                 continue;
             }
             result.diagnostics.push_back(
@@ -502,7 +509,7 @@ SafetyResult checkCoveredNodes(const LayoutResult& layout, std::string file) {
         for (std::size_t other = 0; other < layout.nodes.size(); ++other) {
             const ResolvedNode& cover = layout.nodes[other];
             const bool          descendant = verified.synthetic && other > covered && other < verified.descendantsEnd;
-            if (other == covered || descendant || !sharePixel(verified.bounds, cover.bounds) || !paintsOver(layout, covered, other)) {
+            if (other == covered || descendant || onDifferentPages(verified, cover) || !sharePixel(verified.bounds, cover.bounds) || !paintsOver(layout, covered, other)) {
                 continue;
             }
             result.diagnostics.push_back(diagnose(Code::NodeCovered,

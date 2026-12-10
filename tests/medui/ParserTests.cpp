@@ -607,8 +607,8 @@ const mdux::spec::Register annotatedChildOutsideRowRejected{
     "evidence-unit",
     [] {
         // Reported independently by three reviewers on #209. The unannotated path enforced
-        // "only a Row has children"; the annotated path did not, so `Card { @x Label { } }`
-        // was accepted - and `Card { @x Row { } }` put a Row at depth two with no MEDUI-E015,
+        // "only a Row has children"; the annotated path did not, so `Label { @x Label { } }`
+        // was accepted - and `Label { @x Row { } }` put a Row at depth two with no MEDUI-E015,
         // because the annotated path also passed insideRow = false.
         return speclab::Test("medui-reject-annotated-child")
             .Given("an annotated child under a non-Row parent", [] {})
@@ -616,7 +616,7 @@ const mdux::spec::Register annotatedChildOutsideRowRejected{
             .Then("it is rejected, as the unannotated form already was", [] {
                 mdux::spec::Checks checks;
                 const md::ParseResult child =
-                    md::parse("Screen A {\n Card {\n  @x Label { }\n }\n}\n", "a.medui");
+                    md::parse("Screen A {\n Label {\n  @x Label { }\n }\n}\n", "a.medui");
                 const cli::Diagnostic* dc = find(child.diagnostics, md::Code::UnexpectedToken);
                 checks.expect(dc != nullptr,
                               std::format("MEDUI-E010 for an annotated child, got {}",
@@ -624,17 +624,17 @@ const mdux::spec::Register annotatedChildOutsideRowRejected{
                 if (dc != nullptr) {
                     checks.expect(dc->line == 3 && dc->column == 3,
                                   std::format("at 3:3, the '@', got {}:{}", dc->line, dc->column));
-                    checks.expect(dc->message.find("Card") != std::string::npos,
+                    checks.expect(dc->message.find("Label") != std::string::npos,
                                   "the message names the offending parent");
                 }
 
                 // A Row under a non-Row is rejected as a child, *not* as a nested Row: the parent
-                // is a Card, so MEDUI-E015 would be the wrong code. The nested-Row rule is asserted
+                // is a Label, so MEDUI-E015 would be the wrong code. The nested-Row rule is asserted
                 // separately below, where the parent really is a Row.
                 const md::ParseResult row =
-                    md::parse("Screen A {\n Card {\n  @x Row { }\n }\n}\n", "a.medui");
+                    md::parse("Screen A {\n Label {\n  @x Row { }\n }\n}\n", "a.medui");
                 checks.expect(find(row.diagnostics, md::Code::UnexpectedToken) != nullptr,
-                              std::format("MEDUI-E010 for an annotated Row under a Card, got {}",
+                              std::format("MEDUI-E010 for an annotated Row under a Label, got {}",
                                           codesOf(row.diagnostics)));
 
                 // An *annotated* Row inside a Row is the case the gate previously let through
@@ -654,7 +654,7 @@ const mdux::spec::Register annotatedChildOutsideRowRejected{
                 // The unannotated form was always rejected; asserted so the two paths cannot
                 // drift apart again without a test noticing.
                 const md::ParseResult plain =
-                    md::parse("Screen A {\n Card {\n  Label { }\n }\n}\n", "a.medui");
+                    md::parse("Screen A {\n Label {\n  Label { }\n }\n}\n", "a.medui");
                 checks.expect(find(plain.diagnostics, md::Code::UnexpectedToken) != nullptr,
                               "the unannotated form stays rejected with the same code");
                 checks.raise();

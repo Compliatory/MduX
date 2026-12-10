@@ -210,6 +210,9 @@
         "MDUX-X036",
         "MDUX-X037",
         "MDUX-X038",
+        "MDUX-X039",
+        "MDUX-X040",
+        "MDUX-X041",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -1194,6 +1197,40 @@
           ]
         },
         {
+          "id": "grouping-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/grouping-panel.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/grouping-panel-en-us/package.json",
+            "generated/text/grouping-panel-en-us/runs.bin",
+            "generated/text/grouping-panel-fr-fr/package.json",
+            "generated/text/grouping-panel-fr-fr/runs.bin",
+            "generated/text/grouping-panel-ru-ru/package.json",
+            "generated/text/grouping-panel-ru-ru/runs.bin",
+            "generated/text/grouping-panel-vi-vn/package.json",
+            "generated/text/grouping-panel-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/grouping-panel/GroupingPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "icon-panel",
           "kind": "screen",
           "outputs": [
@@ -1339,6 +1376,40 @@
             "generated/text/endoscope-monitor-vi-vn/package.json",
             "generated/text/endoscope-monitor-vi-vn/runs.bin",
             "recipes/screen/notice-panel/NoticePanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "pager-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/pager-panel.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/pager-panel-en-us/package.json",
+            "generated/text/pager-panel-en-us/runs.bin",
+            "generated/text/pager-panel-fr-fr/package.json",
+            "generated/text/pager-panel-fr-fr/runs.bin",
+            "generated/text/pager-panel-ru-ru/package.json",
+            "generated/text/pager-panel-ru-ru/runs.bin",
+            "generated/text/pager-panel-vi-vn/package.json",
+            "generated/text/pager-panel-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/pager-panel/PagerPanel.medui"
           ],
           "toolchain": [
             "mdux-meduic",
@@ -1703,6 +1774,9 @@
         "MDUX-X036",
         "MDUX-X037",
         "MDUX-X038",
+        "MDUX-X039",
+        "MDUX-X040",
+        "MDUX-X041",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -2114,6 +2188,36 @@
           ]
         },
         {
+          "id": "grouping-panel-tabs",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/grouping-panel-tabs.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/grouping-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/grouping-panel-en-us/package.json",
+            "generated/text/grouping-panel-en-us/runs.bin",
+            "generated/text/grouping-panel-fr-fr/package.json",
+            "generated/text/grouping-panel-fr-fr/runs.bin",
+            "generated/text/grouping-panel-ru-ru/package.json",
+            "generated/text/grouping-panel-ru-ru/runs.bin",
+            "generated/text/grouping-panel-vi-vn/package.json",
+            "generated/text/grouping-panel-vi-vn/runs.bin",
+            "recipes/scenario/grouping-panel-tabs/tabs.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
           "id": "keyboard-panel-typing",
           "kind": "scenario",
           "outputs": [
@@ -2406,6 +2510,9 @@
         "MDUX-X036",
         "MDUX-X037",
         "MDUX-X038",
+        "MDUX-X039",
+        "MDUX-X040",
+        "MDUX-X041",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -2666,10 +2773,18 @@
             "recipes/text/gallery-content-fr-fr.toml",
             "recipes/text/gallery-content-ru-ru.toml",
             "recipes/text/gallery-content-vi-vn.toml",
+            "recipes/text/grouping-panel-en-us.toml",
+            "recipes/text/grouping-panel-fr-fr.toml",
+            "recipes/text/grouping-panel-ru-ru.toml",
+            "recipes/text/grouping-panel-vi-vn.toml",
             "recipes/text/locale-panel-en-us.toml",
             "recipes/text/locale-panel-fr-fr.toml",
             "recipes/text/locale-panel-ru-ru.toml",
             "recipes/text/locale-panel-vi-vn.toml",
+            "recipes/text/pager-panel-en-us.toml",
+            "recipes/text/pager-panel-fr-fr.toml",
+            "recipes/text/pager-panel-ru-ru.toml",
+            "recipes/text/pager-panel-vi-vn.toml",
             "recipes/text/range-panel-en-us.toml",
             "recipes/text/range-panel-fr-fr.toml",
             "recipes/text/range-panel-ru-ru.toml",
@@ -3208,6 +3323,78 @@
           ]
         },
         {
+          "id": "grouping-panel-en-us",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/grouping-panel-en-us.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "grouping-panel-fr-fr",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/grouping-panel-fr-fr.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "grouping-panel-ru-ru",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/grouping-panel-ru-ru.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "grouping-panel-vi-vn",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/grouping-panel-vi-vn.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
           "id": "locale-panel-en-us",
           "kind": "text",
           "outputs": [
@@ -3277,6 +3464,78 @@
             "generated/font/dejavu-ui/package.json",
             "generated/font/dejavu-ui/report.json",
             "generated/unit/ui-units/package.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "pager-panel-en-us",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/pager-panel-en-us.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "pager-panel-fr-fr",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/pager-panel-fr-fr.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "pager-panel-ru-ru",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/pager-panel-ru-ru.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "pager-panel-vi-vn",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/pager-panel-vi-vn.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
             "recipes/font/dejavu-ui/DejaVuSans.ttf"
           ],
           "toolchain": [
@@ -4606,6 +4865,40 @@
           ]
         },
         {
+          "id": "grouping-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/grouping-panel.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/grouping-panel-en-us/package.json",
+            "generated/text/grouping-panel-en-us/runs.bin",
+            "generated/text/grouping-panel-fr-fr/package.json",
+            "generated/text/grouping-panel-fr-fr/runs.bin",
+            "generated/text/grouping-panel-ru-ru/package.json",
+            "generated/text/grouping-panel-ru-ru/runs.bin",
+            "generated/text/grouping-panel-vi-vn/package.json",
+            "generated/text/grouping-panel-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/grouping-panel/GroupingPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "icon-panel",
           "kind": "screen",
           "outputs": [
@@ -4751,6 +5044,40 @@
             "generated/text/endoscope-monitor-vi-vn/package.json",
             "generated/text/endoscope-monitor-vi-vn/runs.bin",
             "recipes/screen/notice-panel/NoticePanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "pager-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/pager-panel.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/pager-panel-en-us/package.json",
+            "generated/text/pager-panel-en-us/runs.bin",
+            "generated/text/pager-panel-fr-fr/package.json",
+            "generated/text/pager-panel-fr-fr/runs.bin",
+            "generated/text/pager-panel-ru-ru/package.json",
+            "generated/text/pager-panel-ru-ru/runs.bin",
+            "generated/text/pager-panel-vi-vn/package.json",
+            "generated/text/pager-panel-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/pager-panel/PagerPanel.medui"
           ],
           "toolchain": [
             "mdux-meduic",
@@ -5350,6 +5677,36 @@
             "generated/text/selection-panel-vi-vn/package.json",
             "generated/text/selection-panel-vi-vn/runs.bin",
             "recipes/scenario/focus-panel-rotary/rotary.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "grouping-panel-tabs",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/grouping-panel-tabs.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/grouping-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/grouping-panel-en-us/package.json",
+            "generated/text/grouping-panel-en-us/runs.bin",
+            "generated/text/grouping-panel-fr-fr/package.json",
+            "generated/text/grouping-panel-fr-fr/runs.bin",
+            "generated/text/grouping-panel-ru-ru/package.json",
+            "generated/text/grouping-panel-ru-ru/runs.bin",
+            "generated/text/grouping-panel-vi-vn/package.json",
+            "generated/text/grouping-panel-vi-vn/runs.bin",
+            "recipes/scenario/grouping-panel-tabs/tabs.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",

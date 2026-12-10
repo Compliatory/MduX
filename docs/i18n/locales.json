@@ -32,7 +32,7 @@
         },
         {
           "id": "dejavu-ui",
-          "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+          "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
         },
         {
           "id": "dejavu-ui-12",
@@ -70,15 +70,19 @@
         },
         {
           "id": "gallery-content-en-us",
-          "sha256": "a80c6beaaf74ceaa692d9c750d74b761ed5b7862dde27d10874df378564995be"
+          "sha256": "837d351062c8dc4506d3b49746be1d9aff9a9f2427993a2fcd0e09666006f295"
         },
         {
           "id": "gallery-en-us",
-          "sha256": "b2102a16196ea7844c60e0c7317a02dcce8c5ad61726b051995913598ebab255"
+          "sha256": "2bf70bcc6c93ab02d6d331f7f38fdf1874186784720c62665c1842f2c978e8ba"
         },
         {
           "id": "gallery-entry-en-us",
           "sha256": "9c0f13d43a4447497a22eba53744b9ade115a3188ece282ca152dfa86b8196ee"
+        },
+        {
+          "id": "grouping-panel-en-us",
+          "sha256": "09a242dc5884be55a70e5dc56084c837f7dd83bb4ab2b4891c97b21ac700f2fc"
         },
         {
           "id": "keyboard-panel-en-us",
@@ -87,6 +91,10 @@
         {
           "id": "locale-panel-en-us",
           "sha256": "1241268ba83777ed662857e5544160619385d85b312d53382990b6f845552939"
+        },
+        {
+          "id": "pager-panel-en-us",
+          "sha256": "00a6a00b34bc72d017e31f07a5de59e356f4682f62da954570b6cd452df30807"
         },
         {
           "id": "range-panel-en-us",
@@ -114,7 +122,7 @@
         },
         {
           "id": "typography-panel-en-us",
-          "sha256": "c1fa15ddd176cf4bbd6f7d323afe94e6b8b934e8508ae68bdf6f4a646c37a52e"
+          "sha256": "46485c2a1c32cb36d8ba5e1652da70bd59593f07a45532d49fd2fe3f555b748d"
         },
         {
           "id": "latin-en-us",
@@ -155,9 +163,11 @@
         "gallery-shell",
         "gallery-streaming",
         "gallery-tables",
+        "grouping-panel",
         "keyboard-panel",
         "locale-panel",
         "notice-panel",
+        "pager-panel",
         "paragraph-panel",
         "quality-panel",
         "range-panel",
@@ -179,6 +189,7 @@
         "Button",
         "ButtonGroup",
         "Calendar",
+        "Card",
         "Checkbox",
         "Clock",
         "CriticalButton",
@@ -198,6 +209,7 @@
         "NumericDisplay",
         "NumericKeypad",
         "OptionList",
+        "Pager",
         "Panel",
         "Paragraph",
         "ParameterTile",
@@ -214,6 +226,7 @@
         "Stepper",
         "Switch",
         "Table",
+        "Tabs",
         "TextArea",
         "TextInput",
         "TimePicker",
@@ -277,7 +290,7 @@
         },
         {
           "id": "dejavu-ui",
-          "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+          "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
         },
         {
           "id": "dejavu-ui-12",
@@ -291,11 +304,11 @@
       "packages": [
         {
           "id": "alarm-panel-fr-fr",
-          "sha256": "a7b9e8c5ee207b14811baf1753bd50ccb22f8cf4ab0c3ce5ffa60644f0643d87"
+          "sha256": "0ec4368daaad24210f61758a8b25cfe8a5e9d59083255be5314ebc6553fe0550"
         },
         {
           "id": "button-panel-fr-fr",
-          "sha256": "a669e8a58f476daea37fb9fbd7903799798ae826d74a61db9e92caf3c301ab33"
+          "sha256": "4a94e24a5af9c6ff0acbc57d7fd9c3e5233b59229516f598bbf919ecabb2241b"
         },
         {
           "id": "chart-panel-fr-fr",
@@ -303,11 +316,11 @@
         },
         {
           "id": "choice-panel-fr-fr",
-          "sha256": "2ef334d806c437a71e8f9d9e3bd93b7a5310a4f5e6adff38a6ca1b7b358aa2c4"
+          "sha256": "0ae96550ea8dfeaf58166f07219dffa3a0e9ba4c2fb82b7258e2895907201468"
         },
         {
           "id": "endoscope-monitor-fr-fr",
-          "sha256": "6fea8799133ac7342805fdef85569de811a7106feb232ee167c98cc2b6f38711"
+          "sha256": "036f4e0912ff98b120bdf023b1d5f3db6f655265942941fb5e741fcffe6e4ea8"
         },
         {
           "id": "entry-panel-fr-fr",
@@ -315,7 +328,7 @@
         },
         {
           "id": "gallery-content-fr-fr",
-          "sha256": "356f4601a9cf768fa218bcba658565f390b4d68c96252ff0acdfd432117ad7da"
+          "sha256": "68f74108502951a7d208b107c15fcef14bf9b20e811f60ebc3b5060d2a4ea787"
         },
         {
           "id": "gallery-entry-fr-fr",
@@ -323,7 +336,11 @@
         },
         {
           "id": "gallery-fr-fr",
-          "sha256": "bb09e6352dc68efe53a87daa545b40eacbadf5db30ca75ec73164fa47a6aab34"
+          "sha256": "80aee6c65448a7724ffceb7bf02f2c60df7461aa9f9d16d7afbcc3e1cfea5c8e"
+        },
+        {
+          "id": "grouping-panel-fr-fr",
+          "sha256": "8e08639544a46b77a1a5aa9e2eaef1259ecbb50b8ce5ca471d6815d7272dc383"
         },
         {
           "id": "keyboard-panel-fr-fr",
@@ -331,11 +348,15 @@
         },
         {
           "id": "locale-panel-fr-fr",
-          "sha256": "9cf0d2ca3162cbb9eecb999bc836aa407ac667325520a73cf3890dfdbb8203ac"
+          "sha256": "c7eaae07a5d822dedc4912e5c502d91ea4ed9ca0cc545dcd7fe43a9b0f747ccf"
+        },
+        {
+          "id": "pager-panel-fr-fr",
+          "sha256": "66f4ff5f5b3d128bc9442212a5815af92fc3cd27d94622b2f38ae87bd1308147"
         },
         {
           "id": "range-panel-fr-fr",
-          "sha256": "ddf601ced204aed83d5e97ac4b9ed35d1509779d50113bdbcb2006ffaed7788b"
+          "sha256": "cb70922741ea5cdf1c80b39c36675d464521bd4ff981e2b755833a03b9484c47"
         },
         {
           "id": "scalar-panel-fr-fr",
@@ -343,23 +364,23 @@
         },
         {
           "id": "schedule-panel-fr-fr",
-          "sha256": "5f8419b3ff2938e9969843e24f811d73bf36fd2995c9ba6c5a018e65301b4192"
+          "sha256": "0d8368faf647dfc710a074e8e924f662beb1d3850d9d460e6af92c1059ae7643"
         },
         {
           "id": "selection-panel-fr-fr",
-          "sha256": "ef62464612b5c3db8555391b2f01f52d3eaf51d77ef2915cb65b313436fa6cd7"
+          "sha256": "ae675da9ca29c0774afa08afa39dd6c73906e8467aa5cc69e644ba18c611fb4e"
         },
         {
           "id": "table-panel-fr-fr",
-          "sha256": "46f8d1e05032123c5410ce6931734140f3e7cd42baa25a9003a90ec1b0ce3a4c"
+          "sha256": "25dd617ec456fb8d74e4895e7a28fed150a2f550d972b5b4b2a87e67ed554c3a"
         },
         {
           "id": "tile-panel-fr-fr",
-          "sha256": "16bc41fff6603f35380ed30da14d7b4d667484a7951cc8a82b101f0bc8dabef6"
+          "sha256": "46754d7e40d1f95d2d3401ad5789f3e16b87240ee75cdfaaff804407c0d20451"
         },
         {
           "id": "typography-panel-fr-fr",
-          "sha256": "072d32c35abee820ee2f1738ddb06d5237f3047f0babb64cc50c0219e9b37fa4"
+          "sha256": "fc330167f17a62d830c7072e304894bc2629231f54ff29206131d41c05fa1593"
         },
         {
           "id": "latin-fr-fr",
@@ -400,9 +421,11 @@
         "gallery-shell",
         "gallery-streaming",
         "gallery-tables",
+        "grouping-panel",
         "keyboard-panel",
         "locale-panel",
         "notice-panel",
+        "pager-panel",
         "paragraph-panel",
         "quality-panel",
         "range-panel",
@@ -424,6 +447,7 @@
         "Button",
         "ButtonGroup",
         "Calendar",
+        "Card",
         "Checkbox",
         "Clock",
         "CriticalButton",
@@ -443,6 +467,7 @@
         "NumericDisplay",
         "NumericKeypad",
         "OptionList",
+        "Pager",
         "Panel",
         "Paragraph",
         "ParameterTile",
@@ -459,6 +484,7 @@
         "Stepper",
         "Switch",
         "Table",
+        "Tabs",
         "TextArea",
         "TextInput",
         "TimePicker",
@@ -522,7 +548,7 @@
         },
         {
           "id": "dejavu-ui",
-          "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+          "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
         },
         {
           "id": "dejavu-ui-12",
@@ -536,23 +562,23 @@
       "packages": [
         {
           "id": "alarm-panel-ru-ru",
-          "sha256": "0038bab9491df6bc9ad52928d5b7768b1dcfb6ed81d09953d3823f36694a7544"
+          "sha256": "c977db6ae78016451211b90782dad354f3f157c5f911a34e78dedf2b00115529"
         },
         {
           "id": "button-panel-ru-ru",
-          "sha256": "9825b2da6756e905a987a7a8fb26813bf5d191da8a2d1f0e7e4bb0374ca66a79"
+          "sha256": "467d59e1d0c1a1ea4c74bd71d4c7256858c5a72954fad6ededb3da54e1c80093"
         },
         {
           "id": "chart-panel-ru-ru",
-          "sha256": "0f919d52b4e4eb2570d8a4d7a81d320ba8d18f62eff1e45d4f1d3a6e9f9125e8"
+          "sha256": "ee123f9ade7697bbe2e37d83413678145dd648ed9752b5a24927f6b87255e3c0"
         },
         {
           "id": "choice-panel-ru-ru",
-          "sha256": "1c3630d66d3815960e5bf83d68eb02286aa14d1d21d3c1b61d54c9836ce19c11"
+          "sha256": "a69871e1eb14531a37f984a1fe826e266fecade329119c8655f8dc20204614be"
         },
         {
           "id": "endoscope-monitor-ru-ru",
-          "sha256": "3a4219c3847adfb0c01c146632151de1a63d60548066b136f8cb9dc5ae472eba"
+          "sha256": "175485761728785a786da9eca8410a714dcf5c110347ed350fbec1c18049882d"
         },
         {
           "id": "entry-panel-ru-ru",
@@ -560,7 +586,7 @@
         },
         {
           "id": "gallery-content-ru-ru",
-          "sha256": "2b387812c79be99013db6da97b6b6a36091f8a2569fdc7813a197332f5256282"
+          "sha256": "fb82a757b5f7818ecc0dd803dbf4d9384ee3075d16fee55cd1253e5f587fc303"
         },
         {
           "id": "gallery-entry-ru-ru",
@@ -568,7 +594,11 @@
         },
         {
           "id": "gallery-ru-ru",
-          "sha256": "65a7a56bd44fb145c8dee5508930df0094aa8974256868cd7b52019fdae91191"
+          "sha256": "bbdd09aa0084501cb3dab7ad2bb7e34eaaca0562d8a6678f0045499a226ff28b"
+        },
+        {
+          "id": "grouping-panel-ru-ru",
+          "sha256": "93591329de38f48215b878e35bb386f624a22c033dce6f29b3cea3399e9fd71a"
         },
         {
           "id": "keyboard-panel-ru-ru",
@@ -576,35 +606,39 @@
         },
         {
           "id": "locale-panel-ru-ru",
-          "sha256": "323e73209ca5f6d6a7772d7d32e6046c9e15dfdf41686d0c2df6ea3de94d3316"
+          "sha256": "cde571c952f8f77dc8aeefc3c669a2fee70c93235a7bed365aef4fff9755c904"
+        },
+        {
+          "id": "pager-panel-ru-ru",
+          "sha256": "f3c69e71590b72d63c0605c0c35a7f54c9dc66443521726dd298faff9b9662e1"
         },
         {
           "id": "range-panel-ru-ru",
-          "sha256": "d494119d3d23f1820c6b261026e7c2ff2e4a158c8b301e3e6809f4a3d9aea045"
+          "sha256": "2d5c6d4cf45c63a975604def6db92e6c9a571f2cc68e4fc1f1ba1954a8be9694"
         },
         {
           "id": "scalar-panel-ru-ru",
-          "sha256": "57c86c3bb01f663fa5bddc2b50c5b92a979523287c2e29f50ad3132dfb138260"
+          "sha256": "91397d0f1a5d6a96445545679d3998823cf386136b4441e99dc9aeb52843c6cc"
         },
         {
           "id": "schedule-panel-ru-ru",
-          "sha256": "3bf68f2246440e016f6948aef05ad771a0e0ae09afd798c51ac6c8a0b426b5c5"
+          "sha256": "9e1d542c1a337176f53c4c3ef24c630b51718851d88016b2fb3e3eeb452b7d35"
         },
         {
           "id": "selection-panel-ru-ru",
-          "sha256": "69fc2e5811c7875472e9196e224bdfdbe7e0cb06142cebb748a5dc0cd7b871af"
+          "sha256": "fbdec2480b0b6b249e69268ccac9a9434f1cca4671c62da82acdfdf21a7b509d"
         },
         {
           "id": "table-panel-ru-ru",
-          "sha256": "803e4ac9a047d052e341541686c0dc2eee579f52e886d470af8dbb380c518a83"
+          "sha256": "abef2ded2ec7d7108e9453db94c8d48d163458658283c45fa111159368a55723"
         },
         {
           "id": "tile-panel-ru-ru",
-          "sha256": "1fd272968f658356fa0070d47aed7015bb408f14cdbda80047cebcfa5eee5c84"
+          "sha256": "041460fa6f1d8fecac72ce421cbb2bdda701ecd91ae6a6e36bcb422b1875cded"
         },
         {
           "id": "typography-panel-ru-ru",
-          "sha256": "6b4220d034bdb30b4791953932b5b0d1e09b8ac703008b1b68e83d41bf10fa1d"
+          "sha256": "799a11c2498efaab330eaa31b95f3c341d4439020ade62945698988f27cc2480"
         },
         {
           "id": "cyrillic-ru-ru",
@@ -645,9 +679,11 @@
         "gallery-shell",
         "gallery-streaming",
         "gallery-tables",
+        "grouping-panel",
         "keyboard-panel",
         "locale-panel",
         "notice-panel",
+        "pager-panel",
         "paragraph-panel",
         "quality-panel",
         "range-panel",
@@ -669,6 +705,7 @@
         "Button",
         "ButtonGroup",
         "Calendar",
+        "Card",
         "Checkbox",
         "Clock",
         "CriticalButton",
@@ -688,6 +725,7 @@
         "NumericDisplay",
         "NumericKeypad",
         "OptionList",
+        "Pager",
         "Panel",
         "Paragraph",
         "ParameterTile",
@@ -704,6 +742,7 @@
         "Stepper",
         "Switch",
         "Table",
+        "Tabs",
         "TextArea",
         "TextInput",
         "TimePicker",
@@ -767,7 +806,7 @@
         },
         {
           "id": "dejavu-ui",
-          "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+          "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
         },
         {
           "id": "dejavu-ui-12",
@@ -781,23 +820,23 @@
       "packages": [
         {
           "id": "alarm-panel-vi-vn",
-          "sha256": "2112087ab5ca267029c4e9dc3ab32bd19fe5f70da3f9b8b3ffb12b6d85a1a3ed"
+          "sha256": "9b4b11974d7f6cd19a240ceb379e2513722c042d5f4974f50bca3a50d4d187f2"
         },
         {
           "id": "button-panel-vi-vn",
-          "sha256": "1c507351dd34931bb00ba36df9dbd12c09ed16ede51acef7c3b498465ed8b220"
+          "sha256": "08af9d0c2fb400f2836b973e520401f294ed5a882bcdaa3600390bc28ab14703"
         },
         {
           "id": "chart-panel-vi-vn",
-          "sha256": "80f23cb951d7066de55c42617003a315b4a220137ac7a36107d09819921c9117"
+          "sha256": "3c8c95b373b4be98cd946e15dc81079faa1b66a4788e7c1043769db474c82bee"
         },
         {
           "id": "choice-panel-vi-vn",
-          "sha256": "94eb52323a609f4e0021245e1b9cc756090e5e2646c7a32f181417f9fed42583"
+          "sha256": "3a341beebaa8c29eeeb987d1dbd24f487c21958ed369985d09dc215bc17bdfa4"
         },
         {
           "id": "endoscope-monitor-vi-vn",
-          "sha256": "d0d0660b0a01cc50ef3294c5c12bea4ef926f2ddfcd6e04fe3e5fdb45622bd78"
+          "sha256": "da534f97f221afaf14fb86cba77d23df25c2c9d939bc0c93e2928f5651426efd"
         },
         {
           "id": "entry-panel-vi-vn",
@@ -805,7 +844,7 @@
         },
         {
           "id": "gallery-content-vi-vn",
-          "sha256": "5541a9f18c54a70482208dc792ffe8494d12567ab47b139a9f8ea09d9c531f2c"
+          "sha256": "b4714016034d4a2129b1e7ae0086ea0015f773f87ff299488c760b2ba05df604"
         },
         {
           "id": "gallery-entry-vi-vn",
@@ -813,7 +852,11 @@
         },
         {
           "id": "gallery-vi-vn",
-          "sha256": "21c381769e5d31cd5531e24a9ea5c7c8978099c2449291810878adb30100faba"
+          "sha256": "6bd90c05432d0dab400ce44b13c0fffc3d59ec87aea915267bcb65159a35dbe3"
+        },
+        {
+          "id": "grouping-panel-vi-vn",
+          "sha256": "477055ba4836613121e1c87d78e579f6af1e219580d570743bcc8fb2782c6d0e"
         },
         {
           "id": "keyboard-panel-vi-vn",
@@ -821,35 +864,39 @@
         },
         {
           "id": "locale-panel-vi-vn",
-          "sha256": "8390bfc262732667d7d96359bc5e8cfe939725aea03bf046f8ecba4d02fcf0f4"
+          "sha256": "5e876d0bfb25fe32a2dc2e8dc6361ed63813a6eb7abbcf2ab5f9db7d4aab38f8"
+        },
+        {
+          "id": "pager-panel-vi-vn",
+          "sha256": "297f44167810936b9cb57699668da363bdc6837b04777be0c79085b46c9be648"
         },
         {
           "id": "range-panel-vi-vn",
-          "sha256": "81b25d35d9d4c98e791418a37a45a606b46ddcec6eb9c505cd88a49f6c55f34a"
+          "sha256": "6fc73f466d8a659c8ea0a792e56a0652158bb6c580e6297f8ae2086112e63e2c"
         },
         {
           "id": "scalar-panel-vi-vn",
-          "sha256": "f19ae9cd9b09db266a23b918af240993a7ac96467ec32c2c931024e88f72fba3"
+          "sha256": "2d76b22ef24a29a09e7f3da0f58ebae7418c2bc0c50bfd3f7fa9011719af3de4"
         },
         {
           "id": "schedule-panel-vi-vn",
-          "sha256": "d89081bd95d9a59f1bfccead8422aa644ace0c2856f19b053b3a7b393ef2303f"
+          "sha256": "9d807d687d98889dbd17792735d6e60598b4e4940edca09b43c43e59f3a2921c"
         },
         {
           "id": "selection-panel-vi-vn",
-          "sha256": "8d32e4b077a0b55eed190fc8d7ca9c4d57d4d2c7b70d709e3a598e8ab9d2125f"
+          "sha256": "72dfeda7583e5ca6243c1399871261d30966ce66ceb787385367c3c00df24277"
         },
         {
           "id": "table-panel-vi-vn",
-          "sha256": "6a3a362ab75a05a31a198ec8adf53992fc8175ad0968c4cb15a3f3537616d363"
+          "sha256": "19742180bf5f7f5eacca5a9956fba320851ab25cb005ebebe6e62c751e18897c"
         },
         {
           "id": "tile-panel-vi-vn",
-          "sha256": "8b58b78533d98b79d596d49a4e6da0cc8957637bc5f9177ecba54d2b7531a3b0"
+          "sha256": "9dc89fee72eeee5172ba272257d2ba4a83d48f58dcade8e033f870072012bb30"
         },
         {
           "id": "typography-panel-vi-vn",
-          "sha256": "aa1b15dbd76655613fb2f96fd260241be65d2fed41a72d22749cbccb1cb6eec8"
+          "sha256": "c0c8c34da5e25653abc52bf6ac9c80881a2a7d79641a0f05b676476faa2e844c"
         },
         {
           "id": "latin-vi-vn",
@@ -890,9 +937,11 @@
         "gallery-shell",
         "gallery-streaming",
         "gallery-tables",
+        "grouping-panel",
         "keyboard-panel",
         "locale-panel",
         "notice-panel",
+        "pager-panel",
         "paragraph-panel",
         "quality-panel",
         "range-panel",
@@ -914,6 +963,7 @@
         "Button",
         "ButtonGroup",
         "Calendar",
+        "Card",
         "Checkbox",
         "Clock",
         "CriticalButton",
@@ -933,6 +983,7 @@
         "NumericDisplay",
         "NumericKeypad",
         "OptionList",
+        "Pager",
         "Panel",
         "Paragraph",
         "ParameterTile",
@@ -949,6 +1000,7 @@
         "Stepper",
         "Switch",
         "Table",
+        "Tabs",
         "TextArea",
         "TextInput",
         "TimePicker",

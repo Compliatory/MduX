@@ -28,7 +28,8 @@ export namespace mdux::medui {
     return std::holds_alternative<ButtonSpec>(payload) || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
            || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
            || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload) || (table != nullptr && tablePaged(*table))
-           || std::holds_alternative<DialogSpec>(payload) || std::holds_alternative<KeyboardSpec>(payload) || std::holds_alternative<DateTimeSpec>(payload);
+           || std::holds_alternative<DialogSpec>(payload) || std::holds_alternative<KeyboardSpec>(payload) || std::holds_alternative<DateTimeSpec>(payload)
+           || std::holds_alternative<PagedSpec>(payload);
 }
 
 /// Whether a node of this kind shows a value whose quality can be qualified: the bound readings.
@@ -232,6 +233,15 @@ using mdux::draw::PrimitiveCost;
     if (const auto* dialog = std::get_if<DialogSpec>(&payload)) {
         return quads(dialogAnswers(dialog->buttons));
     }
+    if (const auto* card = std::get_if<CardSpec>(&payload)) {
+        return quads(1) + borders(card->stroke > 0 ? 1 : 0);
+    }
+    if (const auto* paged = std::get_if<PagedSpec>(&payload)) {
+        if (paged->kind == PagedKind::Tabs) {
+            return quads(1 + std::min(paged->tabKeys.size(), maxTabs));  // the rule, and a face or mark per tab
+        }
+        return quads(2) + times(mdux::draw::borderCost + quads(2), 2);  // track and thumb, and two outlined chevrons
+    }
     if (const auto* group = std::get_if<ButtonGroupSpec>(&payload)) {
         return quads(std::min<std::size_t>(group->keys.size(), maxButtonGroupKeys));
     }
@@ -265,14 +275,26 @@ constexpr mdux::draw::PrimitiveCost nodeCost(const CompiledNode& node) noexcept 
 constexpr mdux::draw::PrimitiveCost screenCost(const ScreenPackage& screen) noexcept {
     std::uint64_t vertices = 0;
     std::uint64_t indices  = 0;
+    // A frame shows one page of a `Tabs` or `Pager` (#532, ADR-070), so its pages cost the largest of them and not
+    // their sum. `validate()` admits one such node, which is why a page's index alone names it.
+    std::array<std::uint64_t, maxPages> pageVertices{};
+    std::array<std::uint64_t, maxPages> pageIndices{};
     // By value: an emitted screen asserts this at compile time, where GCC with UBSan cannot compare the address of a
     // namespace-scope payload with null, which `get_if` does. A local copy's address it can.
     for (const CompiledNode& committed : screen.nodes) {
         const CompiledNode              node = committed;
         const mdux::draw::PrimitiveCost cost = nodeCost(node);
-        vertices                 += cost.vertices;
-        indices                  += cost.indices;
+        if (node.page.owner != 0 && node.page.child < maxPages) {
+            pageVertices[node.page.child] += cost.vertices;
+            pageIndices[node.page.child] += cost.indices;
+        } else {
+            vertices += cost.vertices;
+            indices  += cost.indices;
+        }
     }
+    // Largest of each on its own, which is never below the cost of any one page.
+    vertices += std::ranges::max(pageVertices);
+    indices  += std::ranges::max(pageIndices);
     constexpr std::uint64_t most = std::numeric_limits<std::uint32_t>::max();
     return {.vertices = static_cast<std::uint32_t>(std::min(vertices, most)),
             .indices  = static_cast<std::uint32_t>(std::min(indices, most)),

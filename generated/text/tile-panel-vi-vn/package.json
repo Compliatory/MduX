@@ -21,43 +21,43 @@
       "byteLength": 60,
       "byteOffset": 18,
       "id": "STR-ALARM-MEDIUM",
-      "sha256": "3bcd90241e89aabddeb68850687bed50a78ca7635789010ae3c5baa7b2ec6039"
+      "sha256": "28edc346890774728a22576830b2a9c2cb8c730a4bbf467758cadb7e553f1cc6"
     },
     {
       "byteLength": 24,
       "byteOffset": 78,
       "id": "STR-ALARM-LOW",
-      "sha256": "6f4a7ddae50bc761f235e6a623bc78e38cba111fe3a4fd7f9c2807374e1c503f"
+      "sha256": "8aba3a0726958c1029c6effafae3af809527ad9a7075300abc327c900c5630b8"
     },
     {
       "byteLength": 90,
       "byteOffset": 102,
       "id": "STR-TP-PRESSURE",
-      "sha256": "5604836aeb906530d5ed8776496b95f78fbc2fe6abfcf47866a8d12888037094"
+      "sha256": "35da9b612ea0d1b47c53eed89d5d2b8aad82a750379d02ebdb89ac826961e2af"
     },
     {
       "byteLength": 60,
       "byteOffset": 192,
       "id": "STR-TP-SATURATION",
-      "sha256": "4897da6367d1d56062376b03fa42a0ede68afea0f7aa8c7dd457763a773ec627"
+      "sha256": "804fcfe705af9fb3dfd4a5b195b41ace11fd503ecbee2711e3388e98b39acdb8"
     },
     {
       "byteLength": 48,
       "byteOffset": 252,
       "id": "STR-TP-TEMPERATURE",
-      "sha256": "9779aaccce019c7b03c9cf275b75796c14da2787b7b85701805156fa2d7446ce"
+      "sha256": "a18d65e0e4288bf99c42cdd1c6e20668968aa01ceb608622efd0659d88e235a6"
     },
     {
       "byteLength": 48,
       "byteOffset": 300,
       "id": "STR-TP-ACK",
-      "sha256": "f7a8f7120fb2ca4a4a60d65c6011712541545fa8d97f9f8ded1c04fda1969bfe"
+      "sha256": "54a92ac205858df058e1ee95d4323d400e5f9fa95d405c6ea9d645ac360db6dd"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 348,
     "path": "runs.bin",
-    "sha256": "a359885bd0a0c9bb5781a801eab2e4f5e7a0391f93cd7c4c0e09fbd9eb73882e"
+    "sha256": "56f851b666cda9744b0ccae010a1e4506d330b4e5820a26466f618c364d5f9a5"
   }
 }

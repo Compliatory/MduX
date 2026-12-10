@@ -9,8 +9,8 @@ font    = "generated/font/dejavu-ui/package.json"
 sidecar = "runs.bin"
 
 [strings]
-keys   = ["STR-GA-HEADING", "STR-GA-BODY", "STR-GA-CAPTION", "STR-GA-ADVICE", "STR-GA-C-LABEL", "STR-GA-C-PARAGRAPH", "STR-GA-C-ICON", "STR-GA-C-IMAGE"]
-values = ["Вентиляция", "Частота дыхания", "вдохов в минуту", "Закройте клапан инсуффляции, проверьте посадку соединения пациента, затем перезапустите прибор и убедитесь, что давление вернулось к заданному значению, прежде чем продолжить процедуру.", "Label", "Paragraph", "Icon", "Image"]
+keys   = ["STR-GA-HEADING", "STR-GA-BODY", "STR-GA-CAPTION", "STR-GA-ADVICE", "STR-GA-C-LABEL", "STR-GA-C-PARAGRAPH", "STR-GA-C-ICON", "STR-GA-C-IMAGE", "STR-GA-C-CARD", "STR-GA-CARD-TITLE"]
+values = ["Вентиляция", "Частота дыхания", "вдохов в минуту", "Закройте клапан инсуффляции, проверьте посадку соединения пациента, затем перезапустите прибор и убедитесь, что давление вернулось к заданному значению, прежде чем продолжить процедуру.", "Label", "Paragraph", "Icon", "Image", "Card", "Настройки"]
 
 # The Heading and Caption strings are positioned in their role's font (#452).
 [fonts]

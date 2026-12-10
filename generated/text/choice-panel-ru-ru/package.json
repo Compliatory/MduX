@@ -15,67 +15,67 @@
       "byteLength": 144,
       "byteOffset": 0,
       "id": "STR-CP-LOCK",
-      "sha256": "c8da778b75b04211b4be6b3ae593e43ff3d65eb1da17e5b28009d0a0758be547"
+      "sha256": "1ee76b03c95b49d103c567625c97fc2e3f216dc385efe885347dd4190c5a70be"
     },
     {
       "byteLength": 90,
       "byteOffset": 144,
       "id": "STR-CP-LAMP-OFF",
-      "sha256": "bea5b0115916d53fb841358aabc52295553bb7accf539eaddd0a127e5636a784"
+      "sha256": "19a2539cb60add313d320ac3db5fa64bce0dad01e6a6da2cfc7c32dd9e5ade34"
     },
     {
       "byteLength": 84,
       "byteOffset": 234,
       "id": "STR-CP-LAMP-ON",
-      "sha256": "1c1c9bb3eda9d72f2ba512cdd3709c2e8db44b4ab81741972c763d0d57b7d614"
+      "sha256": "36d0a9a83984aa481c5879aff0679c5f94fd3299b474746aaafb2d89ed5d09b0"
     },
     {
       "byteLength": 42,
       "byteOffset": 318,
       "id": "STR-CP-MODE-1",
-      "sha256": "b45d7e0429700ac7d63f6e4388411ec0fd00accbb791b006cf68d512b2727d0a"
+      "sha256": "bb068e70c22945ab8884a61d774251c157535ab27207df6aef6e49b00295b099"
     },
     {
       "byteLength": 42,
       "byteOffset": 360,
       "id": "STR-CP-MODE-2",
-      "sha256": "9f95cef1dfd44403c943ac82c0eb0a572401afc21b1a480bdf337cc2184b94e9"
+      "sha256": "182221b0b36be8e8c1a169fb2ce48bb95dacd6ccb8308e25c6dc9548e9d1e91d"
     },
     {
       "byteLength": 42,
       "byteOffset": 402,
       "id": "STR-CP-MODE-3",
-      "sha256": "db396dcfd94dd10cd8e9bf80c0022a49f63d804b880a8f9da6bf3f34ef275a50"
+      "sha256": "b9613f0725562fb644f6fb4c19ae810651b67afcaf56f6041c59b404fc06f8da"
     },
     {
       "byteLength": 30,
       "byteOffset": 444,
       "id": "STR-CP-VIEW-1",
-      "sha256": "8831cbc56c1a95c35a139bbf33b2177dc0c00a181c8bba7afe39fa6e05fe3d23"
+      "sha256": "d83eb104cb0443001ce071401e15a7de58429f36d78fcc370765db1d3d1f2c66"
     },
     {
       "byteLength": 30,
       "byteOffset": 474,
       "id": "STR-CP-VIEW-2",
-      "sha256": "90e3cd5019ba2c7dbf0fa441bc5b9dd11d65dbbbe663f46f2a83c62647cd571c"
+      "sha256": "64a625a817cba47242a4bb4d11c15ee665551126d9f3fc9bdaf387bff4c14d40"
     },
     {
       "byteLength": 30,
       "byteOffset": 504,
       "id": "STR-CP-VIEW-3",
-      "sha256": "b37352bdee71b80e590957146a5b644bb21c9d8e504edad74cdeda5c08c88926"
+      "sha256": "1f1de32e66bb74e0b166b4f950d4f534f3637a54c4162328523368874f2a7ec1"
     },
     {
       "byteLength": 54,
       "byteOffset": 534,
       "id": "STR-CP-FREEZE",
-      "sha256": "5c1b32a9dc19bb182a0c9d9edcaafc31f6a5475bd8527397dd9f25955e0eb161"
+      "sha256": "364ef2a60926e96200e24999561183f9b2e8247edd61e0137550b164420e3ee2"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 588,
     "path": "runs.bin",
-    "sha256": "7541069c23c665215c3b8a13450caaa97322dea0ddce038a6a7904d8ebf32788"
+    "sha256": "34592f27170293c4bbcee01b15de241816886c720d90b5bb05d20c25020ddb90"
   }
 }

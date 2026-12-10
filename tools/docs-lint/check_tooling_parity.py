@@ -51,6 +51,7 @@ _BOUND = {
     "scalars": ("ProgressBar", "Bar", "ArcGauge"),
     "charts": ("LineChart", "BarChart", "ScatterChart"),
     "tables": ("Table", "List"),
+    "pages": ("Tabs", "Pager"),
     "dates": ("DatePicker", "TimePicker", "Calendar"),
     "parameters": ("ParameterTile",),
     "alarms": ("AlarmBanner", "AlarmList"),
@@ -59,7 +60,7 @@ _BOUND = {
 _STATIC = (
     "Row", "Column", "Grid", "Overlay", "Button", "CriticalButton", "IconButton", "ButtonGroup",
     "Label", "Paragraph", "Divider", "Icon", "Image", "Keyboard", "NumericKeypad", "Scale",
-    "ActivityIndicator", "QrCode", "Barcode", "Dialog", "MessageBox",
+    "ActivityIndicator", "QrCode", "Barcode", "Dialog", "MessageBox", "Card",
 )
 FIXTURES: dict[str, str | None] = {name: table for table, names in _BOUND.items() for name in names}
 FIXTURES.update({name: None for name in _STATIC})

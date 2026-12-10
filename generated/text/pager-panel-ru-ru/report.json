@@ -1,0 +1,39 @@
+{
+  "inputs": [
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+    }
+  ],
+  "options": {
+    "atlas": "dejavu-ui",
+    "font": "generated/font/dejavu-ui/package.json",
+    "id": "pager-panel-ru-ru",
+    "locale": "ru-RU",
+    "numberFormat": [
+      44,
+      160,
+      45,
+      48
+    ],
+    "sidecar": "runs.bin",
+    "strings": 6
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "f3c69e71590b72d63c0605c0c35a7f54c9dc66443521726dd298faff9b9662e1"
+    },
+    {
+      "path": "runs.bin",
+      "sha256": "d83a22e7f10cfa9630bd10583249892c0116c18223d28b803a62bf36fa20cff8"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/text/pager-panel-ru-ru.toml",
+    "sha256": "7cae06fc428ffbcd15823fb43f415d07d06a0c016c85234f576959a182ddbd81"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

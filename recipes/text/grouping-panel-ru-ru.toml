@@ -1,0 +1,21 @@
+# The words of the `grouping-panel` screen (#532) in ru-RU.
+#
+# The words name no real clinical function. The translations have not been reviewed by a clinician or a translator.
+
+[package]
+id      = "grouping-panel-ru-ru"
+atlas   = "dejavu-ui"
+locale  = "ru-RU"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-GP-SUMMARY", "STR-GP-SUMMARY-TEXT", "STR-GP-DISPLAY", "STR-GP-SERVICE", "STR-GP-ABOUT", "STR-GP-DISPLAY-TEXT", "STR-GP-SERVICE-TEXT", "STR-GP-ABOUT-TEXT", "STR-GP-DIM", "STR-GP-SELF-TEST", "STR-GP-HALT"]
+values = ["Сводка", "Три группы настроек", "Экран", "Сервис", "Сведения", "Яркость экрана", "Проверки по запросу", "Демонстрационный текст", "Приглушить", "Самотест", "Стоп"]
+
+# How this locale writes a number (#496, ADR-051).
+[numberFormat]
+decimal   = ","
+group     = " "
+minus     = "-"
+zeroDigit = "0"

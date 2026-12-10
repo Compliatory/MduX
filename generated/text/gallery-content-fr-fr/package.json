@@ -23,7 +23,7 @@
       "byteLength": 132,
       "byteOffset": 66,
       "id": "STR-GA-BODY",
-      "sha256": "28f194e2500e6ca8abe463ab7196fe4b3c595dc40517aefa9e504dde43ab27cc"
+      "sha256": "eb497496b8954ed2361fd05b1d8d6dab8beb9dc22efe4cf0d07673b2b225ae70"
     },
     {
       "atlas": "dejavu-ui-12",
@@ -38,7 +38,7 @@
       "byteOffset": 300,
       "elidedAtLines": 2,
       "id": "STR-GA-ADVICE",
-      "sha256": "cbbe2b36f546b4f4c0a0b713eb210261af6b264c4f527b6831328819c849cd5b"
+      "sha256": "37eb410742a04ce237e10e8266c87c5cf187e1ebee5ad06c036ea0fac0765c2c"
     },
     {
       "byteLength": 30,
@@ -63,12 +63,24 @@
       "byteOffset": 1074,
       "id": "STR-GA-C-IMAGE",
       "sha256": "f5a9cc6d0148a3c478704d29fc85d50d07855a60ef3f0df882ec7a0e9d7d1a5b"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 1104,
+      "id": "STR-GA-C-CARD",
+      "sha256": "a30f837e9dfb2b2e0571df7b02afdf4bb790f2d9bac80d8af705716d23badd7b"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 1128,
+      "id": "STR-GA-CARD-TITLE",
+      "sha256": "2b5a56c14733406233944847db9f3f13b56e76ff161a10bbac18698da78fe1f8"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
-    "byteLength": 1104,
+    "byteLength": 1176,
     "path": "runs.bin",
-    "sha256": "b02b471a5035042328a9ea9d7ae8ffb4d8a1023a97a00359103f49914f615ca0"
+    "sha256": "13e9c900f2af865ca5a5ae242143594644e4b4b6aa1698b86456275de158f775"
   }
 }

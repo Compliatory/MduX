@@ -9,17 +9,17 @@
     {
       "locale": "fr-FR",
       "packageId": "tile-panel-fr-fr",
-      "packageSha256": "16bc41fff6603f35380ed30da14d7b4d667484a7951cc8a82b101f0bc8dabef6"
+      "packageSha256": "46754d7e40d1f95d2d3401ad5789f3e16b87240ee75cdfaaff804407c0d20451"
     },
     {
       "locale": "ru-RU",
       "packageId": "tile-panel-ru-ru",
-      "packageSha256": "1fd272968f658356fa0070d47aed7015bb408f14cdbda80047cebcfa5eee5c84"
+      "packageSha256": "041460fa6f1d8fecac72ce421cbb2bdda701ecd91ae6a6e36bcb422b1875cded"
     },
     {
       "locale": "vi-VN",
       "packageId": "tile-panel-vi-vn",
-      "packageSha256": "8b58b78533d98b79d596d49a4e6da0cc8957637bc5f9177ecba54d2b7531a3b0"
+      "packageSha256": "9dc89fee72eeee5172ba272257d2ba4a83d48f58dcade8e033f870072012bb30"
     }
   ],
   "approvedThemes": [

@@ -17,22 +17,22 @@
     {
       "locale": "en-US",
       "packageId": "gallery-content-en-us",
-      "packageSha256": "a80c6beaaf74ceaa692d9c750d74b761ed5b7862dde27d10874df378564995be"
+      "packageSha256": "837d351062c8dc4506d3b49746be1d9aff9a9f2427993a2fcd0e09666006f295"
     },
     {
       "locale": "fr-FR",
       "packageId": "gallery-content-fr-fr",
-      "packageSha256": "356f4601a9cf768fa218bcba658565f390b4d68c96252ff0acdfd432117ad7da"
+      "packageSha256": "68f74108502951a7d208b107c15fcef14bf9b20e811f60ebc3b5060d2a4ea787"
     },
     {
       "locale": "ru-RU",
       "packageId": "gallery-content-ru-ru",
-      "packageSha256": "2b387812c79be99013db6da97b6b6a36091f8a2569fdc7813a197332f5256282"
+      "packageSha256": "fb82a757b5f7818ecc0dd803dbf4d9384ee3075d16fee55cd1253e5f587fc303"
     },
     {
       "locale": "vi-VN",
       "packageId": "gallery-content-vi-vn",
-      "packageSha256": "5541a9f18c54a70482208dc792ffe8494d12567ab47b139a9f8ea09d9c531f2c"
+      "packageSha256": "b4714016034d4a2129b1e7ae0086ea0015f773f87ff299488c760b2ba05df604"
     }
   ],
   "approvedThemes": [
@@ -58,7 +58,7 @@
     "fonts": [
       {
         "firstPage": 0,
-        "layoutSha256": "1b5d47fe72c06be6a8dc6dbbd0f0363eec0c60e2bd27570dab1f5999ffda8449",
+        "layoutSha256": "c2da0e034d8daf34622cb250e6100f6ad9f4b7d3236fd701017d388379ed24a2",
         "packageId": "dejavu-ui",
         "pageCount": 1,
         "pixelSize": 16
@@ -1057,6 +1057,70 @@
       },
       "spec": {
         "source": "brand-mark"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 8,
+        "y": 588
+      },
+      "glyphBound": 4,
+      "id": "card-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 872,
+        "y": 588
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-CARD"
+      }
+    },
+    {
+      "bounds": {
+        "height": 96,
+        "width": 600,
+        "x": 8,
+        "y": 620
+      },
+      "glyphBound": 9,
+      "id": "card-demo",
+      "kind": "Card",
+      "mirroredBounds": {
+        "height": 96,
+        "width": 600,
+        "x": 672,
+        "y": 620
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.TopbarBackground",
+        "stroke": 2,
+        "titleKey": "STR-GA-CARD-TITLE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 464,
+        "x": 16,
+        "y": 660
+      },
+      "glyphBound": 22,
+      "id": "card-text",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 464,
+        "x": 800,
+        "y": 660
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-BODY"
       }
     }
   ],

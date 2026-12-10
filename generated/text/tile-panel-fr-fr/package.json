@@ -15,7 +15,7 @@
       "byteLength": 36,
       "byteOffset": 0,
       "id": "STR-ALARM-HIGH",
-      "sha256": "306af96af8eef3d667493f6dd81bd61f8143f6ea476075b3f33ba928c2991c29"
+      "sha256": "a9d1b8934d0c6374e1e89d0276887605ac3a6657dfca7e02e3d92b2450b88dea"
     },
     {
       "byteLength": 42,
@@ -45,7 +45,7 @@
       "byteLength": 66,
       "byteOffset": 222,
       "id": "STR-TP-TEMPERATURE",
-      "sha256": "5276882997f033c2af20d74d42aee4e9760230d302fc898e05881d6eeed28585"
+      "sha256": "ffa429236f5ce7ab94871fc63885ea4bdc2a6225d7a2ead680f526f7a5cc6914"
     },
     {
       "byteLength": 54,
@@ -58,6 +58,6 @@
   "sidecar": {
     "byteLength": 342,
     "path": "runs.bin",
-    "sha256": "9c22230f1596f0a503516b1fc25d9acf224edcfe85778815b256d99fccecbaf9"
+    "sha256": "1cd15b19fcfc00a327331cf8fbf9e0fe10eea5bdb731b7a963719873d194ec0e"
   }
 }

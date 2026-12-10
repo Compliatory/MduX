@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/screen/button-panel/package.json",
-      "sha256": "7a8cf4aaeb0e03d9ea009078977b11ed192069bb5cf361c1d645cc91b2d12525"
+      "sha256": "1bf33f5a9ef689747de805c48385d3b5660e56a2799807e49b4622ea278862ea"
     }
   ],
   "options": {
@@ -33,7 +33,7 @@
     },
     {
       "path": "scenario-verification.json",
-      "sha256": "dc40c7d91018590846abca4d7e4bbd85f9f7f69f230533bdca9d98fd5f168003"
+      "sha256": "ff6897ec889c5558f2bdf58c8b7aa8286b61d43bea0dc5a95196f6e6e3761fd9"
     }
   ],
   "recipe": {

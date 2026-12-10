@@ -267,10 +267,14 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     return ms::dateTimeKindFromWire(kind).has_value();
 }
 
+[[nodiscard]] bool isPaged(std::string_view kind) {
+    return kind == "Tabs" || kind == "Pager";
+}
+
 /// Whether `part` names a pressable part of `node`.
 [[nodiscard]] bool hasPart(const ScreenNode& node, std::string_view part) {
-    // A table's rows and cells are not pressed (ADR-047); its pager is.
-    if (isTable(node.kind)) {
+    // A table's rows and cells are not pressed (ADR-047); its pager is, as a `Pager`'s two buttons are.
+    if (isTable(node.kind) || node.kind == "Pager") {
         return part == "back" || part == "forward";
     }
     // A date control's parts are named by what they do (#489): the locale decides which column a field is in.
@@ -337,6 +341,10 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     if (isTable(node.kind)) {
         return *value >= 0 && *value <= static_cast<std::int64_t>(node.entries) ? value : std::nullopt;
     }
+    // A `Tabs` or `Pager` holds the page shown, from zero.
+    if (isPaged(node.kind)) {
+        return *value >= 0 && *value < static_cast<std::int64_t>(node.entries) ? value : std::nullopt;
+    }
     if (node.kind == "Slider" || node.kind == "Stepper") {
         const bool onGrid = node.step > 0 && *value >= node.minimum && *value <= node.maximum && (*value - node.minimum) % node.step == 0;
         return onGrid ? value : std::nullopt;
@@ -348,7 +356,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
 /// The controls a `bind` or `expect value` may name. A `RangeSlider` holds two limits, which one value
 /// cannot spell, so it is not one: a scenario naming it is `SCN005`.
 [[nodiscard]] bool holdsValue(std::string_view kind) {
-    return isSelection(kind) || isTable(kind) || isExclusiveChoice(kind) || isBooleanChoice(kind) || isDateControl(kind) || kind == "Slider"
+    return isSelection(kind) || isTable(kind) || isExclusiveChoice(kind) || isBooleanChoice(kind) || isDateControl(kind) || isPaged(kind) || kind == "Slider"
            || kind == "Stepper";
 }
 

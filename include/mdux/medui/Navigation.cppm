@@ -271,6 +271,7 @@ struct RoutedPress {
  */
 [[nodiscard]] mdux::core::Result<std::optional<RoutedPress>, NavigationError>
 resolveProductPress(const Navigator& navigator, const ScreenPackage* frame, const ScreenPackage& screen, const ScreenPackage* layer,
-                    mdux::core::Px x, mdux::core::Px y, bool mirrored, std::uint64_t nowMs, bool reducedMotion = false) noexcept;
+                    mdux::core::Px x, mdux::core::Px y, bool mirrored, std::uint64_t nowMs, bool reducedMotion = false,
+                    const PageBinding& pages = {}) noexcept;
 
 }  // namespace mdux::medui

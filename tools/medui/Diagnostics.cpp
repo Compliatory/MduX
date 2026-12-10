@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 69> table{
+constexpr std::array<CodeInfo, 72> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -404,7 +404,22 @@ constexpr std::array<CodeInfo, 69> table{
          "MDUX-X038",
          Severity::Error,
          "the recipe's draw budget cannot hold the screen's worst case: every value, page, popup and state at its fullest",
-         "raise [budget] in the recipe to what the message states, or put less on the screen. A local extension of this compiler (ADR-068), not part of the shared contract"}
+         "raise [budget] in the recipe to what the message states, or put less on the screen. A local extension of this compiler (ADR-068), not part of the shared contract"},
+     {Code::NodeMayNotBeHidden,
+         "MDUX-X039",
+         Severity::Error,
+         "a node that must stay on screen is inside a tab or a page, which can hide it",
+         "move the node outside the Tabs or Pager: a critical control, a live reading, trace, indicator, list or mark, a dialog and anything marked @safety_critical stay visible whatever page is shown. A local extension of this compiler (ADR-070), not part of the shared contract"},
+     {Code::MultiplePagedContainers,
+         "MDUX-X040",
+         Severity::Error,
+         "a screen has a second Tabs or Pager, or one inside another",
+         "keep one Tabs or Pager per screen and split the rest into screens joined by navigation. A local extension of this compiler (ADR-070), not part of the shared contract"},
+     {Code::KeyboardTargetOnAnotherPage,
+         "MDUX-X041",
+         Severity::Error,
+         "a keyboard types into a field that is on a page the keyboard is not on",
+         "put the keyboard and its target field on the same page, or both outside the Tabs or Pager. A local extension of this compiler (ADR-070), not part of the shared contract"}
      }
 };
 

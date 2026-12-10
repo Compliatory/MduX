@@ -1244,6 +1244,36 @@ struct PlacedGlyph {
                                                .requirement = group->requirement}
         };
     }
+    // A card's title (#532), a caption on the card's own ground.
+    if (const auto* card = std::get_if<mdux::medui::CardSpec>(&node.payload); card != nullptr) {
+        if (index != 0 || card->titleKey.empty()) {
+            return std::nullopt;
+        }
+        return mdux::medui::CompiledNode{
+            .id       = node.id,
+            .bounds   = mdux::medui::facing(node, mdux::medui::cardTitle(node.bounds)),
+            .payload  = mdux::medui::ButtonSpec{.labelKey = card->titleKey, .colorToken = card->colorToken},
+            .mirrored = node.mirrored
+        };
+    }
+    // The words of a `Tabs` (#532): each tab not shown first, then each tab shown. A run asks for the one that is
+    // true of the page it renders.
+    if (const auto* paged = std::get_if<mdux::medui::PagedSpec>(&node.payload); paged != nullptr) {
+        const std::size_t tabs = std::min(paged->tabKeys.size(), mdux::medui::maxTabs);
+        if (index >= 2 * tabs) {
+            return std::nullopt;
+        }
+        const mdux::medui::NodeRect cell = mdux::medui::tabCell(*paged, node.bounds, index % tabs);
+        return mdux::medui::CompiledNode{
+            .id       = node.id,
+            .bounds   = mdux::medui::tabLabel(mdux::medui::facing(node, cell)),
+            .payload  = mdux::medui::ButtonSpec{.labelKey    = paged->tabKeys[index % tabs],
+                                                .colorToken  = index < tabs ? mdux::medui::unshownTabToken : mdux::medui::faceBorderToken,
+                                                .source      = paged->source,
+                                                .requirement = paged->requirement},
+            .mirrored = node.mirrored
+        };
+    }
     // A dialog's title, its answers and a `MessageBox`'s text (#533), in that order.
     if (const auto* dialog = std::get_if<mdux::medui::DialogSpec>(&node.payload); dialog != nullptr) {
         const std::size_t answers = mdux::medui::dialogAnswers(dialog->buttons);

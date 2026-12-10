@@ -81,8 +81,12 @@ struct ResolvedNode {
     /// For a synthetic background only: the index one past the last node inside its container, so
     /// the nodes after it and before this index are the container's descendants. Zero otherwise.
     std::size_t descendantsEnd{0};
-    /// The id of the `Dialog` this node is a child of, however deep; empty outside one.
-    std::string dialog{};
+    /// The ids of the `Dialog`, `Card`, `Tabs` and `Pager` nodes this node is inside, outermost first. Each
+    /// draws a node of its own that lies under what it holds.
+    std::vector<std::string> holders{};
+    /// The `Tabs` or `Pager` this node is on a page of, and that child's index; empty outside one (#532).
+    std::string pageOf{};
+    std::size_t page{0};
 };
 
 /// Flat nodes and any diagnostic that prevented a complete layout. `nodes` is empty whenever a

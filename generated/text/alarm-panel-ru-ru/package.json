@@ -15,61 +15,61 @@
       "byteLength": 42,
       "byteOffset": 0,
       "id": "STR-ALARM-HIGH",
-      "sha256": "97fce58ed16efc7ce7ee7589e985186ec9b2c69c3698607bcd060af354bdccf1"
+      "sha256": "aebeeed15f882e300e1f56b5b4893b73fdba75073b5c53c766dac00c2ea9549c"
     },
     {
       "byteLength": 42,
       "byteOffset": 42,
       "id": "STR-ALARM-MEDIUM",
-      "sha256": "88cc20edffd0355a01cde74348c3a39784b2b82edb95229f23d73d4b06092e20"
+      "sha256": "6d3474d060e9f75f64f839f650faa2d5aaa63802d7e0f8af198ac44d9c8ed842"
     },
     {
       "byteLength": 36,
       "byteOffset": 84,
       "id": "STR-ALARM-LOW",
-      "sha256": "c7236ece7a296427050a16b18cd6637abb99246be9e72be54f89849503efa212"
+      "sha256": "dfe76d6370a0a60fbf4bbc3700b95e60a0436be26d1b2f9ba1fe37820094d062"
     },
     {
       "byteLength": 42,
       "byteOffset": 120,
       "id": "STR-AP-ACK",
-      "sha256": "b60dcd117b2de38e7be44a500884433785a1962bfbe22e6734faf256b5a29005"
+      "sha256": "edc8f78db7c967f47a77a1cccc1b1b65f9ae96dbcf9e5b4abc9d29bda544122a"
     },
     {
       "byteLength": 66,
       "byteOffset": 162,
       "id": "STR-AP-PAUSE",
-      "sha256": "840ce5e30f691eead4c02da39d9d8cfc09db0756239c45e1b2e58848fff01b30"
+      "sha256": "42db8a67d5bc469b2a6789838717e19bb98239ecbcd8454814cc9fa116fa035a"
     },
     {
       "byteLength": 90,
       "byteOffset": 228,
       "id": "STR-AP-MSG-SENSOR",
-      "sha256": "e915c6283d9e2bbb061bdeeac526fad290f80af5a3a004debfe87ec719aebd80"
+      "sha256": "a0cb2c32718785fbd57a7a665f8897647fa82a580e674348aaa090e4f8b6e11d"
     },
     {
       "byteLength": 114,
       "byteOffset": 318,
       "id": "STR-AP-MSG-LIMIT",
-      "sha256": "483556940232f84effd7a12c8e2d5a2175eae76d597157986070c46ee4341f15"
+      "sha256": "336dcf9121aec02818759c64c14840b602370adc0a84b8b2031e0e60208c8789"
     },
     {
       "byteLength": 72,
       "byteOffset": 432,
       "id": "STR-AP-MSG-BATTERY",
-      "sha256": "fa1f05057592182c7cd87905c3c454de10d6f03ac2f9fd8b78f80921ae7ca159"
+      "sha256": "255ff53a8f2a7439a752d5a8fe38172af7b0ea635d5733d174d221a219cd4f02"
     },
     {
       "byteLength": 72,
       "byteOffset": 504,
       "id": "STR-AP-MSG-SERVICE",
-      "sha256": "44943c9a47fa03032f841c0f8c17c59e67602837c106e1bdf51e92c03eb4740f"
+      "sha256": "05a8310df156190d002b2661d8477ba72bae7ca50e2cdff1faa4190994d98b08"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 576,
     "path": "runs.bin",
-    "sha256": "f2af2cbe71291e2d4991ab6c63656dec2d13a6816e5b1a7e45466786845f6883"
+    "sha256": "6c6706eadf7935d90857f977df406394039f4066c9295c37764878c90b75481c"
   }
 }

@@ -57,6 +57,10 @@ namespace cli  = mdux::tools::cli;
 namespace json = mdux::evidence::json;
 namespace mv   = mdux::verify;
 
+/// The page each `Tabs` or `Pager` of the screen being verified shows (#532). A paged screen is verified one page
+/// at a time, on a copy that holds only that page's nodes, so every frame of the run is bound the same way.
+thread_local const mdux::medui::PageSlot* shownPage = nullptr;
+
 [[nodiscard]] std::filesystem::path normalizeScreenDirectory(std::filesystem::path path) {
     path = path.lexically_normal();
     while (!path.has_filename()) {
@@ -778,6 +782,41 @@ TableData tableData(const mdux::medui::ScreenPackage& screen, const TablePage& p
     return data;
 }
 
+namespace {
+
+/// `render()` with the page being verified bound, for a screen that still holds its switcher.
+[[nodiscard]] auto
+renderShown(const mdux::medui::ScreenPackage&    screen,
+            mdux::draw::DrawList&                list,
+            const mdux::medui::TextBinding&      text       = {},
+            const mdux::medui::ImageBinding&     image      = {},
+            const mdux::medui::SignalBinding&    signals    = {},
+            const mdux::medui::ReadingBinding&   readings   = {},
+            const mdux::medui::StatusBinding&    status     = {},
+            const mdux::medui::TextInputBinding& inputs     = {},
+            const mdux::medui::ViewportBinding&  viewports  = {},
+            const mdux::medui::ThemeBinding&     theme      = {},
+            const mdux::medui::StateBinding&     states     = {},
+            const mdux::medui::ChoiceBinding&    choices    = {},
+            const mdux::medui::RangeBinding&     ranges     = {},
+            const mdux::medui::SelectionBinding& selections = {},
+            const mdux::medui::ScalarBinding&    scalars    = {},
+            const mdux::medui::ChartBinding&     charts     = {},
+            const mdux::medui::TableBinding&     tables     = {},
+            const mdux::medui::KeyboardView&     keyboards  = {},
+            const mdux::medui::DateTimeBinding&  dates      = {},
+            const mdux::medui::MotionView&       motion     = {},
+            const mdux::medui::AlarmBinding&     alarms     = {},
+            const mdux::medui::ParameterBinding& parameters = {}) noexcept {
+    const bool holds = shownPage != nullptr && screen.find(shownPage->nodeId) != nullptr;
+    const auto pages = mdux::medui::PageBinding::create(screen, {shownPage, holds ? std::size_t{1} : std::size_t{0}});
+    return mdux::medui::render(screen, list, text, image, signals, readings, status, inputs, viewports, theme, states, choices, ranges, selections, scalars,
+                               charts, tables, keyboards, dates, motion, alarms, parameters,
+                               pages.value_or(mdux::medui::PageBinding{}));
+}
+
+}  // namespace
+
 TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
     TextTargets result;
     for (const mdux::medui::CompiledNode& node : screen.nodes) {
@@ -787,6 +826,17 @@ TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
         }
         if (const auto* selection = std::get_if<mdux::medui::SelectionSpec>(&node.payload); selection != nullptr) {
             addSelectionTargets(result, node, *selection);
+            continue;
+        }
+        // One word per tab, as the page being verified draws it (#532).
+        if (const auto* paged = std::get_if<mdux::medui::PagedSpec>(&node.payload); paged != nullptr) {
+            const std::size_t tabs = std::min(paged->tabKeys.size(), mdux::medui::maxTabs);
+            for (std::size_t tab = 0; tab < tabs; ++tab) {
+                const bool shown = shownPage != nullptr && shownPage->nodeId == node.id && shownPage->page == tab;
+                if (const auto word = mv::choiceWord(node, shown ? tabs + tab : tab); word.has_value()) {
+                    result.targets.push_back({.node = *word, .owner = node.id, .id = std::format("{}/{}", node.id, tab), .value = 0});
+                }
+            }
             continue;
         }
         const auto* choice = std::get_if<mdux::medui::ChoiceSpec>(&node.payload);
@@ -1730,15 +1780,14 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             const auto      font  = values.ranges.empty() && rows.slots.empty() ? mdux::medui::TextBinding{} : words;
             base->reset();
             const bool unmarkedDrawn =
-                mdux::medui::render(screen, *base, font, {}, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged, listed, gauged, {}, paged).has_value();
+                renderShown(screen, *base, font, {}, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged, listed, gauged, {}, paged).has_value();
             StateGolden golden{.theme = theme.id, .nodeId = item.nodeId, .state = item.label};
             const std::array<mdux::medui::StateSlot, 1> slot{
                 mdux::medui::StateSlot{.nodeId = item.nodeId, .interaction = item.interaction, .quality = item.quality, .option = item.option}
             };
             const auto states = mdux::medui::StateBinding::create(screen, slot);
             marked->reset();
-            const auto drawn = mdux::medui::
-                render(screen, *marked, font, {}, {}, {}, shown, {}, {}, theme.binding, states.value_or(mdux::medui::StateBinding{}), chosen, ranged, listed, gauged);
+            const auto drawn = renderShown(screen, *marked, font, {}, {}, {}, shown, {}, {}, theme.binding, states.value_or(mdux::medui::StateBinding{}), chosen, ranged, listed, gauged);
             if (!unmarkedDrawn || !drawn.has_value()) {
                 golden.refused = drawn.has_value() ? std::string{"the unmarked frame was refused"} : std::string{mdux::medui::describe(drawn.error())};
                 goldens.push_back(std::move(golden));
@@ -2186,7 +2235,18 @@ struct TableFrames {
 
 }  // namespace
 
-RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOptions& options) {
+namespace {
+
+/// What one view of a paged screen verified, for `run()` to merge. `pages` is 0 for a screen with no `Tabs` or
+/// `Pager`, which has one view.
+struct PageView {
+    std::size_t              pages{0};
+    std::string              switcher;  ///< the id of the `Tabs` or `Pager`
+    std::vector<std::string> own;       ///< the ids of the nodes on this page
+};
+
+/// One verification of the screen, with page `page` of its `Tabs` or `Pager` shown.
+RunResult runView(const std::filesystem::path& requestedScreenDirectory, const RunOptions& options, std::size_t pageIndex, PageView& pageView) {
     const std::filesystem::path& artifactRoot = options.artifactRoot;
     RunResult                    result;
     const std::filesystem::path  screenDirectory = normalizeScreenDirectory(requestedScreenDirectory);
@@ -2208,6 +2268,45 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
     // The verifier checks pixels, which ADR-063's rule does not change, and renders most frames with no state
     // bound. So it holds the rule off here, in its own copy, rather than stating `Valid` at every render.
     compiled.requiresStatedQuality = false;
+    // A paged screen is verified one page at a time: the nodes of the other pages are left out and the page's own
+    // are ordinary nodes, drawn with the switcher showing that page (ADR-070).
+    std::vector<mdux::medui::CompiledNode> pageNodes;
+    std::vector<mdux::medui::CompiledNode> pageMirrored;
+    std::vector<std::string>               hidden;
+    mdux::medui::PageSlot                  pageSlot{};
+    for (const mdux::medui::CompiledNode& node : compiled.nodes) {
+        if (const auto* paged = std::get_if<mdux::medui::PagedSpec>(&node.payload); paged != nullptr) {
+            pageView.pages    = mdux::medui::pageCount(*paged);
+            pageView.switcher = std::string{node.id};
+            pageSlot          = {.nodeId = node.id, .page = static_cast<std::uint32_t>(pageIndex)};
+        }
+    }
+    if (pageView.pages != 0) {
+        const auto project = [pageIndex](std::span<const mdux::medui::CompiledNode> nodes, std::vector<mdux::medui::CompiledNode>& kept) {
+            for (const mdux::medui::CompiledNode& node : nodes) {
+                if (node.page.owner == 0 || node.page.child == pageIndex) {
+                    kept.push_back(node);
+                    kept.back().page = {};
+                }
+            }
+        };
+        for (const mdux::medui::CompiledNode& node : compiled.nodes) {
+            if (node.page.owner != 0) {
+                (node.page.child == pageIndex ? pageView.own : hidden).emplace_back(node.id);
+            }
+        }
+        project(compiled.nodes, pageNodes);
+        project(compiled.mirroredNodes, pageMirrored);
+        compiled.nodes         = pageNodes;
+        compiled.mirroredNodes = pageMirrored;
+        shownPage              = &pageSlot;
+    }
+    // Cleared on every way out, since `pageSlot` lives here.
+    const struct Unbind {
+        ~Unbind() {
+            shownPage = nullptr;
+        }
+    } unbind;
     const auto arranged = compiled.variant(options.direction);
     const bool mirrored = options.direction == mdux::medui::LayoutDirection::RightToLeft;
     if (!arranged.has_value()) {
@@ -2231,6 +2330,9 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
     std::vector<mv::GoldenEntry> goldens;
     goldens.reserve(ownedGoldens->size());
     for (auto& golden : *ownedGoldens) {
+        if (std::ranges::find(hidden, golden.nodeId) != hidden.end()) {
+            continue;
+        }
         // The committed goldens are the left-to-right ones; the mirrored rectangles must be their
         // reflection, which `GoldenExpectation::create()` then holds the package to.
         if (mirrored) {
@@ -2590,7 +2692,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                          const mdux::medui::ChartBinding*     plot,
                                          const mdux::medui::TableBinding*     table) {
             drawList->reset();
-            return mdux::medui::render(arrangement,
+            return renderShown(arrangement,
                                        *drawList,
                                        hasText ? *binding : mdux::medui::TextBinding{},
                                        imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
@@ -2760,7 +2862,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             const auto                                  ranged = mdux::medui::RangeBinding::create(only, slots);
             drawList->reset();
             if (!ranged.has_value()
-                || !mdux::medui::render(only, *drawList, *binding, {}, {}, {}, {}, {}, {}, theme, {}, {}, *ranged).has_value()) {
+                || !renderShown(only, *drawList, *binding, {}, {}, {}, {}, {}, {}, theme, {}, {}, *ranged).has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "screen runtime refused range control '" + std::string{node.id} + "' alone");
                 return result;
             }
@@ -2801,7 +2903,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             const auto readings = mdux::medui::ReadingBinding::create(beneath, shown, samples.now.has_value() ? &*samples.now : nullptr, samples.clockColor);
             drawList->reset();
             if (!readings.has_value()
-                || !mdux::medui::render(beneath, *drawList, *binding, imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{}, {}, *readings, {}, {}, {}, theme)
+                || !renderShown(beneath, *drawList, *binding, imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{}, {}, *readings, {}, {}, {}, theme)
                      .has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "screen runtime refused scale '" + std::string{screen.nodes[index].id} + "' on its ground");
                 return result;
@@ -2857,7 +2959,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             only.nodes                       = expectedWords;
             const auto                 bound = mdux::medui::ReadingBinding::create(only, slots, nullptr, {});
             drawList->reset();
-            if (!bound.has_value() || !mdux::medui::render(only, *drawList, *binding, {}, {}, *bound, {}, {}, {}, theme).has_value()) {
+            if (!bound.has_value() || !renderShown(only, *drawList, *binding, {}, {}, *bound, {}, {}, {}, theme).has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "screen runtime refused the headings of '" + std::string{node.id} + "'");
                 return result;
             }
@@ -2890,7 +2992,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             mdux::medui::ScreenPackage beneath = screen;
             beneath.nodes                      = screen.nodes.first(index);
             drawList->reset();
-            if (!mdux::medui::render(beneath, *drawList, hasText ? *binding : mdux::medui::TextBinding{}, imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{}, {}, {}, {}, {}, {}, theme)
+            if (!renderShown(beneath, *drawList, hasText ? *binding : mdux::medui::TextBinding{}, imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{}, {}, {}, {}, {}, {}, theme)
                      .has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "screen runtime refused what lies beneath '" + std::string{screen.nodes[index].id} + "'");
                 return result;
@@ -2960,7 +3062,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 const auto                 bound = mdux::medui::TableBinding::create(only, held.slots);
                 drawList->reset();
                 if (!bound.has_value()
-                    || !mdux::medui::render(only, *drawList, *binding, {}, {}, {}, {}, {}, {}, theme, {}, {}, {}, {}, {}, {}, *bound).has_value()) {
+                    || !renderShown(only, *drawList, *binding, {}, {}, {}, {}, {}, {}, theme, {}, {}, {}, {}, {}, {}, *bound).has_value()) {
                     report(result.diagnostics, packagePath, "VUI008", "screen runtime refused table '" + std::string{node.id} + "' alone");
                     return result;
                 }
@@ -3437,7 +3539,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                          const mdux::medui::SelectionBinding& selections,
                                          const mdux::medui::MotionView&       motion) -> std::optional<Frame> {
                 drawList->reset();
-                const auto drawn = mdux::medui::render(screen,
+                const auto drawn = renderShown(screen,
                                                        *drawList,
                                                        hasText ? *binding : mdux::medui::TextBinding{},
                                                        imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
@@ -3596,7 +3698,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             using Frame = std::vector<mdux::core::ColorRgba8>;
             const auto alarmFrame = [&](const mdux::medui::AlarmBinding& alarms, const mdux::medui::MotionView& motion) -> std::optional<Frame> {
                 drawList->reset();
-                const auto drawn = mdux::medui::render(screen,
+                const auto drawn = renderShown(screen,
                                                        *drawList,
                                                        hasText ? *binding : mdux::medui::TextBinding{},
                                                        imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
@@ -3783,7 +3885,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             using Frame = std::vector<mdux::core::ColorRgba8>;
             const auto tileFrame = [&](const mdux::medui::ParameterBinding& parameters, const mdux::medui::MotionView& motion) -> std::optional<Frame> {
                 drawList->reset();
-                const auto drawn = mdux::medui::render(screen,
+                const auto drawn = renderShown(screen,
                                                        *drawList,
                                                        hasText ? *binding : mdux::medui::TextBinding{},
                                                        imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
@@ -3924,7 +4026,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 return Marked{};
             }
             drawList->reset();
-            const auto drawn = mdux::medui::render(screen,
+            const auto drawn = renderShown(screen,
                                                    *drawList,
                                                    hasText ? *binding : mdux::medui::TextBinding{},
                                                    imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
@@ -4181,6 +4283,76 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         for (const Outcome& outcome : result.outcomes) {
             if (!outcome.held())
                 reportFailure(result, packagePath, outcome);
+        }
+    }
+    return result;
+}
+
+}  // namespace
+
+RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOptions& options) {
+    // A page's attachments go in a directory of their own, so the pages do not overwrite each other.
+    const auto optionsFor = [&options](std::size_t page) {
+        RunOptions each = options;
+        if (page != 0) {
+            const std::string folder = std::format("page-{}", page);
+            if (!each.diffImageDirectory.empty()) {
+                each.diffImageDirectory /= folder;
+            }
+            if (!each.frameImageDirectory.empty()) {
+                each.frameImageDirectory /= folder;
+            }
+        }
+        return each;
+    };
+    PageView  first;
+    RunResult result = runView(requestedScreenDirectory, optionsFor(0), 0, first);
+    for (std::size_t page = 1; page < first.pages && result.state != RunState::CouldNotRun; ++page) {
+        PageView  view;
+        RunResult next = runView(requestedScreenDirectory, optionsFor(page), page, view);
+        // The first view keeps every obligation. A later one adds what is true of its page alone: its own nodes,
+        // and the switcher as it draws that page, named `<node>@<page>`.
+        const auto renamed = [&view, page](std::string& nodeId) {
+            const std::string_view owner = std::string_view{nodeId}.substr(0, nodeId.find('/'));
+            if (owner == view.switcher) {
+                nodeId.insert(owner.size(), std::format("@{}", page));
+                return true;
+            }
+            return std::ranges::find(view.own, owner) != view.own.end();
+        };
+        for (Obligation& obligation : next.obligations) {
+            if (renamed(obligation.nodeId)) {
+                result.obligations.push_back(std::move(obligation));
+            }
+        }
+        for (Outcome& outcome : next.outcomes) {
+            // A failure elsewhere on this page's frame is still a failure, whatever node it names.
+            if (renamed(outcome.nodeId) || !outcome.held()) {
+                result.outcomes.push_back(std::move(outcome));
+            }
+        }
+        for (auto& golden : next.stateGoldens) {
+            if (std::ranges::find(view.own, golden.nodeId) != view.own.end()) {
+                result.stateGoldens.push_back(std::move(golden));
+            }
+        }
+        for (NotMeaningful& entry : next.notMeaningful) {
+            if (renamed(entry.nodeId) && !std::ranges::contains(result.notMeaningful, entry)) {
+                result.notMeaningful.push_back(std::move(entry));
+            }
+        }
+        for (cli::Diagnostic& diagnostic : next.diagnostics) {
+            if (!std::ranges::any_of(result.diagnostics, [&](const cli::Diagnostic& held) {
+                    return held.code == diagnostic.code && held.message == diagnostic.message;
+                })) {
+                result.diagnostics.push_back(std::move(diagnostic));
+            }
+        }
+        std::ranges::move(next.diffImages, std::back_inserter(result.diffImages));
+        std::ranges::move(next.frameImages, std::back_inserter(result.frameImages));
+        result.renderCount += next.renderCount;
+        if (next.state != RunState::Passed) {
+            result.state = next.state == RunState::CouldNotRun || result.state == RunState::CouldNotRun ? RunState::CouldNotRun : RunState::ChecksFailed;
         }
     }
     return result;

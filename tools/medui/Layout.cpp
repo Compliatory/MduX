@@ -95,7 +95,8 @@ namespace {
 /// Whether a component holds children. `Row` is the pinned container; the others are local
 /// extensions (A2-DRAFT-A6).
 [[nodiscard]] bool isContainer(const ast::Node& node) noexcept {
-    return node.component == "Row" || node.component == "Column" || node.component == "Grid" || node.component == "Overlay" || node.component == "Dialog";
+    return node.component == "Row" || node.component == "Column" || node.component == "Grid" || node.component == "Overlay" || node.component == "Dialog"
+           || node.component == "Card" || node.component == "Tabs" || node.component == "Pager";
 }
 
 /// The most containers one node may sit inside; the parser enforces it for parsed sources, and
@@ -227,7 +228,7 @@ public:
             ++flowIndex;
         }
 
-        if (!validateUniqueIds() || !validatePositionedOverlap() || !validateImageSizes()) {
+        if (!validateUniqueIds() || !validatePositionedOverlap() || !validateImageSizes() || !validateKeyboardPages()) {
             return std::move(result_);
         }
         orderBackgroundsUnderWhatTheyOverlap();
@@ -470,6 +471,12 @@ private:
         if (node.component == "Dialog") {
             return placeDialog(node, bounds, positioned, depth);
         }
+        if (node.component == "Card") {
+            return placeCard(node, bounds, positioned, depth);
+        }
+        if (node.component == "Tabs" || node.component == "Pager") {
+            return placePaged(node, bounds, positioned, depth);
+        }
         if (!isContainer(node)) {
             appendLeaf(node, bounds, positioned);
             return true;
@@ -486,7 +493,9 @@ private:
                                                  .synthetic      = true,
                                                  .overlays       = overlays_,
                                                  .descendantsEnd = 0,
-                                                 .dialog         = dialog_});
+                                                 .holders        = holders_,
+                                                 .pageOf         = pageOf_,
+                                                 .page           = page_});
         }
         const auto spacing = spacingOf(node);
         if (!spacing) {
@@ -531,10 +540,62 @@ private:
             report(Code::LayoutOverflow, dialog.position, std::format("Dialog '{}' leaves no room for its content", idOf(dialog)));
             return false;
         }
-        dialog_           = idOf(dialog);
+        holders_.push_back(idOf(dialog));
         const bool placed = resolveColumn(dialog, body, *spacing, depth);
-        dialog_.clear();
+        holders_.pop_back();
         return placed;
+    }
+
+    /// A `Card` (#532) is a node of its own, drawn first, and holds its children as a `Column` does inside its
+    /// inset and below its title.
+    bool placeCard(const ast::Node& card, LayoutRect bounds, bool positioned, std::size_t depth) {
+        appendLeaf(card, bounds, positioned);
+        const auto spacing = spacingOf(card);
+        if (!spacing) {
+            return false;
+        }
+        const std::int64_t inset = mdux::medui::cardInset;
+        const std::int64_t top   = fieldFor(card, "title") != nullptr ? mdux::medui::cardTitleHeight : inset;
+        const LayoutRect   body{.x = bounds.x + inset, .y = bounds.y + top, .width = bounds.width - 2 * inset, .height = bounds.height - top - inset};
+        if (body.width <= 0 || body.height <= 0) {
+            report(Code::LayoutOverflow, card.position, std::format("Card '{}' leaves no room for its content", idOf(card)));
+            return false;
+        }
+        holders_.push_back(idOf(card));
+        const bool placed = resolveColumn(card, body, *spacing, depth);
+        holders_.pop_back();
+        return placed;
+    }
+
+    /// `Tabs` and `Pager` (#532) are a node of their own, the strip, and give every child the whole body in
+    /// turn: each child is one page, solved at build time. A child smaller than the body sits at its top left.
+    bool placePaged(const ast::Node& paged, LayoutRect bounds, bool positioned, std::size_t depth) {
+        appendLeaf(paged, bounds, positioned);
+        const bool         tabs   = paged.component == "Tabs";
+        const std::int64_t strip  = mdux::medui::pagedStripHeight;
+        const std::int64_t pages  = static_cast<std::int64_t>(paged.children.size());
+        const std::int64_t least  = tabs ? pages * mdux::medui::leastTabWidth : 2 * mdux::medui::pagerButtonWidth + mdux::medui::leastTabWidth;
+        const LayoutRect   body{.x = bounds.x, .y = tabs ? bounds.y + strip : bounds.y, .width = bounds.width, .height = bounds.height - strip};
+        if (bounds.width < least || body.height <= 0) {
+            report(Code::LayoutOverflow,
+                   paged.position,
+                   std::format("{} '{}' needs at least {} px of width and more than {} px of height", paged.component, idOf(paged), least, strip));
+            return false;
+        }
+        holders_.push_back(idOf(paged));
+        pageOf_ = idOf(paged);
+        bool ok = true;
+        for (std::size_t index = 0; ok && index < paged.children.size(); ++index) {
+            const ast::Node& child  = paged.children[index];
+            const auto       width  = extentOf(child, widthOf(child), body.width, "wider than a page of", paged);
+            const auto       height = extentOf(child, sizeOf(child, "height"), body.height, "taller than a page of", paged);
+            page_                   = index;
+            ok = width.has_value() && height.has_value() && place(child, {.x = body.x, .y = body.y, .width = *width, .height = *height}, false, depth + 1);
+        }
+        holders_.pop_back();
+        pageOf_.clear();
+        page_ = 0;
+        return ok;
     }
 
     /// Places a positioned child at its absolute coordinates, which must lie inside `bounds`.
@@ -767,7 +828,27 @@ private:
                          .synthetic      = false,
                          .overlays       = overlays_,
                          .descendantsEnd = 0,
-                         .dialog         = dialog_});
+                         .holders        = holders_,
+                         .pageOf         = pageOf_,
+                         .page           = page_});
+    }
+
+    /// A keyboard types into a field that is on screen with it (MDUX-X041).
+    bool validateKeyboardPages() {
+        for (const ResolvedNode& node : result_.nodes) {
+            const ast::Field* target = fieldFor(node.source, "target");
+            if (node.synthetic || target == nullptr || target->value == nullptr) {
+                continue;
+            }
+            const auto field = std::ranges::find(result_.nodes, target->value->text, &ResolvedNode::id);
+            if (field != result_.nodes.end() && !field->pageOf.empty() && (node.pageOf != field->pageOf || node.page != field->page)) {
+                report(Code::KeyboardTargetOnAnotherPage,
+                       target->value->position,
+                       std::format("'{}' types into '{}', which is on a page '{}' is not on", node.id, field->id, node.id));
+                return false;
+            }
+        }
+        return true;
     }
 
     /// Rechecks identifiers after synthetic background nodes have been added.
@@ -811,8 +892,10 @@ private:
             }
             std::optional<std::size_t> target;
             for (std::size_t earlier = 0; earlier < index; ++earlier) {
+                // A container's own node stays under what it holds, and another page is never on screen with this one.
                 if (!nodes[earlier].synthetic && overlaps(nodes[earlier].bounds, nodes[index].bounds)
-                    && !underDifferentOverlayChildren(nodes[earlier], nodes[index])) {
+                    && !underDifferentOverlayChildren(nodes[earlier], nodes[index]) && !holds(nodes[earlier], nodes[index])
+                    && !onDifferentPages(nodes[earlier], nodes[index])) {
                     target = earlier;
                     break;
                 }
@@ -841,6 +924,14 @@ private:
         }
     }
 
+    [[nodiscard]] static bool holds(const ResolvedNode& outer, const ResolvedNode& inner) {
+        return std::ranges::find(inner.holders, outer.id) != inner.holders.end();
+    }
+
+    [[nodiscard]] static bool onDifferentPages(const ResolvedNode& a, const ResolvedNode& b) {
+        return !a.pageOf.empty() && a.pageOf == b.pageOf && a.page != b.page;
+    }
+
     /// Rejects overlap involving a positioned node; synthetic backgrounds are underlays.
     bool validatePositionedOverlap() {
         for (std::size_t first = 0; first < result_.nodes.size(); ++first) {
@@ -850,11 +941,8 @@ private:
                 if (a.synthetic || b.synthetic || (!a.positioned && !b.positioned) || !overlaps(a.bounds, b.bounds)) {
                     continue;
                 }
-                // A Dialog's own node lies under what it holds: its children, not whatever happens to fit inside it.
-                const auto holds = [](const ResolvedNode& outer, const ResolvedNode& inner) {
-                    return outer.component == "Dialog" && inner.dialog == outer.id;
-                };
-                if (holds(a, b) || holds(b, a)) {
+                // A container's own node lies under what it holds: its children, not whatever happens to fit inside it.
+                if (holds(a, b) || holds(b, a) || onDifferentPages(a, b)) {
                     continue;
                 }
                 // Two nodes under different children of the same Overlay are meant to overlap.
@@ -885,7 +973,9 @@ private:
     std::int64_t padding_{0};
     /// The Overlays around the node being placed; each emitted node keeps a copy (`ResolvedNode::overlays`).
     std::vector<std::pair<std::size_t, std::size_t>> overlays_;
-    std::string dialog_;  ///< the Dialog being placed, or empty
+    std::vector<std::string> holders_;  ///< `ResolvedNode::holders` of the node being placed
+    std::string              pageOf_;
+    std::size_t              page_{0};
     std::size_t                                      overlayCount_{0};
 };
 

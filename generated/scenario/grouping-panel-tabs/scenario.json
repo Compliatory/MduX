@@ -1,0 +1,269 @@
+{
+  "captureNames": [
+    "service",
+    "about"
+  ],
+  "id": "grouping-panel-tabs",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 11,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-GP-TABS",
+    "SRS-GP-HALT"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "grouping-panel",
+  "steps": [
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 112,
+        "y": 236
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 112,
+        "y": 236
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "activations",
+        "node": "dim"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "button",
+        "node": "dim",
+        "source": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "details",
+        "part": "0",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "details",
+        "part": "0",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "details",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 112,
+        "y": 236
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 112,
+        "y": 236
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "dim"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "activations",
+        "node": "selfTest"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "button",
+        "node": "dim",
+        "source": "DIM"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "details",
+        "part": "1",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "details",
+        "part": "1",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "details",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 112,
+        "y": 236
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 112,
+        "y": 236
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "dim"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "selfTest"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "button",
+        "node": "selfTest",
+        "source": "SELF_TEST"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "service"
+    },
+    {
+      "kind": "bind",
+      "node": "details",
+      "value": 2
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 112,
+        "y": 236
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 112,
+        "y": 236
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "dim"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "selfTest"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "button",
+        "node": "dim",
+        "source": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "about"
+    }
+  ]
+}

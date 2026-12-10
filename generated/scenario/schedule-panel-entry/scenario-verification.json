@@ -17,7 +17,7 @@
     {
       "id": "schedule-panel",
       "role": "screenPackage",
-      "sha256": "b2955f983abaac3a1a99003b64e9d23dccd6818cf1d0ef75d6addbbb1c34dafe"
+      "sha256": "3db18efad9833789b4bbff01d26df6d2500abbdb8d1549506a401f8de3a038a3"
     },
     {
       "id": "schedule-panel",
@@ -39,43 +39,43 @@
       "id": "dejavu-ui",
       "locale": "en-US",
       "role": "fontPackage",
-      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
     },
     {
       "id": "schedule-panel-fr-fr",
       "locale": "fr-FR",
       "role": "textPackage",
-      "sha256": "5f8419b3ff2938e9969843e24f811d73bf36fd2995c9ba6c5a018e65301b4192"
+      "sha256": "0d8368faf647dfc710a074e8e924f662beb1d3850d9d460e6af92c1059ae7643"
     },
     {
       "id": "dejavu-ui",
       "locale": "fr-FR",
       "role": "fontPackage",
-      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
     },
     {
       "id": "schedule-panel-ru-ru",
       "locale": "ru-RU",
       "role": "textPackage",
-      "sha256": "3bf68f2246440e016f6948aef05ad771a0e0ae09afd798c51ac6c8a0b426b5c5"
+      "sha256": "9e1d542c1a337176f53c4c3ef24c630b51718851d88016b2fb3e3eeb452b7d35"
     },
     {
       "id": "dejavu-ui",
       "locale": "ru-RU",
       "role": "fontPackage",
-      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
     },
     {
       "id": "schedule-panel-vi-vn",
       "locale": "vi-VN",
       "role": "textPackage",
-      "sha256": "d89081bd95d9a59f1bfccead8422aa644ace0c2856f19b053b3a7b393ef2303f"
+      "sha256": "9d807d687d98889dbd17792735d6e60598b4e4940edca09b43c43e59f3a2921c"
     },
     {
       "id": "dejavu-ui",
       "locale": "vi-VN",
       "role": "fontPackage",
-      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
     }
   ],
   "kind": "scenario",

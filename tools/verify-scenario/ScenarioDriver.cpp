@@ -296,7 +296,8 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
     };
     std::vector<std::string_view> ids;
     for (const ms::CompiledNode& node : screen.nodes) {
-        if (driven(node)) {
+        // A node on a tab or pager page may be hidden at a capture (#532): the static gate checks each page.
+        if (node.page.owner == 0 && driven(node)) {
             ids.push_back(node.id);
         }
     }
@@ -323,7 +324,10 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
     for (const auto& word : mdux::tools::verify::textTargets(screen).targets) {
         // A table's cell words are `<node>/text/<n>` or `<node>/state/<n>` (#492): which row shows which
         // is the host's data, so only the static gate, which binds its own rows, can check them.
-        if (word.frame != 0 || word.value != 0 || std::ranges::contains(sceneNodes, std::string_view{word.owner})
+        // So may the words on a tab or pager page, and which tab word is shown is the capture's own.
+        const ms::CompiledNode* const owner = screen.find(word.owner);
+        const bool                    paged = owner != nullptr && (owner->page.owner != 0 || std::holds_alternative<ms::PagedSpec>(owner->payload));
+        if (paged || word.frame != 0 || word.value != 0 || std::ranges::contains(sceneNodes, std::string_view{word.owner})
             || std::ranges::count(word.id, '/') > 1) {
             unseen.emplace_back(word.id);
         }

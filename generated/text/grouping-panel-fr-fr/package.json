@@ -1,0 +1,87 @@
+{
+  "atlas": "dejavu-ui",
+  "id": "grouping-panel-fr-fr",
+  "kind": "text",
+  "locale": "fr-FR",
+  "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 160,
+    "minus": 45,
+    "zeroDigit": 48
+  },
+  "runs": [
+    {
+      "byteLength": 36,
+      "byteOffset": 0,
+      "id": "STR-GP-SUMMARY",
+      "sha256": "762ed764e51293c6452cc9b46385743f0e88947c135a9bd9355f58d80e6e5551"
+    },
+    {
+      "byteLength": 150,
+      "byteOffset": 36,
+      "id": "STR-GP-SUMMARY-TEXT",
+      "sha256": "7df86b299c4f0bf8fe943ee5a4815f3e06c84887076c963dc32173ae58e5873e"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 186,
+      "id": "STR-GP-DISPLAY",
+      "sha256": "f23888994e5e5b78e3b5aa8e8f3285058c6e5789c3929a896067e867e7edb38f"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 240,
+      "id": "STR-GP-SERVICE",
+      "sha256": "6a789a95708ed76d3345c5140be1f98657f78edb66c793b5267dc8b2c522fa61"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 294,
+      "id": "STR-GP-ABOUT",
+      "sha256": "b69065cad7e25617a764b78e64815c3850e9ee6817b47153f25a9c301e465689"
+    },
+    {
+      "byteLength": 126,
+      "byteOffset": 342,
+      "id": "STR-GP-DISPLAY-TEXT",
+      "sha256": "d51a0c1fcfb6cec8a54e1b356c0d4469709423dce6566344f317aa325985bcb3"
+    },
+    {
+      "byteLength": 126,
+      "byteOffset": 468,
+      "id": "STR-GP-SERVICE-TEXT",
+      "sha256": "7bf279ad479a9d75c37d748469bc5d3e215f934d09a75df952dbf79f85028f2b"
+    },
+    {
+      "byteLength": 144,
+      "byteOffset": 594,
+      "id": "STR-GP-ABOUT-TEXT",
+      "sha256": "a96604da065f1e659713a9b465f391c78c6f0226103df6b170c63f4b3db6584c"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 738,
+      "id": "STR-GP-DIM",
+      "sha256": "e3078c3771c6e531c360a65019c416671bede72218cffb530a694b4015b6a0a9"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 786,
+      "id": "STR-GP-SELF-TEST",
+      "sha256": "e36f6424b20855466758615d1e7e0d374641774cfb069d24d66e0d4158fff49a"
+    },
+    {
+      "byteLength": 30,
+      "byteOffset": 840,
+      "id": "STR-GP-HALT",
+      "sha256": "7cfb467e59256a1f7f593acc26b4dac2665e6fbf847c3c69614253d5e7f03eaf"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 870,
+    "path": "runs.bin",
+    "sha256": "67186f79b0d50b368554cbebe59de5d132763b9da9e6930b306b00e59466fbe5"
+  }
+}

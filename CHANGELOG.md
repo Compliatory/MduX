@@ -25,6 +25,17 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Card, Tabs and Pager (#532, ADR-070)
+
+- Three local extensions. `Card` is a framed container with a ground, an optional title and border. `Tabs` and `Pager`
+  show one child at a time; every child is compiled and verified, and the host binds the page shown (`PageBinding`).
+- A hidden page takes no press, focus or key. A pager does not wrap, and an index past the children is refused.
+- New diagnostics: `MDUX-X039` (a node that may not be hidden), `MDUX-X040` (a second switcher), `MDUX-X041` (a key
+  typing into another page).
+- `render()`, `resolvePress()`, `resolveProductPress()` and `KeyboardOperator` take a trailing `PageBinding`.
+- `screenCost()` charges a paged screen its largest page, not the sum.
+- Scenarios `bind` a `Tabs` or `Pager`, and `mdux-preview` fixtures gain a `pages` table.
+
 ### Compiler cache: cppmcache 0.5.1 (#585)
 
 - CI moves to cppmcache 0.5.1, whose setup action installs on a Windows runner that has no `unzip`.

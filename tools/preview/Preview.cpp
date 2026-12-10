@@ -204,7 +204,8 @@ V requirements(const ms::ScreenPackage& screen) {
         else if (kind != "NumericDisplay" && kind != "Clock" && kind != "StatusIndicator" && kind != "TextInput" && kind != "TextArea" && kind != "Message"
                  && !std::holds_alternative<ms::ChoiceSpec>(n.payload) && !std::holds_alternative<ms::RangeSpec>(n.payload)
                  && !std::holds_alternative<ms::SelectionSpec>(n.payload) && !std::holds_alternative<ms::ScalarSpec>(n.payload) && !std::holds_alternative<ms::ChartSpec>(n.payload) && !std::holds_alternative<ms::TableSpec>(n.payload) && !std::holds_alternative<ms::DateTimeSpec>(n.payload)
-                 && !std::holds_alternative<ms::ParameterTileSpec>(n.payload) && !std::holds_alternative<ms::AlarmSpec>(n.payload))
+                 && !std::holds_alternative<ms::ParameterTileSpec>(n.payload) && !std::holds_alternative<ms::AlarmSpec>(n.payload)
+                 && !std::holds_alternative<ms::PagedSpec>(n.payload))
             continue;
         V item = V::emptyObject();
         put(item, "kind", V::string(std::string(kind)));
@@ -230,6 +231,7 @@ V requirements(const ms::ScreenPackage& screen) {
 }
 struct Fixtures {
     std::vector<ms::StateSlot>     states;
+    std::vector<ms::PageSlot>      pages;
     std::vector<ms::ReadingSlot>   readings;
     std::vector<ms::ParameterSlot> parameters;
     std::vector<ms::AlarmSlot>                alarms;
@@ -255,7 +257,7 @@ struct Fixtures {
     std::optional<ms::CivilTime>   now;
     std::string                    clockColor;
     Fixtures(const ms::ScreenPackage& screen, const md::Recipe& recipe, const V& fixture) {
-        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates", "quality", "parameters", "alarms"});
+        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates", "quality", "parameters", "alarms", "pages"});
         std::set<std::pair<std::string, std::string>> used;
         auto                                          lookup = [&](std::string_view category, std::string_view key) -> const V& {
             const auto& table = member(fixture, category);
@@ -459,6 +461,15 @@ struct Fixtures {
                 if (v.find("first"))
                     slot.first = static_cast<std::uint32_t>(number(v, "first", ms::maxTableRows));
                 tables.push_back(slot);
+            } else if (std::holds_alternative<ms::PagedSpec>(n.payload)) {
+                // The tab or page shown, from zero, or null for none. `PageBinding` refuses one past the children.
+                const auto& v = lookup("pages", n.id);
+                if (v.kind() == V::Kind::Null)
+                    continue;
+                auto index = v.asUInt();
+                if (!index || *index >= ms::maxPages)
+                    fail("invalid page index");
+                pages.push_back({.nodeId = n.id, .page = static_cast<std::uint32_t>(*index)});
             } else if (std::holds_alternative<ms::SelectionSpec>(n.payload)) {
                 // `selected` is the chosen option indices, or null for no binding at all.
                 const auto& v = lookup("selections", n.id);
@@ -645,6 +656,7 @@ void render(V&                            out,
     auto                                 marked    = checked(ms::StateBinding::create(screen, f.states));
     auto                                 measured  = checked(ms::ParameterBinding::create(screen, f.parameters));
     auto                                 alarmed   = checked(ms::AlarmBinding::create(screen, f.alarms));
+    auto                                 turned    = checked(ms::PageBinding::create(screen, f.pages));
     auto                                 clear     = color(member(request, "clearColor"));
     std::vector<mdux::draw::UiVertex>    vertices(screen.budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(screen.budget.maxIndices);
@@ -652,7 +664,7 @@ void render(V&                            out,
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, screen.budget);
     if (!list)
         fail("invalid draw storage");
-    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, listed, gauged, plotted, paged, {}, dated, {}, alarmed, measured);
+    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, listed, gauged, plotted, paged, {}, dated, {}, alarmed, measured, turned);
     if (!frame)
         fail("runtime refused frame: " + std::string(ms::describe(frame.error())));
     auto shader = va::loadShader(inputs.root / "generated", ds, reader);
@@ -912,7 +924,7 @@ Response handle(const Service& service, std::string_view route, std::string_view
         put(out, "schemaVersion", V::integer(1));
         if (route == "catalog") {
             put(out, "grammar", md::grammar());
-            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"choices\",\"ranges\",\"selections\",\"fields\",\"signals\",\"viewports\",\"clock\",\"parameters\"]"));
+            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"choices\",\"ranges\",\"selections\",\"fields\",\"signals\",\"viewports\",\"clock\",\"parameters\",\"pages\"]"));
             put(out, "irSchemaVersion", V::unsignedInteger(md::irSchemaVersion));
             put(out,
                 "previewDiagnostics",

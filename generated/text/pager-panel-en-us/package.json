@@ -1,0 +1,57 @@
+{
+  "atlas": "dejavu-ui",
+  "id": "pager-panel-en-us",
+  "kind": "text",
+  "locale": "en-US",
+  "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 46,
+    "group": 44,
+    "minus": 45,
+    "zeroDigit": 48
+  },
+  "runs": [
+    {
+      "byteLength": 102,
+      "byteOffset": 0,
+      "id": "STR-PG-FIRST",
+      "sha256": "59c5dbb56e49d077b3684fcc36bcb88bcdde422350ce2c29a5fb6ce6d8d246e8"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 102,
+      "id": "STR-PG-PREPARE",
+      "sha256": "7e7798eee134f0a3ef394d71e04e07a6c63d9e33a885965a7efde010e835e2a3"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 144,
+      "id": "STR-PG-MIDDLE",
+      "sha256": "51975557b76abd77c1e992870bb5fd4725f42f3d2faee89629e92b2ecce1c9d2"
+    },
+    {
+      "byteLength": 126,
+      "byteOffset": 192,
+      "id": "STR-PG-MIDDLE-TEXT",
+      "sha256": "1706187657f47c697a64c0eba640dc8141ed6b094031d3b1f23cae7354b1b08a"
+    },
+    {
+      "byteLength": 108,
+      "byteOffset": 318,
+      "id": "STR-PG-LAST",
+      "sha256": "7c0099336545cbe5bccd9dc0bb4d3041e02e04069eca34625bc30c8b0b75c312"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 426,
+      "id": "STR-PG-HALT",
+      "sha256": "69ae9d8a9c4519e3d6b9cda3c0884bd77d9e09cf4229e38cb8827bb9bf6fcead"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 450,
+    "path": "runs.bin",
+    "sha256": "eaecbe38d503fa61fb5b5e2e1e9058fbd7433a02050835f7b8c9c7e70e5b685d"
+  }
+}

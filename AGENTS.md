@@ -186,6 +186,10 @@ alarm is never drawn without its word. Read [ADR-064](docs/adr/ADR-064-parameter
 screen's worst case (`MDUX-X038`) and the emitted screen asserts the same. A painter that records a new primitive adds
 its term there and its fullest slot to `tests/verify_ui/CostTests.cpp`; read
 [ADR-068](docs/adr/ADR-068-declared-worst-case-draw-cost.md) first.
+`#532` has added `Card`, `Tabs` and `Pager`, local extensions (`Panel` stays the synthesised background node): the host
+binds the page shown, a hidden page takes nothing, one switcher a screen, and nothing safety-critical, measured or
+alarmed may be hidden (`MDUX-X039`). Read [ADR-070](docs/adr/ADR-070-grouping-containers.md) before touching them or
+`mayBeHidden()`.
 `#499` has given every compiled screen a right-to-left arrangement the host selects with `ScreenPackage::variant()`:
 slots are reflected at build time and only the closed set in `mirrorsContent()` mirrors inside them - a waveform, an image,
 a range or a keypad never does; read [ADR-056](docs/adr/ADR-056-right-to-left-layout-variant.md) before adding a component.
