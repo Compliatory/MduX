@@ -107,6 +107,7 @@ const mdux::spec::Register buttonAndCharTranslation{
                       checks.expect(mx::glfwButtonAction(GLFW_RELEASE) == ms::PointerKind::Up, "RELEASE -> Up");
 
                       checks.expect(mx::charToTextEvent(U'7').scalar == U'7', "an ASCII digit crosses unchanged");
+                      checks.expect(!mx::charToTextEvent(U'7').repeat && mx::charToTextEvent(U'7', true).repeat, "a held key's character says so");
                       checks.expect(mx::charToTextEvent(0x1F642).scalar == U'\U0001F642',
                                     "a non-BMP scalar crosses unchanged — no mapping, no composition");
                       checks.raise();

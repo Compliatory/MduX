@@ -902,6 +902,10 @@ private:
     }
     static void onKey(GLFWwindow* window, int key, int /*scancode*/, int action, int mods) {
         auto* pump = self(window);
+        if (pump != nullptr) {
+            // GLFW delivers a key before the character it types: a held key's characters are repeats.
+            pump->textRepeats_ = action == GLFW_REPEAT;
+        }
         if (pump == nullptr || !pump->enterKeys_.admits(key, action)) {
             return;
         }
@@ -913,7 +917,7 @@ private:
     }
     static void onChar(GLFWwindow* window, unsigned int codepoint) {
         if (auto* pump = self(window)) {
-            pump->enqueue(charToTextEvent(codepoint));
+            pump->enqueue(charToTextEvent(codepoint, pump->textRepeats_));
         }
     }
     static void onFocus(GLFWwindow* window, int focused) {
@@ -971,6 +975,7 @@ private:
     bool                        focusLost_{false};
     EnterKeyOwner               enterKeys_{};
     bool                        overflowed_{false};
+    bool                      textRepeats_{false};  ///< the key last reported was a repeat
 };
 
 }  // namespace mdux::examples

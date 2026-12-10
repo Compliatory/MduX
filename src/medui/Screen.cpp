@@ -5516,11 +5516,12 @@ void KeyboardOperator::enter(const ScreenPackage& screen, Ineligible ineligible,
     }
 }
 
-void KeyboardOperator::openLayer(const ScreenPackage& layer, const ScreenPackage& beneath, Ineligible ineligible, const SelectionBinding& selections) noexcept {
+void KeyboardOperator::openLayer(const ScreenPackage& layer, const ScreenPackage& beneath, Ineligible ineligible, const SelectionBinding& selections,
+                                 const TableBinding& tables) noexcept {
     marked_       = onBeneath_ ? std::string_view{} : focused_;
     markedOption_ = option_;
     beneath_      = beneath;
-    enter(layer, ineligible, selections);
+    enter(layer, ineligible, selections, tables);
 }
 
 void KeyboardOperator::closeLayer(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {

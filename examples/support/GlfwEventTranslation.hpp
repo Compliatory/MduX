@@ -101,9 +101,10 @@ private:
 }
 
 /// One committed Unicode scalar from the GLFW char callback, unchanged (ADR-010: no mapping, no
-/// composition, no shaping — the platform's keymap/IME already resolved it).
-[[nodiscard]] inline mdux::medui::TextEvent charToTextEvent(unsigned int codepoint) noexcept {
-    return mdux::medui::TextEvent{.scalar = static_cast<char32_t>(codepoint)};
+/// composition, no shaping — the platform's keymap/IME already resolved it). The char callback says nothing of
+/// repetition, so `repeat` is what the caller learnt from the key callback before it (ADR-060).
+[[nodiscard]] inline mdux::medui::TextEvent charToTextEvent(unsigned int codepoint, bool repeat = false) noexcept {
+    return mdux::medui::TextEvent{.scalar = static_cast<char32_t>(codepoint), .repeat = repeat};
 }
 
 }  // namespace mdux::examples

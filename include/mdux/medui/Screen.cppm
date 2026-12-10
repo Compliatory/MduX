@@ -2635,7 +2635,8 @@ public:
 
     /// A modal layer opened over `beneath`: remembers the focus, confines it to `layer` (later calls pass
     /// `layer` as the screen) and enters it. One layer at a time, as `Navigator` opens them.
-    void openLayer(const ScreenPackage& layer, const ScreenPackage& beneath, Ineligible ineligible = {}, const SelectionBinding& selections = {}) noexcept;
+    void openLayer(const ScreenPackage& layer, const ScreenPackage& beneath, Ineligible ineligible = {}, const SelectionBinding& selections = {},
+                   const TableBinding& tables = {}) noexcept;
     /// The layer closed: lifts the confinement and restores the focus that opened it, if still focusable.
     void closeLayer(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
 
