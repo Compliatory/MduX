@@ -134,11 +134,11 @@ struct Renderers {
         const auto screens = mx::galleryPages();
         const auto budget  = app.shellScreen().budget;
         const auto shader  = mdux::shader::generated::mdux_ui::package();
-        const auto face    = [&](std::string_view id) {
+        const auto face    = [&](std::string_view id, const draw::DrawBudget& room) {
             const mx::GalleryFont* const font = assets.font(id);
             return rnd::UiRenderer::createWithCoverageAtlas(context,
                                                             shader,
-                                                            budget,
+                                                            room,
                                                             font->atlas,
                                                             font->package.atlas.width,
                                                             font->package.atlas.height * font->package.atlas.pageCount);
@@ -164,7 +164,8 @@ struct Renderers {
         const auto gallery = static_cast<std::size_t>(mx::GalleryFace::Gallery);
         const auto entry   = static_cast<std::size_t>(mx::GalleryFace::Entry);
         const auto mixed   = static_cast<std::size_t>(mx::GalleryFace::Content);
-        return take(face("dejavu-gallery"), shell) && take(face("dejavu-gallery"), layer) && take(face("dejavu-gallery"), pages[gallery]) && take(face("dejavu-entry"), pages[entry])
+        return take(face("dejavu-gallery", budget), shell) && take(face("dejavu-gallery", app.layerBudget()), layer) && take(face("dejavu-gallery", budget), pages[gallery])
+               && take(face("dejavu-entry", budget), pages[entry])
                && take(rnd::UiRenderer::createWithAtlases(context,
                                                           shader,
                                                           budget,
@@ -188,7 +189,7 @@ struct Frame {
     std::optional<draw::DrawList> layer;
 
     explicit Frame(const mx::GalleryApp& app)
-        : shellStorage{app.shellScreen().budget}, pageStorage{app.shellScreen().budget}, layerStorage{app.shellScreen().budget} {}
+        : shellStorage{app.shellScreen().budget}, pageStorage{app.shellScreen().budget}, layerStorage{app.layerBudget()} {}
 
     [[nodiscard]] bool record(const mx::GalleryApp& app) {
         shell.reset();

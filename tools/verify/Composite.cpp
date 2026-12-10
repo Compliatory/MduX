@@ -281,10 +281,12 @@ CompositeResult runProduct(const std::filesystem::path& productDirectory, const 
             report(result.diagnostics, path, "VUI019", "the product's screens do not share one surface");
             return false;
         }
-        out.vertices.resize(screen.budget.maxVertices);
-        out.indices.resize(screen.budget.maxIndices);
-        out.commands.resize(screen.budget.maxCommands);
-        auto list = mdux::draw::DrawList::create(out.vertices, out.indices, out.commands, screen.budget);
+        // A layer's list also holds the ground recorded before its screen.
+        const mdux::draw::DrawBudget budget = layer != nullptr ? ms::layerBudget(screen.budget) : screen.budget;
+        out.vertices.resize(budget.maxVertices);
+        out.indices.resize(budget.maxIndices);
+        out.commands.resize(budget.maxCommands);
+        auto list = mdux::draw::DrawList::create(out.vertices, out.indices, out.commands, budget);
         if (!list.has_value()) {
             report(result.diagnostics, path, "VUI008", "cannot allocate a declared draw budget");
             return false;
@@ -337,14 +339,14 @@ CompositeResult runProduct(const std::filesystem::path& productDirectory, const 
         const auto view = shader->view();
         auto       renderer =
             assets != nullptr && loaded.image.has_value()
-                ? mdux::render::UiRenderer::createWithAtlases(context, view, screen.budget, assets->atlas, assets->font.atlas.width, assets->atlasRows,
+                ? mdux::render::UiRenderer::createWithAtlases(context, view, budget, assets->atlas, assets->font.atlas.width, assets->atlasRows,
                                                               loaded.image->pixels, loaded.image->image.width, loaded.image->image.height)
-            : assets != nullptr ? mdux::render::UiRenderer::createWithCoverageAtlas(context, view, screen.budget, assets->atlas, assets->font.atlas.width,
+            : assets != nullptr ? mdux::render::UiRenderer::createWithCoverageAtlas(context, view, budget, assets->atlas, assets->font.atlas.width,
                                                                                     assets->atlasRows)
             : loaded.image.has_value()
-                ? mdux::render::UiRenderer::createWithImageAtlas(context, view, screen.budget, loaded.image->pixels, loaded.image->image.width,
+                ? mdux::render::UiRenderer::createWithImageAtlas(context, view, budget, loaded.image->pixels, loaded.image->image.width,
                                                                  loaded.image->image.height)
-                : mdux::render::UiRenderer::create(context, view, screen.budget);
+                : mdux::render::UiRenderer::create(context, view, budget);
         if (!renderer.has_value()) {
             report(result.diagnostics, path, "VUI008", "verification renderer creation failed: " + std::string{mdux::render::describe(renderer.error())});
             return false;
@@ -378,9 +380,28 @@ CompositeResult runProduct(const std::filesystem::path& productDirectory, const 
         return out;
     };
 
+    // Every locale any composed screen approves: a screen without text takes part in all of them, and one that
+    // lacks a locale another approves is refused when it is drawn, never skipped.
     std::vector<std::string> localeNames;
-    for (const auto& approval : first->screen.approvedTextPackages) {
-        localeNames.emplace_back(approval.locale);
+    const auto               approve = [&](const ms::ScreenPackage& screen) {
+        for (const auto& approval : screen.approvedTextPackages) {
+            if (std::ranges::find(localeNames, approval.locale) == localeNames.end()) {
+                localeNames.emplace_back(approval.locale);
+            }
+        }
+    };
+    if (frame != nullptr) {
+        approve(frame->screen);
+    }
+    for (const std::string_view screenId : product.screens) {
+        if (const Loaded* const loaded = find(screenId); loaded != nullptr) {
+            approve(loaded->screen);
+        }
+    }
+    for (const ms::ModalLayer& modal : product.layers) {
+        if (const Loaded* const loaded = find(modal.screen); loaded != nullptr) {
+            approve(loaded->screen);
+        }
     }
     if (localeNames.empty()) {
         localeNames.emplace_back();

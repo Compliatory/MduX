@@ -243,10 +243,15 @@ public:
         tick(nowMs);
     }
 
+    /// What a frame of the modal layer may need: its screen's budget and its ground.
+    [[nodiscard]] mdux::draw::DrawBudget layerBudget() const noexcept {
+        return mdux::medui::layerBudget(layer_.budget);
+    }
+
     /// The modal layer's draw list: its opaque ground, then its screen. Empty with no layer open.
     [[nodiscard]] mdux::core::Result<mdux::draw::DrawList, mdux::medui::ScreenError> recordLayer(FrameStorage& storage) const {
         namespace ms = mdux::medui;
-        auto list    = mdux::draw::DrawList::create(storage.vertices, storage.indices, storage.commands, layer_.budget);
+        auto list    = mdux::draw::DrawList::create(storage.vertices, storage.indices, storage.commands, layerBudget());
         if (!list) {
             return mdux::core::err(ms::ScreenError::BudgetExhausted);
         }

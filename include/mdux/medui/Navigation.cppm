@@ -72,6 +72,12 @@ enum class PressRegion : std::uint8_t {
     return press.event.has_value();
 }
 
+/// The draw budget of a layer's list: its screen's budget and the two rectangles of the ground recorded before it
+/// (`recordLayerGround()`), which the screen compiler does not count.
+[[nodiscard]] constexpr mdux::draw::DrawBudget layerBudget(const mdux::draw::DrawBudget& screen) noexcept {
+    return {.maxVertices = screen.maxVertices + 8U, .maxIndices = screen.maxIndices + 12U, .maxCommands = screen.maxCommands + 2U};
+}
+
 /// Draws the opaque ground of a layer and its one-pixel edge, before the layer's own screen is recorded.
 [[nodiscard]] bool recordLayerGround(mdux::draw::DrawList& list, const NodeRect& extent, mdux::core::ColorRgba8 ground, mdux::core::ColorRgba8 edge) noexcept;
 
