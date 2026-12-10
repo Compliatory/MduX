@@ -19,8 +19,10 @@ class Registry(unittest.TestCase):
         self.declare()
         self.write("recipes/font/ui.toml", '[locales]\nids = ["en-US"]\n')
         self.write("generated/font/ui/package.json", json.dumps({"locales": ["en-US"]}))
-        self.write("generated/text/panel-en-us/package.json", json.dumps({"locale": "en-US"}))
-        self.write("generated/screen/panel/package.json", json.dumps({"nodes": [{"kind": "Label"}]}))
+        self.write("generated/text/panel-en-us/package.json", json.dumps({"locale": "en-US", "atlas": "ui", "runs": []}))
+        self.write("generated/shader/ui/package.json", "{}")
+        self.write("generated/screen/panel/goldens.json", "{}")
+        self.screen()
         self.plan()
 
     def write(self, relative, text):
@@ -33,14 +35,52 @@ class Registry(unittest.TestCase):
                    f'[tiers.1]\nshapingFeatures = ["cmap"]\nunimplemented = {unimplemented}\n'
                    '[locales."en-US"]\ntier = 1\nscript = "Latn"\ndirection = "ltr"\nadmission = "ADR-010"\n' + extra)
 
-    def plan(self, finding="Held"):
-        files = {"screenPackage": ("panel", "generated/screen/panel/package.json"),
-                 "textPackage": ("panel-en-us", "generated/text/panel-en-us/package.json"),
-                 "fontPackage": ("ui", "generated/font/ui/package.json")}
-        self.write("generated/screen/panel/verification.json", json.dumps({
-            "renderScopes": ["en-US"],
-            "inputs": [{"role": role, "id": name, "sha256": registry._digest(self.root / path)} for role, (name, path) in files.items()],
-            "outcomes": [{"scope": "en-US", "finding": finding}]}))
+    def screen(self, sha=None, **extra):
+        sha = sha or registry._digest(self.root / "generated/text/panel-en-us/package.json")
+        self.write("generated/screen/panel/package.json", json.dumps({
+            "approvedTextPackages": [{"locale": "en-US", "packageId": "panel-en-us", "packageSha256": sha}],
+            "nodes": [{"kind": "Label"}], **extra}))
+
+    def plan(self, finding="Held", change=None):
+        files = [("screenPackage", "panel", "generated/screen/panel/package.json", None),
+                 ("goldens", "panel", "generated/screen/panel/goldens.json", None),
+                 ("shaderPackage", "ui", "generated/shader/ui/package.json", None),
+                 ("textPackage", "panel-en-us", "generated/text/panel-en-us/package.json", "en-US"),
+                 ("fontPackage", "ui", "generated/font/ui/package.json", "en-US")]
+        document = {"kind": "screen", "id": "panel", "renderScopes": ["en-US"],
+                    "inputs": [{"role": role, "id": name, "sha256": registry._digest(self.root / path),
+                                **({"locale": locale} if locale else {})} for role, name, path, locale in files],
+                    "outcomes": [{"scope": "en-US", "finding": finding}]}
+        if change:
+            change(document)
+        self.write("generated/screen/panel/verification.json", json.dumps(document))
+
+    def test_a_plan_with_something_missing_or_extra_does_not_count(self):
+        unverified = "L5: no screen is verified in this locale"
+        changes = {
+            "no outcomes member": lambda d: d.pop("outcomes"),
+            "empty outcomes": lambda d: d.update(outcomes=[]),
+            "outcomes of another scope only": lambda d: d.update(outcomes=[{"scope": "fr-FR", "finding": "Held"}]),
+            "no inputs member": lambda d: d.pop("inputs"),
+            "empty inputs": lambda d: d.update(inputs=[]),
+            "no screen package": lambda d: d["inputs"].pop(0),
+            "no goldens": lambda d: d["inputs"].pop(1),
+            "no shader": lambda d: d["inputs"].pop(2),
+            "no text package": lambda d: d["inputs"].pop(3),
+            "no font": lambda d: d["inputs"].pop(4),
+            "a repeated input": lambda d: d["inputs"].append(dict(d["inputs"][0])),
+            "an unknown role": lambda d: d["inputs"].append({"role": "other", "id": "x"}),
+            "an unknown role in another locale": lambda d: d["inputs"].append({"role": "other", "id": "x", "locale": "fr-FR"}),
+            "a screen package of another screen": lambda d: d["inputs"][0].update(id="elsewhere"),
+            "a text input without its locale": lambda d: d["inputs"][3].pop("locale"),
+            "no kind": lambda d: d.pop("kind"),
+            "another screen's plan": lambda d: d.update(id="elsewhere"),
+        }
+        self.assertNotIn(unverified, self.entry()["gaps"])
+        for what, change in changes.items():
+            with self.subTest(what):
+                self.plan(change=change)
+                self.assertIn(unverified, self.entry()["gaps"])
 
     def test_a_stale_or_failed_verification_does_not_count(self):
         stale = "L5: no screen is verified in this locale"
@@ -90,8 +130,7 @@ class Registry(unittest.TestCase):
         self.assertIn(stale, self.entry()["gaps"])
 
     def test_a_screen_approving_an_older_text_package_is_a_gap(self):
-        self.write("generated/screen/panel/package.json",
-                   json.dumps({"approvedTextPackages": [{"locale": "en-US", "packageId": "panel-en-us", "packageSha256": "0" * 64}], "nodes": []}))
+        self.screen(sha="0" * 64)
         self.plan()
         self.assertIn("L5: not verified in this locale with its current packages: panel", self.entry()["gaps"])
 

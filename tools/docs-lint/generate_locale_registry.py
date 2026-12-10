@@ -69,19 +69,55 @@ def _packages(root: Path, kind: str, locale: str) -> list[dict]:
     return found
 
 
+# The kinds of input a verification plan records, and the `generated/` directory of each package kind. A screen's own
+# files and its shader are the same in every locale; text and fonts are recorded per locale.
+SCREEN_ROLES = {"screenPackage": "package.json", "goldens": "goldens.json"}
+PACKAGE_ROLES = {"shaderPackage": "shader", "imagePackage": "image", "textPackage": "text", "fontPackage": "font"}
+LOCALE_ROLES = ("textPackage", "fontPackage")
+
+
 def _verified(root: Path, screen: Path, plan: dict, locale: str) -> bool:
-    """Whether the plan's inputs for `locale` are the committed files, and none of its outcomes there failed."""
-    inputs = [entry for entry in plan.get("inputs", []) if entry.get("locale") in (None, locale)]
-    paths = {"screenPackage": screen / "package.json", "goldens": screen / "goldens.json"}
-    kinds = {"shaderPackage": "shader", "textPackage": "text", "fontPackage": "font", "imagePackage": "image"}
+    """Whether the plan is evidence for `locale` on this screen. Nothing is assumed from an absence: every input the
+    screen needs has to be recorded once, as it is committed now, and the locale has to have outcomes, all held."""
+    inputs, outcomes = plan.get("inputs"), plan.get("outcomes")
+    if plan.get("kind") != "screen" or plan.get("id") != screen.name or not isinstance(inputs, list) or not isinstance(outcomes, list):
+        return False
+    recorded: dict[str, list[str]] = {}
+    seen = set()
     for entry in inputs:
-        role = entry.get("role")
-        path = paths.get(role) or (root / "generated" / kinds[role] / str(entry.get("id")) / "package.json" if role in kinds else None)
-        # A role this does not know is evidence it cannot check, so it does not count.
-        if path is None or not path.is_file() or _digest(path) != entry.get("sha256"):
+        if not isinstance(entry, dict):
             return False
-    return ("screenPackage" in [entry.get("role") for entry in inputs]
-            and all(outcome.get("finding") == "Held" for outcome in plan.get("outcomes", []) if outcome.get("scope") == locale))
+        role, name, scope = entry.get("role"), entry.get("id"), entry.get("locale")
+        # A role this does not know, a locale where none belongs (or none where one does) and a repeat are all
+        # evidence it cannot check.
+        if role not in SCREEN_ROLES and role not in PACKAGE_ROLES:
+            return False
+        if not isinstance(name, str) or (role in LOCALE_ROLES) != isinstance(scope, str) or (role, name, scope) in seen:
+            return False
+        seen.add((role, name, scope))
+        if scope not in (None, locale):
+            continue
+        path = screen / SCREEN_ROLES[role] if role in SCREEN_ROLES else root / "generated" / PACKAGE_ROLES[role] / name / "package.json"
+        if (role in SCREEN_ROLES and name != screen.name) or not path.is_file() or _digest(path) != entry.get("sha256"):
+            return False
+        recorded.setdefault(role, []).append(name)
+
+    package = _json(screen / "package.json")
+    texts = [entry.get("packageId") for entry in package.get("approvedTextPackages", []) if entry.get("locale") == locale]
+    images = [entry.get("packageId") for entry in package.get("approvedImagePackages", [])]
+    if any(len(recorded.get(role, [])) != 1 for role in ("screenPackage", "goldens", "shaderPackage")):
+        return False
+    if not texts or sorted(recorded.get("textPackage", [])) != sorted(texts) or sorted(recorded.get("imagePackage", [])) != sorted(images):
+        return False
+    # Every font a text package of the locale draws with: its own, and any a run names.
+    fonts = set()
+    for name in texts:
+        text = _json(root / "generated" / "text" / name / "package.json")
+        fonts |= {text.get("atlas")} | {run["atlas"] for run in text.get("runs", []) if "atlas" in run}
+    if None in fonts or not fonts <= set(recorded.get("fontPackage", [])):
+        return False
+    findings = [outcome.get("finding") for outcome in outcomes if isinstance(outcome, dict) and outcome.get("scope") == locale]
+    return bool(findings) and all(finding == "Held" for finding in findings)
 
 
 def _screens(root: Path, locale: str) -> tuple[list[str], list[str]]:
