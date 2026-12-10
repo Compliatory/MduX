@@ -396,6 +396,23 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
 /// What a mirrored frame must show where the left-to-right one is known (ADR-056): a never-mirrored
 /// node's pixels unchanged in its moved slot, and a directional `Icon`'s reflected. A node something
 /// else is drawn over is left to its own obligations, since the two arrangements cover it differently.
+/// Whether `colour` is somewhere within one pixel of (`x`, `y`) in the rectangle `node` of `frame`.
+[[nodiscard]] bool foundBeside(std::span<const mdux::core::ColorRgba8> frame,
+                               std::size_t                             width,
+                               const mdux::medui::NodeRect&            node,
+                               std::int32_t                            x,
+                               std::int32_t                            y,
+                               mdux::core::ColorRgba8                  colour) {
+    for (std::int32_t dy = std::max(y - 1, 0); dy <= std::min(y + 1, node.height - 1); ++dy) {
+        for (std::int32_t dx = std::max(x - 1, 0); dx <= std::min(x + 1, node.width - 1); ++dx) {
+            if (frame[static_cast<std::size_t>(node.y + dy) * width + static_cast<std::size_t>(node.x + dx)] == colour) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 [[nodiscard]] std::optional<std::string> orientationMismatch(const mdux::medui::ScreenPackage&       forward,
                                                              const mdux::medui::ScreenPackage&       backward,
                                                              std::span<const mdux::core::ColorRgba8> left,
@@ -420,12 +437,21 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
         if (covered) {
             continue;
         }
+        // A face drawn from arcs is the one content whose edges a rasteriser may settle differently at another
+        // position: MoltenVK does, by a pixel (#531). Such a pixel matches if its colour is beside it in the
+        // other frame; a reflected arc differs across its whole thickness and is still refused.
+        const auto* scalar = std::get_if<mdux::medui::ScalarSpec>(&before.payload);
+        const auto* scale  = std::get_if<mdux::medui::ScaleSpec>(&before.payload);
+        const bool  curved = std::holds_alternative<mdux::medui::ActivityIndicatorSpec>(before.payload)
+                             || (scalar != nullptr && scalar->kind == mdux::medui::ScalarKind::ArcGauge)
+                             || (scale != nullptr && scale->shape == mdux::medui::ScaleShape::Radial);
         for (std::int32_t y = 0; y < before.bounds.height; ++y) {
             for (std::int32_t x = 0; x < before.bounds.width; ++x) {
                 const std::int32_t from = reflected ? before.bounds.width - 1 - x : x;
                 const auto         a    = left[static_cast<std::size_t>(before.bounds.y + y) * width + static_cast<std::size_t>(before.bounds.x + from)];
                 const auto         b    = right[static_cast<std::size_t>(after.bounds.y + y) * width + static_cast<std::size_t>(after.bounds.x + x)];
-                if (a != b) {
+                if (a != b
+                    && !(curved && foundBeside(left, width, before.bounds, from, y, b) && foundBeside(right, width, after.bounds, x, y, a))) {
                     return std::format("'{}' is {} but its pixel ({}, {}) {}",
                                        before.id,
                                        reflected ? "a directional icon" : "never mirrored",
@@ -3350,6 +3376,167 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         // storage is overwritten by the next render.
         const std::vector<mdux::core::ColorRgba8> unmarked{pixels->begin(), pixels->end()};
         const auto unmarkedFrame = mv::FramebufferView::createPacked(unmarked, screen.surfaceWidth, screen.surfaceHeight);
+        // The motion obligations (#531, ADR-058), against this scope's unmarked frame.
+        {
+            using Frame = std::vector<mdux::core::ColorRgba8>;
+            // `nullopt` is a run that could not be made; an empty frame is the runtime refusing the screen.
+            const auto motionFrame = [&](const mdux::medui::TableBinding&     tables,
+                                         const mdux::medui::SelectionBinding& selections,
+                                         const mdux::medui::MotionView&       motion) -> std::optional<Frame> {
+                drawList->reset();
+                const auto drawn = mdux::medui::render(screen,
+                                                       *drawList,
+                                                       hasText ? *binding : mdux::medui::TextBinding{},
+                                                       imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
+                                                       {}, {}, {}, {}, {}, theme, {}, {}, {}, selections, {}, {}, tables, {}, {}, motion);
+                if (!drawn.has_value()) {
+                    return Frame{};
+                }
+                Recording again{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+                auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &again);
+                if (again.error.has_value() || !read.has_value()) {
+                    report(result.diagnostics,
+                           packagePath,
+                           "VUI008",
+                           "motion render/readback failed: "
+                               + std::string{again.error.has_value() ? mdux::render::describe(*again.error) : mdux::render::describe(read.error())});
+                    return std::nullopt;
+                }
+                ++result.motionRenderCount;
+                return Frame{read->begin(), read->end()};
+            };
+            const auto failed = [&](std::string_view node, std::string_view what) {
+                report(result.diagnostics,
+                       packagePath,
+                       "VUI018",
+                       std::format("node '{}', scope '{}': {}", node, scope.name(), what));
+            };
+            for (const mdux::medui::CompiledNode& node : screen.nodes) {
+                // Whether two frames agree on every pixel inside the node, or outside every rectangle `excluded` names.
+                const auto within = [&](const mdux::medui::NodeRect& rect, std::size_t index) {
+                    const auto x = static_cast<std::int64_t>(index % static_cast<std::size_t>(screen.surfaceWidth));
+                    const auto y = static_cast<std::int64_t>(index / static_cast<std::size_t>(screen.surfaceWidth));
+                    return x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
+                };
+                const auto sameInside = [&](const Frame& left, const Frame& right) {
+                    for (std::size_t index = 0; index < left.size() && index < right.size(); ++index) {
+                        if (within(node.bounds, index) && left[index] != right[index]) {
+                            return false;
+                        }
+                    }
+                    return left.size() == right.size();
+                };
+                const auto sameOutside = [&](const Frame& left, const Frame& right) {
+                    for (std::size_t index = 0; index < left.size() && index < right.size(); ++index) {
+                        if (!within(node.bounds, index) && left[index] != right[index]) {
+                            return false;
+                        }
+                    }
+                    return left.size() == right.size();
+                };
+                // The same, with the other periodic faces left out: time advances for every one of them at once.
+                const auto sameAwayFromFaces = [&](const Frame& left, const Frame& right) {
+                    for (std::size_t index = 0; index < left.size() && index < right.size(); ++index) {
+                        const bool onFace = std::ranges::any_of(screen.nodes, [&](const mdux::medui::CompiledNode& other) {
+                            const auto* face = std::get_if<mdux::medui::ActivityIndicatorSpec>(&other.payload);
+                            return face != nullptr && face->periodMs != 0 && within(other.bounds, index);
+                        });
+                        if (!onFace && left[index] != right[index]) {
+                            return false;
+                        }
+                    }
+                    return left.size() == right.size();
+                };
+                if (const auto* activity = std::get_if<mdux::medui::ActivityIndicatorSpec>(&node.payload); activity != nullptr && activity->periodMs != 0) {
+                    const auto base   = motionFrame({}, {}, {});
+                    const auto turned = motionFrame({}, {}, {.nowMs = activity->periodMs / 2U});
+                    const auto still  = motionFrame({}, {}, {.nowMs = activity->periodMs / 2U, .reducedMotion = true});
+                    const auto whole  = motionFrame({}, {}, {.nowMs = activity->periodMs});
+                    if (!base || !turned || !still || !whole) {
+                        return result;
+                    }
+                    if (turned->empty() || sameInside(*turned, *base) || !sameAwayFromFaces(*turned, *base)) {
+                        failed(node.id, "half a period does not turn the face inside its rectangle and nothing else");
+                    }
+                    if (*still != *base) {
+                        failed(node.id, "reduced motion does not draw the still face");
+                    }
+                    if (whole->empty() || !sameInside(*whole, *base) || !sameAwayFromFaces(*whole, *base)) {
+                        failed(node.id, "a whole period does not return to the first phase");
+                    }
+                    continue;
+                }
+                const auto spec = mdux::medui::transitionOf(screen, node.id);
+                if (!spec.has_value() || !hasText) {
+                    continue;
+                }
+                // The page arrived at is the last one, and the page left the first. Only this node changes page.
+                const TableData left    = tableData(screen, {.last = false});
+                TableData       arrived = tableData(screen, {.last = false});
+                const TableData lastPages = tableData(screen, {.last = true});
+                for (std::size_t index = 0; index < arrived.slots.size() && index < lastPages.slots.size(); ++index) {
+                    if (arrived.slots[index].nodeId == node.id) {
+                        arrived.slots[index].first = lastPages.slots[index].first;
+                    }
+                }
+                std::vector<mdux::medui::SelectionSlot> leftEntries;
+                std::vector<mdux::medui::SelectionSlot> arrivedEntries;
+                if (const auto* selection = std::get_if<mdux::medui::SelectionSpec>(&node.payload); selection != nullptr) {
+                    const std::size_t page  = std::max<std::size_t>(selection->visibleRows, 1U);
+                    const std::size_t count = selection->keys.size();
+                    leftEntries.push_back({.nodeId = node.id});  // nothing chosen: valid in either mode
+                    arrivedEntries.push_back(
+                        {.nodeId = node.id, .first = static_cast<std::uint32_t>(count > 0 ? (count - 1U) / page * page : 0U)});
+                }
+                const auto tablesLeft      = mdux::medui::TableBinding::create(screen, left.slots);
+                const auto tablesArrived   = mdux::medui::TableBinding::create(screen, arrived.slots);
+                const auto entriesLeft     = mdux::medui::SelectionBinding::create(screen, leftEntries);
+                const auto entriesArrived  = mdux::medui::SelectionBinding::create(screen, arrivedEntries);
+                if (!tablesLeft || !tablesArrived || !entriesLeft || !entriesArrived) {
+                    failed(node.id, "its pages cannot be bound");
+                    continue;
+                }
+                const std::array<mdux::medui::ActiveTransition, 1> active{mdux::medui::ActiveTransition{.nodeId = node.id}};
+                const auto at = [&](std::uint64_t now, bool reduced) {
+                    return motionFrame(*tablesArrived, *entriesArrived, {.nowMs = now, .reducedMotion = reduced, .transitions = active});
+                };
+                // The settled screen at the same instant, so a periodic node elsewhere is in the same phase.
+                const auto settled = [&](const auto& tables, const auto& entries, std::uint64_t now) {
+                    return motionFrame(tables, entries, {.nowMs = now});
+                };
+                const std::uint64_t half    = spec->durationMs / 2U;
+                const auto          before  = settled(*tablesLeft, *entriesLeft, 0);
+                const auto          after   = settled(*tablesArrived, *entriesArrived, 0);
+                const auto          midway  = settled(*tablesArrived, *entriesArrived, half);
+                const auto          done    = settled(*tablesArrived, *entriesArrived, spec->durationMs);
+                const auto          still   = motionFrame(*tablesArrived, *entriesArrived, {.reducedMotion = true});
+                const auto          start   = at(0, false);
+                const auto          middle  = at(half, false);
+                const auto          end     = at(spec->durationMs, false);
+                const auto          reduced = at(0, true);
+                if (!before || !after || !midway || !done || !still || !start || !middle || !end || !reduced) {
+                    return result;
+                }
+                if (after->empty()) {
+                    failed(node.id, "the runtime refuses the page arrived at");
+                    continue;
+                }
+                // A pager with one page, or two that draw alike, has nothing a fade could be told apart by.
+                const bool distinct = *before != *after;
+                if (*start != *before) {
+                    failed(node.id, "the first phase of its transition is not the page left");
+                }
+                if (middle->empty() || (distinct && *middle == *midway) || !sameOutside(*middle, *midway)) {
+                    failed(node.id, "the middle of its transition is not a fade of its own rectangle alone");
+                }
+                if (*end != *done) {
+                    failed(node.id, "the end of its transition is not the page arrived at");
+                }
+                if (*reduced != *still) {
+                    failed(node.id, "reduced motion does not change the page at once");
+                }
+            }
+        }
         struct Marked {
             std::vector<mdux::core::ColorRgba8> pixels;  // empty when the runtime refused the state
             std::array<std::size_t, 3>          cost{};  // vertices, indices, commands
@@ -3611,12 +3798,13 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                std::format("verification produced {} outcomes for {} enumerated obligations", result.outcomes.size(), result.obligations.size()));
         return result;
     }
-    // A text below its minimum (VUI013) or a misdrawn indicator (VUI015) fails the run, though it adds
-    // no outcome: a verdict that said OK beside either would be the pass-while-wrong these checks exist
-    // to remove.
-    const bool failed = !illegible.empty() || std::ranges::any_of(result.outcomes, [](const Outcome& outcome) {
-        return !outcome.held();
-    });
+    // A check reported as an error fails the run even when it adds no outcome: contrast (VUI013),
+    // indicator (VUI015) and motion (VUI018) obligations are reported this way, and a verdict that
+    // said OK beside one would be the pass-while-wrong these checks exist to remove.
+    const bool failed = !illegible.empty()
+                        || std::ranges::any_of(result.diagnostics,
+                                               [](const cli::Diagnostic& diagnostic) { return diagnostic.severity == cli::Severity::Error; })
+                        || std::ranges::any_of(result.outcomes, [](const Outcome& outcome) { return !outcome.held(); });
     result.state      = failed ? RunState::ChecksFailed : RunState::Passed;
     if (failed) {
         for (const Outcome& outcome : result.outcomes) {

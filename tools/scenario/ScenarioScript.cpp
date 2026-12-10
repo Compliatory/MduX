@@ -689,6 +689,14 @@ std::optional<Script> parseScript(std::string_view              text,
             step.kind   = ms::StepKind::Wait;
             step.waitMs = *wait;
             ++pendingEvents;
+        } else if (directive == "motion") {
+            if (f.size() != 2 || (f[1] != "full" && f[1] != "reduced")) {
+                report(diagnostics, scriptPath, lineNo, badArity, "`motion <full|reduced>`");
+                return std::nullopt;
+            }
+            step.kind       = ms::StepKind::Motion;
+            step.stateValue = f[1] == "reduced" ? 1 : 0;
+            ++pendingEvents;
         } else if (directive == "focus") {
             if (f.size() != 3 || (f[1] != "enter" && f[1] != "leave")) {
                 report(diagnostics, scriptPath, lineNo, badArity, "`focus <enter|leave> <node>`");
@@ -1010,6 +1018,23 @@ std::optional<Script> parseScript(std::string_view              text,
                     }
                     step.expect.nodeId = args[0];
                     step.expect.count  = *n;
+                    break;
+                }
+                case ms::ExpectKind::Motion: {
+                    if (!arity(2, 2)) {
+                        return std::nullopt;
+                    }
+                    const ScreenNode* node = findNode(nodes, args[0]);
+                    if (node == nullptr || (!isSelection(node->kind) && !isTable(node->kind))) {
+                        report(diagnostics, scriptPath, lineNo, unknownTarget, std::format("the screen has no selection control, table or list '{}'", args[0]));
+                        return std::nullopt;
+                    }
+                    if (args[1] != "settled" && args[1] != "outgoing" && args[1] != "incoming") {
+                        report(diagnostics, scriptPath, lineNo, malformedValue, "`expect motion <node> <settled|outgoing|incoming>`");
+                        return std::nullopt;
+                    }
+                    step.expect.nodeId = args[0];
+                    step.expect.count  = args[1] == "settled" ? 0U : args[1] == "outgoing" ? 1U : 2U;
                     break;
                 }
                 case ms::ExpectKind::Unspecified:

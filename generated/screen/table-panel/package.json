@@ -80,6 +80,7 @@
         "y": 40
       },
       "spec": {
+        "animationRequirement": "SRS-TB-MOTION",
         "colorToken": "Theme.Colors.TopbarBackground",
         "columnKeys": [
           "STR-TB-TYPE",
@@ -109,7 +110,10 @@
           "STR-TB-A",
           "STR-TB-B",
           "STR-TB-C"
-        ]
+        ],
+        "transitionDurationMs": 200,
+        "transitionEasing": "EaseInOut",
+        "transitionKind": "Fade"
       }
     },
     {
@@ -142,7 +146,88 @@
         ],
         "templateIds": [],
         "templatePatterns": [],
-        "textKeys": []
+        "textKeys": [],
+        "transitionDurationMs": 200,
+        "transitionEasing": "EaseOut",
+        "transitionKind": "Fade"
+      }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 48,
+        "x": 244,
+        "y": 200
+      },
+      "id": "busy",
+      "kind": "ActivityIndicator",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 48,
+        "x": 188,
+        "y": 200
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "periodMs": 1000
+      }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 48,
+        "x": 300,
+        "y": 200
+      },
+      "id": "slow",
+      "kind": "ActivityIndicator",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 48,
+        "x": 132,
+        "y": 200
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "periodMs": 2000
+      }
+    },
+    {
+      "bounds": {
+        "height": 128,
+        "width": 116,
+        "x": 356,
+        "y": 200
+      },
+      "id": "pick",
+      "kind": "OptionList",
+      "mirroredBounds": {
+        "height": 128,
+        "width": 116,
+        "x": 8,
+        "y": 200
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-TB-A",
+          "STR-TB-B",
+          "STR-TB-C"
+        ],
+        "maxSelected": 0,
+        "mode": "Single",
+        "popup": {
+          "height": 0,
+          "width": 0,
+          "x": 0,
+          "y": 0
+        },
+        "requirement": "SRS-TB-PICK",
+        "source": "panel.pick",
+        "transitionDurationMs": 200,
+        "transitionEasing": "Linear",
+        "transitionKind": "Fade",
+        "visibleRows": 2
       }
     }
   ],

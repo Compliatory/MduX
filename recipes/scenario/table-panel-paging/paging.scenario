@@ -40,12 +40,38 @@ pointer down records forward
 pointer up records forward
 advance
 expect view records 4 closed
+expect motion records outgoing
+capture transition-start
+
+# While the page fades nothing is activatable: this press pages nothing (#531).
+pointer down records forward
+pointer up records forward
+advance
+expect view records 4 closed
+expect activations records 2
+
+wait 60
+advance
+expect motion records outgoing
+capture transition-outgoing
+
+wait 80
+advance
+expect motion records incoming
+capture transition-incoming
+
+wait 60
+advance
+expect motion records settled
 capture middle-page
 
 pointer down records forward
 pointer up records forward
 advance
 expect view records 8 closed
+wait 200
+advance
+expect motion records settled
 capture last-page
 
 # Forward from the last page is refused, though two rows of it are empty.
@@ -53,12 +79,18 @@ pointer down records forward
 pointer up records forward
 advance
 expect view records 8 closed
+expect motion records settled
 
+# Reduced motion changes the page at once (#531).
+motion reduced
 pointer down channels forward
 pointer up channels forward
 advance
 expect view channels 4 closed
+expect motion channels settled
 expect view records 8 closed
+capture reduced-motion
+motion full
 
 # Fewer rows than the page shown: this host returns to the first.
 bind records 3

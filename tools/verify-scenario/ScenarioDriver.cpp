@@ -140,6 +140,9 @@ struct OwnedScenario {
                 case ms::StepKind::Wait:
                     step.waitMs = s.waitMs;
                     break;
+                case ms::StepKind::Motion:
+                    step.stateValue = s.stateValue;
+                    break;
                 case ms::StepKind::Key:
                     step.key = s.key;
                     break;

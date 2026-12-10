@@ -145,6 +145,18 @@ void appendNumber(std::string& out, bool& first, std::string_view member, Number
     first = false;
 }
 
+void appendTransition(std::string& out, bool& first, const ms::TransitionSpec& transition, std::string_view askedBy) {
+    if (transition.declared()) {
+        out += std::format("{}.transition = {{.kind = mdux::medui::TransitionKind::{}, .durationMs = {}, .easing = mdux::medui::Easing::{}}}",
+                           first ? "" : ", ",
+                           ms::toWire(transition.kind),
+                           unsigned{transition.durationMs},
+                           ms::toWire(transition.easing));
+        first = false;
+    }
+    appendName(out, first, "animationRequirement", askedBy);
+}
+
 /// Written only for a control that holds to repeat (#487).
 void appendRepeat(std::string& out, bool& first, mdux::medui::HoldRepeat repeat) {
     if (repeat.delayMs == 0 && repeat.intervalMs == 0) {
@@ -767,10 +779,15 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             appendSpan(out, first, "templateIds", arrayName("tableTemplates", index));
             appendSpan(out, first, "templatePatterns", arrayName("tablePatterns", index));
         }
+        appendTransition(out, first, table->transition, table->animationRequirement);
     } else if (const auto* activity = std::get_if<ms::ActivityIndicatorSpec>(&node.payload)) {
         out = "mdux::medui::ActivityIndicatorSpec{";
         appendName(out, first, "requirement", activity->requirement);
         appendName(out, first, "colorToken", activity->colorToken);
+        if (activity->periodMs != 0) {
+            appendNumber(out, first, "periodMs", static_cast<unsigned>(activity->periodMs));
+        }
+        appendName(out, first, "animationRequirement", activity->animationRequirement);
     } else if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node.payload)) {
         out = "mdux::medui::ChoiceSpec{";
         appendMember(out, first, "kind", "ChoiceKind", choice->kind);
@@ -795,6 +812,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
                            selection->popup.width,
                            selection->popup.height);
         appendSpan(out, first, "keys", arrayName("selectionKeys", index));
+        appendTransition(out, first, selection->transition, selection->animationRequirement);
     } else if (const auto* range = std::get_if<ms::RangeSpec>(&node.payload)) {
         out = "mdux::medui::RangeSpec{";
         appendMember(out, first, "kind", "RangeKind", range->kind);

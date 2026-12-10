@@ -28,6 +28,17 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### Fixed-step animation over injected time (#531, ADR-058)
+
+`Table`, `List` and `OptionList` may declare a `transition` on a page change (`Fade`, 100 to 500 ms, one of four
+integer easings) and `ActivityIndicator` a `period` (500, 1000 or 2000 ms). Every phase is a function of the time
+the host injects; reduced motion, a host setting, changes pages at once and leaves the indicator still. Nothing is
+activatable while a transition runs, including a `CriticalButton` (recorded as an open hazard for the
+maintainer). A `@safety_critical` node moves only with `animation_requirement` (`MDUX-X020`, `MDUX-X021`);
+`mdux-verify-ui` renders the declared phases (`VUI018`) and scenarios may expect them. `mdux.medui.screen`'s
+`render()`, `resolvePress()` and `KeyboardOperator` take a trailing `MotionView`, empty by default. Local
+extensions; no certification or compliance claim.
+
 ### Lifecycle records per interaction pattern (#563, ADR-057)
 
 `software_development_file/records/` registers the requirements, hazards and verification records of

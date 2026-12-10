@@ -3,13 +3,17 @@
   "pattern": "deterministic-animation",
   "title": "Transitions and periodic animation advance from injected time between measured shapes",
   "registration": "prospective",
-  "state": "planned",
+  "state": "delivered",
   "design": [
     "docs/adr/ADR-018-bounded-input-and-update-order.md",
-    "docs/adr/ADR-029-draw-primitives-by-tessellation.md"
+    "docs/adr/ADR-029-draw-primitives-by-tessellation.md",
+    "docs/adr/ADR-058-fixed-step-animation-over-injected-time.md"
   ],
   "components": [
-    "ActivityIndicator"
+    "ActivityIndicator",
+    "List",
+    "OptionList",
+    "Table"
   ],
   "issues": [
     "#531"
@@ -19,19 +23,19 @@
       "id": "REQ-IP-ANIM-01",
       "title": "An animation shall advance only from injected time, interpolate only between compiled arrangements, and never animate a displayed value or an unrequested safety-critical node.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
-      "verification_intent": "Planned: compile refusals and byte-identical replayed captures."
+      "verification_intent": "Compile refusals, integer curve and phase tests, and the committed screen's rendered phases and replayed captures."
     },
     {
       "id": "REQ-IP-ANIM-02",
       "title": "Reduced motion shall turn transitions into immediate changes and periodic indicators into distinguishable still states.",
       "source_clause": "IEC 62366-1:2015 §5.3 Identify known or foreseeable hazards and hazardous situations",
-      "verification_intent": "Planned: rendered phases with and without reduced motion."
+      "verification_intent": "Phases rendered with and without reduced motion, and the replayed reduced-motion page change."
     },
     {
       "id": "REQ-IP-ANIM-03",
       "title": "Nothing shall be activatable while a transition runs.",
       "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
-      "verification_intent": "Planned: presses during a transition."
+      "verification_intent": "Presses resolved during and after a transition, and a replayed press during one."
     }
   ],
   "hazards": [
@@ -58,32 +62,46 @@
       ]
     }
   ],
-  "open_hazards": [],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-ANIM-04",
+      "description": "A halt or other critical action is delayed by up to 500 ms because a CriticalButton takes no press while a transition runs. Open: whether critical actions stay live during a transition is a maintainer decision."
+    },
+    {
+      "id": "HAZ-IP-ANIM-05",
+      "description": "A still indicator under reduced motion is taken for a stalled activity. Open: no usability review has judged the still face."
+    }
+  ],
   "verification_cases": [
     {
       "id": "VER-IP-ANIM-01",
       "requirement_id": "REQ-IP-ANIM-01",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/adr/ADR-018-bounded-input-and-update-order.md"
+        "tests/medui/MotionTests.cpp",
+        "tests/medui/MotionCompileTests.cpp",
+        "generated/screen/table-panel/verification.json"
       ],
       "passed": false
     },
     {
       "id": "VER-IP-ANIM-02",
       "requirement_id": "REQ-IP-ANIM-02",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/adr/ADR-018-bounded-input-and-update-order.md"
+        "tests/medui/MotionTests.cpp",
+        "generated/screen/table-panel/verification.json",
+        "generated/scenario/table-panel-paging/scenario-verification.json"
       ],
       "passed": false
     },
     {
       "id": "VER-IP-ANIM-03",
       "requirement_id": "REQ-IP-ANIM-03",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/adr/ADR-018-bounded-input-and-update-order.md"
+        "tests/medui/MotionTests.cpp",
+        "generated/scenario/table-panel-paging/scenario-verification.json"
       ],
       "passed": false
     }

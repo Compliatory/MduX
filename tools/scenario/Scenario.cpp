@@ -146,6 +146,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::si
             static_cast<void>(o.set("open", json::Value::boolean(e.flag)));
             break;
         case ms::ExpectKind::Activations:
+        case ms::ExpectKind::Motion:
             static_cast<void>(o.set("node", json::Value::string(e.nodeId)));
             static_cast<void>(o.set("count", json::Value::unsignedInteger(e.count)));
             break;
@@ -214,6 +215,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::si
             break;
         case ms::StepKind::Wait:
             static_cast<void>(o.set("milliseconds", json::Value::unsignedInteger(s.waitMs)));
+            break;
+        case ms::StepKind::Motion:
+            static_cast<void>(o.set("reduced", json::Value::boolean(s.stateValue != 0)));
             break;
     }
     return o;
@@ -804,6 +808,7 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
                         step.expect.flag   = *open->asBool();
                         break;
                     }
+                    case ms::ExpectKind::Motion:
                     case ms::ExpectKind::Activations: {
                         const auto node  = reqStr("node");
                         const auto count = reqUInt("count");
@@ -832,6 +837,14 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
                     step.hasBound = true;
                     step.bound    = *value->asInt();
                 }
+                break;
+            }
+            case ms::StepKind::Motion: {
+                const auto* reduced = stepValue.find("reduced");
+                if (reduced == nullptr || !reduced->asBool()) {
+                    return badShape("a motion step needs the reduced flag");
+                }
+                step.stateValue = *reduced->asBool() ? 1 : 0;
                 break;
             }
             case ms::StepKind::Wait: {

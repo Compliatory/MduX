@@ -100,6 +100,10 @@ enum class FieldDomain : std::uint8_t {
     MaskName,
     /// Local extension (A2-DRAFT-B6): a `YYYY-MM-DD` date of the proleptic Gregorian calendar.
     DateLiteral,
+    /// Local extension (#531): how a pager shows a page change, `Fade`.
+    TransitionName,
+    /// Local extension (#531): `Linear | EaseIn | EaseOut | EaseInOut`.
+    EasingName,
 };
 
 /// One field admitted by a component and the value form that field accepts.

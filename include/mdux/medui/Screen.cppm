@@ -461,6 +461,7 @@ enum class ScreenError : std::uint8_t {
     ChartAbscissaOutOfRange,      ///< a point's x lies outside the x axis
     ChartAbscissaNotIncreasing,   ///< a `LineChart` series goes back, or stands still, along x
     UnknownTableNode,             ///< a table slot names no `Table` or `List` on this screen
+    UnknownMotionNode,            ///< an active transition names no node with a declared transition, or names one twice
     DuplicateTable,               ///< two table slots name the same node
     TableTooManyRows,             ///< more rows than the node's `max_rows`
     TableCellCountMismatch,       ///< the cells bound are not one per column for each row
@@ -2295,6 +2296,34 @@ keyStroke(const ScreenPackage& screen, std::string_view nodeId, const KeyboardVi
 /// pilcrow for a command. 0 for the space bar, which is drawn as a bar.
 [[nodiscard]] char32_t keyLegend(const mdux::medui::KeyboardKey& key, bool shifted) noexcept;
 
+/// A transition the host started (#531): which node, when, and the first row or entry it left. The one arrived
+/// at is the node's own slot. The host starts one when it changes a page and drops it once elapsed.
+struct ActiveTransition {
+    std::string_view nodeId{};
+    std::uint64_t    startMs{0};
+    std::uint32_t    fromFirst{0};
+};
+
+/**
+ * @brief Where the screen's animations stand: injected time, the host's reduced-motion setting and the
+ *        transitions in progress.
+ *
+ * Nothing is owned and nothing reads a clock: the same view gives the same frame. The default draws every
+ * periodic indicator in its still state and every change settled, as before there was motion.
+ */
+struct MotionView {
+    std::uint64_t                     nowMs{0};
+    bool                              reducedMotion{false};  ///< the host's setting, like a theme
+    std::span<const ActiveTransition> transitions{};
+};
+
+/// The transition node `nodeId` declares, if it declares one.
+[[nodiscard]] std::optional<TransitionSpec> transitionOf(const ScreenPackage& screen, std::string_view nodeId) noexcept;
+
+/// Whether any transition in `motion` is still running on this screen. While one is, `resolvePress()` and
+/// `KeyboardOperator` activate nothing, a critical control included (ADR-058).
+[[nodiscard]] bool motionRunning(const ScreenPackage& screen, const MotionView& motion) noexcept;
+
 [[nodiscard]] mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    screen,
                                                                  mdux::draw::DrawList&   list,
                                                                  const TextBinding&      text       = {},
@@ -2313,7 +2342,8 @@ keyStroke(const ScreenPackage& screen, std::string_view nodeId, const KeyboardVi
                                                                  const ChartBinding&     charts     = {},
                                                                  const TableBinding&     tables     = {},
                                                                  const KeyboardView&     keyboards  = {},
-                                                                 const DateTimeBinding&  dates      = {}) noexcept;
+                                                                 const DateTimeBinding&  dates      = {},
+                                                                 const MotionView&       motion     = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.
@@ -2429,7 +2459,8 @@ resolvePress(const ScreenPackage& screen,
              const SelectionBinding& selections = {},
              const TableBinding&     tables     = {},
              const KeyboardView&     keyboards  = {},
-             const DateTimeBinding&  dates      = {}) noexcept;
+             const DateTimeBinding&  dates      = {},
+             const MotionView&       motion     = {}) noexcept;
 
 /**
  * @brief Hold-to-repeat of one held pointer press, driven by injected time (#487, ADR-044).
@@ -2610,17 +2641,30 @@ public:
     /// `Enter` (`KeyCode::Commit`) going down. Arms a focused button, or returns the commit of a
     /// focused `TextInput`. A repeated or modified press does neither.
     [[nodiscard]] std::optional<KeyboardCommit>
-    enterDown(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
+    enterDown(const ScreenPackage&         screen,
+              const mdux::medui::KeyEvent& event,
+              Ineligible                   ineligible = {},
+              const SelectionBinding&      selections = {},
+              const TableBinding&          tables     = {},
+              const MotionView&            motion     = {}) noexcept;
 
     /// `Enter` going up. Yields the armed button's action if that button is still focused and
     /// eligible and no modifier is held; clears the arm either way. Refuses a `CriticalButton`
     /// exactly as `resolvePress()` does.
     [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
-    enterUp(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
+    enterUp(const ScreenPackage&         screen,
+            const mdux::medui::KeyEvent& event,
+            Ineligible                   ineligible = {},
+            const SelectionBinding&      selections = {},
+            const TableBinding&          tables     = {},
+            const MotionView&            motion     = {}) noexcept;
 
     /// Escape (`KeyCode::Cancel`) going down while a `Dropdown` is open: its `Cancel`. Nothing otherwise.
     [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
-    escape(const ScreenPackage& screen, const mdux::medui::KeyEvent& event, const SelectionBinding& selections) noexcept;
+    escape(const ScreenPackage&         screen,
+           const mdux::medui::KeyEvent& event,
+           const SelectionBinding&      selections,
+           const MotionView&            motion = {}) noexcept;
 
 private:
     void traverse(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, bool forward) noexcept;

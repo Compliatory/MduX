@@ -337,7 +337,11 @@ constexpr std::array optionListFields{field("id", true, Identifier),
                                       field("selection", true, SelectionName),
                                       field("color", true, ColorToken),
                                       field("position", false, Point),
-                                      field("max_selected", false, Number)};
+                                      field("max_selected", false, Number),
+                                      field("transition", false, TransitionName),
+                                 field("duration", false, FieldDomain::Duration),
+                                 field("easing", false, EasingName),
+                                 field("animation_requirement", false, String)};
 
 // The button families (#487, A2-DRAFT-B4). `requirement` stays optional, as on a `Button`.
 constexpr std::array iconButtonFields{field("id", true, Identifier),
@@ -419,7 +423,9 @@ constexpr std::array activityFields{field("id", true, Identifier),
                                     field("height", true, Size),
                                     field("color", true, ColorToken),
                                     field("position", false, Point),
-                                    field("requirement", false, String)};
+                                    field("requirement", false, String),
+                                    field("period", false, FieldDomain::Duration),
+                                    field("animation_requirement", false, String)};
 
 // The charts (#491, A2-DRAFT-C4). Read, not operated, so `requirement` is optional. `axis_color` is the
 // local addition to the draft: the frame, axes, gridlines and numbers need an ink the series do not own.
@@ -481,7 +487,11 @@ constexpr std::array tableFields{field("id", true, Identifier),
                                  field("requirement", false, String),
                                  field("texts", false, TextKeyList),
                                  field("states", false, TextKeyList),
-                                 field("templates", false, StringList)};
+                                 field("templates", false, StringList),
+                                 field("transition", false, TransitionName),
+                                 field("duration", false, FieldDomain::Duration),
+                                 field("easing", false, EasingName),
+                                 field("animation_requirement", false, String)};
 constexpr std::array listFields{field("id", true, Identifier),
                                 field("width", true, Size),
                                 field("height", true, Size),
@@ -494,7 +504,11 @@ constexpr std::array listFields{field("id", true, Identifier),
                                 field("requirement", false, String),
                                 field("texts", false, TextKeyList),
                                 field("states", false, TextKeyList),
-                                field("templates", false, StringList)};
+                                field("templates", false, StringList),
+                                 field("transition", false, TransitionName),
+                                 field("duration", false, FieldDomain::Duration),
+                                 field("easing", false, EasingName),
+                                 field("animation_requirement", false, String)};
 
 constexpr std::array<ComponentRule, 49> componentRules{
     {
@@ -645,6 +659,8 @@ constexpr std::int64_t maxWritten = 65535;
         case SymbologyName:
         case KeypadKeysName:
         case MaskName:
+        case TransitionName:
+        case EasingName:
             // Kind only. Membership is a separate check, so that a non-member is reported as one
             // rather than as a value of the wrong kind.
             return value.kind == ast::ValueKind::Identifier;
@@ -693,6 +709,10 @@ constexpr std::int64_t maxWritten = 65535;
             return mdux::medui::chartGridFromWire(text).has_value();
         case CellKindName:
             return mdux::medui::cellKindFromWire(text).has_value();
+        case TransitionName:
+            return mdux::medui::transitionKindFromWire(text).has_value();
+        case EasingName:
+            return mdux::medui::easingFromWire(text).has_value();
         case TypographyToken:
             return std::ranges::any_of(mdux::medui::themeTypography, [text](const mdux::medui::ThemeTypography& role) {
                 return role.token == text;
@@ -731,6 +751,10 @@ constexpr std::int64_t maxWritten = 65535;
             return "Digits, DigitsDecimal, DigitsSign";
         case MaskName:
             return "Plain, Masked";
+        case TransitionName:
+            return "Fade";
+        case EasingName:
+            return "Linear, EaseIn, EaseOut, EaseInOut";
         case LabelPlacementName:
             return "Below, End";
         case RepeatName:
@@ -812,6 +836,8 @@ constexpr std::int64_t maxWritten = 65535;
         case SymbologyName:
         case KeypadKeysName:
         case MaskName:
+        case TransitionName:
+        case EasingName:
             return "a named value";
         case TypographyToken:
             return "Theme.Typography.<Role>";
@@ -1576,6 +1602,60 @@ private:
         bounded(interval, "repeat_interval", mdux::medui::minRepeatIntervalMs);
     }
 
+    /// The rules of authored motion (#531, ADR-058): a transition is whole (kind, duration and easing), timings come
+    /// from their closed ranges (MDUX-X021), and a critical node moves only where a requirement asks for it (MDUX-X020).
+    void analyzeMotion(const ast::Node& node) {
+        const auto valueOf = [&node](std::string_view name) -> const ast::Value* {
+            const ast::Field* found = fieldFor(node, name);
+            return found == nullptr ? nullptr : found->value.get();
+        };
+        const ast::Value* transition = valueOf("transition");
+        const ast::Value* duration   = valueOf("duration");
+        const ast::Value* easing     = valueOf("easing");
+        const ast::Value* period     = valueOf("period");
+        const ast::Value* asked      = valueOf("animation_requirement");
+        if (transition != nullptr && (duration == nullptr || easing == nullptr)) {
+            report(Code::ConditionalFieldMissing, transition->position, "'duration' and 'easing' are required with 'transition'");
+        }
+        for (const auto& [value, name] : {std::pair{duration, "duration"}, std::pair{easing, "easing"}}) {
+            if (transition == nullptr && value != nullptr) {
+                report(Code::RangeInconsistent, value->position, std::format("'{}' applies only with 'transition'", name));
+            }
+        }
+        if (duration != nullptr) {
+            const auto length = ast::durationMs(*duration);
+            if (length.has_value()
+                && (*length < 0 || *length > mdux::medui::maxTransitionMs || !mdux::medui::isTransitionDuration(static_cast<std::uint32_t>(*length)))) {
+                report(Code::MotionTimingOutOfRange,
+                       duration->position,
+                       std::format("'duration' is {} ms; it is {} to {} ms, a multiple of {} ms",
+                                   *length,
+                                   mdux::medui::minTransitionMs,
+                                   mdux::medui::maxTransitionMs,
+                                   mdux::medui::animationStepMs));
+            }
+        }
+        if (period != nullptr) {
+            const auto length = ast::durationMs(*period);
+            if (length.has_value() && (*length < 0 || *length > mdux::medui::motionPeriodsMs.back() || !mdux::medui::isMotionPeriod(static_cast<std::uint32_t>(*length)))) {
+                report(Code::MotionTimingOutOfRange, period->position, std::format("'period' is {} ms; the set is 500, 1000, 2000 ms", *length));
+            }
+        }
+        const ast::Value* moves = transition != nullptr ? transition : period;
+        if (moves == nullptr) {
+            if (asked != nullptr) {
+                report(Code::RangeInconsistent, asked->position, "'animation_requirement' applies only to a node that moves");
+            }
+            return;
+        }
+        if ((asked == nullptr || (asked->kind == ast::ValueKind::String && asked->text.empty()))
+            && std::ranges::any_of(node.annotations, [](const ast::Annotation& annotation) { return annotation.name == "safety_critical"; })) {
+            report(Code::UnrequestedMotion,
+                   moves->position,
+                   std::format("a @safety_critical {} moves, and no 'animation_requirement' asks for it", node.component));
+        }
+    }
+
     /// The rules of the date and time controls (#489): a format of the control's own set (MEDUI-E034), a
     /// range that is not backwards and a step that lands on every hour (MDUX-X007).
     void analyzeDateTime(const ast::Node& node) {
@@ -1668,6 +1748,7 @@ private:
             analyzeChart(node);
             analyzeTable(node);
             analyzeDateTime(node);
+            analyzeMotion(node);
             // Local extension (ADR-035): a property of the source alone, so reported here where
             // `mdux-medui-check` sees it, whether or not any locale would have needed the cut.
             if (const ast::Field* overflow = fieldFor(node, "overflow");

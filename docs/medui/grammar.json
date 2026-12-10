@@ -821,6 +821,26 @@
           "domain": "Number",
           "name": "max_selected",
           "required": false
+        },
+        {
+          "domain": "TransitionName",
+          "name": "transition",
+          "required": false
+        },
+        {
+          "domain": "Duration",
+          "name": "duration",
+          "required": false
+        },
+        {
+          "domain": "EasingName",
+          "name": "easing",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "animation_requirement",
+          "required": false
         }
       ],
       "name": "OptionList",
@@ -2396,6 +2416,16 @@
           "domain": "String",
           "name": "requirement",
           "required": false
+        },
+        {
+          "domain": "Duration",
+          "name": "period",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "animation_requirement",
+          "required": false
         }
       ],
       "name": "ActivityIndicator",
@@ -2722,6 +2752,26 @@
           "domain": "StringList",
           "name": "templates",
           "required": false
+        },
+        {
+          "domain": "TransitionName",
+          "name": "transition",
+          "required": false
+        },
+        {
+          "domain": "Duration",
+          "name": "duration",
+          "required": false
+        },
+        {
+          "domain": "EasingName",
+          "name": "easing",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "animation_requirement",
+          "required": false
         }
       ],
       "name": "Table",
@@ -2809,6 +2859,26 @@
         {
           "domain": "StringList",
           "name": "templates",
+          "required": false
+        },
+        {
+          "domain": "TransitionName",
+          "name": "transition",
+          "required": false
+        },
+        {
+          "domain": "Duration",
+          "name": "duration",
+          "required": false
+        },
+        {
+          "domain": "EasingName",
+          "name": "easing",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "animation_requirement",
           "required": false
         }
       ],
@@ -3235,6 +3305,20 @@
       "fixHint": "give the target's charset and the screen's font every scalar the layout of every approved locale types. A local extension of this compiler (ADR-054), not part of the shared contract",
       "severity": "error",
       "summary": "a keyboard can produce a scalar its target does not accept, or shows a key it cannot draw"
+    },
+    {
+      "code": "MDUX-X020",
+      "contract": "local-extension",
+      "fixHint": "remove the transition or the period, or name the requirement that asks for it in animation_requirement. A local extension of this compiler (ADR-058), not part of the shared contract",
+      "severity": "error",
+      "summary": "a @safety_critical node moves and no requirement asks for it"
+    },
+    {
+      "code": "MDUX-X021",
+      "contract": "local-extension",
+      "fixHint": "give a transition 100 to 500 ms in whole steps of 20 ms, and a period of 500, 1000 or 2000 ms. A local extension of this compiler (ADR-058), not part of the shared contract",
+      "severity": "error",
+      "summary": "a transition duration or a period is outside the closed range"
     }
   ],
   "fieldDomains": [
@@ -3397,6 +3481,14 @@
     {
       "form": "YYYY-MM-DD, a day of the proleptic Gregorian calendar",
       "name": "DateLiteral"
+    },
+    {
+      "form": "a member of namedValues.transition",
+      "name": "TransitionName"
+    },
+    {
+      "form": "a member of namedValues.easing",
+      "name": "EasingName"
     }
   ],
   "language": "medui",
@@ -3416,6 +3508,12 @@
       "Center",
       "End",
       "SpaceBetween"
+    ],
+    "easing": [
+      "Linear",
+      "EaseIn",
+      "EaseOut",
+      "EaseInOut"
     ],
     "error_correction": [
       "L",
@@ -3480,6 +3578,9 @@
     "symbology": [
       "Code128",
       "GS1_128"
+    ],
+    "transition": [
+      "Fade"
     ],
     "valign": [
       "Top",
@@ -3790,7 +3891,7 @@
     }
   ],
   "retiredDiagnostics": [],
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "themeFamilies": {
     "colors": {
       "prefix": "Theme.Colors.",

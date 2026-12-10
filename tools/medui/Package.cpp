@@ -146,6 +146,21 @@ constexpr std::string_view schemaRefused = "SCP005";
     }
 }
 
+/// A node's compiled transition and the requirement that asks for its motion (#531). The semantic pass has
+/// checked the names and the ranges.
+[[nodiscard]] std::pair<ms::TransitionSpec, std::string_view> motionOf(ScreenDocument& document, const ast::Node& source) {
+    std::pair<ms::TransitionSpec, std::string_view> motion{};
+    motion.second = document.intern(textOf(source, "animation_requirement"));
+    if (const auto kind = ms::transitionKindFromWire(textOf(source, "transition")); kind.has_value()) {
+        const ast::Field* duration = fieldFor(source, "duration");
+        const auto        length   = duration != nullptr && duration->value != nullptr ? ast::durationMs(*duration->value) : std::nullopt;
+        motion.first               = {.kind       = *kind,
+                                      .durationMs = static_cast<std::uint16_t>(length.value_or(0)),
+                                      .easing     = ms::easingFromWire(textOf(source, "easing")).value_or(ms::Easing::Unspecified)};
+    }
+    return motion;
+}
+
 [[nodiscard]] std::int64_t numberOf(const ast::Node& node, std::string_view name) {
     const ast::Field* field = fieldFor(node, name);
     if (field == nullptr || field->value == nullptr) {
@@ -524,6 +539,7 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
             }
             popup = *placed;
         }
+        const auto [transition, asked] = motionOf(document, source);
         return ms::SelectionSpec{.kind        = *kind,
                                  .requirement = name("requirement"),
                                  .source      = name("source"),
@@ -533,10 +549,17 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                                                                     : std::uint8_t{0},
                                  .visibleRows = rows,
                                  .popup       = popup,
-                                 .keys        = document.internList(keys)};
+                                 .keys        = document.internList(keys),
+                                 .transition  = transition,
+                                 .animationRequirement = asked};
     }
     if (resolved.component == "ActivityIndicator") {
-        return ms::ActivityIndicatorSpec{.requirement = name("requirement"), .colorToken = name("color")};
+        const ast::Field* period = fieldFor(source, "period");
+        const auto        length = period != nullptr && period->value != nullptr ? ast::durationMs(*period->value) : std::nullopt;
+        return ms::ActivityIndicatorSpec{.requirement          = name("requirement"),
+                                         .colorToken           = name("color"),
+                                         .periodMs             = static_cast<std::uint16_t>(length.value_or(0)),
+                                         .animationRequirement = motionOf(document, source).second};
     }
     if (const auto kind = ms::scalarKindFromWire(resolved.component); kind.has_value() || resolved.component == "Scale") {
         const auto quantity = [&](std::string_view field) {
@@ -627,6 +650,7 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
             }
             patterns.emplace_back(rule->rendering);
         }
+        const auto [transition, asked] = motionOf(document, source);
         return ms::TableSpec{.kind        = geometry->kind,
                              .requirement = name("requirement"),
                              .source      = name("source"),
@@ -638,7 +662,9 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                              .textKeys    = document.internList(listOf(source, "texts")),
                              .stateKeys   = document.internList(listOf(source, "states")),
                              .templateIds      = document.internList(listOf(source, "templates")),
-                             .templatePatterns = document.internList(patterns)};
+                             .templatePatterns = document.internList(patterns),
+                             .transition       = transition,
+                             .animationRequirement = asked};
     }
     if (const auto geometry = chartGeometry(resolved); geometry.has_value()) {
         ms::ChartSpec spec = *geometry;
@@ -764,6 +790,16 @@ template <typename Rect>
     put(object, "width", json::Value::integer(bounds.width));
     put(object, "height", json::Value::integer(bounds.height));
     return object;
+}
+
+/// A pager's declared transition and what asks for it (#531); nothing when the node declares no motion.
+void writeTransition(json::Value& spec, const ms::TransitionSpec& transition, std::string_view askedBy) {
+    putName(spec, "animationRequirement", askedBy);
+    if (transition.declared()) {
+        put(spec, "transitionDurationMs", json::Value::unsignedInteger(transition.durationMs));
+        putName(spec, "transitionEasing", ms::toWire(transition.easing));
+        putName(spec, "transitionKind", ms::toWire(transition.kind));
+    }
 }
 
 [[nodiscard]] json::Value writeNames(std::span<const std::string_view> names) {
@@ -1122,6 +1158,7 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         put(spec, "templateIds", writeNames(table->templateIds));
         put(spec, "templatePatterns", writeNames(table->templatePatterns));
         put(spec, "textKeys", writeNames(table->textKeys));
+        writeTransition(spec, table->transition, table->animationRequirement);
     } else if (const auto* selection = std::get_if<ms::SelectionSpec>(&payload)) {
         // The node's `kind` already says which of the three this is.
         putName(spec, "colorToken", selection->colorToken);
@@ -1132,6 +1169,7 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putName(spec, "requirement", selection->requirement);
         putName(spec, "source", selection->source);
         put(spec, "visibleRows", json::Value::unsignedInteger(selection->visibleRows));
+        writeTransition(spec, selection->transition, selection->animationRequirement);
     } else if (const auto* scalar = std::get_if<ms::ScalarSpec>(&payload)) {
         // The node's `kind` already says which of the three this is.
         putName(spec, "colorToken", scalar->colorToken);
@@ -1181,6 +1219,10 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
     } else if (const auto* activity = std::get_if<ms::ActivityIndicatorSpec>(&payload)) {
         putName(spec, "colorToken", activity->colorToken);
         putName(spec, "requirement", activity->requirement);
+        if (activity->periodMs != 0) {
+            put(spec, "periodMs", json::Value::unsignedInteger(activity->periodMs));
+        }
+        putName(spec, "animationRequirement", activity->animationRequirement);
     } else {
         // Unreachable for a validated package: `validate()` refuses an unknown payload, and
         // `writePackage()` validates before rendering.
@@ -1675,6 +1717,34 @@ private:
     repeat.delayMs    = *delay;
     repeat.intervalMs = *interval;
     return repeat;
+}
+
+/// `writeTransition()`'s members read back: all three of a transition, or none.
+[[nodiscard]] std::optional<std::pair<ms::TransitionSpec, std::string_view>>
+readTransition(ScreenDocument& document, const json::Value& spec, std::string_view what, const Sink& sink) {
+    std::pair<ms::TransitionSpec, std::string_view> read{};
+    const auto asked = readName(spec, "animationRequirement", what, sink);
+    if (!asked.has_value()) {
+        return std::nullopt;
+    }
+    read.second = document.intern(*asked);
+    if (spec.find("transitionKind") == nullptr && spec.find("transitionDurationMs") == nullptr && spec.find("transitionEasing") == nullptr) {
+        return read;
+    }
+    const auto kind     = readName(spec, "transitionKind", what, sink);
+    const auto easing   = readName(spec, "transitionEasing", what, sink);
+    const auto duration = readUInt32(spec, "transitionDurationMs", what, sink);
+    if (!kind.has_value() || !easing.has_value() || !duration.has_value()) {
+        return std::nullopt;
+    }
+    const auto knownKind   = ms::transitionKindFromWire(*kind);
+    const auto knownEasing = ms::easingFromWire(*easing);
+    if (!knownKind.has_value() || !knownEasing.has_value() || !ms::isTransitionDuration(*duration)) {
+        sink.fail(memberWrong, std::format("{} declares a transition outside its closed sets", what));
+        return std::nullopt;
+    }
+    read.first = {.kind = *knownKind, .durationMs = static_cast<std::uint16_t>(*duration), .easing = *knownEasing};
+    return read;
 }
 
 /// A node's `fontIndex`, absent meaning 0, the Body font (#452).
@@ -2463,8 +2533,10 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         return true;
     }
     if (const auto selectionKind = ms::selectionKindFromWire(kind); selectionKind.has_value()) {
-        static constexpr std::array<std::string_view, 8>
-            selectionMembers{"colorToken", "keys", "maxSelected", "mode", "popup", "requirement", "source", "visibleRows"};
+        static constexpr std::array<std::string_view, 12>
+            selectionMembers{"animationRequirement", "colorToken",           "keys",             "maxSelected",    "mode",       "popup",
+                             "requirement",          "source",               "transitionDurationMs", "transitionEasing", "transitionKind",
+                             "visibleRows"};
         static constexpr std::array<std::string_view, 4> rectMembers{"height", "width", "x", "y"};
         if (!expectObject(*spec, where, selectionMembers, sink)) {
             return false;
@@ -2491,6 +2563,10 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         if (!mode.has_value() || *maxSelected > ms::maxSelectionOptions || *visible > ms::maxVisibleRows) {
             return sink.fail(memberWrong, std::format("{} names an unknown mode or a count outside a selection control's bounds", where));
         }
+        const auto moving = readTransition(document, *spec, where, sink);
+        if (!moving.has_value()) {
+            return false;
+        }
         payload = ms::SelectionSpec{
             .kind        = *selectionKind,
             .requirement = *requirement,
@@ -2500,7 +2576,9 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
             .maxSelected = static_cast<std::uint8_t>(*maxSelected),
             .visibleRows = static_cast<std::uint8_t>(*visible),
             .popup       = ms::NodeRect{.x = *x, .y = *y, .width = *width, .height = *height},
-            .keys        = document.internList(*keys)
+            .keys        = document.internList(*keys),
+            .transition  = moving->first,
+            .animationRequirement = moving->second
         };
         return true;
     }
@@ -2571,7 +2649,7 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         return true;
     }
     if (kind == "ActivityIndicator") {
-        static constexpr std::array<std::string_view, 2> activityMembers{"colorToken", "requirement"};
+        static constexpr std::array<std::string_view, 4> activityMembers{"animationRequirement", "colorToken", "periodMs", "requirement"};
         if (!expectObject(*spec, where, activityMembers, sink)) {
             return false;
         }
@@ -2580,12 +2658,25 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         if (!colorToken.has_value() || !requirement.has_value()) {
             return false;
         }
-        payload = ms::ActivityIndicatorSpec{.requirement = *requirement, .colorToken = *colorToken};
+        const auto period = spec->find("periodMs") == nullptr ? std::optional<std::uint32_t>{0} : readUInt32(*spec, "periodMs", where, sink);
+        const auto asked  = name("animationRequirement");
+        if (!period.has_value() || !asked.has_value()) {
+            return false;
+        }
+        if (*period != 0 && !ms::isMotionPeriod(*period)) {
+            return sink.fail(memberWrong, std::format("{} names a period outside the closed set", where));
+        }
+        payload = ms::ActivityIndicatorSpec{.requirement          = *requirement,
+                                            .colorToken           = *colorToken,
+                                            .periodMs             = static_cast<std::uint16_t>(*period),
+                                            .animationRequirement = *asked};
         return true;
     }
     if (const auto tableKind = ms::tableKindFromWire(kind); tableKind.has_value()) {
-        static constexpr std::array<std::string_view, 11> tableMembers{"colorToken", "columnKeys",  "columnKinds", "maxRows",          "requirement", "rowsPerPage",
-                                                                       "source",     "stateKeys",   "templateIds", "templatePatterns", "textKeys"};
+        static constexpr std::array<std::string_view, 15> tableMembers{"animationRequirement",  "colorToken",       "columnKeys",     "columnKinds",
+                                                                       "maxRows",               "requirement",      "rowsPerPage",    "source",
+                                                                       "stateKeys",             "templateIds",      "templatePatterns", "textKeys",
+                                                                       "transitionDurationMs",  "transitionEasing", "transitionKind"};
         if (!expectObject(*spec, where, tableMembers, sink)) {
             return false;
         }
@@ -2614,6 +2705,10 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         if (*maxRows > ms::maxTableRows || *perPage > ms::maxTableRowsPerPage) {
             return sink.fail(memberWrong, std::format("{} declares more rows than a table can carry", where));
         }
+        const auto moving = readTransition(document, *spec, where, sink);
+        if (!moving.has_value()) {
+            return false;
+        }
         payload = ms::TableSpec{.kind        = *tableKind,
                                 .requirement = *requirement,
                                 .source      = *source,
@@ -2625,7 +2720,9 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                 .textKeys    = document.internList(*texts),
                                 .stateKeys   = document.internList(*states),
                                 .templateIds      = document.internList(*templates),
-                                .templatePatterns = document.internList(*patterns)};
+                                .templatePatterns = document.internList(*patterns),
+                                .transition       = moving->first,
+                                .animationRequirement = moving->second};
         return true;
     }
     if (const auto chartKind = ms::chartKindFromWire(kind); chartKind.has_value()) {

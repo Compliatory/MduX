@@ -106,6 +106,7 @@ import mdux.evidence.report;
 // detail behind it: a consumer holding a compiled screen has to be able to name what a field admits,
 // and the generated translation unit that owns the storage has to be able to declare the array.
 export import mdux.font.schema;
+export import mdux.medui.motion;
 
 export namespace mdux::medui {
 
@@ -192,6 +193,7 @@ enum class SchemaError : std::uint8_t {
     ChartTicksInvalid,            ///< committed axis ticks are not the ones the axis ranges put there
     TableInconsistent,            ///< a table's columns, kinds, row bounds or cell lists do not agree
     TableTooSmall,                ///< a node too small for its header, a page of rows and its pager
+    MotionInconsistent,           ///< a period, transition or duration outside its closed set (#531)
     TextAreaInconsistent,         ///< a TextArea's lines or length outside their bounds, or a mask on it
     KeyboardInconsistent,         ///< a keyboard with no target, no locale, a repeated locale or rows that do not name its keys
     KeyboardKeyTooSmall,          ///< a keyboard key smaller than a control's least extent
@@ -366,6 +368,8 @@ enum class SchemaError : std::uint8_t {
             return "committed axis ticks are not those the chart's ranges put there";
         case SchemaError::TableInconsistent:
             return "a table's columns, cell kinds, row bounds or word lists do not agree";
+        case SchemaError::MotionInconsistent:
+            return "a motion period, transition or duration is outside its closed set";
         case SchemaError::TableTooSmall:
             return "a node is too small for its table's header, page of rows and pager";
         case SchemaError::MarkInconsistent:
@@ -2154,10 +2158,13 @@ struct SelectionSpec {
     std::uint8_t                      visibleRows{0};
     NodeRect                          popup{};
     std::span<const std::string_view> keys{};
+    TransitionSpec                    transition{};  ///< how a page change is shown; an `OptionList`'s only (#531)
+    std::string_view                  animationRequirement{};  ///< what asks for it; required on a critical node
 
     [[nodiscard]] constexpr bool operator==(const SelectionSpec& other) const noexcept {
         return kind == other.kind && requirement == other.requirement && source == other.source && colorToken == other.colorToken && mode == other.mode
-               && maxSelected == other.maxSelected && visibleRows == other.visibleRows && popup == other.popup && std::ranges::equal(keys, other.keys);
+               && maxSelected == other.maxSelected && visibleRows == other.visibleRows && popup == other.popup && std::ranges::equal(keys, other.keys)
+               && transition == other.transition && animationRequirement == other.animationRequirement;
     }
 };
 
@@ -2845,6 +2852,8 @@ struct ScaleSpec {
 struct ActivityIndicatorSpec {
     std::string_view requirement{};
     std::string_view colorToken{};
+    std::uint16_t    periodMs{0};  ///< one turn of the face, from `motionPeriodsMs`; 0 stands still (#531)
+    std::string_view animationRequirement{};  ///< what asks for the motion; required on a critical node
 
     [[nodiscard]] constexpr bool operator==(const ActivityIndicatorSpec&) const noexcept = default;
 };
@@ -3679,12 +3688,15 @@ struct TableSpec {
     std::span<const std::string_view> templateIds{};
     /// The rendering of each of `templateIds`, as the build measured it: what the device writes.
     std::span<const std::string_view> templatePatterns{};
+    TransitionSpec                    transition{};  ///< how a page change is shown (#531)
+    std::string_view                  animationRequirement{};  ///< what asks for it; required on a critical node
 
     [[nodiscard]] constexpr bool operator==(const TableSpec& other) const noexcept {
         return kind == other.kind && requirement == other.requirement && source == other.source && colorToken == other.colorToken && maxRows == other.maxRows
                && rowsPerPage == other.rowsPerPage && std::ranges::equal(columnKeys, other.columnKeys) && std::ranges::equal(columnKinds, other.columnKinds)
                && std::ranges::equal(textKeys, other.textKeys) && std::ranges::equal(stateKeys, other.stateKeys)
-               && std::ranges::equal(templateIds, other.templateIds) && std::ranges::equal(templatePatterns, other.templatePatterns);
+               && std::ranges::equal(templateIds, other.templateIds) && std::ranges::equal(templatePatterns, other.templatePatterns)
+               && transition == other.transition && animationRequirement == other.animationRequirement;
     }
 };
 
@@ -4726,6 +4738,9 @@ template <typename Member>
         return requireColor(spec->colorToken);
     }
     if (const auto* spec = std::get_if<ActivityIndicatorSpec>(&payload)) {
+        if (spec->periodMs != 0 && !isMotionPeriod(spec->periodMs)) {
+            return mdux::core::err(SchemaError::MotionInconsistent);
+        }
         return requireColor(spec->colorToken);
     }
     if (const auto* spec = std::get_if<ChartSpec>(&payload)) {
@@ -4773,6 +4788,9 @@ template <typename Member>
         }
         if (!tableShaped(*spec)) {
             return mdux::core::err(SchemaError::TableInconsistent);
+        }
+        if (!transitionConsistent(spec->transition)) {
+            return mdux::core::err(SchemaError::MotionInconsistent);
         }
         for (const auto list : {spec->columnKeys, spec->textKeys, spec->stateKeys, spec->templateIds, spec->templatePatterns}) {
             for (const std::string_view name : list) {
@@ -4948,6 +4966,9 @@ template <typename Member>
     if (const auto* spec = std::get_if<SelectionSpec>(&payload)) {
         if (const auto member = requireMember(spec->kind); !member.has_value()) {
             return member;
+        }
+        if (!transitionConsistent(spec->transition) || (spec->transition.declared() && spec->kind != SelectionKind::OptionList)) {
+            return mdux::core::err(SchemaError::MotionInconsistent);
         }
         if (const auto member = requireMember(spec->mode); !member.has_value()) {
             return member;

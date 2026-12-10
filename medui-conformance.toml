@@ -85,6 +85,8 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # local-extension: TextInput.mask A2-DRAFT-B5
 # local-extension: MDUX-X018 A2-DRAFT-B5
 # local-extension: MDUX-X019 A2-DRAFT-B5
+# local-extension: MDUX-X020 A2-DRAFT-A9
+# local-extension: MDUX-X021 A2-DRAFT-A9
 # local-extension: DatePicker A2-DRAFT-B6
 # local-extension: TimePicker A2-DRAFT-B6
 # local-extension: Calendar A2-DRAFT-B6
