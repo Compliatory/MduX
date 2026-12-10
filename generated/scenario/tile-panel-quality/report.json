@@ -1,0 +1,53 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/tile-panel-quality/quality.scenario",
+      "sha256": "7e7cfe98cf079373a171977ec229cab5b687159784241e981ccf18fbbbe9040e"
+    },
+    {
+      "path": "generated/screen/tile-panel/package.json",
+      "sha256": "5e0f93497fa456c4e1f54a43568622f5682de71d565f6b002d3c86603c9b6182"
+    }
+  ],
+  "options": {
+    "id": "tile-panel-quality",
+    "screen": "tile-panel",
+    "source": "recipes/scenario/tile-panel-quality/quality.scenario",
+    "verification": {
+      "captures": [
+        "all-valid",
+        "in-doubt"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "3dab2410e8d76ee807f3e8df98c5158507fafaf1769e466ddbd7fc4aae0b39ec"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "26b0a474ebacff5c93fe532c43fdd0fdaeef89081422b22193161d2b002fa71a"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/tile-panel-quality.toml",
+    "sha256": "a568423db9125fa0f64bd8ca264cb7cfba3164070a678c6842bb1423b043d2a1"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

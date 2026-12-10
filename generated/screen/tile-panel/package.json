@@ -1,0 +1,177 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "tile-panel-en-us",
+      "packageSha256": "3d08ede6a402b5685c894ac2acf2fe7a1b6b185dcf2e12d2d7d58cfe0c2ab27d"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "tile-panel-fr-fr",
+      "packageSha256": "16bc41fff6603f35380ed30da14d7b4d667484a7951cc8a82b101f0bc8dabef6"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "tile-panel-ru-ru",
+      "packageSha256": "1fd272968f658356fa0070d47aed7015bb408f14cdbda80047cebcfa5eee5c84"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "tile-panel-vi-vn",
+      "packageSha256": "8b58b78533d98b79d596d49a4e6da0cc8957637bc5f9177ecba54d2b7531a3b0"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 12288,
+    "maxVertices": 8192
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "acknowledge",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "acknowledge",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
+  "id": "tile-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 88,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
+      "id": "pressure",
+      "kind": "ParameterTile",
+      "mirroredBounds": {
+        "height": 88,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-TP-PRESSURE",
+        "limitsSource": "parameters.pressure.limits",
+        "requirement": "SRS-TP-PRESSURE",
+        "source": "parameters.pressure",
+        "templateId": "TPL-TP-PRESSURE",
+        "unit": "mmHg"
+      }
+    },
+    {
+      "bounds": {
+        "height": 88,
+        "width": 480,
+        "x": 0,
+        "y": 96
+      },
+      "id": "saturation",
+      "kind": "ParameterTile",
+      "mirroredBounds": {
+        "height": 88,
+        "width": 480,
+        "x": 0,
+        "y": 96
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-TP-SATURATION",
+        "limitsSource": "parameters.saturation.limits",
+        "requirement": "SRS-TP-SATURATION",
+        "source": "parameters.saturation",
+        "templateId": "TPL-TP-SATURATION",
+        "unit": "%"
+      }
+    },
+    {
+      "bounds": {
+        "height": 88,
+        "width": 480,
+        "x": 0,
+        "y": 192
+      },
+      "id": "temperature",
+      "kind": "ParameterTile",
+      "mirroredBounds": {
+        "height": 88,
+        "width": 480,
+        "x": 0,
+        "y": 192
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-TP-TEMPERATURE",
+        "limitsSource": "parameters.temperature.limits",
+        "requirement": "SRS-TP-TEMPERATURE",
+        "source": "parameters.temperature",
+        "templateId": "TPL-TP-TEMPERATURE",
+        "unit": "°C"
+      }
+    },
+    {
+      "bounds": {
+        "height": 72,
+        "width": 480,
+        "x": 0,
+        "y": 288
+      },
+      "id": "acknowledge",
+      "kind": "CriticalButton",
+      "mirroredBounds": {
+        "height": 72,
+        "width": 480,
+        "x": 0,
+        "y": 288
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "labelKey": "STR-TP-ACK",
+        "onPress": "AcknowledgeAlarm",
+        "requirement": "SRS-TP-ACK"
+      }
+    }
+  ],
+  "requiresStatedQuality": true,
+  "schemaVersion": 1,
+  "surfaceHeight": 360,
+  "surfaceWidth": 480
+}

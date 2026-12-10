@@ -1,0 +1,63 @@
+{
+  "atlas": "dejavu-ui",
+  "id": "tile-panel-ru-ru",
+  "kind": "text",
+  "locale": "ru-RU",
+  "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 160,
+    "minus": 45,
+    "zeroDigit": 48
+  },
+  "runs": [
+    {
+      "byteLength": 42,
+      "byteOffset": 0,
+      "id": "STR-ALARM-HIGH",
+      "sha256": "97fce58ed16efc7ce7ee7589e985186ec9b2c69c3698607bcd060af354bdccf1"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 42,
+      "id": "STR-ALARM-MEDIUM",
+      "sha256": "88cc20edffd0355a01cde74348c3a39784b2b82edb95229f23d73d4b06092e20"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 84,
+      "id": "STR-ALARM-LOW",
+      "sha256": "c7236ece7a296427050a16b18cd6637abb99246be9e72be54f89849503efa212"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 120,
+      "id": "STR-TP-PRESSURE",
+      "sha256": "cb6febed601760bf57b2f0e1117b8a284e3b507197852209a851451e6883464b"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 168,
+      "id": "STR-TP-SATURATION",
+      "sha256": "0b97f5e0e618d2502b599ac22e7e0eb88b2ad2c5e870207bd60dc0dde4b4a774"
+    },
+    {
+      "byteLength": 66,
+      "byteOffset": 222,
+      "id": "STR-TP-TEMPERATURE",
+      "sha256": "4b25d7553b9d1c279292b25c6d535576990c642383b7fdae30df6a5127d7ae0e"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 288,
+      "id": "STR-TP-ACK",
+      "sha256": "b60dcd117b2de38e7be44a500884433785a1962bfbe22e6734faf256b5a29005"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 330,
+    "path": "runs.bin",
+    "sha256": "af57df5613cb0e4d83babe7fa82d25b98eabf8ebd483220160b219faa96a2acd"
+  }
+}

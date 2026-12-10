@@ -1461,7 +1461,7 @@ namespace {
         put(entry, "nodeId", Value::string(reading.nodeId));
         put(entry, "values", Value::array(std::move(values)));
         const auto node = std::ranges::find(layout.nodes, reading.nodeId, &ResolvedNode::id);
-        if (node != layout.nodes.end() && node->component == "NumericDisplay") {
+        if (node != layout.nodes.end() && (node->component == "NumericDisplay" || node->component == "ParameterTile")) {
             const auto field = std::ranges::find(node->source.fields, "template", &ast::Field::name);
             if (field != node->source.fields.end() && field->value != nullptr) {
                 if (const auto rule = std::ranges::find(recipe.numericTemplates, field->value->text, &NumericTemplate::name);
@@ -2047,7 +2047,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     // A date or time control (#489) is sampled too: unbound it draws nothing. Its one value is the date it
     // holds as YYYYMMDD, or the time as HHMM.
     const auto dated   = [](const ResolvedNode& node) { return ms::dateTimeKindFromWire(node.component).has_value(); };
-    const auto sampled = [&dated](const ResolvedNode& node) { return node.component == "NumericDisplay" || node.component == "Message" || dated(node); };
+    const auto sampled = [&dated](const ResolvedNode& node) { return node.component == "NumericDisplay" || node.component == "Message" || node.component == "ParameterTile" || dated(node); };
     const auto drawable = [](const ResolvedNode& node, std::int64_t value) {
         const auto field = [&node](std::string_view name) -> const ast::Value* {
             const auto found = std::ranges::find(node.source.fields, name, &ast::Field::name);
@@ -2092,8 +2092,10 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         }
         for (const Samples::Reading& reading : samples.readings) {
             const auto node = std::ranges::find(layout.nodes, reading.nodeId, &ResolvedNode::id);
-            if (node == layout.nodes.end() || !sampled(*node) || (node->component == "NumericDisplay" && reading.values.size() != 1)) {
-                refuseSamples(std::format("[samples] entry '{}' is no NumericDisplay with one value and no Message", reading.nodeId));
+            if (node == layout.nodes.end() || !sampled(*node) || (node->component == "NumericDisplay" && reading.values.size() != 1)
+                || (node->component == "ParameterTile" && reading.values.size() != 3)) {
+                refuseSamples(std::format("[samples] entry '{}' is no NumericDisplay with one value, ParameterTile with a value, low and high, or Message",
+                                          reading.nodeId));
                 return std::nullopt;
             }
             if (dated(*node) && (reading.values.size() != 1 || !drawable(*node, reading.values.front()))) {
@@ -2552,6 +2554,35 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         tableIndices += cost.indices + glyphs * mdux::draw::quadCost.indices;
         tableCommands += cost.commands + glyphs * mdux::draw::quadCost.commands;
     }
+    // A tile's cost is fixed by its template (#538): the longest label and priority word, and three numbers.
+    for (const ms::CompiledNode& node : package.nodes) {
+        const auto* tile = std::get_if<ms::ParameterTileSpec>(&node.payload);
+        if (tile == nullptr) {
+            continue;
+        }
+        const auto longest = [&textPackages](std::string_view key) {
+            std::size_t glyphs = 0;
+            for (const mdux::text::TextPackage& text : textPackages) {
+                for (const mdux::text::TextRun& run : text.runs) {
+                    if (run.id == key) {
+                        glyphs = std::max(glyphs, static_cast<std::size_t>(run.byteLength / mdux::text::recordSize));
+                    }
+                }
+            }
+            return glyphs;
+        };
+        std::size_t word = 0;
+        for (const ms::AlarmPriority priority : ms::alarmPriorities) {
+            word = std::max(word, longest(ms::alarmWordKey(priority)));
+        }
+        const auto        rule   = std::ranges::find(recipe.numericTemplates, tile->templateId, &NumericTemplate::name);
+        const std::size_t number = rule == recipe.numericTemplates.end() ? 0 : rule->rendering.size();
+        const std::size_t glyphs = longest(tile->labelKey) + word + 3 * number;
+        const auto        cost   = ms::parameterTileCost();
+        tableVertices += cost.vertices + glyphs * mdux::draw::quadCost.vertices;
+        tableIndices += cost.indices + glyphs * mdux::draw::quadCost.indices;
+        tableCommands += cost.commands + glyphs * mdux::draw::quadCost.commands;
+    }
     // A mark's cost is fixed by its payload (#493). Beside one, the nodes whose cost the screen also
     // fixes are counted: fields, symbols, images and static words. A control's or a reading's is not.
     if (std::ranges::any_of(package.nodes, [](const ms::CompiledNode& node) { return std::holds_alternative<ms::MarkSpec>(node.payload); })) {
@@ -2592,7 +2623,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                Code::DeclaredBoundExceedsLimit,
                std::string{recipePath},
                0,
-               std::format("the screen's tables, charts, alarm regions, date controls, button faces, marks and fixed content need {} vertices, {} indices and {} commands with every page full, beyond the declared budget of {}, {} and {}",
+               std::format("the screen's tables, charts, alarm regions, parameter tiles, date controls, button faces, marks and fixed content need {} vertices, {} indices and {} commands with every page full, beyond the declared budget of {}, {} and {}",
                            chartVertices + tableVertices,
                            chartIndices + tableIndices,
                            chartCommands + tableCommands,

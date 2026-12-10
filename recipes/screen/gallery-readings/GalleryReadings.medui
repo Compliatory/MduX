@@ -64,6 +64,29 @@ Screen GalleryReadings {
         }
     }
 
+    // The parameter tile (#538): the label, value, unit, limits and alarm state of one parameter as one node,
+    // where the rows above pair a caption with a number by hand.
+    Label {
+        id: tile-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-PARAMETERTILE");
+        color: Theme.Colors.Title;
+    }
+
+    ParameterTile {
+        id: body-temperature;
+        width: 400px;
+        height: 88px;
+        requirement: "SRS-GA-BODY-TEMPERATURE";
+        label: t("STR-GA-TILE-TEMPERATURE");
+        template: "TPL-GA-TEMPERATURE";
+        unit: unit("degC");
+        source: "gallery.body-temperature";
+        limits_source: "gallery.body-temperature.limits";
+        color: Theme.Colors.Title;
+    }
+
     Label {
         id: status-caption;
         width: 400px;

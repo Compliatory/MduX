@@ -1579,6 +1579,41 @@
           ]
         },
         {
+          "id": "tile-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/tile-panel.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/tile-panel-en-us/package.json",
+            "generated/text/tile-panel-en-us/runs.bin",
+            "generated/text/tile-panel-fr-fr/package.json",
+            "generated/text/tile-panel-fr-fr/runs.bin",
+            "generated/text/tile-panel-ru-ru/package.json",
+            "generated/text/tile-panel-ru-ru/runs.bin",
+            "generated/text/tile-panel-vi-vn/package.json",
+            "generated/text/tile-panel-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/ui-units/package.json",
+            "recipes/screen/tile-panel/TilePanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "typography-panel",
           "kind": "screen",
           "outputs": [
@@ -2217,6 +2252,36 @@
             "mdux-scenariobake",
             "mdux-verify-scenario-bake"
           ]
+        },
+        {
+          "id": "tile-panel-quality",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/tile-panel-quality.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/tile-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/tile-panel-en-us/package.json",
+            "generated/text/tile-panel-en-us/runs.bin",
+            "generated/text/tile-panel-fr-fr/package.json",
+            "generated/text/tile-panel-fr-fr/runs.bin",
+            "generated/text/tile-panel-ru-ru/package.json",
+            "generated/text/tile-panel-ru-ru/runs.bin",
+            "generated/text/tile-panel-vi-vn/package.json",
+            "generated/text/tile-panel-vi-vn/runs.bin",
+            "recipes/scenario/tile-panel-quality/quality.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
         }
       ],
       "diagnosticCodes": [
@@ -2611,6 +2676,10 @@
             "recipes/text/table-panel-fr-fr.toml",
             "recipes/text/table-panel-ru-ru.toml",
             "recipes/text/table-panel-vi-vn.toml",
+            "recipes/text/tile-panel-en-us.toml",
+            "recipes/text/tile-panel-fr-fr.toml",
+            "recipes/text/tile-panel-ru-ru.toml",
+            "recipes/text/tile-panel-vi-vn.toml",
             "recipes/text/typography-panel-en-us.toml",
             "recipes/text/typography-panel-fr-fr.toml",
             "recipes/text/typography-panel-ru-ru.toml",
@@ -3411,6 +3480,78 @@
             "runs.bin"
           ],
           "recipe": "recipes/text/selection-panel-vi-vn.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "tile-panel-en-us",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/tile-panel-en-us.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "tile-panel-fr-fr",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/tile-panel-fr-fr.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "tile-panel-ru-ru",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/tile-panel-ru-ru.toml",
+          "sources": [
+            "generated/font/dejavu-ui/package.json",
+            "generated/font/dejavu-ui/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "tile-panel-vi-vn",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/tile-panel-vi-vn.toml",
           "sources": [
             "generated/font/dejavu-ui/package.json",
             "generated/font/dejavu-ui/report.json",
@@ -4838,6 +4979,41 @@
           ]
         },
         {
+          "id": "tile-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/tile-panel.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/tile-panel-en-us/package.json",
+            "generated/text/tile-panel-en-us/runs.bin",
+            "generated/text/tile-panel-fr-fr/package.json",
+            "generated/text/tile-panel-fr-fr/runs.bin",
+            "generated/text/tile-panel-ru-ru/package.json",
+            "generated/text/tile-panel-ru-ru/runs.bin",
+            "generated/text/tile-panel-vi-vn/package.json",
+            "generated/text/tile-panel-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/ui-units/package.json",
+            "recipes/screen/tile-panel/TilePanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "typography-panel",
           "kind": "screen",
           "outputs": [
@@ -4898,6 +5074,7 @@
         "VUI019",
         "VUI020",
         "VUI021",
+        "VUI022",
         "VUI101"
       ],
       "entryPoint": "tools/verify/VerifyBakeMain.cpp",
@@ -5310,6 +5487,36 @@
             "mdux-scenariobake",
             "mdux-verify-scenario-bake"
           ]
+        },
+        {
+          "id": "tile-panel-quality",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/tile-panel-quality.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/tile-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/tile-panel-en-us/package.json",
+            "generated/text/tile-panel-en-us/runs.bin",
+            "generated/text/tile-panel-fr-fr/package.json",
+            "generated/text/tile-panel-fr-fr/runs.bin",
+            "generated/text/tile-panel-ru-ru/package.json",
+            "generated/text/tile-panel-ru-ru/runs.bin",
+            "generated/text/tile-panel-vi-vn/package.json",
+            "generated/text/tile-panel-vi-vn/runs.bin",
+            "recipes/scenario/tile-panel-quality/quality.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
         }
       ],
       "diagnosticCodes": [
@@ -5361,6 +5568,7 @@
         "VUI019",
         "VUI020",
         "VUI021",
+        "VUI022",
         "VUI101"
       ],
       "entryPoint": "tools/verify/VerifyUiMain.cpp",

@@ -257,6 +257,16 @@ Screen NeuroSense500 {
 | `Paragraph` *(local extension)* | `id`, `width`, `height`, `text`, `color`, `max_lines`, `overflow` | `position`, `requirement` |
 | `Divider` *(local extension)* | `id`, `width`, `height`, `color` | `position`, `orientation`, `requirement` |
 | `Icon` *(local extension)* | `id`, `width`, `height`, `icon`, `color` | `position`, `requirement` |
+| `ParameterTile` *(local extension)* | `id`, `width`, `height`, `label`, `template`, `unit`, `source`, `limits_source`, `requirement`, `color` | `position`, `typography` |
+
+### `ParameterTile`
+
+One node for a parameter: its label, its value with the unit, its high and low limits and its alarm state, in an
+arrangement solved from the rectangle (at least 80 px high). `template:` names a `[numericTemplates]` entry whose
+rendering ends with the symbol of `unit:`; `[samples]` gives it `value,low,high`. The host binds a `ParameterSlot`;
+absent parts draw nothing, and an alarm is never drawn without its `STR-ALARM-*` word, so the screen's text packages
+carry those three keys. [ADR-064](../../../docs/adr/ADR-064-parameter-tile.md); `recipes/screen/tile-panel/` is the
+example.
 
 ### `Message` and locale clocks
 

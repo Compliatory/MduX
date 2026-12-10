@@ -25,6 +25,13 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Parameter tile (#538, ADR-064)
+
+`ParameterTile`, a local extension, draws a parameter's label, value with its unit, high and low limits and alarm
+state in one fixed arrangement. The host binds them through `ParameterBinding`; a value or limit off its template,
+inverted limits or another unit are refused, and an alarm is never drawn without its word. Nothing derives the alarm
+from the value. `mdux-verify-ui` checks it as `VUI022`. No conformity to IEC 60601-1-8 is claimed.
+
 ### Stated data quality (#539, ADR-063)
 
 A screen whose recipe declares `[dataQuality] stated = true` refuses to render (`UnstatedDataQuality`) when a value it

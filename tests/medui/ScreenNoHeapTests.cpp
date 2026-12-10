@@ -583,6 +583,84 @@ const mdux::spec::Register alarmsAllocateNothing{
             .Execute();
     }};
 
+const mdux::spec::Register tilesAllocateNothing{
+    "Binding and drawing parameter tiles allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-parameter-tiles")
+            .Given("a screen carrying a ParameterTile", [] {})
+            .When("it is bound and drawn with limits and a flashing alarm", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         read = [](std::string_view relative) {
+                          std::ifstream in{std::filesystem::path{MDUX_REPO_ROOT} / relative, std::ios::binary};
+                          speclab::core::Assertions::require(static_cast<bool>(in), "{} could not be opened", relative);
+                          std::ostringstream buffer;
+                          buffer << in.rdbuf();
+                          return buffer.str();
+                      };
+                      const std::string canonical = read("generated/text/tile-panel-en-us/package.json");
+                      const std::string sidecar   = read("generated/text/tile-panel-en-us/runs.bin");
+                      const auto        text      = mdux::text::TextPackage::parse(canonical);
+                      speclab::core::Assertions::require(text.has_value(), "the committed text parses");
+                      const auto font = mdux::font::FontPackage::parse(read("generated/font/" + text->atlasId + "/package.json"));
+                      speclab::core::Assertions::require(font.has_value(), "the committed font parses");
+                      const std::array approvals{
+                          ms::TextPackageApproval{.locale        = text->locale,
+                                                  .packageId     = text->header.id,
+                                                  .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{canonical.data(), canonical.size()}))}
+                      };
+                      static constexpr std::array<ms::CompiledNode, 1> tileNodes{
+                          ms::CompiledNode{.id      = "pressure",
+                                           .bounds  = {0, 0, 480, 96},
+                                           .payload = ms::ParameterTileSpec{.requirement  = "REQ-1",
+                                                                            .labelKey     = "STR-TP-PRESSURE",
+                                                                            .templateId   = "P",
+                                                                            .source       = "a",
+                                                                            .limitsSource = "a.limits",
+                                                                            .colorToken   = "Theme.Colors.Title",
+                                                                            .unit         = "mmHg"}}};
+                      static constexpr mdux::draw::DrawBudget tileBudget{.maxVertices = 2048, .maxIndices = 3072, .maxCommands = 32};
+                      const ms::ScreenPackage                 tileScreen{.id                   = "noheap-tiles",
+                                                                         .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                                                         .surfaceWidth         = 480,
+                                                                         .surfaceHeight        = 100,
+                                                                         .approvedTextPackages = approvals,
+                                                                         .nodes                = tileNodes,
+                                                                         .budget               = tileBudget};
+                      std::vector<mdux::draw::UiVertex>    vertices(tileBudget.maxVertices);
+                      std::vector<mdux::draw::Index>       indices(tileBudget.maxIndices);
+                      std::vector<mdux::draw::DrawCommand> commands(tileBudget.maxCommands);
+                      auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, tileBudget);
+                      const auto                           words = ms::TextBinding::create(
+                          tileScreen, *font, *text, std::as_bytes(std::span{canonical.data(), canonical.size()}), std::as_bytes(std::span{sidecar.data(), sidecar.size()}));
+                      speclab::core::Assertions::require(list.has_value() && words.has_value(), "the list and text bind");
+                      const std::array<ms::ParameterSlot, 1> slots{ms::ParameterSlot{.nodeId    = "pressure",
+                                                                                     .rendering = "### mmHg",
+                                                                                     .value     = 128,
+                                                                                     .low       = 90,
+                                                                                     .high      = 140,
+                                                                                     .alarm     = ms::AlarmPriority::High}};
+                      std::size_t       drawn  = 0;
+                      const std::size_t before = allocations();
+                      for (std::uint64_t pass = 0; pass < 8; ++pass) {
+                          list->reset();
+                          const auto bound = ms::ParameterBinding::create(tileScreen, slots);
+                          if (bound.has_value()
+                              && ms::render(tileScreen, *list, *words, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {.nowMs = pass * 250}, {}, *bound)
+                                     .has_value()) {
+                              ++drawn;
+                          }
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(drawn == 8, std::format("every frame was drawn ({})", drawn));
+                      checks.expect(after == before, std::format("{} allocation(s)", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register motionAllocatesNothing{
     "Advancing motion over injected time allocates nothing",
     "noheap",

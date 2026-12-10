@@ -42,8 +42,8 @@ renderings = ["##.# °C"]
 units      = ["degC"]
 
 [samples]
-nodes      = ["temperature", "pending", "infusion"]
-values     = ["375", "5", "125,0"]
+nodes      = ["temperature", "pending", "infusion", "body-temperature"]
+values     = ["375", "5", "125,0", "389,360,385"]
 clock      = "2026-12-08T15:04:09"
 clockColor = "Theme.Colors.Title"
 

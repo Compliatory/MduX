@@ -1,0 +1,21 @@
+# A host states the data quality of each parameter it shows (#538, ADR-063, ADR-020). The replay host binds no
+# values, so the frames hold the quality marks over the tiles; the tiles' content is verified by mdux-verify-ui.
+
+scenario tile-panel-quality
+screen tile-panel
+version 1
+clock 2026-12-10 08:00:00
+requirement SRS-TP-PRESSURE
+
+quality pressure Valid
+quality saturation Valid
+quality temperature Valid
+advance
+capture all-valid
+
+quality pressure Stale
+quality saturation Invalid
+quality temperature OutOfRange
+advance
+expect frame decorated 3
+capture in-doubt

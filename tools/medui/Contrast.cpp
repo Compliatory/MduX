@@ -108,8 +108,8 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 38> components{
-        "AlarmBanner", "AlarmList",
+    constexpr std::array<std::string_view, 39> components{
+        "AlarmBanner", "AlarmList", "ParameterTile",
         "BarChart",   "LineChart",   "ScatterChart", "Table",  "List",
         "Button",     "ButtonGroup", "Checkbox",  "Clock",        "CriticalButton", "Dropdown",       "Icon",             "IconButton", "Message",
         "Label",      "NumericDisplay",           "OptionList",   "Paragraph",      "RadioGroup",     "RangeSlider",      "SegmentedControl",
@@ -243,6 +243,10 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
                 face(iconButton->colorToken);
             } else if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&node.payload)) {
                 face(group->colorToken);
+            } else if (const auto* tile = std::get_if<ms::ParameterTileSpec>(&node.payload)) {
+                // The label, value and limits are in the tile's colour and the alarm word in the ground's ink (#538).
+                overGround(tile->colorToken, false);
+                overGround(ms::faceBorderToken, false);
             } else if (std::holds_alternative<ms::AlarmSpec>(node.payload)) {
                 // An alarm's priority word and message are in the ground's ink; its mark is told apart by its bars,
                 // which are drawn in an ink paired with whatever they lie on (#537).

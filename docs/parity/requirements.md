@@ -185,6 +185,7 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `MDUX-X032` | [A2-DRAFT-D2](dictionary-extension/A2-DRAFT-D-containers.md) | not filed | D2 #533 |
 | `MDUX-X033` | [A2-DRAFT-D2](dictionary-extension/A2-DRAFT-D-containers.md) | not filed | D2 #533 |
 | `AlarmBanner` | [A2-DRAFT-E1](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E1 #537 |
+| `ParameterTile` | [A2-DRAFT-E2](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E2 #538 |
 | `AlarmList` | [A2-DRAFT-E1](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E1 #537 |
 | `CriticalButton.on_press=AcknowledgeAlarm` | [A2-DRAFT-E1](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E1 #537 |
 | `CriticalButton.on_press=PauseAudio` | [A2-DRAFT-E1](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E1 #537 |

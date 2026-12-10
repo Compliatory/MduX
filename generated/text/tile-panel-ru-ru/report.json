@@ -1,0 +1,39 @@
+{
+  "inputs": [
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+    }
+  ],
+  "options": {
+    "atlas": "dejavu-ui",
+    "font": "generated/font/dejavu-ui/package.json",
+    "id": "tile-panel-ru-ru",
+    "locale": "ru-RU",
+    "numberFormat": [
+      44,
+      160,
+      45,
+      48
+    ],
+    "sidecar": "runs.bin",
+    "strings": 7
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "1fd272968f658356fa0070d47aed7015bb408f14cdbda80047cebcfa5eee5c84"
+    },
+    {
+      "path": "runs.bin",
+      "sha256": "af57df5613cb0e4d83babe7fa82d25b98eabf8ebd483220160b219faa96a2acd"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/text/tile-panel-ru-ru.toml",
+    "sha256": "b3ee559f57cf0477b55f3041fd89abc01f2b44147489233d84c9c948b36e4fb8"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

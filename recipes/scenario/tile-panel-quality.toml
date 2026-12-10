@@ -1,0 +1,12 @@
+# The tile panel's scenario (#538): a host states the data quality of each parameter.
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/tile-panel-quality/.
+
+[package]
+id     = "tile-panel-quality"
+source = "recipes/scenario/tile-panel-quality/quality.scenario"
+screen = "tile-panel"

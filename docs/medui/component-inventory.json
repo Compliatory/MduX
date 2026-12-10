@@ -5145,8 +5145,88 @@
     },
     {
       "name": "ParameterTile",
-      "status": "proposed",
-      "workstream": "E2"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-E2",
+      "workstream": "E2",
+      "issue": 538,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "vertices, indices and commands are computed from the template and longest words and refused above the budget; no draw-time or memory figure"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ParameterTileTests.cpp"
+          ],
+          "note": "values off the template, inverted limits, another unit and an alarm outside the closed set are refused"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "read, not operated; no usability evaluation"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "every priority, flash phase and acknowledged state is rendered and the node takes the data-quality states; none is pinned by a golden"
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "tools/verify/Driver.cpp",
+            "generated/screen/tile-panel/verification.json"
+          ]
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F11",
+          "note": "words keyed in every approved locale; no native review"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized, shown on the gallery's readings page and bound by a preview fixture"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/parameter-tile.json"
+          ]
+        }
+      }
     },
     {
       "name": "ConfirmAction",

@@ -165,6 +165,9 @@ and acknowledged state in the order shown, flashing follows injected time and re
 nothing may cover an alarm region (`MDUX-X034`), and `AcknowledgeAlarm`/`PauseAudio` are events the host acts on.
 `AlarmPriority` in `mdux.medui.schema` is the one closed set (E2 reuses it). No conformity to IEC 60601-1-8 is
 claimed. Read [ADR-062](docs/adr/ADR-062-alarm-presentation.md) before touching them.
+`#538` has added `ParameterTile`, a local extension: one node for a parameter's label, value with its unit, limits
+and alarm state, solved from its rectangle. The host binds all of it, nothing derives the alarm from the value, and an
+alarm is never drawn without its word. Read [ADR-064](docs/adr/ADR-064-parameter-tile.md) before touching it.
 `#499` has given every compiled screen a right-to-left arrangement the host selects with `ScreenPackage::variant()`:
 slots are reflected at build time and only the closed set in `mirrorsContent()` mirrors inside them - a waveform, an image,
 a range or a keypad never does; read [ADR-056](docs/adr/ADR-056-right-to-left-layout-variant.md) before adding a component.

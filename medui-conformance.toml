@@ -107,6 +107,7 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # local-extension: CriticalButton.on_press=AcknowledgeAlarm A2-DRAFT-E1
 # local-extension: CriticalButton.on_press=PauseAudio A2-DRAFT-E1
 # local-extension: MDUX-X034 A2-DRAFT-E1
+# local-extension: ParameterTile A2-DRAFT-E2
 # local-extension: MDUX-X022 A2-DRAFT-A7
 # local-extension: MDUX-X023 A2-DRAFT-A7
 # local-extension: MDUX-X024 A2-DRAFT-A7

@@ -398,6 +398,14 @@ constexpr std::array alarmListFields{field("id", true, Identifier),     field("w
                                      field("requirement", true, String), field("messages", true, TextKeyList),
                                      field("max_rows", true, Number),   field("position", false, Point)};
 
+// The parameter tile (#538, A2-DRAFT-E2). The value, limits and alarm state are bound by the host.
+constexpr std::array parameterTileFields{field("id", true, Identifier),     field("width", true, Size),
+                                         field("height", true, Size),       field("label", true, TextKey),
+                                         field("template", true, String),   field("unit", true, UnitRef),
+                                         field("source", true, String),     field("limits_source", true, String),
+                                         field("requirement", true, String), field("color", true, ColorToken),
+                                         field("position", false, Point),   field("typography", false, TypographyToken)};
+
 // The scalar indicators (#490, A2-DRAFT-C3). They are read, not operated, so `requirement` is optional.
 constexpr std::array progressBarFields{field("id", true, Identifier),
                                        field("width", true, Size),
@@ -540,7 +548,7 @@ constexpr std::array listFields{field("id", true, Identifier),
                                  field("easing", false, EasingName),
                                  field("animation_requirement", false, String)};
 
-constexpr std::array<ComponentRule, 53> componentRules{
+constexpr std::array<ComponentRule, 54> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -593,6 +601,7 @@ constexpr std::array<ComponentRule, 53> componentRules{
      {"Barcode", barcodeFields},
      {"AlarmBanner", alarmBannerFields},
      {"AlarmList", alarmListFields},
+     {"ParameterTile", parameterTileFields},
      {"Dialog", dialogFields},
      {"MessageBox", messageBoxFields},
      }
@@ -985,6 +994,12 @@ private:
     /// An alarm component's priority words draw fixed keys no field names (#537), and its rows and messages are
     /// bounded. The words are checked at the `messages` field's position.
     void analyzeAlarm(const ast::Node& node) {
+        if (node.component == "ParameterTile") {
+            if (const ast::Field* label = fieldFor(node, "label"); label != nullptr && label->value != nullptr) {
+                analyzeAlarmWords(*label->value);
+            }
+            return;
+        }
         if (!mdux::medui::alarmKindFromWire(node.component).has_value()) {
             return;
         }
@@ -1004,8 +1019,13 @@ private:
                    messages->value->position,
                    std::format("'messages' holds {} keys; at most {} are carried", messages->value->list.size(), mdux::medui::maxAlarmMessages));
         }
+        analyzeAlarmWords(*messages->value);
+    }
+
+    /// The three priority words, keys no field names, checked in every approved locale at `at`'s position.
+    void analyzeAlarmWords(const ast::Value& at) {
         for (const mdux::medui::AlarmPriority priority : mdux::medui::alarmPriorities) {
-            ast::Value word = *messages->value;
+            ast::Value word = at;
             word.kind       = ast::ValueKind::TextKey;
             word.list.clear();
             word.text = std::string{mdux::medui::alarmWordKey(priority)};
@@ -1146,7 +1166,7 @@ private:
             }
             return;
         }
-        if (component == "NumericDisplay" && field.name == "template" && field.value->kind == ast::ValueKind::String
+        if ((component == "NumericDisplay" || component == "ParameterTile") && field.name == "template" && field.value->kind == ast::ValueKind::String
             && unresolved(inputs_.numericTemplateNames, field.value->text)) {
             report(Code::UnknownResourceId,
                    field.value->position,

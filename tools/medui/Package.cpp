@@ -395,6 +395,26 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                       .colorToken  = name("color"),
                                       .onPress     = systemEvent("on_press")};
     }
+    if (resolved.component == "ParameterTile") {
+        const std::string_view templateId = name("template");
+        std::string_view       symbol;
+        if (const auto rule = std::ranges::find(numericTemplates, templateId, &NumericTemplateRule::name); rule != numericTemplates.end()) {
+            if (const auto unit = std::ranges::find(units, rule->unit, &mdux::tools::unitbake::Unit::id); unit != units.end()) {
+                symbol = document.intern(unit->symbol);
+            }
+        }
+        if (symbol.empty()) {
+            throw std::logic_error(std::format("'{}' has a template without a unit: unit resolution is a required gate", resolved.id));
+        }
+        return ms::ParameterTileSpec{.requirement  = name("requirement"),
+                                     .labelKey     = name("label"),
+                                     .templateId   = templateId,
+                                     .source       = name("source"),
+                                     .limitsSource = name("limits_source"),
+                                     .colorToken   = name("color"),
+                                     .fontIndex    = fontIndex(),
+                                     .unit         = symbol};
+    }
     if (resolved.component == "NumericDisplay") {
         const std::string_view templateId = name("template");
         std::string_view       symbol;
@@ -1054,6 +1074,15 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putName(spec, "source", dialog->source);
         putName(spec, "textKey", dialog->textKey);
         putName(spec, "titleKey", dialog->titleKey);
+    } else if (const auto* tile = std::get_if<ms::ParameterTileSpec>(&payload)) {
+        putName(spec, "colorToken", tile->colorToken);
+        putFontIndex(spec, tile->fontIndex);
+        putName(spec, "labelKey", tile->labelKey);
+        putName(spec, "limitsSource", tile->limitsSource);
+        putName(spec, "requirement", tile->requirement);
+        putName(spec, "source", tile->source);
+        putName(spec, "templateId", tile->templateId);
+        putName(spec, "unit", tile->unit);
     } else if (const auto* alarm = std::get_if<ms::AlarmSpec>(&payload)) {
         put(spec, "maxRows", json::Value::unsignedInteger(alarm->maxRows));
         put(spec, "messageKeys", writeNames(alarm->messageKeys));
@@ -2419,6 +2448,33 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                 .source      = *source,
                                 .messageKeys = document.internList(*messageKeys),
                                 .maxRows     = static_cast<std::uint8_t>(*maxRows)};
+        return true;
+    }
+    if (kind == "ParameterTile") {
+        static constexpr std::array<std::string_view, 8> tileMembers{
+            "colorToken", "fontIndex", "labelKey", "limitsSource", "requirement", "source", "templateId", "unit"};
+        if (!expectObject(*spec, where, tileMembers, sink)) {
+            return false;
+        }
+        const auto colorToken   = name("colorToken");
+        const auto labelKey     = name("labelKey");
+        const auto limitsSource = name("limitsSource");
+        const auto requirement  = name("requirement");
+        const auto source       = name("source");
+        const auto templateId   = name("templateId");
+        const auto unit         = name("unit");
+        const auto fontIndex    = readFontIndex(*spec, where, sink);
+        if (!colorToken || !labelKey || !limitsSource || !requirement || !source || !templateId || !unit || !fontIndex) {
+            return false;
+        }
+        payload = ms::ParameterTileSpec{.requirement  = *requirement,
+                                        .labelKey     = *labelKey,
+                                        .templateId   = *templateId,
+                                        .source       = *source,
+                                        .limitsSource = *limitsSource,
+                                        .colorToken   = *colorToken,
+                                        .fontIndex    = *fontIndex,
+                                        .unit         = *unit};
         return true;
     }
     if (kind == "ButtonGroup") {

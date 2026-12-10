@@ -514,6 +514,10 @@ mdux_bake_artifact(
         recipes/text/alarm-panel-fr-fr.toml
         recipes/text/alarm-panel-ru-ru.toml
         recipes/text/alarm-panel-vi-vn.toml
+        recipes/text/tile-panel-en-us.toml
+        recipes/text/tile-panel-fr-fr.toml
+        recipes/text/tile-panel-ru-ru.toml
+        recipes/text/tile-panel-vi-vn.toml
         recipes/text/selection-panel-en-us.toml
         recipes/text/button-panel-en-us.toml
         recipes/text/range-panel-fr-fr.toml
@@ -1426,6 +1430,86 @@ mdux_compile_screen(
         generated/theme/light/package.json
         generated/theme/dark/package.json
         generated/theme/high-contrast/package.json
+        generated/font/dejavu-ui/atlas.bin
+)
+
+# Parameter tiles (#538, ADR-064), with their own words.
+mdux_bake_artifact(
+    KIND text
+    ID tile-panel-en-us
+    TOOL mdux-textbake
+    RECIPE recipes/text/tile-panel-en-us.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID tile-panel-fr-fr
+    TOOL mdux-textbake
+    RECIPE recipes/text/tile-panel-fr-fr.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID tile-panel-ru-ru
+    TOOL mdux-textbake
+    RECIPE recipes/text/tile-panel-ru-ru.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID tile-panel-vi-vn
+    TOOL mdux-textbake
+    RECIPE recipes/text/tile-panel-vi-vn.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+
+# The parameter tile screen (#538).
+mdux_compile_screen(
+    ID tile-panel
+    RECIPE recipes/screen/tile-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/text/tile-panel-en-us/package.json
+        generated/text/tile-panel-en-us/runs.bin
+        generated/text/tile-panel-fr-fr/package.json
+        generated/text/tile-panel-fr-fr/runs.bin
+        generated/text/tile-panel-ru-ru/package.json
+        generated/text/tile-panel-ru-ru/runs.bin
+        generated/text/tile-panel-vi-vn/package.json
+        generated/text/tile-panel-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/unit/ui-units/package.json
         generated/font/dejavu-ui/atlas.bin
 )
 
@@ -2808,6 +2892,42 @@ add_test(NAME "verify.scenario.quality-panel-stated"
         "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
 )
 set_tests_properties("verify.scenario.quality-panel-stated" PROPERTIES LABELS "verify")
+
+# The data quality of each parameter tile (#538).
+mdux_bake_artifact(
+    KIND scenario
+    ID tile-panel-quality
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/tile-panel-quality.toml
+    SOURCES
+        recipes/scenario/tile-panel-quality/quality.scenario
+        generated/screen/tile-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/text/tile-panel-en-us/package.json
+        generated/text/tile-panel-en-us/runs.bin
+        generated/text/tile-panel-fr-fr/package.json
+        generated/text/tile-panel-fr-fr/runs.bin
+        generated/text/tile-panel-ru-ru/package.json
+        generated/text/tile-panel-ru-ru/runs.bin
+        generated/text/tile-panel-vi-vn/package.json
+        generated/text/tile-panel-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+add_test(NAME "verify.scenario.tile-panel-quality"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/tile-panel-quality"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.tile-panel-quality" PROPERTIES LABELS "verify")
 
 # Date and time stepping and its refusals (#489).
 mdux_bake_artifact(

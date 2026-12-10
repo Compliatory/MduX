@@ -4,22 +4,22 @@
     {
       "locale": "en-US",
       "packageId": "gallery-en-us",
-      "packageSha256": "fcafe21e20153de405b0bbb481eef3f8dfd04d66d25d6450bbcea96860a4e7f5"
+      "packageSha256": "b2102a16196ea7844c60e0c7317a02dcce8c5ad61726b051995913598ebab255"
     },
     {
       "locale": "fr-FR",
       "packageId": "gallery-fr-fr",
-      "packageSha256": "a25dd229a52890684814843fe8e5209d7d8f1dd04c16595498efca5081609952"
+      "packageSha256": "bb09e6352dc68efe53a87daa545b40eacbadf5db30ca75ec73164fa47a6aab34"
     },
     {
       "locale": "ru-RU",
       "packageId": "gallery-ru-ru",
-      "packageSha256": "3672f880dda3a5fd0f8dd7b155d64071e0e7fefc6bbd5923e4efb854a066c2f0"
+      "packageSha256": "65a7a56bd44fb145c8dee5508930df0094aa8974256868cd7b52019fdae91191"
     },
     {
       "locale": "vi-VN",
       "packageId": "gallery-vi-vn",
-      "packageSha256": "6f468e922b5e4a664699d88121cae0b4bea9c3bd220cc7fb6ff6d598b209da75"
+      "packageSha256": "21c381769e5d31cd5531e24a9ea5c7c8978099c2449291810878adb30100faba"
     }
   ],
   "approvedThemes": [
@@ -152,13 +152,58 @@
         "x": 8,
         "y": 312
       },
-      "id": "status-caption",
+      "id": "tile-caption",
       "kind": "Label",
       "mirroredBounds": {
         "height": 24,
         "width": 400,
         "x": 872,
         "y": 312
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-PARAMETERTILE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 88,
+        "width": 400,
+        "x": 8,
+        "y": 344
+      },
+      "id": "body-temperature",
+      "kind": "ParameterTile",
+      "mirroredBounds": {
+        "height": 88,
+        "width": 400,
+        "x": 872,
+        "y": 344
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-TILE-TEMPERATURE",
+        "limitsSource": "gallery.body-temperature.limits",
+        "requirement": "SRS-GA-BODY-TEMPERATURE",
+        "source": "gallery.body-temperature",
+        "templateId": "TPL-GA-TEMPERATURE",
+        "unit": "°C"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 8,
+        "y": 440
+      },
+      "id": "status-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 872,
+        "y": 440
       },
       "spec": {
         "colorToken": "Theme.Colors.Title",
@@ -170,7 +215,7 @@
         "height": 48,
         "width": 400,
         "x": 8,
-        "y": 344
+        "y": 472
       },
       "id": "condition",
       "kind": "StatusIndicator",
@@ -178,7 +223,7 @@
         "height": 48,
         "width": 400,
         "x": 872,
-        "y": 344
+        "y": 472
       },
       "spec": {
         "colorTokens": [
@@ -202,7 +247,7 @@
         "height": 24,
         "width": 400,
         "x": 8,
-        "y": 400
+        "y": 528
       },
       "id": "message-caption",
       "kind": "Label",
@@ -210,7 +255,7 @@
         "height": 24,
         "width": 400,
         "x": 872,
-        "y": 400
+        "y": 528
       },
       "spec": {
         "colorToken": "Theme.Colors.Title",
@@ -222,7 +267,7 @@
         "height": 32,
         "width": 1264,
         "x": 8,
-        "y": 432
+        "y": 560
       },
       "id": "pending",
       "kind": "Message",
@@ -230,7 +275,7 @@
         "height": 32,
         "width": 1264,
         "x": 8,
-        "y": 432
+        "y": 560
       },
       "spec": {
         "colorToken": "Theme.Colors.Title",
@@ -243,7 +288,7 @@
         "height": 32,
         "width": 1264,
         "x": 8,
-        "y": 472
+        "y": 600
       },
       "id": "infusion",
       "kind": "Message",
@@ -251,7 +296,7 @@
         "height": 32,
         "width": 1264,
         "x": 8,
-        "y": 472
+        "y": 600
       },
       "spec": {
         "colorToken": "Theme.Colors.Title",
