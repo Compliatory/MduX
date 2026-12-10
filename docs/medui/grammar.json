@@ -3402,11 +3402,6 @@
           "carrier": "shape",
           "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
           "states": "DataQuality"
-        },
-        {
-          "carrier": "shape",
-          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
-          "states": "InteractionState"
         }
       ]
     },

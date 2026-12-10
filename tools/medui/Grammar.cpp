@@ -891,12 +891,11 @@ constexpr std::string_view scalarMarkText = "the governed runtime draws a fill a
 constexpr std::string_view alarmPriorityMark = "the governed runtime writes each priority as its own word beside a distinct number of bars (ADR-062); two "
                                               "priority words or messages that draw the same text are MDUX-X006";
 
-constexpr std::array<StateCarrier, 66> stateCarriers{
+constexpr std::array<StateCarrier, 65> stateCarriers{
     {
      {"AlarmBanner", "its bound alarm priority", "shape", alarmPriorityMark},
      {"ParameterTile", "its bound alarm priority", "shape", alarmPriorityMark},
      {"ParameterTile", dataQuality, "shape", markCheck},
-     {"ParameterTile", interaction, "shape", markCheck},
      {"AlarmBanner", ownValue, "keyed-text", "MDUX-X006: no two messages draw the same text in any approved locale (ADR-062)"},
      {"AlarmList", "its bound alarm priority", "shape", alarmPriorityMark},
      {"AlarmList", ownValue, "keyed-text", "MDUX-X006: no two messages draw the same text in any approved locale (ADR-062)"},
