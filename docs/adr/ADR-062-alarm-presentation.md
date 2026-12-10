@@ -28,6 +28,8 @@ and nothing here is a claim of conformity to IEC 60601-1-8.
    bar) and word (`STR-ALARM-HIGH`, `-MEDIUM`, `-LOW`, required in every approved locale). Words and messages are
    drawn in `Theme.Colors.Title`, never in the priority colour, so their contrast does not depend on it. Two
    priority words, or two messages, that draw alike are `MDUX-X006`.
+   A frame holding an active alarm with no bound text is refused (`AlarmTextUnbound`): a mark alone does not say
+   which alarm it is.
 4. **Flashing is a property of the priority**, over injected time: `High` 500 ms, `Medium` 2000 ms, `Low` steady,
    half of each period filled. Only the mark changes, filled or outlined; the bars and the words stay. **The
    host's reduced-motion setting does not remove it.** Reduced motion (ADR-058) removes movement that carries no

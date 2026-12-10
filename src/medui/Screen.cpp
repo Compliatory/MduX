@@ -1576,6 +1576,8 @@ std::string_view describe(ScreenError error) noexcept {
             return "an alarm's message is not a position in the node's list";
         case ScreenError::AlarmRowsExceeded:
             return "more active alarms than the node has rows";
+        case ScreenError::AlarmTextUnbound:
+            return "an active alarm needs bound text for its priority word and message";
         case ScreenError::ThemeNotApproved:
             return "the theme packages are not the ones this screen was compiled against";
         case ScreenError::UnknownReadingNode:
@@ -4314,6 +4316,10 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 ++stats.deferred;
                 continue;
             }
+            // A mark alone does not say which alarm it is, so a frame that could show only that is refused (ADR-062).
+            if (!slot->entries.empty() && !text.bound()) {
+                return refuse(ScreenError::AlarmTextUnbound);
+            }
             const auto ink = theme.resolve(faceBorderToken);
             if (!ink.has_value()) {
                 return refuse(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
@@ -4362,37 +4368,35 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                         return refuse(ScreenError::BudgetExhausted);
                     }
                 }
-                if (text.bound()) {
-                    const std::array words{std::pair{alarmWord(line), alarmWordKey(entry.priority)},
-                                           std::pair{alarmMessage(line), alarm->messageKeys[entry.message]}};
-                    for (const auto& [authored, key] : words) {
-                        const NodeRect area    = facing(node, authored);
-                        const auto     records = runFor(text, key, 0);
-                        if (!records.has_value()) {
-                            return refuse(records.error());
-                        }
-                        const mdux::font::FontPackage& face   = *text.fontAt(0);
-                        const auto                     extent = measureInk(face, *records);
-                        if (!extent.has_value()) {
-                            return refuse(extent.error());
-                        }
-                        stats.steps += static_cast<std::uint32_t>(records->size() / mdux::text::draw::recordSize);
-                        if (!extent->inked) {
-                            continue;
-                        }
-                        if (extent->width() > static_cast<mdux::core::Px>(area.width) || extent->height() > static_cast<mdux::core::Px>(area.height)) {
-                            return refuse(ScreenError::TextOverflowsNode);
-                        }
-                        const auto originX = node.mirrored ? static_cast<mdux::core::Px>(area.x + area.width) - extent->right
-                                                           : static_cast<mdux::core::Px>(area.x) - extent->left;
-                        const auto originY = static_cast<mdux::core::Px>(area.y + (area.height - static_cast<std::int32_t>(extent->height())) / 2) - extent->top;
-                        const std::size_t verticesBefore = list.vertices().size();
-                        if (const auto recorded = mdux::text::draw::recordRun(list, face, *records, originX, originY, quantise(*ink), text.windowAt(0));
-                            !recorded.has_value()) {
-                            return refuse(ScreenError::BudgetExhausted);
-                        }
-                        stats.rects += static_cast<std::uint32_t>((list.vertices().size() - verticesBefore) / 4);
+                const std::array words{std::pair{alarmWord(line), alarmWordKey(entry.priority)},
+                                       std::pair{alarmMessage(line), alarm->messageKeys[entry.message]}};
+                for (const auto& [authored, key] : words) {
+                    const NodeRect area    = facing(node, authored);
+                    const auto     records = runFor(text, key, 0);
+                    if (!records.has_value()) {
+                        return refuse(records.error());
                     }
+                    const mdux::font::FontPackage& face   = *text.fontAt(0);
+                    const auto                     extent = measureInk(face, *records);
+                    if (!extent.has_value()) {
+                        return refuse(extent.error());
+                    }
+                    stats.steps += static_cast<std::uint32_t>(records->size() / mdux::text::draw::recordSize);
+                    if (!extent->inked) {
+                        continue;
+                    }
+                    if (extent->width() > static_cast<mdux::core::Px>(area.width) || extent->height() > static_cast<mdux::core::Px>(area.height)) {
+                        return refuse(ScreenError::TextOverflowsNode);
+                    }
+                    const auto originX = node.mirrored ? static_cast<mdux::core::Px>(area.x + area.width) - extent->right
+                                                       : static_cast<mdux::core::Px>(area.x) - extent->left;
+                    const auto originY = static_cast<mdux::core::Px>(area.y + (area.height - static_cast<std::int32_t>(extent->height())) / 2) - extent->top;
+                    const std::size_t verticesBefore = list.vertices().size();
+                    if (const auto recorded = mdux::text::draw::recordRun(list, face, *records, originX, originY, quantise(*ink), text.windowAt(0));
+                        !recorded.has_value()) {
+                        return refuse(ScreenError::BudgetExhausted);
+                    }
+                    stats.rects += static_cast<std::uint32_t>((list.vertices().size() - verticesBefore) / 4);
                 }
                 ++stats.steps;
             }

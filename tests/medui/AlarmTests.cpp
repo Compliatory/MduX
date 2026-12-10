@@ -7,14 +7,17 @@
 //       priority draws, flashing over injected time and what an empty and an unbound region show.
 // Zone: test | Alloc: unrestricted | Throws: allowed
 // Compliance: ADR-062 Alarm presentation, ADR-058 Fixed-step animation over injected time
-// LLM: Hand-built nodes with no text bound, so only the frame, the marks and the bars are recorded and counted.
+// LLM: A hand-built node over the committed alarm-panel text; only the solid quads (frame, marks, bars) are counted.
 
 import std;
 import speclab;
 import mdux.draw;
+import mdux.evidence.digest;
 import mdux.evidence.report;
+import mdux.font.schema;
 import mdux.medui.schema;
 import mdux.medui.screen;
+import mdux.text.schema;
 
 #include "../framework/SpecLabBridge.hpp"
 
@@ -22,22 +25,48 @@ namespace {
 
 namespace ms = mdux::medui;
 
-constexpr std::array<std::string_view, 2> messages{"STR-A", "STR-B"};
+constexpr std::array<std::string_view, 2> messages{"STR-AP-MSG-SENSOR", "STR-AP-MSG-LIMIT"};
 
 constexpr std::array<ms::CompiledNode, 1> nodes{ms::CompiledNode{
     .id      = "active",
-    .bounds  = {.x = 0, .y = 0, .width = 400, .height = 120},
+    .bounds  = {.x = 0, .y = 0, .width = 480, .height = 120},
     .payload = ms::AlarmSpec{.kind = ms::AlarmKind::List, .requirement = "REQ-1", .source = "alarms", .messageKeys = messages, .maxRows = 3}}};
 
 constexpr mdux::draw::DrawBudget budget{.maxVertices = 1024, .maxIndices = 1536, .maxCommands = 16};
 
+[[nodiscard]] std::string read(std::string_view relative) {
+    std::ifstream in{std::filesystem::path{MDUX_REPO_ROOT} / relative, std::ios::binary};
+    speclab::core::Assertions::require(static_cast<bool>(in), "{} could not be opened", relative);
+    std::ostringstream buffer;
+    buffer << in.rdbuf();
+    return buffer.str();
+}
+
+/// The committed English text of the alarm panel, and the screen approval that matches it.
+struct Words {
+    std::string                            canonical{read("generated/text/alarm-panel-en-us/package.json")};
+    std::string                            sidecar{read("generated/text/alarm-panel-en-us/runs.bin")};
+    mdux::text::TextPackage                text{*mdux::text::TextPackage::parse(canonical)};
+    mdux::font::FontPackage                font{*mdux::font::FontPackage::parse(read("generated/font/" + text.atlasId + "/package.json"))};
+    std::array<ms::TextPackageApproval, 1> approvals{
+        ms::TextPackageApproval{.locale        = text.locale,
+                                .packageId     = text.header.id,
+                                .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{canonical.data(), canonical.size()}))}};
+};
+
+[[nodiscard]] const Words& words() {
+    static const Words held;
+    return held;
+}
+
 [[nodiscard]] ms::ScreenPackage screen() {
-    return {.id            = "alarms",
-            .schemaVersion = mdux::evidence::kSchemaVersion,
-            .surfaceWidth  = 400,
-            .surfaceHeight = 200,
-            .nodes         = nodes,
-            .budget        = budget};
+    return {.id                   = "alarms",
+            .schemaVersion        = mdux::evidence::kSchemaVersion,
+            .surfaceWidth         = 480,
+            .surfaceHeight        = 200,
+            .approvedTextPackages = words().approvals,
+            .nodes                = nodes,
+            .budget               = budget};
 }
 
 /// What one frame recorded.
@@ -48,7 +77,8 @@ struct Drawn {
     bool          ok{false};
 };
 
-[[nodiscard]] Drawn draw(const ms::AlarmBinding& alarms, ms::MotionView motion = {}) {
+[[nodiscard]] Drawn draw(const ms::AlarmBinding& alarms, ms::MotionView motion = {}, bool unworded = false,
+                         ms::ScreenError* refusal = nullptr) {
     std::vector<mdux::draw::UiVertex>    vertices(budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(budget.maxIndices);
     std::vector<mdux::draw::DrawCommand> commands(budget.maxCommands);
@@ -56,11 +86,20 @@ struct Drawn {
     if (!list.has_value()) {
         return {};
     }
-    const auto stats = ms::render(screen(), *list, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, motion, alarms);
+    const auto held  = screen();
+    const auto bound = ms::TextBinding::create(held, words().font, words().text, std::as_bytes(std::span{words().canonical.data(), words().canonical.size()}),
+                                               std::as_bytes(std::span{words().sidecar.data(), words().sidecar.size()}));
+    speclab::core::Assertions::require(bound.has_value(), "the committed text binds");
+    const auto stats = ms::render(held, *list, unworded ? ms::TextBinding{} : *bound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, motion, alarms);
     if (!stats.has_value()) {
+        if (refusal != nullptr) {
+            *refusal = stats.error();
+        }
         return {};
     }
-    return {.rects = stats->rects, .deferred = stats->deferred, .vertices = list->vertices().size(), .ok = true};
+    // Solid quads only: the words are sampled ones.
+    const auto solid = std::ranges::count(list->vertices(), static_cast<std::uint32_t>(mdux::draw::DrawMode::Solid), &mdux::draw::UiVertex::mode);
+    return {.rects = static_cast<std::uint32_t>(solid / 4), .deferred = stats->deferred, .vertices = list->vertices().size(), .ok = true};
 }
 
 const mdux::spec::Register refusals{
@@ -101,6 +140,9 @@ const mdux::spec::Register refusals{
                       const std::array<ms::AlarmSlot, 1> slot{ms::AlarmSlot{.nodeId = "active", .entries = live}};
                       const auto                         bound = ms::AlarmBinding::create(held, slot);
                       checks.expect(bound.has_value() && draw(*bound).ok, "a member draws");
+                      ms::ScreenError refusal{};
+                      checks.expect(bound.has_value() && !draw(*bound, {}, true, &refusal).ok && refusal == ms::ScreenError::AlarmTextUnbound,
+                                    "an active alarm without bound text is refused, not drawn as a bare mark");
                       live[0].message = 7;
                       checks.expect(bound.has_value() && !draw(*bound).ok, "one changed to an unlisted message is refused at the frame");
                       checks.raise();
