@@ -9,7 +9,7 @@ name: Prune Compiler Cache
 # keeping the newest entry of each prefix. An entry whose prefix no job uses any more, after a
 # compiler update for instance, is left to GitHub's eviction of caches unused for seven days.
 #
-# It runs after a build workflow's develop push, from develop's own copy of this file (workflow_run
+# It runs after a build workflow's develop push or nightly run (ADR-069), from develop's own copy of this file (workflow_run
 # always uses the default branch's), and checks nothing out: the only code it runs is the script
 # below. That is why the write permission it needs lives here rather than in the build jobs, which
 # run a pull request's code.
@@ -35,7 +35,7 @@ concurrency:
 jobs:
   prune:
     name: Delete superseded compiler caches
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'push' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'schedule' }}
     runs-on: ubuntu-latest
     permissions:
       actions: write

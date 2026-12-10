@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decides whether a pull request's changed paths need the C++ build-and-test workflows.
+"""Decides which C++ build-and-test jobs a workflow run needs (ADR-069).
 
 Host-only tool (ADR-004): standard library only, no third-party dependencies.
 
@@ -17,6 +17,13 @@ CMake, workflows, schemas, JSON or TOML under ``docs/``, an unknown extension - 
 build, and so does an empty list, because an empty list means the file list could not be read
 rather than that nothing changed.
 
+With ``--event``, ``--ref`` and ``--base-ref`` it also prints the tier of the run (ADR-069), two
+more lines: ``platforms`` says whether the toolchains beyond the pull-request tier (Windows, macOS,
+and the screen verification on Clang) run, and ``sanitizers`` whether the ASan/UBSan jobs do. A
+pull request that does not target master gets neither; a push to develop gets the platforms; a
+release pull request, a push to master, the nightly schedule and a manual dispatch get both. A
+pull request to master is also never docs-only: a release needs the complete run on its own commit.
+
 Usage:
     gh api --paginate repos/OWNER/REPO/pulls/N/files --jq '.[]' \\
         | python3 tools/ci/classify_changes.py --github-files
@@ -25,6 +32,7 @@ Exit status 0 always when the input was read; the decision is in the output.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from collections.abc import Iterable
@@ -83,10 +91,29 @@ def paths_from_github_files(lines: Iterable[str]) -> list[str]:
     return paths
 
 
+def tier(event: str, ref: str, base_ref: str) -> tuple[bool, bool]:
+    """Returns (platforms, sanitizers) for a run. Anything unrecognised gets both."""
+    if event == "pull_request":
+        complete = base_ref == "master"
+        return complete, complete
+    if event == "push" and ref == "refs/heads/develop":
+        return True, False
+    return True, True
+
+
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--github-files", action="store_true")
+    parser.add_argument("--event")
+    parser.add_argument("--ref", default="")
+    parser.add_argument("--base-ref", default="")
+    return parser.parse_args(argv)
+
+
 def main(argv: list[str] | None = None) -> int:
-    args = sys.argv[1:] if argv is None else argv
+    args = parse_args(sys.argv[1:] if argv is None else argv)
     lines = sys.stdin.read().splitlines()
-    if "--github-files" in args:
+    if args.github_files:
         try:
             paths = paths_from_github_files(lines)
         except ValueError:
@@ -95,7 +122,14 @@ def main(argv: list[str] | None = None) -> int:
     else:
         paths = lines
     decision = needs_code_build(paths)
+    if args.event is not None:
+        if args.event != "pull_request" or args.base_ref == "master":
+            decision = True
     print(f"code={'true' if decision else 'false'}")
+    if args.event is not None:
+        platforms, sanitizers = tier(args.event, args.ref, args.base_ref)
+        print(f"platforms={'true' if platforms else 'false'}")
+        print(f"sanitizers={'true' if sanitizers else 'false'}")
     return 0
 
 

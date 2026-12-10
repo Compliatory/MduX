@@ -1,0 +1,58 @@
+name: Report CI Failure
+
+# Since ADR-069 a pull request runs only part of CI, so a defect can first appear on develop: in the
+# run after a merge or in the nightly complete run. Nobody is looking at those, so a failure opens an
+# issue, or adds a comment to the one already open for that workflow.
+#
+# workflow_run always uses the default branch's copy of this file. Nothing is checked out and no code
+# of the failed run is executed, which is why the write permission is here and nowhere else.
+
+on:
+  workflow_run:
+    workflows:
+      - Windows Build
+      - Linux GCC 16 Build
+      - Linux Clang Build
+      - macOS Apple Silicon Build
+      - Sanitizers
+    types: [completed]
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: report-ci-failure
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Open or update the failure issue
+    # Not a pull request's run: its own checks already say it failed.
+    if: >-
+      ${{ (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'push')
+      && contains(fromJSON('["failure", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion) }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+    - name: Report the failed run
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        WORKFLOW: ${{ github.event.workflow_run.name }}
+        EVENT: ${{ github.event.workflow_run.event }}
+        SHA: ${{ github.event.workflow_run.head_sha }}
+        URL: ${{ github.event.workflow_run.html_url }}
+        ASSIGNEE: ambroise-leclerc
+      run: |
+        set -euo pipefail
+        title="CI failure on develop: ${WORKFLOW}"
+        body="The ${EVENT} run of ${WORKFLOW} failed on ${SHA}: ${URL}"
+        existing="$(gh issue list --state open --limit 500 --json number,title \
+          | jq -r --arg title "$title" 'map(select(.title == $title)) | first | .number // empty')"
+        if [ -n "$existing" ]; then
+          gh issue comment "$existing" --body "$body"
+        else
+          gh issue create --title "$title" --body "$body" --assignee "$ASSIGNEE"
+        fi

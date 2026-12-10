@@ -330,6 +330,11 @@ in `include/` or `src/`.
   `changes.yml` first, which lets a pull request that only edits prose skip their build job
   (`tools/ci/classify_changes.py` holds the rule, and fails toward building); every workflow on a
   pull request cancels the run a newer push supersedes, and none ever cancels a push to `develop`.
+  **CI runs in tiers** ([ADR-069](docs/adr/ADR-069-ci-tiers.md)): a pull request to `develop` or a predecessor
+  runs Linux GCC and Clang only, a push to `develop` adds Windows and macOS, and a release pull request, a push to
+  `master`, the nightly schedule and `workflow_dispatch` add the ASan/UBSan jobs. Where this file says a gate runs
+  on "every leg" or "all four", read: every leg of the run. `report-ci-failure.yml` opens an issue when a run on
+  `develop` fails.
   CTest runs in parallel on every leg, and each test runs once: the full-suite step excludes the
   labels the named steps assert.
 - `CMakePresets.json` — `ninja-msvc`, `ninja-msvc-debug`, `ninja-gcc`, `ninja-gcc-debug`,

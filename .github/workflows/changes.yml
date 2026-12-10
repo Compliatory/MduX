@@ -1,14 +1,21 @@
 name: Classify Changes
 
-# Called by the toolchain workflows before their build job (#386). It answers one question: does this
-# pull request change anything a build or a test reads? A PR that only edits prose gets `code=false`,
-# and the caller skips its build job. GitHub reports a skipped job as successful to branch
-# protection, so the required checks still pass, while Lint and Branch Topology still run in full.
+# Called by the toolchain workflows before their build jobs (#386, ADR-069). It answers two questions.
 #
-# Every other event - a push to develop or master, a schedule, a manual dispatch - answers
-# `code=true` without looking, so the post-merge run always builds everything. The decision itself
-# is tools/ci/classify_changes.py, which fails toward building: anything it does not positively
-# recognise as unread prose, including an unreadable file list, selects the full build.
+# Does this change anything a build or a test reads? A pull request that only edits prose gets
+# `code=false`, and the caller skips its build job. GitHub reports a skipped job as successful to
+# branch protection, so the required checks still pass, while Lint and Branch Topology still run in
+# full. A pull request to master is never treated as prose.
+#
+# Which tier is this run? `platforms` and `sanitizers` select the jobs beyond the pull-request tier.
+# A pull request that does not target master runs Linux GCC and Linux Clang only; a push to develop
+# adds Windows and macOS; a release pull request to master, a push to master, the nightly schedule
+# and a manual dispatch also run the sanitizers. The check names do not change, so the settings of
+# `master` branch protection do not either.
+#
+# The decision is tools/ci/classify_changes.py, which fails toward running: anything it does not
+# positively recognise as unread prose, including an unreadable file list, selects the build, and a
+# caller that gets no answer at all (`!= 'false'`) runs everything.
 
 on:
   workflow_call:
@@ -16,6 +23,12 @@ on:
       code:
         description: "'true' when the toolchain legs must run, 'false' for a prose-only pull request."
         value: ${{ jobs.classify.outputs.code }}
+      platforms:
+        description: "'true' when Windows, macOS and the Clang screen verification run too."
+        value: ${{ jobs.classify.outputs.platforms }}
+      sanitizers:
+        description: "'true' when the ASan/UBSan jobs run too."
+        value: ${{ jobs.classify.outputs.sanitizers }}
 
 permissions:
   contents: read
@@ -29,10 +42,11 @@ jobs:
       pull-requests: read
     outputs:
       code: ${{ steps.classify.outputs.code }}
+      platforms: ${{ steps.classify.outputs.platforms }}
+      sanitizers: ${{ steps.classify.outputs.sanitizers }}
 
     steps:
     - name: Checkout the classifier
-      if: github.event_name == 'pull_request'
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
@@ -46,30 +60,32 @@ jobs:
         EVENT_NAME: ${{ github.event_name }}
         REPOSITORY: ${{ github.repository }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
+        GIT_REF: ${{ github.ref }}
+        BASE_REF: ${{ github.base_ref }}
       run: |
         set -euo pipefail
-        if [ "$EVENT_NAME" != "pull_request" ]; then
-          echo "code=true" >> "$GITHUB_OUTPUT"
-          echo "Not a pull request: the full build runs."
-          exit 0
-        fi
         files="$RUNNER_TEMP/changed-files.txt"
+        : > "$files"
+        # Only a pull request has a file list; every other event builds whatever it says.
         # The API lists at most 3000 files. A list of exactly that many may be truncated, and a
         # truncated list could hide the one code change, so it is replaced by an empty one, which
         # the classifier reads as "build".
         # An API failure leaves an empty list too: this job must never be the reason a build is
-        # skipped. Callers also gate on `code != 'false'` under `!cancelled()`, so even a failure
+        # skipped. Callers also gate on `!= 'false'` under `!cancelled()`, so even a failure
         # of this whole job selects the build rather than skipping it.
         # Whole file entries, one JSON object per line, rather than `.filename` alone: for a rename
         # the old path is in `previous_filename`, and a source file renamed to docs/*.md must
         # still select the build.
-        if ! gh api --paginate "repos/${REPOSITORY}/pulls/${PR_NUMBER}/files" --jq '.[] | tojson' > "$files"; then
-          echo "::warning::Could not list the pull request's files; running the full build."
-          : > "$files"
+        if [ "$EVENT_NAME" = "pull_request" ]; then
+          if ! gh api --paginate "repos/${REPOSITORY}/pulls/${PR_NUMBER}/files" --jq '.[] | tojson' > "$files"; then
+            echo "::warning::Could not list the pull request's files; running the full build."
+            : > "$files"
+          fi
+          if [ "$(wc -l < "$files")" -ge 3000 ]; then
+            : > "$files"
+          fi
+          echo "Changed files:"
+          sed 's/^/  /' "$files"
         fi
-        if [ "$(wc -l < "$files")" -ge 3000 ]; then
-          : > "$files"
-        fi
-        echo "Changed files:"
-        sed 's/^/  /' "$files"
-        python3 tools/ci/classify_changes.py --github-files < "$files" | tee -a "$GITHUB_OUTPUT"
+        python3 tools/ci/classify_changes.py --github-files --event="$EVENT_NAME" --ref="$GIT_REF" \
+          --base-ref="$BASE_REF" < "$files" | tee -a "$GITHUB_OUTPUT"
