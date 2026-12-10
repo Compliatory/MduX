@@ -219,6 +219,7 @@
         "x": 0,
         "y": 0
       },
+      "glyphBound": 44,
       "id": "category",
       "kind": "Dropdown",
       "mirroredBounds": {
@@ -256,6 +257,7 @@
         "x": 0,
         "y": 36
       },
+      "glyphBound": 27,
       "id": "items",
       "kind": "OptionList",
       "mirroredBounds": {
@@ -295,6 +297,7 @@
         "x": 0,
         "y": 152
       },
+      "glyphBound": 27,
       "id": "profile",
       "kind": "WheelPicker",
       "mirroredBounds": {

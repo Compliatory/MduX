@@ -119,6 +119,7 @@
         "x": 8,
         "y": 208
       },
+      "glyphBound": 9,
       "id": "input-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -139,6 +140,7 @@
         "x": 640,
         "y": 208
       },
+      "glyphBound": 8,
       "id": "area-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -307,6 +309,7 @@
         "x": 8,
         "y": 312
       },
+      "glyphBound": 8,
       "id": "keyboard-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -327,6 +330,7 @@
         "x": 824,
         "y": 312
       },
+      "glyphBound": 13,
       "id": "keypad-caption",
       "kind": "Label",
       "mirroredBounds": {

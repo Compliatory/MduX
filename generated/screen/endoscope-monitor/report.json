@@ -68,8 +68,8 @@
   "options": {
     "budget": {
       "maxCommands": 64,
-      "maxIndices": 6144,
-      "maxVertices": 4096
+      "maxIndices": 10240,
+      "maxVertices": 6144
     },
     "contrast": {
       "safetyCriticalCentiRatio": 455,
@@ -152,7 +152,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "9dd421d57c3ab664586cba04c4517b6a5dcd080e42a37e07ffa71f1fb47b5c12"
+      "sha256": "3354e67dc7fae71b3e10e8129eff9c9eb138949d0ee6ce40a0cedbb8af18f0b9"
     },
     {
       "path": "states.json",
@@ -160,12 +160,12 @@
     },
     {
       "path": "verification.json",
-      "sha256": "b5e935dc300131bfb46b8a3085b25855ac8e267d232fd3a8e8a9a50b74f54b26"
+      "sha256": "a9283a807177aed772302199c927dc541808e070813c06cf255a2d0cd24ed934"
     }
   ],
   "recipe": {
     "path": "recipes/screen/endoscope-monitor.toml",
-    "sha256": "d0f48558008fc07e63bf4dab15d3a21eaf94a7c18da52b033b64c2bc5463495b"
+    "sha256": "edf000230a5b085eaaa3ef00e4c464f52d560a91cdccb961748c0a08cda42343"
   },
   "schemaVersion": 1,
   "stages": [

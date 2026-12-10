@@ -208,6 +208,7 @@
         "x": 0,
         "y": 64
       },
+      "glyphBound": 44,
       "id": "category",
       "kind": "Dropdown",
       "mirroredBounds": {
@@ -243,6 +244,7 @@
         "x": 0,
         "y": 100
       },
+      "glyphBound": 9,
       "id": "apply",
       "kind": "Button",
       "mirroredBounds": {
@@ -264,6 +266,7 @@
         "x": 248,
         "y": 100
       },
+      "glyphBound": 9,
       "id": "reset",
       "kind": "Button",
       "mirroredBounds": {
@@ -285,6 +288,7 @@
         "x": 0,
         "y": 284
       },
+      "glyphBound": 9,
       "id": "halt",
       "kind": "CriticalButton",
       "mirroredBounds": {

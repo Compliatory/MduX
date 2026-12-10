@@ -41,7 +41,7 @@ constexpr std::string_view probeRecipe = "tests/medui/virtual/contrast-probe.tom
 
 [[nodiscard]] std::string recipeWith(std::string_view contrast) {
     std::string recipe = std::format("[package]\nid = \"contrast-probe\"\nsource = \"{}\"\nsurfaceWidth = 400\nsurfaceHeight = 200\n\n", probeSource);
-    recipe += "[viewing]\ndistanceMillimetres = 100\n\n[panel]\npixelPitchMicrometres = 2000\n\n[touch]\nprofile = \"standard\"\n\n[budget]\nmaxVertices = 1024\nmaxIndices = 1536\nmaxCommands = 16\n\n";
+    recipe += "[viewing]\ndistanceMillimetres = 100\n\n[panel]\npixelPitchMicrometres = 2000\n\n[touch]\nprofile = \"standard\"\n\n[budget]\nmaxVertices = 8192\nmaxIndices = 12288\nmaxCommands = 16\n\n";
     recipe += "[text]\nfontPackage = \"generated/font/dejavu-ui/package.json\"\npackages = [\"generated/text/endoscope-monitor-en-us/package.json\", "
               "\"generated/text/endoscope-monitor-fr-fr/package.json\", \"generated/text/endoscope-monitor-ru-ru/package.json\", "
               "\"generated/text/endoscope-monitor-vi-vn/package.json\"]\n\n";

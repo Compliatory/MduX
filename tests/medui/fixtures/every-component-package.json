@@ -16,8 +16,8 @@
   ],
   "budget": {
     "maxCommands": 256,
-    "maxIndices": 6144,
-    "maxVertices": 4096
+    "maxIndices": 24576,
+    "maxVertices": 16384
   },
   "id": "every-component",
   "kind": "screen",

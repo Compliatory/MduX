@@ -51,6 +51,7 @@
         "x": 8,
         "y": 208
       },
+      "glyphBound": 11,
       "id": "progress-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -71,6 +72,7 @@
         "x": 624,
         "y": 208
       },
+      "glyphBound": 3,
       "id": "bar-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -157,6 +159,7 @@
         "x": 8,
         "y": 280
       },
+      "glyphBound": 5,
       "id": "scale-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -177,6 +180,7 @@
         "x": 624,
         "y": 280
       },
+      "glyphBound": 8,
       "id": "gauge-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -197,6 +201,7 @@
         "x": 840,
         "y": 280
       },
+      "glyphBound": 17,
       "id": "activity-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -838,6 +843,7 @@
         "x": 8,
         "y": 520
       },
+      "glyphBound": 11,
       "id": "banner-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -858,6 +864,7 @@
         "x": 624,
         "y": 520
       },
+      "glyphBound": 9,
       "id": "list-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -878,6 +885,7 @@
         "x": 8,
         "y": 552
       },
+      "glyphBound": 26,
       "id": "banner",
       "kind": "AlarmBanner",
       "mirroredBounds": {
@@ -904,6 +912,7 @@
         "x": 624,
         "y": 552
       },
+      "glyphBound": 78,
       "id": "active",
       "kind": "AlarmList",
       "mirroredBounds": {

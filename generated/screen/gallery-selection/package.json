@@ -219,6 +219,7 @@
         "x": 8,
         "y": 208
       },
+      "glyphBound": 8,
       "id": "dropdown-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -239,6 +240,7 @@
         "x": 432,
         "y": 208
       },
+      "glyphBound": 11,
       "id": "wheel-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -259,6 +261,7 @@
         "x": 856,
         "y": 208
       },
+      "glyphBound": 10,
       "id": "option-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -279,6 +282,7 @@
         "x": 8,
         "y": 240
       },
+      "glyphBound": 28,
       "id": "category",
       "kind": "Dropdown",
       "mirroredBounds": {
@@ -318,6 +322,7 @@
         "x": 432,
         "y": 240
       },
+      "glyphBound": 21,
       "id": "profile",
       "kind": "WheelPicker",
       "mirroredBounds": {
@@ -357,6 +362,7 @@
         "x": 856,
         "y": 240
       },
+      "glyphBound": 21,
       "id": "items",
       "kind": "OptionList",
       "mirroredBounds": {

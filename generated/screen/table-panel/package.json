@@ -219,6 +219,7 @@
         "x": 8,
         "y": 8
       },
+      "glyphBound": 7,
       "id": "title",
       "kind": "Label",
       "mirroredBounds": {
@@ -239,6 +240,7 @@
         "x": 8,
         "y": 40
       },
+      "glyphBound": 46,
       "id": "records",
       "kind": "Table",
       "mirroredBounds": {
@@ -291,6 +293,7 @@
         "x": 8,
         "y": 200
       },
+      "glyphBound": 28,
       "id": "channels",
       "kind": "List",
       "mirroredBounds": {
@@ -367,6 +370,7 @@
         "x": 356,
         "y": 200
       },
+      "glyphBound": 2,
       "id": "pick",
       "kind": "OptionList",
       "mirroredBounds": {

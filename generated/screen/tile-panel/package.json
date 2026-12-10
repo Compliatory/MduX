@@ -79,6 +79,7 @@
         "x": 0,
         "y": 0
       },
+      "glyphBound": 25,
       "id": "pressure",
       "kind": "ParameterTile",
       "mirroredBounds": {
@@ -105,6 +106,7 @@
         "x": 0,
         "y": 96
       },
+      "glyphBound": 20,
       "id": "saturation",
       "kind": "ParameterTile",
       "mirroredBounds": {
@@ -131,6 +133,7 @@
         "x": 0,
         "y": 192
       },
+      "glyphBound": 18,
       "id": "temperature",
       "kind": "ParameterTile",
       "mirroredBounds": {
@@ -157,6 +160,7 @@
         "x": 0,
         "y": 288
       },
+      "glyphBound": 11,
       "id": "acknowledge",
       "kind": "CriticalButton",
       "mirroredBounds": {

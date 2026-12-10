@@ -49,7 +49,7 @@ constexpr std::array fixtureImageApprovals{
 };
 
 /// The budget the fixture package declares, and therefore the one a rebuild must reproduce.
-constexpr mdux::draw::DrawBudget fixtureBudget{.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 256};
+constexpr mdux::draw::DrawBudget fixtureBudget{.maxVertices = 16384, .maxIndices = 24576, .maxCommands = 256};
 
 /// The build's dynamic-text table, as a compile has one. The fixture's `TextInput` declares
 /// `charset: Ascii`, and since #297 the compiler resolves that name into the node rather than
@@ -420,6 +420,7 @@ const mdux::spec::Register aScreenWithNoNodesRenders{
                       // GeneratedEmptyScreenConsumer.cpp is where the compiler says so.
                       checks.expect(outputs->moduleSource.contains("std::span<const mdux::medui::CompiledNode> nodes{}"), "the empty node table is a span");
                       checks.expect(outputs->moduleSource.contains("static_assert(screen.validate().has_value()"), "the empty screen still checks itself");
+                      checks.expect(outputs->moduleSource.contains("static_assert(mdux::medui::budgetHolds(screen)"), "and its budget");
                       checks.raise();
                   })
             .Execute();

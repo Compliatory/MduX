@@ -51,6 +51,7 @@
         "x": 8,
         "y": 208
       },
+      "glyphBound": 6,
       "id": "qr-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -71,6 +72,7 @@
         "x": 264,
         "y": 208
       },
+      "glyphBound": 7,
       "id": "barcode-caption",
       "kind": "Label",
       "mirroredBounds": {

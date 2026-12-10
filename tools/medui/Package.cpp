@@ -1459,6 +1459,13 @@ void ScreenDocument::addNode(ms::CompiledNode node) {
     nodes_.push_back(std::move(node));
 }
 
+void ScreenDocument::setGlyphBound(std::size_t index, std::uint32_t bound) {
+    nodes_.at(index).glyphBound = bound;
+    if (index < mirrored_.size()) {
+        mirrored_[index].glyphBound = bound;
+    }
+}
+
 void ScreenDocument::arrangeMirrored() {
     mirrored_.clear();
     mirrored_.reserve(nodes_.size());
@@ -1613,6 +1620,9 @@ std::string writePackage(const ms::ScreenPackage& package) {
     for (const ms::CompiledNode& node : package.nodes) {
         json::Value entry = json::Value::emptyObject();
         put(entry, "bounds", writeRect(node.bounds));
+        if (node.glyphBound != 0) {
+            put(entry, "glyphBound", json::Value::unsignedInteger(node.glyphBound));
+        }
         put(entry, "id", json::Value::string(std::string{node.id}));
         put(entry, "kind", json::Value::string(std::string{ms::kindName(node)}));
         // The right-to-left slot (ADR-056). Its content rule follows from the kind, so it is not stored.
@@ -3310,7 +3320,7 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
                                                                   "surfaceHeight",
                                                                   "surfaceWidth"};
     static constexpr std::array<std::string_view, 3> budgetMembers{"maxCommands", "maxIndices", "maxVertices"};
-    static constexpr std::array<std::string_view, 5> nodeMembers{"bounds", "id", "kind", "mirroredBounds", "spec"};
+    static constexpr std::array<std::string_view, 6> nodeMembers{"bounds", "glyphBound", "id", "kind", "mirroredBounds", "spec"};
     static constexpr std::array<std::string_view, 3> approvalMembers{"locale", "packageId", "packageSha256"};
     static constexpr std::array<std::string_view, 4> imageApprovalMembers{"height", "packageId", "packageSha256", "width"};
     static constexpr std::array<std::string_view, 2>  themeApprovalMembers{"id", "packageSha256"};
@@ -3546,7 +3556,20 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
         if (!readSpec(entry, *nodeKind, what, document, payload, sink)) {
             return result;
         }
-        document.addNode(ms::CompiledNode{.id = document.intern(*nodeId), .bounds = *bounds, .payload = payload});
+        std::uint32_t glyphBound = 0;
+        if (entry.find("glyphBound") != nullptr) {
+            const auto counted = readInteger(entry, "glyphBound", what, sink);
+            if (!counted.has_value()) {
+                return result;
+            }
+            // The writer omits a zero, so one is not a spelling it produced.
+            if (*counted <= 0 || *counted > std::numeric_limits<std::uint32_t>::max()) {
+                sink.fail(memberWrong, std::format("{} 'glyphBound' is not a positive 32-bit count", what));
+                return result;
+            }
+            glyphBound = static_cast<std::uint32_t>(*counted);
+        }
+        document.addNode(ms::CompiledNode{.id = document.intern(*nodeId), .bounds = *bounds, .payload = payload, .glyphBound = glyphBound});
     }
 
     if (const json::Value* stated = root.find("requiresStatedQuality"); stated != nullptr) {

@@ -85,6 +85,7 @@
         "x": 0,
         "y": 0
       },
+      "glyphBound": 11,
       "id": "heading",
       "kind": "Label",
       "mirroredBounds": {
@@ -106,6 +107,7 @@
         "x": 0,
         "y": 36
       },
+      "glyphBound": 22,
       "id": "rate-label",
       "kind": "Label",
       "mirroredBounds": {
@@ -150,6 +152,7 @@
         "x": 0,
         "y": 116
       },
+      "glyphBound": 18,
       "id": "rate-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -191,6 +194,7 @@
         "x": 0,
         "y": 156
       },
+      "glyphBound": 24,
       "id": "fallback",
       "kind": "Label",
       "mirroredBounds": {

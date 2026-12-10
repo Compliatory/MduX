@@ -82,12 +82,10 @@
 // surface, nodes with unique ids and rectangles that lie inside that surface, colour tokens the
 // governed table actually defines, and a budget the index width can address.
 //
-// It does **not** check that the budget is large enough for what the screen draws. That number is
-// not derivable from anything here: a `Label` draws one rectangle per glyph of the widest approved
-// translation, and this package carries no glyph runs by design. The compiler computes the budget
-// from the text packages it measured (#195) and the components' own draw shapes (#17); a rule
-// invented here would be a second, weaker opinion about a number this type only carries. What it
-// *can* say is that a screen with nodes and an empty budget draws nothing, and that a budget past
+// It does **not** check that the budget is large enough for what the screen draws: `budgetHolds()` in
+// `mdux.medui.cost` does (ADR-068), and an emitted screen asserts it beside `validate()`. This type only carries the
+// budget and the one count, `CompiledNode::glyphBound`, that cannot be derived from a payload. What it *can* say is
+// that a screen with nodes and an empty budget draws nothing, and that a budget past
 // `mdux::draw::maxIndexableVertices` cannot be indexed - both are refused.
 
 module;
@@ -4546,6 +4544,10 @@ struct CompiledNode {
     /// Whether the node's own parts and text run from the right (ADR-056). True only in a screen's
     /// right-to-left variant, and only for a kind `mirrorsContent()` admits.
     bool mirrored{false};
+    /// The most glyph quads the words of this node record in one frame, in whichever approved locale writes
+    /// them longest, counted by the compiler from the approved text packages (ADR-068). The digits a compiled
+    /// pattern places are not in it: `mdux.medui.cost` reads those from the payload.
+    std::uint32_t glyphBound{0};
 
     [[nodiscard]] constexpr bool operator==(const CompiledNode&) const noexcept = default;
 };

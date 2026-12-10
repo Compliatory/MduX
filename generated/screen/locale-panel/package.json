@@ -119,6 +119,7 @@
         "x": 0,
         "y": 0
       },
+      "glyphBound": 20,
       "id": "title",
       "kind": "Label",
       "mirroredBounds": {
@@ -219,6 +220,7 @@
         "x": 0,
         "y": 160
       },
+      "glyphBound": 19,
       "id": "time",
       "kind": "Clock",
       "mirroredBounds": {
@@ -238,6 +240,7 @@
         "x": 0,
         "y": 188
       },
+      "glyphBound": 32,
       "id": "date",
       "kind": "Clock",
       "mirroredBounds": {
@@ -257,6 +260,7 @@
         "x": 0,
         "y": 216
       },
+      "glyphBound": 22,
       "id": "pending",
       "kind": "Message",
       "mirroredBounds": {
@@ -278,6 +282,7 @@
         "x": 0,
         "y": 244
       },
+      "glyphBound": 33,
       "id": "infusion",
       "kind": "Message",
       "mirroredBounds": {

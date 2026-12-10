@@ -21,11 +21,11 @@ source        = "tests/medui/fixtures/accepted-textless.medui"
 surfaceWidth  = 400
 surfaceHeight = 300
 
-# What the runtime may draw for this screen. Declared by the product rather than computed: the cost
-# model belongs to the runtime (#199), and DrawList fails closed against these numbers at run time.
+# What the runtime may draw for this screen. Declared by the product; `mdux-meduic` refuses a budget below the
+# screen's worst case (ADR-068), and DrawList fails closed against these numbers at run time.
 [budget]
-maxVertices = 4096
-maxIndices  = 6144
+maxVertices = 8192
+maxIndices  = 12288
 maxCommands = 256
 
 [images]

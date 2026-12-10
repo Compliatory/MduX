@@ -57,7 +57,7 @@ struct Compiled {
 
 [[nodiscard]] Compiled compile(const std::string& source) {
     std::string recipeText = std::format("[package]\nid = \"focus-probe\"\nsource = \"{}\"\nsurfaceWidth = 400\nsurfaceHeight = 200\n\n", probeSource);
-    recipeText += "[budget]\nmaxVertices = 1024\nmaxIndices = 1536\nmaxCommands = 16\n\n";
+    recipeText += "[budget]\nmaxVertices = 8192\nmaxIndices = 12288\nmaxCommands = 16\n\n";
     recipeText += "[text]\nfontPackage = \"generated/font/dejavu-ui/package.json\"\npackages = [\"generated/text/endoscope-monitor-en-us/package.json\", "
                   "\"generated/text/endoscope-monitor-fr-fr/package.json\", \"generated/text/endoscope-monitor-ru-ru/package.json\", "
                   "\"generated/text/endoscope-monitor-vi-vn/package.json\"]\n\n";

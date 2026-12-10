@@ -65,7 +65,7 @@ constexpr std::string_view glovedPanel   = "[panel]\npixelPitchMicrometres = 250
 
 [[nodiscard]] std::string recipeWith(std::string_view panel) {
     std::string recipe = std::format("[package]\nid = \"touch-probe\"\nsource = \"{}\"\nsurfaceWidth = 400\nsurfaceHeight = 200\n\n", probeSource);
-    recipe += "[budget]\nmaxVertices = 1024\nmaxIndices = 1536\nmaxCommands = 16\n\n";
+    recipe += "[budget]\nmaxVertices = 8192\nmaxIndices = 12288\nmaxCommands = 16\n\n";
     recipe += "[text]\nfontPackage = \"generated/font/dejavu-ui/package.json\"\npackages = [\"generated/text/endoscope-monitor-en-us/package.json\", "
               "\"generated/text/endoscope-monitor-fr-fr/package.json\", \"generated/text/endoscope-monitor-ru-ru/package.json\", "
               "\"generated/text/endoscope-monitor-vi-vn/package.json\"]\n\n";

@@ -51,6 +51,7 @@
         "x": 8,
         "y": 8
       },
+      "glyphBound": 7,
       "id": "title",
       "kind": "Label",
       "mirroredBounds": {
@@ -113,6 +114,7 @@
         "x": 244,
         "y": 112
       },
+      "glyphBound": 7,
       "id": "link",
       "kind": "StatusIndicator",
       "mirroredBounds": {
@@ -141,6 +143,7 @@
         "x": 8,
         "y": 168
       },
+      "glyphBound": 28,
       "id": "channels",
       "kind": "List",
       "mirroredBounds": {

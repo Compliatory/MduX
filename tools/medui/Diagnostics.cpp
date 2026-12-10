@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 68> table{
+constexpr std::array<CodeInfo, 69> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -399,7 +399,12 @@ constexpr std::array<CodeInfo, 68> table{
          "MDUX-X037",
          Severity::Error,
          "a transition is declared where a CriticalButton can be on screen, and nothing is activatable while it runs",
-         "remove the transition, or move the CriticalButton to a screen that no transition shows, leaves or turns. A local extension of this compiler (ADR-058), not part of the shared contract"}
+         "remove the transition, or move the CriticalButton to a screen that no transition shows, leaves or turns. A local extension of this compiler (ADR-058), not part of the shared contract"},
+     {Code::BudgetBelowWorstCase,
+         "MDUX-X038",
+         Severity::Error,
+         "the recipe's draw budget cannot hold the screen's worst case: every value, page, popup and state at its fullest",
+         "raise [budget] in the recipe to what the message states, or put less on the screen. A local extension of this compiler (ADR-068), not part of the shared contract"}
      }
 };
 

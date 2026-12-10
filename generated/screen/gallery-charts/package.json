@@ -51,6 +51,7 @@
         "x": 8,
         "y": 208
       },
+      "glyphBound": 9,
       "id": "line-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -71,6 +72,7 @@
         "x": 648,
         "y": 208
       },
+      "glyphBound": 8,
       "id": "bar-chart-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -91,6 +93,7 @@
         "x": 964,
         "y": 208
       },
+      "glyphBound": 12,
       "id": "scatter-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -287,6 +290,7 @@
         "x": 648,
         "y": 240
       },
+      "glyphBound": 21,
       "id": "counts",
       "kind": "BarChart",
       "mirroredBounds": {

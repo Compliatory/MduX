@@ -99,6 +99,7 @@
         "x": 8,
         "y": 8
       },
+      "glyphBound": 9,
       "id": "title",
       "kind": "Label",
       "mirroredBounds": {

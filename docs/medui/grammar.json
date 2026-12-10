@@ -3975,6 +3975,13 @@
       "fixHint": "remove the transition, or move the CriticalButton to a screen that no transition shows, leaves or turns. A local extension of this compiler (ADR-058), not part of the shared contract",
       "severity": "error",
       "summary": "a transition is declared where a CriticalButton can be on screen, and nothing is activatable while it runs"
+    },
+    {
+      "code": "MDUX-X038",
+      "contract": "local-extension",
+      "fixHint": "raise [budget] in the recipe to what the message states, or put less on the screen. A local extension of this compiler (ADR-068), not part of the shared contract",
+      "severity": "error",
+      "summary": "the recipe's draw budget cannot hold the screen's worst case: every value, page, popup and state at its fullest"
     }
   ],
   "fieldDomains": [

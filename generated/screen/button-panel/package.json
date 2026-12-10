@@ -285,6 +285,7 @@
         "x": 0,
         "y": 0
       },
+      "glyphBound": 9,
       "id": "next",
       "kind": "IconButton",
       "mirroredBounds": {
@@ -452,6 +453,7 @@
         "x": 0,
         "y": 72
       },
+      "glyphBound": 9,
       "id": "confirm",
       "kind": "IconButton",
       "mirroredBounds": {
@@ -660,6 +662,7 @@
         "x": 0,
         "y": 120
       },
+      "glyphBound": 48,
       "id": "modes",
       "kind": "ButtonGroup",
       "mirroredBounds": {
@@ -690,6 +693,7 @@
         "x": 0,
         "y": 192
       },
+      "glyphBound": 27,
       "id": "scroll",
       "kind": "Button",
       "mirroredBounds": {

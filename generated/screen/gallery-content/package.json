@@ -98,6 +98,7 @@
         "x": 8,
         "y": 208
       },
+      "glyphBound": 5,
       "id": "label-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -118,6 +119,7 @@
         "x": 8,
         "y": 240
       },
+      "glyphBound": 11,
       "id": "heading",
       "kind": "Label",
       "mirroredBounds": {
@@ -139,6 +141,7 @@
         "x": 8,
         "y": 280
       },
+      "glyphBound": 22,
       "id": "body",
       "kind": "Label",
       "mirroredBounds": {
@@ -159,6 +162,7 @@
         "x": 8,
         "y": 312
       },
+      "glyphBound": 18,
       "id": "small",
       "kind": "Label",
       "mirroredBounds": {
@@ -204,6 +208,7 @@
         "x": 8,
         "y": 392
       },
+      "glyphBound": 9,
       "id": "paragraph-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -224,6 +229,7 @@
         "x": 8,
         "y": 424
       },
+      "glyphBound": 111,
       "id": "advice",
       "kind": "Paragraph",
       "mirroredBounds": {
@@ -246,6 +252,7 @@
         "x": 8,
         "y": 476
       },
+      "glyphBound": 4,
       "id": "icon-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -266,6 +273,7 @@
         "x": 224,
         "y": 476
       },
+      "glyphBound": 5,
       "id": "image-caption",
       "kind": "Label",
       "mirroredBounds": {
