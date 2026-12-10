@@ -79,16 +79,28 @@ namespace json = mdux::evidence::json;
         const std::filesystem::path repo{MDUX_REPO_ROOT};
         std::random_device          seed;
         const std::filesystem::path made = std::filesystem::temp_directory_path() / std::format("mdux-shaping-{:08x}{:08x}", seed(), seed());
-        std::filesystem::create_directories(made / "recipes/font/dejavu-ui");
-        for (const std::string_view face : {"DejaVuSans.ttf", "DejaVuSans-Bold.ttf"}) {
-            std::filesystem::copy_file(repo / "recipes/font/dejavu-ui" / face, made / "recipes/font/dejavu-ui" / face);
+        std::set<std::string> ids{"dejavu-ui", "dejavu-ui-12"};
+        for (const auto& file : std::filesystem::directory_iterator{repo / "tests/vectors/locales"}) {
+            if (file.path().extension() == ".json") {
+                const auto corpus = json::parse(slurp(file.path()));
+                Assertions::require(corpus.has_value(), "a locale corpus is not JSON");
+                ids.insert(std::string{member(*corpus, "font").asString().value_or("")});
+            }
         }
-        std::filesystem::create_directories(made / "recipes/font/noto-sans");
-        std::filesystem::copy_file(repo / "recipes/font/noto-sans/NotoSans-Regular.ttf", made / "recipes/font/noto-sans/NotoSans-Regular.ttf");
-        for (const std::string_view id : {"dejavu-ui", "dejavu-ui-12"}) {
+        for (const std::string& id : ids) {
             const std::string recipePath = std::format("recipes/font/{}.toml", id);
             std::string       text       = slurp(repo / recipePath);
             text.erase(std::min(text.find("\n[subset]"), text.size()));
+            // The faces the recipe names, the source first.
+            std::vector<cli::Diagnostic> faces;
+            const auto                   named = bake::parseRecipe(text, recipePath, faces);
+            Assertions::require(named.has_value() && named->font.has_value(), "'{}' is a font recipe", id);
+            std::vector<std::string> sources{named->font->source};
+            sources.insert(sources.end(), named->font->fallback.begin(), named->font->fallback.end());
+            for (const std::string& source : sources) {
+                std::filesystem::create_directories((made / source).parent_path());
+                std::filesystem::copy_file(repo / source, made / source, std::filesystem::copy_options::skip_existing);
+            }
             std::filesystem::create_directories(made / "recipes/text");
             const std::string corpusPath = std::format("recipes/text/corpus-{}.toml", id);
             std::ofstream{made / corpusPath, std::ios::binary} << corpusRecipe(id);
@@ -110,15 +122,16 @@ struct Baked {
 };
 
 /// Bakes one string against the whole of the committed font recipe, written with `\u` escapes so no editor rewrites it.
-[[nodiscard]] Baked bakeString(std::u32string_view value, std::string_view extra = {}, std::string_view locale = "en-US") {
+[[nodiscard]] Baked bakeString(std::u32string_view value, std::string_view extra = {}, std::string_view locale = "en-US",
+                               std::string_view atlas = "dejavu-ui") {
     std::string escaped;
     for (const char32_t point : value) {
         escaped += std::format("\\u{:04X}", static_cast<std::uint32_t>(point));
     }
     const std::string text = std::format(
-        "[package]\nid = \"shaping\"\natlas = \"dejavu-ui\"\nlocale = \"{}\"\n"
-        "font = \"generated/font/dejavu-ui/package.json\"\nsidecar = \"runs.bin\"\n\n[strings]\nkeys = [\"K\"]\nvalues = [\"{}\"]\n{}",
-        locale, escaped, extra);
+        "[package]\nid = \"shaping\"\natlas = \"{3}\"\nlocale = \"{0}\"\n"
+        "font = \"generated/font/{3}/package.json\"\nsidecar = \"runs.bin\"\n\n[strings]\nkeys = [\"K\"]\nvalues = [\"{1}\"]\n{2}",
+        locale, escaped, extra, atlas);
     std::vector<cli::Diagnostic> diagnostics;
     const auto                   recipe = bake::parseRecipe(text, "shaping.toml", diagnostics);
     Assertions::require(recipe.has_value(), "the fixture recipe does not parse");
@@ -136,8 +149,8 @@ struct Placement {
     bool          operator==(const Placement&) const = default;
 };
 
-[[nodiscard]] std::vector<Placement> placements(const bake::BakeOutputs& outputs) {
-    const auto font = mdux::font::FontPackage::parse(slurp(fullFontRoot() / "generated/font/dejavu-ui/package.json"));
+[[nodiscard]] std::vector<Placement> placements(const bake::BakeOutputs& outputs, std::string_view atlas = "dejavu-ui") {
+    const auto font = mdux::font::FontPackage::parse(slurp(fullFontRoot() / "generated/font" / atlas / "package.json"));
     Assertions::require(font.has_value(), "the committed font package does not parse");
     const auto word = [&outputs](std::size_t at) {
         return static_cast<std::uint16_t>(std::to_integer<unsigned>(outputs.sidecar[at])
@@ -234,17 +247,18 @@ const mdux::spec::Register localeCorpora{
                           const auto        corpus = json::parse(slurp(path));
                           Assertions::require(corpus.has_value(), "the {} corpus is not JSON", locale);
                           checks.expect(member(*corpus, "locale").asString().value_or("") == locale, std::format("{}: names itself", locale));
-                          std::size_t cases = 0;
+                          const std::string font{member(*corpus, "font").asString().value_or("")};
+                          std::size_t       cases = 0;
                           for (const json::Value& entry : member(*corpus, "cases").elements()) {
                               ++cases;
                               const std::string    id{member(entry, "id").asString().value_or("?")};
                               const std::u32string input = decodeUtf8(member(entry, "input").asString().value_or(""));
-                              const Baked          baked = bakeString(input, {}, locale);
+                              const Baked          baked = bakeString(input, {}, locale, font);
                               if (!baked.outputs.has_value()) {
                                   checks.expect(false, std::format("{}: did not bake ({})", id, baked.code));
                                   continue;
                               }
-                              const std::vector<Placement> got = placements(*baked.outputs);
+                              const std::vector<Placement> got = placements(*baked.outputs, font);
                               std::vector<Placement>       expected;
                               if (const auto records = entry.require("records"); records.has_value()) {
                                   for (const json::Value& record : (*records)->elements()) {
@@ -260,12 +274,18 @@ const mdux::spec::Register localeCorpora{
                                   seen += std::format("{}[{},{},{},{}]", seen.empty() ? "" : ",", static_cast<std::uint32_t>(at.point), at.x, at.y, at.shapedGlyph);
                               }
                               checks.expect(got == expected, std::format("{}: glyphs and offsets, baked {{{}}}", id, seen));
-                              const Baked composed = bakeString(mdux::tools::normalize::nfc(input), {}, locale);
+                              const Baked composed = bakeString(mdux::tools::normalize::nfc(input), {}, locale, font);
                               checks.expect(composed.outputs.has_value() && composed.outputs->sidecar == baked.outputs->sidecar,
                                             id + ": composed input bakes the same bytes");
                           }
                           checks.expect(cases >= 4, std::format("the {} corpus holds {} cases", locale, cases));
                       }
+                      // The font is the corpus's own: another one places the same word differently.
+                      const Baked large = bakeString(U"Ab");
+                      const Baked small = bakeString(U"Ab", {}, "en-US", "dejavu-ui-12");
+                      checks.expect(large.outputs.has_value() && small.outputs.has_value()
+                                        && placements(*large.outputs) != placements(*small.outputs, "dejavu-ui-12"),
+                                    "the named font is the one baked against");
                       checks.raise();
                   })
             .Execute();

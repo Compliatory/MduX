@@ -115,6 +115,10 @@
         {
           "id": "typography-panel-en-us",
           "sha256": "c1fa15ddd176cf4bbd6f7d323afe94e6b8b934e8508ae68bdf6f4a646c37a52e"
+        },
+        {
+          "id": "latin-en-us",
+          "sha256": "592e74b583dc46ea5005b7f26b08635381e8e0c98ad55aaf96759c13f0270fcf"
         }
       ],
       "fixtureCorpus": {
@@ -356,6 +360,10 @@
         {
           "id": "typography-panel-fr-fr",
           "sha256": "072d32c35abee820ee2f1738ddb06d5237f3047f0babb64cc50c0219e9b37fa4"
+        },
+        {
+          "id": "latin-fr-fr",
+          "sha256": "89b95f6a87ae7363d276958aa75f3bd584076e1a7279adb5f0d295fe66e39a0c"
         }
       ],
       "fixtureCorpus": {
@@ -597,6 +605,10 @@
         {
           "id": "typography-panel-ru-ru",
           "sha256": "6b4220d034bdb30b4791953932b5b0d1e09b8ac703008b1b68e83d41bf10fa1d"
+        },
+        {
+          "id": "cyrillic-ru-ru",
+          "sha256": "d9a3b79925e2ddc50a5d77ae77ddf5f3f7f03a861b44165ae072413d1a7e49a2"
         }
       ],
       "fixtureCorpus": {
@@ -838,6 +850,10 @@
         {
           "id": "typography-panel-vi-vn",
           "sha256": "aa1b15dbd76655613fb2f96fd260241be65d2fed41a72d22749cbccb1cb6eec8"
+        },
+        {
+          "id": "latin-vi-vn",
+          "sha256": "4f8c03f7292f11904f89e2c5444e1f4a5b2291d9d09865cd7504eca29cc473e8"
         }
       ],
       "fixtureCorpus": {

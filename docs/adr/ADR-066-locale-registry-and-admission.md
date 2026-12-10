@@ -29,7 +29,8 @@ reviewed a corpus, and approval records are #558. A gate on approval alone would
    and the device are unchanged: they read recipes and committed packages, which the gate covers.
 5. **Each locale has a fixture corpus**, `tests/vectors/locales/<locale>.json`, which `text_tools_spec` bakes as
    that locale. Its provenance is the baker's own output: it pins behaviour and does not show the shaping is right.
-   A review names the corpus digest, so changing the corpus withdraws it.
+   A review names the corpus digest and the `fonts` and `packages` it was made against, so changing the corpus or
+   re-baking a package withdraws it. A locale's `packages` are its text and keyboard packages.
 6. **The two rendered obligations are the two mandatory text checks.** `LocalizedTextPresence` holds every glyph to
    the position the build gave it, so a reordered value fails; `InkContainment` holds a run, stacked marks included,
    inside its node. `tests/verify/TextCheckTests.cpp` breaks each. The mirrored arrangement's never-mirror rule is

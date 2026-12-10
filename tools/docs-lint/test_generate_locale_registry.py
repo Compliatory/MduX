@@ -48,11 +48,29 @@ class Registry(unittest.TestCase):
         self.write("tests/vectors/locales/en-US.json", json.dumps({"font": "ui", "cases": [{}], "provenance": "by hand"}))
         digest = registry._digest(self.root / "tests/vectors/locales/en-US.json")
         self.record()
-        self.declare('approvalRecord = "record.json"\n'
-                     f'fixtureReview = {{ reviewer = "R", date = "2026-12-10", corpusSha256 = "{digest}" }}\n')
+        self.declare('approvalRecord = "record.json"\n' + self.review(digest))
         self.assertTrue(self.entry()["approved"])
         self.write("tests/vectors/locales/en-US.json", json.dumps({"font": "ui", "cases": [{}, {}], "provenance": "by hand"}))
         self.assertEqual(self.entry()["gaps"], ["L4: the recorded review is of another corpus"])
+
+    def review(self, corpus):
+        names = {kind: f'[{{ id = "{name}", sha256 = "{registry._digest(self.root / "generated" / kind / name / "package.json")}" }}]'
+                 for kind, name in (("font", "ui"), ("text", "panel-en-us"))}
+        return (f'fixtureReview = {{ reviewer = "R", date = "2026-12-10", corpusSha256 = "{corpus}", '
+                f'fonts = {names["font"]}, packages = {names["text"]} }}\n')
+
+    def test_a_rebaked_package_withdraws_the_review(self):
+        self.write("tests/vectors/locales/en-US.json", json.dumps({"font": "ui", "cases": [{}], "provenance": "by hand"}))
+        self.declare(self.review(registry._digest(self.root / "tests/vectors/locales/en-US.json")))
+        stale = "L4: the recorded review is of other packages"
+        self.assertNotIn(stale, self.entry()["gaps"])
+        self.write("generated/text/panel-en-us/package.json", json.dumps({"locale": "en-US", "changed": True}))
+        self.assertIn(stale, self.entry()["gaps"])
+
+    def test_a_screen_approving_an_older_text_package_is_a_gap(self):
+        self.write("generated/screen/panel/package.json",
+                   json.dumps({"approvedTextPackages": [{"locale": "en-US", "packageId": "panel-en-us", "packageSha256": "0" * 64}], "nodes": []}))
+        self.assertIn("L5: not verified in this locale with its current packages: panel", self.entry()["gaps"])
 
     def record(self, **changes):
         packages = {kind: [{"id": name, "sha256": registry._digest(self.root / "generated" / kind / name / "package.json")}]
@@ -79,7 +97,7 @@ class Registry(unittest.TestCase):
     def test_a_screen_drawing_the_locale_but_not_verified_in_it_is_a_gap(self):
         self.write("generated/screen/other/package.json", json.dumps({"approvedTextPackages": [{"locale": "en-US"}], "nodes": []}))
         self.write("generated/screen/other/verification.json", json.dumps({"renderScopes": []}))
-        self.assertIn("L5: not verified in this locale: other", self.entry()["gaps"])
+        self.assertIn("L5: not verified in this locale with its current packages: other", self.entry()["gaps"])
 
     def test_the_old_admission_covers_no_new_locale(self):
         self.declare('[locales."de-DE"]\ntier = 1\nscript = "Latn"\ndirection = "ltr"\nadmission = "ADR-010"\n')

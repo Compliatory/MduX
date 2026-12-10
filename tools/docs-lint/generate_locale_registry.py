@@ -81,11 +81,17 @@ def _screens(root: Path, locale: str) -> tuple[list[str], list[str]]:
     return screens, sorted(components)
 
 
-def _screens_drawing(root: Path, locale: str) -> list[str]:
-    """The screens whose committed package approves a text package of `locale`: what L5 has to cover."""
-    return [path.parent.name
-            for path in sorted((root / "generated" / "screen").glob("*/package.json"))
-            if any(entry.get("locale") == locale for entry in _json(path).get("approvedTextPackages", []))]
+def _screens_drawing(root: Path, locale: str) -> dict[str, bool]:
+    """The screens whose committed package approves a text package of `locale`, which L5 has to cover, and whether
+    each approves the text package as it is committed now."""
+    drawing: dict[str, bool] = {}
+    for path in sorted((root / "generated" / "screen").glob("*/package.json")):
+        approved = [entry for entry in _json(path).get("approvedTextPackages", []) if entry.get("locale") == locale]
+        if approved:
+            texts = [root / "generated" / "text" / str(entry.get("packageId")) / "package.json" for entry in approved]
+            drawing[path.parent.name] = all(text.is_file() and _digest(text) == entry.get("packageSha256")
+                                            for text, entry in zip(texts, approved))
+    return drawing
 
 
 def _corpus(root: Path, locale: str) -> dict | None:
@@ -103,7 +109,8 @@ def _corpus(root: Path, locale: str) -> dict | None:
 
 
 def _is_review(review) -> bool:
-    return isinstance(review, dict) and all(isinstance(review.get(key), str) and review[key] for key in ("reviewer", "date", "corpusSha256"))
+    return (isinstance(review, dict) and all(isinstance(review.get(key), str) and review[key] for key in ("reviewer", "date", "corpusSha256"))
+            and all(isinstance(review.get(key), list) for key in ("fonts", "packages")))
 
 
 def _record_names(path: Path, fonts: list[dict], packages: list[dict]) -> bool:
@@ -132,7 +139,9 @@ def build(root: Path) -> tuple[dict, list[str]]:
             problems.append(f"{DECLARATIONS}: '{name}' is covered by no recognised admission (one of {', '.join(ADMISSIONS)})")
             continue
         fonts = _packages(root, "font", name)
-        packages = _packages(root, "text", name)
+        texts = _packages(root, "text", name)
+        # Every package that carries the locale's words or keys: what a review and an approval are of.
+        packages = texts + _packages(root, "keyboard", name)
         screens, components = _screens(root, name)
         corpus = _corpus(root, name)
         review = facts.get("fixtureReview")
@@ -142,24 +151,26 @@ def build(root: Path) -> tuple[dict, list[str]]:
             gaps.append(f"L1: not implemented: {', '.join(tier['unimplemented'])}")
         if not fonts:
             gaps.append("L2: no committed font package names the locale")
-        if not packages:
+        if not texts:
             gaps.append("L3: no committed text package")
         if corpus is None:
             gaps.append("L4: no fixture corpus")
         elif corpus["font"] not in [font["id"] for font in fonts]:
             problems.append(f"{corpus['path']}: its font '{corpus['font']}' has no committed package approving {name}")
         if review is not None and not _is_review(review):
-            problems.append(f"{DECLARATIONS}: '{name}' has a fixtureReview without a reviewer, a date and a corpusSha256")
+            problems.append(f"{DECLARATIONS}: '{name}' has a fixtureReview without a reviewer, a date, a corpusSha256, fonts and packages")
             review = None
         if review is None:
             gaps.append("L4: no native reader has reviewed the corpus")
         elif corpus is None or review.get("corpusSha256") != corpus["sha256"]:
             gaps.append("L4: the recorded review is of another corpus")
-        unverified = [screen for screen in _screens_drawing(root, name) if screen not in screens]
+        elif (review["fonts"], review["packages"]) != (fonts, packages):
+            gaps.append("L4: the recorded review is of other packages")
+        unverified = [screen for screen, current in _screens_drawing(root, name).items() if screen not in screens or not current]
         if not screens:
             gaps.append("L5: no screen is verified in this locale")
         elif unverified:
-            gaps.append(f"L5: not verified in this locale: {', '.join(unverified)}")
+            gaps.append(f"L5: not verified in this locale with its current packages: {', '.join(unverified)}")
         if record is None:
             gaps.append("L6: no approval record")
         elif not (root / record).is_file():
