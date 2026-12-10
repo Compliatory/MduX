@@ -25,6 +25,16 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Tooling parity gate (#561, first part)
+
+`check_tooling_parity.py` (in `Lint`) refuses a dictionary component without an authoring-skill entry, a committed
+screen, a stated preview fixture table or, for any code the compiler spells, a grammar entry `--explain` answers; a new
+test round-trips every committed screen through the document form and requires each component on one. `mdux-preview`
+binds `AlarmBanner` and `AlarmList` (`alarms`), and the Studio maps them and `TextArea`. The inventory's stale entries
+are re-reviewed: AC-09's direction behaviour (delivered by #499) and AC-11's gallery note. The round trip found one defect,
+fixed here: the document form refused a `typography:` value. The cost model (AC-03) is
+not part of this change, and no component is admitted.
+
 ### Translation workflow (#558, ADR-067)
 
 `tools/i18n/` exports and imports XLIFF 2.0 without changing a byte it was not asked to, writes approval records, runs

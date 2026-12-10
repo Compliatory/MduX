@@ -280,7 +280,9 @@ std::shared_ptr<ast::Value> readValue(const Value& document, const std::string& 
                       : kind == "ColorToken" ? ast::ValueKind::ColorToken
                                              : ast::ValueKind::Identifier;
         value->text = text(member(document, "text", path), path + ".text");
-        if (value->kind == ast::ValueKind::Identifier && !isIdentifier(value->text)) {
+        // The parser reads a dotted path that is not a colour token as an `Identifier`: `typography:
+        // Theme.Typography.Heading`. The reader accepts exactly the form the parser produces.
+        if (value->kind == ast::ValueKind::Identifier && !isDottedIdentifier(value->text)) {
             refuse(path + ".text", "expected a .medui identifier");
         }
         if (value->kind == ast::ValueKind::ColorToken && !isDottedIdentifier(value->text)) {

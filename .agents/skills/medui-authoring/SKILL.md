@@ -112,7 +112,7 @@ before you write one:
   ADR-054) adds `max_lines` and needs a `requirement`: a line holds `ceil(max_length / max_lines)`
   scalars, a line ends only where the operator types a break, and nothing wraps.
 - **`Keyboard { layout: kbd("ID"); target: NODE }`** and **`NumericKeypad { keys: DigitsDecimal;
-  target: NODE }`** type into that one field. The recipe's `[keyboards]` lists, under `ID`, one baked
+  target: NODE }`** type into that one field (`Keyboard` and `NumericKeypad` carry no value of their own). The recipe's `[keyboards]` lists, under `ID`, one baked
   layout per approved locale. Every key must be in the target's charset (`MDUX-X019`); the line-break
   keys of a layout are left out over a `TextInput`. Every key is a touch target: at a 420 um pitch a key
   needs 24 px of width and of height, so size the node for its widest and tallest locale.
@@ -428,6 +428,23 @@ compiler: at most version 10 for a QR symbol, 48 data characters for a barcode, 
 the grid plus 8 modules (QR) or 20 modules (barcode width) at a whole number of pixels each (`MDUX-X014`).
 A mark is black on white in every theme and takes no `color`. The committed example is
 `recipes/screen/mark-panel/`.
+
+## Dialogs (local extensions, ADR-061)
+
+`Dialog` takes `title` (a text key), `buttons` (a `dialog_buttons` member, the closed set of answers), `source`,
+`requirement` and its own children; `MessageBox` is the form with a `text` key instead of children. A screen holds one
+dialog, only on a screen a product places as a modal layer, and its answer closes that layer. `Cancel` from the
+keyboard answers only a set that has it. The committed examples are `recipes/screen/gallery-dialog/` and
+`recipes/screen/gallery-message/`.
+
+## Alarm presentation (local extensions, ADR-062)
+
+`AlarmBanner` and `AlarmList` take `source`, `requirement` and `messages: [t("..."), ...]`, a closed list; `AlarmList`
+also takes `max_rows`. The host reports each alarm's priority (`AlarmPriority`), message position and acknowledged
+state, in the order shown. Nothing may overlap an alarm region (`MDUX-X034`), flashing follows injected time and
+reduced motion does not stop it, and every approved locale carries the priority words `STR-ALARM-HIGH`, `-MEDIUM`
+and `-LOW`. `on_press: AcknowledgeAlarm` and `PauseAudio` ask the host to act. The committed example is
+`recipes/screen/alarm-panel/`. No conformity to IEC 60601-1-8 is claimed.
 
 ## Closed named values: `format:` and `on_press:`
 

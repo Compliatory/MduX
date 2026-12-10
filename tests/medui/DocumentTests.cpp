@@ -118,6 +118,59 @@ const mdux::spec::Register documentsDescribeTheirSource{
             .Execute();
     }};
 
+const mdux::spec::Register everyComponentRoundTrips{
+    "Every dictionary component survives the source -> document -> source round trip on a committed screen (#561)",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-document-round-trip-dictionary")
+            .Given("every committed screen source and the committed grammar", [] {})
+            .When("each screen is serialized, taken through the document and serialized again", [] {})
+            .Then("the canonical texts agree, and every component the grammar lists appeared in one of them",
+                  [] {
+                      mdux::spec::Checks    checks;
+                      const std::filesystem::path root{MDUX_REPO_ROOT};
+                      std::set<std::string> seen;
+                      const auto            collect = [&seen](auto&& self, const md::ast::Node& node) -> void {
+                          seen.insert(node.component);
+                          for (const md::ast::Node& child : node.children) {
+                              self(self, child);
+                          }
+                      };
+                      for (const auto& entry : std::filesystem::recursive_directory_iterator{root / "recipes" / "screen"}) {
+                          if (entry.path().extension() != ".medui") {
+                              continue;
+                          }
+                          std::ifstream      in{entry.path(), std::ios::binary};
+                          std::ostringstream buffer;
+                          buffer << in.rdbuf();
+                          const std::string     name     = entry.path().filename().string();
+                          const md::ast::Screen original = parseOrFail(buffer.str(), name);
+                          const json::Value     document = reparse(written(md::screenDocument(original)));
+                          const auto            source   = md::sourceFromDocument(document);
+                          checks.expect(source.has_value() && *source == md::serializeScreen(original),
+                                        std::format("{}: the document serializes to the original's canonical text", name));
+                          for (const md::ast::Node& node : original.nodes) {
+                              collect(collect, node);
+                          }
+                      }
+                      std::ifstream      grammarFile{root / "docs" / "medui" / "grammar.json", std::ios::binary};
+                      std::ostringstream grammarText;
+                      grammarText << grammarFile.rdbuf();
+                      const json::Value  grammar    = reparse(grammarText.str());
+                      const auto* const  components = grammar.find("components");
+                      Assertions::require(components != nullptr && components->kind() == json::Value::Kind::Array, "the grammar lists components");
+                      for (const json::Value& component : components->elements()) {
+                          const auto* const name = component.find("name");
+                          const auto        text = name == nullptr ? std::nullopt : std::optional{name->asString()};
+                          Assertions::require(text.has_value() && text->has_value(), "a component has a name");
+                          const std::string wanted{**text};
+                          checks.expect(seen.contains(wanted), std::format("{} is on no committed screen, so its round trip is untested", wanted));
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register documentsRefuseMalformedShapes{
     "A malformed document is refused with the path of the offending member",
     "evidence-unit",

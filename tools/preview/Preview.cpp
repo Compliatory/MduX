@@ -204,7 +204,7 @@ V requirements(const ms::ScreenPackage& screen) {
         else if (kind != "NumericDisplay" && kind != "Clock" && kind != "StatusIndicator" && kind != "TextInput" && kind != "TextArea" && kind != "Message"
                  && !std::holds_alternative<ms::ChoiceSpec>(n.payload) && !std::holds_alternative<ms::RangeSpec>(n.payload)
                  && !std::holds_alternative<ms::SelectionSpec>(n.payload) && !std::holds_alternative<ms::ScalarSpec>(n.payload) && !std::holds_alternative<ms::ChartSpec>(n.payload) && !std::holds_alternative<ms::TableSpec>(n.payload) && !std::holds_alternative<ms::DateTimeSpec>(n.payload)
-                 && !std::holds_alternative<ms::ParameterTileSpec>(n.payload))
+                 && !std::holds_alternative<ms::ParameterTileSpec>(n.payload) && !std::holds_alternative<ms::AlarmSpec>(n.payload))
             continue;
         V item = V::emptyObject();
         put(item, "kind", V::string(std::string(kind)));
@@ -232,6 +232,8 @@ struct Fixtures {
     std::vector<ms::StateSlot>     states;
     std::vector<ms::ReadingSlot>   readings;
     std::vector<ms::ParameterSlot> parameters;
+    std::vector<ms::AlarmSlot>                alarms;
+    std::deque<std::vector<ms::AlarmEntry>>   alarmEntries;
     std::vector<ms::StatusSlot>    statuses;
     std::vector<ms::TextInputSlot> fields;
     std::vector<ms::SignalSlot>    signals;
@@ -253,7 +255,7 @@ struct Fixtures {
     std::optional<ms::CivilTime>   now;
     std::string                    clockColor;
     Fixtures(const ms::ScreenPackage& screen, const md::Recipe& recipe, const V& fixture) {
-        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates", "quality", "parameters"});
+        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates", "quality", "parameters", "alarms"});
         std::set<std::pair<std::string, std::string>> used;
         auto                                          lookup = [&](std::string_view category, std::string_view key) -> const V& {
             const auto& table = member(fixture, category);
@@ -279,7 +281,31 @@ struct Fixtures {
             }
         }
         for (const auto& n : screen.nodes) {
-            if (const auto* tile = std::get_if<ms::ParameterTileSpec>(&n.payload)) {
+            if (std::holds_alternative<ms::AlarmSpec>(n.payload)) {
+                // The alarms in the order shown, each a priority name, a message position and whether it is
+                // acknowledged; or null for no binding. An empty list is a region with no alarm.
+                const auto& v = lookup("alarms", n.id);
+                if (v.kind() == V::Kind::Null)
+                    continue;
+                const auto listed = array(v);
+                if (listed.size() > ms::maxTableRows)
+                    fail("too many alarms");
+                auto& held = alarmEntries.emplace_back();
+                for (const auto& entry : listed) {
+                    keys(entry, {"priority", "message", "acknowledged"});
+                    auto written  = member(entry, "priority").asString();
+                    auto priority = written ? ms::alarmPriorityFromWire(*written) : std::nullopt;
+                    if (!priority)
+                        fail("invalid alarm priority");
+                    auto acknowledged = member(entry, "acknowledged").asBool();
+                    if (!acknowledged)
+                        fail("invalid acknowledged flag");
+                    held.push_back({.priority     = *priority,
+                                    .message      = static_cast<std::uint16_t>(number(entry, "message", std::numeric_limits<std::uint16_t>::max())),
+                                    .acknowledged = *acknowledged});
+                }
+                alarms.push_back({.nodeId = n.id, .entries = held});
+            } else if (const auto* tile = std::get_if<ms::ParameterTileSpec>(&n.payload)) {
                 // One object per tile: `value`, `low`, `high` as fixed-point integers or null, `alarm` as a
                 // priority name or null, and `acknowledged`.
                 const auto& v = lookup("parameters", n.id);
@@ -618,6 +644,7 @@ void render(V&                            out,
     auto                                 dated     = checked(ms::DateTimeBinding::create(screen, f.dates, locale ? std::string_view{locale->text.locale} : std::string_view{}));
     auto                                 marked    = checked(ms::StateBinding::create(screen, f.states));
     auto                                 measured  = checked(ms::ParameterBinding::create(screen, f.parameters));
+    auto                                 alarmed   = checked(ms::AlarmBinding::create(screen, f.alarms));
     auto                                 clear     = color(member(request, "clearColor"));
     std::vector<mdux::draw::UiVertex>    vertices(screen.budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(screen.budget.maxIndices);
@@ -625,7 +652,7 @@ void render(V&                            out,
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, screen.budget);
     if (!list)
         fail("invalid draw storage");
-    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, listed, gauged, plotted, paged, {}, dated, {}, {}, measured);
+    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, listed, gauged, plotted, paged, {}, dated, {}, alarmed, measured);
     if (!frame)
         fail("runtime refused frame: " + std::string(ms::describe(frame.error())));
     auto shader = va::loadShader(inputs.root / "generated", ds, reader);

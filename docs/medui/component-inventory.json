@@ -514,9 +514,14 @@
           "note": "its background is drawn as a synthetic Panel the golden stage skips, and the pinned Row carries neither requirement: nor position:, so no golden can name it. A6 gave the new containers a nameable background; naming a Row's needs the contract to give Row a requirement:, which no child currently proposes"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "slots are placed by logical Start/End and reflected in the right-to-left arrangement (ADR-056)"
         },
         "AC-10": {
           "status": "partial",
@@ -526,7 +531,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -591,9 +596,14 @@
           "note": "an annotated Column with a background has a golden naming that background (Bounds only: children paint over it), covered by tests/medui/LayoutTests.cpp and GoldenTests.cpp; no committed screen carries one yet"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "placement is by logical Start/End, never left/right, so a mirrored layout needs no re-authoring; mirroring itself is F5"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "slots are placed by logical Start/End and reflected in the right-to-left arrangement (ADR-056)"
         },
         "AC-10": {
           "status": "partial",
@@ -603,7 +613,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar and in the authoring skill; no component gallery"
+          "note": "documented, in the grammar and in the authoring skill; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -668,9 +678,14 @@
           "note": "an annotated Grid with a background has a golden naming that background (Bounds only: children paint over it), covered by tests/medui/LayoutTests.cpp and GoldenTests.cpp; no committed screen carries one yet"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "placement is by logical Start/End, never left/right, so a mirrored layout needs no re-authoring; mirroring itself is F5"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "slots are placed by logical Start/End and reflected in the right-to-left arrangement (ADR-056)"
         },
         "AC-10": {
           "status": "partial",
@@ -680,7 +695,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar and in the authoring skill; no component gallery"
+          "note": "documented, in the grammar and in the authoring skill; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -745,9 +760,14 @@
           "note": "an annotated Overlay with a background has a golden naming that background (Bounds only: children paint over it), covered by tests/medui/LayoutTests.cpp and GoldenTests.cpp; no committed screen carries one yet"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "placement is by logical Start/End, never left/right, so a mirrored layout needs no re-authoring; mirroring itself is F5"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "slots are placed by logical Start/End and reflected in the right-to-left arrangement (ADR-056)"
         },
         "AC-10": {
           "status": "partial",
@@ -757,7 +777,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar and in the authoring skill; no component gallery"
+          "note": "documented, in the grammar and in the authoring skill; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -819,9 +839,14 @@
           "note": "a golden can name it, but no committed screen carries one"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "its content follows the layout direction (mirrorsContent(), ADR-056); words are keyed and measured per approved locale"
         },
         "AC-10": {
           "status": "partial",
@@ -831,7 +856,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -901,9 +926,14 @@
           "note": "a golden can name it, but no committed screen carries one"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "never mirrored inside its mirrored slot (mirrorsContent(), ADR-056)"
         },
         "AC-10": {
           "status": "partial",
@@ -913,7 +943,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -988,9 +1018,14 @@
           "note": "a golden can name it, but no committed screen carries one. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "its content follows the layout direction (mirrorsContent(), ADR-056); words are keyed and measured per approved locale"
         },
         "AC-10": {
           "status": "partial",
@@ -1000,7 +1035,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -1083,9 +1118,14 @@
           ]
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "its content follows the layout direction (mirrorsContent(), ADR-056); words are keyed and measured per approved locale"
         },
         "AC-10": {
           "status": "partial",
@@ -1095,7 +1135,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -1178,11 +1218,8 @@
         },
         "AC-09": {
           "status": "partial",
-          "closedBy": [
-            "F10",
-            "A2"
-          ],
-          "note": "two shortfalls, and closing one does not close the other. (1) One template serves every locale. (2) The pattern drawn is not the pattern measured: the compiled node carries templateId, a name, and what is drawn is ReadingSlot::rendering, supplied by the host. create() and render() check that pattern's length and that its ink fits the node; nothing checks that it is the one the compiler measured for this template. A different pattern that fits the box is drawn - other decimals, or another unit beside the same digits. Screen.cppm states this limit. F10 owns the template (per-locale forms, units as part of it); binding the drawn pattern to the measured one needs the artifact or its approval to carry the resolved pattern or a digest of it, which is a change to the compiled-screen contract and so A2's"
+          "closedBy": "A2",
+          "note": "locale number formats and units are measured per locale (ADR-051) and its direction is declared (never mirrored, ADR-056). The pattern drawn is still not the pattern measured: the compiled node carries templateId and the unit symbol, and the host's ReadingSlot::rendering is checked for unit, length and fit only, so another decimal shape that fits is drawn. Binding it to the compiled pattern is a change to the compiled-screen contract (A2)"
         },
         "AC-10": {
           "status": "partial",
@@ -1195,7 +1232,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -1280,9 +1317,15 @@
           "note": "no committed screen carries a golden for one, and its tint is the caller's rather than a declared token, so only bounds could be pinned. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F10",
-          "note": "two closed formats, neither locale-dependent"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake",
+            "docs/adr/ADR-051-locale-aware-dynamic-values.md"
+          ],
+          "note": "never mirrored inside its mirrored slot (mirrorsContent(), ADR-056); its formats are a closed set, with digits and calendar words per locale (ADR-051)"
         },
         "AC-10": {
           "status": "partial",
@@ -1295,7 +1338,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -1370,9 +1413,14 @@
           "note": "no committed screen carries a golden for one, and ColorHash is refused because the tint varies per state. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "its content follows the layout direction (mirrorsContent(), ADR-056); words are keyed and measured per approved locale"
         },
         "AC-10": {
           "status": "partial",
@@ -1382,7 +1430,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -1478,7 +1526,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -1559,9 +1607,14 @@
           "note": "a committed golden pins bounds only; a scenario capture claims only that the region was painted. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "no declared direction behaviour; a waveform must be recorded as never mirrored"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "never mirrored inside its mirrored slot (mirrorsContent(), ADR-056)"
         },
         "AC-10": {
           "status": "partial",
@@ -1574,7 +1627,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -1651,9 +1704,14 @@
           "note": "no committed screen carries a golden for one, and with no governed tint only bounds could be pinned. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "never mirrored inside its mirrored slot (mirrorsContent(), ADR-056)"
         },
         "AC-10": {
           "status": "partial",
@@ -1663,7 +1721,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -1741,9 +1799,14 @@
           "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "its content follows the layout direction (mirrorsContent(), ADR-056); words are keyed and measured per approved locale"
         },
         "AC-10": {
           "status": "partial",
@@ -1753,7 +1816,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -1832,9 +1895,14 @@
           "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "its content follows the layout direction (mirrorsContent(), ADR-056); words are keyed and measured per approved locale"
         },
         "AC-10": {
           "status": "partial",
@@ -1844,7 +1912,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -1924,9 +1992,14 @@
           ]
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "its content follows the layout direction (mirrorsContent(), ADR-056); words are keyed and measured per approved locale"
         },
         "AC-10": {
           "status": "partial",
@@ -1936,7 +2009,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -2014,9 +2087,14 @@
           "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "its content follows the layout direction (mirrorsContent(), ADR-056); words are keyed and measured per approved locale"
         },
         "AC-10": {
           "status": "partial",
@@ -2026,7 +2104,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -2104,9 +2182,14 @@
           "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "its content follows the layout direction (mirrorsContent(), ADR-056); words are keyed and measured per approved locale"
         },
         "AC-10": {
           "status": "partial",
@@ -2116,7 +2199,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -2195,9 +2278,15 @@
           "note": "rendered, its number and state marks checked on a committed screen, but no committed golden names it"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake",
+            "docs/adr/ADR-051-locale-aware-dynamic-values.md"
+          ],
+          "note": "never mirrored inside its mirrored slot (mirrorsContent(), ADR-056); numbers take each locale's number format over a compiled pattern (ADR-051)"
         },
         "AC-10": {
           "status": "partial",
@@ -2207,7 +2296,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -2288,9 +2377,15 @@
           ]
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake",
+            "docs/adr/ADR-051-locale-aware-dynamic-values.md"
+          ],
+          "note": "never mirrored inside its mirrored slot (mirrorsContent(), ADR-056); numbers take each locale's number format over a compiled pattern (ADR-051)"
         },
         "AC-10": {
           "status": "partial",
@@ -2300,7 +2395,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -2379,9 +2474,15 @@
           "note": "rendered, its number and state marks checked on a committed screen, but no committed golden names it"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake",
+            "docs/adr/ADR-051-locale-aware-dynamic-values.md"
+          ],
+          "note": "never mirrored inside its mirrored slot (mirrorsContent(), ADR-056); numbers take each locale's number format over a compiled pattern (ADR-051)"
         },
         "AC-10": {
           "status": "partial",
@@ -2391,7 +2492,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -2470,9 +2571,14 @@
           "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "its content follows the layout direction (mirrorsContent(), ADR-056); words are keyed and measured per approved locale"
         },
         "AC-10": {
           "status": "partial",
@@ -2482,7 +2588,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -2562,9 +2668,14 @@
           ]
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "its content follows the layout direction (mirrorsContent(), ADR-056); words are keyed and measured per approved locale"
         },
         "AC-10": {
           "status": "partial",
@@ -2574,7 +2685,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -2652,9 +2763,14 @@
           "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "its content follows the layout direction (mirrorsContent(), ADR-056); words are keyed and measured per approved locale"
         },
         "AC-10": {
           "status": "partial",
@@ -2664,7 +2780,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -2741,9 +2857,14 @@
           ]
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "its content follows the layout direction (mirrorsContent(), ADR-056); words are keyed and measured per approved locale"
         },
         "AC-10": {
           "status": "partial",
@@ -2753,7 +2874,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -2831,9 +2952,14 @@
           ]
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "key-based and budget-checked across approved locales; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "its content follows the layout direction (mirrorsContent(), ADR-056); words are keyed and measured per approved locale"
         },
         "AC-10": {
           "status": "partial",
@@ -2843,7 +2969,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -2934,7 +3060,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -3023,7 +3149,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -3111,7 +3237,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -3200,7 +3326,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -3288,7 +3414,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -3376,7 +3502,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -3440,9 +3566,14 @@
           "note": "a committed screen is verified in every approved locale and theme, with a golden and the text obligations over the whole run; there is no per-line rectangle observable"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "key-based, broken per locale at build time and budget-checked across approved locales; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "its content follows the layout direction (mirrorsContent(), ADR-056); words are keyed and measured per approved locale"
         },
         "AC-10": {
           "status": "partial",
@@ -3452,7 +3583,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -3532,9 +3663,15 @@
           "note": "the committed locale panel is verified in every approved locale and theme; the verifier binds no value, so the line itself is covered by the compiler's measurement and a draw-list test"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "laid out per locale with its own slot order and plural forms; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake",
+            "docs/adr/ADR-051-locale-aware-dynamic-values.md"
+          ],
+          "note": "never mirrored inside its mirrored slot (mirrorsContent(), ADR-056); laid out per locale with its own slot order and plural forms (ADR-051)"
         },
         "AC-10": {
           "status": "partial",
@@ -3544,7 +3681,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -3609,9 +3746,14 @@
           "note": "a golden can name it and it is rendered on a committed screen, but no committed golden names it"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "draws no text; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "its content follows the layout direction (mirrorsContent(), ADR-056); words are keyed and measured per approved locale"
         },
         "AC-10": {
           "status": "partial",
@@ -3621,7 +3763,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -3687,9 +3829,14 @@
           ]
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "the package records which symbols are directional and the compiled node carries it; nothing mirrors yet"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "mirrored exactly when its baked symbol is declared directional (ADR-056)"
         },
         "AC-10": {
           "status": "partial",
@@ -3699,7 +3846,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -3776,9 +3923,14 @@
           ]
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "draws no text; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "never mirrored inside its mirrored slot (mirrorsContent(), ADR-056)"
         },
         "AC-10": {
           "status": "partial",
@@ -3788,7 +3940,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -3867,9 +4019,14 @@
           "note": "the golden pins bounds; fill, marker and zone bands are compared by VUI015"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "draws no text; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "never mirrored inside its mirrored slot (mirrorsContent(), ADR-056)"
         },
         "AC-10": {
           "status": "partial",
@@ -3879,7 +4036,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -3958,9 +4115,14 @@
           "note": "the golden pins bounds; fill, marker and zone bands are compared by VUI015"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "draws no text; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "never mirrored inside its mirrored slot (mirrorsContent(), ADR-056)"
         },
         "AC-10": {
           "status": "partial",
@@ -3970,7 +4132,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -4035,9 +4197,15 @@
           "note": "its zone bands are compared by VUI015 and its numbers are not pinned by a committed golden"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "its numbers are digits placed at build time; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake",
+            "docs/adr/ADR-051-locale-aware-dynamic-values.md"
+          ],
+          "note": "never mirrored inside its mirrored slot (mirrorsContent(), ADR-056); numbers take each locale's number format over a compiled pattern (ADR-051)"
         },
         "AC-10": {
           "status": "partial",
@@ -4047,7 +4215,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -4114,9 +4282,14 @@
           ]
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "draws no text; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "never mirrored inside its mirrored slot (mirrorsContent(), ADR-056)"
         },
         "AC-10": {
           "status": "partial",
@@ -4126,7 +4299,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -4205,9 +4378,15 @@
           "note": "the golden pins bounds; gridlines, markers, segments or bars and gaps are compared by VUI015"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "axis numbers and category words are measured per approved locale; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake",
+            "docs/adr/ADR-051-locale-aware-dynamic-values.md"
+          ],
+          "note": "never mirrored inside its mirrored slot (mirrorsContent(), ADR-056); numbers take each locale's number format over a compiled pattern (ADR-051)"
         },
         "AC-10": {
           "status": "partial",
@@ -4217,7 +4396,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -4296,9 +4475,15 @@
           "note": "the golden pins bounds; gridlines, markers, segments or bars and gaps are compared by VUI015"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "axis numbers and category words are measured per approved locale; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake",
+            "docs/adr/ADR-051-locale-aware-dynamic-values.md"
+          ],
+          "note": "never mirrored inside its mirrored slot (mirrorsContent(), ADR-056); numbers take each locale's number format over a compiled pattern (ADR-051)"
         },
         "AC-10": {
           "status": "partial",
@@ -4308,7 +4493,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -4387,9 +4572,15 @@
           "note": "the golden pins bounds; gridlines, markers, segments or bars and gaps are compared by VUI015"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "axis numbers and category words are measured per approved locale; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake",
+            "docs/adr/ADR-051-locale-aware-dynamic-values.md"
+          ],
+          "note": "never mirrored inside its mirrored slot (mirrorsContent(), ADR-056); numbers take each locale's number format over a compiled pattern (ADR-051)"
         },
         "AC-10": {
           "status": "partial",
@@ -4399,7 +4590,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -4485,9 +4676,15 @@
           "note": "words by the text obligations; cells, data-quality marks and both end pages by VUI015"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "headers, words and numbers are measured per approved locale; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake",
+            "docs/adr/ADR-051-locale-aware-dynamic-values.md"
+          ],
+          "note": "its content follows the layout direction (mirrorsContent(), ADR-056); words are keyed and measured per approved locale; numbers take each locale's number format over a compiled pattern (ADR-051)"
         },
         "AC-10": {
           "status": "partial",
@@ -4497,7 +4694,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -4583,9 +4780,15 @@
           "note": "words by the text obligations; cells, data-quality marks and both end pages by VUI015"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "headers, words and numbers are measured per approved locale; no declared direction behaviour"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake",
+            "docs/adr/ADR-051-locale-aware-dynamic-values.md"
+          ],
+          "note": "its content follows the layout direction (mirrorsContent(), ADR-056); words are keyed and measured per approved locale; numbers take each locale's number format over a compiled pattern (ADR-051)"
         },
         "AC-10": {
           "status": "partial",
@@ -4595,7 +4798,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -4668,9 +4871,14 @@
           "note": "mdux-verify-ui decodes the rendered frame and compares it with the payload (VUI016)"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "carries no localised text; nothing declares that a mirrored layout must leave a mark unmirrored"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "never mirrored inside its mirrored slot (mirrorsContent(), ADR-056)"
         },
         "AC-10": {
           "status": "partial",
@@ -4680,7 +4888,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -4751,9 +4959,14 @@
           "note": "mdux-verify-ui decodes the rendered frame and compares it with the payload (VUI016)"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "F5",
-          "note": "carries no localised text; nothing declares that a mirrored layout must leave a mark unmirrored"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/DirectionTests.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "never mirrored inside its mirrored slot (mirrorsContent(), ADR-056)"
         },
         "AC-10": {
           "status": "partial",
@@ -4763,7 +4976,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; no component gallery"
+          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
         },
         "AC-12": {
           "status": "met",
@@ -5055,7 +5268,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "in the grammar, serialized and shown on the gallery's indicators page; the preview binds no alarm"
+          "note": "in the grammar, serialized and shown on the gallery's indicators page; bound by a preview fixture"
         },
         "AC-12": {
           "status": "met",
@@ -5141,7 +5354,7 @@
         "AC-11": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "in the grammar, serialized and shown on the gallery's indicators page; the preview binds no alarm"
+          "note": "in the grammar, serialized and shown on the gallery's indicators page; bound by a preview fixture"
         },
         "AC-12": {
           "status": "met",

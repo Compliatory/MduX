@@ -98,6 +98,11 @@ jobs:
     - name: Check the gallery shows every dictionary component
       run: python3 tools/docs-lint/check_gallery_coverage.py
 
+    # Issue #561: no dictionary component without its authoring-skill entry, a committed screen, its
+    # preview fixture table and an `--explain` entry for every code the compiler spells.
+    - name: Check every dictionary component has its tooling
+      run: python3 tools/docs-lint/check_tooling_parity.py
+
     # Issue #563 (ADR-057): the requirement, hazard and verification records of each interaction
     # pattern. The cross-record rules are ComplianceProgram::validate()'s and run in evidence_tests;
     # this checks the paths, the id uniqueness across files and that no ADR hazard is unregistered.
