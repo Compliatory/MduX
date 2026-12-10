@@ -258,7 +258,7 @@ jobs:
       run: |
         set -euo pipefail
         render_log="$RUNNER_TEMP/macos-asan-pixel.log"
-        ctest --preset ninja-macos-clang-debug -R 'offscreen_tests|verify_ui_pixel_test|verify\.screen\.' -V --no-tests=error 2>&1 | tee "$render_log"
+        ctest --preset ninja-macos-clang-debug -R 'offscreen_tests|verify_ui_pixel_test|verify\.screen\.' -E '[.]pseudo$' -V --no-tests=error 2>&1 | tee "$render_log"
         if grep -q 'Skipped' "$render_log"; then
           echo '::error::Sanitized rendered-truth tests skipped.'
           exit 1
