@@ -63,6 +63,11 @@ def page(screen: str, locales: list[str], frames: dict[str, list[str]], rows: di
             out.append(f"<tr><td>{escape(source.text if source else '')}</td><td lang={locale!r}>{escape(unit.text)}"
                        f"<br><small>{escape(identifier)}</small></td></tr>")
         out.append("</table>")
+    if not others:
+        # Nothing to compare with yet: the source screen and its strings are still what there is to review.
+        out += [f'<img src="{escape(name)}" alt="{escape(screen)} {SOURCE_LOCALE}">' for name in frames.get(SOURCE_LOCALE, [])]
+        out.append("<table>" + "".join(f"<tr><td>{escape(unit.text)}<br><small>{escape(identifier)}</small></td></tr>"
+                                       for identifier, unit in rows.get(SOURCE_LOCALE, {}).items()) + "</table>")
     return "\n".join(out)
 
 

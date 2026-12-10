@@ -306,6 +306,7 @@ const mdux::spec::Register translationsAreLinted{
                       checks.expect(translationCodes(source, textRecipe("vi-VN", "Ngu\u031Bng báo động"), vietnamese).empty(), "a decomposed accent");
                       checks.expect(translationCodes(textRecipe("en-US", "Set {alarm} now"), textRecipe("fr-FR", "Régler {alarm}"), glossary).empty(),
                                     "a placeholder named like a term");
+                      checks.expect(translationCodes(textRecipe("en-US", "{value}"), textRecipe("fr-FR", "{value}")).empty(), "only a placeholder");
                       checks.expect(translationCodes(source, "[strings", glossary) == std::vector<std::string>{"MEDUI-E003"}, "an unreadable file");
                       checks.raise();
                   })

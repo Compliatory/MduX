@@ -215,7 +215,7 @@ std::vector<cli::Diagnostic> checkTranslations(const TranslationInput& source, c
             const std::u32string wasWords = withoutPlaceholders(was);
             const std::u32string nowWords = withoutPlaceholders(now);
             const bool           words =
-                std::ranges::any_of(was, [](char32_t point) { return (point >= U'a' && point <= U'z') || point >= 0xC0; });
+                std::ranges::any_of(wasWords, [](char32_t point) { return (point >= U'a' && point <= U'z') || point >= 0xC0; });
             if (!sameTongue && words && original->text == translated.text && !std::ranges::any_of(identical, [&translated](const std::string& allowed) {
                     // A trailing `*` covers a family of ids, such as the names of components.
                     return allowed.ends_with('*') ? translated.id.starts_with(allowed.substr(0, allowed.size() - 1)) : translated.id == allowed;
