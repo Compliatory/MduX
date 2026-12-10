@@ -60,6 +60,13 @@ def pseudo(text: str, factor: float, glyphs: set[int]) -> str:
     return unicodedata.normalize("NFC", "".join(out))
 
 
+def dressed(identifier: str, text: str, factor: float, glyphs: set[int]) -> str:
+    """One unit's pseudo form. A variant slot's words are alternatives, each lengthened on its own."""
+    factor = 1.0 if identifier.startswith(ABBREVIATIONS) else factor
+    parts = text.split("|") if identifier.startswith("slots:") else [text]
+    return "|".join(pseudo(part, factor, glyphs) for part in parts)
+
+
 def font_glyphs(root: Path, font: str) -> set[int]:
     document = json.loads((root / font).read_text(encoding="utf-8"))
     return {glyph["codePoint"] for glyph in document.get("glyphs", [])}
@@ -102,8 +109,7 @@ def bake_text(work: Path, package: str, factor: float, textbake: str) -> str | N
     # A string may be drawn in any of the recipe's role fonts, so an accent has to be baked in all of them.
     fonts = {document["package"]["font"], *document.get("fonts", {}).get("packages", [])}
     glyphs = set.intersection(*(font_glyphs(work, font) for font in fonts))
-    values = {unit.id: pseudo(unit.text, 1.0 if unit.id.startswith(ABBREVIATIONS) else factor, glyphs)
-              for unit in units(source)}
+    values = {unit.id: dressed(unit.id, unit.text, factor, glyphs) for unit in units(source)}
     recipe.write_text(rewrite(source, values), encoding="utf-8", newline="\n")
     return _run([textbake, "bake", f"recipes/text/{package}.toml", f"generated/text/{package}"], work)
 

@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import exchange  # noqa: E402
-from pseudo import pseudo  # noqa: E402
+from pseudo import dressed, pseudo  # noqa: E402
 from text_recipes import rewrite, units  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -29,6 +29,14 @@ patterns   = ["{day} {monthName}"]
 firstDay   = "monday"
 monthTitle = "{monthName} {year}"
 """
+
+
+class Variants(unittest.TestCase):
+    def test_each_alternative_is_lengthened(self):
+        written = dressed("slots:K.n", "saline|glucose", 1.3, set()).split("|")
+        self.assertEqual(len(written), 2)
+        self.assertGreater(len(written[0]), len("saline"))
+        self.assertGreater(len(written[1]), len("glucose"))
 
 
 class Rewriting(unittest.TestCase):
