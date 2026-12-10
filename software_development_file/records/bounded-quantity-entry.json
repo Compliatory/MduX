@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "pattern": "bounded-quantity-entry",
+  "title": "A quantity is entered within hard limits and read back before it is applied",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+  ],
+  "components": [
+    "QuantityInput"
+  ],
+  "issues": [
+    "#541"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-QTY-01",
+      "title": "A value outside the hard range shall be refused, and a value is applied only after a read-back showing value and unit together.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Planned: binding and interaction cases of A2-DRAFT-E5."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-QTY-01",
+      "description": "A wrong dose or setting is applied through a typing slip or a unit confusion.",
+      "controlled_by": [
+        "REQ-IP-QTY-01"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-QTY-01",
+      "requirement_id": "REQ-IP-QTY-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+      ],
+      "passed": false
+    }
+  ]
+}

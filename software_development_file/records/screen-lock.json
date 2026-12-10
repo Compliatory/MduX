@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "pattern": "screen-lock",
+  "title": "A locked screen accepts only its unlock gesture",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+  ],
+  "components": [
+    "ScreenLock"
+  ],
+  "issues": [
+    "#548"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-LOCK-01",
+      "title": "While locked, input other than the unlock gesture shall activate nothing, and the locked state shall be drawn.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Planned: interaction cases of A2-DRAFT-E12."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-LOCK-01",
+      "description": "Cleaning the screen changes a setting.",
+      "controlled_by": [
+        "REQ-IP-LOCK-01"
+      ]
+    },
+    {
+      "id": "HAZ-IP-LOCK-02",
+      "description": "A locked screen is taken to be unresponsive.",
+      "controlled_by": [
+        "REQ-IP-LOCK-01"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-LOCK-01",
+      "requirement_id": "REQ-IP-LOCK-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+      ],
+      "passed": false
+    }
+  ]
+}

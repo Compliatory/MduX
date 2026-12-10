@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "pattern": "build-measured-charts",
+  "title": "Charts with axes measured at build time and gaps never bridged",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-046-charts-with-build-measured-axes.md"
+  ],
+  "components": [
+    "LineChart",
+    "BarChart",
+    "ScatterChart"
+  ],
+  "issues": [
+    "#491"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-CHT-01",
+      "title": "A gap shall never be bridged, only a finite y shall be saturated at the rail, and series shall differ by marker or pattern as well as colour.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Chart cases and rendered comparisons (VUI015)."
+    },
+    {
+      "id": "REQ-IP-CHT-02",
+      "title": "Gridlines, markers, segments and bars on the rendered frame shall be where their values put them (VUI015).",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "mdux-verify-ui comparisons over the committed chart screen."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-CHT-001",
+      "description": "A point or bar is not where its value is. Open: one fixed data set is compared, not every value.",
+      "controlled_by": [
+        "REQ-IP-CHT-02"
+      ]
+    },
+    {
+      "id": "HAZ-CHT-002",
+      "description": "One series is read as another. Open: dense series overlap their markers, and short bars are told apart by place only.",
+      "controlled_by": [
+        "REQ-IP-CHT-01"
+      ]
+    },
+    {
+      "id": "HAZ-CHT-003",
+      "description": "A gap is read as data. Open: a gap in a ScatterChart is not visible at all.",
+      "controlled_by": [
+        "REQ-IP-CHT-01"
+      ]
+    }
+  ],
+  "open_hazards": [
+    {
+      "id": "HAZ-CHT-004",
+      "description": "A saturated sample is read as a true value at the limit. Open: saturation is not marked."
+    },
+    {
+      "id": "HAZ-CHT-005",
+      "description": "A series is named by nothing. Open: a chart draws no legend; naming the series is the screen author's."
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-CHT-01",
+      "requirement_id": "REQ-IP-CHT-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ChartTests.cpp",
+        "tests/medui/ChartCompileTests.cpp",
+        "generated/screen/chart-panel"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-CHT-02",
+      "requirement_id": "REQ-IP-CHT-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/verify_ui/IndicatorTests.cpp",
+        "generated/screen/chart-panel"
+      ],
+      "passed": false
+    }
+  ]
+}

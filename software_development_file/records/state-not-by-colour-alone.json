@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "pattern": "state-not-by-colour-alone",
+  "title": "Colour is never the only carrier of a state",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-034-colour-is-never-the-only-carrier-of-a-state.md"
+  ],
+  "components": [
+    "StatusIndicator",
+    "ToggleButton",
+    "Table",
+    "List"
+  ],
+  "issues": [
+    "#446"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-COLOUR-01",
+      "title": "Two states of different colours that draw the same text shall be refused at build time (MDUX-X002).",
+      "source_clause": "IEC 62366-1:2015 §5.3 Identify known or foreseeable hazards and hazardous situations",
+      "verification_intent": "Carrier and status compile cases."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-COLOUR-01",
+      "description": "Two states are told apart by colour only, and a user who cannot distinguish the colours acts on the wrong one. Open: words that differ very little pass, and the run-time gap of ADR-034 remains.",
+      "controlled_by": [
+        "REQ-IP-COLOUR-01"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-COLOUR-01",
+      "requirement_id": "REQ-IP-COLOUR-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/CarrierTests.cpp",
+        "tests/medui/StatusTests.cpp"
+      ],
+      "passed": false
+    }
+  ]
+}

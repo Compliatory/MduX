@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "pattern": "alarm-presentation",
+  "title": "Alarms are presented by priority, never covered, and acknowledged through closed events",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md",
+    "docs/iec60601-1-8/03-alarm-systems.md"
+  ],
+  "components": [
+    "AlarmBanner",
+    "AlarmList"
+  ],
+  "issues": [
+    "#537"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-ALARM-01",
+      "title": "Alarm priority shall be carried by colour, shape and text, and flashing shall follow a period set by the priority under injected time.",
+      "source_clause": "IEC 60601-1-8:2006 §6.3 Generation of alarm signals",
+      "verification_intent": "Planned: rendered verification of each priority and phase."
+    },
+    {
+      "id": "REQ-IP-ALARM-02",
+      "title": "Any node, layer or popup drawn after an alarm node and intersecting it shall be refused.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Planned: compile refusals for a node, an open list and a modal layer."
+    },
+    {
+      "id": "REQ-IP-ALARM-03",
+      "title": "Acknowledge and audio pause shall resolve to closed system events traced to their requirement.",
+      "source_clause": "IEC 60601-1-8:2006 §6.8 Alarm signal inactivation states",
+      "verification_intent": "Planned: interaction scenarios."
+    },
+    {
+      "id": "REQ-IP-ALARM-04",
+      "title": "A priority outside its set, a message outside the list or more alarms than rows shall be refused, never truncated.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Planned: binding cases."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-ALARM-01",
+      "description": "An alarm priority is misread. Open: the colour, shape and text coding has had no clinical or usability review.",
+      "controlled_by": [
+        "REQ-IP-ALARM-01"
+      ]
+    },
+    {
+      "id": "HAZ-IP-ALARM-02",
+      "description": "An alarm is occluded and missed.",
+      "controlled_by": [
+        "REQ-IP-ALARM-02"
+      ]
+    },
+    {
+      "id": "HAZ-IP-ALARM-04",
+      "description": "A truncated alarm list is read as complete.",
+      "controlled_by": [
+        "REQ-IP-ALARM-04"
+      ]
+    }
+  ],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-ALARM-03",
+      "description": "An acknowledged alarm is read as resolved. Open: the host owns the alarm state, and no design states yet how an acknowledged alarm is shown."
+    },
+    {
+      "id": "HAZ-IP-ALARM-05",
+      "description": "A stale alarm list is read as current. Open: no design gives the alarm components a freshness or data-quality input."
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-ALARM-01",
+      "requirement_id": "REQ-IP-ALARM-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-ALARM-02",
+      "requirement_id": "REQ-IP-ALARM-02",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-ALARM-03",
+      "requirement_id": "REQ-IP-ALARM-03",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-ALARM-04",
+      "requirement_id": "REQ-IP-ALARM-04",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+      ],
+      "passed": false
+    }
+  ]
+}

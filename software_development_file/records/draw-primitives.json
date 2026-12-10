@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "pattern": "draw-primitives",
+  "title": "Shapes are tessellated by the toolkit with refusal of impossible geometry",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-029-draw-primitives-by-tessellation.md"
+  ],
+  "components": [
+    "ProgressBar",
+    "Bar",
+    "ArcGauge",
+    "Scale",
+    "ActivityIndicator",
+    "LineChart",
+    "BarChart",
+    "ScatterChart",
+    "Button",
+    "CriticalButton",
+    "Divider",
+    "Icon"
+  ],
+  "issues": [
+    "#397"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-DRAW-01",
+      "title": "The draw list shall refuse a shape or clip it cannot draw as declared instead of clamping it, and shall produce the same vertices on every toolchain.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Draw refusal, bit-stability and translucent pixel scenarios."
+    },
+    {
+      "id": "REQ-IP-DRAW-02",
+      "title": "The triangles of one primitive shall not overlap.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Translucent primitive scenarios and pixel tests."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-DRAW-001",
+      "description": "A nested clip that leaves nothing visible is recorded as no clip, and hidden content is drawn over the surface.",
+      "controlled_by": [
+        "REQ-IP-DRAW-01"
+      ]
+    },
+    {
+      "id": "HAZ-DRAW-002",
+      "description": "An impossible radius, thickness or sweep is clamped into a shape the author did not declare.",
+      "controlled_by": [
+        "REQ-IP-DRAW-01"
+      ]
+    },
+    {
+      "id": "HAZ-DRAW-003",
+      "description": "Tessellated vertices differ between toolchains, so the verified and deployed frames differ.",
+      "controlled_by": [
+        "REQ-IP-DRAW-01"
+      ]
+    },
+    {
+      "id": "HAZ-DRAW-004",
+      "description": "Overlapping triangles of one translucent primitive show a seam read as a state or boundary.",
+      "controlled_by": [
+        "REQ-IP-DRAW-02"
+      ]
+    }
+  ],
+  "open_hazards": [
+    {
+      "id": "HAZ-DRAW-005",
+      "description": "An aliased thin curve or diagonal is hard to read at small sizes. Open: ADR-029 gives no control; each component states its own."
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-DRAW-01",
+      "requirement_id": "REQ-IP-DRAW-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/draw/DrawTests.cpp",
+        "tests/draw/PrimitiveTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-DRAW-02",
+      "requirement_id": "REQ-IP-DRAW-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/draw/PrimitiveTests.cpp",
+        "tests/render/PrimitivePixelTests.cpp"
+      ],
+      "passed": false
+    }
+  ]
+}

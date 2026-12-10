@@ -1,12 +1,13 @@
 # Software development file
 
-This tree is the `software_development_file/` scaffold named in issue #9's epic. It has two
-subtrees, mirroring each other standard-by-standard:
+This tree is the `software_development_file/` scaffold named in issue #9's epic. It has two document
+subtrees, mirroring each other standard-by-standard, and one register:
 
 ```
 software_development_file/
 ├── templates/    # blank, fillable by any manufacturer building a device on MduX
-└── regulatory/   # the same tree, filled in for MduX itself (issue #38, a later PR in this stack)
+├── regulatory/   # the same tree, filled in for MduX itself
+└── records/      # the machine register of interaction-pattern records (ADR-057)
 ```
 
 Both subtrees now exist: `templates/` (issue #37) and `regulatory/` (issue #38, this PR).
@@ -36,11 +37,11 @@ kit — they are not, and do not claim to be, a finished medical device's regula
 this project does and does not provide.
 
 **These filled documents describe what exists and what does not, including where that is a gap.**
-As of this PR, no `ComplianceProgram` (issue #35) has actually been populated for MduX itself — the
-`Requirement`/`VerificationCase`/`Hazard`/`ProblemReport` types exist and are unit-tested (31 tests
-in `evidence_tests`), but zero real instances of any of them have been recorded for MduX's own
-release. `regulatory/ISO_14971/Risk_Management_File.md` and `regulatory/IEC_62304/SDD.md` say this
-plainly rather than fabricating a worked example the way a finished device's SDF would contain one.
+The requirement, hazard and verification records of MduX's interaction patterns are the register in
+[`records/`](records/) ([ADR-057](../docs/adr/ADR-057-lifecycle-records-per-interaction-pattern.md)).
+They are engineering records of the toolkit, not a device's risk file: they carry no severity,
+probability, acceptability or safety class, claim no verification outcome, and no `ProblemReport` or
+`AuditEvent` has been recorded.
 Root `README.md`'s "Implementation Status" table separately claims several of these items
 "Completed" and references a `mdux::MedicalDeviceContext` / `mdux/compliance/MedicalDevice.cppm` API
 that does not exist anywhere in this repository (`AGENTS.md` § 2 already flags README's claims as
@@ -84,3 +85,12 @@ epic's "Note on scope honesty" warns against. It is deleted in this PR rather th
 is no real content in it worth preserving, and `templates/ISO_14971/Risk_Management_File.md` plus
 the real `Hazard`/`Requirement` types (issue #35) are what a MduX-based risk file should actually
 be built on instead.
+
+## `records/`: the interaction-pattern register
+
+One JSON file per interaction pattern, in the field shapes of `docs/iec62304/schemas/` (ADR-057).
+`registration` says whether the record predates its implementation (`prospective`) or was written
+after it (`retrospective`); `state` says whether the pattern is `planned` or `delivered`. A hazard
+with no control is listed in `open_hazards`, never given one it does not have.
+`check_sdf_records.py` and `tests/governance/RecordRegisterTests.cpp` keep it consistent. The change
+that delivers a planned pattern replaces its `review` cases with tests, in the same pull request.

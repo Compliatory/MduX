@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "pattern": "symbol-package-icons",
+  "title": "Symbols are baked rectangles copied into the compiled screen",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-036-icons-over-a-baked-symbol-package.md"
+  ],
+  "components": [
+    "Icon",
+    "IconButton"
+  ],
+  "issues": [
+    "#448"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-ICON-01",
+      "title": "An icon shall be drawn from geometry copied from a baked package, refused when a stroke would vanish at its size or its tint equals its ground.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Icon bake and compile cases, rendered verification of the icon panel."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-ICON-01",
+      "description": "A symbol drawn wrong, scaled away or tinted like its ground is read as another symbol or as nothing.",
+      "controlled_by": [
+        "REQ-IP-ICON-01"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-ICON-01",
+      "requirement_id": "REQ-IP-ICON-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/icon/IconBakeTests.cpp",
+        "tests/medui/IconTests.cpp",
+        "generated/screen/icon-panel"
+      ],
+      "passed": false
+    }
+  ]
+}

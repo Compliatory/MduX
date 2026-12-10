@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "pattern": "button-families-and-hold-to-repeat",
+  "title": "Symbol buttons, button matrices and declared hold-to-repeat",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-044-button-families-and-hold-to-repeat.md"
+  ],
+  "components": [
+    "IconButton",
+    "ButtonGroup",
+    "Button",
+    "Stepper"
+  ],
+  "issues": [
+    "#487"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-BTN-01",
+      "title": "A symbol shall never identify a control without a label, and a held control shall repeat only where declared, over injected time, never on a safety control.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Button family cases and the replayed repeat scenario."
+    },
+    {
+      "id": "REQ-IP-BTN-02",
+      "title": "A button matrix shall activate only the key the press was armed on, and two keys that read the same shall be refused.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Matrix press and compile refusal cases."
+    },
+    {
+      "id": "REQ-IP-BTN-03",
+      "title": "A repetition shall end on release, cancel, leaving the armed part or ineligibility.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Held-repeat cases and the replayed scenario."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-BTN-001",
+      "description": "A symbol is read as another action. Open: agreement between symbol and label is a design review.",
+      "controlled_by": [
+        "REQ-IP-BTN-01"
+      ]
+    },
+    {
+      "id": "HAZ-BTN-002",
+      "description": "The wrong key of a matrix is pressed. Open: no minimum width or gap rests on usability evidence.",
+      "controlled_by": [
+        "REQ-IP-BTN-02"
+      ]
+    },
+    {
+      "id": "HAZ-BTN-003",
+      "description": "A held control steps a value far past the intent. Open: a Stepper with wrap may repeat past its end and round.",
+      "controlled_by": [
+        "REQ-IP-BTN-01"
+      ]
+    },
+    {
+      "id": "HAZ-BTN-004",
+      "description": "Repetition continues after the finger has left. Open: a host that never reports the release keeps repeating.",
+      "controlled_by": [
+        "REQ-IP-BTN-03"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-BTN-01",
+      "requirement_id": "REQ-IP-BTN-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ButtonFamilyTests.cpp",
+        "tests/medui/ButtonFamilyCompileTests.cpp",
+        "generated/scenario/button-panel-repeat"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-BTN-02",
+      "requirement_id": "REQ-IP-BTN-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ButtonFamilyTests.cpp",
+        "tests/medui/ButtonFamilyCompileTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-BTN-03",
+      "requirement_id": "REQ-IP-BTN-03",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ButtonFamilyTests.cpp",
+        "generated/scenario/button-panel-repeat"
+      ],
+      "passed": false
+    }
+  ]
+}

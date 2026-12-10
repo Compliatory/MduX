@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "pattern": "parameter-tile",
+  "title": "A parameter's label, value, unit, limits and alarm state form one compiled tile",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+  ],
+  "components": [
+    "ParameterTile"
+  ],
+  "issues": [
+    "#538"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-PARAM-01",
+      "title": "The value and unit shall be drawn as one arrangement that no edit separates, limits shall belong to their tile, and an off-template value or inverted limits shall be refused.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Planned: compile, binding and rendered cases of A2-DRAFT-E2."
+    },
+    {
+      "id": "REQ-IP-PARAM-02",
+      "title": "The alarm state shall be coded by more than colour and a data-quality state shall be visible on the value.",
+      "source_clause": "IEC 62366-1:2015 §5.3 Identify known or foreseeable hazards and hazardous situations",
+      "verification_intent": "Planned: rendered state matrix."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-PARAM-01",
+      "description": "A value is read against the wrong unit.",
+      "controlled_by": [
+        "REQ-IP-PARAM-01"
+      ]
+    },
+    {
+      "id": "HAZ-IP-PARAM-02",
+      "description": "One parameter's limits are read as another's.",
+      "controlled_by": [
+        "REQ-IP-PARAM-01"
+      ]
+    },
+    {
+      "id": "HAZ-IP-PARAM-03",
+      "description": "A stale tile is read as live.",
+      "controlled_by": [
+        "REQ-IP-PARAM-02"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-PARAM-01",
+      "requirement_id": "REQ-IP-PARAM-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-PARAM-02",
+      "requirement_id": "REQ-IP-PARAM-02",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+      ],
+      "passed": false
+    }
+  ]
+}

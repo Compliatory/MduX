@@ -11,9 +11,9 @@
 - **Scope note:** this file documents how MduX's `mdux.governance` types and design
   mechanisms are *intended* to support a manufacturer's own ISO 14971 risk management file for a
   device built on MduX — it is not a risk management file for a specific finished device, since
-  MduX has no clinical intended use of its own, **and, as stated throughout, no actual risk data has
-  been recorded for MduX using these types yet.** Treat every section below as a description of a
-  mechanism, not as evidence the mechanism has been exercised.
+  MduX has no clinical intended use of its own. Toolkit hazards and their controls are recorded per
+  interaction pattern in [`records/`](../../records/) (ADR-057); **no severity, probability or
+  acceptability has been estimated for any of them.**
 
 ## 1. Risk management plan summary
 
@@ -36,13 +36,13 @@ type meant to record the outcome of a manufacturer's hazard analysis —
 cannot be recorded without at least one `Requirement` addressing it, and rejects a `controlledBy`
 entry naming a `Requirement` that doesn't exist (`UnresolvedHazardControl`). Its fields are
 field-aligned with [`docs/iso14971/schemas/risk-record.schema.json`](../../../docs/iso14971/schemas/risk-record.schema.json),
-checked by `tools/docs-lint/check_schema_type_drift.py`. **No worked example
-exists.** Unlike TrustSC's `examples/class_c_monitor`, MduX has no example application demonstrating
-a real hazard, a real requirement, or a real verification case — `tests/governance/ComplianceTests.cpp`'s
-fixtures (`HAZ-001`, `REQ-001`/`REQ-002`) are synthetic test data, not a real risk analysis for this
-project.
+checked by `tools/docs-lint/check_schema_type_drift.py`. The hazards of MduX's
+own interaction patterns are recorded under [`records/`](../../records/): those with a control as
+`Hazard` records with named verification, which `evidence_tests` validates as one
+`ComplianceProgram`, and those with none as `open_hazards`.
+There is still no example application showing a device's own risk analysis.
 
-### Prospective failure modes recorded by ADRs
+### Failure modes recorded by ADRs
 
 Some design decisions introduce software failure modes before any code that could exhibit them
 exists. Those are recorded prospectively in the decision that introduces them, and this file points
@@ -122,8 +122,12 @@ at them rather than copying them:
   after mirroring, a screen drawn in the wrong arrangement, and a setting adjusted the wrong way by a reader who
   expects a mirrored slider.
 
-They are **not** `Hazard` records in a `ComplianceProgram` and carry no severity, probability or
-acceptability; a manufacturer integrating MduX assesses them in its own device context.
+Each of these ids is registered under [`records/`](../../records/) (`check_sdf_records.py` refuses an
+unregistered one): under `hazards` with the requirement that controls it and the evidence that
+verifies it, its description saying what remains open, or under `open_hazards` where **no control
+exists**. Open hazards are not in the `ComplianceProgram` the test validates; read them in the files.
+The records carry no severity, probability or acceptability; a manufacturer integrating MduX assesses
+them in its own device context.
 
 ## 3. Risk evaluation
 

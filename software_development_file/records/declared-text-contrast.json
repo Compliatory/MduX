@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "pattern": "declared-text-contrast",
+  "title": "Text meets a declared contrast minimum in every approved theme",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-033-declared-text-contrast-minima.md"
+  ],
+  "components": [
+    "Label",
+    "Paragraph",
+    "Button",
+    "CriticalButton",
+    "NumericDisplay",
+    "Clock",
+    "StatusIndicator",
+    "TextInput",
+    "DatePicker",
+    "TimePicker",
+    "Calendar",
+    "Table",
+    "List"
+  ],
+  "issues": [
+    "#445"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-CONTRAST-01",
+      "title": "A screen that draws text shall declare contrast minima, and the compiler and verifier shall refuse text below them in any approved theme.",
+      "source_clause": "IEC 62366-1:2015 §5.3 Identify known or foreseeable hazards and hazardous situations",
+      "verification_intent": "Contrast compile cases and rendered-frame measurements."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-CONTRAST-01",
+      "description": "A value or word is unreadable against its ground in one theme and is read wrongly or missed. Open: a Clock's host-chosen colour and non-text contrast are not checked, and the figures are unvalidated.",
+      "controlled_by": [
+        "REQ-IP-CONTRAST-01"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-CONTRAST-01",
+      "requirement_id": "REQ-IP-CONTRAST-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ContrastTests.cpp",
+        "tests/verify_ui/ContrastTests.cpp"
+      ],
+      "passed": false
+    }
+  ]
+}

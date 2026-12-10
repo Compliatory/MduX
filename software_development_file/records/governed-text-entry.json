@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "pattern": "governed-text-entry",
+  "title": "Entered text has one form, composed over generated tables",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-053-governed-text-entry-across-scripts.md"
+  ],
+  "components": [
+    "TextInput",
+    "TextArea"
+  ],
+  "issues": [
+    "#497"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-ENTRY-01",
+      "title": "Entered text shall be held in NFC with no combining mark, and a keystroke the field cannot accept shall be refused.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Field and composition cases and the replayed typing scenario."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-ENTRY-001",
+      "description": "A mark is attached to a letter it was not typed after.",
+      "controlled_by": [
+        "REQ-IP-ENTRY-01"
+      ]
+    },
+    {
+      "id": "HAZ-ENTRY-002",
+      "description": "One value is held in two forms.",
+      "controlled_by": [
+        "REQ-IP-ENTRY-01"
+      ]
+    }
+  ],
+  "open_hazards": [
+    {
+      "id": "HAZ-ENTRY-003",
+      "description": "A refused keystroke goes unnoticed by the operator. Open: showing the refusal is the host's."
+    },
+    {
+      "id": "HAZ-ENTRY-004",
+      "description": "An unjoined or spelled-out entry is read wrongly. Open: Tiers 2 and 4 are designed, not implemented."
+    },
+    {
+      "id": "HAZ-ENTRY-005",
+      "description": "A value is reordered in a right-to-left field. Open: the control (right-to-left letters and the space only) is designed, not implemented."
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-ENTRY-01",
+      "requirement_id": "REQ-IP-ENTRY-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/FieldTests.cpp",
+        "tests/text/ComposeTests.cpp",
+        "generated/scenario/entry-panel-typing"
+      ],
+      "passed": false
+    }
+  ]
+}

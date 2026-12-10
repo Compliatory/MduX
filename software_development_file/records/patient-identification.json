@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "pattern": "patient-identification",
+  "title": "Screens that show patient data carry a patient banner",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+  ],
+  "components": [
+    "PatientBanner"
+  ],
+  "issues": [
+    "#547"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-PATIENT-01",
+      "title": "A screen marked as showing patient data without a PatientBanner shall be refused, and a field value shall never be truncated.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Planned: semantic and binding cases of A2-DRAFT-E11."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-PATIENT-01",
+      "description": "A screen shows patient data without identifying the patient.",
+      "controlled_by": [
+        "REQ-IP-PATIENT-01"
+      ]
+    }
+  ],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-PATIENT-02",
+      "description": "The banner identifies another patient than the data. Open: both values are the host's."
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-PATIENT-01",
+      "requirement_id": "REQ-IP-PATIENT-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+      ],
+      "passed": false
+    }
+  ]
+}

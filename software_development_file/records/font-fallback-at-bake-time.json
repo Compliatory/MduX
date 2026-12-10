@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "pattern": "font-fallback-at-bake-time",
+  "title": "Fallback faces are resolved per glyph by the baker, never on the device",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-042-font-fallback-chains-resolved-at-bake-time.md"
+  ],
+  "components": [
+    "Label",
+    "Paragraph"
+  ],
+  "issues": [
+    "#454"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-FALLBACK-01",
+      "title": "Each glyph shall record the face that supplied it, and a glyph no face supplies or one that breaks the line box shall be refused.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Fallback cases."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-FALLBACK-01",
+      "description": "A glyph is drawn by an unintended face, is missing, or collides with the line above. Open: an unintended but covering face is only caught by reviewing the face record, and no such review was made.",
+      "controlled_by": [
+        "REQ-IP-FALLBACK-01"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-FALLBACK-01",
+      "requirement_id": "REQ-IP-FALLBACK-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/text/FallbackTests.cpp"
+      ],
+      "passed": false
+    }
+  ]
+}

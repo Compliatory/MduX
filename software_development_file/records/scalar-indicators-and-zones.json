@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "pattern": "scalar-indicators-and-zones",
+  "title": "A fixed-point value is drawn as a fill with static zone bands",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-045-scalar-indicators-and-zone-bands.md"
+  ],
+  "components": [
+    "ProgressBar",
+    "Bar",
+    "ArcGauge",
+    "Scale",
+    "ActivityIndicator"
+  ],
+  "issues": [
+    "#490"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-SCA-01",
+      "title": "A value outside the range shall be refused, no value shall draw no fill, and a zone band shall never recolour the fill.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Scalar cases and rendered minimum, middle and maximum comparisons (VUI015)."
+    },
+    {
+      "id": "REQ-IP-SCA-02",
+      "title": "Fills, needles and scale ticks on the rendered frame shall follow their values (VUI015).",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Rendered minimum, middle and maximum comparisons."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-SCA-001",
+      "description": "No data is read as a low value. Open: a frame with no marker must be learnt to mean no value.",
+      "controlled_by": [
+        "REQ-IP-SCA-01"
+      ]
+    },
+    {
+      "id": "HAZ-SCA-002",
+      "description": "A fill or needle is not where the value is. Open: three positions are compared, not every value.",
+      "controlled_by": [
+        "REQ-IP-SCA-02"
+      ]
+    },
+    {
+      "id": "HAZ-SCA-003",
+      "description": "A zone band is read as an alarm state or as the current value. Open: the tints are the author's.",
+      "controlled_by": [
+        "REQ-IP-SCA-01"
+      ]
+    },
+    {
+      "id": "HAZ-SCA-004",
+      "description": "A scale beside a bar does not line up with it. Open: nothing checks the alignment of the two nodes.",
+      "controlled_by": [
+        "REQ-IP-SCA-02"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-SCA-01",
+      "requirement_id": "REQ-IP-SCA-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ScalarTests.cpp",
+        "tests/medui/ScalarCompileTests.cpp",
+        "tests/verify_ui/IndicatorTests.cpp",
+        "generated/screen/scalar-panel"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-SCA-02",
+      "requirement_id": "REQ-IP-SCA-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/verify_ui/IndicatorTests.cpp",
+        "generated/screen/scalar-panel"
+      ],
+      "passed": false
+    }
+  ]
+}

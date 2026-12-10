@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "pattern": "traced-action-press",
+  "title": "A press resolves to the control under it and the action it is traced to",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-018-bounded-input-and-update-order.md",
+    "docs/adr/ADR-020-bounded-interaction-scenarios-and-replay.md"
+  ],
+  "components": [
+    "Button",
+    "CriticalButton"
+  ],
+  "issues": [
+    "#261",
+    "#315"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-PRESS-01",
+      "title": "A press shall activate only the control it was armed on, from a closed action set, and carry that control's requirement.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Button, input-contract and replay cases."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-PRESS-01",
+      "description": "A press activates a control other than the one aimed at, or an action without a traceable requirement.",
+      "controlled_by": [
+        "REQ-IP-PRESS-01"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-PRESS-01",
+      "requirement_id": "REQ-IP-PRESS-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ButtonTests.cpp",
+        "tests/medui/InputContractTests.cpp",
+        "generated/scenario/endoscope-monitor-basics"
+      ],
+      "passed": false
+    }
+  ]
+}

@@ -34,8 +34,9 @@ runs:
   # `llvm@23` will only exist once LLVM 24 ships - so installing a formula by name cannot hold
   # ADR-013's exact version. The bottle is pinned instead: the file Homebrew itself publishes for
   # `llvm` 23.1.6 on arm64 Tahoe, addressed by its SHA-256 and checked before it is installed. Its
-  # runtime dependencies (zstd, z3) come from the current formulae, as they did before. The compiler
-  # cache is installed by the calling job (#392).
+  # zstd comes from the current formula. z3 does not: the pinned bottle links `libz3.5.4.dylib`, and
+  # the formula moved to 5.5, so z3 is pinned to the 5.4.2 bottle the same way, by its SHA-256. The
+  # compiler cache is installed by the calling job (#392).
   #
   # Pouring that bottle - decompressing it, relocating its paths and re-signing every Mach-O file -
   # took 71 s of every run, and downloading it 18 s more (#386). What `brew install` leaves in the
@@ -56,21 +57,27 @@ runs:
       HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: '1'
       LLVM_VERSION: '23.1.6'
       LLVM_BOTTLE_SHA256: 'e8479b14cf92f2c1092ef31531a89b8c9b88e97207e3b80e330f2037e594963b'
+      Z3_VERSION: '5.4.2'
+      Z3_BOTTLE_SHA256: '4539d1f215fbe20c08d4c72c1e55d45d20bafbda49d767b043c41b865698b1c0'
       KEG_RESTORED: ${{ steps.llvm-keg.outputs.cache-hit }}
     run: |
       set -euo pipefail
-      brew install ninja glfw zstd z3
+      brew install ninja glfw zstd
       prefix="$(brew --prefix)"
+      fetch_bottle() {  # <formula> <version> <sha256>: download one homebrew-core bottle and check it
+        local file="$RUNNER_TEMP/$1--$2.arm64_tahoe.bottle.tar.gz"
+        curl -fsSL --retry 3 -H 'Authorization: Bearer QQ==' -o "$file" \
+          "https://ghcr.io/v2/homebrew/core/$1/blobs/sha256:$3"
+        echo "$3  $file" | shasum -a 256 -c - >&2
+        echo "$file"
+      }
+      brew install "$(fetch_bottle z3 "$Z3_VERSION" "$Z3_BOTTLE_SHA256")"
       if [ "$KEG_RESTORED" = "true" ]; then
         # The keg is exactly what `brew install` poured; only the opt link brew would have made
         # beside it is missing, and the relocated install names point through it.
         ln -sfn "../Cellar/llvm/${LLVM_VERSION}" "$prefix/opt/llvm"
       else
-        bottle="$RUNNER_TEMP/llvm--${LLVM_VERSION}.arm64_tahoe.bottle.tar.gz"
-        curl -fsSL --retry 3 -H 'Authorization: Bearer QQ==' -o "$bottle" \
-          "https://ghcr.io/v2/homebrew/core/llvm/blobs/sha256:${LLVM_BOTTLE_SHA256}"
-        echo "${LLVM_BOTTLE_SHA256}  ${bottle}" | shasum -a 256 -c -
-        brew install "$bottle"
+        brew install "$(fetch_bottle llvm "$LLVM_VERSION" "$LLVM_BOTTLE_SHA256")"
       fi
       llvm_root="$prefix/opt/llvm"
       test "$("$llvm_root/bin/clang++" --version | sed -n 's/.*clang version \([0-9.]*\).*/\1/p' | head -1)" = "$LLVM_VERSION"

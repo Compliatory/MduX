@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "pattern": "clinical-waveforms",
+  "title": "Waveforms sweep with calibrated grids and a visible frozen state",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+  ],
+  "components": [
+    "SweepWaveform"
+  ],
+  "issues": [
+    "#543"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-WAVE-01",
+      "title": "A non-finite sample shall be refused, a frozen channel shall show it by more than colour, and each channel shall be named.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Planned: binding and rendered cases of A2-DRAFT-E7."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-WAVE-01",
+      "description": "A frozen trace is read as live, or one channel as another.",
+      "controlled_by": [
+        "REQ-IP-WAVE-01"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-WAVE-01",
+      "requirement_id": "REQ-IP-WAVE-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+      ],
+      "passed": false
+    }
+  ]
+}

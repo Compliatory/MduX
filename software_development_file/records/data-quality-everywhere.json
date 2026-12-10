@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "pattern": "data-quality-everywhere",
+  "title": "Every bound value declares and shows its data quality",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md",
+    "docs/adr/ADR-031-interaction-and-data-quality-states.md"
+  ],
+  "components": [],
+  "issues": [
+    "#539"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-QUALITY-01",
+      "title": "Every component showing a bound value shall declare how data quality applies to it, and each non-valid state shall differ without colour.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Planned: grammar declaration, inventory check and grey-scale obligation."
+    },
+    {
+      "id": "REQ-IP-QUALITY-02",
+      "title": "A screen shall be able to require an explicit quality for every bound value, refusing an absent one.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Planned: runtime refusal cases."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-QUALITY-01",
+      "description": "A frozen or invalid value is taken for a live one.",
+      "controlled_by": [
+        "REQ-IP-QUALITY-01",
+        "REQ-IP-QUALITY-02"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-QUALITY-01",
+      "requirement_id": "REQ-IP-QUALITY-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-QUALITY-02",
+      "requirement_id": "REQ-IP-QUALITY-02",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+      ],
+      "passed": false
+    }
+  ]
+}

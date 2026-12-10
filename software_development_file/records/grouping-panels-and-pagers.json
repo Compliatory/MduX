@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "pattern": "grouping-panels-and-pagers",
+  "title": "Panels, tabs and pagers group content with compiled, refusable selection",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/parity/dictionary-extension/A2-DRAFT-D-containers.md"
+  ],
+  "components": [
+    "Panel",
+    "Tabs",
+    "Pager"
+  ],
+  "issues": [
+    "#532"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-GROUP-01",
+      "title": "A tab or page index outside the child count shall be refused, and paging shall refuse at either end.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Planned: binding and interaction cases of A2-DRAFT-D1."
+    }
+  ],
+  "hazards": [],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-GROUP-01",
+      "description": "Content on another tab or page is taken not to exist. Open: no design says that another page holds something that matters."
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-GROUP-01",
+      "requirement_id": "REQ-IP-GROUP-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-D-containers.md"
+      ],
+      "passed": false
+    }
+  ]
+}

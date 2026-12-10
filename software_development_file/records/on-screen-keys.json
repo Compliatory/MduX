@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "pattern": "on-screen-keys",
+  "title": "On-screen keys type into one compiled target from a baked layout",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-054-text-entry-components.md"
+  ],
+  "components": [
+    "Keyboard",
+    "NumericKeypad",
+    "TextArea",
+    "TextInput"
+  ],
+  "issues": [
+    "#488"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-KEYS-01",
+      "title": "A key shall type only into its compiled target, nothing shall wrap, and a masked field shall show only how many scalars it holds.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Keyboard and entry compile cases and the replayed keyboard scenario."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-ENTRY-006",
+      "description": "A key types into another field than the one the operator is entering.",
+      "controlled_by": [
+        "REQ-IP-KEYS-01"
+      ]
+    },
+    {
+      "id": "HAZ-ENTRY-009",
+      "description": "A note's line break changes how a number reads.",
+      "controlled_by": [
+        "REQ-IP-KEYS-01"
+      ]
+    }
+  ],
+  "open_hazards": [
+    {
+      "id": "HAZ-ENTRY-007",
+      "description": "A key's legend is not what it types, or the layout is not the one the locale expects. Open: no native or user review of the layouts."
+    },
+    {
+      "id": "HAZ-ENTRY-008",
+      "description": "A masked value is entered wrongly and not noticed. Open: the mask shows only how many scalars are held."
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-KEYS-01",
+      "requirement_id": "REQ-IP-KEYS-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/TextEntryCompileTests.cpp",
+        "tests/medui/KeyboardTests.cpp",
+        "generated/scenario/keyboard-panel-typing"
+      ],
+      "passed": false
+    }
+  ]
+}

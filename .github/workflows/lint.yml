@@ -98,6 +98,12 @@ jobs:
     - name: Check the gallery shows every dictionary component
       run: python3 tools/docs-lint/check_gallery_coverage.py
 
+    # Issue #563 (ADR-057): the requirement, hazard and verification records of each interaction
+    # pattern. The cross-record rules are ComplianceProgram::validate()'s and run in evidence_tests;
+    # this checks the paths, the id uniqueness across files and that no ADR hazard is unregistered.
+    - name: Check the interaction-pattern records
+      run: python3 tools/docs-lint/check_sdf_records.py
+
     # Bans decimal float formatting anywhere in the evidence pipeline (ADR-007). There used to be a
     # check that every committed report.json's toolGitSha was not "unknown"; that field no longer
     # exists (ADR-007 decision 5, issue #52), and toolVersion needs no check beyond validate()'s

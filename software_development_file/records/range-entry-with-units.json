@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "pattern": "range-entry-with-units",
+  "title": "A ranged value is a fixed-point number on a declared grid with one unit per quantity",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-038-range-controls-over-a-baked-unit-table.md",
+    "docs/adr/ADR-051-locale-aware-dynamic-values.md"
+  ],
+  "components": [
+    "Slider",
+    "Stepper",
+    "RangeSlider",
+    "NumericDisplay"
+  ],
+  "issues": [
+    "#450",
+    "#496"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-RANGE-01",
+      "title": "A value off its grid or outside its range shall be refused, never clamped or snapped, and the unit shall be drawn as part of the number.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Range runtime and compile cases."
+    },
+    {
+      "id": "REQ-IP-RANGE-02",
+      "title": "A setting shall change only by the track on release with an explicit wrap policy and no slider repeat.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Press and wrap-policy cases."
+    },
+    {
+      "id": "REQ-IP-RANGE-03",
+      "title": "A number shall be written with the separators, minus and digits of the bound locale's text package, with no fallback.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Locale reading and verification cases."
+    },
+    {
+      "id": "REQ-IP-RANGE-04",
+      "title": "Crossed low and high values shall be refused, and the low value drawn left of or below the high one.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "RangeSlider crossing and draw cases."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-RANGE-001",
+      "description": "A value is read in the wrong unit, mmHg taken for kPa. Open: two quantity names for one quantity pass the baker.",
+      "controlled_by": [
+        "REQ-IP-RANGE-01"
+      ]
+    },
+    {
+      "id": "HAZ-RANGE-002",
+      "description": "A value shown is not the device's. Open: staleness is the host's decision.",
+      "controlled_by": [
+        "REQ-IP-RANGE-01"
+      ]
+    },
+    {
+      "id": "HAZ-RANGE-003",
+      "description": "A setting is changed to an unintended value. Open: no confirmation step.",
+      "controlled_by": [
+        "REQ-IP-RANGE-02"
+      ]
+    },
+    {
+      "id": "HAZ-RANGE-004",
+      "description": "A number is misread through its locale format. Open: values are zero-padded, and a wrong declared convention passes.",
+      "controlled_by": [
+        "REQ-IP-RANGE-03"
+      ]
+    },
+    {
+      "id": "HAZ-RANGE-005",
+      "description": "Low and high limits are taken for each other. Open: no words name the two limits.",
+      "controlled_by": [
+        "REQ-IP-RANGE-04"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-RANGE-01",
+      "requirement_id": "REQ-IP-RANGE-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/RangeTests.cpp",
+        "tests/medui/RangeCompileTests.cpp",
+        "generated/screen/range-panel"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-RANGE-02",
+      "requirement_id": "REQ-IP-RANGE-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/RangeTests.cpp",
+        "tests/medui/RangeCompileTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-RANGE-03",
+      "requirement_id": "REQ-IP-RANGE-03",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ReadingTests.cpp",
+        "tests/verify_ui/LocaleTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-RANGE-04",
+      "requirement_id": "REQ-IP-RANGE-04",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/RangeTests.cpp"
+      ],
+      "passed": false
+    }
+  ]
+}

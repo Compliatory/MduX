@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "pattern": "device-status",
+  "title": "Device status is carried by text and symbol as well as tint",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+  ],
+  "components": [
+    "DeviceStatus"
+  ],
+  "issues": [
+    "#546"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-DEVSTAT-01",
+      "title": "Each state shall have its own text and symbol, and a state index outside the list shall be refused.",
+      "source_clause": "IEC 62366-1:2015 §5.3 Identify known or foreseeable hazards and hazardous situations",
+      "verification_intent": "Planned: binding and rendered cases of A2-DRAFT-E10."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-DEVSTAT-01",
+      "description": "A device state is not told apart because only a tint carries it.",
+      "controlled_by": [
+        "REQ-IP-DEVSTAT-01"
+      ]
+    }
+  ],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-DEVSTAT-02",
+      "description": "A low battery or lost signal goes unnoticed. Open: no design draws attention to a change."
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-DEVSTAT-01",
+      "requirement_id": "REQ-IP-DEVSTAT-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+      ],
+      "passed": false
+    }
+  ]
+}

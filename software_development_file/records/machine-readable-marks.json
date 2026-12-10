@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "pattern": "machine-readable-marks",
+  "title": "QR codes and barcodes are encoded by the compiler and decoded by the verifier",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-048-machine-readable-marks-from-build-time-encoding.md"
+  ],
+  "components": [
+    "QrCode",
+    "Barcode"
+  ],
+  "issues": [
+    "#493"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-MRK-01",
+      "title": "A mark shall be encoded at build time, drawn dark on light in every theme, and decoded from the rendered frame.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Codec and compile cases and rendered decoding."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-MRK-001",
+      "description": "A mark encodes something else than intended. Open: the authored payload may itself be wrong, and no third-party reader has read a committed frame.",
+      "controlled_by": [
+        "REQ-IP-MRK-01"
+      ]
+    },
+    {
+      "id": "HAZ-MRK-002",
+      "description": "A mark does not scan. Open: module size on a physical panel, glare and a damaged display.",
+      "controlled_by": [
+        "REQ-IP-MRK-01"
+      ]
+    }
+  ],
+  "open_hazards": [
+    {
+      "id": "HAZ-MRK-003",
+      "description": "A static mark is read as describing live state. Open: nothing marks it as static to the operator."
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-MRK-01",
+      "requirement_id": "REQ-IP-MRK-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/MarkCodecTests.cpp",
+        "tests/medui/MarkCompileTests.cpp",
+        "tests/verify_ui/MarkTests.cpp"
+      ],
+      "passed": false
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "pattern": "guided-flows",
+  "title": "Wizards and checklists advance only in order",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/parity/dictionary-extension/A2-DRAFT-D-containers.md"
+  ],
+  "components": [
+    "Wizard",
+    "Checklist"
+  ],
+  "issues": [
+    "#535"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-FLOW-01",
+      "title": "A step shall not be skipped by input, forward movement shall require completion, and a current step outside the list shall be refused.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Planned: binding and interaction cases of A2-DRAFT-D4."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-FLOW-01",
+      "description": "A required step is skipped or recorded as done when it was not.",
+      "controlled_by": [
+        "REQ-IP-FLOW-01"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-FLOW-01",
+      "requirement_id": "REQ-IP-FLOW-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-D-containers.md"
+      ],
+      "passed": false
+    }
+  ]
+}

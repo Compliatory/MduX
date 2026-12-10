@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "pattern": "deterministic-animation",
+  "title": "Transitions and periodic animation advance from injected time between measured shapes",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/adr/ADR-018-bounded-input-and-update-order.md",
+    "docs/adr/ADR-029-draw-primitives-by-tessellation.md"
+  ],
+  "components": [
+    "ActivityIndicator"
+  ],
+  "issues": [
+    "#531"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-ANIM-01",
+      "title": "An animation shall advance only from injected time, interpolate only between compiled arrangements, and never animate a displayed value or an unrequested safety-critical node.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Planned: compile refusals and byte-identical replayed captures."
+    },
+    {
+      "id": "REQ-IP-ANIM-02",
+      "title": "Reduced motion shall turn transitions into immediate changes and periodic indicators into distinguishable still states.",
+      "source_clause": "IEC 62366-1:2015 §5.3 Identify known or foreseeable hazards and hazardous situations",
+      "verification_intent": "Planned: rendered phases with and without reduced motion."
+    },
+    {
+      "id": "REQ-IP-ANIM-03",
+      "title": "Nothing shall be activatable while a transition runs.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Planned: presses during a transition."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-ANIM-01",
+      "description": "A transition shows a state that is neither the old nor the new one and is acted on.",
+      "controlled_by": [
+        "REQ-IP-ANIM-01",
+        "REQ-IP-ANIM-03"
+      ]
+    },
+    {
+      "id": "HAZ-IP-ANIM-02",
+      "description": "An interpolated value that nobody measured is read.",
+      "controlled_by": [
+        "REQ-IP-ANIM-01"
+      ]
+    },
+    {
+      "id": "HAZ-IP-ANIM-03",
+      "description": "Motion distracts from, or its removal hides, information that matters.",
+      "controlled_by": [
+        "REQ-IP-ANIM-02"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-ANIM-01",
+      "requirement_id": "REQ-IP-ANIM-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/adr/ADR-018-bounded-input-and-update-order.md"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-ANIM-02",
+      "requirement_id": "REQ-IP-ANIM-02",
+      "method": "review",
+      "evidence_refs": [
+        "docs/adr/ADR-018-bounded-input-and-update-order.md"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-ANIM-03",
+      "requirement_id": "REQ-IP-ANIM-03",
+      "method": "review",
+      "evidence_refs": [
+        "docs/adr/ADR-018-bounded-input-and-update-order.md"
+      ],
+      "passed": false
+    }
+  ]
+}

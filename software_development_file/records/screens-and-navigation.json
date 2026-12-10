@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "pattern": "screens-and-navigation",
+  "title": "A product's screens, navigation graph, modal layers and pages are compiled and closed",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/adr/ADR-026-component-admission-criteria.md"
+  ],
+  "components": [],
+  "issues": [
+    "#529"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-NAV-01",
+      "title": "A navigation target outside the product, an unreachable screen, a screen with no way back that does not declare itself terminal, a layer intersecting a reserved region and a page index outside its count shall be refused.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Planned: compile refusals, scenarios and verification of every screen, page and open layer."
+    },
+    {
+      "id": "REQ-IP-NAV-02",
+      "title": "Nothing shall be activatable during a transition, and a press under a modal layer shall resolve only inside it except for a reachable CriticalButton.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Planned: scenarios pressing beneath a layer and during a transition."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-NAV-01",
+      "description": "Navigation leads to a screen outside the product, or to one with no way back.",
+      "controlled_by": [
+        "REQ-IP-NAV-01"
+      ]
+    },
+    {
+      "id": "HAZ-IP-NAV-02",
+      "description": "A press reaches a control hidden beneath a layer.",
+      "controlled_by": [
+        "REQ-IP-NAV-02"
+      ]
+    },
+    {
+      "id": "HAZ-IP-NAV-03",
+      "description": "A layer hides a region the screen reserves.",
+      "controlled_by": [
+        "REQ-IP-NAV-01"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-NAV-01",
+      "requirement_id": "REQ-IP-NAV-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/adr/ADR-026-component-admission-criteria.md"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-NAV-02",
+      "requirement_id": "REQ-IP-NAV-02",
+      "method": "review",
+      "evidence_refs": [
+        "docs/adr/ADR-026-component-admission-criteria.md"
+      ],
+      "passed": false
+    }
+  ]
+}

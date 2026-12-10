@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "pattern": "time-critical-displays",
+  "title": "Timers, countdowns and stopwatches render fixed duration formats from injected time",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+  ],
+  "components": [
+    "Timer",
+    "Countdown",
+    "Stopwatch"
+  ],
+  "issues": [
+    "#545"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-TIME-01",
+      "title": "A duration that does not fit its declared format shall be refused, and time shall come from the host.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Planned: binding cases of A2-DRAFT-E9."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-TIME-01",
+      "description": "An elapsed or remaining time is read wrongly because digits were truncated.",
+      "controlled_by": [
+        "REQ-IP-TIME-01"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-TIME-01",
+      "requirement_id": "REQ-IP-TIME-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+      ],
+      "passed": false
+    }
+  ]
+}

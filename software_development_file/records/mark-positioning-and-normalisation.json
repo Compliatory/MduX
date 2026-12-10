@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "pattern": "mark-positioning-and-normalisation",
+  "title": "Entered and static text is normalised to NFC and marks are positioned at bake time",
+  "registration": "retrospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-039-mark-positioning-and-normalisation.md"
+  ],
+  "components": [
+    "Label",
+    "Paragraph",
+    "TextInput",
+    "TextArea"
+  ],
+  "issues": [
+    "#451"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-MARKS-01",
+      "title": "The baker shall normalise strings to NFC and position marks through GPOS, refusing a mark it cannot place.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Shaping and composition cases over the committed corpora."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-SCRIPT-002",
+      "description": "A combining mark is misplaced, dropped or collides, changing the meaning of a word. Open: positions are not reviewed by a native reader, and no rendered obligation is specific to stacked marks.",
+      "controlled_by": [
+        "REQ-IP-MARKS-01"
+      ]
+    },
+    {
+      "id": "HAZ-SCRIPT-009",
+      "description": "The same text in different normalisation forms shapes differently from the reviewed text.",
+      "controlled_by": [
+        "REQ-IP-MARKS-01"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-MARKS-01",
+      "requirement_id": "REQ-IP-MARKS-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/text/ShapingTests.cpp",
+        "tests/text/ComposeTests.cpp",
+        "generated/screen/mark-panel"
+      ],
+      "passed": false
+    }
+  ]
+}

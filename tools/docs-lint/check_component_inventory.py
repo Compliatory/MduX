@@ -27,6 +27,8 @@ half that goes stale without anyone noticing:
   have met a criterion for a component that has not been designed;
 - a `declined` component records why;
 - AC-01 names the rule it reads, and that rule exists;
+- a met AC-12 names only interaction-pattern records under `software_development_file/records/`
+  (ADR-057), each delivered and each listing that component;
 - every component in the dictionary states its `contract`, `pinned` or `local-extension`, and a
   local extension is labelled in all three places ADR-027 D3 names - a `# local-extension:` line in
   `medui-conformance.toml`, a row of the register in `docs/parity/requirements.md`, and this file -
@@ -54,6 +56,7 @@ INVENTORY = "docs/medui/component-inventory.json"
 GRAMMAR = "docs/medui/grammar.json"
 DECISION = "docs/adr/ADR-026-component-admission-criteria.md"
 MANIFEST = "medui-conformance.toml"
+RECORDS = "software_development_file/records/"
 REGISTER = "docs/parity/requirements.md"
 REGISTER_HEADING = "## Local dictionary extensions"
 # Component, draft record, upstream state, introducing child (ADR-027 D3).
@@ -357,6 +360,29 @@ def check_criterion(name: str, criterion: str, entry: object, children: set[str]
     return findings
 
 
+def check_records(name: str, entry: object, root: Path) -> list[str]:
+    """A met AC-12 rests on records that exist, describe delivered behaviour and list the component."""
+    if not isinstance(entry, dict) or entry.get("status") != "met":
+        return []
+    evidence = entry.get("evidence")
+    findings: list[str] = []
+    for path in evidence if isinstance(evidence, list) else []:
+        # Only files directly in the records directory: the ones check_sdf_records.py and the C++ test validate.
+        if not (isinstance(path, str) and path.startswith(RECORDS) and path.endswith(".json")
+                and "/" not in path[len(RECORDS):]):
+            findings.append(f"{name} AC-12: evidence {path!r} is not a record under {RECORDS}")
+            continue
+        try:
+            record = json.loads((root / path).read_text(encoding="utf-8"))
+            components, state = record["components"], record["state"]
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError):
+            findings.append(f"{name} AC-12: {path} cannot be read as a record")
+            continue
+        if state != "delivered" or name not in components:
+            findings.append(f"{name} AC-12: {path} is not a delivered record listing {name}")
+    return findings
+
+
 def check(root: Path) -> list[str]:
     """Return every finding for the inventory under `root`; empty when it is consistent."""
     try:
@@ -418,6 +444,8 @@ def check(root: Path) -> list[str]:
                 continue
             for criterion, entry in criteria.items():
                 findings.extend(check_criterion(name, criterion, entry, children, root))
+                if criterion == "AC-12":
+                    findings.extend(check_records(name, entry, root))
             owed = sorted(
                 criterion
                 for criterion, entry in criteria.items()

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "pattern": "role-gated-controls",
+  "title": "A control gated to a role is absent from other roles' compiled screens",
+  "registration": "prospective",
+  "state": "planned",
+  "design": [
+    "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+  ],
+  "components": [],
+  "issues": [
+    "#550"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-ROLE-01",
+      "title": "A node gated to roles shall be absent from every other role's compiled screen, and an unknown role shall be refused.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Planned: compiled-observation cases of A2-DRAFT-E14."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-ROLE-01",
+      "description": "A user without authority or training changes a service setting.",
+      "controlled_by": [
+        "REQ-IP-ROLE-01"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-ROLE-01",
+      "requirement_id": "REQ-IP-ROLE-01",
+      "method": "review",
+      "evidence_refs": [
+        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+      ],
+      "passed": false
+    }
+  ]
+}
