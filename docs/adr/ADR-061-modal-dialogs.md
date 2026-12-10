@@ -1,6 +1,6 @@
 # ADR-061: Dialogs with a closed set of answers
 
-- **Status:** Proposed (maintainer acceptance)
+- **Status:** Accepted (2026-12-10, by maintainer instruction)
 - **Date:** 2026-12-10
 - **Issue:** #533 (epic #388, child D2)
 - **Builds on:** [ADR-059](ADR-059-screens-layers-and-navigation.md) decisions 5 and 6, [ADR-060](ADR-060-focus-order-and-non-pointer-activation.md)
