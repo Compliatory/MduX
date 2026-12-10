@@ -939,6 +939,26 @@ const mdux::spec::Register messageLiterals{
             .Execute();
     }};
 
+const mdux::spec::Register messagesNeedStrings{
+    "A recipe cannot draw messages without [strings], so none escapes the font the strings load", "evidence-unit", [] {
+        return speclab::Test("textbake-messages-need-strings")
+            .Given("message recipes with no [strings] table, and with empty arrays", [] {})
+            .When("they are parsed", [] {})
+            .Then("both are refused",
+                  [] {
+                      mdux::spec::Checks checks;
+                      std::string        text = textRecipe("ro-RO", "x");
+                      text.erase(text.find("[strings]"));
+                      const std::string message = "[messages]\nkeys = [\"M\"]\nforms = [\"other\"]\nvalues = [\"x\"]\n";
+                      std::vector<cli::Diagnostic> diagnostics;
+                      checks.expect(!bake::parseRecipe(text + message, "recipes/text/t.toml", diagnostics).has_value(), "no [strings] table");
+                      checks.expect(!bake::parseRecipe(text + "[strings]\nkeys = []\nvalues = []\n" + message, "recipes/text/t.toml", diagnostics).has_value(),
+                                    "empty [strings] arrays");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register fallbackForms{
     "A character a fallback face draws takes that face's locl form, from a record that names the face", "evidence-unit", [] {
         return speclab::Test("textbake-locl-fallback")
