@@ -763,6 +763,7 @@ add_executable(text_tools_spec
     text/TextToolsSpecMain.cpp
     text/TextBakeTests.cpp
     text/ShapingTests.cpp
+    text/GsubTests.cpp
     text/BidiTests.cpp
     text/ComposeTests.cpp
     text/SubsetTests.cpp

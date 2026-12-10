@@ -112,6 +112,10 @@ geometry is copied into the compiled screen, so the device reads no icon package
 `#451` has since given `mdux-textbake` NFC normalisation and `GPOS` mark positioning, with marks baked
 under a font recipe's `[marks]` and kept out of the restricted charset; read
 [ADR-039](docs/adr/ADR-039-mark-positioning-and-normalisation.md) before touching either.
+`#551` has since applied `ccmp` and `locl` in the baker, over `GSUB` types 1, 2, 4-7, refusing what is outside that
+list when a string reaches it; a font package holds a substituted glyph with no code point as a glyph-keyed record,
+baked for its `[subset]` and `[shaping]` texts; read
+[ADR-065](docs/adr/ADR-065-glyph-substitution-and-glyph-keyed-font-packages.md) before touching `mdux.tools.gsub`.
 `#452` has added typography roles (`typography:` on `Label`, `NumericDisplay` and `Clock`, a local extension) over
 one baked font per size and weight, and multi-page atlases; a screen's fonts are stacked into one coverage sheet and a
 run records the font that positioned it; read

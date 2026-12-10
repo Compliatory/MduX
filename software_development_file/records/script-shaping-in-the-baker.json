@@ -5,7 +5,8 @@
   "registration": "prospective",
   "state": "planned",
   "design": [
-    "docs/adr/ADR-028-script-support-shaping-in-the-baker.md"
+    "docs/adr/ADR-028-script-support-shaping-in-the-baker.md",
+    "docs/adr/ADR-065-glyph-substitution-and-glyph-keyed-font-packages.md"
   ],
   "components": [
     "Label",

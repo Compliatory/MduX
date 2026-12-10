@@ -3613,7 +3613,11 @@
         "TXT047",
         "TXT048",
         "TXT049",
-        "TXT050"
+        "TXT050",
+        "TXT051",
+        "TXT052",
+        "TXT053",
+        "TXT054"
       ],
       "entryPoint": "tools/text/TextBakeMain.cpp",
       "grammar": "shared-bake-verify",

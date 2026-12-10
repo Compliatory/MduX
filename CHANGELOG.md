@@ -25,6 +25,14 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Glyph substitution (#551, ADR-065)
+
+`mdux-textbake` applies `ccmp` and `locl` by the language system of the text's locale, with `GSUB` lookup types 1, 2,
+4, 5, 6 and 7; anything else a string would reach is refused (`TXT051`-`TXT054`). A font package may hold glyph-keyed
+records (`shapedGlyphs`, schema version 2), baked for the strings of its `[subset]` and new `[shaping]` texts; the
+committed packages are unchanged. A dotless `i` under a mark is now drawn where the font provides it. No locale is
+newly approved.
+
 ### Parameter tile (#538, ADR-064)
 
 `ParameterTile`, a local extension, draws a parameter's label, value with its unit, high and low limits and alarm

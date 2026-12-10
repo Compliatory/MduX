@@ -158,17 +158,22 @@ const mdux::spec::Register markOnBorrowedLetter{"No mark is placed on a letter a
               [] {
                   mdux::spec::Checks checks;
                   const Repository   repository;
-                  const std::string  font =
-                      fontRecipe("dejavu", mixedRanges, std::format("{}[marks]\nnames = [\"acute\"]\nfirstCodePoints = [769]\nlastCodePoints = [769]\n", notoFallback));
-                  const Result baked = run(repository, "recipes/font/f.toml", font);
-                  Assertions::require(baked.outputs.has_value(), "the font bakes: {}", baked.code);
-                  std::vector<cli::Diagnostic> diagnostics;
-                  Assertions::require(bake::write(*baked.outputs, repository.root / "generated/font/f", diagnostics), "the font is written");
                   const auto text = [](std::string_view value) {
                       return std::format("[package]\nid = \"t\"\natlas = \"f\"\nlocale = \"en-US\"\nfont = \"generated/font/f/package.json\"\n"
                                          "sidecar = \"runs.bin\"\n[strings]\nkeys = [\"K\"]\nvalues = [\"{}\"]\n",
                                          value);
                   };
+                  // DejaVu's `ccmp` gives the acute after a capital another glyph, which `[shaping]` bakes.
+                  std::filesystem::create_directories(repository.root / "recipes/text");
+                  std::ofstream{repository.root / "recipes/text/shaped.toml", std::ios::binary} << text("Q\\u0301\\u0527");
+                  const std::string font = fontRecipe(
+                      "dejavu", mixedRanges,
+                      std::format("{}[marks]\nnames = [\"acute\"]\nfirstCodePoints = [769]\nlastCodePoints = [769]\n[shaping]\ntexts = [\"recipes/text/shaped.toml\"]\n",
+                                  notoFallback));
+                  const Result baked = run(repository, "recipes/font/f.toml", font);
+                  Assertions::require(baked.outputs.has_value(), "the font bakes: {}", baked.code);
+                  std::vector<cli::Diagnostic> diagnostics;
+                  Assertions::require(bake::write(*baked.outputs, repository.root / "generated/font/f", diagnostics), "the font is written");
                   // Q has no precomposed acute, so both strings reach mark positioning.
                   const Result own      = run(repository, "recipes/text/t.toml", text("Q\\u0301\\u0527"));
                   const Result borrowed = run(repository, "recipes/text/t.toml", text("\\u0527\\u0301"));
