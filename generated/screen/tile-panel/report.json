@@ -1,0 +1,204 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/tile-panel/TilePanel.medui",
+      "sha256": "e420ce72fdd80c471e1fdb4926fafa7421b0aa5ecbd47fc77ec4e785b27af451"
+    },
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+    },
+    {
+      "path": "generated/text/tile-panel-en-us/package.json",
+      "sha256": "3d08ede6a402b5685c894ac2acf2fe7a1b6b185dcf2e12d2d7d58cfe0c2ab27d"
+    },
+    {
+      "path": "generated/text/tile-panel-en-us/runs.bin",
+      "sha256": "804aa2ba4086ab76897f1fb84b89335542a99413ca86a6fc9c24080ea7b64a51"
+    },
+    {
+      "path": "generated/text/tile-panel-fr-fr/package.json",
+      "sha256": "16bc41fff6603f35380ed30da14d7b4d667484a7951cc8a82b101f0bc8dabef6"
+    },
+    {
+      "path": "generated/text/tile-panel-fr-fr/runs.bin",
+      "sha256": "9c22230f1596f0a503516b1fc25d9acf224edcfe85778815b256d99fccecbaf9"
+    },
+    {
+      "path": "generated/text/tile-panel-ru-ru/package.json",
+      "sha256": "1fd272968f658356fa0070d47aed7015bb408f14cdbda80047cebcfa5eee5c84"
+    },
+    {
+      "path": "generated/text/tile-panel-ru-ru/runs.bin",
+      "sha256": "af57df5613cb0e4d83babe7fa82d25b98eabf8ebd483220160b219faa96a2acd"
+    },
+    {
+      "path": "generated/text/tile-panel-vi-vn/package.json",
+      "sha256": "8b58b78533d98b79d596d49a4e6da0cc8957637bc5f9177ecba54d2b7531a3b0"
+    },
+    {
+      "path": "generated/text/tile-panel-vi-vn/runs.bin",
+      "sha256": "a359885bd0a0c9bb5781a801eab2e4f5e7a0391f93cd7c4c0e09fbd9eb73882e"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    },
+    {
+      "path": "generated/unit/ui-units/package.json",
+      "sha256": "7f81b5be4d6016c96c56a4ef2c71b147e199f238c87683fb4e35b5d10c2ebef9"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 1024,
+      "maxIndices": 12288,
+      "maxVertices": 8192
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [
+        "acknowledge"
+      ],
+      "textCentiRatio": 450
+    },
+    "dataQuality": {
+      "stated": true
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-ui/package.json",
+    "id": "tile-panel",
+    "imagePackages": [],
+    "numericTemplates": [
+      {
+        "name": "TPL-TP-PRESSURE",
+        "rendering": "### mmHg",
+        "unit": "mmHg"
+      },
+      {
+        "name": "TPL-TP-SATURATION",
+        "rendering": "### %",
+        "unit": "percent"
+      },
+      {
+        "name": "TPL-TP-TEMPERATURE",
+        "rendering": "##.# °C",
+        "unit": "degC"
+      }
+    ],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
+    "samples": {
+      "readings": [
+        {
+          "nodeId": "pressure",
+          "rendering": "### mmHg",
+          "values": [
+            128,
+            90,
+            140
+          ]
+        },
+        {
+          "nodeId": "saturation",
+          "rendering": "### %",
+          "values": [
+            97,
+            92,
+            100
+          ]
+        },
+        {
+          "nodeId": "temperature",
+          "rendering": "##.# °C",
+          "values": [
+            389,
+            360,
+            385
+          ]
+        }
+      ]
+    },
+    "source": "recipes/screen/tile-panel/TilePanel.medui",
+    "surfaceHeight": 360,
+    "surfaceWidth": 480,
+    "textPackages": [
+      "generated/text/tile-panel-en-us/package.json",
+      "generated/text/tile-panel-fr-fr/package.json",
+      "generated/text/tile-panel-ru-ru/package.json",
+      "generated/text/tile-panel-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "touch": {
+      "criticalMinSizeMicrometres": 10000,
+      "criticalMinSpacingMicrometres": 2000,
+      "minSizeMicrometres": 9000,
+      "minSpacingMicrometres": 1000,
+      "profile": "standard"
+    },
+    "unitTable": "generated/unit/ui-units/package.json",
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "b140060b423a847b9805fc3c78ca02c8aeab426a7d755758d94b3ac2b08b7384"
+    },
+    {
+      "path": "package.json",
+      "sha256": "93540bebd8037cf411650716e81463f8a7a2114ef58f9505a18d582f2dd74e9b"
+    },
+    {
+      "path": "states.json",
+      "sha256": "b1efc1a3ff65506dd2c5891a1f64261575767b1cb03ece21aa22ec4b6fc644f8"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "cd38517a7a71768d8344f0b38d8deaa305f9e803044a0252233fef2d640276b7"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/tile-panel.toml",
+    "sha256": "c195ac68ee8fc566485c4d7e93de5d994cc816aa5920950c05d6262926e256f9"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

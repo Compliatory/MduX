@@ -1,0 +1,63 @@
+# Parameter tiles (#538, ADR-064): three parameters, each with its value, unit, limits and alarm state, in every
+# approved theme. A host must state the DataQuality of every value shown (#539, ADR-063).
+
+[package]
+id            = "tile-panel"
+source        = "recipes/screen/tile-panel/TilePanel.medui"
+surfaceWidth  = 480
+surfaceHeight = 360
+
+[budget]
+maxVertices = 8192
+maxIndices  = 12288
+maxCommands = 1024
+
+[text]
+fontPackage = "generated/font/dejavu-ui/package.json"
+packages    = [
+    "generated/text/tile-panel-en-us/package.json",
+    "generated/text/tile-panel-fr-fr/package.json",
+    "generated/text/tile-panel-ru-ru/package.json",
+    "generated/text/tile-panel-vi-vn/package.json",
+]
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]
+
+# The same provisional minima as the other committed screens (ADR-033); neither has been clinically
+# validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455
+
+[dataQuality]
+stated = true
+
+[units]
+table = "generated/unit/ui-units/package.json"
+
+[numericTemplates]
+names      = ["TPL-TP-PRESSURE", "TPL-TP-SATURATION", "TPL-TP-TEMPERATURE"]
+renderings = ["### mmHg", "### %", "##.# °C"]
+units      = ["mmHg", "percent", "degC"]
+
+# The sampled value, low and high limit each tile is verified with.
+[samples]
+nodes  = ["pressure", "saturation", "temperature"]
+values = ["128,90,140", "97,92,100", "389,360,385"]
+
+# The panel this demonstration screen declares (ADR-049). The touch minima it is held to are provisional and
+# not clinically validated.
+[panel]
+pixelPitchMicrometres = 420
+
+[touch]
+profile = "standard"
+
+# A demonstration viewing distance (ADR-050); it describes no product, and the minima are provisional.
+[viewing]
+distanceMillimetres = 700

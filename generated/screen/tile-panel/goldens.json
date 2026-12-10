@@ -1,0 +1,16 @@
+[
+  {
+    "bounds": {
+      "height": 72,
+      "width": 480,
+      "x": 0,
+      "y": 288
+    },
+    "colorToken": "Theme.Colors.PrimaryAction",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "acknowledge",
+    "textKey": "STR-TP-ACK"
+  }
+]

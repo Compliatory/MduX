@@ -1,0 +1,22 @@
+# The words of the `tile-panel` screen (#538) in fr-FR.
+#
+# The three STR-ALARM-* keys are fixed by the `alarm_priority` set (ADR-062); the labels name no real
+# clinical function. The translations have not been reviewed by a clinician or a translator.
+
+[package]
+id      = "tile-panel-fr-fr"
+atlas   = "dejavu-ui"
+locale  = "fr-FR"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-ALARM-HIGH", "STR-ALARM-MEDIUM", "STR-ALARM-LOW", "STR-TP-PRESSURE", "STR-TP-SATURATION", "STR-TP-TEMPERATURE", "STR-TP-ACK"]
+values = ["ÉLEVÉE", "MOYENNE", "FAIBLE", "Pression", "Saturation", "Température", "Acquitter"]
+
+# How this locale writes a number (#496, ADR-051).
+[numberFormat]
+decimal   = ","
+group     = " "
+minus     = "-"
+zeroDigit = "0"

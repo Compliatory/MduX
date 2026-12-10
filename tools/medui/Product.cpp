@@ -297,7 +297,8 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
                                   .bounds    = package.nodes[index].bounds,
                                   .mirrored  = mirroredNodes[index].bounds,
                                   .coverable = ms::layerMayCover(package.nodes[index].payload),
-                                  .alarm     = std::holds_alternative<ms::AlarmSpec>(package.nodes[index].payload)});
+                                  .alarm     = std::holds_alternative<ms::AlarmSpec>(package.nodes[index].payload)
+                                               || std::holds_alternative<ms::ParameterTileSpec>(package.nodes[index].payload)});
             }
         }
         for (const ms::CompiledNode& node : package.nodes) {

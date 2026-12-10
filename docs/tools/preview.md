@@ -132,6 +132,7 @@ keys are rejected. The compile response lists `requiredBindings` with kind, key 
 | `tables` | Table or List node ID | `{"rows": [[cell, ...], ...], "first": n}`, or `null` for no binding; a cell is `null`, an integer, or `{"value": n_or_null, "quality": 0-3}`; on a screen that takes no unstated quality the object form is required for a cell with a value |
 | `quality` | node ID | a `DataQuality` position 0-3, or `null` to state nothing; optional, and required for every node of a screen that takes no unstated quality (ADR-063) |
 | `fields` | TextInput node ID | `{text: UTF8_STRING, caret: CODEPOINT_INDEX_OR_NULL}` |
+| `parameters` | ParameterTile node ID | `{value, low, high, alarm, acknowledged}`: three integers or null, `alarm` an alarm priority name or null, `acknowledged` a boolean |
 | `signals` | stream source | `{samples: [FLOAT32_BITS], minimum: FLOAT32_BITS, maximum: FLOAT32_BITS, strokeWidth: INTEGER}` |
 | `viewports` | stream source | `{rows: [[FLOAT32_BITS]], bins: INTEGER, minimum: FLOAT32_BITS, maximum: FLOAT32_BITS, lowColor: RGBA, highColor: RGBA}` |
 | `clock` | one screen-wide object | `{year, month, day, hour, minute, second, colorToken}`; all fields required |

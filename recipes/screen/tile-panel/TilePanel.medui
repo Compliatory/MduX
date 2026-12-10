@@ -1,0 +1,58 @@
+// Parameter tiles (#538, ADR-064): one node per parameter, so its unit, its limits and its alarm state cannot be
+// laid out apart from its value. The values, limits and alarm states are the host's. The parameters name no real
+// clinical function.
+Screen TilePanel {
+    layout: Vertical { spacing: 8px; padding: 0px; }
+    surface: 480px, 360px;
+
+    ParameterTile {
+        id: pressure;
+        width: 480px;
+        height: 88px;
+        requirement: "SRS-TP-PRESSURE";
+        label: t("STR-TP-PRESSURE");
+        template: "TPL-TP-PRESSURE";
+        unit: unit("mmHg");
+        source: "parameters.pressure";
+        limits_source: "parameters.pressure.limits";
+        color: Theme.Colors.Title;
+    }
+
+    ParameterTile {
+        id: saturation;
+        width: 480px;
+        height: 88px;
+        requirement: "SRS-TP-SATURATION";
+        label: t("STR-TP-SATURATION");
+        template: "TPL-TP-SATURATION";
+        unit: unit("percent");
+        source: "parameters.saturation";
+        limits_source: "parameters.saturation.limits";
+        color: Theme.Colors.Title;
+    }
+
+    ParameterTile {
+        id: temperature;
+        width: 480px;
+        height: 88px;
+        requirement: "SRS-TP-TEMPERATURE";
+        label: t("STR-TP-TEMPERATURE");
+        template: "TPL-TP-TEMPERATURE";
+        unit: unit("degC");
+        source: "parameters.temperature";
+        limits_source: "parameters.temperature.limits";
+        color: Theme.Colors.Title;
+    }
+
+    // The request the operator can make of the host about the alarm states shown.
+    @safety_critical(cv_check: [Bounds])
+    CriticalButton {
+        id: acknowledge;
+        requirement: "SRS-TP-ACK";
+        width: 480px;
+        height: 72px;
+        label: t("STR-TP-ACK");
+        color: Theme.Colors.PrimaryAction;
+        on_press: AcknowledgeAlarm;
+    }
+}

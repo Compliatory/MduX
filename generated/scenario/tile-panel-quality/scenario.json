@@ -1,0 +1,81 @@
+{
+  "captureNames": [
+    "all-valid",
+    "in-doubt"
+  ],
+  "id": "tile-panel-quality",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 10,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-TP-PRESSURE"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "tile-panel",
+  "steps": [
+    {
+      "kind": "quality",
+      "node": "pressure",
+      "state": "Valid"
+    },
+    {
+      "kind": "quality",
+      "node": "saturation",
+      "state": "Valid"
+    },
+    {
+      "kind": "quality",
+      "node": "temperature",
+      "state": "Valid"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "capture",
+      "name": "all-valid"
+    },
+    {
+      "kind": "quality",
+      "node": "pressure",
+      "state": "Stale"
+    },
+    {
+      "kind": "quality",
+      "node": "saturation",
+      "state": "Invalid"
+    },
+    {
+      "kind": "quality",
+      "node": "temperature",
+      "state": "OutOfRange"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 3,
+        "field": "decorated",
+        "kind": "frame"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "in-doubt"
+    }
+  ]
+}

@@ -491,6 +491,13 @@ enum class ScreenError : std::uint8_t {
     AlarmMessageOutOfRange,        ///< an alarm's message is not a position in the node's closed `messages` list
     AlarmRowsExceeded,             ///< more active alarms than the node's rows; never truncated
     AlarmTextUnbound,              ///< an active alarm with no bound text: its word and message cannot be shown
+    UnknownParameterNode,          ///< a parameter slot names no `ParameterTile` on this screen
+    DuplicateParameterSlot,        ///< two parameter slots name one node
+    ParameterRenderingMismatch,    ///< a tile slot's rendering is not the one its template was compiled with
+    ParameterValueOffTemplate,     ///< a value or limit does not fit the template; never saturated
+    ParameterLimitsInverted,       ///< a low limit above the high limit
+    ParameterAlarmOutOfRange,      ///< an alarm state that is not a member of the closed `AlarmPriority` set
+    ParameterTextUnbound,          ///< a tile in alarm with no bound text: its label and alarm word cannot be shown
     UnstatedDataQuality,           ///< the screen requires every bound value to state its data quality, and one states none (#539)
 };
 
@@ -1274,6 +1281,58 @@ private:
 };
 
 static_assert(!std::is_aggregate_v<AlarmBinding>, "an AlarmBinding must only be obtainable through create()");
+
+/// What the host shows in one `ParameterTile` (#538). One slot holds the whole parameter, so a value, its limits
+/// and its alarm state cannot come from different tiles. An absent value or limit draws nothing, which is not "no
+/// value" or "no limit"; an absent alarm is the host reporting none.
+struct ParameterSlot {
+    std::string_view             nodeId{};
+    std::string_view             rendering{};  ///< what the node's `templateId` stands for, e.g. `### mmHg`
+    std::optional<std::int64_t>  value{};      ///< in the template's fixed-point units
+    std::optional<std::int64_t>  low{};
+    std::optional<std::int64_t>  high{};
+    std::optional<AlarmPriority> alarm{};
+    bool                         acknowledged{false};  ///< as `AlarmEntry::acknowledged`
+};
+
+/// The parameters a frame draws, once the join with the screen is proved. `render()` proves them again.
+class ParameterBinding {
+public:
+    constexpr ParameterBinding() noexcept = default;
+
+    [[nodiscard]] static mdux::core::Result<ParameterBinding, ScreenError> create(const ScreenPackage& screen, std::span<const ParameterSlot> slots) noexcept;
+
+    [[nodiscard]] constexpr bool bound() const noexcept {
+        return !slots_.empty();
+    }
+    [[nodiscard]] constexpr std::span<const ParameterSlot> slots() const noexcept {
+        return slots_;
+    }
+    [[nodiscard]] constexpr const ParameterSlot* find(std::string_view nodeId) const noexcept {
+        for (const ParameterSlot& slot : slots_) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+    [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
+        return !bound() || screen.id == screenId_;
+    }
+    [[nodiscard]] constexpr bool sameTargetsAs(const ParameterBinding& other) const noexcept {
+        return targets_ == other.targets_;
+    }
+
+private:
+    constexpr ParameterBinding(std::string_view screenId, std::span<const ParameterSlot> slots, const mdux::evidence::Digest& targets) noexcept
+        : slots_{slots}, screenId_{screenId}, targets_{targets} {}
+
+    std::span<const ParameterSlot> slots_{};
+    std::string_view               screenId_{};
+    mdux::evidence::Digest         targets_{};
+};
+
+static_assert(!std::is_aggregate_v<ParameterBinding>, "a ParameterBinding must only be obtainable through create()");
 
 /**
  * @brief The live states a screen's `StatusIndicator` nodes are joined to, once the join is proved.
@@ -2416,7 +2475,8 @@ struct MotionView {
                                                                  const KeyboardView&     keyboards  = {},
                                                                  const DateTimeBinding&  dates      = {},
                                                                  const MotionView&       motion     = {},
-                                                                 const AlarmBinding&     alarms     = {}) noexcept;
+                                                                 const AlarmBinding&     alarms     = {},
+                                                                 const ParameterBinding& parameters = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.

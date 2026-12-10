@@ -86,6 +86,8 @@ approved locale.
 
 ### Conformance cases
 
+MduX implements this as a local extension; [ADR-064](../../adr/ADR-064-parameter-tile.md) records what it does.
+
 - semantics: `parameter-tile-valid`, `parameter-tile-unknown-unit`, `parameter-tile-budget`.
 - BINDING: a value not fitting `template` is refused, never saturated (a digit string is not a
   continuous sample); limits with low above high are refused; every value carries an R2 data-quality

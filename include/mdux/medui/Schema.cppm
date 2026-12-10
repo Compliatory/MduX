@@ -189,6 +189,7 @@ enum class SchemaError : std::uint8_t {
     DialogTooSmall,               ///< a dialog too small for its title, its content and its answers
     AlarmInconsistent,            ///< an alarm component whose kind, rows, messages and requirement do not agree
     AlarmTooSmall,                ///< an alarm component too small for its rows
+    ParameterTileTooSmall,  ///< a tile's rectangle holds no label row, value and limit column (#538)
     ScalarInconsistent,           ///< an indicator's kind, range, angles or orientation do not agree
     ScalarZonesInvalid,           ///< zones out of the range, overlapping, unordered, too many or on a kind without them
     ScalarTooSmall,               ///< a node too small for the indicator or scale it holds
@@ -370,6 +371,8 @@ enum class SchemaError : std::uint8_t {
             return "an alarm component's kind, rows, messages and requirement do not agree";
         case SchemaError::AlarmTooSmall:
             return "an alarm component is too small for its rows";
+        case SchemaError::ParameterTileTooSmall:
+            return "a ParameterTile is too small for its arrangement";
         case SchemaError::ButtonGroupKeyTooSmall:
             return "a ButtonGroup key is smaller than a control's least extent";
         case SchemaError::ScalarInconsistent:
@@ -4127,6 +4130,81 @@ inline constexpr std::int32_t alarmMessageLeast   = 64;   ///< the narrowest mes
     return cost;
 }
 
+// ----------------------------------------------------------------------------------------------------------------
+// Parameter tile (#538, ADR-064): one parameter's label, value with its unit, limits and alarm state.
+// ----------------------------------------------------------------------------------------------------------------
+
+struct ParameterTileSpec {
+    std::string_view requirement{};
+    std::string_view labelKey{};
+    std::string_view templateId{};    ///< `template:`, as on a `NumericDisplay`; the value and both limits are written in it
+    std::string_view source{};
+    std::string_view limitsSource{};  ///< `limits_source:`
+    std::string_view colorToken{};
+    std::uint8_t     fontIndex{0};    ///< the value's typography role; the label, limits and alarm word are Body
+    std::string_view unit{};          ///< the symbol of `unit:`, which the template's rendering ends with
+    std::string_view pattern{};       ///< the template's compiled rendering; a bound one has to be exactly this
+
+    [[nodiscard]] constexpr bool operator==(const ParameterTileSpec&) const noexcept = default;
+};
+
+inline constexpr std::int32_t tileInset        = 4;   ///< between the tile's edge and what it holds
+inline constexpr std::int32_t tileGap          = 4;   ///< between two areas
+inline constexpr std::int32_t tileHeader       = 24;  ///< the height of the label and alarm-state row
+inline constexpr std::int32_t tileWordExtent   = 112;  ///< the alarm word's widest column
+inline constexpr std::int32_t tileMarkSide     = 20;  ///< the alarm mark's side
+inline constexpr std::int32_t tileLimitExtent  = 96;  ///< the limits' widest column
+inline constexpr std::int32_t tileMarkerWidth  = 8;   ///< the bar that says which limit is which
+inline constexpr std::int32_t tileMarkerHeight = 3;
+inline constexpr std::int32_t tileLeastHeight  = 80;  ///< the header and two limit rows
+inline constexpr std::int32_t tileValueLeast   = 64;  ///< the narrowest value column
+
+/// The one internal arrangement of a tile, solved from its rectangle alone (ADR-064). The alarm word and its mark
+/// close the header's end, the label takes the rest of it; below, the value with its unit takes the start and the
+/// limits a column at the end, the high one above the low one.
+struct TileLayout {
+    NodeRect label{};
+    NodeRect mark{};
+    NodeRect word{};
+    NodeRect value{};
+    NodeRect high{};
+    NodeRect low{};
+    NodeRect highMarker{};  ///< a bar at the top of the high limit
+    NodeRect lowMarker{};   ///< a bar at the bottom of the low limit
+};
+
+[[nodiscard]] constexpr TileLayout parameterTileLayout(NodeRect bounds) noexcept {
+    const std::int32_t left  = bounds.x + tileInset;
+    const std::int32_t right = bounds.x + bounds.width - tileInset;
+    const std::int32_t top   = bounds.y + tileInset;
+    const std::int32_t word  = std::max(std::min(bounds.width / 3, tileWordExtent), 0);
+    const std::int32_t limit = std::max(std::min(bounds.width / 3, tileLimitExtent), 0);
+    const std::int32_t body  = top + tileHeader + tileGap;
+    const std::int32_t half  = std::max((bounds.y + bounds.height - tileInset - body) / 2, 0);
+    TileLayout         layout;
+    layout.word       = {.x = right - word, .y = top, .width = word, .height = tileHeader};
+    layout.mark       = {.x = layout.word.x - tileGap - tileMarkSide, .y = top + (tileHeader - tileMarkSide) / 2, .width = tileMarkSide, .height = tileMarkSide};
+    layout.label      = {.x = left, .y = top, .width = std::max(layout.mark.x - tileGap - left, 0), .height = tileHeader};
+    layout.high       = {.x = right - limit, .y = body, .width = limit, .height = half};
+    layout.low        = {.x = right - limit, .y = body + half, .width = limit, .height = half};
+    layout.highMarker = {.x = layout.high.x - tileGap - tileMarkerWidth, .y = layout.high.y + 2, .width = tileMarkerWidth, .height = tileMarkerHeight};
+    layout.lowMarker  = {.x = layout.highMarker.x, .y = layout.low.y + layout.low.height - 2 - tileMarkerHeight, .width = tileMarkerWidth,
+                         .height = tileMarkerHeight};
+    layout.value      = {.x = left, .y = body, .width = std::max(layout.highMarker.x - tileGap - left, 0), .height = 2 * half};
+    return layout;
+}
+
+[[nodiscard]] constexpr bool parameterTileFits(NodeRect bounds) noexcept {
+    return bounds.height >= tileLeastHeight && parameterTileLayout(bounds).value.width >= tileValueLeast;
+}
+
+/// The most solid primitives a tile records beside its text: its border, the alarm mark and its bars, and the two
+/// limit markers.
+[[nodiscard]] constexpr mdux::draw::PrimitiveCost parameterTileCost() noexcept {
+    return mdux::draw::borderCost + mdux::draw::borderCost + mdux::draw::quadCost + mdux::draw::quadCost + mdux::draw::quadCost + mdux::draw::quadCost
+           + mdux::draw::quadCost + mdux::draw::quadCost;
+}
+
 /// The closed `dialog_buttons` set (#533, ADR-061): which answers a dialog offers. There is no free button list.
 enum class DialogButtons : std::uint8_t { Unspecified, Ok, OkCancel, YesNo, ConfirmCancel };
 
@@ -4302,7 +4380,8 @@ using NodePayload = std::variant<PanelSpec,
                                  KeyboardSpec,
                                  DateTimeSpec,
                                  DialogSpec,
-                                 AlarmSpec>;
+                                 AlarmSpec,
+                                 ParameterTileSpec>;
 
 /// The token a face's border is drawn in (#524): the colour a theme draws its text in over its ground. It differs
 /// from the ground in every theme by the same rule that keeps the text legible, so a border is always seen against
@@ -4371,7 +4450,8 @@ struct FaceLook {
            && !std::holds_alternative<ClockSpec>(payload) && !std::holds_alternative<StatusIndicatorSpec>(payload)
            && !std::holds_alternative<ScalarSpec>(payload) && !std::holds_alternative<ActivityIndicatorSpec>(payload)
            && !std::holds_alternative<ChartSpec>(payload) && !std::holds_alternative<TableSpec>(payload) && !std::holds_alternative<MarkSpec>(payload)
-           && !std::holds_alternative<MessageSpec>(payload) && !std::holds_alternative<AlarmSpec>(payload);
+           && !std::holds_alternative<MessageSpec>(payload) && !std::holds_alternative<AlarmSpec>(payload)
+           && !std::holds_alternative<ParameterTileSpec>(payload);
 }
 
 /// Whether two rectangles share at least one pixel.
@@ -4482,7 +4562,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
            || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<ButtonSpec>(payload)
            || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload)
            || std::holds_alternative<SelectionSpec>(payload) || std::holds_alternative<TableSpec>(payload) || std::holds_alternative<DialogSpec>(payload)
-           || std::holds_alternative<AlarmSpec>(payload);
+           || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload);
 }
 
 /// `rect` reflected across a surface `width` pixels wide. Computed wide and narrowed, so a rectangle
@@ -4544,6 +4624,9 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
     }
     if (std::holds_alternative<StatusIndicatorSpec>(node.payload)) {
         return "StatusIndicator";
+    }
+    if (std::holds_alternative<ParameterTileSpec>(node.payload)) {
+        return "ParameterTile";
     }
     if (const auto* alarm = std::get_if<AlarmSpec>(&node.payload)) {
         return toWire(alarm->kind);
@@ -4620,7 +4703,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 30, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 31, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -4646,6 +4729,9 @@ static_assert(std::variant_size_v<NodePayload> == 30, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<AlarmSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<ParameterTileSpec>(&payload)) {
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<TextInputSpec>(&payload)) {
@@ -4892,6 +4978,9 @@ struct FontSheet {
     }
     if (const auto* number = std::get_if<NumericDisplaySpec>(&payload)) {
         return number->fontIndex;
+    }
+    if (const auto* tile = std::get_if<ParameterTileSpec>(&payload)) {
+        return tile->fontIndex;
     }
     return 0;
 }
@@ -5175,6 +5264,14 @@ template <typename Member>
         }
         for (const std::string_view key : spec->keys) {
             if (const auto named = require(key); !named.has_value()) {
+                return named;
+            }
+        }
+        return requireColor(spec->colorToken);
+    }
+    if (const auto* spec = std::get_if<ParameterTileSpec>(&payload)) {
+        for (const std::string_view name : {spec->requirement, spec->labelKey, spec->templateId, spec->source, spec->limitsSource, spec->unit}) {
+            if (const auto named = require(name); !named.has_value()) {
                 return named;
             }
         }
@@ -5655,7 +5752,7 @@ template <typename Member>
            || labelledScale(payload) || std::holds_alternative<ChartSpec>(payload) || std::holds_alternative<TableSpec>(payload)
            || std::holds_alternative<MessageSpec>(payload) || std::holds_alternative<KeyboardSpec>(payload)
            || std::holds_alternative<DateTimeSpec>(payload) || std::holds_alternative<DialogSpec>(payload)
-           || std::holds_alternative<AlarmSpec>(payload);
+           || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload);
 }
 
 /// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or
@@ -5995,6 +6092,9 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
         }
         if (const auto* alarm = std::get_if<AlarmSpec>(&payload); alarm != nullptr && validatePayload(payload).has_value() && !alarmFits(*alarm, node.bounds)) {
             return err(SchemaError::AlarmTooSmall);
+        }
+        if (std::holds_alternative<ParameterTileSpec>(payload) && !parameterTileFits(node.bounds)) {
+            return err(SchemaError::ParameterTileTooSmall);
         }
         if (const auto* scale = std::get_if<ScaleSpec>(&payload); scale != nullptr && measurable) {
             if (!scaleFits(*scale, node.bounds)) {

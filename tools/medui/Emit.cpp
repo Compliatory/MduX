@@ -640,6 +640,20 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         appendName(out, first, "labelKey", critical->labelKey);
         appendName(out, first, "colorToken", critical->colorToken);
         appendMember(out, first, "onPress", "SystemEvent", critical->onPress);
+    } else if (const auto* tile = std::get_if<ms::ParameterTileSpec>(&node.payload)) {
+        out = "mdux::medui::ParameterTileSpec{";
+        appendName(out, first, "requirement", tile->requirement);
+        appendName(out, first, "labelKey", tile->labelKey);
+        appendName(out, first, "templateId", tile->templateId);
+        appendName(out, first, "source", tile->source);
+        appendName(out, first, "limitsSource", tile->limitsSource);
+        appendName(out, first, "colorToken", tile->colorToken);
+        if (tile->fontIndex != 0) {
+            out += std::format("{}.fontIndex = {}", first ? "" : ", ", unsigned{tile->fontIndex});
+            first = false;
+        }
+        appendName(out, first, "unit", tile->unit);
+        appendName(out, first, "pattern", tile->pattern);
     } else if (const auto* numeric = std::get_if<ms::NumericDisplaySpec>(&node.payload)) {
         out = "mdux::medui::NumericDisplaySpec{";
         appendName(out, first, "requirement", numeric->requirement);

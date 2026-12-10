@@ -482,6 +482,10 @@ private:
             checkAlarm(node, *kind);
             return;
         }
+        if (node.source.component == "ParameterTile") {
+            checkParameterTile(node);
+            return;
+        }
         if (node.source.component == "ButtonGroup") {
             checkButtonGroup(node);
             return;
@@ -666,6 +670,63 @@ private:
                 keyed(boxedIn(node, mdux::medui::alarmMessage(row)), *messages, *element);
             }
         }
+    }
+
+    /// A tile's label and alarm words fit its header, and its template fits the value and limit areas (#538), in
+    /// every approved locale. The label, the words and the limits are in the Body font; the value in the node's role.
+    void checkParameterTile(const ResolvedNode& node) {
+        const mdux::medui::NodeRect bounds = rectOf(node);
+        if (!mdux::medui::parameterTileFits(bounds)) {
+            report(Code::LayoutOverflow,
+                   node.source.position,
+                   std::format("'{}' is {}x{}px, which holds no parameter tile: a label row, a value and its limits need {}px of height and a "
+                               "{}px value column",
+                               node.id,
+                               bounds.width,
+                               bounds.height,
+                               mdux::medui::tileLeastHeight,
+                               mdux::medui::tileValueLeast));
+            return;
+        }
+        const mdux::medui::TileLayout layout = mdux::medui::parameterTileLayout(bounds);
+        const auto                    named  = [&node](std::string_view name) -> const ast::Field* {
+            const auto found = std::ranges::find(node.source.fields, name, &ast::Field::name);
+            return found == node.source.fields.end() || found->value == nullptr ? nullptr : &*found;
+        };
+        const ast::Field* label = named("label");
+        const ast::Field* shape = named("template");
+        const ast::Field* unit  = named("unit");
+        if (label == nullptr || shape == nullptr || unit == nullptr) {
+            return;  // MEDUI-E012, already reported
+        }
+        ResolvedNode body = node;
+        std::erase_if(body.source.fields, [](const ast::Field& field) { return field.name == "typography"; });
+        keyed(boxedIn(body, layout.label), *label, *label->value);
+        for (const mdux::medui::AlarmPriority priority : mdux::medui::alarmPriorities) {
+            ast::Value word = *label->value;
+            word.kind       = ast::ValueKind::TextKey;
+            word.list.clear();
+            word.text = std::string{mdux::medui::alarmWordKey(priority)};
+            keyed(boxedIn(body, layout.word), *label, word);
+        }
+        if (inputs_.lineMetrics.has_value()) {
+            return;  // a font question, which logical measurements do not answer
+        }
+        // The unit is declared on the tile and is the one its template writes: a value never shows another.
+        const auto rule = std::ranges::find(inputs_.numericTemplates, shape->value->text, &NumericTemplateRule::name);
+        if (rule != inputs_.numericTemplates.end() && unit->value->kind == ast::ValueKind::UnitRef && rule->unit != unit->value->text) {
+            report(Code::CharsetEscape,
+                   unit->value->position,
+                   std::format("'{}' declares unit '{}', and its template '{}' writes {}",
+                               node.id,
+                               unit->value->text,
+                               shape->value->text,
+                               rule->unit.empty() ? std::string{"no unit"} : std::format("'{}'", rule->unit)));
+            return;
+        }
+        checkNumericTemplate(boxedIn(node, layout.value), *shape, *shape->value);
+        checkNumericTemplate(boxedIn(body, layout.high), *shape, *shape->value);
+        checkNumericTemplate(boxedIn(body, layout.low), *shape, *shape->value);
     }
 
     /// A `ButtonGroup`'s words are drawn inside its keys (#487): every key holds a control's least

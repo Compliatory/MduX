@@ -650,6 +650,67 @@ mdux::core::Result<AlarmBinding, ScreenError> AlarmBinding::create(const ScreenP
                         })};
 }
 
+namespace {
+
+/// Whether `rendering` can draw `value`: not negative and no more digits than it has slots.
+[[nodiscard]] bool fitsTemplate(std::string_view rendering, std::int64_t value) noexcept {
+    std::size_t slots = countSlots(rendering, PatternKind::Numeric);
+    if (value < 0 || slots == 0 || slots > maxDigitsPerField) {
+        return false;
+    }
+    for (; slots > 0; --slots) {
+        value /= 10;
+    }
+    return value == 0;
+}
+
+}  // namespace
+
+mdux::core::Result<ParameterBinding, ScreenError> ParameterBinding::create(const ScreenPackage& screen, std::span<const ParameterSlot> slots) noexcept {
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        const ParameterSlot& slot = slots[index];
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (slots[earlier].nodeId == slot.nodeId) {
+                return mdux::core::err(ScreenError::DuplicateParameterSlot);
+            }
+        }
+        const CompiledNode* node = screen.find(slot.nodeId);
+        if (node == nullptr) {
+            return mdux::core::err(ScreenError::UnknownParameterNode);
+        }
+        const NodePayload payload = node->payload;
+        const auto*       spec    = std::get_if<ParameterTileSpec>(&payload);
+        if (spec == nullptr) {
+            return mdux::core::err(ScreenError::UnknownParameterNode);
+        }
+        if (slot.rendering.empty() || slot.rendering.size() > maxPatternLength) {
+            return mdux::core::err(ScreenError::MalformedPattern);
+        }
+        // The unit is part of the number: a rendering that writes another one, or none, is refused.
+        if (!writesUnit(slot.rendering, spec->unit)) {
+            return mdux::core::err(ScreenError::ReadingUnitMismatch);
+        }
+        // So is the point: another shape would show the same fixed-point value at another scale (ADR-064).
+        if (slot.rendering != spec->pattern) {
+            return mdux::core::err(ScreenError::ParameterRenderingMismatch);
+        }
+        for (const std::optional<std::int64_t>& number : {slot.value, slot.low, slot.high}) {
+            if (number.has_value() && !fitsTemplate(slot.rendering, *number)) {
+                return mdux::core::err(ScreenError::ParameterValueOffTemplate);
+            }
+        }
+        if (slot.low.has_value() && slot.high.has_value() && *slot.low > *slot.high) {
+            return mdux::core::err(ScreenError::ParameterLimitsInverted);
+        }
+        if (slot.alarm.has_value() && toWire(*slot.alarm).empty()) {
+            return mdux::core::err(ScreenError::ParameterAlarmOutOfRange);
+        }
+    }
+    return ParameterBinding{screen.id, slots, slotTargets(slots, [](const ParameterSlot& slot) noexcept {
+                                return slot.nodeId;
+                            })};
+}
+
 mdux::core::Result<StatusBinding, ScreenError> StatusBinding::create(const ScreenPackage& screen, std::span<const StatusSlot> slots) noexcept {
     for (std::size_t index = 0; index < slots.size(); ++index) {
         const StatusSlot& slot = slots[index];
@@ -1361,7 +1422,8 @@ namespace {
     return std::holds_alternative<NumericDisplaySpec>(payload) || std::holds_alternative<ClockSpec>(payload)
            || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<SignalTraceSpec>(payload)
            || std::holds_alternative<VulkanViewportSpec>(payload) || std::holds_alternative<ScalarSpec>(payload)
-           || std::holds_alternative<ChartSpec>(payload) || std::holds_alternative<MessageSpec>(payload) || std::holds_alternative<AlarmSpec>(payload);
+           || std::holds_alternative<ChartSpec>(payload) || std::holds_alternative<MessageSpec>(payload) || std::holds_alternative<AlarmSpec>(payload)
+           || std::holds_alternative<ParameterTileSpec>(payload);
 }
 
 }  // namespace
@@ -1578,6 +1640,18 @@ std::string_view describe(ScreenError error) noexcept {
             return "an alarm's message is not a position in the node's list";
         case ScreenError::AlarmRowsExceeded:
             return "more active alarms than the node has rows";
+        case ScreenError::UnknownParameterNode:
+            return "a parameter slot names no ParameterTile on this screen";
+        case ScreenError::DuplicateParameterSlot:
+            return "two parameter slots name one node";
+        case ScreenError::ParameterValueOffTemplate:
+            return "a parameter's value or limit does not fit its template";
+        case ScreenError::ParameterLimitsInverted:
+            return "a parameter's low limit is above its high limit";
+        case ScreenError::ParameterAlarmOutOfRange:
+            return "a parameter's alarm state is not a member of the closed set";
+        case ScreenError::ParameterTextUnbound:
+            return "a parameter in alarm needs bound text for its label and alarm word";
         case ScreenError::AlarmTextUnbound:
             return "an active alarm needs bound text for its priority word and message";
         case ScreenError::ThemeNotApproved:
@@ -1586,6 +1660,8 @@ std::string_view describe(ScreenError error) noexcept {
             return "a reading slot names no NumericDisplay on this screen";
         case ScreenError::DuplicateReading:
             return "two reading slots name the same node";
+        case ScreenError::ParameterRenderingMismatch:
+            return "a parameter's rendering is not the one its template was compiled with";
         case ScreenError::MalformedPattern:
             return "a reading slot's rendering is empty or longer than this runtime will draw";
         case ScreenError::ReadingRefused:
@@ -3703,7 +3779,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const KeyboardView&     keyboards,
                                                    const DateTimeBinding&  dates,
                                                    const MotionView&       motion,
-                                                   const AlarmBinding&     alarms) noexcept {
+                                                   const AlarmBinding&     alarms,
+                                                   const ParameterBinding& parameters) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -3824,6 +3901,13 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!alarmsAgain.has_value()) {
         return refuse(alarmsAgain.error());
     }
+    const auto parametersAgain = ParameterBinding::create(screen, parameters.slots());
+    if (!parametersAgain.has_value()) {
+        return refuse(parametersAgain.error());
+    }
+    if (!parameters.approvedBy(screen) || !parametersAgain->sameTargetsAs(parameters)) {
+        return refuse(ScreenError::SlotRetargeted);
+    }
     if (!alarms.approvedBy(screen) || !alarmsAgain->sameTargetsAs(alarms)) {
         return refuse(ScreenError::SlotRetargeted);
     }
@@ -3927,7 +4011,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         const auto* signalSpec = std::get_if<SignalTraceSpec>(&drawnNode.payload);
         const bool  live       = signalSpec != nullptr ? signals.find(signalSpec->streamSource) != nullptr
                                                        : (readings.find(drawnNode.id) != nullptr || tables.find(drawnNode.id) != nullptr
-                                                          || dates.find(drawnNode.id) != nullptr)
+                                                          || dates.find(drawnNode.id) != nullptr || parameters.find(drawnNode.id) != nullptr)
                                                              && text.bound();
         NodeRect    area       = drawnNode.bounds;
         const NodePayload payload    = drawnNode.payload;
@@ -4419,6 +4503,135 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                     stats.rects += static_cast<std::uint32_t>((list.vertices().size() - verticesBefore) / 4);
                 }
                 ++stats.steps;
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            ++stats.steps;
+            continue;
+        }
+
+        // A `ParameterTile` (#538, ADR-064). Unbound it is deferred. Bound, its frame and label are drawn with the
+        // value in its template, each given limit in the same template beside the bar that says which it is, and the
+        // alarm state as the priority's mark and word. Nothing absent is drawn.
+        if (const auto* tile = std::get_if<ParameterTileSpec>(&node.payload); tile != nullptr) {
+            const ParameterSlot* slot = parameters.find(node.id);
+            if (slot == nullptr || !text.bound()) {
+                if (slot != nullptr && slot->alarm.has_value()) {
+                    return refuse(ScreenError::ParameterTextUnbound);
+                }
+                ++stats.deferred;
+                continue;
+            }
+            // The slot is the host's storage, so a frame proves its shape again.
+            if (slot->rendering != tile->pattern) {
+                return refuse(ScreenError::ParameterRenderingMismatch);
+            }
+            const auto ink    = theme.resolve(faceBorderToken);
+            const auto colour = theme.resolve(tile->colorToken);
+            if (!ink.has_value() || !colour.has_value()) {
+                return refuse(ScreenError::UnknownColorToken);
+            }
+            const TileLayout layout = parameterTileLayout(node.bounds);
+            const auto       fill   = [&](const NodeRect& rect, mdux::core::ColorRgba8 tint) noexcept {
+                const auto drawn  = list.addSolidRect(toRect(facing(node, rect)), tint);
+                stats.rects      += drawn.has_value() ? 1U : 0U;
+                return drawn.has_value();
+            };
+            if (const auto framed = recordScalarFrame(list, node.bounds, quantise(*ink), stats); !framed.has_value()) {
+                return refuse(framed.error());
+            }
+            // A keyed word, at the area's start (its end when mirrored), centred on the line.
+            const auto word = [&](const NodeRect& authored, std::string_view key, mdux::core::ColorRgba8 tint) noexcept -> std::optional<ScreenError> {
+                const NodeRect area    = facing(node, authored);
+                const auto     records = runFor(text, key, 0);
+                if (!records.has_value()) {
+                    return records.error();
+                }
+                const mdux::font::FontPackage& face   = *text.fontAt(0);
+                const auto                     extent = measureInk(face, *records);
+                if (!extent.has_value()) {
+                    return extent.error();
+                }
+                stats.steps += static_cast<std::uint32_t>(records->size() / mdux::text::draw::recordSize);
+                if (!extent->inked) {
+                    return std::nullopt;
+                }
+                if (extent->width() > static_cast<mdux::core::Px>(area.width) || extent->height() > static_cast<mdux::core::Px>(area.height)) {
+                    return ScreenError::TextOverflowsNode;
+                }
+                const auto originX = node.mirrored ? static_cast<mdux::core::Px>(area.x + area.width) - extent->right
+                                                   : static_cast<mdux::core::Px>(area.x) - extent->left;
+                const auto originY = static_cast<mdux::core::Px>(area.y + (area.height - static_cast<std::int32_t>(extent->height())) / 2) - extent->top;
+                const std::size_t verticesBefore = list.vertices().size();
+                if (const auto recorded = mdux::text::draw::recordRun(list, face, *records, originX, originY, tint, text.windowAt(0)); !recorded.has_value()) {
+                    return ScreenError::BudgetExhausted;
+                }
+                stats.rects += static_cast<std::uint32_t>((list.vertices().size() - verticesBefore) / 4);
+                return std::nullopt;
+            };
+            const auto number = [&](const NodeRect& authored, std::int64_t value, std::uint8_t font) noexcept -> std::optional<ScreenError> {
+                const NodeRect    area           = facing(node, authored);
+                const std::size_t verticesBefore = list.vertices().size();
+                if (const auto recorded = recordNumeric(list, *text.fontAt(font), toRect(area), slot->rendering, value, quantise(*colour),
+                                                        text.windowAt(font), numberFormatOf(text));
+                    !recorded.has_value()) {
+                    return asScreenError(recorded.error());
+                }
+                if (!readingFitsNode(list, verticesBefore, area)) {
+                    return ScreenError::ReadingOverflowsNode;
+                }
+                stats.rects += static_cast<std::uint32_t>((list.vertices().size() - verticesBefore) / 4);
+                stats.steps += static_cast<std::uint32_t>(slot->rendering.size());
+                return std::nullopt;
+            };
+            if (const auto failed = word(layout.label, tile->labelKey, quantise(*colour)); failed.has_value()) {
+                return refuse(*failed);
+            }
+            if (slot->value.has_value()) {
+                if (const auto failed = number(layout.value, *slot->value, tile->fontIndex); failed.has_value()) {
+                    return refuse(*failed);
+                }
+            }
+            for (const auto& [limit, area, marker] : {std::tuple{slot->high, layout.high, layout.highMarker}, std::tuple{slot->low, layout.low, layout.lowMarker}}) {
+                if (!limit.has_value()) {
+                    continue;
+                }
+                if (!fill(marker, quantise(*colour))) {
+                    return refuse(ScreenError::BudgetExhausted);
+                }
+                if (const auto failed = number(area, *limit, 0); failed.has_value()) {
+                    return refuse(*failed);
+                }
+            }
+            if (slot->alarm.has_value()) {
+                const AlarmPriority priority = *slot->alarm;
+                const auto          tint     = theme.resolve(alarmColorToken(priority));
+                if (!tint.has_value()) {
+                    return refuse(ScreenError::ParameterAlarmOutOfRange);
+                }
+                const bool filled = alarmFilled(priority, slot->acknowledged, motion.nowMs);
+                if (filled) {
+                    if (!fill(layout.mark, quantise(*tint))) {
+                        return refuse(ScreenError::BudgetExhausted);
+                    }
+                } else if (const auto drawn = list.addBorder(toRect(facing(node, layout.mark)), 0, 1, quantise(*tint)); !drawn.has_value()) {
+                    return refuse(ScreenError::BudgetExhausted);
+                } else {
+                    ++stats.rects;
+                }
+                const auto onFace = theme.inkOnFace(quantise(*tint));
+                if (!onFace.has_value()) {
+                    return refuse(ScreenError::UnknownColorToken);
+                }
+                for (std::size_t bar = 0; bar < static_cast<std::size_t>(alarmBars(priority)); ++bar) {
+                    if (!fill(alarmBar(layout.mark, priority, bar), filled ? *onFace : quantise(*ink))) {
+                        return refuse(ScreenError::BudgetExhausted);
+                    }
+                }
+                if (const auto failed = word(layout.word, alarmWordKey(priority), quantise(*ink)); failed.has_value()) {
+                    return refuse(*failed);
+                }
             }
             if (!withinScreenBudget()) {
                 return refuse(ScreenError::BudgetExhausted);

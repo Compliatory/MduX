@@ -409,14 +409,16 @@ public:
             charts.push_back({.nodeId = series.nodeId, .series = series.series, .points = series.points});
         }
         // The binding views these slots, so they live as long as the recording.
-        const std::vector<ms::AlarmSlot> alarms = alarmSlots(page);
+        const std::vector<ms::AlarmSlot>     alarms     = alarmSlots(page);
+        const std::vector<ms::ParameterSlot> parameters = parameterSlots(page);
         for (const auto error : {made(ms::SignalBinding::create(page.screen, signals), extras.signals),
                                  made(ms::ViewportBinding::create(page.screen, viewports), extras.viewports),
                                  made(ms::ReadingBinding::create(page.screen, page.readings, &clock_, "Theme.Colors.Title"), extras.readings),
                                  made(ms::StatusBinding::create(page.screen, page.statuses), extras.status),
                                  made(ms::ScalarBinding::create(page.screen, page.scalars), extras.scalars),
                                  made(ms::ChartBinding::create(page.screen, charts), extras.charts),
-                                 made(ms::AlarmBinding::create(page.screen, alarms), extras.alarms)}) {
+                                 made(ms::AlarmBinding::create(page.screen, alarms), extras.alarms),
+                                 made(ms::ParameterBinding::create(page.screen, parameters), extras.parameters)}) {
             if (error) {
                 return mdux::core::err(*error);
             }
@@ -470,6 +472,7 @@ private:
         std::vector<mdux::medui::ScalarSlot>  scalars;
         std::vector<Series>                   charts;
         std::vector<std::string_view>         alarms;  ///< the alarm regions
+        std::vector<std::string_view>         tiles;   ///< the parameter tiles
         std::map<std::string_view, Chosen>    chosen;
         std::vector<std::string_view>         components;  ///< the nodes the parameter row offers
         std::size_t                           selected{0};
@@ -522,6 +525,8 @@ private:
                 }
             } else if (std::holds_alternative<ms::AlarmSpec>(node.payload)) {
                 page.alarms.push_back(node.id);
+            } else if (std::holds_alternative<ms::ParameterTileSpec>(node.payload)) {
+                page.tiles.push_back(node.id);
             } else if (const auto* chart = std::get_if<ms::ChartSpec>(&node.payload)) {
                 plot(page, node.id, *chart);
             } else if (const auto* range = std::get_if<ms::RangeSpec>(&node.payload); range != nullptr && !range->highSource.empty()) {
@@ -548,6 +553,20 @@ private:
         }
         static_cast<void>(queue.push(ms::FocusEvent{.kind = ms::FocusKind::Leave, .nodeId = nodeId}));
         static_cast<void>(page.host->update(queue, false, 0));
+    }
+
+    /// A synthetic temperature with its limits, above the high one and so in a medium alarm.
+    [[nodiscard]] static std::vector<mdux::medui::ParameterSlot> parameterSlots(const Page& page) {
+        std::vector<mdux::medui::ParameterSlot> slots;
+        for (const std::string_view nodeId : page.tiles) {
+            slots.push_back({.nodeId    = nodeId,
+                             .rendering = "##.# °C",
+                             .value     = 389,
+                             .low       = 360,
+                             .high      = 385,
+                             .alarm     = mdux::medui::AlarmPriority::Medium});
+        }
+        return slots;
     }
 
     /// Synthetic alarms, highest first; the banner is given the first. No condition behind them is modelled.

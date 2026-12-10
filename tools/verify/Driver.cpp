@@ -861,7 +861,7 @@ namespace {
     return !words.targets.empty() || std::ranges::any_of(screen.nodes, [](const mdux::medui::CompiledNode& node) {
                const auto* scale = std::get_if<mdux::medui::ScaleSpec>(&node.payload);
                const auto* clock = std::get_if<mdux::medui::ClockSpec>(&node.payload);
-               if (std::holds_alternative<mdux::medui::AlarmSpec>(node.payload) || std::holds_alternative<mdux::medui::MessageSpec>(node.payload) || std::holds_alternative<mdux::medui::DateTimeSpec>(node.payload)
+               if (std::holds_alternative<mdux::medui::ParameterTileSpec>(node.payload) || std::holds_alternative<mdux::medui::AlarmSpec>(node.payload) || std::holds_alternative<mdux::medui::MessageSpec>(node.payload) || std::holds_alternative<mdux::medui::DateTimeSpec>(node.payload)
                    || (clock != nullptr && mdux::medui::localeResolved(clock->format))) {
                    return true;
                }
@@ -1846,7 +1846,8 @@ struct FrameSamples {
         std::vector<mdux::medui::ReadingSlot> out;
         for (const Reading& reading : readings) {
             const mdux::medui::CompiledNode* node = screen.find(reading.nodeId);
-            if (node == nullptr || std::holds_alternative<mdux::medui::DateTimeSpec>(node->payload)) {
+            if (node == nullptr || std::holds_alternative<mdux::medui::DateTimeSpec>(node->payload)
+                || std::holds_alternative<mdux::medui::ParameterTileSpec>(node->payload)) {
                 continue;
             }
             if (std::holds_alternative<mdux::medui::MessageSpec>(node->payload)) {
@@ -1854,6 +1855,24 @@ struct FrameSamples {
             } else {
                 out.push_back({.nodeId = reading.nodeId, .rendering = reading.rendering, .value = reading.values.empty() ? 0 : reading.values.front()});
             }
+        }
+        return out;
+    }
+
+    /// The parameter tiles' slots (#538): the sample's value, low and high, in an alarm so its word is drawn.
+    [[nodiscard]] std::vector<mdux::medui::ParameterSlot> parameters(const mdux::medui::ScreenPackage& screen) const {
+        std::vector<mdux::medui::ParameterSlot> out;
+        for (const Reading& reading : readings) {
+            const mdux::medui::CompiledNode* node = screen.find(reading.nodeId);
+            if (node == nullptr || !std::holds_alternative<mdux::medui::ParameterTileSpec>(node->payload) || reading.values.size() != 3) {
+                continue;
+            }
+            out.push_back({.nodeId    = node->id,
+                           .rendering = reading.rendering,
+                           .value     = reading.values[0],
+                           .low       = reading.values[1],
+                           .high      = reading.values[2],
+                           .alarm     = mdux::medui::AlarmPriority::High});
         }
         return out;
     }
@@ -2251,7 +2270,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                          || std::holds_alternative<mdux::medui::TableSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::MessageSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::KeyboardSpec>(node.payload)
-                                         || std::holds_alternative<mdux::medui::AlarmSpec>(node.payload);
+                                         || std::holds_alternative<mdux::medui::AlarmSpec>(node.payload)
+                                         || std::holds_alternative<mdux::medui::ParameterTileSpec>(node.payload);
                               });
     if (drawsAnyText && result.textCentiRatio == 0) {
         report(result.diagnostics,
@@ -2557,6 +2577,12 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             report(result.diagnostics, packagePath, "VUI008", "the screen's alarms cannot be bound: " + std::string{mdux::medui::describe(alarmed.error())});
             return result;
         }
+        const std::vector<mdux::medui::ParameterSlot> parameterSlots = hasText ? samples.parameters(screen) : std::vector<mdux::medui::ParameterSlot>{};
+        const auto                                    parametered    = mdux::medui::ParameterBinding::create(screen, parameterSlots);
+        if (!parametered.has_value()) {
+            report(result.diagnostics, packagePath, "VUI008", "the screen's sample parameters cannot be bound: " + std::string{mdux::medui::describe(parametered.error())});
+            return result;
+        }
         const auto drawArrangement = [&](const mdux::medui::ScreenPackage&    arrangement,
                                          const mdux::medui::ChoiceBinding&    chosen,
                                          const mdux::medui::SelectionBinding* view,
@@ -2584,7 +2610,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                        {},
                                        *dated,
                                        {},
-                                       *alarmed);
+                                       *alarmed,
+                                       *parametered);
         };
         const auto renderArrangement = [&](const mdux::medui::ScreenPackage& arrangement, const mdux::medui::ChoiceBinding& chosen) {
             return drawArrangement(arrangement, chosen, nullptr, nullptr, nullptr, nullptr);
@@ -2762,6 +2789,10 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             }
             if ((scale == nullptr || scale->labels != mdux::medui::ScaleLabels::Major) && !std::holds_alternative<mdux::medui::ChartSpec>(screen.nodes[index].payload)
                 && !std::holds_alternative<mdux::medui::MessageSpec>(screen.nodes[index].payload) && !samples.covers(screen.nodes[index])) {
+                continue;
+            }
+            // A tile's text is held by its own obligations below (VUI022).
+            if (std::holds_alternative<mdux::medui::ParameterTileSpec>(screen.nodes[index].payload)) {
                 continue;
             }
             mdux::medui::ScreenPackage beneath = screen;
@@ -3746,6 +3777,132 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 }
             }
         }
+        // The parameter tile obligations (#538, ADR-064): each part is drawn when bound and only then, every alarm
+        // priority draws its own mark and word and flashes as an alarm region does, and nothing leaves the tile.
+        {
+            using Frame = std::vector<mdux::core::ColorRgba8>;
+            const auto tileFrame = [&](const mdux::medui::ParameterBinding& parameters, const mdux::medui::MotionView& motion) -> std::optional<Frame> {
+                drawList->reset();
+                const auto drawn = mdux::medui::render(screen,
+                                                       *drawList,
+                                                       hasText ? *binding : mdux::medui::TextBinding{},
+                                                       imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
+                                                       {}, {}, {}, {}, {}, theme, {}, {}, {}, {}, {}, {}, {}, {}, {}, motion, {}, parameters);
+                if (!drawn.has_value()) {
+                    return Frame{};
+                }
+                Recording again{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+                auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &again);
+                if (again.error.has_value() || !read.has_value()) {
+                    report(result.diagnostics,
+                           packagePath,
+                           "VUI008",
+                           "parameter render/readback failed: "
+                               + std::string{again.error.has_value() ? mdux::render::describe(*again.error) : mdux::render::describe(read.error())});
+                    return std::nullopt;
+                }
+                ++result.motionRenderCount;
+                return Frame{read->begin(), read->end()};
+            };
+            for (const mdux::medui::ParameterSlot& sample : parameterSlots) {
+                const mdux::medui::CompiledNode& node = *screen.find(sample.nodeId);
+                const auto failed = [&](std::string_view what) {
+                    report(result.diagnostics, packagePath, "VUI022", std::format("node '{}', scope '{}': {}", node.id, scope.name(), what));
+                };
+                const auto differs = [&](const Frame& left, const Frame& right, const mdux::medui::NodeRect& rect, bool inside) {
+                    for (std::size_t index = 0; index < left.size() && index < right.size(); ++index) {
+                        const auto x  = static_cast<std::int64_t>(index % static_cast<std::size_t>(screen.surfaceWidth));
+                        const auto y  = static_cast<std::int64_t>(index / static_cast<std::size_t>(screen.surfaceWidth));
+                        const bool in = x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
+                        if (in == inside && left[index] != right[index]) {
+                            return true;
+                        }
+                    }
+                    return left.size() != right.size();
+                };
+                const auto present = [&](const mdux::medui::ParameterSlot& slot, std::uint64_t now, bool reduced = false) -> std::optional<Frame> {
+                    const std::array<mdux::medui::ParameterSlot, 1> one{slot};
+                    const auto                                      held = mdux::medui::ParameterBinding::create(screen, one);
+                    if (!held.has_value()) {
+                        failed(std::format("the parameter cannot be bound: {}", mdux::medui::describe(held.error())));
+                        return std::nullopt;
+                    }
+                    auto shown = tileFrame(*held, {.nowMs = now, .reducedMotion = reduced});
+                    if (shown && shown->empty()) {
+                        failed("the runtime refuses the frame");
+                        return std::nullopt;
+                    }
+                    return shown;
+                };
+                mdux::medui::ParameterSlot bare{.nodeId = sample.nodeId, .rendering = sample.rendering};
+                const auto                 unbound = tileFrame({}, {});
+                const auto                 empty   = present(bare, 0);
+                mdux::medui::ParameterSlot full    = sample;
+                full.alarm.reset();
+                const auto all = present(full, 0);
+                if (!unbound || unbound->empty() || !empty || !all) {
+                    return result;
+                }
+                const mdux::medui::TileLayout layout = mdux::medui::parameterTileLayout(node.bounds);
+                const auto at = [&node](const mdux::medui::NodeRect& rect) { return mdux::medui::facing(node, rect); };
+                if (!differs(*empty, *unbound, at(layout.label), true)) {
+                    failed("its label is not drawn");
+                }
+                if (differs(*empty, *unbound, at(layout.value), true) || differs(*empty, *unbound, at(layout.high), true)
+                    || differs(*empty, *unbound, at(layout.low), true) || differs(*empty, *unbound, at(layout.word), true)) {
+                    failed("an absent value, limit or alarm draws something");
+                }
+                for (const mdux::medui::NodeRect& area : {layout.value, layout.high, layout.low, layout.highMarker, layout.lowMarker}) {
+                    if (!differs(*all, *empty, at(area), true)) {
+                        failed("its value, a limit or a limit marker is not drawn");
+                    }
+                }
+                if (differs(*all, *unbound, node.bounds, false)) {
+                    failed("it changes pixels outside its rectangle");
+                }
+                std::vector<Frame> shownByPriority;
+                for (const mdux::medui::AlarmPriority priority : mdux::medui::alarmPriorities) {
+                    mdux::medui::ParameterSlot inAlarm = full;
+                    inAlarm.alarm                      = priority;
+                    mdux::medui::ParameterSlot seen    = inAlarm;
+                    seen.acknowledged                  = true;
+                    const std::uint32_t period         = mdux::medui::alarmFlashPeriodMs(priority);
+                    const std::uint64_t later          = period / 2U;
+                    const auto          lit            = present(inAlarm, 0);
+                    const auto          dim            = present(inAlarm, later);
+                    const auto          still          = present(inAlarm, later, true);
+                    const auto          held           = present(seen, 0);
+                    const auto          heldOn         = present(seen, later);
+                    if (!lit || !dim || !still || !held || !heldOn) {
+                        return result;
+                    }
+                    const std::string name{mdux::medui::toWire(priority)};
+                    if (!differs(*lit, *all, at(layout.word), true) || !differs(*lit, *all, at(layout.mark), true)) {
+                        failed(name + ": its mark or word is not drawn");
+                    }
+                    if ((period != 0) != differs(*lit, *dim, node.bounds, true)) {
+                        failed(name + ": its flashing does not follow its period");
+                    }
+                    if (differs(*still, *dim, node.bounds, true)) {
+                        failed(name + ": reduced motion changes the alarm presentation");
+                    }
+                    if (differs(*held, *heldOn, node.bounds, true) || !differs(*held, *lit, node.bounds, true)) {
+                        failed(name + ": an acknowledged alarm flashes or looks as an unacknowledged one");
+                    }
+                    if (differs(*lit, *unbound, node.bounds, false)) {
+                        failed(name + ": it changes pixels outside its rectangle");
+                    }
+                    shownByPriority.push_back(*lit);
+                }
+                for (std::size_t later = 1; later < shownByPriority.size(); ++later) {
+                    for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                        if (!differs(shownByPriority[earlier], shownByPriority[later], node.bounds, true)) {
+                            failed("two priorities draw the same frame");
+                        }
+                    }
+                }
+            }
+        }
         struct Marked {
             std::vector<mdux::core::ColorRgba8> pixels;  // empty when the runtime refused the state
             std::array<std::size_t, 3>          cost{};  // vertices, indices, commands
@@ -3783,7 +3940,12 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                                    *listing,
                                                    {},
                                                    {},
-                                                   *heldPages);
+                                                   *heldPages,
+                                                   {},
+                                                   {},
+                                                   {},
+                                                   {},
+                                                   *parametered);
             if (!drawn.has_value()) {
                 return Marked{};
             }

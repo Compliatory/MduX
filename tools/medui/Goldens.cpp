@@ -102,7 +102,7 @@ constexpr std::string_view cvCheckArgument = "cv_check";
 [[nodiscard]] std::string textKeyOf(const ast::Node& node) {
     // A word drawn in part of the node, not across it, is verified as that control's word (#449, #487),
     // not as the node's golden text: the verifier would otherwise be asked to look for it in the node.
-    if (node.component == "Checkbox" || node.component == "ToggleButton" || node.component == "IconButton") {
+    if (node.component == "Checkbox" || node.component == "ToggleButton" || node.component == "IconButton" || node.component == "ParameterTile") {
         return {};
     }
     const ast::Field* field = fieldOfDomain(node, FieldDomain::TextKey);
@@ -121,7 +121,8 @@ constexpr std::string_view cvCheckArgument = "cv_check";
     // A container's background lies under its children, which paint other colours inside the very
     // rectangle a golden would pin, so no single tint can be expected of it (A2-DRAFT-A6). It is
     // left empty, which makes `ColorHash` on a container refuse as underivable and leaves `Bounds`.
-    if (node.component == "Column" || node.component == "Grid" || node.component == "Overlay") {
+    // A tile paints its alarm mark and word beside its colour (#538): no single tint.
+    if (node.component == "ParameterTile" || node.component == "Column" || node.component == "Grid" || node.component == "Overlay") {
         return {};
     }
     // A chart paints its axes in one colour and each series in another (#491): no single tint.
@@ -416,7 +417,8 @@ namespace {
 /// The components whose pixels are live, which a popup may never lie over (`layerMayCover()`).
 [[nodiscard]] bool isLive(std::string_view component) noexcept {
     return component == "CriticalButton" || component == "SignalTrace" || component == "VulkanViewport" || component == "NumericDisplay" || component == "Clock"
-           || component == "StatusIndicator" || component == "Message" || component == "AlarmBanner" || component == "AlarmList";
+           || component == "StatusIndicator" || component == "Message" || component == "AlarmBanner" || component == "AlarmList"
+           || component == "ParameterTile";
 }
 
 }  // namespace
@@ -461,7 +463,7 @@ SafetyResult checkAlarmRegions(const LayoutResult& layout, std::string file) {
     SafetyResult result;
     for (std::size_t index = 0; index < layout.nodes.size(); ++index) {
         const ResolvedNode& alarm = layout.nodes[index];
-        if (alarm.component != "AlarmBanner" && alarm.component != "AlarmList") {
+        if (alarm.component != "AlarmBanner" && alarm.component != "AlarmList" && alarm.component != "ParameterTile") {
             continue;
         }
         const auto refuse = [&](const ResolvedNode& cover, std::string_view what) {

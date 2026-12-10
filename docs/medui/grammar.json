@@ -3327,6 +3327,87 @@
     {
       "contract": "local-extension",
       "dataQuality": {
+        "applicability": "node"
+      },
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "TextKey",
+          "name": "label",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "template",
+          "required": true
+        },
+        {
+          "domain": "UnitRef",
+          "name": "unit",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "limits_source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "TypographyToken",
+          "name": "typography",
+          "required": false
+        }
+      ],
+      "name": "ParameterTile",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime writes each priority as its own word beside a distinct number of bars (ADR-062); two priority words or messages that draw the same text are MDUX-X006",
+          "states": "its bound alarm priority"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "dataQuality": {
         "applicability": "excluded",
         "reason": "shows no bound value: it is operated, and its states are InteractionState"
       },

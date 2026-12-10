@@ -203,7 +203,8 @@ V requirements(const ms::ScreenPackage& screen) {
             key = viewport->streamSource;
         else if (kind != "NumericDisplay" && kind != "Clock" && kind != "StatusIndicator" && kind != "TextInput" && kind != "TextArea" && kind != "Message"
                  && !std::holds_alternative<ms::ChoiceSpec>(n.payload) && !std::holds_alternative<ms::RangeSpec>(n.payload)
-                 && !std::holds_alternative<ms::SelectionSpec>(n.payload) && !std::holds_alternative<ms::ScalarSpec>(n.payload) && !std::holds_alternative<ms::ChartSpec>(n.payload) && !std::holds_alternative<ms::TableSpec>(n.payload) && !std::holds_alternative<ms::DateTimeSpec>(n.payload))
+                 && !std::holds_alternative<ms::SelectionSpec>(n.payload) && !std::holds_alternative<ms::ScalarSpec>(n.payload) && !std::holds_alternative<ms::ChartSpec>(n.payload) && !std::holds_alternative<ms::TableSpec>(n.payload) && !std::holds_alternative<ms::DateTimeSpec>(n.payload)
+                 && !std::holds_alternative<ms::ParameterTileSpec>(n.payload))
             continue;
         V item = V::emptyObject();
         put(item, "kind", V::string(std::string(kind)));
@@ -230,6 +231,7 @@ V requirements(const ms::ScreenPackage& screen) {
 struct Fixtures {
     std::vector<ms::StateSlot>     states;
     std::vector<ms::ReadingSlot>   readings;
+    std::vector<ms::ParameterSlot> parameters;
     std::vector<ms::StatusSlot>    statuses;
     std::vector<ms::TextInputSlot> fields;
     std::vector<ms::SignalSlot>    signals;
@@ -251,7 +253,7 @@ struct Fixtures {
     std::optional<ms::CivilTime>   now;
     std::string                    clockColor;
     Fixtures(const ms::ScreenPackage& screen, const md::Recipe& recipe, const V& fixture) {
-        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates", "quality"});
+        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates", "quality", "parameters"});
         std::set<std::pair<std::string, std::string>> used;
         auto                                          lookup = [&](std::string_view category, std::string_view key) -> const V& {
             const auto& table = member(fixture, category);
@@ -277,7 +279,32 @@ struct Fixtures {
             }
         }
         for (const auto& n : screen.nodes) {
-            if (auto numeric = std::get_if<ms::NumericDisplaySpec>(&n.payload)) {
+            if (const auto* tile = std::get_if<ms::ParameterTileSpec>(&n.payload)) {
+                // One object per tile: `value`, `low`, `high` as fixed-point integers or null, `alarm` as a
+                // priority name or null, and `acknowledged`.
+                const auto& v = lookup("parameters", n.id);
+                keys(v, {"value", "low", "high", "alarm", "acknowledged"});
+                auto t = std::ranges::find(recipe.numericTemplates, tile->templateId, &md::NumericTemplate::name);
+                if (t == recipe.numericTemplates.end())
+                    fail("missing numeric template");
+                ms::ParameterSlot slot{.nodeId = n.id, .rendering = t->rendering};
+                for (auto [name, held] : {std::pair{"value", &slot.value}, std::pair{"low", &slot.low}, std::pair{"high", &slot.high}}) {
+                    if (member(v, name).kind() != V::Kind::Null)
+                        *held = integer(member(v, name));
+                }
+                if (const auto& alarm = member(v, "alarm"); alarm.kind() != V::Kind::Null) {
+                    auto written  = alarm.asString();
+                    auto priority = written ? ms::alarmPriorityFromWire(*written) : std::nullopt;
+                    if (!priority)
+                        fail("invalid alarm priority");
+                    slot.alarm = *priority;
+                }
+                auto acknowledged = member(v, "acknowledged").asBool();
+                if (!acknowledged)
+                    fail("invalid acknowledged flag");
+                slot.acknowledged = *acknowledged;
+                parameters.push_back(slot);
+            } else if (auto numeric = std::get_if<ms::NumericDisplaySpec>(&n.payload)) {
                 const auto& v = lookup("readings", n.id);
                 auto        t = std::ranges::find(recipe.numericTemplates, numeric->templateId, &md::NumericTemplate::name);
                 if (t == recipe.numericTemplates.end())
@@ -590,6 +617,7 @@ void render(V&                            out,
     auto                                 paged     = checked(ms::TableBinding::create(screen, f.tables));
     auto                                 dated     = checked(ms::DateTimeBinding::create(screen, f.dates, locale ? std::string_view{locale->text.locale} : std::string_view{}));
     auto                                 marked    = checked(ms::StateBinding::create(screen, f.states));
+    auto                                 measured  = checked(ms::ParameterBinding::create(screen, f.parameters));
     auto                                 clear     = color(member(request, "clearColor"));
     std::vector<mdux::draw::UiVertex>    vertices(screen.budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(screen.budget.maxIndices);
@@ -597,7 +625,7 @@ void render(V&                            out,
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, screen.budget);
     if (!list)
         fail("invalid draw storage");
-    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, listed, gauged, plotted, paged, {}, dated);
+    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, listed, gauged, plotted, paged, {}, dated, {}, {}, measured);
     if (!frame)
         fail("runtime refused frame: " + std::string(ms::describe(frame.error())));
     auto shader = va::loadShader(inputs.root / "generated", ds, reader);
@@ -857,7 +885,7 @@ Response handle(const Service& service, std::string_view route, std::string_view
         put(out, "schemaVersion", V::integer(1));
         if (route == "catalog") {
             put(out, "grammar", md::grammar());
-            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"choices\",\"ranges\",\"selections\",\"fields\",\"signals\",\"viewports\",\"clock\"]"));
+            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"choices\",\"ranges\",\"selections\",\"fields\",\"signals\",\"viewports\",\"clock\",\"parameters\"]"));
             put(out, "irSchemaVersion", V::unsignedInteger(md::irSchemaVersion));
             put(out,
                 "previewDiagnostics",

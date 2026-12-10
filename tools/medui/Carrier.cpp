@@ -89,6 +89,7 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
         const auto* table     = std::get_if<ms::TableSpec>(&node.payload);
         const auto* dialog    = std::get_if<ms::DialogSpec>(&node.payload);
         const auto* alarm     = std::get_if<ms::AlarmSpec>(&node.payload);
+        const auto* tile      = std::get_if<ms::ParameterTileSpec>(&node.payload);
         // Nor two of an alarm's messages, nor two priority words (#537).
         static constexpr std::array<std::string_view, 3> alarmWords{ms::alarmWordKey(ms::AlarmPriority::High),
                                                                     ms::alarmWordKey(ms::AlarmPriority::Medium),
@@ -100,7 +101,7 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
                 answers[answer] = ms::dialogAnswerKey(dialog->buttons, answer);
             }
         }
-        if (choice != nullptr || selection != nullptr || group != nullptr || table != nullptr || alarm != nullptr
+        if (choice != nullptr || selection != nullptr || group != nullptr || table != nullptr || alarm != nullptr || tile != nullptr
             || (dialog != nullptr && ms::dialogAnswers(dialog->buttons) > 1)) {
             // Nor two keys of a matrix that read the same (#487), nor two column headers, cell words or
             // cell states of a table (#492).
@@ -109,6 +110,8 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
                 lists = {table->columnKeys, table->textKeys, table->stateKeys};
             } else if (dialog != nullptr) {
                 lists[0] = answers;
+            } else if (tile != nullptr) {
+                lists[0] = alarmWords;
             } else if (alarm != nullptr) {
                 lists = {alarm->messageKeys, alarmWords};
             } else {
