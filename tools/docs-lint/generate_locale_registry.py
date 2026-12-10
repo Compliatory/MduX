@@ -202,7 +202,10 @@ def _record_problems(root: Path, path: Path, locale: str, fonts: list[dict], pac
             found.append(f"{package['id']} changed: {', '.join(changed)}")
         # A translation approves a meaning: the wording it translates is part of what was reviewed.
         source = source_recipe(root, package["id"], locale)
-        if locale != "en-US" and source.is_file():
+        if locale != "en-US" and (root / "recipes" / "text" / f"{package['id']}.toml").is_file():
+            if not source.is_file():
+                found.append(f"{source.stem}, which {package['id']} translates, has no recipe left to compare")
+                continue
             sources = record.get("sourceStrings") if isinstance(record.get("sourceStrings"), dict) else {}
             now = string_digests(source)
             then = sources.get(source.stem) if isinstance(sources.get(source.stem), dict) else {}

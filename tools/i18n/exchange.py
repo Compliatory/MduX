@@ -206,7 +206,10 @@ def record(root: Path, locale: str, reviewer: str, competence: str, date: str) -
                 "fonts": registry_packages(root, "font", locale), "packages": packages, "strings": strings}
     if locale != SOURCE_LOCALE:
         sources = [source_recipe(root, entry["id"], locale) for entry in texts]
-        document["sourceStrings"] = {path.stem: string_digests(path) for path in sources if path.is_file()}
+        missing = [path.stem for path in sources if not path.is_file()]
+        if missing:
+            raise ValueError(f"no source recipe to record against: {', '.join(missing)}")
+        document["sourceStrings"] = {path.stem: string_digests(path) for path in sources}
     return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
 
 

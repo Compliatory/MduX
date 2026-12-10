@@ -179,6 +179,8 @@ class Registry(unittest.TestCase):
         self.assertEqual(problems(), [])
         self.write("recipes/text/panel-en-us.toml", recipe.format("en-US", "Start"))
         self.assertTrue(any("strings:STR-A" in problem for problem in problems()), problems())
+        (self.root / "recipes/text/panel-en-us.toml").unlink()
+        self.assertTrue(any("no recipe left" in problem for problem in problems()), problems())
 
     def test_a_record_without_a_reviewer_fails_the_lint(self):
         self.record()
