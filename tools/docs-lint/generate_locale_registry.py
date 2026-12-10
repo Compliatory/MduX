@@ -187,16 +187,17 @@ def _record_problems(root: Path, path: Path, locale: str, fonts: list[dict], pac
         found.append("the font packages are not the reviewed ones")
     if record.get("packages") != packages:
         found.append("the text and keyboard packages are not the reviewed ones")
-        reviewed = record.get("strings") if isinstance(record.get("strings"), dict) else {}
-        for package in packages:
-            recipe = root / "recipes" / "text" / f"{package['id']}.toml"
-            if not recipe.is_file():
-                continue
-            now = string_digests(recipe)
-            then = reviewed.get(package["id"], {})
-            changed = sorted(key for key in {*now, *then} if now.get(key) != then.get(key))
-            if changed:
-                found.append(f"{package['id']} changed: {', '.join(changed)}")
+    # The wording is compared on its own: a recipe edited and not yet re-baked leaves every package digest as reviewed.
+    reviewed = record.get("strings") if isinstance(record.get("strings"), dict) else {}
+    for package in packages:
+        recipe = root / "recipes" / "text" / f"{package['id']}.toml"
+        if not recipe.is_file():
+            continue
+        now = string_digests(recipe)
+        then = reviewed.get(package["id"]) if isinstance(reviewed.get(package["id"]), dict) else {}
+        changed = sorted(key for key in {*now, *then} if now.get(key) != then.get(key))
+        if changed:
+            found.append(f"{package['id']} changed: {', '.join(changed)}")
     return found
 
 

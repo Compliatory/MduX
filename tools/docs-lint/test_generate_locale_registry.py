@@ -139,7 +139,8 @@ class Registry(unittest.TestCase):
                     for kind, name in (("font", "ui"), ("text", "panel-en-us"))}
         self.write("record.json", json.dumps({"locale": "en-US", "reviewer": "R", "competence": "synthetic", "date": "2026-12-10",
                                               "fonts": packages["font"], "packages": packages["text"],
-                                              "strings": {"panel-en-us": {"strings:STR-A": "0"}}, **changes}))
+                                              "strings": {"panel-en-us": registry.string_digests(self.root / "recipes/text/panel-en-us.toml")},
+                                              **changes}))
 
     def test_a_changed_string_fails_the_lint_until_approved_again(self):
         self.record()
@@ -151,6 +152,14 @@ class Registry(unittest.TestCase):
         built, problems = registry.build(self.root)
         self.assertTrue(any("withdrawn" in problem and "strings:STR-A" in problem for problem in problems), problems)
         self.assertFalse(built["locales"][0]["approved"])
+
+    def test_wording_edited_without_a_re_bake_withdraws_the_approval(self):
+        self.record()
+        self.declare('approvalRecord = "record.json"\n')
+        self.write("recipes/text/panel-en-us.toml",
+                   '[package]\nlocale = "en-US"\n[strings]\nkeys = ["STR-A"]\nvalues = ["Changed"]\n')
+        _, problems = registry.build(self.root)
+        self.assertTrue(any("withdrawn" in problem and "strings:STR-A" in problem for problem in problems), problems)
 
     def test_a_record_without_a_reviewer_fails_the_lint(self):
         self.record()
