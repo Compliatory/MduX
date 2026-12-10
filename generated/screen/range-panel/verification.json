@@ -4,7 +4,7 @@
     {
       "id": "range-panel",
       "role": "screenPackage",
-      "sha256": "0d462e8d3245dd5f33684047aa6567aa23482dfdaf2c56e967e0fd2dcb0568a7"
+      "sha256": "64e4a9328b4aa977a1bec2e33e59e12e8aec8947f24525b26999453fa363281c"
     },
     {
       "id": "range-panel",
@@ -26,43 +26,43 @@
       "id": "dejavu-ui",
       "locale": "en-US",
       "role": "fontPackage",
-      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
+      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
     },
     {
       "id": "range-panel-fr-fr",
       "locale": "fr-FR",
       "role": "textPackage",
-      "sha256": "a6eef2cd85ef64a9ec4455201070d1532fc49dcd45e27c555800dc1e4f61a581"
+      "sha256": "ddf601ced204aed83d5e97ac4b9ed35d1509779d50113bdbcb2006ffaed7788b"
     },
     {
       "id": "dejavu-ui",
       "locale": "fr-FR",
       "role": "fontPackage",
-      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
+      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
     },
     {
       "id": "range-panel-ru-ru",
       "locale": "ru-RU",
       "role": "textPackage",
-      "sha256": "a3695df58b34e1ddba0c800679a2bb13a89e68c99898026f4b8659a576ebdaa0"
+      "sha256": "d494119d3d23f1820c6b261026e7c2ff2e4a158c8b301e3e6809f4a3d9aea045"
     },
     {
       "id": "dejavu-ui",
       "locale": "ru-RU",
       "role": "fontPackage",
-      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
+      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
     },
     {
       "id": "range-panel-vi-vn",
       "locale": "vi-VN",
       "role": "textPackage",
-      "sha256": "a86693334274b6ae90dcefdc21e6648b882522fbebc2e3490ad22e7ecd0e327f"
+      "sha256": "81b25d35d9d4c98e791418a37a45a606b46ddcec6eb9c505cd88a49f6c55f34a"
     },
     {
       "id": "dejavu-ui",
       "locale": "vi-VN",
       "role": "fontPackage",
-      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
+      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
     }
   ],
   "kind": "screen",

@@ -861,7 +861,7 @@ namespace {
     return !words.targets.empty() || std::ranges::any_of(screen.nodes, [](const mdux::medui::CompiledNode& node) {
                const auto* scale = std::get_if<mdux::medui::ScaleSpec>(&node.payload);
                const auto* clock = std::get_if<mdux::medui::ClockSpec>(&node.payload);
-               if (std::holds_alternative<mdux::medui::MessageSpec>(node.payload) || std::holds_alternative<mdux::medui::DateTimeSpec>(node.payload)
+               if (std::holds_alternative<mdux::medui::AlarmSpec>(node.payload) || std::holds_alternative<mdux::medui::MessageSpec>(node.payload) || std::holds_alternative<mdux::medui::DateTimeSpec>(node.payload)
                    || (clock != nullptr && mdux::medui::localeResolved(clock->format))) {
                    return true;
                }
@@ -2244,7 +2244,8 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                          || std::holds_alternative<mdux::medui::SelectionSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::TableSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::MessageSpec>(node.payload)
-                                         || std::holds_alternative<mdux::medui::KeyboardSpec>(node.payload);
+                                         || std::holds_alternative<mdux::medui::KeyboardSpec>(node.payload)
+                                         || std::holds_alternative<mdux::medui::AlarmSpec>(node.payload);
                               });
     if (drawsAnyText && result.textCentiRatio == 0) {
         report(result.diagnostics,
@@ -2537,6 +2538,19 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
             report(result.diagnostics, packagePath, "VUI008", "the screen's sample dates cannot be bound: " + std::string{mdux::medui::describe(dated.error())});
             return result;
         }
+        // One alarm per alarm node, so a golden over it has the row it describes to look at (#537).
+        const std::array<mdux::medui::AlarmEntry, 1> sampleAlarm{mdux::medui::AlarmEntry{.priority = mdux::medui::AlarmPriority::High}};
+        std::vector<mdux::medui::AlarmSlot>          alarmSlots;
+        for (const mdux::medui::CompiledNode& node : screen.nodes) {
+            if (std::holds_alternative<mdux::medui::AlarmSpec>(node.payload)) {
+                alarmSlots.push_back({.nodeId = node.id, .entries = sampleAlarm});
+            }
+        }
+        const auto alarmed = mdux::medui::AlarmBinding::create(screen, alarmSlots);
+        if (!alarmed.has_value()) {
+            report(result.diagnostics, packagePath, "VUI008", "the screen's alarms cannot be bound: " + std::string{mdux::medui::describe(alarmed.error())});
+            return result;
+        }
         const auto drawArrangement = [&](const mdux::medui::ScreenPackage&    arrangement,
                                          const mdux::medui::ChoiceBinding&    chosen,
                                          const mdux::medui::SelectionBinding* view,
@@ -2562,7 +2576,9 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                        plot != nullptr ? *plot : *plotted,
                                        table != nullptr ? *table : *paged,
                                        {},
-                                       *dated);
+                                       *dated,
+                                       {},
+                                       *alarmed);
         };
         const auto renderArrangement = [&](const mdux::medui::ScreenPackage& arrangement, const mdux::medui::ChoiceBinding& chosen) {
             return drawArrangement(arrangement, chosen, nullptr, nullptr, nullptr, nullptr);
@@ -3534,6 +3550,193 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                 }
                 if (*reduced != *still) {
                     failed(node.id, "reduced motion does not change the page at once");
+                }
+            }
+        }
+        // The alarm presentation obligations (#537, ADR-062): every priority, flash phase and message of every
+        // AlarmBanner and AlarmList, over injected time, against the same instant's frame without alarms.
+        {
+            using Frame = std::vector<mdux::core::ColorRgba8>;
+            const auto alarmFrame = [&](const mdux::medui::AlarmBinding& alarms, const mdux::medui::MotionView& motion) -> std::optional<Frame> {
+                drawList->reset();
+                const auto drawn = mdux::medui::render(screen,
+                                                       *drawList,
+                                                       hasText ? *binding : mdux::medui::TextBinding{},
+                                                       imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
+                                                       {}, {}, {}, {}, {}, theme, {}, {}, {}, {}, {}, {}, {}, {}, {}, motion, alarms);
+                if (!drawn.has_value()) {
+                    return Frame{};
+                }
+                Recording again{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+                auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &again);
+                if (again.error.has_value() || !read.has_value()) {
+                    report(result.diagnostics,
+                           packagePath,
+                           "VUI008",
+                           "alarm render/readback failed: "
+                               + std::string{again.error.has_value() ? mdux::render::describe(*again.error) : mdux::render::describe(read.error())});
+                    return std::nullopt;
+                }
+                ++result.motionRenderCount;
+                return Frame{read->begin(), read->end()};
+            };
+            for (const mdux::medui::CompiledNode& node : screen.nodes) {
+                const auto* spec = std::get_if<mdux::medui::AlarmSpec>(&node.payload);
+                if (spec == nullptr) {
+                    continue;
+                }
+                const auto failed = [&](std::string_view what) {
+                    report(result.diagnostics, packagePath, "VUI021", std::format("node '{}', scope '{}': {}", node.id, scope.name(), what));
+                };
+                const auto pixelAt = [&](const Frame& shot, std::int32_t x, std::int32_t y) {
+                    return shot[static_cast<std::size_t>(y) * static_cast<std::size_t>(screen.surfaceWidth) + static_cast<std::size_t>(x)];
+                };
+                const auto near = [](mdux::core::ColorRgba8 a, mdux::core::ColorRgba8 b) {
+                    const auto close = [](std::uint8_t x, std::uint8_t y) { return x > y ? x - y <= 2 : y - x <= 2; };
+                    return close(a.r, b.r) && close(a.g, b.g) && close(a.b, b.b);
+                };
+                // Whether any pixel of `rect` differs between the frames, and whether any outside it does.
+                const auto differs = [&](const Frame& left, const Frame& right, const mdux::medui::NodeRect& rect, bool inside) {
+                    for (std::size_t index = 0; index < left.size() && index < right.size(); ++index) {
+                        const auto x  = static_cast<std::int64_t>(index % static_cast<std::size_t>(screen.surfaceWidth));
+                        const auto y  = static_cast<std::int64_t>(index / static_cast<std::size_t>(screen.surfaceWidth));
+                        const bool in = x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
+                        if (in == inside && left[index] != right[index]) {
+                            return true;
+                        }
+                    }
+                    return left.size() != right.size();
+                };
+                struct Seen {
+                    Frame with;
+                    Frame without;
+                };
+                const auto present = [&](std::span<const mdux::medui::AlarmEntry> entries, std::uint64_t now, bool reduced) -> std::optional<Seen> {
+                    const std::array<mdux::medui::AlarmSlot, 1> slot{mdux::medui::AlarmSlot{.nodeId = node.id, .entries = entries}};
+                    const auto                                  held = mdux::medui::AlarmBinding::create(screen, slot);
+                    if (!held.has_value()) {
+                        failed(std::format("the alarms cannot be bound: {}", mdux::medui::describe(held.error())));
+                        return std::nullopt;
+                    }
+                    const mdux::medui::MotionView motion{.nowMs = now, .reducedMotion = reduced};
+                    auto                          with    = alarmFrame(*held, motion);
+                    auto                          without = alarmFrame({}, motion);
+                    if (!with || !without) {
+                        return std::nullopt;
+                    }
+                    if (with->empty() || without->empty()) {
+                        failed("the runtime refuses the frame");
+                        return std::nullopt;
+                    }
+                    if (differs(*with, *without, node.bounds, false)) {
+                        failed("it changes pixels outside its rectangle");
+                    }
+                    return Seen{.with = std::move(*with), .without = std::move(*without)};
+                };
+
+                const auto none = present({}, 0, false);
+                if (!none) {
+                    return result;
+                }
+                if (!differs(none->with, none->without, node.bounds, true)) {
+                    failed("an empty region draws nothing, so it cannot be told from a region that is not bound");
+                }
+                const mdux::medui::NodeRect row     = mdux::medui::alarmRow(*spec, node.bounds, 0);
+                const mdux::medui::NodeRect mark    = mdux::medui::alarmMark(row);
+                const mdux::medui::NodeRect word    = mdux::medui::facing(node, mdux::medui::alarmWord(row));
+                const mdux::medui::NodeRect message = mdux::medui::facing(node, mdux::medui::alarmMessage(row));
+                const auto                  ink     = theme.resolve(mdux::medui::faceBorderToken);
+                if (!ink.has_value()) {
+                    failed("the theme has no ink");
+                    continue;
+                }
+                std::vector<Frame> shownByPriority;
+                for (const mdux::medui::AlarmPriority priority : mdux::medui::alarmPriorities) {
+                    const std::array<mdux::medui::AlarmEntry, 1> fresh{mdux::medui::AlarmEntry{.priority = priority, .message = 0, .acknowledged = false}};
+                    const std::array<mdux::medui::AlarmEntry, 1> acked{mdux::medui::AlarmEntry{.priority = priority, .message = 0, .acknowledged = true}};
+                    const std::uint32_t period = mdux::medui::alarmFlashPeriodMs(priority);
+                    const std::uint64_t later  = period / 2U;
+                    const auto          lit     = present(fresh, 0, false);
+                    const auto          dim    = present(fresh, later, false);
+                    const auto          still  = present(fresh, later, true);
+                    const auto          whole  = present(fresh, period, false);
+                    const auto          held   = present(acked, 0, false);
+                    const auto          heldOn = present(acked, later, false);
+                    if (!lit || !dim || !still || !whole || !held || !heldOn) {
+                        return result;
+                    }
+                    const std::string name{mdux::medui::toWire(priority)};
+                    if (period != 0 && !differs(lit->with, dim->with, node.bounds, true)) {
+                        failed(name + ": half a period does not change the flashing mark");
+                    }
+                    if (period == 0 && differs(lit->with, dim->with, node.bounds, true)) {
+                        failed(name + ": a steady mark changes with time");
+                    }
+                    if (differs(still->with, dim->with, node.bounds, true)) {
+                        failed(name + ": reduced motion changes the alarm presentation");
+                    }
+                    if (differs(whole->with, lit->with, node.bounds, true)) {
+                        failed(name + ": a whole period does not return to the first phase");
+                    }
+                    if (differs(held->with, heldOn->with, node.bounds, true) || !differs(held->with, lit->with, node.bounds, true)) {
+                        failed(name + ": an acknowledged alarm flashes or looks as an unacknowledged one");
+                    }
+                    for (const mdux::medui::NodeRect& area : {word, message}) {
+                        if (!differs(lit->with, lit->without, area, true)) {
+                            failed(name + ": its word or message is not drawn");
+                        }
+                    }
+                    // The shape, pixel by pixel: each bar and the gap beside it, filled and outlined.
+                    const auto colour = theme.resolve(mdux::medui::alarmColorToken(priority));
+                    const auto onFace = colour.has_value() ? theme.inkOnFace(mdux::medui::quantise(*colour)) : theme.inkOnFace(theme.ground());
+                    if (!colour.has_value() || !onFace.has_value()) {
+                        failed(name + ": the theme has no colour for it");
+                        continue;
+                    }
+                    for (std::size_t bar = 0; bar < static_cast<std::size_t>(mdux::medui::alarmBars(priority)); ++bar) {
+                        const mdux::medui::NodeRect at = mdux::medui::facing(node, mdux::medui::alarmBar(mark, priority, bar));
+                        const std::int32_t          x  = at.x + at.width / 2;
+                        const std::int32_t          y  = at.y + at.height / 2;
+                        if (!near(pixelAt(lit->with, x, y), *onFace) || !near(pixelAt(held->with, x, y), mdux::medui::quantise(*ink))) {
+                            failed(std::format("{}: bar {} is not drawn where its shape puts it", name, bar + 1));
+                        }
+                        const std::int32_t gap = at.x + at.width + at.width / 2;
+                        if (!near(pixelAt(lit->with, gap, y), mdux::medui::quantise(*colour))) {
+                            failed(std::format("{}: no gap follows bar {}", name, bar + 1));
+                        }
+                    }
+                    shownByPriority.push_back(lit->with);
+                }
+                for (std::size_t later = 1; later < shownByPriority.size(); ++later) {
+                    for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                        if (!differs(shownByPriority[earlier], shownByPriority[later], node.bounds, true)) {
+                            failed("two priorities draw the same frame");
+                        }
+                    }
+                }
+                // Every message of the closed list, and every row filled.
+                for (std::size_t index = 0; index < spec->messageKeys.size(); ++index) {
+                    const std::array<mdux::medui::AlarmEntry, 1> one{mdux::medui::AlarmEntry{
+                        .priority = mdux::medui::AlarmPriority::High, .message = static_cast<std::uint16_t>(index), .acknowledged = false}};
+                    const auto shown = present(one, 0, false);
+                    if (!shown) {
+                        return result;
+                    }
+                    if (!differs(shown->with, shown->without, message, true)) {
+                        failed(std::format("message {} is not drawn", spec->messageKeys[index]));
+                    }
+                }
+                std::vector<mdux::medui::AlarmEntry> full(spec->maxRows, mdux::medui::AlarmEntry{.priority = mdux::medui::AlarmPriority::High});
+                const auto                           filled = present(full, 0, false);
+                if (!filled) {
+                    return result;
+                }
+                for (std::size_t index = 0; index < full.size(); ++index) {
+                    const mdux::medui::NodeRect each = mdux::medui::alarmRow(*spec, node.bounds, index);
+                    if (!differs(filled->with, filled->without, mdux::medui::facing(node, mdux::medui::alarmMark(each)), true)
+                        || !differs(filled->with, filled->without, mdux::medui::facing(node, mdux::medui::alarmMessage(each)), true)) {
+                        failed(std::format("row {} is not drawn when every row is filled", index + 1));
+                    }
                 }
             }
         }

@@ -1,0 +1,13 @@
+# The two requests of the alarm panel (#537, ADR-062): each press resolves to a closed system event traced to
+# its requirement. What the host then does with the alarms or their audio is the host's.
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/alarm-panel-requests/.
+
+[package]
+id     = "alarm-panel-requests"
+source = "recipes/scenario/alarm-panel-requests/requests.scenario"
+screen = "alarm-panel"

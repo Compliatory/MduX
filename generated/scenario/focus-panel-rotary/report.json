@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/screen/focus-panel/package.json",
-      "sha256": "c70505e76ca19e108a5615d24d9eb600bd5a43b38ef596995c440fb74cc187f6"
+      "sha256": "eac275b9c0fc6233d629a0f0e369ee91ec844e37d88e468d33404756e3f1f632"
     }
   ],
   "options": {
@@ -32,7 +32,7 @@
     },
     {
       "path": "scenario-verification.json",
-      "sha256": "1245fac42d052fe86b4d78cdc2f40fd116af8ae0ae9f659caa2ebf7bfcba94e2"
+      "sha256": "5a45109b66c9a206c8e4dc8364dc2d8dafb74e1bbce35c6d89d3878dc6ce1a91"
     }
   ],
   "recipe": {

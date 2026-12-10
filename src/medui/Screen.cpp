@@ -615,6 +615,41 @@ ReadingBinding::create(const ScreenPackage& screen, std::span<const ReadingSlot>
                           })};
 }
 
+mdux::core::Result<AlarmBinding, ScreenError> AlarmBinding::create(const ScreenPackage& screen, std::span<const AlarmSlot> slots) noexcept {
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        const AlarmSlot& slot = slots[index];
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (slots[earlier].nodeId == slot.nodeId) {
+                return mdux::core::err(ScreenError::DuplicateAlarmSlot);
+            }
+        }
+        const CompiledNode* node = screen.find(slot.nodeId);
+        if (node == nullptr) {
+            return mdux::core::err(ScreenError::UnknownAlarmNode);
+        }
+        const NodePayload payload = node->payload;
+        const auto*       spec    = std::get_if<AlarmSpec>(&payload);
+        if (spec == nullptr) {
+            return mdux::core::err(ScreenError::UnknownAlarmNode);
+        }
+        // Refused, never truncated to the rows there are: a cut list would read as the whole one.
+        if (slot.entries.size() > spec->maxRows) {
+            return mdux::core::err(ScreenError::AlarmRowsExceeded);
+        }
+        for (const AlarmEntry& entry : slot.entries) {
+            if (toWire(entry.priority).empty()) {
+                return mdux::core::err(ScreenError::AlarmPriorityOutOfRange);
+            }
+            if (entry.message >= spec->messageKeys.size()) {
+                return mdux::core::err(ScreenError::AlarmMessageOutOfRange);
+            }
+        }
+    }
+    return AlarmBinding{screen.id, slots, slotTargets(slots, [](const AlarmSlot& slot) noexcept {
+                            return slot.nodeId;
+                        })};
+}
+
 mdux::core::Result<StatusBinding, ScreenError> StatusBinding::create(const ScreenPackage& screen, std::span<const StatusSlot> slots) noexcept {
     for (std::size_t index = 0; index < slots.size(); ++index) {
         const StatusSlot& slot = slots[index];
@@ -1326,7 +1361,7 @@ namespace {
     return std::holds_alternative<NumericDisplaySpec>(payload) || std::holds_alternative<ClockSpec>(payload)
            || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<SignalTraceSpec>(payload)
            || std::holds_alternative<VulkanViewportSpec>(payload) || std::holds_alternative<ScalarSpec>(payload)
-           || std::holds_alternative<ChartSpec>(payload) || std::holds_alternative<MessageSpec>(payload);
+           || std::holds_alternative<ChartSpec>(payload) || std::holds_alternative<MessageSpec>(payload) || std::holds_alternative<AlarmSpec>(payload);
 }
 
 }  // namespace
@@ -1531,6 +1566,18 @@ std::string_view describe(ScreenError error) noexcept {
             return "no mark colour in the theme stands clear of the colours the node is drawn in";
         case ScreenError::UnknownTheme:
             return "the selected theme index is not a member of the screen's closed theme set";
+        case ScreenError::UnknownAlarmNode:
+            return "an alarm slot names no alarm component on this screen";
+        case ScreenError::DuplicateAlarmSlot:
+            return "two alarm slots name one node";
+        case ScreenError::AlarmPriorityOutOfRange:
+            return "an alarm's priority is not a member of the closed set";
+        case ScreenError::AlarmMessageOutOfRange:
+            return "an alarm's message is not a position in the node's list";
+        case ScreenError::AlarmRowsExceeded:
+            return "more active alarms than the node has rows";
+        case ScreenError::AlarmTextUnbound:
+            return "an active alarm needs bound text for its priority word and message";
         case ScreenError::ThemeNotApproved:
             return "the theme packages are not the ones this screen was compiled against";
         case ScreenError::UnknownReadingNode:
@@ -3653,7 +3700,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const TableBinding&     tables,
                                                    const KeyboardView&     keyboards,
                                                    const DateTimeBinding&  dates,
-                                                   const MotionView&       motion) noexcept {
+                                                   const MotionView&       motion,
+                                                   const AlarmBinding&     alarms) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -3768,6 +3816,14 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     const auto readingsAgain = ReadingBinding::create(screen, readings.readings(), readings.now(), readings.clockColorToken());
     if (!readingsAgain.has_value()) {
         return refuse(readingsAgain.error());
+    }
+    // Proved again over the caller's storage: entries can have changed since the binding was made.
+    const auto alarmsAgain = AlarmBinding::create(screen, alarms.slots());
+    if (!alarmsAgain.has_value()) {
+        return refuse(alarmsAgain.error());
+    }
+    if (!alarms.approvedBy(screen) || !alarmsAgain->sameTargetsAs(alarms)) {
+        return refuse(ScreenError::SlotRetargeted);
     }
     const auto statusAgain = StatusBinding::create(screen, status.slots());
     if (!statusAgain.has_value()) {
@@ -4246,6 +4302,107 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             stats.steps += static_cast<std::uint32_t>(slot->text.size());
             stats.rects += static_cast<std::uint32_t>((list.vertices().size() - verticesBefore) / 4);
             ++stats.fields;
+            ++stats.steps;
+            continue;
+        }
+
+        // An `AlarmBanner` or `AlarmList` (#537). Unbound it is deferred. Bound with no alarm it draws an outline: a
+        // region the host reports empty, which is not a statement that all is well. Each alarm is a row: the mark in
+        // its priority's colour and shape, filled or outlined by the flash over injected time, then the priority's
+        // word and the message in the ground's ink, so the words stay legible whatever the phase.
+        if (const auto* alarm = std::get_if<AlarmSpec>(&node.payload); alarm != nullptr) {
+            const AlarmSlot* slot = alarms.find(node.id);
+            if (slot == nullptr) {
+                ++stats.deferred;
+                continue;
+            }
+            // A mark alone does not say which alarm it is, so a frame that could show only that is refused (ADR-062).
+            if (!slot->entries.empty() && !text.bound()) {
+                return refuse(ScreenError::AlarmTextUnbound);
+            }
+            const auto ink = theme.resolve(faceBorderToken);
+            if (!ink.has_value()) {
+                return refuse(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+            }
+            const auto outline = [&](const NodeRect& rect, mdux::core::ColorRgba8 colour) noexcept {
+                const auto drawn = list.addBorder(toRect(rect), 0, 1, colour);
+                stats.rects += drawn.has_value() ? 1U : 0U;
+                return drawn.has_value();
+            };
+            const auto fill = [&](const NodeRect& rect, mdux::core::ColorRgba8 colour) noexcept {
+                const auto drawn = list.addSolidRect(toRect(rect), colour);
+                stats.rects += drawn.has_value() ? 1U : 0U;
+                return drawn.has_value();
+            };
+            // The region's own frame, whatever it holds: an empty one is the frame alone.
+            if (const auto framed = recordScalarFrame(list, node.bounds, quantise(*ink), stats); !framed.has_value()) {
+                return refuse(framed.error());
+            }
+            for (std::size_t row = 0; row < slot->entries.size(); ++row) {
+                const AlarmEntry& entry = slot->entries[row];
+                // Both proved by `AlarmBinding::create()` above, and checked again because they index.
+                if (row >= alarm->maxRows) {
+                    return refuse(ScreenError::AlarmRowsExceeded);
+                }
+                if (entry.message >= alarm->messageKeys.size()) {
+                    return refuse(ScreenError::AlarmMessageOutOfRange);
+                }
+                const auto colour = theme.resolve(alarmColorToken(entry.priority));
+                if (!colour.has_value()) {
+                    return refuse(ScreenError::AlarmPriorityOutOfRange);
+                }
+                const NodeRect line   = alarmRow(*alarm, node.bounds, row);
+                const NodeRect mark   = alarmMark(line);
+                const bool     filled = alarmFilled(entry.priority, entry.acknowledged, motion.nowMs);
+                if (filled ? !fill(facing(node, mark), quantise(*colour)) : !outline(facing(node, mark), quantise(*colour))) {
+                    return refuse(ScreenError::BudgetExhausted);
+                }
+                // The bars are the priority's shape: ink paired with the face while filled, the ground's ink while
+                // not, so their number is read in either phase and without colour.
+                const auto onFace = theme.inkOnFace(quantise(*colour));
+                if (!onFace.has_value()) {
+                    return refuse(ScreenError::UnknownColorToken);
+                }
+                for (std::size_t bar = 0; bar < static_cast<std::size_t>(alarmBars(entry.priority)); ++bar) {
+                    if (!fill(facing(node, alarmBar(mark, entry.priority, bar)), filled ? *onFace : quantise(*ink))) {
+                        return refuse(ScreenError::BudgetExhausted);
+                    }
+                }
+                const std::array words{std::pair{alarmWord(line), alarmWordKey(entry.priority)},
+                                       std::pair{alarmMessage(line), alarm->messageKeys[entry.message]}};
+                for (const auto& [authored, key] : words) {
+                    const NodeRect area    = facing(node, authored);
+                    const auto     records = runFor(text, key, 0);
+                    if (!records.has_value()) {
+                        return refuse(records.error());
+                    }
+                    const mdux::font::FontPackage& face   = *text.fontAt(0);
+                    const auto                     extent = measureInk(face, *records);
+                    if (!extent.has_value()) {
+                        return refuse(extent.error());
+                    }
+                    stats.steps += static_cast<std::uint32_t>(records->size() / mdux::text::draw::recordSize);
+                    if (!extent->inked) {
+                        continue;
+                    }
+                    if (extent->width() > static_cast<mdux::core::Px>(area.width) || extent->height() > static_cast<mdux::core::Px>(area.height)) {
+                        return refuse(ScreenError::TextOverflowsNode);
+                    }
+                    const auto originX = node.mirrored ? static_cast<mdux::core::Px>(area.x + area.width) - extent->right
+                                                       : static_cast<mdux::core::Px>(area.x) - extent->left;
+                    const auto originY = static_cast<mdux::core::Px>(area.y + (area.height - static_cast<std::int32_t>(extent->height())) / 2) - extent->top;
+                    const std::size_t verticesBefore = list.vertices().size();
+                    if (const auto recorded = mdux::text::draw::recordRun(list, face, *records, originX, originY, quantise(*ink), text.windowAt(0));
+                        !recorded.has_value()) {
+                        return refuse(ScreenError::BudgetExhausted);
+                    }
+                    stats.rects += static_cast<std::uint32_t>((list.vertices().size() - verticesBefore) / 4);
+                }
+                ++stats.steps;
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
             ++stats.steps;
             continue;
         }

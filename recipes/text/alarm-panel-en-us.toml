@@ -1,0 +1,22 @@
+# The words of the `alarm-panel` screen (#537) in en-US.
+#
+# The three STR-ALARM-* keys are fixed by the `alarm_priority` set (ADR-062); the messages name no real
+# clinical function. The translations have not been reviewed by a clinician or a translator.
+
+[package]
+id      = "alarm-panel-en-us"
+atlas   = "dejavu-ui"
+locale  = "en-US"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-ALARM-HIGH", "STR-ALARM-MEDIUM", "STR-ALARM-LOW", "STR-AP-ACK", "STR-AP-PAUSE", "STR-AP-MSG-SENSOR", "STR-AP-MSG-LIMIT", "STR-AP-MSG-BATTERY", "STR-AP-MSG-SERVICE"]
+values = ["HIGH", "MEDIUM", "LOW", "Acknowledge", "Pause audio", "Sensor disconnected", "Value above limit", "Battery low", "Service required"]
+
+# How this locale writes a number (#496, ADR-051).
+[numberFormat]
+decimal   = "."
+group     = ","
+minus     = "-"
+zeroDigit = "0"

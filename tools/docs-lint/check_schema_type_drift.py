@@ -109,6 +109,12 @@ STRUCT_BINDINGS = (
         "Hazard",
         _HAZARD_EXTENSION_ONLY + ("threat", "asset", "weakness", "attack_surface"),
     ),
+    # What a host gives an alarm component (#537, ADR-062).
+    StructBinding(
+        "docs/iec60601-1-8/schemas/alarm-condition.schema.json",
+        "AlarmEntry",
+        module=Path("include/mdux/medui/Screen.cppm"),
+    ),
     # The diagnostic envelope every tool emits (issue #118). Bound here for the same reason the
     # governance records are: the envelope is a published contract that agents key off, and the
     # drift that happens in practice is somebody adding a field to `Diagnostic` for a new baker

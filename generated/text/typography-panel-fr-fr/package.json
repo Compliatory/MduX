@@ -23,7 +23,7 @@
       "byteLength": 132,
       "byteOffset": 66,
       "id": "STR-TY-LABEL",
-      "sha256": "0e43383eb7ad4cc52ad00763e132419deb9821a4c9185cd121a633a3b2a90837"
+      "sha256": "28f194e2500e6ca8abe463ab7196fe4b3c595dc40517aefa9e504dde43ab27cc"
     },
     {
       "atlas": "dejavu-ui-12",
@@ -37,13 +37,13 @@
       "byteLength": 144,
       "byteOffset": 300,
       "id": "STR-TY-FALLBACK",
-      "sha256": "d002a2de598637169d6a96ec7b69703aa92a39f8cea52cfe72c3ce708cff3445"
+      "sha256": "3584a88882e6f102b96f1585863ed9571635ba95de3f8e4527281f656306e46e"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 444,
     "path": "runs.bin",
-    "sha256": "2d3919a122763d53ccc495dc72973783c2f3669589b125954ab6ac9d9227a5d4"
+    "sha256": "2a527566583764f07aa02992f901fdfb868c7f57814b218fdb6a6609f29fe3f9"
   }
 }

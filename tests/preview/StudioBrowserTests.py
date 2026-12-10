@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory(prefix="mdux-studio-test-", ignore_cleanup_erro
     root = work / "repo"
     # The catalog lists recipes alphabetically and these scenarios are written around the endoscope
     # monitor being the first, so the screens that sort before it (#400, #449, #487, #491) are left out of the copy.
-    shutil.copytree(Path(repo) / "recipes/screen", root / "recipes/screen", ignore=shutil.ignore_patterns("button-panel*", "chart-panel*", "choice-panel*", "container-layout*"))
+    shutil.copytree(Path(repo) / "recipes/screen", root / "recipes/screen", ignore=shutil.ignore_patterns("alarm-panel*", "button-panel*", "chart-panel*", "choice-panel*", "container-layout*"))
     shutil.copytree(Path(repo) / "generated", root / "generated")
     # A second screen whose document is distinguishable from the first: its ECG trace is 120px tall.
     variant_recipe = "recipes/screen/endoscope-variant.toml"

@@ -9,17 +9,17 @@
     {
       "locale": "fr-FR",
       "packageId": "endoscope-monitor-fr-fr",
-      "packageSha256": "919ede4aa586c82314db4fa281c30570265d14de9fd536b23b3fcb10ceaf1b27"
+      "packageSha256": "6fea8799133ac7342805fdef85569de811a7106feb232ee167c98cc2b6f38711"
     },
     {
       "locale": "ru-RU",
       "packageId": "endoscope-monitor-ru-ru",
-      "packageSha256": "16005f04504d504dbaa1cc372c299b2adcd6439ed6375a393c1d733ac97bce6b"
+      "packageSha256": "3a4219c3847adfb0c01c146632151de1a63d60548066b136f8cb9dc5ae472eba"
     },
     {
       "locale": "vi-VN",
       "packageId": "endoscope-monitor-vi-vn",
-      "packageSha256": "5de66cd22dc4ff4a01af2fde2b5a802f0d326693fcdbb80ec7c6972acb6d9551"
+      "packageSha256": "d0d0660b0a01cc50ef3294c5c12bea4ef926f2ddfcd6e04fe3e5fdb45622bd78"
     }
   ],
   "budget": {

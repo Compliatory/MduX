@@ -4,7 +4,7 @@
     {
       "id": "endoscope-monitor",
       "role": "screenPackage",
-      "sha256": "5ef71dc6adc76aad5e1acb381d7b9dc8e9a81127f1556cb8d4d382ab534c8efb"
+      "sha256": "eb28b3ffa5ced6b5c0327b11e858254bd068003e277d95be424908b74533d666"
     },
     {
       "id": "endoscope-monitor",
@@ -26,43 +26,43 @@
       "id": "dejavu-ui",
       "locale": "en-US",
       "role": "fontPackage",
-      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
+      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
     },
     {
       "id": "endoscope-monitor-fr-fr",
       "locale": "fr-FR",
       "role": "textPackage",
-      "sha256": "919ede4aa586c82314db4fa281c30570265d14de9fd536b23b3fcb10ceaf1b27"
+      "sha256": "6fea8799133ac7342805fdef85569de811a7106feb232ee167c98cc2b6f38711"
     },
     {
       "id": "dejavu-ui",
       "locale": "fr-FR",
       "role": "fontPackage",
-      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
+      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
     },
     {
       "id": "endoscope-monitor-ru-ru",
       "locale": "ru-RU",
       "role": "textPackage",
-      "sha256": "16005f04504d504dbaa1cc372c299b2adcd6439ed6375a393c1d733ac97bce6b"
+      "sha256": "3a4219c3847adfb0c01c146632151de1a63d60548066b136f8cb9dc5ae472eba"
     },
     {
       "id": "dejavu-ui",
       "locale": "ru-RU",
       "role": "fontPackage",
-      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
+      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
     },
     {
       "id": "endoscope-monitor-vi-vn",
       "locale": "vi-VN",
       "role": "textPackage",
-      "sha256": "5de66cd22dc4ff4a01af2fde2b5a802f0d326693fcdbb80ec7c6972acb6d9551"
+      "sha256": "d0d0660b0a01cc50ef3294c5c12bea4ef926f2ddfcd6e04fe3e5fdb45622bd78"
     },
     {
       "id": "dejavu-ui",
       "locale": "vi-VN",
       "role": "fontPackage",
-      "sha256": "58ef81dc2802447b9d2a87b82f9325360c0dcfd0db72a7101e3750676feca871"
+      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
     },
     {
       "id": "brand-mark",

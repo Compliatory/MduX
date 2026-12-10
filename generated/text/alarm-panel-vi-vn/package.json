@@ -1,0 +1,75 @@
+{
+  "atlas": "dejavu-ui",
+  "id": "alarm-panel-vi-vn",
+  "kind": "text",
+  "locale": "vi-VN",
+  "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 46,
+    "minus": 45,
+    "zeroDigit": 48
+  },
+  "runs": [
+    {
+      "byteLength": 18,
+      "byteOffset": 0,
+      "id": "STR-ALARM-HIGH",
+      "sha256": "c21848327680ebe27ec6b07d3cc06fb754be7310fc08816a8d2efa5401de6ae1"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 18,
+      "id": "STR-ALARM-MEDIUM",
+      "sha256": "3bcd90241e89aabddeb68850687bed50a78ca7635789010ae3c5baa7b2ec6039"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 78,
+      "id": "STR-ALARM-LOW",
+      "sha256": "6f4a7ddae50bc761f235e6a623bc78e38cba111fe3a4fd7f9c2807374e1c503f"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 102,
+      "id": "STR-AP-ACK",
+      "sha256": "f7a8f7120fb2ca4a4a60d65c6011712541545fa8d97f9f8ded1c04fda1969bfe"
+    },
+    {
+      "byteLength": 66,
+      "byteOffset": 150,
+      "id": "STR-AP-PAUSE",
+      "sha256": "c26917447b038f8ec4853074095c6dae2f3bf9093a7c3adff14a72f2686203c7"
+    },
+    {
+      "byteLength": 72,
+      "byteOffset": 216,
+      "id": "STR-AP-MSG-SENSOR",
+      "sha256": "2129ee07cec60e8a5a6829e08f849faf835845db1c6f32fb20d343b46d10b57a"
+    },
+    {
+      "byteLength": 90,
+      "byteOffset": 288,
+      "id": "STR-AP-MSG-LIMIT",
+      "sha256": "8059d32d7991d8ae26b89d7be07f2abce2d286a07bce4fd856e4f42ad7576734"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 378,
+      "id": "STR-AP-MSG-BATTERY",
+      "sha256": "43a78c3616f3d65ac0b015b4dff978ec9b8a2529ae992ced3b2314cc9b0132a0"
+    },
+    {
+      "byteLength": 66,
+      "byteOffset": 420,
+      "id": "STR-AP-MSG-SERVICE",
+      "sha256": "e581e7268a46b17aa13baac64ece92ad0dd26b936c4b345fbd22b4335ddfe3a5"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 486,
+    "path": "runs.bin",
+    "sha256": "9a4b201d2c86c217dabb6fdc091c4fafa6f37d80db94a5743c1c72c0cbdde3f1"
+  }
+}

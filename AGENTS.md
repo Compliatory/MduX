@@ -157,6 +157,11 @@ is staged until a second activation; date controls, on-screen keys and table row
 `#533` has added `Dialog` and `MessageBox`, local extensions: a closed set of answers, one dialog a screen, only as a
 modal layer, closed by its answer; `Cancel` from the keyboard answers only a set that has it, and nothing beneath is
 dimmed. Read [ADR-061](docs/adr/ADR-061-modal-dialogs.md) before touching them or `dialog_buttons`.
+`#537` has added `AlarmBanner` and `AlarmList`, local extensions: the host reports each alarm's priority, message
+and acknowledged state in the order shown, flashing follows injected time and reduced motion does not stop it,
+nothing may cover an alarm region (`MDUX-X034`), and `AcknowledgeAlarm`/`PauseAudio` are events the host acts on.
+`AlarmPriority` in `mdux.medui.schema` is the one closed set (E2 reuses it). No conformity to IEC 60601-1-8 is
+claimed. Read [ADR-062](docs/adr/ADR-062-alarm-presentation.md) before touching them.
 `#499` has given every compiled screen a right-to-left arrangement the host selects with `ScreenPackage::variant()`:
 slots are reflected at build time and only the closed set in `mirrorsContent()` mirrors inside them - a waveform, an image,
 a range or a keypad never does; read [ADR-056](docs/adr/ADR-056-right-to-left-layout-variant.md) before adding a component.
@@ -279,9 +284,9 @@ in `include/` or `src/`.
   `docs/iec60601-1-8/` — the regulatory corpus, one directory per standard: clause-range modules, a
   generated per-clause `AI-Reference.md`/`.json` index, and `schemas/*.json` field-aligned with the
   governance types. `tools/docs-lint/` checks all of it in CI. `docs/iec60601-1-8/` (alarm systems,
-  issue #389) is the design input for epic #388's alarm components; it has no `schemas/` yet, its
-  clause numbers and headings were checked against the table of contents only (the maintainer
-  confirmed that review on 2026-12-02), and no alarm mechanism exists in the tree — every pointer in it reads "planned under #388" or "not provided".
+  issue #389) is the design input for the alarm components (`AlarmBanner`, `AlarmList`, ADR-062); its one schema
+  is `alarm-condition.schema.json`, its clause numbers and headings were checked against the table of contents only (the
+  maintainer confirmed that review on 2026-12-02), and each pointer says what MduX provides or that it does not.
 - `docs/regulatory-compliance.md` — the scope limits this project claims, and the ones it does not.
 - `docs/governance/` — the citation convention, the shared `Justification` schema, the SOUP
   register, and `superseded-documents.md`, which records every point-in-time document that was

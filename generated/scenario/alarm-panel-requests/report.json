@@ -1,0 +1,50 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/alarm-panel-requests/requests.scenario",
+      "sha256": "355739363db99d22c9fdcb5e11ab9a29f22c7f2e7c5ee247ed5678691d1eca6c"
+    },
+    {
+      "path": "generated/screen/alarm-panel/package.json",
+      "sha256": "5fe7c5bb07a05e55d368a1cab3d9c3f90cd3d13310ad2087e7205de6819349ba"
+    }
+  ],
+  "options": {
+    "id": "alarm-panel-requests",
+    "screen": "alarm-panel",
+    "source": "recipes/scenario/alarm-panel-requests/requests.scenario",
+    "verification": {
+      "captures": [],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "9ed0f14fdb1ec58a6d5b9579eee16e28b5540ab560e1907da3b87bcb82c3a9a6"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "00e5043deec9210ff86afcabd0afc32bc04e83a4dcbaf013655f9b0d3ad8d8ff"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/alarm-panel-requests.toml",
+    "sha256": "50010b091c929fb0d9ae4619f9ce4aaefa71907e5447f3079cf525789cc85816"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

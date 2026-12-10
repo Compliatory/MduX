@@ -1,0 +1,22 @@
+# The words of the `alarm-panel` screen (#537) in ru-RU.
+#
+# The three STR-ALARM-* keys are fixed by the `alarm_priority` set (ADR-062); the messages name no real
+# clinical function. The translations have not been reviewed by a clinician or a translator.
+
+[package]
+id      = "alarm-panel-ru-ru"
+atlas   = "dejavu-ui"
+locale  = "ru-RU"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-ALARM-HIGH", "STR-ALARM-MEDIUM", "STR-ALARM-LOW", "STR-AP-ACK", "STR-AP-PAUSE", "STR-AP-MSG-SENSOR", "STR-AP-MSG-LIMIT", "STR-AP-MSG-BATTERY", "STR-AP-MSG-SERVICE"]
+values = ["ВЫСОКИЙ", "СРЕДНИЙ", "НИЗКИЙ", "Принято", "Пауза звука", "Датчик отключён", "Значение выше нормы", "Низкий заряд", "Нужен сервис"]
+
+# How this locale writes a number (#496, ADR-051).
+[numberFormat]
+decimal   = ","
+group     = " "
+minus     = "-"
+zeroDigit = "0"

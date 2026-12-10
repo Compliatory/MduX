@@ -6,39 +6,39 @@
     },
     {
       "path": "generated/font/dejavu-gallery/package.json",
-      "sha256": "b3caa707acc6070e1a41188db50026f3322510beabb4033cffe18542e4bc4487"
+      "sha256": "6bbb107ce52ff195f8a413d327da8648dd589f6aa5c83b19928b8cd95bffc4f3"
     },
     {
       "path": "generated/text/gallery-en-us/package.json",
-      "sha256": "07a00b0944dc789826016d77d0017b3ac306c7ffb15a44f080375ca251b4ffa0"
+      "sha256": "fcafe21e20153de405b0bbb481eef3f8dfd04d66d25d6450bbcea96860a4e7f5"
     },
     {
       "path": "generated/text/gallery-en-us/runs.bin",
-      "sha256": "8aa0ec851bbbcb0ed19692b764224f900e0169e5297c575401567bb7bbcc1df3"
+      "sha256": "8ad18008bf864418bc4f3804cf4f4ae89a452cca895c573601a6f2b09c6b1706"
     },
     {
       "path": "generated/text/gallery-fr-fr/package.json",
-      "sha256": "b60cd134a1abde6f89056765618df300b0c47e4ebf62d291a2d3dd6511ba8bbf"
+      "sha256": "a25dd229a52890684814843fe8e5209d7d8f1dd04c16595498efca5081609952"
     },
     {
       "path": "generated/text/gallery-fr-fr/runs.bin",
-      "sha256": "9b3d379f3d732caca5004cd7f9d71e02a33642a7731725101b33be1eda657935"
+      "sha256": "3b4eac3d5308345ae47cb0edd41684ca88d314883d563a860804b2064b423967"
     },
     {
       "path": "generated/text/gallery-ru-ru/package.json",
-      "sha256": "557abccb7296eefef3b42ecf06d2eeb832eb5ddfd79365e1d9e870feea57999b"
+      "sha256": "3672f880dda3a5fd0f8dd7b155d64071e0e7fefc6bbd5923e4efb854a066c2f0"
     },
     {
       "path": "generated/text/gallery-ru-ru/runs.bin",
-      "sha256": "8fd579b5c0753943bdd359f739d2aaf219887c1d7447f2690165dbf22273f4c7"
+      "sha256": "252aec7d1bc62763f6eb881ae5aed4f4a390003a3bc64ccb74c37545797d45f4"
     },
     {
       "path": "generated/text/gallery-vi-vn/package.json",
-      "sha256": "471cb5c4cd4b5c0cfb0bb0493fc8aa71e5e1f2ca73fb7dfa0a1d1c31235b3882"
+      "sha256": "6f468e922b5e4a664699d88121cae0b4bea9c3bd220cc7fb6ff6d598b209da75"
     },
     {
       "path": "generated/text/gallery-vi-vn/runs.bin",
-      "sha256": "6e52ff8cee629ebbf75a421bd3697da08bf441418d050eb862f4f16707e3fbaf"
+      "sha256": "78eaaf00bff371a45c49e98621055d696a6396b4e3fccbb621bfed9f8f25fc59"
     },
     {
       "path": "generated/theme/light/package.json",
@@ -116,7 +116,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "31bdf8ba7f72a12360ecabb60b800882213cbc3d26fcdd49fd3ff58e055c1a56"
+      "sha256": "86d4232ecdb8ab25cdf5a0076a298196af8b9bebd26f183f8fe859f7655bc86d"
     },
     {
       "path": "states.json",
@@ -124,7 +124,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "746170dbffc8fb1593d89390bb86af09dbc31335bce33f232b2a09843a0e6e59"
+      "sha256": "93264bfe1da391876494ebeb2c09669df18a539cea12eceaf8bd362cf2c78953"
     }
   ],
   "recipe": {

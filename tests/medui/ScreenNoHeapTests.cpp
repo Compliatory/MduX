@@ -502,6 +502,87 @@ const mdux::spec::Register dialogAllocatesNothing{
             .Execute();
     }};
 
+const mdux::spec::Register alarmsAllocateNothing{
+    "Binding and drawing alarms allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-alarms")
+            .Given("a screen carrying an AlarmList", [] {})
+            .When("it is bound and drawn through its flash phases", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks                                 checks;
+                      static constexpr std::array<std::string_view, 1> messages{"STR-AP-MSG-SENSOR"};
+                      // An active alarm needs its text, so the committed alarm-panel package is bound.
+                      const auto read = [](std::string_view relative) {
+                          std::ifstream in{std::filesystem::path{MDUX_REPO_ROOT} / relative, std::ios::binary};
+                          speclab::core::Assertions::require(static_cast<bool>(in), "{} could not be opened", relative);
+                          std::ostringstream buffer;
+                          buffer << in.rdbuf();
+                          return buffer.str();
+                      };
+                      const std::string canonical = read("generated/text/alarm-panel-en-us/package.json");
+                      const std::string sidecar   = read("generated/text/alarm-panel-en-us/runs.bin");
+                      const auto        text      = mdux::text::TextPackage::parse(canonical);
+                      speclab::core::Assertions::require(text.has_value(), "the committed text parses");
+                      const auto font = mdux::font::FontPackage::parse(read("generated/font/" + text->atlasId + "/package.json"));
+                      speclab::core::Assertions::require(font.has_value(), "the committed font parses");
+                      const std::array approvals{
+                          ms::TextPackageApproval{.locale        = text->locale,
+                                                  .packageId     = text->header.id,
+                                                  .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{canonical.data(), canonical.size()}))}
+                      };
+                      static constexpr std::array<ms::CompiledNode, 1> alarmNodes{ms::CompiledNode{
+                          .id      = "active",
+                          .bounds  = {0, 0, 480, 120},
+                          .payload = ms::AlarmSpec{.kind        = ms::AlarmKind::List,
+                                                   .requirement = "REQ-1",
+                                                   .source      = "alarms",
+                                                   .messageKeys = messages,
+                                                   .maxRows     = 3}}};
+                      static constexpr mdux::draw::DrawBudget            alarmBudget{.maxVertices = 1024, .maxIndices = 1536, .maxCommands = 16};
+                      const ms::ScreenPackage                            alarmScreen{.id            = "noheap-alarms",
+                                                                                     .schemaVersion = mdux::evidence::kSchemaVersion,
+                                                                                     .surfaceWidth  = 480,
+                                                                                     .surfaceHeight = 200,
+                                                                                     .approvedTextPackages = approvals,
+                                                                                     .nodes         = alarmNodes,
+                                                                                     .budget        = alarmBudget};
+                      std::vector<mdux::draw::UiVertex>    vertices(alarmBudget.maxVertices);
+                      std::vector<mdux::draw::Index>       indices(alarmBudget.maxIndices);
+                      std::vector<mdux::draw::DrawCommand> commands(alarmBudget.maxCommands);
+                      auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, alarmBudget);
+                      checks.expect(list.has_value(), "the list is created");
+                      if (!list.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      const std::array<ms::AlarmEntry, 3> entries{ms::AlarmEntry{.priority = ms::AlarmPriority::High},
+                                                                  ms::AlarmEntry{.priority = ms::AlarmPriority::Medium},
+                                                                  ms::AlarmEntry{.priority = ms::AlarmPriority::Low, .acknowledged = true}};
+                      const std::array<ms::AlarmSlot, 1>  slots{ms::AlarmSlot{.nodeId = "active", .entries = entries}};
+                      const auto                          words = ms::TextBinding::create(
+                          alarmScreen, *font, *text, std::as_bytes(std::span{canonical.data(), canonical.size()}), std::as_bytes(std::span{sidecar.data(), sidecar.size()}));
+                      speclab::core::Assertions::require(words.has_value(), "the text binds");
+                      std::size_t                         drawn  = 0;
+                      const std::size_t                   before = allocations();
+                      for (std::uint64_t pass = 0; pass < 8; ++pass) {
+                          list->reset();
+                          const auto bound = ms::AlarmBinding::create(alarmScreen, slots);
+                          if (bound.has_value()
+                              && ms::render(alarmScreen, *list, *words, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {.nowMs = pass * 250}, *bound)
+                                     .has_value()) {
+                              ++drawn;
+                          }
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(drawn == 8, std::format("every frame was drawn ({})", drawn));
+                      checks.expect(after == before, std::format("{} allocation(s)", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register motionAllocatesNothing{
     "Advancing motion over injected time allocates nothing",
     "noheap",

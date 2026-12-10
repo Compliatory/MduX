@@ -1,0 +1,39 @@
+{
+  "inputs": [
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+    }
+  ],
+  "options": {
+    "atlas": "dejavu-ui",
+    "font": "generated/font/dejavu-ui/package.json",
+    "id": "alarm-panel-ru-ru",
+    "locale": "ru-RU",
+    "numberFormat": [
+      44,
+      160,
+      45,
+      48
+    ],
+    "sidecar": "runs.bin",
+    "strings": 9
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "0038bab9491df6bc9ad52928d5b7768b1dcfb6ed81d09953d3823f36694a7544"
+    },
+    {
+      "path": "runs.bin",
+      "sha256": "f2af2cbe71291e2d4991ab6c63656dec2d13a6816e5b1a7e45466786845f6883"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/text/alarm-panel-ru-ru.toml",
+    "sha256": "aec8be695c55275ad944221c95a97f828587f6cf3bf337806dbb719462d3025a"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

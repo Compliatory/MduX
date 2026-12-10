@@ -94,6 +94,7 @@ struct Placed {
     ms::NodeRect bounds;
     ms::NodeRect mirrored;
     bool         coverable{false};
+    bool         alarm{false};
 };
 
 /// The screens reachable from `from` over `edges`, `Next` and `Previous` following `ring`. A modal layer is not a
@@ -295,7 +296,8 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
                                   .nodeId    = std::string{package.nodes[index].id},
                                   .bounds    = package.nodes[index].bounds,
                                   .mirrored  = mirroredNodes[index].bounds,
-                                  .coverable = ms::layerMayCover(package.nodes[index].payload)});
+                                  .coverable = ms::layerMayCover(package.nodes[index].payload),
+                                  .alarm     = std::holds_alternative<ms::AlarmSpec>(package.nodes[index].payload)});
             }
         }
         for (const ms::CompiledNode& node : package.nodes) {
@@ -445,7 +447,7 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
             if (under && !node.coverable
                 && (ms::sharesPixel(extents[index][0], node.bounds) || ms::sharesPixel(extents[index][1], node.mirrored))) {
                 fail(diagnostics,
-                     Code::LayerCoversReserved,
+                     node.alarm ? Code::AlarmRegionOccluded : Code::LayerCoversReserved,
                      file,
                      std::format("the layer '{}' would cover '{}' of screen '{}'", layer, node.nodeId, node.screen));
             }

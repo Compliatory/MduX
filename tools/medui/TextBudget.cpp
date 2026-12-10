@@ -478,6 +478,10 @@ private:
             checkDialog(node, *kind);
             return;
         }
+        if (const auto kind = mdux::medui::alarmKindFromWire(node.source.component); kind.has_value()) {
+            checkAlarm(node, *kind);
+            return;
+        }
         if (node.source.component == "ButtonGroup") {
             checkButtonGroup(node);
             return;
@@ -620,6 +624,47 @@ private:
             word.kind       = ast::ValueKind::TextKey;
             word.text       = std::string{mdux::medui::dialogAnswerKey(*set, answer)};
             keyed(boxedIn(node, mdux::medui::dialogButton(spec, bounds, answer)), *buttons, word);
+        }
+    }
+
+    /// An alarm row's priority word and message fit where the runtime draws them (#537), in every approved
+    /// locale. Rows are equal, so the first one stands for all; the priority words' keys are fixed.
+    void checkAlarm(const ResolvedNode& node, mdux::medui::AlarmKind kind) {
+        const ast::Field* messages = nullptr;
+        for (const ast::Field& field : node.source.fields) {
+            if (field.name == "messages") {
+                messages = &field;
+            }
+        }
+        const ast::Value* rows = fieldValue(node, "max_rows");
+        if (messages == nullptr || messages->value == nullptr
+            || (kind == mdux::medui::AlarmKind::List && (rows == nullptr || rows->kind != ast::ValueKind::Number))) {
+            return;  // MEDUI-E012 or MEDUI-E033, already reported
+        }
+        const std::int64_t most = kind == mdux::medui::AlarmKind::Banner ? 1 : rows->number;
+        if (most <= 0 || most > static_cast<std::int64_t>(mdux::medui::maxAlarmRows)) {
+            return;  // reported as out of range
+        }
+        const mdux::medui::AlarmSpec spec{.kind = kind, .maxRows = static_cast<std::uint8_t>(most)};
+        const mdux::medui::NodeRect  bounds = rectOf(node);
+        if (!mdux::medui::alarmFits(spec, bounds)) {
+            report(Code::LayoutOverflow,
+                   node.source.position,
+                   std::format("'{}' is {}x{}px, which holds no {} alarm row(s) with their mark, word and message", node.id, bounds.width, bounds.height, most));
+            return;
+        }
+        const mdux::medui::NodeRect row = mdux::medui::alarmRow(spec, bounds, 0);
+        for (const mdux::medui::AlarmPriority priority : mdux::medui::alarmPriorities) {
+            ast::Value word = *messages->value;
+            word.kind       = ast::ValueKind::TextKey;
+            word.list.clear();
+            word.text = std::string{mdux::medui::alarmWordKey(priority)};
+            keyed(boxedIn(node, mdux::medui::alarmWord(row)), *messages, word);
+        }
+        for (const std::shared_ptr<ast::Value>& element : messages->value->list) {
+            if (element != nullptr) {
+                keyed(boxedIn(node, mdux::medui::alarmMessage(row)), *messages, *element);
+            }
         }
     }
 

@@ -510,6 +510,10 @@ mdux_bake_artifact(
         recipes/text/schedule-panel-ru-ru.toml
         recipes/text/schedule-panel-vi-vn.toml
         recipes/text/range-panel-en-us.toml
+        recipes/text/alarm-panel-en-us.toml
+        recipes/text/alarm-panel-fr-fr.toml
+        recipes/text/alarm-panel-ru-ru.toml
+        recipes/text/alarm-panel-vi-vn.toml
         recipes/text/selection-panel-en-us.toml
         recipes/text/button-panel-en-us.toml
         recipes/text/range-panel-fr-fr.toml
@@ -1319,6 +1323,85 @@ mdux_compile_screen(
         generated/text/selection-panel-ru-ru/runs.bin
         generated/text/selection-panel-vi-vn/package.json
         generated/text/selection-panel-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-ui/atlas.bin
+)
+
+# The words of the alarm panel (#537).
+mdux_bake_artifact(
+    KIND text
+    ID alarm-panel-en-us
+    TOOL mdux-textbake
+    RECIPE recipes/text/alarm-panel-en-us.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID alarm-panel-fr-fr
+    TOOL mdux-textbake
+    RECIPE recipes/text/alarm-panel-fr-fr.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID alarm-panel-ru-ru
+    TOOL mdux-textbake
+    RECIPE recipes/text/alarm-panel-ru-ru.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID alarm-panel-vi-vn
+    TOOL mdux-textbake
+    RECIPE recipes/text/alarm-panel-vi-vn.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+
+# Alarm presentation (#537, ADR-062), with its own words.
+mdux_compile_screen(
+    ID alarm-panel
+    RECIPE recipes/screen/alarm-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/text/alarm-panel-en-us/package.json
+        generated/text/alarm-panel-en-us/runs.bin
+        generated/text/alarm-panel-fr-fr/package.json
+        generated/text/alarm-panel-fr-fr/runs.bin
+        generated/text/alarm-panel-ru-ru/package.json
+        generated/text/alarm-panel-ru-ru/runs.bin
+        generated/text/alarm-panel-vi-vn/package.json
+        generated/text/alarm-panel-vi-vn/runs.bin
         generated/theme/light/package.json
         generated/theme/dark/package.json
         generated/theme/high-contrast/package.json
@@ -2520,6 +2603,42 @@ add_test(NAME "verify.scenario.selection-panel-interaction"
         "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
 )
 set_tests_properties("verify.scenario.selection-panel-interaction" PROPERTIES LABELS "verify")
+
+# The alarm panel's two requests (#537).
+mdux_bake_artifact(
+    KIND scenario
+    ID alarm-panel-requests
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/alarm-panel-requests.toml
+    SOURCES
+        recipes/scenario/alarm-panel-requests/requests.scenario
+        generated/screen/alarm-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/text/alarm-panel-en-us/package.json
+        generated/text/alarm-panel-en-us/runs.bin
+        generated/text/alarm-panel-fr-fr/package.json
+        generated/text/alarm-panel-fr-fr/runs.bin
+        generated/text/alarm-panel-ru-ru/package.json
+        generated/text/alarm-panel-ru-ru/runs.bin
+        generated/text/alarm-panel-vi-vn/package.json
+        generated/text/alarm-panel-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+add_test(NAME "verify.scenario.alarm-panel-requests"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/alarm-panel-requests"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.alarm-panel-requests" PROPERTIES LABELS "verify")
 
 # The focus panel, by encoder alone and by keypad alone (#530).
 mdux_bake_artifact(

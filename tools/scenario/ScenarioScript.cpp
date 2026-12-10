@@ -927,7 +927,7 @@ std::optional<Script> parseScript(std::string_view              text,
                     const auto event = ms::systemEventFromWire(args[1]);
                     if (!event) {
                         report(diagnostics, scriptPath, lineNo, unknownToken,
-                               std::format("'{}' is not a SystemEvent (NoOp, TriggerHalt)", args[1]));
+                               std::format("'{}' is not a SystemEvent (NoOp, TriggerHalt, AcknowledgeAlarm, PauseAudio)", args[1]));
                         return std::nullopt;
                     }
                     if (!isRequirementId(args[2])) {

@@ -375,6 +375,13 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                               .source      = name("source"),
                               .requirement = name("requirement")};
     }
+    if (const auto kind = ms::alarmKindFromWire(resolved.component); kind.has_value()) {
+        return ms::AlarmSpec{.kind        = *kind,
+                             .requirement = name("requirement"),
+                             .source      = name("source"),
+                             .messageKeys = document.internList(listOf(source, "messages")),
+                             .maxRows     = static_cast<std::uint8_t>(*kind == ms::AlarmKind::Banner ? 1 : numberOf(source, "max_rows"))};
+    }
     if (resolved.component == "ButtonGroup") {
         return ms::ButtonGroupSpec{.colorToken  = name("color"),
                                    .source      = name("source"),
@@ -1047,6 +1054,11 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putName(spec, "source", dialog->source);
         putName(spec, "textKey", dialog->textKey);
         putName(spec, "titleKey", dialog->titleKey);
+    } else if (const auto* alarm = std::get_if<ms::AlarmSpec>(&payload)) {
+        put(spec, "maxRows", json::Value::unsignedInteger(alarm->maxRows));
+        put(spec, "messageKeys", writeNames(alarm->messageKeys));
+        putName(spec, "requirement", alarm->requirement);
+        putName(spec, "source", alarm->source);
     } else if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&payload)) {
         putName(spec, "colorToken", group->colorToken);
         put(spec, "columns", json::Value::unsignedInteger(group->columns));
@@ -2379,6 +2391,29 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                  .textKey     = *textKey,
                                  .source      = *source,
                                  .requirement = *requirement};
+        return true;
+    }
+    if (const auto alarmKind = ms::alarmKindFromWire(kind); alarmKind.has_value()) {
+        static constexpr std::array<std::string_view, 4> alarmMembers{"maxRows", "messageKeys", "requirement", "source"};
+        if (!expectObject(*spec, where, alarmMembers, sink)) {
+            return false;
+        }
+        const auto maxRows     = readUInt32(*spec, "maxRows", where, sink);
+        const auto messageKeys = readNames(*spec, "messageKeys", where, sink);
+        const auto requirement = name("requirement");
+        const auto source      = name("source");
+        if (!maxRows || !messageKeys || !requirement || !source) {
+            return false;
+        }
+        // Checked before the narrowing, so an out-of-range count cannot wrap into a small one.
+        if (*maxRows > ms::maxAlarmRows) {
+            return sink.fail(memberWrong, std::format("{} member 'maxRows' is above {}", where, ms::maxAlarmRows));
+        }
+        payload = ms::AlarmSpec{.kind        = *alarmKind,
+                                .requirement = *requirement,
+                                .source      = *source,
+                                .messageKeys = document.internList(*messageKeys),
+                                .maxRows     = static_cast<std::uint8_t>(*maxRows)};
         return true;
     }
     if (kind == "ButtonGroup") {

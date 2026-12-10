@@ -226,6 +226,46 @@ const mdux::spec::Register dialogLayers{
         });
     }};
 
+/// A product whose home holds an alarm banner `top` pixels down and opens a layer at the top of the surface.
+[[nodiscard]] std::vector<std::string> alarmCodes(std::int32_t top) {
+    static const std::array approvals{ms::TextPackageApproval{.locale = "en-US", .packageId = "t", .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"t"}}))}};
+    static constexpr std::array<std::string_view, 1> messages{"STR-A"};
+    const std::array<ms::CompiledNode, 2> home{
+        ms::CompiledNode{.id = "go-0", .bounds = {.x = 0, .y = 400, .width = 96, .height = 48}, .payload = ms::ButtonSpec{.labelKey = "STR-GO", .colorToken = "Theme.Colors.Title", .source = "go", .requirement = "REQ-1", .navigation = {.action = ms::NavigationAction::Show, .target = "notice"}}},
+        ms::CompiledNode{.id = "alarm", .bounds = {.x = 0, .y = top, .width = 400, .height = 40}, .payload = ms::AlarmSpec{.kind = ms::AlarmKind::Banner, .requirement = "REQ-1", .source = "a", .messageKeys = messages, .maxRows = 1}}};
+    std::map<std::string, std::string> files;
+    files["home.json"]   = tools::writePackage(ms::ScreenPackage{.id = "home", .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 640, .surfaceHeight = 480, .approvedTextPackages = approvals, .nodes = home, .budget = {.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 64}});
+    const std::array back{Link{ms::NavigationAction::Back}};
+    files["notice.json"] = screenBytes("notice", back, 40);
+    const std::string              recipe = "[package]\nid = \"p\"\n[product]\nstart = \"home\"\nscreens = [\"home.json\"]\nlayers = [\"notice.json\"]\nterminal = []\n";
+    const mdux::tools::InputReader reader = [&files](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
+        const auto found = files.find(path.filename().string());
+        if (found == files.end()) {
+            return std::nullopt;
+        }
+        const auto bytes = std::as_bytes(std::span{found->second});
+        return std::vector<std::byte>{bytes.begin(), bytes.end()};
+    };
+    std::vector<cli::Diagnostic> diagnostics;
+    (void)tools::compileProduct(recipe, "product.toml", ".", diagnostics, reader);
+    std::vector<std::string> codes;
+    for (const cli::Diagnostic& diagnostic : diagnostics) {
+        codes.push_back(diagnostic.code);
+    }
+    return codes;
+}
+
+const mdux::spec::Register alarmLayers{
+    "A modal layer may not cover an alarm region",
+    "unit",
+    [] {
+        return scenario("medui-product-alarms", [](mdux::spec::Checks& checks) {
+            checks.expect(alarmCodes(200).empty(), "a layer clear of the alarm region compiles");
+            const auto covered = alarmCodes(40);
+            checks.expect(std::ranges::find(covered, "MDUX-X034") != covered.end(), "one over it is refused as an occluded alarm");
+        });
+    }};
+
 const mdux::spec::Register layering{
     "A layer is refused over a reserved region, without a way to close and a pager outside the screens",
     "unit",

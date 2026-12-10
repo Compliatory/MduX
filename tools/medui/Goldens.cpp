@@ -416,7 +416,7 @@ namespace {
 /// The components whose pixels are live, which a popup may never lie over (`layerMayCover()`).
 [[nodiscard]] bool isLive(std::string_view component) noexcept {
     return component == "CriticalButton" || component == "SignalTrace" || component == "VulkanViewport" || component == "NumericDisplay" || component == "Clock"
-           || component == "StatusIndicator" || component == "Message";
+           || component == "StatusIndicator" || component == "Message" || component == "AlarmBanner" || component == "AlarmList";
 }
 
 }  // namespace
@@ -452,6 +452,38 @@ SafetyResult checkPopups(const LayoutResult& layout, std::string file) {
                          dropdown.source.position.line,
                          dropdown.source.position.column,
                          std::format("the open list of '{}' would cover {} '{}', which must stay visible", dropdown.id, covered.component, covered.id)));
+        }
+    }
+    return result;
+}
+
+SafetyResult checkAlarmRegions(const LayoutResult& layout, std::string file) {
+    SafetyResult result;
+    for (std::size_t index = 0; index < layout.nodes.size(); ++index) {
+        const ResolvedNode& alarm = layout.nodes[index];
+        if (alarm.component != "AlarmBanner" && alarm.component != "AlarmList") {
+            continue;
+        }
+        const auto refuse = [&](const ResolvedNode& cover, std::string_view what) {
+            result.diagnostics.push_back(diagnose(Code::AlarmRegionOccluded,
+                                                  file,
+                                                  cover.source.position.line,
+                                                  cover.source.position.column,
+                                                  std::format("{} {} '{}' could be drawn over the alarm region of '{}'", what, cover.component, cover.id, alarm.id)));
+        };
+        for (std::size_t other = 0; other < layout.nodes.size(); ++other) {
+            const ResolvedNode& cover = layout.nodes[other];
+            if (other > index && sharePixel(alarm.bounds, cover.bounds)) {
+                refuse(cover, "the later");
+            }
+            // An open list is drawn over the whole screen, wherever its Dropdown is in paint order.
+            if (other != index && cover.component == "Dropdown") {
+                const auto popup = popupOf(cover, layout.surfaceHeight);
+                if (popup.has_value()
+                    && sharePixel(LayoutRect{.x = popup->x, .y = popup->y, .width = popup->width, .height = popup->height}, alarm.bounds)) {
+                    refuse(cover, "the open list of");
+                }
+            }
         }
     }
     return result;

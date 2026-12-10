@@ -1,0 +1,75 @@
+{
+  "atlas": "dejavu-ui",
+  "id": "alarm-panel-fr-fr",
+  "kind": "text",
+  "locale": "fr-FR",
+  "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 160,
+    "minus": 45,
+    "zeroDigit": 48
+  },
+  "runs": [
+    {
+      "byteLength": 36,
+      "byteOffset": 0,
+      "id": "STR-ALARM-HIGH",
+      "sha256": "306af96af8eef3d667493f6dd81bd61f8143f6ea476075b3f33ba928c2991c29"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 36,
+      "id": "STR-ALARM-MEDIUM",
+      "sha256": "27a79d48ea72cfbdc534153da970dad6d01f218481294e108efe23b0b9277f08"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 78,
+      "id": "STR-ALARM-LOW",
+      "sha256": "ebeb3d44d8d468882a892896e69e06323bcd58b0919189b46a01f54198b88d4a"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 114,
+      "id": "STR-AP-ACK",
+      "sha256": "e7a59ebdb392643b0dfdae09fed7bf231b23da38c204535324e4c853ee58954a"
+    },
+    {
+      "byteLength": 66,
+      "byteOffset": 168,
+      "id": "STR-AP-PAUSE",
+      "sha256": "0bbedef326be962a4d8e845eb285a0e0f5c959a7b537211cef6926770968fc64"
+    },
+    {
+      "byteLength": 102,
+      "byteOffset": 234,
+      "id": "STR-AP-MSG-SENSOR",
+      "sha256": "6f00f6941134388e46e61e3c85059162c85eb9b2fedcbe38688b86a0aa7111a3"
+    },
+    {
+      "byteLength": 108,
+      "byteOffset": 336,
+      "id": "STR-AP-MSG-LIMIT",
+      "sha256": "c97e5c470acb30c1ed4301dfaf2f08a0b39648bc46f155e5ff5e1a873a38acb4"
+    },
+    {
+      "byteLength": 90,
+      "byteOffset": 444,
+      "id": "STR-AP-MSG-BATTERY",
+      "sha256": "2e4b71d677f6aa793ea2f23fed4efcfdc3561ea32d0f5a3c5aef2bc88fc002b5"
+    },
+    {
+      "byteLength": 114,
+      "byteOffset": 534,
+      "id": "STR-AP-MSG-SERVICE",
+      "sha256": "87ed5ad46a691d67ec8152b4de228cb53aa73faf64603f0f05dd04b8ea62d97a"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 648,
+    "path": "runs.bin",
+    "sha256": "c4331c2377d3db34a17edcb9b03d3eb5166092272cf779ce041cd8ecf4cd1619"
+  }
+}

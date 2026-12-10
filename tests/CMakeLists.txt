@@ -907,6 +907,7 @@ add_executable(medui_spec
     medui/MarkTests.cpp
     medui/ButtonTests.cpp
     medui/DialogTests.cpp
+    medui/AlarmTests.cpp
     medui/ChoiceTests.cpp
     medui/RangeTests.cpp
     medui/SelectionTests.cpp
@@ -941,6 +942,8 @@ target_sources(medui_spec
                 ${MDUX_EMPTY_SCREEN_MODULE}
 )
 add_dependencies(medui_spec emit-screen-every-component emit-screen-empty-screen)
+# AlarmTests binds the committed alarm-panel text, since an active alarm is refused without its words.
+target_compile_definitions(medui_spec PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")
 
 # MduX::Core and no host-tools module: a device build reaching a compiled screen through generated
 # code links no compiler and parses nothing, and this target linking is the evidence for it.
@@ -1155,6 +1158,7 @@ add_executable(medui_tools_spec
     medui/MotionCompileTests.cpp
     medui/ProductTests.cpp
     medui/DialogCompileTests.cpp
+    medui/AlarmCompileTests.cpp
     medui/TextEntryCompileTests.cpp
     medui/SelectionCompileTests.cpp
     medui/TypographyCompileTests.cpp

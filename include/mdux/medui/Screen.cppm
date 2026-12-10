@@ -485,6 +485,12 @@ enum class ScreenError : std::uint8_t {
     RangeAtEnd,                    ///< a step past an end of a range that does not wrap
     FontSheetMismatch,             ///< the fonts bound are not the ones the screen's font sheet lists, in order
     RunFontMismatch,               ///< a run was positioned against another font than the node draws with
+    UnknownAlarmNode,              ///< an alarm slot names no `AlarmBanner` or `AlarmList` on this screen (#537)
+    DuplicateAlarmSlot,            ///< two alarm slots name one node
+    AlarmPriorityOutOfRange,       ///< an alarm's priority is not a member of the closed set
+    AlarmMessageOutOfRange,        ///< an alarm's message is not a position in the node's closed `messages` list
+    AlarmRowsExceeded,             ///< more active alarms than the node's rows; never truncated
+    AlarmTextUnbound,              ///< an active alarm with no bound text: its word and message cannot be shown
 };
 
 // The two token failures are kept apart because the schema keeps them apart, and for its reason: a
@@ -1214,6 +1220,59 @@ struct StatusSlot {
     std::string_view nodeId{};  ///< the `StatusIndicator` node this state is for
     std::uint32_t    state{0};  ///< the position in that node's `states:` list, and nothing else
 };
+
+/// One active alarm (#537). The host owns the alarm state: which are active, their order and what is acknowledged.
+struct AlarmEntry {
+    AlarmPriority priority{AlarmPriority::Unspecified};
+    std::uint16_t message{0};  ///< a position in the node's `messages`
+    bool          acknowledged{false};
+};
+
+/// The active alarms of one `AlarmBanner` or `AlarmList`. An empty span is "the host reports none", which draws an
+/// empty region and is not a statement that all is well; no slot at all draws nothing.
+struct AlarmSlot {
+    std::string_view            nodeId{};
+    std::span<const AlarmEntry> entries{};
+};
+
+/// The alarms a frame draws, once the join with the screen is proved. `render()` proves them again.
+class AlarmBinding {
+public:
+    constexpr AlarmBinding() noexcept = default;
+
+    [[nodiscard]] static mdux::core::Result<AlarmBinding, ScreenError> create(const ScreenPackage& screen, std::span<const AlarmSlot> slots) noexcept;
+
+    [[nodiscard]] constexpr bool bound() const noexcept {
+        return !slots_.empty();
+    }
+    [[nodiscard]] constexpr std::span<const AlarmSlot> slots() const noexcept {
+        return slots_;
+    }
+    [[nodiscard]] constexpr const AlarmSlot* find(std::string_view nodeId) const noexcept {
+        for (const AlarmSlot& slot : slots_) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+    [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
+        return !bound() || screen.id == screenId_;
+    }
+    [[nodiscard]] constexpr bool sameTargetsAs(const AlarmBinding& other) const noexcept {
+        return targets_ == other.targets_;
+    }
+
+private:
+    constexpr AlarmBinding(std::string_view screenId, std::span<const AlarmSlot> slots, const mdux::evidence::Digest& targets) noexcept
+        : slots_{slots}, screenId_{screenId}, targets_{targets} {}
+
+    std::span<const AlarmSlot> slots_{};
+    std::string_view           screenId_{};
+    mdux::evidence::Digest     targets_{};
+};
+
+static_assert(!std::is_aggregate_v<AlarmBinding>, "an AlarmBinding must only be obtainable through create()");
 
 /**
  * @brief The live states a screen's `StatusIndicator` nodes are joined to, once the join is proved.
@@ -2353,7 +2412,8 @@ struct MotionView {
                                                                  const TableBinding&     tables     = {},
                                                                  const KeyboardView&     keyboards  = {},
                                                                  const DateTimeBinding&  dates      = {},
-                                                                 const MotionView&       motion     = {}) noexcept;
+                                                                 const MotionView&       motion     = {},
+                                                                 const AlarmBinding&     alarms     = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.

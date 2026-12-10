@@ -146,4 +146,54 @@ Screen GalleryIndicators {
             color: Theme.Colors.Title;
         }
     }
+
+    // Alarm presentation (#537, ADR-062): the host reports the alarms, in the order it wants them shown.
+    Row {
+        id: alarm-captions;
+        height: 24px;
+        spacing: 16px;
+
+        Label {
+            id: banner-caption;
+            width: 600px;
+            height: 24px;
+            text: t("STR-GA-C-ALARMBANNER");
+            color: Theme.Colors.Title;
+        }
+
+        Label {
+            id: list-caption;
+            width: 600px;
+            height: 24px;
+            text: t("STR-GA-C-ALARMLIST");
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: alarms;
+        height: 176px;
+        spacing: 16px;
+
+        @safety_critical(cv_check: [Bounds])
+        AlarmBanner {
+            id: banner;
+            width: 600px;
+            height: 40px;
+            source: "gallery.alarm.highest";
+            requirement: "SRS-GA-ALARM-BANNER";
+            messages: [t("STR-GA-ALARM-1"), t("STR-GA-ALARM-2"), t("STR-GA-ALARM-3")];
+        }
+
+        @safety_critical(cv_check: [Bounds])
+        AlarmList {
+            id: active;
+            width: 600px;
+            height: 176px;
+            source: "gallery.alarm.active";
+            requirement: "SRS-GA-ALARM-LIST";
+            messages: [t("STR-GA-ALARM-1"), t("STR-GA-ALARM-2"), t("STR-GA-ALARM-3")];
+            max_rows: 3;
+        }
+    }
 }

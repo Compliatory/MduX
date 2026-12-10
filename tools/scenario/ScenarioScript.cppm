@@ -59,7 +59,7 @@
 // expect clock <HH:MM:SS>
 // expect field "<value>" [caret <N>]
 // expect refused <N>
-// expect action <node> <NoOp|TriggerHalt> <REQ-ID>
+// expect action <node> <NoOp|TriggerHalt|AcknowledgeAlarm|PauseAudio> <REQ-ID>
 // expect button <node> <source>
 // expect reading <node> <int>                 # in the NumericDisplay template's fixed-point units
 // expect state <node> <index>

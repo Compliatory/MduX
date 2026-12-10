@@ -187,6 +187,8 @@ enum class SchemaError : std::uint8_t {
     ButtonGroupKeyTooSmall,       ///< a ButtonGroup key smaller than a control's least extent
     DialogInconsistent,           ///< a dialog whose kind, answers, keys and requirement do not agree
     DialogTooSmall,               ///< a dialog too small for its title, its content and its answers
+    AlarmInconsistent,            ///< an alarm component whose kind, rows, messages and requirement do not agree
+    AlarmTooSmall,                ///< an alarm component too small for its rows
     ScalarInconsistent,           ///< an indicator's kind, range, angles or orientation do not agree
     ScalarZonesInvalid,           ///< zones out of the range, overlapping, unordered, too many or on a kind without them
     ScalarTooSmall,               ///< a node too small for the indicator or scale it holds
@@ -364,6 +366,10 @@ enum class SchemaError : std::uint8_t {
             return "a dialog's kind, answers, keys and requirement do not agree";
         case SchemaError::DialogTooSmall:
             return "a dialog is too small for its title, its content and its answers";
+        case SchemaError::AlarmInconsistent:
+            return "an alarm component's kind, rows, messages and requirement do not agree";
+        case SchemaError::AlarmTooSmall:
+            return "an alarm component is too small for its rows";
         case SchemaError::ButtonGroupKeyTooSmall:
             return "a ButtonGroup key is smaller than a control's least extent";
         case SchemaError::ScalarInconsistent:
@@ -1118,6 +1124,8 @@ enum class SystemEvent : std::uint8_t {
     Unspecified,  ///< never valid in a compiled screen; the aggregate default
     NoOp,         ///< the press is recorded and does nothing else
     TriggerHalt,  ///< the press requests the host's halt path
+    AcknowledgeAlarm,  ///< the press requests the host's acknowledgement of the active alarms (#537)
+    PauseAudio,        ///< the press requests the host's audio pause (#537); the host owns the audio
 };
 
 /// The contract spelling of a clock format. Empty for `Unspecified` or an out-of-range cast, so a
@@ -1149,6 +1157,10 @@ enum class SystemEvent : std::uint8_t {
             return "NoOp";
         case SystemEvent::TriggerHalt:
             return "TriggerHalt";
+        case SystemEvent::AcknowledgeAlarm:
+            return "AcknowledgeAlarm";
+        case SystemEvent::PauseAudio:
+            return "PauseAudio";
         case SystemEvent::Unspecified:
             return {};
     }
@@ -1179,6 +1191,11 @@ enum class SystemEvent : std::uint8_t {
     }
     if (wire == "TriggerHalt") {
         return SystemEvent::TriggerHalt;
+    }
+    for (const SystemEvent event : {SystemEvent::AcknowledgeAlarm, SystemEvent::PauseAudio}) {
+        if (wire == toWire(event)) {
+            return event;
+        }
     }
     return std::nullopt;
 }
@@ -3918,6 +3935,198 @@ inline constexpr std::int32_t tableHeaderRule   = 2;                    ///< the
     return cost;
 }
 
+// ----------------------------------------------------------------------------------------------------------------
+// Alarm presentation (#537, ADR-062): the one closed priority set, shared with whatever else shows an alarm state.
+// ----------------------------------------------------------------------------------------------------------------
+
+/// The closed `alarm_priority` set. Bound by the host, never authored.
+enum class AlarmPriority : std::uint8_t {
+    Unspecified,  ///< never a valid binding; the aggregate default
+    High,
+    Medium,
+    Low,
+};
+
+inline constexpr std::array<AlarmPriority, 3> alarmPriorities{AlarmPriority::High, AlarmPriority::Medium, AlarmPriority::Low};
+
+[[nodiscard]] constexpr std::string_view toWire(AlarmPriority priority) noexcept {
+    switch (priority) {
+        case AlarmPriority::High:        return "High";
+        case AlarmPriority::Medium:      return "Medium";
+        case AlarmPriority::Low:         return "Low";
+        case AlarmPriority::Unspecified: return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<AlarmPriority> alarmPriorityFromWire(std::string_view wire) noexcept {
+    for (const AlarmPriority priority : alarmPriorities) {
+        if (wire == toWire(priority)) {
+            return priority;
+        }
+    }
+    return std::nullopt;
+}
+
+/// The colour of a priority's mark. Colour never carries the priority alone: see the bars and the word.
+[[nodiscard]] constexpr std::string_view alarmColorToken(AlarmPriority priority) noexcept {
+    switch (priority) {
+        case AlarmPriority::High:        return "Theme.Colors.Fault";
+        case AlarmPriority::Medium:      return "Theme.Colors.Alert";
+        case AlarmPriority::Low:         return "Theme.Colors.PrimaryAction";
+        case AlarmPriority::Unspecified: return {};
+    }
+    return {};
+}
+
+/// The fixed key of a priority's word, required in every approved locale of a screen that shows alarms.
+[[nodiscard]] constexpr std::string_view alarmWordKey(AlarmPriority priority) noexcept {
+    switch (priority) {
+        case AlarmPriority::High:        return "STR-ALARM-HIGH";
+        case AlarmPriority::Medium:      return "STR-ALARM-MEDIUM";
+        case AlarmPriority::Low:         return "STR-ALARM-LOW";
+        case AlarmPriority::Unspecified: return {};
+    }
+    return {};
+}
+
+/// The shape of a priority's mark: this many upright bars.
+[[nodiscard]] constexpr std::int32_t alarmBars(AlarmPriority priority) noexcept {
+    switch (priority) {
+        case AlarmPriority::High:        return 3;
+        case AlarmPriority::Medium:      return 2;
+        case AlarmPriority::Low:         return 1;
+        case AlarmPriority::Unspecified: return 0;
+    }
+    return 0;
+}
+
+/// The flashing period of a priority over injected time, or 0 for a steady mark. A property of the priority,
+/// never of a screen; the host's reduced-motion setting does not remove it.
+[[nodiscard]] constexpr std::uint32_t alarmFlashPeriodMs(AlarmPriority priority) noexcept {
+    switch (priority) {
+        case AlarmPriority::High:        return 500;
+        case AlarmPriority::Medium:      return 2000;
+        case AlarmPriority::Low:         return 0;
+        case AlarmPriority::Unspecified: return 0;
+    }
+    return 0;
+}
+
+/// Whether the mark is drawn filled at `nowMs`: an unacknowledged alarm flashes between filled and outlined, or is
+/// steadily filled when its priority does not flash; an acknowledged one is steadily outlined.
+[[nodiscard]] constexpr bool alarmFilled(AlarmPriority priority, bool acknowledged, std::uint64_t nowMs) noexcept {
+    if (acknowledged) {
+        return false;
+    }
+    const std::uint32_t period = alarmFlashPeriodMs(priority);
+    return period == 0 || nowMs % period < period / 2U;
+}
+
+enum class AlarmKind : std::uint8_t {
+    Unspecified,
+    Banner,  ///< `AlarmBanner`: at most one alarm
+    List,    ///< `AlarmList`: up to `maxRows` alarms, in the host's order
+};
+
+/// The spelling of the component each kind is.
+[[nodiscard]] constexpr std::string_view toWire(AlarmKind kind) noexcept {
+    switch (kind) {
+        case AlarmKind::Banner:      return "AlarmBanner";
+        case AlarmKind::List:        return "AlarmList";
+        case AlarmKind::Unspecified: return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<AlarmKind> alarmKindFromWire(std::string_view wire) noexcept {
+    for (const AlarmKind kind : {AlarmKind::Banner, AlarmKind::List}) {
+        if (wire == toWire(kind)) {
+            return kind;
+        }
+    }
+    return std::nullopt;
+}
+
+struct AlarmSpec {
+    AlarmKind                         kind{AlarmKind::Unspecified};
+    std::string_view                  requirement{};
+    std::string_view                  source{};
+    std::span<const std::string_view> messageKeys{};  ///< the closed `messages` list, selected by index
+    std::uint8_t                      maxRows{0};     ///< 1 on a banner
+
+    [[nodiscard]] constexpr bool operator==(const AlarmSpec& other) const noexcept {
+        return kind == other.kind && requirement == other.requirement && source == other.source && maxRows == other.maxRows
+               && std::ranges::equal(messageKeys, other.messageKeys);
+    }
+};
+
+inline constexpr std::size_t  maxAlarmRows        = 8;
+inline constexpr std::size_t  maxAlarmMessages    = 64;
+inline constexpr std::int32_t alarmInset          = 4;    ///< between a row's edge and what it holds
+inline constexpr std::int32_t alarmGap            = 8;    ///< between the mark, the word and the message
+inline constexpr std::int32_t alarmMarkExtent     = 32;   ///< the mark's side, where a row is tall enough
+inline constexpr std::int32_t alarmWordExtent     = 128;  ///< the priority word's widest column
+inline constexpr std::int32_t alarmRowLeast       = 24;   ///< the shortest row
+inline constexpr std::int32_t alarmMessageLeast   = 64;   ///< the narrowest message column
+
+/// Row `row` of an alarm node, top down: the node's height shared equally by its `maxRows`.
+[[nodiscard]] constexpr NodeRect alarmRow(const AlarmSpec& spec, NodeRect bounds, std::size_t row) noexcept {
+    const std::int32_t height = bounds.height / std::max<std::int32_t>(spec.maxRows, 1);
+    return {.x = bounds.x, .y = bounds.y + static_cast<std::int32_t>(row) * height, .width = bounds.width, .height = height};
+}
+
+/// The square the priority mark is drawn in.
+[[nodiscard]] constexpr NodeRect alarmMark(NodeRect row) noexcept {
+    const std::int32_t side = std::max(std::min(alarmMarkExtent, row.height - 2 * alarmInset), 0);
+    return {.x = row.x + alarmInset, .y = row.y + (row.height - side) / 2, .width = side, .height = side};
+}
+
+/// Bar `bar` of the `alarmBars(priority)` bars inside `mark`.
+[[nodiscard]] constexpr NodeRect alarmBar(NodeRect mark, AlarmPriority priority, std::size_t bar) noexcept {
+    const std::int32_t width = std::max(mark.width / 8, 2);
+    const std::int32_t span  = (2 * alarmBars(priority) - 1) * width;
+    const std::int32_t inset = std::max(mark.height / 5, 2);
+    return {.x      = mark.x + (mark.width - span) / 2 + static_cast<std::int32_t>(bar) * 2 * width,
+            .y      = mark.y + inset,
+            .width  = width,
+            .height = mark.height - 2 * inset};
+}
+
+/// Where the priority's word is drawn.
+[[nodiscard]] constexpr NodeRect alarmWord(NodeRect row) noexcept {
+    const NodeRect mark = alarmMark(row);
+    return {.x      = mark.x + mark.width + alarmGap,
+            .y      = row.y + alarmInset / 2,
+            .width  = std::min(row.width / 4, alarmWordExtent),
+            .height = row.height - alarmInset};
+}
+
+/// Where the message is drawn: the rest of the row.
+[[nodiscard]] constexpr NodeRect alarmMessage(NodeRect row) noexcept {
+    const NodeRect     word = alarmWord(row);
+    const std::int32_t x    = word.x + word.width + alarmGap;
+    return {.x = x, .y = word.y, .width = row.x + row.width - alarmInset - x, .height = word.height};
+}
+
+[[nodiscard]] constexpr bool alarmFits(const AlarmSpec& spec, NodeRect bounds) noexcept {
+    if (spec.maxRows == 0 || spec.maxRows > maxAlarmRows) {
+        return false;
+    }
+    const NodeRect row = alarmRow(spec, bounds, 0);
+    return row.height >= alarmRowLeast && alarmMessage(row).width >= alarmMessageLeast;
+}
+
+/// The most solid primitives an alarm node records beside its words: the region's four edges, and per row the
+/// mark's face or outline and its bars.
+[[nodiscard]] constexpr mdux::draw::PrimitiveCost alarmCost(const AlarmSpec& spec) noexcept {
+    mdux::draw::PrimitiveCost cost = mdux::draw::quadCost + mdux::draw::quadCost + mdux::draw::quadCost + mdux::draw::quadCost;
+    for (std::size_t row = 0; row < spec.maxRows && row < maxAlarmRows; ++row) {
+        cost = cost + mdux::draw::borderCost + mdux::draw::quadCost + mdux::draw::quadCost + mdux::draw::quadCost;
+    }
+    return cost;
+}
+
 /// The closed `dialog_buttons` set (#533, ADR-061): which answers a dialog offers. There is no free button list.
 enum class DialogButtons : std::uint8_t { Unspecified, Ok, OkCancel, YesNo, ConfirmCancel };
 
@@ -4092,7 +4301,8 @@ using NodePayload = std::variant<PanelSpec,
                                  MessageSpec,
                                  KeyboardSpec,
                                  DateTimeSpec,
-                                 DialogSpec>;
+                                 DialogSpec,
+                                 AlarmSpec>;
 
 /// The token a face's border is drawn in (#524): the colour a theme draws its text in over its ground. It differs
 /// from the ground in every theme by the same rule that keeps the text legible, so a border is always seen against
@@ -4153,7 +4363,7 @@ struct FaceLook {
 
 /// The one never-cover table (ADR-043 decision 3, ADR-059): whether anything drawn above the screen's own
 /// nodes - an open `Dropdown`'s list or a modal layer - may lie over a node of this payload. Never over a
-/// critical control, a live value or a live picture. A later alarm or patient-banner component (#388 E1,
+/// critical control, a live value, a live picture or an alarm (#537). A later patient-banner component (#388
 /// E11) is added to this table, not to a second one.
 [[nodiscard]] constexpr bool layerMayCover(NodePayload payload) noexcept {
     return !std::holds_alternative<CriticalButtonSpec>(payload) && !std::holds_alternative<SignalTraceSpec>(payload)
@@ -4161,7 +4371,7 @@ struct FaceLook {
            && !std::holds_alternative<ClockSpec>(payload) && !std::holds_alternative<StatusIndicatorSpec>(payload)
            && !std::holds_alternative<ScalarSpec>(payload) && !std::holds_alternative<ActivityIndicatorSpec>(payload)
            && !std::holds_alternative<ChartSpec>(payload) && !std::holds_alternative<TableSpec>(payload) && !std::holds_alternative<MarkSpec>(payload)
-           && !std::holds_alternative<MessageSpec>(payload);
+           && !std::holds_alternative<MessageSpec>(payload) && !std::holds_alternative<AlarmSpec>(payload);
 }
 
 /// Whether two rectangles share at least one pixel.
@@ -4271,7 +4481,8 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
     return std::holds_alternative<PanelSpec>(payload) || std::holds_alternative<DividerSpec>(payload) || std::holds_alternative<LabelSpec>(payload)
            || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<ButtonSpec>(payload)
            || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload)
-           || std::holds_alternative<SelectionSpec>(payload) || std::holds_alternative<TableSpec>(payload) || std::holds_alternative<DialogSpec>(payload);
+           || std::holds_alternative<SelectionSpec>(payload) || std::holds_alternative<TableSpec>(payload) || std::holds_alternative<DialogSpec>(payload)
+           || std::holds_alternative<AlarmSpec>(payload);
 }
 
 /// `rect` reflected across a surface `width` pixels wide. Computed wide and narrowed, so a rectangle
@@ -4333,6 +4544,9 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
     }
     if (std::holds_alternative<StatusIndicatorSpec>(node.payload)) {
         return "StatusIndicator";
+    }
+    if (const auto* alarm = std::get_if<AlarmSpec>(&node.payload)) {
+        return toWire(alarm->kind);
     }
     if (const auto* field = std::get_if<TextInputSpec>(&node.payload)) {
         return textFieldName(*field);
@@ -4406,7 +4620,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 29, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 30, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -4429,6 +4643,9 @@ static_assert(std::variant_size_v<NodePayload> == 29, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<StatusIndicatorSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<AlarmSpec>(&payload)) {
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<TextInputSpec>(&payload)) {
@@ -4960,6 +5177,23 @@ template <typename Member>
         }
         return requireColor(spec->colorToken);
     }
+    if (const auto* spec = std::get_if<AlarmSpec>(&payload)) {
+        if (toWire(spec->kind).empty() || spec->maxRows == 0 || spec->maxRows > maxAlarmRows || (spec->kind == AlarmKind::Banner && spec->maxRows != 1)
+            || spec->messageKeys.empty() || spec->messageKeys.size() > maxAlarmMessages) {
+            return mdux::core::err(SchemaError::AlarmInconsistent);
+        }
+        for (const std::string_view name : {spec->requirement, spec->source}) {
+            if (const auto named = require(name); !named.has_value()) {
+                return named;
+            }
+        }
+        for (const std::string_view key : spec->messageKeys) {
+            if (const auto named = require(key); !named.has_value()) {
+                return named;
+            }
+        }
+        return {};
+    }
     if (const auto* spec = std::get_if<DialogSpec>(&payload)) {
         if (toWire(spec->kind).empty() || toWire(spec->buttons).empty()) {
             return mdux::core::err(SchemaError::DialogInconsistent);
@@ -5417,7 +5651,8 @@ template <typename Member>
            || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload)
            || labelledScale(payload) || std::holds_alternative<ChartSpec>(payload) || std::holds_alternative<TableSpec>(payload)
            || std::holds_alternative<MessageSpec>(payload) || std::holds_alternative<KeyboardSpec>(payload)
-           || std::holds_alternative<DateTimeSpec>(payload) || std::holds_alternative<DialogSpec>(payload);
+           || std::holds_alternative<DateTimeSpec>(payload) || std::holds_alternative<DialogSpec>(payload)
+           || std::holds_alternative<AlarmSpec>(payload);
 }
 
 /// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or
@@ -5754,6 +5989,9 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
         }
         if (const auto* activity = std::get_if<ActivityIndicatorSpec>(&payload); activity != nullptr && scalarCircle(node.bounds).radius < 8) {
             return err(SchemaError::ScalarTooSmall);
+        }
+        if (const auto* alarm = std::get_if<AlarmSpec>(&payload); alarm != nullptr && validatePayload(payload).has_value() && !alarmFits(*alarm, node.bounds)) {
+            return err(SchemaError::AlarmTooSmall);
         }
         if (const auto* scale = std::get_if<ScaleSpec>(&payload); scale != nullptr && measurable) {
             if (!scaleFits(*scale, node.bounds)) {

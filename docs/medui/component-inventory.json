@@ -438,6 +438,18 @@
     {
       "entry": "MDUX-X033",
       "proposal": "A2-DRAFT-D2"
+    },
+    {
+      "entry": "CriticalButton.on_press=AcknowledgeAlarm",
+      "proposal": "A2-DRAFT-E1"
+    },
+    {
+      "entry": "CriticalButton.on_press=PauseAudio",
+      "proposal": "A2-DRAFT-E1"
+    },
+    {
+      "entry": "MDUX-X034",
+      "proposal": "A2-DRAFT-E1"
     }
   ],
   "components": [
@@ -1010,7 +1022,8 @@
         "AC-01": {
           "status": "met",
           "evidence": [
-            "medui-conformance.toml"
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
           ]
         },
         "AC-02": {
@@ -4960,13 +4973,175 @@
     },
     {
       "name": "AlarmBanner",
-      "status": "proposed",
-      "workstream": "E1"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-E1",
+      "workstream": "E1",
+      "issue": 537,
+      "stateCarriers": [
+        "shape",
+        "keyed-text"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "vertices, indices and commands are computed from the rows and longest words and refused above the budget; no draw-time or memory figure"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/AlarmTests.cpp"
+          ],
+          "note": "priority and message are members of closed sets; the order and the acknowledged state are the host's"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "read, not operated; the two requests are CriticalButtons with the existing activation paths; no usability evaluation"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "every priority, flash phase and acknowledged state is rendered and the region takes the data-quality states; none is pinned by a golden"
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/alarm-panel/goldens.json",
+            "tools/verify/Driver.cpp"
+          ]
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F11",
+          "note": "words keyed in every approved locale; no native review"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized and shown on the gallery's indicators page; the preview binds no alarm"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/alarm-presentation.json"
+          ]
+        }
+      }
     },
     {
       "name": "AlarmList",
-      "status": "proposed",
-      "workstream": "E1"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-E1",
+      "workstream": "E1",
+      "issue": 537,
+      "stateCarriers": [
+        "shape",
+        "keyed-text"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "vertices, indices and commands are computed from the rows and longest words and refused above the budget; no draw-time or memory figure"
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/AlarmTests.cpp"
+          ],
+          "note": "priority and message are members of closed sets; the order and the acknowledged state are the host's"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "read, not operated; the two requests are CriticalButtons with the existing activation paths; no usability evaluation"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "every priority, flash phase and acknowledged state is rendered and the region takes the data-quality states; none is pinned by a golden"
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/alarm-panel/goldens.json",
+            "tools/verify/Driver.cpp"
+          ]
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F11",
+          "note": "words keyed in every approved locale; no native review"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized and shown on the gallery's indicators page; the preview binds no alarm"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/alarm-presentation.json"
+          ]
+        }
+      }
     },
     {
       "name": "ParameterTile",
