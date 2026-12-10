@@ -1,0 +1,12 @@
+# The quality panel's scenario (#539), compiled and verified as the table panel's is.
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/quality-panel-stated/.
+
+[package]
+id     = "quality-panel-stated"
+source = "recipes/scenario/quality-panel-stated/stated.scenario"
+screen = "quality-panel"

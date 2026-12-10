@@ -491,6 +491,7 @@ enum class ScreenError : std::uint8_t {
     AlarmMessageOutOfRange,        ///< an alarm's message is not a position in the node's closed `messages` list
     AlarmRowsExceeded,             ///< more active alarms than the node's rows; never truncated
     AlarmTextUnbound,              ///< an active alarm with no bound text: its word and message cannot be shown
+    UnstatedDataQuality,           ///< the screen requires every bound value to state its data quality, and one states none (#539)
 };
 
 // The two token failures are kept apart because the schema keeps them apart, and for its reason: a
@@ -1702,7 +1703,9 @@ static_assert(!std::is_aggregate_v<ChartBinding>, "a ChartBinding must only be o
  */
 struct TableCell {
     std::optional<std::int64_t> value{};
-    std::uint8_t                quality{0};
+    /// Absent reads as `Valid`, except on a screen that declares `requiresStatedQuality`, which refuses a
+    /// cell holding a value with no member (#539).
+    std::optional<std::uint8_t> quality{};
 };
 
 /**

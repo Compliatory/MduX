@@ -314,6 +314,24 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
             assert status == 200, drawn
             status, unbound = call("frame", {**paged, "fixture": {"tables": {**held, "records": None}, "selections": picked}})
             assert status == 200 and unbound["pngBase64"] != drawn["pngBase64"], unbound
+        # A screen that takes no unstated data quality (#539): it lists the members it needs, and refuses without them.
+        stated = {"schemaVersion": 1, "recipe": "recipes/screen/quality-panel.toml"}
+        status, quality_screen = call("compile", stated)
+        assert status == 200, quality_screen
+        needed = [b["key"] for b in quality_screen["requiredBindings"] if b["kind"] == "DataQuality"]
+        assert needed == ["count", "now", "link", "channels"][:3], needed
+        shown = {**stated, "locale": "en-US", "clearColor": {"r": 0, "g": 0, "b": 0, "a": 255},
+                 "fixture": {"readings": {"count": 7}, "statuses": {"link": 0}, "tables": {"channels": None},
+                             "clock": {"year": 2026, "month": 12, "day": 10, "hour": 8, "minute": 0, "second": 0,
+                                       "colorToken": "Theme.Colors.Title"},
+                             "quality": {key: 0 for key in needed}}}
+        for lacking in needed:
+            quality = {key: 0 for key in needed if key != lacking}
+            refused = call("frame", {**shown, "fixture": {**shown["fixture"], "quality": quality}})
+            assert refused[0] == 422 and "data quality" in str(refused[1]), (lacking, refused)
+        if mode == "pixel":
+            status, drawn = call("frame", shown)
+            assert status == 200, drawn
         # The choice controls (#449): each needs its value, and an impossible one is refused.
         choices = {"schemaVersion": 1, "recipe": "recipes/screen/choice-panel.toml"}
         status, choice_screen = call("compile", choices)

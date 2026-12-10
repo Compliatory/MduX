@@ -30,6 +30,8 @@ import std;
 import speclab;
 import mdux.evidence.json;
 import mdux.medui.schema;
+import mdux.medui.screen;
+import mdux.tools.medui.package;
 import mdux.tools.cli;
 import mdux.tools.medui.check;
 import mdux.tools.medui.diagnostics;
@@ -40,6 +42,8 @@ import mdux.tools.medui.semantic;
 #include "../framework/SpecLabBridge.hpp"
 
 namespace {
+
+using speclab::core::Assertions;
 
 namespace md   = mdux::tools::medui;
 namespace cli  = mdux::tools::cli;
@@ -503,6 +507,55 @@ const mdux::spec::Register theCommittedDocumentIsCurrent{
                                                 "`mdux-meduic --grammar > docs/medui/grammar.json` ({} bytes committed, {} emitted)",
                                                 committed.size(),
                                                 emitted.size()));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register qualityApplicabilityMatchesTheRuntime{
+    "The grammar's data-quality applicability is what the runtime accepts, on every committed screen",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-grammar-quality-applicability-matches-runtime")
+            .Given("the grammar's declaration for each component, and every committed screen package", [] {})
+            .When("each node is offered a data quality", [] {})
+            .Then("the runtime takes it exactly where the grammar says `node`, and every declared component is covered",
+                  [] {
+                      mdux::spec::Checks                              checks;
+                      std::map<std::string, std::string, std::less<>> declared;
+                      for (const json::Value& component : arrayAt(document(), "components")) {
+                          const json::Value* quality = component.find("dataQuality");
+                          const std::string  name{stringAt(component, "name")};
+                          checks.expect(quality != nullptr, name + " declares its applicability");
+                          if (quality != nullptr) {
+                              declared.emplace(name, std::string{stringAt(*quality, "applicability")});
+                          }
+                      }
+                      std::set<std::string, std::less<>> seen;
+                      const std::filesystem::path        screens = std::filesystem::path{MDUX_REPO_ROOT} / "generated" / "screen";
+                      for (const auto& entry : std::filesystem::directory_iterator{screens}) {
+                          std::ifstream     file{entry.path() / "package.json", std::ios::binary};
+                          const std::string text{std::istreambuf_iterator<char>{file}, {}};
+                          const auto        read = md::readPackage(text, "package.json");
+                          Assertions::require(read.ok(), "{} reads", entry.path().string());
+                          const mdux::medui::ScreenPackage screen = read.document.package();
+                          for (const mdux::medui::CompiledNode& node : screen.nodes) {
+                              const auto kind = declared.find(mdux::medui::kindName(node));
+                              if (kind == declared.end()) {
+                                  continue;  // the synthesised ground of a container
+                              }
+                              seen.insert(kind->first);
+                              const std::array<mdux::medui::StateSlot, 1> slot{mdux::medui::StateSlot{.nodeId = node.id, .quality = 1}};
+                              const bool takes = mdux::medui::StateBinding::create(screen, slot).has_value();
+                              checks.expect(takes == (kind->second == "node"),
+                                            std::format("{} '{}' is declared {}", kind->first, node.id, kind->second));
+                          }
+                      }
+                      for (const auto& [name, applicability] : declared) {
+                          if (applicability != "excluded") {
+                              checks.expect(seen.contains(name), name + " is on a committed screen");
+                          }
+                      }
                       checks.raise();
                   })
             .Execute();

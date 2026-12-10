@@ -1505,7 +1505,8 @@ ms::ScreenPackage ScreenDocument::package() const noexcept {
         .focusOrder            = focusOrder_,
         .initialFocus          = initialFocus_,
         .neighbours            = neighbours_,
-        .mirroredNeighbours    = mirroredNeighbours_
+        .mirroredNeighbours    = mirroredNeighbours_,
+        .requiresStatedQuality = requiresStatedQuality_
     };
 }
 
@@ -1653,6 +1654,10 @@ std::string writePackage(const ms::ScreenPackage& package) {
     put(root, "id", json::Value::string(std::string{package.id}));
     put(root, "kind", json::Value::string(std::string{ms::packageKind}));
     put(root, "nodes", json::Value::array(std::move(nodes)));
+    // Written only when declared (ADR-063), so a screen without it keeps its bytes.
+    if (package.requiresStatedQuality) {
+        put(root, "requiresStatedQuality", json::Value::boolean(true));
+    }
     put(root, "schemaVersion", json::Value::unsignedInteger(package.schemaVersion));
     put(root, "surfaceHeight", json::Value::integer(package.surfaceHeight));
     put(root, "surfaceWidth", json::Value::integer(package.surfaceWidth));
@@ -3213,7 +3218,8 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
         return result;
     }
 
-    static constexpr std::array<std::string_view, 13> rootMembers{"approvedIconPackages",
+    static constexpr std::array<std::string_view, 14> rootMembers{"approvedIconPackages",
+                                                                  "requiresStatedQuality",
                                                                   "focus",
                                                                   "fontSheet",
                                                                   "approvedImagePackages",
@@ -3466,6 +3472,14 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
         document.addNode(ms::CompiledNode{.id = document.intern(*nodeId), .bounds = *bounds, .payload = payload});
     }
 
+    if (const json::Value* stated = root.find("requiresStatedQuality"); stated != nullptr) {
+        // The writer emits it only as true, so false is not a spelling it produced.
+        if (!stated->asBool().value_or(false)) {
+            sink.fail(memberWrong, "the package member 'requiresStatedQuality' is written only as true");
+            return result;
+        }
+        document.requireStatedQuality(true);
+    }
     document.arrangeMirrored();
     if (const json::Value* focus = root.find("focus"); focus != nullptr && !readFocus(*focus, document, sink)) {
         return result;

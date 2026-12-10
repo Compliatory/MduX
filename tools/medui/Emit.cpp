@@ -923,6 +923,9 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
     if (!package.mirroredNeighbours.empty()) {
         out += "    .mirroredNeighbours = mirroredNeighbours,\n";
     }
+    if (package.requiresStatedQuality) {
+        out += "    .requiresStatedQuality = true,\n";
+    }
     out += "};\n\n";
 
     out += "// The screen is checked where it is defined, so a malformed one is a build failure in\n";

@@ -735,7 +735,12 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
             continue;
         }
         std::vector<ms::StateSlot> without{ctx.stateSlots.begin(), ctx.stateSlots.end()};
-        std::erase_if(without, [&](const ms::StateSlot& other) { return other.nodeId == slot.nodeId; });
+        // Cleared rather than erased: a screen may refuse a node with no slot at all (ADR-063).
+        for (ms::StateSlot& other : without) {
+            if (other.nodeId == slot.nodeId) {
+                other = ms::StateSlot{.nodeId = other.nodeId};
+            }
+        }
         auto plainList = ctx.record(*leg.storage, without, nullptr);
         if (!plainList) {
             leg.renderFailed.insert(marker);

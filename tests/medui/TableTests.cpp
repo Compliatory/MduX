@@ -192,6 +192,16 @@ struct Frame {
 }
 
 template <class Body>
+[[nodiscard]] bool throws(Body body) {
+    try {
+        body();
+    } catch (const std::runtime_error& error) {
+        return std::string_view{error.what()} == ms::describe(ms::ScreenError::UnstatedDataQuality);
+    }
+    return false;
+}
+
+template <class Body>
 [[nodiscard]] auto scenario(std::string_view name, Body body) {
     return speclab::Test(std::string{name})
         .Given("a paged table of ten rows at most, four a page", [] {})
@@ -320,6 +330,26 @@ const mdux::spec::Register drawing{
             }
             const Frame blank = draws(fixture, slotOf(absent));
             checks.expect(blank.vertices.size() < first.vertices.size() && blank.tables == 1, "an absent value is left blank");
+        });
+    }};
+
+const mdux::spec::Register statedCells{
+    "A screen that requires a stated data quality refuses a table cell that states none",
+    "evidence-unit",
+    [] {
+        return scenario("medui-table-stated-quality", [](mdux::spec::Checks& checks) {
+            Fixture fixture;
+            fixture.screen.requiresStatedQuality = true;
+            auto cells = rowsOf(4);
+            checks.expect(draws(fixture, slotOf(cells)).tables == 1, "stated cells are drawn");
+            cells[4].quality.reset();
+            checks.expect(throws([&] { static_cast<void>(draws(fixture, slotOf(cells))); }), "an unstated cell is refused");
+            cells[4].value.reset();
+            checks.expect(draws(fixture, slotOf(cells)).tables == 1, "a cell with no value has nothing to state");
+            fixture.screen.requiresStatedQuality = false;
+            auto open = rowsOf(4);
+            open[4].quality.reset();
+            checks.expect(draws(fixture, slotOf(open)).vertices == draws(fixture, slotOf(rowsOf(4))).vertices, "the default reads absent as Valid");
         });
     }};
 

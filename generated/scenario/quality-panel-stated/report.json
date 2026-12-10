@@ -1,0 +1,54 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/quality-panel-stated/stated.scenario",
+      "sha256": "74ffe566addd6a60d670864da6e954b05a9f65445de09169f6267ba414d68c67"
+    },
+    {
+      "path": "generated/screen/quality-panel/package.json",
+      "sha256": "52acd40a7936deac1576ecb8899c97a5c09cd60e2e713dac9cf8765be829ffaf"
+    }
+  ],
+  "options": {
+    "id": "quality-panel-stated",
+    "screen": "quality-panel",
+    "source": "recipes/scenario/quality-panel-stated/stated.scenario",
+    "verification": {
+      "captures": [
+        "all-valid",
+        "in-doubt",
+        "recovered"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "4081fa84da309caff37c7fd55d2ff7a4cd03d01e6812aede7d9f6f6c0a5e8ed7"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "cf9bc6bcc1d5037729dcaba34d35304d67d5c7ec6acb54741795e032a908da54"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/quality-panel-stated.toml",
+    "sha256": "51ccce53d00954e707c857f6e8c229430792b2ebcf4e15b278d8f10b3fd4960e"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

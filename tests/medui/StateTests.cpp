@@ -145,6 +145,52 @@ struct Recorded {
     return *frame;
 }
 
+const mdux::spec::Register statedQuality{
+    "A screen that requires a stated data quality takes no silent Valid",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-state-stated-quality-required")
+            .Given("a screen whose recipe asked that every bound value state its data quality", [] {})
+            .When("it is rendered with a member for none, for all but one, and for each of its five bound values", [] {})
+            .Then("only the last is drawn, as the same bytes the default draws, and a refusal records nothing",
+                  [] {
+                      mdux::spec::Checks checks;
+                      ms::ScreenPackage  strict = screen;
+                      strict.requiresStatedQuality = true;
+                      static Frame frame;
+                      const auto   attempt = [&](const ms::ScreenPackage& shown, std::span<const ms::StateSlot> slots) {
+                          auto created = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, budget);
+                          Assertions::require(created.has_value(), "scratch");
+                          draw::DrawList list    = std::move(*created);
+                          const auto     binding = ms::StateBinding::create(shown, slots);
+                          Assertions::require(binding.has_value(), "binds");
+                          const auto rendered = ms::render(shown, list, {}, {}, {}, {}, {}, {}, {}, {}, *binding);
+                          const auto bytes    = std::as_bytes(list.vertices());
+                          return std::pair{rendered.has_value() ? std::optional<ms::ScreenError>{} : std::optional{rendered.error()},
+                                           std::vector<std::byte>{bytes.begin(), bytes.end()}};
+                      };
+                      std::vector<ms::StateSlot> all;
+                      for (const std::string_view id : boundIds) {
+                          all.push_back(qualitySlot(id, ms::DataQuality::Valid));
+                      }
+                      const auto none = attempt(strict, {});
+                      checks.expect(none.first == ms::ScreenError::UnstatedDataQuality && none.second.empty(), "no member: refused, nothing recorded");
+                      for (std::size_t left = 0; left < all.size(); ++left) {
+                          auto fewer = all;
+                          fewer.erase(fewer.begin() + static_cast<std::ptrdiff_t>(left));
+                          checks.expect(attempt(strict, fewer).first == ms::ScreenError::UnstatedDataQuality,
+                                        std::format("{} unstated is refused", boundIds[left]));
+                      }
+                      const auto stated   = attempt(strict, all);
+                      const auto standard = attempt(screen, {});
+                      checks.expect(!stated.first.has_value(), "every value stated: drawn");
+                      checks.expect(!standard.first.has_value(), "the default still takes an unstated value");
+                      checks.expect(stated.second == standard.second, "a stated Valid draws what the default draws");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 }  // namespace
 
 const mdux::spec::Register aReadingsMarkOnTheClearGroundStandsClearOfIt{

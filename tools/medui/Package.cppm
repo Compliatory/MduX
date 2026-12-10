@@ -237,6 +237,11 @@ public:
     void setFontSheet(const mdux::medui::FontSheet& sheet);
 
     /// Records the focus order, initial focus and directional tables (ADR-060). Interns their names.
+    /// Records that the screen takes no unstated data quality (ADR-063).
+    void requireStatedQuality(bool required) noexcept {
+        requiresStatedQuality_ = required;
+    }
+
     void setFocus(std::span<const mdux::medui::FocusStop>       order,
                   std::string_view                              initial,
                   std::span<const mdux::medui::FocusNeighbours> neighbours,
@@ -297,6 +302,7 @@ private:
     std::vector<mdux::medui::FocusNeighbours>         neighbours_;
     std::vector<mdux::medui::FocusNeighbours>         mirroredNeighbours_;
     std::string_view                                  initialFocus_;
+    bool                                              requiresStatedQuality_{false};
     std::vector<mdux::medui::FontApproval>            storedFonts;
     std::uint32_t                                     fontPageWidth{0};
     std::uint32_t                                     fontPageHeight{0};

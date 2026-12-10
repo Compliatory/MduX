@@ -1,6 +1,10 @@
 {
   "components": [
     {
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: its content is fixed when the screen is compiled"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -27,6 +31,10 @@
       "stateCarriers": []
     },
     {
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: its content is fixed when the screen is compiled"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -73,6 +81,10 @@
       "stateCarriers": []
     },
     {
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: its content is fixed when the screen is compiled"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -119,6 +131,10 @@
       "stateCarriers": []
     },
     {
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: its content is fixed when the screen is compiled"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -160,6 +176,10 @@
       "stateCarriers": []
     },
     {
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: it is operated, and its states are InteractionState"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -212,6 +232,10 @@
       ]
     },
     {
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: it is operated, and its states are InteractionState"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -299,6 +323,9 @@
       ]
     },
     {
+      "dataQuality": {
+        "applicability": "node"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -336,6 +363,9 @@
       ]
     },
     {
+      "dataQuality": {
+        "applicability": "node"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -378,6 +408,9 @@
       ]
     },
     {
+      "dataQuality": {
+        "applicability": "node"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -435,6 +468,9 @@
       ]
     },
     {
+      "dataQuality": {
+        "applicability": "node"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -492,6 +528,10 @@
       ]
     },
     {
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: its content is fixed when the screen is compiled"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -533,6 +573,9 @@
       "stateCarriers": []
     },
     {
+      "dataQuality": {
+        "applicability": "node"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -576,6 +619,9 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "node"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -628,6 +674,10 @@
       ]
     },
     {
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: its content is fixed when the screen is compiled"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -660,6 +710,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -723,6 +777,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -786,6 +844,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -878,6 +940,10 @@
       ]
     },
     {
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -941,6 +1007,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -1004,6 +1074,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: it is operated, and its states are InteractionState"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -1047,6 +1121,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: it is operated, and its states are InteractionState"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -1090,6 +1168,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -1153,6 +1235,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -1211,6 +1297,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -1274,6 +1364,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: its content is fixed when the screen is compiled"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -1326,6 +1420,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: its content is fixed when the screen is compiled"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -1368,6 +1466,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: its content is fixed when the screen is compiled"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -1410,6 +1512,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -1468,6 +1574,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -1531,6 +1641,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -1594,6 +1708,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -1652,6 +1770,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -1710,6 +1832,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "a value in doubt is left unbound (ADR-038 decision 9)"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -1788,6 +1914,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "a value in doubt is left unbound (ADR-038 decision 9)"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -1881,6 +2011,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "a value in doubt is left unbound (ADR-038 decision 9)"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -1964,6 +2098,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: it is operated, and its states are InteractionState"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -2062,6 +2200,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: it is operated, and its states are InteractionState"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -2120,6 +2262,9 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "node"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -2188,6 +2333,9 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "node"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -2261,6 +2409,9 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "node"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -2339,6 +2490,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: its content is fixed when the screen is compiled"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -2426,6 +2581,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: its content is fixed when the screen is compiled"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -2473,6 +2632,9 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "node"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -2561,6 +2723,9 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "node"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -2639,6 +2804,9 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "node"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -2722,6 +2890,9 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "cell"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -2835,6 +3006,9 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "cell"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -2943,6 +3117,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: its content is fixed when the screen is compiled"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -2985,6 +3163,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: its content is fixed when the screen is compiled"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -3027,6 +3209,9 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "node"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -3080,6 +3265,9 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "node"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -3138,6 +3326,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: it is operated, and its states are InteractionState"
+      },
       "fields": [
         {
           "domain": "Identifier",
@@ -3196,6 +3388,10 @@
     },
     {
       "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: it is operated, and its states are InteractionState"
+      },
       "fields": [
         {
           "domain": "Identifier",

@@ -1208,6 +1208,7 @@ foreach(mdux_screen_identifier_id IN LISTS mdux_screen_identifier_ids)
 endforeach()
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/screen_identifier_parity.tsv" "${mdux_screen_identifier_lines}")
 target_compile_definitions(medui_tools_spec PRIVATE
+    MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}"
     MDUX_SCREEN_IDENTIFIER_PARITY_FILE="${CMAKE_CURRENT_BINARY_DIR}/screen_identifier_parity.tsv")
 
 set_target_properties(medui_tools_spec

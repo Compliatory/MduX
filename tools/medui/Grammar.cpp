@@ -959,6 +959,78 @@ constexpr std::array<StateCarrier, 63> stateCarriers{
      }
 };
 
+/// Whether a component shows a bound value that a data quality can qualify (ADR-063): `node`, `cell`, or
+/// `excluded` with the reason. Stated for every entry; one missing here is refused by the inventory check.
+struct QualityApplicability {
+    std::string_view component;
+    std::string_view applicability;
+    std::string_view reason;  ///< given exactly when `excluded`
+};
+
+constexpr std::string_view staticContent = "shows no bound value: its content is fixed when the screen is compiled";
+constexpr std::string_view actionOnly    = "shows no bound value: it is operated, and its states are InteractionState";
+constexpr std::string_view choiceControl = "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)";
+constexpr std::string_view rangeControl  = "a value in doubt is left unbound (ADR-038 decision 9)";
+constexpr std::string_view entryControl  = "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)";
+
+constexpr std::array<QualityApplicability, 53> qualityApplicability{
+    {
+    {"NumericDisplay", "node", {}},
+    {"Clock", "node", {}},
+    {"StatusIndicator", "node", {}},
+    {"SignalTrace", "node", {}},
+    {"VulkanViewport", "node", {}},
+    {"Message", "node", {}},
+    {"ProgressBar", "node", {}},
+    {"Bar", "node", {}},
+    {"ArcGauge", "node", {}},
+    {"LineChart", "node", {}},
+    {"BarChart", "node", {}},
+    {"ScatterChart", "node", {}},
+    {"AlarmBanner", "node", {}},
+    {"AlarmList", "node", {}},
+    {"Table", "cell", {}},
+    {"List", "cell", {}},
+    {"Row", "excluded", staticContent},
+    {"Column", "excluded", staticContent},
+    {"Grid", "excluded", staticContent},
+    {"Overlay", "excluded", staticContent},
+    {"Label", "excluded", staticContent},
+    {"Image", "excluded", staticContent},
+    {"Paragraph", "excluded", staticContent},
+    {"Divider", "excluded", staticContent},
+    {"Icon", "excluded", staticContent},
+    {"Scale", "excluded", staticContent},
+    {"QrCode", "excluded", staticContent},
+    {"Barcode", "excluded", staticContent},
+    {"ActivityIndicator", "excluded", staticContent},
+    {"Button", "excluded", actionOnly},
+    {"CriticalButton", "excluded", actionOnly},
+    {"IconButton", "excluded", actionOnly},
+    {"ButtonGroup", "excluded", actionOnly},
+    {"Dialog", "excluded", actionOnly},
+    {"MessageBox", "excluded", actionOnly},
+    {"Keyboard", "excluded", actionOnly},
+    {"NumericKeypad", "excluded", actionOnly},
+    {"Checkbox", "excluded", choiceControl},
+    {"Switch", "excluded", choiceControl},
+    {"RadioGroup", "excluded", choiceControl},
+    {"SegmentedControl", "excluded", choiceControl},
+    {"ToggleButton", "excluded", choiceControl},
+    {"Dropdown", "excluded", choiceControl},
+    {"WheelPicker", "excluded", choiceControl},
+    {"OptionList", "excluded", choiceControl},
+    {"Slider", "excluded", rangeControl},
+    {"Stepper", "excluded", rangeControl},
+    {"RangeSlider", "excluded", rangeControl},
+    {"TextInput", "excluded", entryControl},
+    {"TextArea", "excluded", entryControl},
+    {"DatePicker", "excluded", entryControl},
+    {"TimePicker", "excluded", entryControl},
+    {"Calendar", "excluded", entryControl},
+    }
+};
+
 [[nodiscard]] json::Value componentSection() {
     std::vector<json::Value> rows;
     for (const ComponentRule& component : componentDictionary()) {
@@ -986,6 +1058,17 @@ constexpr std::array<StateCarrier, 63> stateCarriers{
             carriers.push_back(std::move(entry));
         }
         put(row, "stateCarriers", json::Value::array(std::move(carriers)));
+        for (const QualityApplicability& declared : qualityApplicability) {
+            if (declared.component != component.name) {
+                continue;
+            }
+            json::Value entry = json::Value::emptyObject();
+            put(entry, "applicability", text(declared.applicability));
+            if (!declared.reason.empty()) {
+                put(entry, "reason", text(declared.reason));
+            }
+            put(row, "dataQuality", std::move(entry));
+        }
         // ADR-027: marked for the same reason a local diagnostic is. The containers are described by
         // the `container` production, so only the content components are listed here.
         if (component.name == "Paragraph" || component.name == "Divider" || component.name == "Icon" || mdux::medui::choiceKindFromWire(component.name)

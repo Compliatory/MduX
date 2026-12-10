@@ -25,6 +25,14 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Stated data quality (#539, ADR-063)
+
+A screen whose recipe declares `[dataQuality] stated = true` refuses to render (`UnstatedDataQuality`) when a value it
+shows has no `DataQuality` member from the host; other screens are unchanged. `TableCell::quality` is now optional.
+`grammar.json` states for every component whether it takes a data quality, and the inventory check requires it.
+Table cell marks are verified by luminance. The `quality-panel` screen and its scenario are committed. The MedUI
+conformance vectors the draft rule names are not provided.
+
 ### Alarm presentation (#537, ADR-062)
 
 `AlarmBanner` shows the highest alarm the host reports and `AlarmList` the active ones, coded by colour, shape and

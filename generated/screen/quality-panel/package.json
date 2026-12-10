@@ -1,0 +1,174 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "table-panel-en-us",
+      "packageSha256": "eab082d31905ad95270fe07c4c65abec72c15948402f3a7abac0c5a385167190"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "table-panel-fr-fr",
+      "packageSha256": "46f8d1e05032123c5410ce6931734140f3e7cd42baa25a9003a90ec1b0ce3a4c"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "table-panel-ru-ru",
+      "packageSha256": "803e4ac9a047d052e341541686c0dc2eee579f52e886d470af8dbb380c518a83"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "table-panel-vi-vn",
+      "packageSha256": "6a3a362ab75a05a31a198ec8adf53992fc8175ad0968c4cb15a3f3537616d363"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 12288,
+    "maxVertices": 8192
+  },
+  "id": "quality-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 464,
+        "x": 8,
+        "y": 8
+      },
+      "id": "title",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 464,
+        "x": 8,
+        "y": 8
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-TB-TITLE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 464,
+        "x": 8,
+        "y": 40
+      },
+      "id": "count",
+      "kind": "NumericDisplay",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 464,
+        "x": 8,
+        "y": 40
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.ScoreDigits",
+        "requirement": "SRS-DQ-VALUES",
+        "source": "panel.count",
+        "templateId": "COUNT"
+      }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 228,
+        "x": 8,
+        "y": 112
+      },
+      "id": "now",
+      "kind": "Clock",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 228,
+        "x": 244,
+        "y": 112
+      },
+      "spec": {
+        "format": "TimeSeconds"
+      }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 228,
+        "x": 244,
+        "y": 112
+      },
+      "id": "link",
+      "kind": "StatusIndicator",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 228,
+        "x": 8,
+        "y": 112
+      },
+      "spec": {
+        "colorTokens": [
+          "Theme.Colors.Nominal",
+          "Theme.Colors.Alert"
+        ],
+        "requirement": "SRS-DQ-VALUES",
+        "source": "panel.link",
+        "stateKeys": [
+          "STR-TB-ON",
+          "STR-TB-OFF"
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 128,
+        "width": 464,
+        "x": 8,
+        "y": 168
+      },
+      "id": "channels",
+      "kind": "List",
+      "mirroredBounds": {
+        "height": 128,
+        "width": 464,
+        "x": 8,
+        "y": 168
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.TopbarBackground",
+        "columnKeys": [],
+        "columnKinds": [
+          "State"
+        ],
+        "maxRows": 4,
+        "rowsPerPage": 4,
+        "source": "panel.channels",
+        "stateKeys": [
+          "STR-TB-ON",
+          "STR-TB-OFF"
+        ],
+        "templateIds": [],
+        "templatePatterns": [],
+        "textKeys": []
+      }
+    }
+  ],
+  "requiresStatedQuality": true,
+  "schemaVersion": 1,
+  "surfaceHeight": 360,
+  "surfaceWidth": 480
+}
