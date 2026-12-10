@@ -1,0 +1,148 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/quality-panel/QualityPanel.medui",
+      "sha256": "194e26210eeef36b72317740d863c25b3bcfe00294fe6941863e2d2dcd2e3d72"
+    },
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+    },
+    {
+      "path": "generated/text/table-panel-en-us/package.json",
+      "sha256": "eab082d31905ad95270fe07c4c65abec72c15948402f3a7abac0c5a385167190"
+    },
+    {
+      "path": "generated/text/table-panel-en-us/runs.bin",
+      "sha256": "0c11806fa5cba4e093bca0f64b4d6b3194e0047b07b7a729648ac2da0b5f88a6"
+    },
+    {
+      "path": "generated/text/table-panel-fr-fr/package.json",
+      "sha256": "46f8d1e05032123c5410ce6931734140f3e7cd42baa25a9003a90ec1b0ce3a4c"
+    },
+    {
+      "path": "generated/text/table-panel-fr-fr/runs.bin",
+      "sha256": "24be13e653bd29ede2f502800089cb7b79da690a4a8ec9d68c08ff47d73340e3"
+    },
+    {
+      "path": "generated/text/table-panel-ru-ru/package.json",
+      "sha256": "803e4ac9a047d052e341541686c0dc2eee579f52e886d470af8dbb380c518a83"
+    },
+    {
+      "path": "generated/text/table-panel-ru-ru/runs.bin",
+      "sha256": "84bcbaa7161f099eeee5a8fa5a018b154f53582c1c022ea94a46525009c857e7"
+    },
+    {
+      "path": "generated/text/table-panel-vi-vn/package.json",
+      "sha256": "6a3a362ab75a05a31a198ec8adf53992fc8175ad0968c4cb15a3f3537616d363"
+    },
+    {
+      "path": "generated/text/table-panel-vi-vn/runs.bin",
+      "sha256": "e6838e4e56fad662cebb05c64e4a71eb0f10a7b03b2f4b07a5348d6632c09d5d"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 1024,
+      "maxIndices": 12288,
+      "maxVertices": 8192
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [],
+      "textCentiRatio": 450
+    },
+    "dataQuality": {
+      "stated": true
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-ui/package.json",
+    "id": "quality-panel",
+    "imagePackages": [],
+    "numericTemplates": [
+      {
+        "name": "COUNT",
+        "rendering": "###"
+      }
+    ],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
+    "source": "recipes/screen/quality-panel/QualityPanel.medui",
+    "surfaceHeight": 360,
+    "surfaceWidth": 480,
+    "textPackages": [
+      "generated/text/table-panel-en-us/package.json",
+      "generated/text/table-panel-fr-fr/package.json",
+      "generated/text/table-panel-ru-ru/package.json",
+      "generated/text/table-panel-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "path": "package.json",
+      "sha256": "52acd40a7936deac1576ecb8899c97a5c09cd60e2e713dac9cf8765be829ffaf"
+    },
+    {
+      "path": "states.json",
+      "sha256": "8856f869627cf6d53df5707245cc0638b3ba7e8a5f96ec0a2669552b7583a83b"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "cfa9eefe9544d6487745b4939ee78ca166d6f445e5835fc5e54079794e20121b"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/quality-panel.toml",
+    "sha256": "6f57dd585e2af9271db83d7e9acd1d611fff3184c0206d72b8409b015dff6097"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

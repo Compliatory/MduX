@@ -46,6 +46,8 @@ Three constraints from earlier decisions shape the answer:
    raw bytes. In particular **staleness is not derived from time**: the host owns the acquisition time,
    the freshness limit and the decision, and this is only how the decision reaches the display. The
    consequence is stated rather than hidden: a host that never says `Stale` shows every value as live.
+   **Amended by [ADR-063](ADR-063-stated-data-quality.md)**: a screen may require every bound value to state a
+   member, and then an absent one is refused rather than read as `Valid`.
 3. **Raw bytes, refused when outside the set.** A value past either set is `UnknownInteractionState`
    or `UnknownDataQuality` at `create()` and again at `render()`; never clamped, wrapped or drawn as
    the nearest member. An enum in the slot would have made the case unrepresentable and so untestable.

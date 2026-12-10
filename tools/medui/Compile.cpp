@@ -282,6 +282,11 @@ evidence::json::Value Recipe::toOptions() const {
         put(panel, "pixelPitchMicrometres", Value::unsignedInteger(*pixelPitchMicrometres));
         put(options, "panel", std::move(panel));
     }
+    if (requiresStatedQuality) {
+        Value quality = Value::emptyObject();
+        put(quality, "stated", Value::boolean(true));
+        put(options, "dataQuality", std::move(quality));
+    }
     // The figures themselves, so a report says what the screen was held to, not only a profile's name.
     if (touchProfile.has_value()) {
         const TouchMinima figures = touchMinima(*touchProfile);
@@ -585,6 +590,23 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
                    error.line(),
                    error.what(),
                    "[viewing] needs 'distanceMillimetres', a whole number of millimetres");
+            return std::nullopt;
+        }
+    }
+
+    // Whether the screen takes an unstated data quality (ADR-063). Absent keeps ADR-031's default.
+    if (const toml::Table* qualityTable = document.table("dataQuality"); qualityTable != nullptr) {
+        try {
+            const toml::Value& stated = qualityTable->require("stated");
+            if (!stated.asBoolean()) {
+                report(diagnostics, Code::RecipeMissingMember, std::string{recipePath}, stated.line(),
+                       "[dataQuality] is declared with 'stated = false'", "remove the table, or state 'stated = true'");
+                return std::nullopt;
+            }
+            recipe.requiresStatedQuality = true;
+        } catch (const toml::TomlError& error) {
+            report(diagnostics, Code::RecipeMissingMember, std::string{recipePath}, error.line(), error.what(),
+                   "[dataQuality] needs 'stated', the boolean true");
             return std::nullopt;
         }
     }
@@ -2308,6 +2330,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         }
         document.setFocus(plan.order, plan.initial, plan.neighbours, plan.mirroredNeighbours);
     }
+    document.requireStatedQuality(recipe.requiresStatedQuality);
     const ms::ScreenPackage package = document.package();
 
     // Every chart with every series full must fit the budget the recipe declares (#491): the data

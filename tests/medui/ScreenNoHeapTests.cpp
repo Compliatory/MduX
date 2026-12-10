@@ -2768,6 +2768,9 @@ const mdux::spec::Register statesAllocateNothing{"Drawing a node in each data qu
                                                                    const std::size_t            before  = allocations();
                                                                    std::size_t                  drawn   = 0;
                                                                    std::size_t                  refused = 0;
+                                                                   std::size_t                  unstated = 0;
+                                                                   ms::ScreenPackage            strict   = screen;
+                                                                   strict.requiresStatedQuality          = true;
                                                                    for (int round = 0; round < 4; ++round) {
                                                                        for (std::uint8_t quality = 0; quality < 6; ++quality) {
                                                                            slots[0].quality   = quality;
@@ -2781,6 +2784,10 @@ const mdux::spec::Register statesAllocateNothing{"Drawing a node in each data qu
                                                                                ++drawn;
                                                                            }
                                                                        }
+                                                                       // ADR-063: a screen that takes no unstated quality, offered none.
+                                                                       list.reset();
+                                                                       const auto bare = ms::render(strict, list, {});
+                                                                       unstated += !bare.has_value() && bare.error() == ms::ScreenError::UnstatedDataQuality ? 1U : 0U;
                                                                    }
                                                                    const std::size_t after = allocations();
 
@@ -2788,6 +2795,7 @@ const mdux::spec::Register statesAllocateNothing{"Drawing a node in each data qu
                                                                                  std::format("four qualities drawn four times each, got {}", drawn));
                                                                    checks.expect(refused == 8,
                                                                                  std::format("two out-of-set values refused four times, got {}", refused));
+                                                                   checks.expect(unstated == 4, std::format("an unstated quality refused each round, got {}", unstated));
                                                                    checks.expect(after == before,
                                                                                  std::format("no allocation, counter went {} to {}", before, after));
                                                                    checks.raise();

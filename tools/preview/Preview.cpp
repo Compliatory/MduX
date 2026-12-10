@@ -211,9 +211,24 @@ V requirements(const ms::ScreenPackage& screen) {
         put(item, "nodeId", V::string(std::string(n.id)));
         out.push_back(std::move(item));
     }
+    // A screen that takes no unstated quality (ADR-063) needs one member per node that can show one. The
+    // runtime is asked which nodes those are rather than the list being restated here.
+    if (screen.requiresStatedQuality) {
+        for (const auto& n : screen.nodes) {
+            const std::array<ms::StateSlot, 1> probe{ms::StateSlot{.nodeId = n.id, .quality = 1}};
+            if (!ms::StateBinding::create(screen, probe).has_value())
+                continue;
+            V item = V::emptyObject();
+            put(item, "kind", V::string("DataQuality"));
+            put(item, "key", V::string(std::string(n.id)));
+            put(item, "nodeId", V::string(std::string(n.id)));
+            out.push_back(std::move(item));
+        }
+    }
     return V::array(std::move(out));
 }
 struct Fixtures {
+    std::vector<ms::StateSlot>     states;
     std::vector<ms::ReadingSlot>   readings;
     std::vector<ms::StatusSlot>    statuses;
     std::vector<ms::TextInputSlot> fields;
@@ -236,7 +251,7 @@ struct Fixtures {
     std::optional<ms::CivilTime>   now;
     std::string                    clockColor;
     Fixtures(const ms::ScreenPackage& screen, const md::Recipe& recipe, const V& fixture) {
-        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates"});
+        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates", "quality"});
         std::set<std::pair<std::string, std::string>> used;
         auto                                          lookup = [&](std::string_view category, std::string_view key) -> const V& {
             const auto& table = member(fixture, category);
@@ -245,6 +260,22 @@ struct Fixtures {
             used.emplace(category, key);
             return member(table, key);
         };
+        // `quality` maps a node id to its `DataQuality` position. Optional; a screen that requires the
+        // member to be stated (ADR-063) is refused by the runtime without it.
+        if (const auto* quality = fixture.find("quality"); quality != nullptr) {
+            if (quality->kind() != V::Kind::Object)
+                fail("fixture quality must be an object");
+            for (const auto& stated : quality->members()) {
+                const auto* node = screen.find(stated.key);
+                if (node == nullptr)
+                    fail("quality names no node: " + stated.key);
+                used.emplace("quality", stated.key);
+                if (stated.value.kind() == V::Kind::Null)
+                    continue;
+                states.push_back(
+                    {.nodeId = node->id, .quality = static_cast<std::uint8_t>(number(*quality, stated.key, ms::dataQualityCount - 1))});
+            }
+        }
         for (const auto& n : screen.nodes) {
             if (auto numeric = std::get_if<ms::NumericDisplaySpec>(&n.payload)) {
                 const auto& v = lookup("readings", n.id);
@@ -558,6 +589,7 @@ void render(V&                            out,
     auto                                 plotted   = checked(ms::ChartBinding::create(screen, f.charts));
     auto                                 paged     = checked(ms::TableBinding::create(screen, f.tables));
     auto                                 dated     = checked(ms::DateTimeBinding::create(screen, f.dates, locale ? std::string_view{locale->text.locale} : std::string_view{}));
+    auto                                 marked    = checked(ms::StateBinding::create(screen, f.states));
     auto                                 clear     = color(member(request, "clearColor"));
     std::vector<mdux::draw::UiVertex>    vertices(screen.budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(screen.budget.maxIndices);
@@ -565,7 +597,7 @@ void render(V&                            out,
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, screen.budget);
     if (!list)
         fail("invalid draw storage");
-    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, {}, choices, ranges, listed, gauged, plotted, paged, {}, dated);
+    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, listed, gauged, plotted, paged, {}, dated);
     if (!frame)
         fail("runtime refused frame: " + std::string(ms::describe(frame.error())));
     auto shader = va::loadShader(inputs.root / "generated", ds, reader);

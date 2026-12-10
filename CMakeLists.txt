@@ -1271,6 +1271,27 @@ mdux_compile_screen(
         generated/font/dejavu-ui/atlas.bin
 )
 
+# The screen that takes no unstated data quality (#539), with the table panel's words.
+mdux_compile_screen(
+    ID quality-panel
+    RECIPE recipes/screen/quality-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/text/table-panel-en-us/package.json
+        generated/text/table-panel-en-us/runs.bin
+        generated/text/table-panel-fr-fr/package.json
+        generated/text/table-panel-fr-fr/runs.bin
+        generated/text/table-panel-ru-ru/package.json
+        generated/text/table-panel-ru-ru/runs.bin
+        generated/text/table-panel-vi-vn/package.json
+        generated/text/table-panel-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-ui/atlas.bin
+)
+
 # The scalar indicators (#490), with their own words.
 foreach(locale en-us fr-fr ru-ru vi-vn)
     mdux_bake_artifact(
@@ -2410,6 +2431,10 @@ mdux_emit_screen_package(
     OUT_MODULE MDUX_RANGE_SCREEN_MODULE
 )
 mdux_emit_screen_package(
+    ID quality-panel
+    OUT_MODULE MDUX_QUALITY_SCREEN_MODULE
+)
+mdux_emit_screen_package(
     ID table-panel
     OUT_MODULE MDUX_TABLE_SCREEN_MODULE
 )
@@ -2747,6 +2772,42 @@ add_test(NAME "verify.scenario.table-panel-paging"
         "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
 )
 set_tests_properties("verify.scenario.table-panel-paging" PROPERTIES LABELS "verify")
+
+# A host that states the quality of every value it shows (#539, ADR-063).
+mdux_bake_artifact(
+    KIND scenario
+    ID quality-panel-stated
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/quality-panel-stated.toml
+    SOURCES
+        recipes/scenario/quality-panel-stated/stated.scenario
+        generated/screen/quality-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/text/table-panel-en-us/package.json
+        generated/text/table-panel-en-us/runs.bin
+        generated/text/table-panel-fr-fr/package.json
+        generated/text/table-panel-fr-fr/runs.bin
+        generated/text/table-panel-ru-ru/package.json
+        generated/text/table-panel-ru-ru/runs.bin
+        generated/text/table-panel-vi-vn/package.json
+        generated/text/table-panel-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+add_test(NAME "verify.scenario.quality-panel-stated"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/quality-panel-stated"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.quality-panel-stated" PROPERTIES LABELS "verify")
 
 # Date and time stepping and its refusals (#489).
 mdux_bake_artifact(

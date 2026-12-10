@@ -4948,6 +4948,9 @@ struct ScreenPackage {
     /// The directional table of this arrangement and of the other one. Empty without an authored order.
     std::span<const FocusNeighbours> neighbours{};
     std::span<const FocusNeighbours> mirroredNeighbours{};
+    /// The screen refuses a bound value with no stated `DataQuality` (#539, ADR-063): `render()` then takes no
+    /// silent `Valid`. Declared by the screen's recipe; false leaves ADR-031's default.
+    bool requiresStatedQuality{false};
 
     /// The screen arranged for `wanted`: this package, or this package with its two node sets
     /// exchanged. Selection, never layout; nullopt when the other arrangement was not compiled. A host

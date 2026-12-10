@@ -249,6 +249,19 @@
         }
       }
     },
+    "dataQuality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stated"
+      ],
+      "description": "Present when the screen takes no unstated data quality (ADR-063). Absent keeps ADR-031's default.",
+      "properties": {
+        "stated": {
+          "type": "boolean"
+        }
+      }
+    },
     "contrast": {
       "type": "object",
       "additionalProperties": false,

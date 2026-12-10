@@ -164,6 +164,7 @@ struct Recipe {
     std::optional<std::uint32_t> pixelPitchMicrometres;  ///< `[panel]`; required by a screen with a touch target (ADR-049)
     std::optional<TouchProfile>  touchProfile;           ///< `[touch]`; required with it
     std::optional<std::uint32_t> viewingDistanceMillimetres;  ///< `[viewing]`; required with `[panel]` by a screen that draws text (ADR-050)
+    bool                         requiresStatedQuality{false};  ///< `[dataQuality] stated`: no silent `Valid` (ADR-063)
 
     /// The fully resolved options, as `report.json` records them.
     [[nodiscard]] evidence::json::Value toOptions() const;

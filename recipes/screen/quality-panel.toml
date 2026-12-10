@@ -1,0 +1,51 @@
+# The screen that opts into stated data quality (#539, ADR-063), in every approved theme. It reuses the
+# table panel's committed words; only the layout and the rule are its own.
+[package]
+id            = "quality-panel"
+source        = "recipes/screen/quality-panel/QualityPanel.medui"
+surfaceWidth  = 480
+surfaceHeight = 360
+
+[budget]
+maxVertices = 8192
+maxIndices  = 12288
+maxCommands = 1024
+
+[text]
+fontPackage = "generated/font/dejavu-ui/package.json"
+packages    = [
+    "generated/text/table-panel-en-us/package.json",
+    "generated/text/table-panel-fr-fr/package.json",
+    "generated/text/table-panel-ru-ru/package.json",
+    "generated/text/table-panel-vi-vn/package.json",
+]
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]
+
+# The same provisional minima as the other committed screens (ADR-033); neither has been clinically
+# validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455
+
+
+# A host must state the DataQuality of every value this screen shows, `Valid` included.
+[dataQuality]
+stated = true
+
+[numericTemplates]
+names      = ["COUNT"]
+renderings = ["###"]
+
+# The panel this demonstration screen declares (ADR-049). It has nothing to touch.
+[panel]
+pixelPitchMicrometres = 420
+
+# A demonstration viewing distance (ADR-050); it describes no product, and the minima are provisional.
+[viewing]
+distanceMillimetres = 700

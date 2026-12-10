@@ -1,0 +1,126 @@
+{
+  "captureNames": [
+    "all-valid",
+    "in-doubt",
+    "recovered"
+  ],
+  "id": "quality-panel-stated",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 10,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-DQ-VALUES"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "quality-panel",
+  "steps": [
+    {
+      "kind": "quality",
+      "node": "count",
+      "state": "Valid"
+    },
+    {
+      "kind": "quality",
+      "node": "now",
+      "state": "Valid"
+    },
+    {
+      "kind": "quality",
+      "node": "link",
+      "state": "Valid"
+    },
+    {
+      "kind": "bind",
+      "node": "channels",
+      "value": 3
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "field": "decorated",
+        "kind": "frame"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "all-valid"
+    },
+    {
+      "kind": "quality",
+      "node": "count",
+      "state": "Stale"
+    },
+    {
+      "kind": "quality",
+      "node": "now",
+      "state": "Stale"
+    },
+    {
+      "kind": "quality",
+      "node": "link",
+      "state": "Invalid"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 4,
+        "field": "decorated",
+        "kind": "frame"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "in-doubt"
+    },
+    {
+      "kind": "quality",
+      "node": "count",
+      "state": "OutOfRange"
+    },
+    {
+      "kind": "quality",
+      "node": "now",
+      "state": "Valid"
+    },
+    {
+      "kind": "quality",
+      "node": "link",
+      "state": "Valid"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 2,
+        "field": "decorated",
+        "kind": "frame"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "recovered"
+    }
+  ]
+}

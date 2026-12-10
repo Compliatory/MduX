@@ -200,6 +200,8 @@ CompositeResult runProduct(const std::filesystem::path& productDirectory, const 
             return result;
         }
         loaded->screen = *arranged;
+        // ADR-063: pixels are what is checked here, and no state is bound.
+        loaded->screen.requiresStatedQuality = false;
         for (const auto& approval : loaded->screen.approvedTextPackages) {
             auto assets = loadLocale(approval, loaded->screen.fontSheet, root, result.diagnostics);
             if (!assets) {

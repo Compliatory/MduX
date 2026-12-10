@@ -1,0 +1,33 @@
+# A host that states the data quality of every value it shows (#539, ADR-063, ADR-020).
+#
+# The screen's recipe declares `[dataQuality]`, so a frame with an unstated value is refused. The host
+# states `Valid` before the first frame: that is its own claim, which the runtime never makes for it. A
+# statement persists until changed. The cells of the list are stated by the replay host, row by row.
+
+scenario quality-panel-stated
+screen quality-panel
+version 1
+clock 2026-12-10 08:00:00
+requirement SRS-DQ-VALUES
+
+quality count Valid
+quality now Valid
+quality link Valid
+bind channels 3
+advance
+expect frame decorated 1
+capture all-valid
+
+quality count Stale
+quality now Stale
+quality link Invalid
+advance
+expect frame decorated 4
+capture in-doubt
+
+quality count OutOfRange
+quality now Valid
+quality link Valid
+advance
+expect frame decorated 2
+capture recovered

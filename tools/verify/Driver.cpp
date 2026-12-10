@@ -2123,7 +2123,9 @@ struct TableFrames {
                 const mm::NodeRect area    = mm::facing(node, mm::tableCell(*table, node.bounds, row, column));
                 const std::size_t  quality = (static_cast<std::size_t>(first + row) * columns + column) % mm::dataQualityCount;
                 cells.push_back(area);
-                if ((quality != 0) != differs(area)) {
+                // A mark is held to a difference in luminance (ADR-063), so it survives grey scale; a cell
+                // whose data is good is held to no difference at all.
+                if (quality != 0 ? !mv::stateMarkPresent(*plain, *marked, area, node.id, mv::RenderScope::localeFree()).held() : differs(area)) {
                     return std::format("on its {} page, row {} column {} {}",
                                        which,
                                        first + row,
@@ -2182,7 +2184,11 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
                                   std::make_move_iterator(packageRead.diagnostics.end()));
         return result;
     }
-    const auto compiled = packageRead.document.package();
+    auto       compiled = packageRead.document.package();
+    const bool canonical = mdux::tools::medui::writePackage(compiled) == *packageText;
+    // The verifier checks pixels, which ADR-063's rule does not change, and renders most frames with no state
+    // bound. So it holds the rule off here, in its own copy, rather than stating `Valid` at every render.
+    compiled.requiresStatedQuality = false;
     const auto arranged = compiled.variant(options.direction);
     const bool mirrored = options.direction == mdux::medui::LayoutDirection::RightToLeft;
     if (!arranged.has_value()) {
@@ -2190,7 +2196,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         return result;
     }
     const auto screen = *arranged;
-    if (mdux::tools::medui::writePackage(compiled) != *packageText || screenDirectory.filename() != screen.id) {
+    if (!canonical || screenDirectory.filename() != screen.id) {
         report(result.diagnostics, packagePath, "VUI001", "screen package is non-canonical or its id does not match its directory");
         return result;
     }

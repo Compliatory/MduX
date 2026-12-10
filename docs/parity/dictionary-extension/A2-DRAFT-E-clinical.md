@@ -104,8 +104,8 @@ pattern or text — so that a frozen reading is visibly not a reading.
 
 ### Conformance cases
 
-- BINDING: each bound value of each component carries a data-quality member; an absent member is
-  refused, never defaulted to `Valid`.
+- BINDING: each bound value of each component can carry a data-quality member. An absent member reads as
+  `Valid`, except on a screen that declares it takes no unstated quality, where it is refused.
 - PRESENTATION: for each bound component, the four variants, and an assertion that each non-valid
   variant has a non-colour difference observable in its rectangles.
 

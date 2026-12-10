@@ -1,0 +1,61 @@
+// The screen that takes no unstated data quality (#539, ADR-063): its recipe declares `[dataQuality]`, so
+// `render()` refuses a frame in which a value shown here has no `DataQuality` member from the host.
+//
+// It carries no clinical quantity: a count, the time, a state and a list of states.
+Screen QualityPanel {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 480px, 360px;
+
+    Label {
+        id: title;
+        width: 464px;
+        height: 24px;
+        text: t("STR-TB-TITLE");
+        color: Theme.Colors.Title;
+    }
+
+    NumericDisplay {
+        id: count;
+        width: 464px;
+        height: 64px;
+        requirement: "SRS-DQ-VALUES";
+        template: "COUNT";
+        source: "panel.count";
+        color: Theme.Colors.ScoreDigits;
+    }
+
+    Row {
+        id: status;
+        height: 48px;
+        spacing: 8px;
+
+        Clock {
+            id: now;
+            width: 228px;
+            height: 48px;
+            format: TimeSeconds;
+        }
+
+        StatusIndicator {
+            id: link;
+            width: 228px;
+            height: 48px;
+            requirement: "SRS-DQ-VALUES";
+            source: "panel.link";
+            states: [t("STR-TB-ON"), t("STR-TB-OFF")];
+            colors: [Theme.Colors.Nominal, Theme.Colors.Alert];
+        }
+    }
+
+    List {
+        id: channels;
+        width: 464px;
+        height: 128px;
+        source: "panel.channels";
+        item_kind: State;
+        states: [t("STR-TB-ON"), t("STR-TB-OFF")];
+        max_rows: 4;
+        rows_per_page: 4;
+        color: Theme.Colors.TopbarBackground;
+    }
+}

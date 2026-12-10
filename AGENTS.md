@@ -99,6 +99,9 @@ theme by the compiler and on the rendered frame by the verifier; read
 [ADR-033](docs/adr/ADR-033-declared-text-contrast-minima.md) before changing a text colour, a ground or
 a recipe's `[contrast]` table. `MDUX-X002` ([ADR-034](docs/adr/ADR-034-colour-is-never-the-only-carrier-of-a-state.md)) likewise refuses two
 states of different colours that draw the same text.
+`#539` lets a screen require every bound value to state its data quality (`[dataQuality]`, ADR-063): such a screen
+refuses a render with an unstated one, and every component declares its applicability in `grammar.json`; read
+[ADR-063](docs/adr/ADR-063-stated-data-quality.md) before adding a component that shows a bound value.
 `#447` has since added `Paragraph` and `Divider`, both local extensions. Line breaks and truncation are
 decided by `mdux-textbake`, never on the device, and a run it shortened is marked in its text package and
 refused (`MDUX-X003`) everywhere but a non-critical `Paragraph` that authored the truncation; read

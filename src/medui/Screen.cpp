@@ -782,7 +782,7 @@ mdux::core::ResultVoid<ScreenError> checkTable(const TableSpec& spec, const Tabl
     // Every row, not only the shown page: a bad cell is refused when it is offered, not when paged to.
     for (std::size_t index = 0; index < slot.cells.size(); ++index) {
         const TableCell& cell = slot.cells[index];
-        if (cell.quality >= dataQualityCount) {
+        if (cell.quality.value_or(0) >= dataQualityCount) {
             return mdux::core::err(ScreenError::UnknownDataQuality);
         }
         if (!cell.value.has_value()) {
@@ -1556,6 +1556,8 @@ std::string_view describe(ScreenError error) noexcept {
             return "an interaction state is not a member of the closed set";
         case ScreenError::UnknownDataQuality:
             return "a data quality is not a member of the closed set";
+        case ScreenError::UnstatedDataQuality:
+            return "this screen requires every bound value to state its data quality, and one states none";
         case ScreenError::StateNotApplicable:
             return "a state is offered to a node of a kind that cannot show it";
         case ScreenError::StateNodeTooSmall:
@@ -3384,12 +3386,12 @@ private:
                     }
                 }
             }
-            if (cell.quality != 0) {
+            if (cell.quality.value_or(0) != 0) {
                 StateMarks marks{list, screen, node, area, theme, false, nullptr, true};
                 if (!marks.fits()) {
                     return mdux::core::err(ScreenError::StateNodeTooSmall);
                 }
-                if (const auto drawn = marks.draw(static_cast<DataQuality>(cell.quality)); !drawn.has_value()) {
+                if (const auto drawn = marks.draw(static_cast<DataQuality>(*cell.quality)); !drawn.has_value()) {
                     return drawn;
                 }
                 stats.rects += marks.recorded();
@@ -3873,6 +3875,24 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         || !statesAgain->sameTargetsAs(states) || !signalsAgain->sameTargetsAs(signals) || !readingsAgain->sameTargetsAs(readings)
         || !statusAgain->sameTargetsAs(status) || !inputsAgain->sameTargetsAs(inputs) || !viewportsAgain->sameTargetsAs(viewports)) {
         return refuse(ScreenError::SlotRetargeted);
+    }
+
+    // A screen that asks for it takes no unstated quality (#539, ADR-063): every node that can show one has a
+    // slot, bound or not, and every table cell holding a value names its member. `Valid` is then the host's
+    // statement rather than the runtime's assumption. Asked before anything is drawn, so the frame is whole.
+    if (screen.requiresStatedQuality) {
+        for (const CompiledNode& node : screen.nodes) {
+            if (hasQuality(node.payload) && states.find(node.id) == nullptr) {
+                return refuse(ScreenError::UnstatedDataQuality);
+            }
+        }
+        for (const TableSlot& slot : tables.slots()) {
+            for (const TableCell& cell : slot.cells) {
+                if (cell.value.has_value() && !cell.quality.has_value()) {
+                    return refuse(ScreenError::UnstatedDataQuality);
+                }
+            }
+        }
     }
 
     // Where the list stood before this frame. The screen's own budget bounds what *this screen*

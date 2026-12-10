@@ -463,6 +463,7 @@ def check(root: Path) -> list[str]:
         if status == "declined" and not component.get("reason"):
             findings.append(f"{name}: 'declined' records no reason")
     findings.extend(check_state_carriers(components, grammar))
+    findings.extend(check_quality_applicability(grammar))
     findings.extend(
         check_contracts(
             components, inventory.get("criteria", []), inventory.get("localEntries", []), grammar, manifest, register,
@@ -488,6 +489,19 @@ def check_state_carriers(components: list[dict], grammar: dict) -> list[str]:
             findings.append(f"{name}: must record stateCarriers, a list that is empty for a component with no state")
         elif sorted(recorded) != stated[name]:
             findings.append(f"{name}: records stateCarriers {sorted(recorded)}, but {GRAMMAR} states {stated[name]}")
+    return findings
+
+
+def check_quality_applicability(grammar: dict) -> list[str]:
+    """ADR-063: the grammar states, for every component, whether it takes a data quality, and why not if not."""
+    findings = []
+    for component in grammar.get("components", []):
+        name = component.get("name")
+        declared = component.get("dataQuality")
+        if not isinstance(declared, dict) or declared.get("applicability") not in ("node", "cell", "excluded"):
+            findings.append(f"{GRAMMAR}: {name} declares no data-quality applicability (node, cell or excluded)")
+        elif declared["applicability"] == "excluded" and not str(declared.get("reason", "")).strip():
+            findings.append(f"{GRAMMAR}: {name} is excluded from data quality without a reason")
     return findings
 
 

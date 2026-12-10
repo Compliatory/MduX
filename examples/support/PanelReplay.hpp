@@ -740,7 +740,7 @@ private:
                 const std::size_t  words = kind == ms::CellKind::Text ? spec.textKeys.size() : kind == ms::CellKind::State ? spec.stateKeys.size() : 10U;
                 const bool         stale = row % 3 == 2 && column + 1 == columns;
                 rows.cells.push_back({.value   = static_cast<std::int64_t>((row + column) % words),
-                                      .quality = stale ? static_cast<std::uint8_t>(ms::DataQuality::Stale) : std::uint8_t{0}});
+                                      .quality = static_cast<std::uint8_t>(stale ? ms::DataQuality::Stale : ms::DataQuality::Valid)});
             }
         }
         tableRows_.push_back(std::move(rows));

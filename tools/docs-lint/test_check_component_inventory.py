@@ -19,6 +19,7 @@ GRAMMAR = {
     "components": [
         {
             "name": "Label",
+            "dataQuality": {"applicability": "excluded", "reason": "static text"},
             "fields": [
                 {"name": "repeat", "domain": "Number"},
                 {"name": "style", "domain": "StyleName"},
@@ -149,6 +150,15 @@ class CheckComponentInventoryTests(unittest.TestCase):
     def test_rejects_a_planned_record(self) -> None:
         record = {"components": ["Label"], "state": "planned"}
         self.assertIn("delivered record", self.records_findings([inventory.RECORDS + "p.json"], record)[0])
+
+    def test_rejects_a_component_with_no_data_quality_applicability(self) -> None:
+        """ADR-063: a component showing a bound value cannot be silent about its data quality."""
+        grammar = {"components": [{"name": "Label"}]}
+        self.assert_one_finding(BASE, "Label declares no data-quality applicability", grammar=grammar)
+
+    def test_rejects_an_excluded_component_without_a_reason(self) -> None:
+        grammar = {"components": [{"name": "Label", "dataQuality": {"applicability": "excluded"}}]}
+        self.assert_one_finding(BASE, "Label is excluded from data quality without a reason", grammar=grammar)
 
     def test_rejects_a_grammar_component_the_inventory_omits(self) -> None:
         """Refuse an inventory that is silent about a component the compiler accepts."""

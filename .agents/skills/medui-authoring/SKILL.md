@@ -489,6 +489,20 @@ radius, stroke and typography tokens (`docs/medui/grammar.json`, `themeFamilies`
 constants shared by every theme and cannot yet be written in a screen; read
 [ADR-030](../../../docs/adr/ADR-030-theme-tokens-and-baked-themes.md) before relying on one.
 
+## Stated data quality
+
+A recipe may declare that the screen takes no unstated data quality
+([ADR-063](../../../docs/adr/ADR-063-stated-data-quality.md)):
+
+```toml
+[dataQuality]
+stated = true
+```
+
+`render()` then refuses a frame unless the host states a `DataQuality` for every node that can show one
+(`grammar.json`, `dataQuality.applicability`) and every table cell holding a value. A scenario states `quality
+<node> Valid` before its first frame.
+
 ## Text contrast
 
 A screen that draws text declares its minima in its recipe, in hundredths; there is no default

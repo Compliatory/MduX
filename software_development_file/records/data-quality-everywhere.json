@@ -3,8 +3,9 @@
   "pattern": "data-quality-everywhere",
   "title": "Every bound value declares and shows its data quality",
   "registration": "prospective",
-  "state": "planned",
+  "state": "delivered",
   "design": [
+    "docs/adr/ADR-063-stated-data-quality.md",
     "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md",
     "docs/adr/ADR-031-interaction-and-data-quality-states.md"
   ],
@@ -17,13 +18,13 @@
       "id": "REQ-IP-QUALITY-01",
       "title": "Every component showing a bound value shall declare how data quality applies to it, and each non-valid state shall differ without colour.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
-      "verification_intent": "Planned: grammar declaration, inventory check and grey-scale obligation."
+      "verification_intent": "Grammar declaration checked against the runtime, inventory check and rendered luminance obligation."
     },
     {
       "id": "REQ-IP-QUALITY-02",
       "title": "A screen shall be able to require an explicit quality for every bound value, refusing an absent one.",
       "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
-      "verification_intent": "Planned: runtime refusal cases."
+      "verification_intent": "Runtime refusal cases and a replayed scenario of an opted-in screen."
     }
   ],
   "hazards": [
@@ -41,18 +42,24 @@
     {
       "id": "VER-IP-QUALITY-01",
       "requirement_id": "REQ-IP-QUALITY-01",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+        "tests/medui/GrammarTests.cpp",
+        "tools/docs-lint/test_check_component_inventory.py",
+        "tools/verify/Driver.cpp",
+        "generated/screen/quality-panel/states.json"
       ],
       "passed": false
     },
     {
       "id": "VER-IP-QUALITY-02",
       "requirement_id": "REQ-IP-QUALITY-02",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+        "tests/medui/StateTests.cpp",
+        "tests/medui/TableTests.cpp",
+        "recipes/scenario/quality-panel-stated/stated.scenario",
+        "generated/scenario/quality-panel-stated"
       ],
       "passed": false
     }
