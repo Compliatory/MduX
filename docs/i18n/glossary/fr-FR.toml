@@ -7,6 +7,8 @@
 
 [identical]
 ids = [
+    "slots:MSG-GA-INFUSION.fluid.1",
+    "slots:MSG-LP-INFUSION.fluid.1",
     "calendar:dayPeriods.0",
     "calendar:dayPeriods.1",
     "calendar:monthTitle",

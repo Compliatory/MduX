@@ -7,6 +7,8 @@
 
 [identical]
 ids = [
+    "slots:MSG-GA-INFUSION.fluid.1",
+    "slots:MSG-LP-INFUSION.fluid.1",
     "calendar:patterns.Time12",
     "strings:STR-GA-C-*",
     "strings:STR-CH-A",
