@@ -113,11 +113,16 @@ struct Worded {
         }
         index += length;
         const bool even = (point & 1U) == 0;
+        // Latin Extended-A pairs its capitals on even code points in some runs and on odd ones in others.
+        const bool extendedCapital = (even && ((point >= 0x100 && point <= 0x137) || (point >= 0x14A && point <= 0x177)))
+                                     || (!even && ((point >= 0x139 && point <= 0x148) || (point >= 0x179 && point <= 0x17D)));
         if ((point >= U'A' && point <= U'Z') || (point >= 0xC0 && point <= 0xDE && point != 0xD7) || (point >= 0x410 && point <= 0x42F)) {
             point += 32;
         } else if (point >= 0x400 && point <= 0x40F) {
             point += 80;
-        } else if (even && ((point >= 0x100 && point <= 0x177) || point == 0x1A0 || point == 0x1AF || (point >= 0x1EA0 && point <= 0x1EF9))) {
+        } else if (point == 0x178) {
+            point = 0xFF;
+        } else if (extendedCapital || point == 0x1A0 || point == 0x1AF || (even && point >= 0x1EA0 && point <= 0x1EF9)) {
             point += 1;
         }
         out.push_back(point);

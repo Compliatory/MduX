@@ -298,6 +298,8 @@ const mdux::spec::Register translationsAreLinted{
                       constexpr std::string_view glossary = "[terms]\nsource = [\"alarm\"]\ntarget = [\"alarme\"]\n";
                       checks.expect(translationCodes(source, textRecipe("fr-FR", "Alerte en pause"), glossary) == term, "another word for the term");
                       checks.expect(translationCodes(source, textRecipe("fr-FR", "ALARME en pause"), glossary).empty(), "the term in capitals");
+                      constexpr std::string_view vietnamese = "[terms]\nsource = [\"alarm\"]\ntarget = [\"ngưng\"]\n";
+                      checks.expect(translationCodes(source, textRecipe("vi-VN", "NGƯNG báo động"), vietnamese).empty(), "an odd-numbered capital");
                       checks.expect(translationCodes(source, "[strings", glossary) == std::vector<std::string>{"MEDUI-E003"}, "an unreadable file");
                       checks.raise();
                   })

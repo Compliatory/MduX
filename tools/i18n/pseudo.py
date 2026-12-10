@@ -75,8 +75,10 @@ def _run(command: list[str], cwd: Path) -> str | None:
 
 def prepare(root: Path, work: Path) -> None:
     # `work` is deleted whole, so it may not be the tree being copied or anything holding it.
-    if root.resolve().is_relative_to(work.resolve()):
-        raise SystemExit(f"error: --work {work} is the source tree or contains it")
+    target = work.resolve()
+    inputs = [(root / name).resolve() for name in ("recipes", "generated", "assets")]
+    if root.resolve().is_relative_to(target) or any(target.is_relative_to(each) or each.is_relative_to(target) for each in inputs):
+        raise SystemExit(f"error: --work {work} is the source tree, contains it or lies among its inputs")
     if work.exists():
         shutil.rmtree(work)
     for name in ("recipes", "generated", "assets"):
