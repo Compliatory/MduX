@@ -509,16 +509,17 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
         std::vector<std::string> shown{edge.from};
         if (edge.navigation.action == ms::NavigationAction::Show) {
             shown.push_back(edge.target);
-        } else if (edge.navigation.action == ms::NavigationAction::Back && isLayer(edge.from)) {
-            // Back from a layer returns to a screen that opened it.
+        } else if (edge.navigation.action != ms::NavigationAction::Back || !isLayer(edge.from)) {
+            unbounded = true;
+        }
+        // What a layer was opened over stays in view while it navigates away or closes.
+        if (isLayer(edge.from)) {
             for (const Edge& opener : edges) {
                 if (opener.navigation.action == ms::NavigationAction::Show && opener.target == edge.from) {
                     unbounded = unbounded || opener.from == frame;
                     shown.push_back(opener.from);
                 }
             }
-        } else {
-            unbounded = true;
         }
         if (unbounded || std::ranges::any_of(shown, holds)) {
             refuse(std::format("'{}' of '{}' declares a transition", edge.nodeId, edge.from));

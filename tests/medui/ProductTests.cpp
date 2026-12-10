@@ -366,6 +366,13 @@ const mdux::spec::Register transitionsAndCriticalButtons{
                                       "layers = [\"notice.json\"]\n")
                               == refused,
                           "a layer with a critical button that opens with a fade");
+            checks.expect(motionCodes({{"home.json", movingScreen("home", Show, "notice", false, true)},
+                                       {"away.json", movingScreen("away", Show, "home", false, false)},
+                                       {"notice.json", movingScreen("notice", Show, "away", true, false)}},
+                                      pair,
+                                      "layers = [\"notice.json\"]\n")
+                              == refused,
+                          "a fade out of a layer, over a screen that holds a critical button");
         });
     }};
 
