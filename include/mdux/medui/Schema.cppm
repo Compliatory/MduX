@@ -4587,6 +4587,17 @@ struct ScreenPackage {
     /// invariant it deliberately leaves to the compiler: whether the budget is *large enough*.
     [[nodiscard]] constexpr mdux::core::ResultVoid<SchemaError> validate() const noexcept;
 
+    /// Whether a node of that id exists. By value, not `find(id) != nullptr`: under `-fsanitize=undefined` GCC does
+    /// not treat that comparison as a constant expression, and `consistent()` is evaluated at compile time.
+    [[nodiscard]] constexpr bool holdsNode(std::string_view nodeId) const noexcept {
+        for (const CompiledNode& node : nodes) {
+            if (node.id == nodeId) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// The node with this id, or nullptr. Linear: a screen holds tens of nodes, and a map would
     /// cost more to build than every lookup it could serve - and could not be `constexpr` data.
     [[nodiscard]] constexpr const CompiledNode* find(std::string_view nodeId) const noexcept {
@@ -5653,7 +5664,7 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
 
     // The focus order names nodes of this screen, each once, in groups that are contiguous runs.
     for (std::size_t index = 0; index < focusOrder.size(); ++index) {
-        if (find(focusOrder[index].nodeId) == nullptr) {
+        if (!holdsNode(focusOrder[index].nodeId)) {
             return err(SchemaError::FocusInconsistent);
         }
         for (std::size_t earlier = 0; earlier < index; ++earlier) {
@@ -5666,12 +5677,12 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
             return err(SchemaError::FocusInconsistent);
         }
     }
-    if (!initialFocus.empty() && find(initialFocus) == nullptr) {
+    if (!initialFocus.empty() && !holdsNode(initialFocus)) {
         return err(SchemaError::FocusInconsistent);
     }
     for (const std::span<const FocusNeighbours> table : {neighbours, mirroredNeighbours}) {
         for (const FocusNeighbours& stop : table) {
-            if (find(stop.nodeId) == nullptr) {
+            if (!holdsNode(stop.nodeId)) {
                 return err(SchemaError::FocusInconsistent);
             }
             for (const std::uint16_t next : stop.towards) {

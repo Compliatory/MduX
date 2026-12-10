@@ -215,6 +215,10 @@ public:
             report(pages_[page_]->host->update(queue, true, nowMs));
             return;
         }
+        // The batch is handed to the page one event at a time; its detent budget stays the batch's.
+        for (const auto& page : pages_) {
+            page->host->beginBatch();
+        }
         std::array<ms::InputEvent, 1> one{};
         ms::EventQueue                single{one};
         while (const auto event = queue.pop()) {
@@ -242,6 +246,9 @@ public:
         }
         // Time passes for a held control even when nothing arrived.
         forward(single, nowMs);
+        for (const auto& page : pages_) {
+            page->host->endBatch();
+        }
         follow(nowMs);
         tick(nowMs);
     }

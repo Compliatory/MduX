@@ -313,6 +313,16 @@ public:
     };
 
     /// Drains one accepted batch and applies it, in ADR-018's order.
+    /// One accepted batch handed over in several `update()` calls: the encoder's detent budget is then the batch's,
+    /// not each call's. `partOfBatch` stays set until `endBatch()`.
+    void beginBatch() noexcept {
+        keyboard_.beginBatch();
+        partOfBatch_ = true;
+    }
+    void endBatch() noexcept {
+        partOfBatch_ = false;
+    }
+
     [[nodiscard]] Outcome update(mdux::medui::EventQueue& queue, bool overflowed, std::uint64_t nowMs) {
         namespace ms = mdux::medui;
         Outcome outcome;
@@ -336,7 +346,9 @@ public:
         }
         const auto held = ms::RangeBinding::create(*screen_, ranges_);
         keyboard_.revalidateEngagement(held ? *held : ms::RangeBinding{});
-        keyboard_.beginBatch();
+        if (!partOfBatch_) {
+            keyboard_.beginBatch();
+        }
         while (const auto event = queue.pop()) {
             followKeyboardFocus();  // as the event before this one left it
             if (const auto* pointer = std::get_if<ms::PointerEvent>(&*event)) {
@@ -1002,6 +1014,7 @@ private:
     std::deque<Field>                       fields_{};  ///< a deque: an editor views its own element's storage
     std::optional<std::size_t>              current_{};
     mdux::medui::PressLatch                 latch_{};
+    bool                                    partOfBatch_{false};
     mdux::medui::HeldRepeat                 held_{};
     mdux::medui::SurfacePoint               at_{};  ///< where the pointer last was
     std::vector<mdux::medui::ActiveTransition> transitions_{};
