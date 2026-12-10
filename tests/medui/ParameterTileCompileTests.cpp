@@ -46,12 +46,15 @@ struct Compiled {
     }
 };
 
-[[nodiscard]] Compiled compile(const std::string& source) {
+[[nodiscard]] Compiled compile(const std::string& source, bool sampled = true) {
     std::string recipe = std::format("[package]\nid = \"tile-probe\"\nsource = \"{}\"\nsurfaceWidth = 480\nsurfaceHeight = 320\n\n", probeSource);
     recipe += "[viewing]\ndistanceMillimetres = 700\n\n[panel]\npixelPitchMicrometres = 420\n\n";
     recipe += "[budget]\nmaxVertices = 8192\nmaxIndices = 12288\nmaxCommands = 1024\n\n[contrast]\ntextCentiRatio = 450\nsafetyCriticalCentiRatio = 455\n\n";
     recipe += "[units]\ntable = \"generated/unit/ui-units/package.json\"\n\n[numericTemplates]\nnames = [\"P\", \"PLAIN\"]\n"
-              "renderings = [\"### mmHg\", \"###\"]\nunits = [\"mmHg\", \"\"]\n\n[samples]\nnodes = [\"pressure\"]\nvalues = [\"128,90,140\"]\n\n";
+              "renderings = [\"### mmHg\", \"###\"]\nunits = [\"mmHg\", \"\"]\n\n";
+    if (sampled) {
+        recipe += "[samples]\nnodes = [\"pressure\"]\nvalues = [\"128,90,140\"]\n\n";
+    }
     recipe += "[text]\nfontPackage = \"generated/font/dejavu-ui/package.json\"\npackages = [\"generated/text/tile-panel-en-us/package.json\", "
               "\"generated/text/tile-panel-fr-fr/package.json\", \"generated/text/tile-panel-ru-ru/package.json\", "
               "\"generated/text/tile-panel-vi-vn/package.json\"]\n";
@@ -82,6 +85,8 @@ const mdux::spec::Register tiles{
                       mdux::spec::Checks checks;
                       const auto         ok = compile(screen("mmHg", "P"));
                       checks.expect(ok.built, "a tile compiles: " + ok.first());
+                      const auto unsampled = compile(screen("mmHg", "P"), false);
+                      checks.expect(!unsampled.built, "a tile with no sample would never be verified bound: " + unsampled.first());
                       const auto unknown = compile(screen("furlong", "P"));
                       checks.expect(!unknown.built && unknown.coded("MEDUI-E035"), "an unknown unit is refused: " + unknown.first());
                       const auto other = compile(screen("percent", "P"));
