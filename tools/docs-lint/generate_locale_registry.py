@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -51,7 +52,7 @@ def recipe_locales(root: Path) -> dict[str, list[str]]:
         package = document.get("package", {})
         if isinstance(package, dict) and "locale" in package:
             add(package["locale"], path)
-    for kind in ("font", "text"):
+    for kind in ("font", "text", "keyboard"):
         for path in sorted((root / "generated" / kind).glob("*/package.json")):
             document = _json(path)
             for locale in document.get("locales", []) + ([document["locale"]] if "locale" in document else []):
@@ -80,6 +81,13 @@ def _screens(root: Path, locale: str) -> tuple[list[str], list[str]]:
     return screens, sorted(components)
 
 
+def _screens_drawing(root: Path, locale: str) -> list[str]:
+    """The screens whose committed package approves a text package of `locale`: what L5 has to cover."""
+    return [path.parent.name
+            for path in sorted((root / "generated" / "screen").glob("*/package.json"))
+            if any(entry.get("locale") == locale for entry in _json(path).get("approvedTextPackages", []))]
+
+
 def _corpus(root: Path, locale: str) -> dict | None:
     path = root / CORPORA / f"{locale}.json"
     if not path.is_file():
@@ -99,12 +107,15 @@ def _is_review(review) -> bool:
 
 
 def _record_names(path: Path, fonts: list[dict], packages: list[dict]) -> bool:
-    """Whether the approval record is a JSON object naming exactly these packages: a changed one withdraws it."""
+    """Whether the approval record is a JSON object naming a reviewer, a date and exactly these packages (ADR-028 D5):
+    a changed package withdraws it."""
     try:
         record = _json(path)
     except (OSError, ValueError):
         return False
-    return isinstance(record, dict) and record.get("fonts") == fonts and record.get("packages") == packages
+    return (isinstance(record, dict) and record.get("fonts") == fonts and record.get("packages") == packages
+            and all(isinstance(record.get(key), str) and record[key].strip() for key in ("reviewer", "date"))
+            and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", record["date"]) is not None)
 
 
 def build(root: Path) -> tuple[dict, list[str]]:
@@ -144,14 +155,17 @@ def build(root: Path) -> tuple[dict, list[str]]:
             gaps.append("L4: no native reader has reviewed the corpus")
         elif corpus is None or review.get("corpusSha256") != corpus["sha256"]:
             gaps.append("L4: the recorded review is of another corpus")
+        unverified = [screen for screen in _screens_drawing(root, name) if screen not in screens]
         if not screens:
             gaps.append("L5: no screen is verified in this locale")
+        elif unverified:
+            gaps.append(f"L5: not verified in this locale: {', '.join(unverified)}")
         if record is None:
             gaps.append("L6: no approval record")
         elif not (root / record).is_file():
             problems.append(f"{DECLARATIONS}: '{name}' names an approval record that does not exist: {record}")
         elif not _record_names(root / record, fonts, packages):
-            gaps.append("L6: the approval record does not name the current font and text package digests")
+            gaps.append("L6: the approval record does not name its reviewer, date and the current package digests")
         controls = tier.get("hazardControls", [])
         gaps += [f"L7: {control['hazard']} is {control['status']}" for control in controls if control["status"] != "implemented"]
         locales.append({

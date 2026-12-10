@@ -54,18 +54,32 @@ class Registry(unittest.TestCase):
         self.write("tests/vectors/locales/en-US.json", json.dumps({"font": "ui", "cases": [{}, {}], "provenance": "by hand"}))
         self.assertEqual(self.entry()["gaps"], ["L4: the recorded review is of another corpus"])
 
-    def record(self):
+    def record(self, **changes):
         packages = {kind: [{"id": name, "sha256": registry._digest(self.root / "generated" / kind / name / "package.json")}]
                     for kind, name in (("font", "ui"), ("text", "panel-en-us"))}
-        self.write("record.json", json.dumps({"fonts": packages["font"], "packages": packages["text"]}))
+        self.write("record.json", json.dumps({"reviewer": "R", "date": "2026-12-10",
+                                              "fonts": packages["font"], "packages": packages["text"], **changes}))
 
     def test_a_changed_package_withdraws_the_approval_record(self):
         self.record()
         self.declare('approvalRecord = "record.json"\n')
-        stale = "L6: the approval record does not name the current font and text package digests"
+        stale = "L6: the approval record does not name its reviewer, date and the current package digests"
         self.assertNotIn(stale, self.entry()["gaps"])
         self.write("generated/text/panel-en-us/package.json", json.dumps({"locale": "en-US", "changed": True}))
         self.assertIn(stale, self.entry()["gaps"])
+
+    def test_an_approval_record_without_a_reviewer_or_a_date_does_not_count(self):
+        self.declare('approvalRecord = "record.json"\n')
+        stale = "L6: the approval record does not name its reviewer, date and the current package digests"
+        for changes in ({"reviewer": ""}, {"date": None}, {"date": "today"}):
+            with self.subTest(changes):
+                self.record(**changes)
+                self.assertIn(stale, self.entry()["gaps"])
+
+    def test_a_screen_drawing_the_locale_but_not_verified_in_it_is_a_gap(self):
+        self.write("generated/screen/other/package.json", json.dumps({"approvedTextPackages": [{"locale": "en-US"}], "nodes": []}))
+        self.write("generated/screen/other/verification.json", json.dumps({"renderScopes": []}))
+        self.assertIn("L5: not verified in this locale: other", self.entry()["gaps"])
 
     def test_the_old_admission_covers_no_new_locale(self):
         self.declare('[locales."de-DE"]\ntier = 1\nscript = "Latn"\ndirection = "ltr"\nadmission = "ADR-010"\n')
@@ -82,7 +96,8 @@ class Registry(unittest.TestCase):
     def test_a_locale_the_registry_does_not_admit_fails(self):
         for relative, text in [("recipes/font/other.toml", '[locales]\nids = ["de-DE"]\n'),
                                ("recipes/text/other.toml", '[package]\nlocale = "de-DE"\n'),
-                               ("generated/text/other/package.json", json.dumps({"locale": "de-DE"}))]:
+                               ("generated/text/other/package.json", json.dumps({"locale": "de-DE"})),
+                               ("generated/keyboard/other/package.json", json.dumps({"locale": "de-DE"}))]:
             with self.subTest(relative):
                 self.write(relative, text)
                 _, problems = registry.build(self.root)

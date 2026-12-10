@@ -18,8 +18,9 @@ reviewed a corpus, and approval records are #558. A gate on approval alone would
    direction, features, hazard control status, a review, an approval record - is written in
    `docs/i18n/locales.toml`. `docs/i18n/locales.schema.json` fixes the shape.
 2. **`approved` is computed** and is false while one gap is listed. Nothing writes it by hand. An approval record
-   counts only while it is a JSON object whose `fonts` and `packages` name, with their digests, exactly the
-   packages the locale has: a changed one withdraws the approval (ADR-028 D5).
+   counts only while it is a JSON object with a `reviewer` and a `date` whose `fonts` and `packages` name, with their digests, exactly the
+   packages the locale has: a changed one withdraws the approval (ADR-028 D5). L5 holds only when every screen that approves a text
+   package of the locale is verified in it, and admission covers committed keyboard packages too.
 3. **`admission` is separate.** A recipe or committed package may name only a locale the registry lists with an
    admission. `ADR-010` is the one admission: the four locales approved before this registry, whose evidence is owed.
    It covers those four and no other: a new locale needs a new admission value, which is a change to the generator,
