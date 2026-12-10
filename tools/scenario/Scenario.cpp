@@ -935,10 +935,12 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
                 const auto* turn    = stepValue.find("turn");
                 const auto* detents = stepValue.find("detents");
                 const auto  turned  = turn == nullptr || !turn->asString() ? std::nullopt : ms::rotaryKindFromWire(*turn->asString());
-                if (!turned || detents == nullptr || !detents->asInt()) {
-                    return badShape("a rotary step needs a turn and a detent count");
+                // The script's own bounds, checked before narrowing so a figure out of range is never wrapped.
+                const auto count = detents == nullptr ? decltype(detents->asInt()){} : detents->asInt();
+                if (!turned || detents == nullptr || !count || *count == 0 || *count < -100 || *count > 100) {
+                    return badShape("a rotary step needs a turn and a detent count from -100 to 100, not 0");
                 }
-                step.rotary = {.kind = *turned, .detents = static_cast<std::int32_t>(*detents->asInt())};
+                step.rotary = {.kind = *turned, .detents = static_cast<std::int32_t>(*count)};
                 break;
             }
             case ms::StepKind::Wait: {
