@@ -1080,7 +1080,7 @@ add_test(NAME pseudo_locale_refuses_an_overflow
         "--factor=4"
 )
 set_tests_properties(pseudo_locale_refuses_an_overflow PROPERTIES
-    LABELS "verify" PASS_REGULAR_EXPRESSION "does not fit 'alarm-panel'")
+    LABELS "verify" PASS_REGULAR_EXPRESSION "MEDUI-E050")  # the width diagnostic, not any failing subprocess
 add_test(NAME translation_review_catalogue
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/i18n/catalogue.py
         "--verify=$<TARGET_FILE:mdux-verify-ui>"

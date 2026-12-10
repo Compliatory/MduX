@@ -67,7 +67,10 @@ def font_glyphs(root: Path, font: str) -> set[int]:
 
 def _run(command: list[str], cwd: Path) -> str | None:
     result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    return None if result.returncode == 0 else (result.stdout + result.stderr).strip()
+    if result.returncode == 0:
+        return None
+    # Never empty: a silent failure must not read as success to the `or` chain over stale outputs.
+    return (result.stdout + result.stderr).strip() or f"{command[0]} exited {result.returncode} and said nothing"
 
 
 def prepare(root: Path, work: Path) -> None:
