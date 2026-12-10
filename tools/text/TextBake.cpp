@@ -1908,12 +1908,17 @@ struct SubsetPlan {
     return drawn;
 }
 
-/// Every line `points` could be drawn as: the whole string, and for a wrapped one each stretch from a break
-/// opportunity to the end of a word, with the three full stops of a truncation (#447) where it may be truncated. A
-/// superset of what `breakLines()` and `elide()` try.
-[[nodiscard]] std::vector<std::u32string> possibleLines(const std::u32string& points, bool wrapped, bool elided) {
+/// The most places a wrapped string may break at: its candidate lines grow with the square of this count.
+constexpr std::size_t maxLineBreaks = 256;
+
+/// Calls `visit` on every line `points` could be drawn as, one at a time: the whole string, and for a wrapped one each
+/// stretch from a break opportunity to the end of a word, with the three full stops of a truncation (#447) where it may
+/// be truncated. A superset of what `breakLines()` and `elide()` try. Stops when `visit` returns false; false too,
+/// before any call, for a wrapped string with more than `maxLineBreaks` break points.
+template <typename Visit>
+[[nodiscard]] bool forEachPossibleLine(const std::u32string& points, bool wrapped, bool elided, Visit visit) {
     if (!wrapped) {
-        return {points};
+        return visit(points);
     }
     std::vector<std::size_t> starts{0};
     std::vector<std::size_t> ends{points.size()};
@@ -1925,18 +1930,21 @@ struct SubsetPlan {
             ends.push_back(i);
         }
     }
-    std::vector<std::u32string> lines;
+    if (starts.size() > maxLineBreaks || ends.size() > maxLineBreaks) {
+        return false;
+    }
     for (const std::size_t begin : starts) {
         for (const std::size_t end : ends) {
-            if (end > begin) {
-                lines.push_back(points.substr(begin, end - begin));
-                if (elided) {
-                    lines.push_back(lines.back() + U"...");
-                }
+            if (end <= begin) {
+                continue;
+            }
+            std::u32string line = points.substr(begin, end - begin);
+            if (!visit(line) || (elided && !visit(line += U"..."))) {
+                return false;
             }
         }
     }
-    return lines;
+    return true;
 }
 
 /// What the font bake adds to its atlas for `GSUB` (ADR-065).
@@ -2010,16 +2018,18 @@ struct ShapedPlan {
                 wrapped       = at < text->wrap->keys.size();
                 elided        = at < text->wrap->elideAtLines.size() && text->wrap->elideAtLines[at] != 0;
             }
-            for (const std::u32string& line : possibleLines(points, wrapped, elided)) {
+            bool       refused = false;
+            const bool bounded = forEachPossibleLine(points, wrapped, elided, [&](const std::u32string& line) {
                 std::vector<std::optional<FaceGlyph>> mapped;
                 for (const char32_t point : line) {
                     mapped.push_back(faceGlyphFor(faces, point));
                 }
                 std::vector<gsub::Glyph> shaped;
                 if (const auto refusal = substituteRuns(substitutions, languageSystemOf(text->locale), line, mapped, shaped); refusal.has_value()) {
+                    refused = true;
                     report(diagnostics, std::string{recipePath}, 0, substitutionRefused,
                            std::format("'{}' of '{}' {}", entry.key, path, refusal->what), "Only the ccmp and locl features of Tier 1 are applied.");
-                    return std::nullopt;
+                    return false;
                 }
                 for (const gsub::Glyph& glyph : shaped) {
                     const std::pair key{mapped[glyph.source]->face, glyph.id};
@@ -2031,6 +2041,14 @@ struct ShapedPlan {
                         }
                     }
                 }
+                return true;
+            });
+            if (!bounded) {
+                if (!refused) {
+                    report(diagnostics, std::string{recipePath}, 0, recipeShapingMalformed,
+                           std::format("'{}' of '{}' wraps at more than {} places", entry.key, path, maxLineBreaks), "Split the string.");
+                }
+                return std::nullopt;
             }
         }
     }
