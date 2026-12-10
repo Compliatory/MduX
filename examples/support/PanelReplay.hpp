@@ -522,6 +522,14 @@ public:
         return current_ ? fields_[*current_].editor->caret() : std::nullopt;
     }
 
+    /// Voids whatever is held: the armed press, the repeating control and a pending Enter. For a host that
+    /// navigates away from this panel or covers it, so that nothing held beneath keeps firing (#529).
+    void releaseHeld() noexcept {
+        latch_.cancel();
+        held_.cancel();
+        keyboard_.cancel();
+    }
+
     [[nodiscard]] std::string_view latchArmed() const noexcept {
         return latch_.armedNode();
     }

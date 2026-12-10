@@ -662,6 +662,7 @@ private:
             return;
         }
         layerLatch_.cancel();
+        pages_[page_]->host->releaseHeld();
         follow(lastNow_);
     }
 
