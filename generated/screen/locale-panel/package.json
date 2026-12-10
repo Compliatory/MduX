@@ -41,6 +41,74 @@
     "maxIndices": 6144,
     "maxVertices": 4096
   },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "temperature-limit",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "flow-rate",
+        "part": 0,
+        "towards": [
+          0,
+          -1,
+          -1,
+          2
+        ]
+      },
+      {
+        "node": "flow-rate",
+        "part": 1,
+        "towards": [
+          0,
+          -1,
+          1,
+          -1
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "temperature-limit",
+        "part": 0,
+        "towards": [
+          -1,
+          2,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "flow-rate",
+        "part": 0,
+        "towards": [
+          0,
+          -1,
+          -1,
+          2
+        ]
+      },
+      {
+        "node": "flow-rate",
+        "part": 1,
+        "towards": [
+          0,
+          -1,
+          1,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
   "id": "locale-panel",
   "kind": "screen",
   "nodes": [

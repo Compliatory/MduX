@@ -1442,6 +1442,26 @@ void ScreenDocument::arrangeMirrored() {
     }
 }
 
+void ScreenDocument::setFocus(std::span<const ms::FocusStop>       order,
+                              std::string_view                     initial,
+                              std::span<const ms::FocusNeighbours> neighbours,
+                              std::span<const ms::FocusNeighbours> mirroredNeighbours) {
+    focusOrder_.clear();
+    for (const ms::FocusStop& stop : order) {
+        focusOrder_.push_back({.nodeId = intern(stop.nodeId), .group = stop.group});
+    }
+    const auto interned = [this](std::span<const ms::FocusNeighbours> table) {
+        std::vector<ms::FocusNeighbours> copy{table.begin(), table.end()};
+        for (ms::FocusNeighbours& stop : copy) {
+            stop.nodeId = intern(stop.nodeId);
+        }
+        return copy;
+    };
+    neighbours_         = interned(neighbours);
+    mirroredNeighbours_ = interned(mirroredNeighbours);
+    initialFocus_       = intern(initial);
+}
+
 ms::ScreenPackage ScreenDocument::package() const noexcept {
     return ms::ScreenPackage{
         .id                    = id_,
@@ -1455,7 +1475,11 @@ ms::ScreenPackage ScreenDocument::package() const noexcept {
         .approvedThemes        = storedThemes,
         .approvedIconPackages  = storedIconPackages,
         .fontSheet             = {.pageWidth = fontPageWidth, .pageHeight = fontPageHeight, .fonts = storedFonts},
-        .mirroredNodes         = mirrored_
+        .mirroredNodes         = mirrored_,
+        .focusOrder            = focusOrder_,
+        .initialFocus          = initialFocus_,
+        .neighbours            = neighbours_,
+        .mirroredNeighbours    = mirroredNeighbours_
     };
 }
 
@@ -1567,6 +1591,38 @@ std::string writePackage(const ms::ScreenPackage& package) {
         put(sheet, "pageHeight", json::Value::unsignedInteger(package.fontSheet.pageHeight));
         put(sheet, "pageWidth", json::Value::unsignedInteger(package.fontSheet.pageWidth));
         put(root, "fontSheet", std::move(sheet));
+    }
+    // Written for a screen with something to focus (ADR-060): its directions, and the order and initial focus it
+    // declares, either of which may be empty.
+    if (!package.focusOrder.empty() || !package.initialFocus.empty() || !package.neighbours.empty()) {
+        const auto table = [](std::span<const ms::FocusNeighbours> stops) {
+            std::vector<json::Value> entries;
+            for (const ms::FocusNeighbours& stop : stops) {
+                std::vector<json::Value> towards;
+                for (const std::uint16_t next : stop.towards) {
+                    towards.push_back(json::Value::integer(next == ms::noFocusNeighbour ? -1 : std::int64_t{next}));
+                }
+                json::Value entry = json::Value::emptyObject();
+                put(entry, "node", json::Value::string(std::string{stop.nodeId}));
+                put(entry, "part", json::Value::unsignedInteger(stop.part));
+                put(entry, "towards", json::Value::array(std::move(towards)));
+                entries.push_back(std::move(entry));
+            }
+            return json::Value::array(std::move(entries));
+        };
+        std::vector<json::Value> order;
+        for (const ms::FocusStop& stop : package.focusOrder) {
+            json::Value entry = json::Value::emptyObject();
+            put(entry, "group", json::Value::unsignedInteger(stop.group));
+            put(entry, "node", json::Value::string(std::string{stop.nodeId}));
+            order.push_back(std::move(entry));
+        }
+        json::Value focus = json::Value::emptyObject();
+        put(focus, "initial", json::Value::string(std::string{package.initialFocus}));
+        put(focus, "mirroredNeighbours", table(package.mirroredNeighbours));
+        put(focus, "neighbours", table(package.neighbours));
+        put(focus, "order", json::Value::array(std::move(order)));
+        put(root, "focus", std::move(focus));
     }
     put(root, "id", json::Value::string(std::string{package.id}));
     put(root, "kind", json::Value::string(std::string{ms::packageKind}));
@@ -3005,6 +3061,70 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                      "a compiled node's kind is a member of the component dictionary");
 }
 
+/// The `focus` member (ADR-060). Its consistency with the nodes is `validate()`'s.
+[[nodiscard]] bool readFocus(const json::Value& focus, ScreenDocument& document, const Sink& sink) {
+    static constexpr std::array<std::string_view, 4> members{"initial", "mirroredNeighbours", "neighbours", "order"};
+    static constexpr std::array<std::string_view, 2> orderMembers{"group", "node"};
+    static constexpr std::array<std::string_view, 3> stopMembers{"node", "part", "towards"};
+    if (!expectObject(focus, "the focus", members, sink)) {
+        return false;
+    }
+    std::deque<std::string>       names;
+    const auto                    name = [&names](std::string_view text) -> std::string_view { return names.emplace_back(text); };
+    std::vector<ms::FocusStop>    order;
+    const json::Value*            list = focus.find("order");
+    const json::Value*            initial = focus.find("initial");
+    if (list == nullptr || list->kind() != json::Value::Kind::Array || initial == nullptr || !initial->asString()) {
+        return sink.fail(memberWrong, "the focus needs an 'initial' string and an 'order' array");
+    }
+    for (const json::Value& entry : list->elements()) {
+        if (!expectObject(entry, "a focus stop", orderMembers, sink)) {
+            return false;
+        }
+        const json::Value* node  = entry.find("node");
+        const json::Value* group = entry.find("group");
+        if (node == nullptr || !node->asString() || group == nullptr || !group->asUInt() || *group->asUInt() > 255) {
+            return sink.fail(memberWrong, "a focus stop needs a node and a group below 256");
+        }
+        order.push_back({.nodeId = name(*node->asString()), .group = static_cast<std::uint8_t>(*group->asUInt())});
+    }
+    const auto table = [&](std::string_view key, std::vector<ms::FocusNeighbours>& into) {
+        const json::Value* stops = focus.find(key);
+        if (stops == nullptr || stops->kind() != json::Value::Kind::Array) {
+            return sink.fail(memberWrong, std::format("the focus member '{}' is not an array", key));
+        }
+        for (const json::Value& entry : stops->elements()) {
+            if (!expectObject(entry, "a focus neighbour", stopMembers, sink)) {
+                return false;
+            }
+            const json::Value* node    = entry.find("node");
+            const json::Value* part    = entry.find("part");
+            const json::Value* towards = entry.find("towards");
+            if (node == nullptr || !node->asString() || part == nullptr || !part->asUInt() || *part->asUInt() > 255 || towards == nullptr
+                || towards->kind() != json::Value::Kind::Array || towards->elements().size() != 4) {
+                return sink.fail(memberWrong, "a focus neighbour needs a node, a part and four directions");
+            }
+            ms::FocusNeighbours stop{.nodeId = name(*node->asString()), .part = static_cast<std::uint8_t>(*part->asUInt())};
+            for (std::size_t direction = 0; direction < 4; ++direction) {
+                const auto next = towards->elements()[direction].asInt();
+                if (!next || *next < -1 || *next >= ms::noFocusNeighbour) {
+                    return sink.fail(memberWrong, "a focus direction is -1 or an index of the table");
+                }
+                stop.towards[direction] = *next < 0 ? ms::noFocusNeighbour : static_cast<std::uint16_t>(*next);
+            }
+            into.push_back(stop);
+        }
+        return true;
+    };
+    std::vector<ms::FocusNeighbours> neighbours;
+    std::vector<ms::FocusNeighbours> mirrored;
+    if (!table("neighbours", neighbours) || !table("mirroredNeighbours", mirrored)) {
+        return false;
+    }
+    document.setFocus(order, *initial->asString(), neighbours, mirrored);
+    return true;
+}
+
 }  // namespace
 
 PackageReadResult readPackage(std::string_view text, std::string file) {
@@ -3019,7 +3139,8 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
         return result;
     }
 
-    static constexpr std::array<std::string_view, 12> rootMembers{"approvedIconPackages",
+    static constexpr std::array<std::string_view, 13> rootMembers{"approvedIconPackages",
+                                                                  "focus",
                                                                   "fontSheet",
                                                                   "approvedImagePackages",
                                                                   "approvedTextPackages",
@@ -3272,6 +3393,9 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
     }
 
     document.arrangeMirrored();
+    if (const json::Value* focus = root.find("focus"); focus != nullptr && !readFocus(*focus, document, sink)) {
+        return result;
+    }
 
     // The same check a device runs, and the reason this reader does not repeat the dictionary's
     // required-name rules itself: one authority decides what a compiled screen must contain.

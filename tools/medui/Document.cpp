@@ -452,6 +452,10 @@ mdux::evidence::json::Value screenDocument(const ast::Screen& screen) {
     put(document, "layoutKind", Value::string(screen.layoutKind));
     put(document, "layout", fieldsDocument(screen.layout));
     put(document, "surface", std::move(surface));
+    // Only a screen that declares them carries them (ADR-060), so earlier documents are unchanged.
+    if (!screen.focus.empty()) {
+        put(document, "focus", fieldsDocument(screen.focus));
+    }
     put(document, "nodes", Value::array(std::move(nodes)));
     return document;
 }
@@ -459,7 +463,11 @@ mdux::evidence::json::Value screenDocument(const ast::Screen& screen) {
 std::expected<ast::Screen, std::string> readScreenDocument(const mdux::evidence::json::Value& document) {
     try {
         const std::string root = "document";
-        exactMembers(document, {"schemaVersion", "name", "layoutKind", "layout", "surface", "nodes"}, root);
+        if (document.kind() == Value::Kind::Object && document.find("focus") != nullptr) {
+            exactMembers(document, {"schemaVersion", "name", "layoutKind", "layout", "surface", "focus", "nodes"}, root);
+        } else {
+            exactMembers(document, {"schemaVersion", "name", "layoutKind", "layout", "surface", "nodes"}, root);
+        }
         auto version = member(document, "schemaVersion", root).asUInt();
         if (!version || *version != documentSchemaVersion) {
             refuse(root + ".schemaVersion", std::format("unsupported document schema version; this build reads {}", documentSchemaVersion));
@@ -473,6 +481,9 @@ std::expected<ast::Screen, std::string> readScreenDocument(const mdux::evidence:
         screen.layout = readFields(member(document, "layout", root), root + ".layout");
         if (screen.layoutKind.empty() && !screen.layout.empty()) {
             refuse(root + ".layout", "layout fields need a layoutKind");
+        }
+        if (document.find("focus") != nullptr) {
+            screen.focus = readFields(member(document, "focus", root), root + ".focus");
         }
         const Value& surface = member(document, "surface", root);
         if (surface.kind() != Value::Kind::Null) {
@@ -506,7 +517,7 @@ std::expected<std::string, std::string> sourceFromDocument(const mdux::evidence:
 
 bool sameScreen(const ast::Screen& a, const ast::Screen& b) {
     return a.name == b.name && a.layoutKind == b.layoutKind && sameFields(a.layout, b.layout) && a.surface.has_value() == b.surface.has_value()
-           && (!a.surface || (a.surface->x == b.surface->x && a.surface->y == b.surface->y)) && std::ranges::equal(a.nodes, b.nodes, sameNode);
+           && (!a.surface || (a.surface->x == b.surface->x && a.surface->y == b.surface->y)) && sameFields(a.focus, b.focus) && std::ranges::equal(a.nodes, b.nodes, sameNode);
 }
 
 bool containsComments(std::string_view source) noexcept {

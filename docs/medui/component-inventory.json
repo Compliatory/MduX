@@ -280,6 +280,30 @@
       "proposal": "A2-DRAFT-A7"
     },
     {
+      "entry": "MDUX-X026",
+      "proposal": "A2-DRAFT-A8"
+    },
+    {
+      "entry": "MDUX-X027",
+      "proposal": "A2-DRAFT-A8"
+    },
+    {
+      "entry": "MDUX-X028",
+      "proposal": "A2-DRAFT-A8"
+    },
+    {
+      "entry": "MDUX-X029",
+      "proposal": "A2-DRAFT-A8"
+    },
+    {
+      "entry": "MDUX-X030",
+      "proposal": "A2-DRAFT-A8"
+    },
+    {
+      "entry": "MDUX-X031",
+      "proposal": "A2-DRAFT-A8"
+    },
+    {
       "entry": "MDUX-X001",
       "proposal": "A2-DRAFT-G1"
     },
@@ -912,9 +936,12 @@
           "reason": "its label is a build-time text key and it draws no caller-supplied value; the press it resolves is AC-06's subject"
         },
         "AC-06": {
-          "status": "partial",
-          "closedBy": "A8",
-          "note": "a press resolves; no compiled focus order, so no non-pointer operation"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-060-focus-order-and-non-pointer-activation.md",
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/KeyboardTests.cpp"
+          ]
         },
         "AC-07": {
           "status": "met",
@@ -1001,9 +1028,12 @@
           "reason": "its label is a build-time text key and it draws no caller-supplied value; the press it resolves is AC-06's subject"
         },
         "AC-06": {
-          "status": "partial",
-          "closedBy": "A8",
-          "note": "a press resolves; no compiled focus order, so no non-pointer operation"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-060-focus-order-and-non-pointer-activation.md",
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/KeyboardTests.cpp"
+          ]
         },
         "AC-07": {
           "status": "met",
@@ -1384,9 +1414,12 @@
           "note": "at creation: the slot names a TextInput on this screen, the value fits max_length and the caret is a position in the field. Per frame: the same two again, and each character against the charset. Everything create() checked is checked again on every frame, because the binding views slots the caller still owns: a slot renamed after creation refuses the frame, as SlotRetargeted when the new name is another valid target on the screen"
         },
         "AC-06": {
-          "status": "partial",
-          "closedBy": "A8",
-          "note": "editing and caret exist; no compiled focus order to reach the field without a pointer"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-060-focus-order-and-non-pointer-activation.md",
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/KeyboardTests.cpp"
+          ]
         },
         "AC-07": {
           "status": "met",
@@ -1657,9 +1690,12 @@
           ]
         },
         "AC-06": {
-          "status": "partial",
-          "closedBy": "A8",
-          "note": "a press resolves node, option and source, and the keyboard operates every option; no compiled focus order"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-060-focus-order-and-non-pointer-activation.md",
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/KeyboardTests.cpp"
+          ]
         },
         "AC-07": {
           "status": "met",
@@ -1745,9 +1781,12 @@
           ]
         },
         "AC-06": {
-          "status": "partial",
-          "closedBy": "A8",
-          "note": "a press resolves node, option and source, and the keyboard operates every option; no compiled focus order"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-060-focus-order-and-non-pointer-activation.md",
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/KeyboardTests.cpp"
+          ]
         },
         "AC-07": {
           "status": "met",
@@ -1832,9 +1871,12 @@
           ]
         },
         "AC-06": {
-          "status": "partial",
-          "closedBy": "A8",
-          "note": "a press resolves node, option and source, and the keyboard operates every option; no compiled focus order"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-060-focus-order-and-non-pointer-activation.md",
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/KeyboardTests.cpp"
+          ]
         },
         "AC-07": {
           "status": "met",
@@ -1921,9 +1963,12 @@
           ]
         },
         "AC-06": {
-          "status": "partial",
-          "closedBy": "A8",
-          "note": "a press resolves node, option and source, and the keyboard operates every option; no compiled focus order"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-060-focus-order-and-non-pointer-activation.md",
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/KeyboardTests.cpp"
+          ]
         },
         "AC-07": {
           "status": "met",
@@ -2008,9 +2053,12 @@
           ]
         },
         "AC-06": {
-          "status": "partial",
-          "closedBy": "A8",
-          "note": "a press resolves node, option and source, and the keyboard operates every option; no compiled focus order"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-060-focus-order-and-non-pointer-activation.md",
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/KeyboardTests.cpp"
+          ]
         },
         "AC-07": {
           "status": "met",
@@ -2096,9 +2144,12 @@
           ]
         },
         "AC-06": {
-          "status": "partial",
-          "closedBy": "A8",
-          "note": "a press resolves node, part and value, and the keyboard operates every part; no compiled focus order"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-060-focus-order-and-non-pointer-activation.md",
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/KeyboardTests.cpp"
+          ]
         },
         "AC-07": {
           "status": "met",
@@ -2184,9 +2235,12 @@
           ]
         },
         "AC-06": {
-          "status": "partial",
-          "closedBy": "A8",
-          "note": "a press resolves node, part and value, and the keyboard operates every part; no compiled focus order"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-060-focus-order-and-non-pointer-activation.md",
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/KeyboardTests.cpp"
+          ]
         },
         "AC-07": {
           "status": "met",
@@ -2274,9 +2328,12 @@
           ]
         },
         "AC-06": {
-          "status": "partial",
-          "closedBy": "A8",
-          "note": "a press resolves node, part and value, and the keyboard operates every part; no compiled focus order"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-060-focus-order-and-non-pointer-activation.md",
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/KeyboardTests.cpp"
+          ]
         },
         "AC-07": {
           "status": "met",
@@ -2362,9 +2419,12 @@
           ]
         },
         "AC-06": {
-          "status": "partial",
-          "closedBy": "A8",
-          "note": "a press resolves node, part and command, and the keyboard operates every part shown and Escape cancels; no compiled focus order"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-060-focus-order-and-non-pointer-activation.md",
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/KeyboardTests.cpp"
+          ]
         },
         "AC-07": {
           "status": "met",
@@ -2449,9 +2509,12 @@
           ]
         },
         "AC-06": {
-          "status": "partial",
-          "closedBy": "A8",
-          "note": "a press resolves node, part and command, and the keyboard operates every part shown and Escape cancels; no compiled focus order"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-060-focus-order-and-non-pointer-activation.md",
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/KeyboardTests.cpp"
+          ]
         },
         "AC-07": {
           "status": "met",
@@ -2538,9 +2601,12 @@
           ]
         },
         "AC-06": {
-          "status": "partial",
-          "closedBy": "A8",
-          "note": "a press resolves node, part and command, and the keyboard operates every part shown and Escape cancels; no compiled focus order"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-060-focus-order-and-non-pointer-activation.md",
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/KeyboardTests.cpp"
+          ]
         },
         "AC-07": {
           "status": "met",
@@ -2622,9 +2688,12 @@
           "reason": "its words and symbol are build-time and it draws no caller-supplied value; the press it resolves is AC-06's subject"
         },
         "AC-06": {
-          "status": "partial",
-          "closedBy": "A8",
-          "note": "a press resolves the node and carries its declared repeat, and the keyboard operates every part; no compiled focus order"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-060-focus-order-and-non-pointer-activation.md",
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/KeyboardTests.cpp"
+          ]
         },
         "AC-07": {
           "status": "met",
@@ -2709,9 +2778,12 @@
           "reason": "its words and symbol are build-time and it draws no caller-supplied value; the press it resolves is AC-06's subject"
         },
         "AC-06": {
-          "status": "partial",
-          "closedBy": "A8",
-          "note": "a press resolves the node and the key index, and the keyboard operates every part; no compiled focus order"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-060-focus-order-and-non-pointer-activation.md",
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/KeyboardTests.cpp"
+          ]
         },
         "AC-07": {
           "status": "met",
@@ -2800,9 +2872,12 @@
           "note": "a value past a line, a line count or the charset is refused whole, at creation and per frame"
         },
         "AC-06": {
-          "status": "partial",
-          "closedBy": "A8",
-          "note": "editing and caret exist; no compiled focus order to reach the area without a pointer"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-060-focus-order-and-non-pointer-activation.md",
+            "include/mdux/medui/Screen.cppm",
+            "tests/medui/KeyboardTests.cpp"
+          ]
         },
         "AC-07": {
           "status": "met",
@@ -2891,7 +2966,7 @@
         "AC-06": {
           "status": "partial",
           "closedBy": "A8",
-          "note": "pointer only by design: a physical keyboard types into the target field, which is the focus stop (ADR-054 decision 3)"
+          "note": "pointer only by design: a physical keyboard types into the target field, which is the focus stop (ADR-054 decision 3, ADR-060 decision 7)"
         },
         "AC-07": {
           "status": "met",
@@ -2979,7 +3054,7 @@
         "AC-06": {
           "status": "partial",
           "closedBy": "A8",
-          "note": "pointer only by design: a physical keyboard types into the target field, which is the focus stop (ADR-054 decision 3)"
+          "note": "pointer only by design: a physical keyboard types into the target field, which is the focus stop (ADR-054 decision 3, ADR-060 decision 7)"
         },
         "AC-07": {
           "status": "met",
@@ -3068,7 +3143,7 @@
         "AC-06": {
           "status": "partial",
           "closedBy": "A8",
-          "note": "pointer only; no compiled focus order and no key reaches a field without a pointer (ADR-055 decision 6)"
+          "note": "pointer only: no key reaches a field without a pointer; left open by ADR-060 decision 7"
         },
         "AC-07": {
           "status": "met",
@@ -3156,7 +3231,7 @@
         "AC-06": {
           "status": "partial",
           "closedBy": "A8",
-          "note": "pointer only; no compiled focus order and no key reaches a field without a pointer (ADR-055 decision 6)"
+          "note": "pointer only: no key reaches a field without a pointer; left open by ADR-060 decision 7"
         },
         "AC-07": {
           "status": "met",
@@ -3244,7 +3319,7 @@
         "AC-06": {
           "status": "partial",
           "closedBy": "A8",
-          "note": "pointer only; no compiled focus order and no key reaches a field without a pointer (ADR-055 decision 6)"
+          "note": "pointer only: no key reaches a field without a pointer; left open by ADR-060 decision 7"
         },
         "AC-07": {
           "status": "met",
@@ -4360,7 +4435,7 @@
         "AC-06": {
           "status": "partial",
           "closedBy": "A8",
-          "note": "the pager buttons resolve a press and take focus; keyboard operation of paging has no scenario and rows are not operable"
+          "note": "the pager buttons take a compiled place in the focus order; no committed scenario pages by key and rows are not operable (ADR-060 decision 7)"
         },
         "AC-07": {
           "status": "met",
@@ -4458,7 +4533,7 @@
         "AC-06": {
           "status": "partial",
           "closedBy": "A8",
-          "note": "the pager buttons resolve a press and take focus; keyboard operation of paging has no scenario and rows are not operable"
+          "note": "the pager buttons take a compiled place in the focus order; no committed scenario pages by key and rows are not operable (ADR-060 decision 7)"
         },
         "AC-07": {
           "status": "met",

@@ -886,6 +886,18 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
     if (!package.mirroredNodes.empty()) {
         out += "    .mirroredNodes = mirroredNodes,\n";
     }
+    if (!package.focusOrder.empty()) {
+        out += "    .focusOrder = focusOrder,\n";
+    }
+    if (!package.initialFocus.empty()) {
+        out += std::format("    .initialFocus = {},\n", quoted(package.initialFocus));
+    }
+    if (!package.neighbours.empty()) {
+        out += "    .neighbours = neighbours,\n";
+    }
+    if (!package.mirroredNeighbours.empty()) {
+        out += "    .mirroredNeighbours = mirroredNeighbours,\n";
+    }
     out += "};\n\n";
 
     out += "// The screen is checked where it is defined, so a malformed one is a build failure in\n";
@@ -903,6 +915,37 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
 
 /// Everything between the module or header preamble and its closing brace. One function, so the two
 /// outputs cannot describe different screens or a different contract.
+/// The focus order and the directional tables (ADR-060), only for a screen that declares them.
+[[nodiscard]] std::string renderFocus(const ms::ScreenPackage& package) {
+    std::string out;
+    if (!package.focusOrder.empty()) {
+        out += "inline constexpr mdux::medui::FocusStop focusOrder[] = {\n";
+        for (const ms::FocusStop& stop : package.focusOrder) {
+            out += std::format("    {{.nodeId = {}, .group = {}}},\n", quoted(stop.nodeId), unsigned{stop.group});
+        }
+        out += "};\n\n";
+    }
+    const auto table = [&out](std::string_view name, std::span<const ms::FocusNeighbours> stops) {
+        if (stops.empty()) {
+            return;
+        }
+        out += std::format("inline constexpr mdux::medui::FocusNeighbours {}[] = {{\n", name);
+        for (const ms::FocusNeighbours& stop : stops) {
+            out += std::format("    {{.nodeId = {}, .part = {}, .towards = {{{}, {}, {}, {}}}}},\n",
+                               quoted(stop.nodeId),
+                               unsigned{stop.part},
+                               stop.towards[0],
+                               stop.towards[1],
+                               stop.towards[2],
+                               stop.towards[3]);
+        }
+        out += "};\n\n";
+    };
+    table("neighbours", package.neighbours);
+    table("mirroredNeighbours", package.mirroredNeighbours);
+    return out;
+}
+
 /// The right-to-left arrangement (ADR-056): the same nodes with their reflected slots. Only a chart's
 /// and a scale's measured ticks need arrays of their own, because those hold absolute positions.
 [[nodiscard]] std::string renderMirrored(const ms::ScreenPackage& package) {
@@ -986,6 +1029,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
     out += "};\n\n";
 
     out += renderMirrored(package);
+    out += renderFocus(package);
 
     return out + renderTail(package, identifier);
 }

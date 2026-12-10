@@ -212,9 +212,15 @@ public:
         if (overflowed) {
             shellLatch_.cancel();
             layerLatch_.cancel();
+            layerKeys_.cancel();
             report(pages_[page_]->host->update(queue, true, nowMs));
             return;
         }
+        // The batch is handed to the page one event at a time; its detent budget stays the batch's.
+        for (const auto& page : pages_) {
+            page->host->beginBatch();
+        }
+        layerKeys_.beginBatch();
         std::array<ms::InputEvent, 1> one{};
         ms::EventQueue                single{one};
         while (const auto event = queue.pop()) {
@@ -242,6 +248,9 @@ public:
         }
         // Time passes for a held control even when nothing arrived.
         forward(single, nowMs);
+        for (const auto& page : pages_) {
+            page->host->endBatch();
+        }
         follow(nowMs);
         tick(nowMs);
     }
@@ -276,6 +285,15 @@ public:
         if (const std::string_view armed = layerLatch_.armedNode(); !armed.empty()) {
             if (const ms::CompiledNode* const node = layer_.find(armed)) {
                 pressed.push_back({.nodeId = node->id, .interaction = static_cast<std::uint8_t>(ms::InteractionState::Pressed)});
+            }
+        }
+        if (const ms::CompiledNode* const node = layer_.find(layerKeys_.focused());
+            node != nullptr && std::ranges::find(pressed, node->id, &ms::StateSlot::nodeId) == pressed.end()) {
+            ms::StateSlot focus{.nodeId      = node->id,
+                                .interaction = static_cast<std::uint8_t>(ms::InteractionState::Focused),
+                                .option      = static_cast<std::uint8_t>(layerKeys_.focusedOption())};
+            if (ms::StateBinding::create(layer_, std::span{&focus, 1})) {
+                pressed.push_back(focus);
             }
         }
         const auto states = ms::StateBinding::create(layer_, pressed);
@@ -664,6 +682,7 @@ private:
         layerLatch_.cancel();
         pages_[page_]->host->releaseHeld();
         follow(lastNow_);
+        syncLayerKeys();
     }
 
     /// Shows the screen the navigator draws now: the one left while it fades out, then the one arrived at.
@@ -681,13 +700,23 @@ private:
         namespace ms        = mdux::medui;
         const auto* pointer = std::get_if<ms::PointerEvent>(&event);
         if (pointer == nullptr) {
-            if (std::holds_alternative<ms::FocusEvent>(event)) {
+            if (const auto* focus = std::get_if<ms::FocusEvent>(&event)) {
+                if (focus->kind == ms::FocusKind::Leave) {
+                    layerLatch_.cancel();
+                    layerKeys_.blur();  // nothing stays armed or engaged under a window that lost focus
+                }
                 forward(single, nowMs);
-            } else {
-                static_cast<void>(single.pop());
+                return;
+            }
+            static_cast<void>(single.pop());
+            if (const auto* key = std::get_if<ms::KeyEvent>(&event)) {
+                layerKey(*key);
+            } else if (const auto* turn = std::get_if<ms::RotaryEvent>(&event)) {
+                layerKeys_.rotate(layer_, *turn);
             }
             return;
         }
+        layerKeys_.pointerReleased();
         if (pointer->kind == ms::PointerKind::Cancel) {
             layerLatch_.cancel();
             forward(single, nowMs);
@@ -711,6 +740,84 @@ private:
             layerLatch_.arm(node, 0);
         } else if (pointer->kind == ms::PointerKind::Up && layerLatch_.release(node, 0) && hit && (*routed)->press.navigation.declared()) {
             navigate((*routed)->press, false);
+        }
+    }
+
+    /// One key while the layer is open (ADR-060): the focus is confined to the layer and to the page's
+    /// `CriticalButton`s beneath it.
+    void layerKey(const mdux::medui::KeyEvent& key) {
+        namespace ms    = mdux::medui;
+        const bool down = key.kind == ms::KeyKind::Down;
+        if (key.repeat && !ms::mayRepeat(key.key)) {
+            return;
+        }
+        switch (key.key) {
+            case ms::KeyCode::Commit:
+                if (down) {
+                    static_cast<void>(layerKeys_.enterDown(layer_, key));
+                } else if (const auto action = layerKeys_.enterUp(layer_, key); action && action->has_value()) {
+                    if ((*action)->event) {
+                        report({.pressed = **action});  // a `CriticalButton` beneath
+                    } else if ((*action)->navigation.declared()) {
+                        navigate(**action, false);
+                    }
+                }
+                break;
+            case ms::KeyCode::FocusNext:
+                if (down) {
+                    layerKeys_.focusNext(layer_);
+                }
+                break;
+            case ms::KeyCode::FocusPrev:
+                if (down) {
+                    layerKeys_.focusPrevious(layer_);
+                }
+                break;
+            case ms::KeyCode::FocusGroupNext:
+                if (down) {
+                    layerKeys_.focusNextGroup(layer_);
+                }
+                break;
+            case ms::KeyCode::FocusGroupPrev:
+                if (down) {
+                    layerKeys_.focusPreviousGroup(layer_);
+                }
+                break;
+            case ms::KeyCode::Cancel:
+            case ms::KeyCode::Back:
+                // What is engaged is left first; then the layer, through its own `Back` control.
+                if (down && !layerKeys_.leave()) {
+                    closeLayerByKey();
+                }
+                break;
+            default: layerKeys_.move(layer_, key); break;  // directions; anything else it ignores
+        }
+    }
+
+    /// Presses the layer's `Back` control, so leaving by keyboard is the compiled edge a pointer takes. A layer
+    /// without one is not left this way.
+    void closeLayerByKey() {
+        namespace ms = mdux::medui;
+        for (const ms::CompiledNode& node : layer_.nodes) {
+            const auto press = ms::resolvePress(layer_,
+                                                mdux::core::Px{node.bounds.x + node.bounds.width / 2},
+                                                mdux::core::Px{node.bounds.y + node.bounds.height / 2});
+            if (press && *press && (*press)->navigation.action == ms::NavigationAction::Back) {
+                navigate(**press, false);
+                return;
+            }
+        }
+    }
+
+    /// Confines the keyboard when the layer opens and drops that focus when it closes. The page's own focus is
+    /// untouched meanwhile, since no key reaches it, so it is where it was.
+    void syncLayerKeys() {
+        if (navigator_.layer() != keyedLayer_) {
+            keyedLayer_ = navigator_.layer();
+            layerKeys_  = {};
+            if (!keyedLayer_.empty()) {
+                layerKeys_.openLayer(layer_, pages_[page_]->screen);
+            }
         }
     }
 
@@ -1293,13 +1400,16 @@ private:
         }
         // Where the keyboard is. A node that cannot show an interaction state is left as it is, and one whose
         // interaction state was chosen shows that one; a chosen data quality is kept beside the focus.
-        if (const std::string_view focused = page.host->focused(); !focused.empty()) {
+        // Under a layer the page's own focus is not shown; a `CriticalButton` the layer's keyboard reaches is.
+        const bool             layered = !keyedLayer_.empty();
+        const std::string_view focused = layered ? layerKeys_.focused() : page.host->focused();
+        if (!focused.empty() && (!layered || layer_.find(focused) == nullptr)) {
             if (const ms::CompiledNode* const node = page.screen.find(focused)) {
                 const auto    held = std::ranges::find(states, node->id, &ms::StateSlot::nodeId);
                 ms::StateSlot slot = held != states.end() ? *held : ms::StateSlot{.nodeId = node->id};
                 if (slot.interaction == 0) {
                     slot.interaction = static_cast<std::uint8_t>(ms::InteractionState::Focused);
-                    slot.option      = static_cast<std::uint8_t>(page.host->focusedOption());
+                    slot.option      = static_cast<std::uint8_t>(layered ? layerKeys_.focusedOption() : page.host->focusedOption());
                     if (ms::StateBinding::create(page.screen, std::span{&slot, 1})) {
                         if (held != states.end()) {
                             *held = slot;
@@ -1347,6 +1457,8 @@ private:
     mdux::medui::TextBinding                            layerText_{};
     mdux::medui::ThemeBinding                           layerTheme_{};
     mdux::medui::PressLatch                             layerLatch_{};
+    mdux::medui::KeyboardOperator                       layerKeys_{};
+    std::string_view                                    keyedLayer_{};
     std::uint64_t                                       lastNow_{0};
     std::size_t                                         locale_{0};
     std::size_t                                         theme_{0};

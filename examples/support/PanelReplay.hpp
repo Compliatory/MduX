@@ -75,6 +75,7 @@ public:
                 }
             }
         }
+        keyboard_.enter(screen, disabled_, selectionBinding(), tableBinding());  // the screen's initial focus, or none
     }
 
     /// The value a `bind` step gives, or takes away. False where the control cannot hold it.
@@ -218,6 +219,9 @@ public:
     /// that state is the host's part, since a press is resolved from the geometry alone (ADR-031).
     void setDisabled(std::vector<std::string_view> nodeIds) noexcept {
         disabled_ = std::move(nodeIds);
+        if (disabled(keyboard_.engaged())) {
+            static_cast<void>(keyboard_.leave());  // nothing stays staged on a control now disabled
+        }
     }
 
     /// The node the keyboard focus is on, and which of its options.
@@ -226,6 +230,13 @@ public:
     }
     [[nodiscard]] std::uint32_t focusedOption() const noexcept {
         return keyboard_.focusedOption();
+    }
+    /// The slider being adjusted by keyboard or encoder, and its staged value (ADR-060).
+    [[nodiscard]] std::string_view engaged() const noexcept {
+        return keyboard_.engaged();
+    }
+    [[nodiscard]] std::int64_t staged() const noexcept {
+        return keyboard_.staged();
     }
 
     /// The surface point at the centre of part `part` of `nodeId` as it is shown now, or nothing.
@@ -305,6 +316,16 @@ public:
     };
 
     /// Drains one accepted batch and applies it, in ADR-018's order.
+    /// One accepted batch handed over in several `update()` calls: the encoder's detent budget is then the batch's,
+    /// not each call's. `partOfBatch` stays set until `endBatch()`.
+    void beginBatch() noexcept {
+        keyboard_.beginBatch();
+        partOfBatch_ = true;
+    }
+    void endBatch() noexcept {
+        partOfBatch_ = false;
+    }
+
     [[nodiscard]] Outcome update(mdux::medui::EventQueue& queue, bool overflowed, std::uint64_t nowMs) {
         namespace ms = mdux::medui;
         Outcome outcome;
@@ -325,6 +346,11 @@ public:
             }
             outcome.droppedBatch = true;
             return outcome;
+        }
+        const auto held = ms::RangeBinding::create(*screen_, ranges_);
+        keyboard_.revalidateEngagement(held ? *held : ms::RangeBinding{});
+        if (!partOfBatch_) {
+            keyboard_.beginBatch();
         }
         while (const auto event = queue.pop()) {
             followKeyboardFocus();  // as the event before this one left it
@@ -397,33 +423,65 @@ public:
                 }
                 const auto views = selectionBinding();
                 const bool down  = key->kind == ms::KeyKind::Down;
+                // A held key repeats only caret motion, deletion and directions (ADR-060 decision 6).
+                if (key->repeat && !ms::mayRepeat(key->key)) {
+                    continue;
+                }
                 if (key->key == ms::KeyCode::Commit) {
                     if (down) {
-                        static_cast<void>(keyboard_.enterDown(*screen_, *key, {}, views, tableBinding(), motion()));
-                    } else if (const auto action = keyboard_.enterUp(*screen_, *key, {}, views, tableBinding(), motion()); action && action->has_value()) {
-                        activate(**action, outcome);
+                        static_cast<void>(keyboard_.enterDown(*screen_, *key, disabled_, views, tableBinding(), motion()));
+                    } else {
+                        const auto ranges = ms::RangeBinding::create(*screen_, ranges_);
+                        const auto action = keyboard_.enterUp(*screen_, *key, disabled_, views, tableBinding(), motion(), ranges ? *ranges : ms::RangeBinding{});
+                        if (action && action->has_value()) {
+                            activate(**action, outcome);
+                        }
                     }
+                } else if (down && (key->key == ms::KeyCode::FocusGroupNext || key->key == ms::KeyCode::FocusGroupPrev)) {
+                    if (key->key == ms::KeyCode::FocusGroupNext) {
+                        keyboard_.focusNextGroup(*screen_, disabled_, views, tableBinding());
+                    } else {
+                        keyboard_.focusPreviousGroup(*screen_, disabled_, views, tableBinding());
+                    }
+                    latch_.cancel();
+                } else if (down && key->key == ms::KeyCode::Back) {
+                    // Back leaves what is engaged or open; going back a screen is the product host's.
+                    if (!keyboard_.leave()) {
+                        if (const auto action = keyboard_.escape(*screen_, *key, views, motion()); action && action->has_value()) {
+                            activate(**action, outcome);
+                        }
+                    }
+                } else if (key->key == ms::KeyCode::DirectionUp || key->key == ms::KeyCode::DirectionDown || key->key == ms::KeyCode::DirectionLeft
+                           || key->key == ms::KeyCode::DirectionRight || key->key == ms::KeyCode::CaretLeft || key->key == ms::KeyCode::CaretRight) {
+                    keyboard_.move(*screen_, *key, disabled_, views, tableBinding(), motion());
+                    latch_.cancel();
                 } else if (down && (key->key == ms::KeyCode::FocusNext || key->key == ms::KeyCode::FocusPrev)) {
                     if (key->key == ms::KeyCode::FocusNext) {
-                        keyboard_.focusNext(*screen_, {}, views, tableBinding());
+                        keyboard_.focusNext(*screen_, disabled_, views, tableBinding());
                     } else {
-                        keyboard_.focusPrevious(*screen_, {}, views, tableBinding());
+                        keyboard_.focusPrevious(*screen_, disabled_, views, tableBinding());
                     }
                     latch_.cancel();
                 } else if (down && key->key == ms::KeyCode::Cancel) {
+                    if (keyboard_.leave()) {
+                        continue;  // the staged value is dropped and the focus stays
+                    }
                     if (const auto action = keyboard_.escape(*screen_, *key, views, motion()); action && action->has_value()) {
                         activate(**action, outcome);
                     } else {
                         keyboard_.blur();
                     }
                 }
+            } else if (const auto* turn = std::get_if<ms::RotaryEvent>(&*event)) {
+                keyboard_.rotate(*screen_, *turn, disabled_, selectionBinding(), tableBinding(), motion());
+                latch_.cancel();
             } else if (const auto* focus = std::get_if<ms::FocusEvent>(&*event)) {
                 // A field entered again puts its caret after the last scalar.
                 for (Field& field : fields_) {
                     field.editor->focus(*focus);
                 }
                 if (focus->kind == ms::FocusKind::Enter) {
-                    keyboard_.focus(*screen_, focus->nodeId, {}, selectionBinding(), tableBinding());
+                    keyboard_.focus(*screen_, focus->nodeId, disabled_, selectionBinding(), tableBinding());
                 } else {
                     latch_.cancel();
                     held_.cancel();
@@ -555,7 +613,14 @@ public:
         if (!choices) {
             return mdux::core::err(choices.error());
         }
-        const auto ranges = ms::RangeBinding::create(*screen_, ranges_);
+        // An engaged slider shows what is staged; the host's own value is untouched until it is asked for.
+        std::vector<ms::RangeSlot> shownRanges{ranges_.begin(), ranges_.end()};
+        for (ms::RangeSlot& slot : shownRanges) {
+            if (keyboard_.engagementHolds(slot)) {
+                (slot.upper.has_value() && keyboard_.focusedOption() == 1 ? *slot.upper : slot.value) = keyboard_.staged();
+            }
+        }
+        const auto ranges = ms::RangeBinding::create(*screen_, shownRanges);
         if (!ranges) {
             return mdux::core::err(ranges.error());
         }
@@ -952,6 +1017,7 @@ private:
     std::deque<Field>                       fields_{};  ///< a deque: an editor views its own element's storage
     std::optional<std::size_t>              current_{};
     mdux::medui::PressLatch                 latch_{};
+    bool                                    partOfBatch_{false};
     mdux::medui::HeldRepeat                 held_{};
     mdux::medui::SurfacePoint               at_{};  ///< where the pointer last was
     std::vector<mdux::medui::ActiveTransition> transitions_{};
@@ -1015,6 +1081,10 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
         observation.frame        = frameObserver ? frameObserver(host, runner.states()) : ms::FrameCounts{};
         observation.overflowed   = batch.droppedBatch;
         observation.controls     = host.observe();
+        observation.focused      = host.focused();
+        observation.focusedPart  = host.focusedOption();
+        observation.engaged      = host.engaged();
+        observation.staged       = host.staged();
 
         runner.observe(observation);
         for (const std::string_view name : runner.capturesThisFrame()) {

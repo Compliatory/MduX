@@ -2562,6 +2562,17 @@ private:
     std::uint32_t              wait_{0};
 };
 
+/// How many focus stops a node has: one per separately operated part, and none for a node the keyboard
+/// does not operate (a display, an on-screen keyboard, a date control).
+[[nodiscard]] std::size_t focusStopCount(const CompiledNode& node) noexcept;
+
+/// Where stop `part` of `node` is while nothing is open or paged; empty for a part only an open list shows.
+/// The compiler measures the directional table from these (ADR-060).
+[[nodiscard]] std::optional<NodeRect> focusStopArea(const CompiledNode& node, std::size_t part) noexcept;
+
+/// Whether a pointer can reach stop `part` of node `index`, nothing being open.
+[[nodiscard]] bool focusStopReachable(const ScreenPackage& screen, std::size_t index, std::size_t part) noexcept;
+
 /// The request a `TextInput` makes when its value is committed from a keyboard. Like a
 /// `PressAction`, it is a record for the host and executes nothing.
 struct KeyboardCommit {
@@ -2577,7 +2588,14 @@ struct KeyboardCommit {
  *
  * A focusable node is a `Button`, `CriticalButton`, `TextInput` or choice control that is not
  * listed in `ineligible` and that a pointer can reach: at least one pixel of it, inside the surface, is not
- * covered by a later node. Traversal follows the compiled node order. Nothing is focused at start.
+ * covered by a later node. Nothing is focused unless the screen declares `initialFocus` and the host calls
+ * `enter()`.
+ *
+ * ADR-060. Traversal follows the screen's authored `focusOrder`, or the compiled node order without one.
+ * `focusNext()` and `focusPrevious()` wrap inside the current group; the group calls cross groups. A
+ * directional key follows the compiled neighbour table. A slider is *engaged* by `Enter`: a turn or a
+ * direction then changes a staged value the host shows and does not apply, a second `Enter` asks for it,
+ * and `leave()` drops it. Under a modal layer the stops are the layer's and the `CriticalButton`s beneath.
  *
  * A `RadioGroup` and a `SegmentedControl` are one stop per option, in option order, so `Enter` acts on
  * the option focus names (#449); each option must itself be reachable by a pointer. A `Stepper` is one
@@ -2612,6 +2630,72 @@ public:
         return option_;
     }
 
+    /// Takes the screen's initial focus, or none. Drops what was engaged or armed.
+    void enter(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
+
+    /// A modal layer opened over `beneath`: remembers the focus, confines it to `layer` (later calls pass
+    /// `layer` as the screen) and enters it. One layer at a time, as `Navigator` opens them.
+    void openLayer(const ScreenPackage& layer, const ScreenPackage& beneath, Ineligible ineligible = {}, const SelectionBinding& selections = {},
+                   const TableBinding& tables = {}) noexcept;
+    /// The layer closed: lifts the confinement and restores the focus that opened it, if still focusable.
+    void closeLayer(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
+
+    /// The first stop of the next or previous focus group, wrapping.
+    void focusNextGroup(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
+    void focusPreviousGroup(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
+
+    /// A directional key (`Direction*`, or `CaretLeft`/`CaretRight` that no field consumed): moves focus by
+    /// the compiled table, or steps the engaged value (up and right increase). A repeat moves focus and
+    /// never steps a value.
+    void move(const ScreenPackage&         screen,
+              const mdux::medui::KeyEvent& event,
+              Ineligible                   ineligible = {},
+              const SelectionBinding&      selections = {},
+              const TableBinding&          tables     = {},
+              const MotionView&            motion     = {}) noexcept;
+
+    /// Starts a new accepted batch: `maxDetentsPerBatch` detents may be applied again.
+    constexpr void beginBatch() noexcept {
+        detents_ = maxDetentsPerBatch;
+    }
+
+    /// An encoder turn: steps the engaged value, or traverses (`PushTurn` crosses groups). Detents past the
+    /// batch's budget are dropped. Withdraws the arm.
+    void rotate(const ScreenPackage&            screen,
+                const mdux::medui::RotaryEvent& event,
+                Ineligible                      ineligible = {},
+                const SelectionBinding&         selections = {},
+                const TableBinding&             tables     = {},
+                const MotionView&               motion     = {}) noexcept;
+
+    /// The slider being adjusted, or empty, and the value staged for it, which the host shows.
+    [[nodiscard]] constexpr std::string_view engaged() const noexcept {
+        return engaged_;
+    }
+    [[nodiscard]] constexpr std::int64_t staged() const noexcept {
+        return staged_;
+    }
+    /// Whether what is staged still answers `slot`: neither its value nor its upper bound moved since engagement.
+    [[nodiscard]] constexpr bool engagementHolds(const RangeSlot& slot) const noexcept {
+        return slot.nodeId == engaged_ && slot.value == baseline_ && slot.upper == baselineUpper_;
+    }
+    /// Drops what is staged once the host's binding moved (ADR-060), so it is never shown or stepped in place of
+    /// the new value. A host calls it with each frame's binding.
+    void revalidateEngagement(const RangeBinding& ranges) noexcept {
+        if (engaged_.empty()) {
+            return;
+        }
+        if (const RangeSlot* const slot = ranges.find(engaged_); slot == nullptr || !engagementHolds(*slot)) {
+            disengage();
+        }
+    }
+    /// `Cancel` or `Back` while engaged: drops the staged value. False when nothing was engaged.
+    constexpr bool leave() noexcept {
+        const bool was = !engaged_.empty();
+        disengage();
+        return was;
+    }
+
     /// Focuses the next focusable node, wrapping, and clears the arm.
     void focusNext(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
     /// `focusNext()` backwards. An MduX addition: the keyboard rules name only the forward step.
@@ -2631,18 +2715,22 @@ public:
                    const KeyboardView&     keyboards  = {}) noexcept;
     /// A primary pointer release: withdraws a key arm and never activates it.
     constexpr void pointerReleased() noexcept {
-        cancel();
+        armed_ = {};
     }
 
-    /// Withdraws the arm and keeps focus: pointer cancellation, a dropped batch, a remapped surface.
+    /// Withdraws the arm and any staged value, and keeps focus: pointer cancellation, a dropped batch, a
+    /// remapped surface.
     constexpr void cancel() noexcept {
         armed_ = {};
+        disengage();
     }
     /// Clears focus and the arm: focus loss, Escape, a screen-storage rebuild.
     constexpr void blur() noexcept {
-        focused_ = {};
-        armed_   = {};
-        option_  = 0;
+        focused_     = {};
+        armed_       = {};
+        option_      = 0;
+        onBeneath_   = false;
+        disengage();
     }
     /// Clears focus and the arm if the focused node was removed or is no longer eligible.
     void revalidate(const ScreenPackage& screen,
@@ -2662,14 +2750,16 @@ public:
 
     /// `Enter` going up. Yields the armed button's action if that button is still focused and
     /// eligible and no modifier is held; clears the arm either way. Refuses a `CriticalButton`
-    /// exactly as `resolvePress()` does.
+    /// exactly as `resolvePress()` does. On a slider bound in `ranges` it engages, and on the engaged one
+    /// it yields the staged value, unless the host's value changed since engagement.
     [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
     enterUp(const ScreenPackage&         screen,
             const mdux::medui::KeyEvent& event,
             Ineligible                   ineligible = {},
             const SelectionBinding&      selections = {},
             const TableBinding&          tables     = {},
-            const MotionView&            motion     = {}) noexcept;
+            const MotionView&            motion     = {},
+            const RangeBinding&          ranges     = {}) noexcept;
 
     /// Escape (`KeyCode::Cancel`) going down while a `Dropdown` is open: its `Cancel`. Nothing otherwise.
     [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
@@ -2680,10 +2770,32 @@ public:
 
 private:
     void traverse(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, bool forward) noexcept;
+    void crossGroup(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, bool forward) noexcept;
+    void take(std::string_view nodeId, std::size_t part, bool beneath) noexcept;
+    [[nodiscard]] const ScreenPackage& owner(const ScreenPackage& screen) const noexcept {
+        return onBeneath_ && beneath_.has_value() ? *beneath_ : screen;
+    }
+    void           step(bool increase) noexcept;
+    constexpr void disengage() noexcept {
+        engaged_ = {};
+        spec_    = nullptr;
+    }
 
     std::string_view focused_{};
     std::string_view armed_{};
     std::uint32_t    option_{0};
+    bool             onBeneath_{false};  ///< the focus is a critical control beneath the open layer
+    std::int32_t     detents_{maxDetentsPerBatch};
+    std::optional<ScreenPackage> beneath_{};
+    std::string_view marked_{};  ///< the focus that opened the layer
+    std::uint32_t    markedOption_{0};
+    std::string_view engaged_{};
+    const RangeSpec* spec_{nullptr};
+    std::int64_t     staged_{0};
+    std::int64_t                baseline_{0};  ///< the host's value when it was engaged
+    std::optional<std::int64_t> baselineUpper_{};  ///< and its upper bound: either one moving drops what was staged
+    std::int64_t     low_{0};       ///< the staged value's bounds: a RangeSlider's limits never cross
+    std::int64_t     high_{0};
 };
 
 }  // namespace mdux::medui

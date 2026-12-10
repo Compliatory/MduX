@@ -3,9 +3,10 @@
 // Created: 2026-12-05
 //
 // MduX — tests/medui
-// Role: BDD scenarios for keyboard operation of a compiled screen and for edge deletion in a field.
+// Role: BDD scenarios for keyboard and encoder operation of a compiled screen and for edge deletion in a field.
 // Zone: test | Alloc: unrestricted | Throws: allowed
 // Compliance: ADR-018 Bounded input, application update order and action policy
+// Compliance: ADR-060 Focus order and non-pointer activation
 // LLM: KeyboardOperator in Screen.cppm. The fixture's paint order differs from its reading order on
 //      purpose; traversal follows the former. A key release must never activate what it did not arm.
 
@@ -143,6 +144,187 @@ const mdux::spec::Register edges{
                 const auto handled = editor->handleKey(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = code});
                 checks.expect(handled.has_value() && *handled, "consumed without a refusal");
             }
+        });
+    }};
+
+// ADR-060: a screen with an authored order in two groups, an initial focus, a slider and a table.
+const Nodes grouped{{
+    {.id = "a", .bounds = {0, 0, 10, 10}, .payload = ms::ButtonSpec{.source = "A"}},
+    {.id = "b", .bounds = {20, 0, 10, 10}, .payload = ms::ButtonSpec{.source = "B"}},
+    {.id = "level", .bounds = {0, 20, 400, 56},
+     .payload = ms::RangeSpec{.kind = ms::RangeKind::Slider, .requirement = "REQ-L", .source = "L", .minimum = 0, .maximum = 10, .step = 1}},
+    {.id = "halt", .bounds = {40, 0, 10, 10}, .payload = ms::CriticalButtonSpec{.requirement = "REQ-1", .onPress = ms::SystemEvent::TriggerHalt}},
+    {.id = "text", .bounds = {0, 80, 10, 10}, .payload = ms::PanelSpec{}},
+}};
+
+constexpr std::array<ms::FocusStop, 4> order{{{"b", 0}, {"a", 0}, {"level", 1}, {"halt", 1}}};
+
+const ms::ScreenPackage groupedScreen{.id = "grouped", .surfaceWidth = 400, .surfaceHeight = 100, .approvedTextPackages = {}, .nodes = grouped,
+                                      .focusOrder = order, .initialFocus = "a"};
+
+constexpr ms::RotaryEvent turn(std::int32_t detents, ms::RotaryKind kind = ms::RotaryKind::Turn) {
+    return {.kind = kind, .detents = detents};
+}
+
+const mdux::spec::Register authored{
+    "The authored order is traversed inside its group, and the group calls cross it", "evidence-unit", [] {
+        return scenario("medui-focus-groups", [](mdux::spec::Checks& checks) {
+            ms::KeyboardOperator keys;
+            keys.enter(groupedScreen);
+            checks.expect(keys.focused() == "a", "the initial focus");
+            keys.focusNext(groupedScreen);
+            checks.expect(keys.focused() == "b", "wraps inside the group");
+            keys.focusNextGroup(groupedScreen);
+            checks.expect(keys.focused() == "level", "the next group's first stop");
+            keys.focusNextGroup(groupedScreen);
+            checks.expect(keys.focused() == "b", "groups wrap");
+            keys.focusPreviousGroup(groupedScreen);
+            checks.expect(keys.focused() == "level", "backwards");
+            keys.rotate(groupedScreen, turn(1));
+            checks.expect(keys.focused() == "halt", "a turn traverses");
+            keys.rotate(groupedScreen, turn(1, ms::RotaryKind::PushTurn));
+            checks.expect(keys.focused() == "b", "a pushed turn crosses groups");
+        });
+    }};
+
+const mdux::spec::Register detents{
+    "A burst of detents is bounded per batch and never accumulated", "evidence-unit", [] {
+        return scenario("medui-focus-detents", [](mdux::spec::Checks& checks) {
+            std::array<ms::RangeSlot, 1> slots{{{.nodeId = "level", .value = 0}}};
+            const auto                   ranges = ms::RangeBinding::create(groupedScreen, slots);
+            ms::KeyboardOperator         keys;
+            keys.focus(groupedScreen, "level");
+            (void)keys.enterDown(groupedScreen, down);
+            const auto engage = keys.enterUp(groupedScreen, up, {}, {}, {}, {}, *ranges);
+            checks.expect(engage && !*engage && keys.engaged() == "level" && keys.staged() == 0, "a push engages and asks nothing");
+            keys.rotate(groupedScreen, turn(5));
+            keys.rotate(groupedScreen, turn(1000));
+            checks.expect(keys.staged() == ms::maxDetentsPerBatch, "eight detents a batch");
+            keys.rotate(groupedScreen, turn(-1));
+            checks.expect(keys.staged() == ms::maxDetentsPerBatch, "the budget is spent");
+            keys.beginBatch();
+            keys.rotate(groupedScreen, turn(std::numeric_limits<std::int32_t>::min()));
+            checks.expect(keys.staged() == 0, "and the extreme count is bounded too");
+        });
+    }};
+
+const mdux::spec::Register engagement{
+    "A staged value is asked for by a second Enter, and dropped by leaving, a lost batch or a changed value", "evidence-unit", [] {
+        return scenario("medui-focus-engage", [](mdux::spec::Checks& checks) {
+            std::array<ms::RangeSlot, 1> slots{{{.nodeId = "level", .value = 5}}};
+            const auto                   ranges = ms::RangeBinding::create(groupedScreen, slots);
+            ms::KeyboardOperator         keys;
+            const auto                   enter = [&] {
+                (void)keys.enterDown(groupedScreen, down);
+                return keys.enterUp(groupedScreen, up, {}, {}, {}, {}, *ranges);
+            };
+            const auto adjust = [&] {
+                keys.focus(groupedScreen, "level");
+                (void)enter();
+                keys.beginBatch();
+                keys.rotate(groupedScreen, turn(2));
+            };
+            adjust();
+            const auto asked = enter();
+            checks.expect(asked && *asked && (**asked).value == 7 && (**asked).requirement == "REQ-L" && keys.engaged().empty(), "asked, traced");
+
+            adjust();
+            checks.expect(keys.leave() && keys.engaged().empty() && !keys.leave(), "leaving drops it once");
+
+            adjust();
+            keys.cancel();
+            checks.expect(keys.engaged().empty(), "a dropped batch drops it");
+
+            adjust();
+            keys.focusNext(groupedScreen);
+            checks.expect(keys.engaged().empty(), "so does a focus change");
+
+            adjust();
+            slots[0].value    = 9;
+            const auto stale  = enter();
+            checks.expect(stale && !*stale && keys.engaged().empty(), "a value the host changed meanwhile is not written over");
+
+            adjust();
+            slots[0].upper  = 50;
+            const auto other = enter();
+            checks.expect(other && !*other && keys.engaged().empty(), "nor is one staged before the host moved the upper bound");
+            slots[0].upper.reset();
+
+            adjust();
+            keys.revalidateEngagement(*ranges);
+            checks.expect(keys.engaged() == "level" && keys.engagementHolds(slots[0]), "an unmoved value stays engaged");
+            slots[0].value = 11;
+            checks.expect(!keys.engagementHolds(slots[0]), "a moved one is not shown as staged");
+            keys.revalidateEngagement(*ranges);
+            checks.expect(keys.engaged().empty(), "and is dropped at the host's next frame");
+            slots[0].value = 9;
+
+            keys.focus(groupedScreen, "level");
+            (void)enter();
+            ms::KeyEvent held{.kind = ms::KeyKind::Down, .key = ms::KeyCode::DirectionRight};
+            held.repeat = true;
+            keys.move(groupedScreen, held);
+            checks.expect(keys.staged() == 9, "a repeat never steps a value");
+        });
+    }};
+
+const mdux::spec::Register layer{
+    "A layer confines the focus to itself and the critical controls beneath, and closing it restores", "evidence-unit", [] {
+        return scenario("medui-focus-layer", [](mdux::spec::Checks& checks) {
+            static const std::array<ms::CompiledNode, 1> over{
+                {{.id = "close", .bounds = {100, 40, 20, 10}, .payload = ms::ButtonSpec{.source = "CLOSE"}}}};
+            const ms::ScreenPackage dialog{.id = "dialog", .surfaceWidth = 400, .surfaceHeight = 100, .approvedTextPackages = {}, .nodes = over};
+            ms::KeyboardOperator    keys;
+            keys.enter(groupedScreen);
+            keys.openLayer(dialog, groupedScreen);
+            checks.expect(keys.focused().empty(), "nothing is focused in a layer that declares no initial focus");
+            std::vector<std::string_view> seen;
+            for (int step = 0; step < 4; ++step) {
+                keys.focusNext(dialog);
+                seen.push_back(keys.focused());
+            }
+            checks.expect(seen == std::vector<std::string_view>{"close", "halt", "close", "halt"}, "only the layer and what is critical beneath");
+            (void)keys.enterDown(dialog, down);
+            const auto halt = keys.enterUp(dialog, up);
+            checks.expect(halt && *halt && (**halt).event == ms::SystemEvent::TriggerHalt, "which can still be operated");
+            keys.closeLayer(groupedScreen);
+            checks.expect(keys.focused() == "a", "the focus that opened it returns");
+        });
+    }};
+
+const mdux::spec::Register repeats{
+    "Only moving and deleting may repeat, and long press and the wheel are bounded", "evidence-unit", [] {
+        return scenario("medui-focus-events", [](mdux::spec::Checks& checks) {
+            for (const auto code : {ms::KeyCode::Commit, ms::KeyCode::Cancel, ms::KeyCode::Back, ms::KeyCode::FocusNext, ms::KeyCode::FocusGroupNext}) {
+                checks.expect(!ms::mayRepeat(code), std::string{ms::toWire(code)});
+            }
+            checks.expect(ms::mayRepeat(ms::KeyCode::DirectionDown) && ms::mayRepeat(ms::KeyCode::DeleteBack), "moving and deleting");
+            checks.expect(ms::keyCodeFromWire("Back") == ms::KeyCode::Back && ms::rotaryKindFromWire("PushTurn") == ms::RotaryKind::PushTurn
+                              && ms::wheelAxisFromWire("Vertical") == ms::WheelAxis::Vertical && !ms::rotaryKindFromWire("") && !ms::wheelAxisFromWire(""),
+                          "wire spellings, with Unspecified unspellable");
+
+            ms::LongPress held;
+            held.press("a", 100, 500);
+            checks.expect(held.advance(599).empty() && held.advance(600) == "a" && held.advance(5000).empty(), "once, at its duration");
+            held.press("a", 100, 500);
+            held.release();
+            checks.expect(held.advance(600).empty(), "a release ends it");
+
+            checks.expect(ms::wheelPageStep({.axis = ms::WheelAxis::Vertical, .steps = 40}) == 1
+                              && ms::wheelPageStep({.axis = ms::WheelAxis::Horizontal, .steps = -3}) == -1
+                              && ms::wheelPageStep({.steps = 3}) == 0,
+                          "one page an event");
+
+            const auto at = [](ms::PointerKind kind, std::int32_t x, std::int32_t y) { return ms::PointerEvent{.kind = kind, .x = x, .y = y}; };
+            const auto from = at(ms::PointerKind::Down, 100, 100);
+            checks.expect(ms::swipePageStep(from, at(ms::PointerKind::Up, 40, 110), 48, false) == 1
+                              && ms::swipePageStep(from, at(ms::PointerKind::Up, 40, 110), 48, true) == -1
+                              && ms::swipePageStep(from, at(ms::PointerKind::Up, 160, 100), 48, false) == -1,
+                          "towards the logical start is the following page");
+            checks.expect(ms::swipePageStep(from, at(ms::PointerKind::Up, 60, 100), 48, false) == 0
+                              && ms::swipePageStep(from, at(ms::PointerKind::Up, 40, 150), 48, false) == 0
+                              && ms::swipePageStep(from, at(ms::PointerKind::Cancel, 0, 100), 48, false) == 0,
+                          "too short, too steep or cancelled is no swipe");
         });
     }};
 

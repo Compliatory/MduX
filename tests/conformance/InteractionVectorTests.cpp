@@ -70,9 +70,9 @@ inline constexpr std::string_view noPaste     = "no paste event: TextEvent carri
 inline constexpr std::string_view noSnapshot  = "no snapshot identity: bindings are validated one by one, and nothing names, orders or compares a snapshot";
 
 inline constexpr std::string_view noKeyboardOrder =
-    "the vector's nodes fully overlap, so under K01 (which replaces I06's order) only the topmost is reachable; the pinned INTERACTION vector expects I06's explicit order";
+    "the vector's nodes fully overlap, so only the topmost is reachable, under the compiled order of K01 and under an authored one (ADR-060) alike; the pinned INTERACTION vector expects both to take focus";
 
-inline constexpr std::array<KnownGap, 22> knownGaps{{
+inline constexpr std::array<KnownGap, 21> knownGaps{{
     {"edit-selection", "#437", noSelection},
     {"edit-selection-backspace", "#437", noSelection},
     {"edit-selection-delete", "#437", noSelection},
@@ -85,7 +85,6 @@ inline constexpr std::array<KnownGap, 22> knownGaps{{
     {"edit-reject-surrogate", "#437", noPaste},
     {"edit-reject-oversize", "#437", noPaste},
     {"edit-reject-repeat-paste", "#437", noPaste},
-    {"edit-reject-repeat-insert", "#437", "TextEvent has no repeat flag, so a repeated insert is applied rather than rejected"},
     {"focus-press", "#437", "a field remembers no caret while unfocused (FieldEditor::focus(Enter) puts it at the end), so the vector's remembered caret past an empty text cannot be given"},
     {"focus-initial", "#437", noKeyboardOrder},
     {"focus-traversal", "#437", noKeyboardOrder},
@@ -556,7 +555,7 @@ private:
                 unsupported = "an insert of other than one scalar";
                 return std::nullopt;
             }
-            return ms::TextEvent{.scalar = scalars[0]};
+            return ms::TextEvent{.scalar = scalars[0], .repeat = event.repeat};
         }
         return std::nullopt;  // "unknown", or any spelling outside the vocabulary
     }

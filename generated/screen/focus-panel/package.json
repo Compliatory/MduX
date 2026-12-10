@@ -1,0 +1,307 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "selection-panel-en-us",
+      "packageSha256": "faa5da602f63d2a8067b620ca9ac7b903d20be3e2197ac9f90fdb8d29e9e7cc8"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "selection-panel-fr-fr",
+      "packageSha256": "21ec3271b9273ba587309c3895146cce3533e2e1b76ed36b01d3cfc201864d3d"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "selection-panel-ru-ru",
+      "packageSha256": "5c061f5b811af246cb02b073b6f482444ea93f45834e3303d85dde05a67c4e61"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "selection-panel-vi-vn",
+      "packageSha256": "eb64fa995f1c442123ea841ff89dc2b08df1f5a75359b3c699a7df348ae3daaa"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 64,
+    "maxIndices": 12288,
+    "maxVertices": 8192
+  },
+  "focus": {
+    "initial": "limit",
+    "mirroredNeighbours": [
+      {
+        "node": "limit",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "category",
+        "part": 5,
+        "towards": [
+          0,
+          2,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "apply",
+        "part": 0,
+        "towards": [
+          1,
+          4,
+          3,
+          -1
+        ]
+      },
+      {
+        "node": "reset",
+        "part": 0,
+        "towards": [
+          1,
+          4,
+          -1,
+          2
+        ]
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          2,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "limit",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "category",
+        "part": 5,
+        "towards": [
+          0,
+          2,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "apply",
+        "part": 0,
+        "towards": [
+          1,
+          4,
+          -1,
+          3
+        ]
+      },
+      {
+        "node": "reset",
+        "part": 0,
+        "towards": [
+          1,
+          4,
+          2,
+          -1
+        ]
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          2,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "order": [
+      {
+        "group": 0,
+        "node": "limit"
+      },
+      {
+        "group": 0,
+        "node": "category"
+      },
+      {
+        "group": 1,
+        "node": "apply"
+      },
+      {
+        "group": 1,
+        "node": "reset"
+      },
+      {
+        "group": 2,
+        "node": "halt"
+      }
+    ]
+  },
+  "id": "focus-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 56,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
+      "id": "limit",
+      "kind": "Slider",
+      "mirroredBounds": {
+        "height": 56,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "fractionDigits": 0,
+        "maximum": 30,
+        "minimum": 0,
+        "orientation": "Horizontal",
+        "pattern": "## mmHg",
+        "requirement": "SRS-FP-LIMIT",
+        "source": "panel.limit",
+        "step": 1,
+        "unitId": "mmHg"
+      }
+    },
+    {
+      "bounds": {
+        "height": 28,
+        "width": 480,
+        "x": 0,
+        "y": 64
+      },
+      "id": "category",
+      "kind": "Dropdown",
+      "mirroredBounds": {
+        "height": 28,
+        "width": 480,
+        "x": 0,
+        "y": 64
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-SP-CAT-1",
+          "STR-SP-CAT-2",
+          "STR-SP-CAT-3"
+        ],
+        "maxSelected": 0,
+        "mode": "Single",
+        "popup": {
+          "height": 84,
+          "width": 480,
+          "x": 0,
+          "y": 92
+        },
+        "requirement": "SRS-FP-CATEGORY",
+        "source": "panel.category",
+        "visibleRows": 3
+      }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 232,
+        "x": 0,
+        "y": 100
+      },
+      "id": "apply",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 232,
+        "x": 248,
+        "y": 100
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-SP-ITEM-1",
+        "source": "panel.apply"
+      }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 232,
+        "x": 248,
+        "y": 100
+      },
+      "id": "reset",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 232,
+        "x": 0,
+        "y": 100
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-SP-ITEM-2",
+        "source": "panel.reset"
+      }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 480,
+        "x": 0,
+        "y": 284
+      },
+      "id": "halt",
+      "kind": "CriticalButton",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 480,
+        "x": 0,
+        "y": 284
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Fault",
+        "labelKey": "STR-SP-PROFILE-1",
+        "onPress": "TriggerHalt",
+        "requirement": "SRS-FP-HALT"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 360,
+  "surfaceWidth": 480
+}

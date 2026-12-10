@@ -275,6 +275,12 @@ and the host binds the selection, the page and whether a list is open (`Selectio
 `Dropdown`'s list and refuses one that would cover what must stay visible. The committed
 `selection-panel` screen carries all three.
 
+A screen may declare an authored focus order in groups and an initial focus; the compiler measures a
+directional neighbour table per arrangement, and `KeyboardOperator` is driven by keys, a rotary encoder or
+directions, confined by a modal layer (#530,
+[ADR-060](adr/ADR-060-focus-order-and-non-pointer-activation.md); local extension). The committed
+`focus-panel` screen carries it, with a rotary-only and a keypad-only scenario.
+
 `IconButton` is a labelled symbol button and `ButtonGroup` a full matrix of keys; `Button`, `IconButton`
 and `Stepper` may declare hold-to-repeat, which `HeldRepeat` drives from injected time and which never
 compiles on a safety control (#487, [ADR-044](adr/ADR-044-button-families-and-hold-to-repeat.md); local
@@ -487,7 +493,7 @@ Keyboard operation of those controls is `KeyboardOperator`, beside `resolvePress
 `mdux.medui.screen` (#429, ADR-018's keyboard amendment): focus traversal over what a pointer can
 reach, activation on the release of `Enter`, and the commit of a `TextInput`.
 
-- a closed pointer/key/text/focus event vocabulary with contract spellings;
+- a closed pointer/key/text/focus/rotary/wheel event vocabulary with contract spellings;
 - `normalizeSurfacePoint()` — the one physical→authored coordinate conversion the adapter does,
   flooring toward −∞ and failing closed rather than wrapping — and `SurfaceMapping`, the value an
   adapter (#317) rebuilds on every resize/scale change and asks each window-space pointer through;

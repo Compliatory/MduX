@@ -1,0 +1,13 @@
+# The focus panel operated by directional keypad alone (#530, ADR-060), compiled and verified as the endoscope monitor's
+# scenarios are, over a generic host of the screen's controls.
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/focus-panel-keypad/.
+
+[package]
+id     = "focus-panel-keypad"
+source = "recipes/scenario/focus-panel-keypad/keypad.scenario"
+screen = "focus-panel"

@@ -1,0 +1,17 @@
+[
+  {
+    "bounds": {
+      "height": 48,
+      "width": 480,
+      "x": 0,
+      "y": 284
+    },
+    "colorToken": "Theme.Colors.Fault",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "halt",
+    "textKey": "STR-SP-PROFILE-1"
+  }
+]

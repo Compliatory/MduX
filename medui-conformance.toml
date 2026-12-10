@@ -11,7 +11,7 @@ positions = "full"
 # aggregate list logic over the 31 aggregate-evidence vectors and the 29 evidence contract cases.
 #
 # MEDUI-PROFILE-INTERACTION and MEDUI-PROFILE-KEYBOARD are deliberately not listed (#437). Their 100 vectors run
-# in `conformance_spec`, and 22 of them fail against MduX (selection, paste, repeated insert, the dropped-counter
+# in `conformance_spec`, and 21 of them fail against MduX (selection, paste, the dropped-counter
 # limit, snapshot identity, a field's caret across focus, and two vectors that K01 contradicts), so the
 # claim would be false. The failing vectors are listed in tests/conformance/InteractionVectorTests.cpp `knownGaps`
 # and the suite rejects a claim of either profile while that list is not empty. KEYBOARD can only be claimed
@@ -102,3 +102,11 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # local-extension: MDUX-X023 A2-DRAFT-A7
 # local-extension: MDUX-X024 A2-DRAFT-A7
 # local-extension: MDUX-X025 A2-DRAFT-A7
+# The `Screen` members `focus_order` and `initial_focus` (#530) are local too; they extend no dictionary component,
+# so they have no line of their own and are drafted with these codes.
+# local-extension: MDUX-X026 A2-DRAFT-A8
+# local-extension: MDUX-X027 A2-DRAFT-A8
+# local-extension: MDUX-X028 A2-DRAFT-A8
+# local-extension: MDUX-X029 A2-DRAFT-A8
+# local-extension: MDUX-X030 A2-DRAFT-A8
+# local-extension: MDUX-X031 A2-DRAFT-A8

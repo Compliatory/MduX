@@ -1,0 +1,50 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/focus-panel-keypad/keypad.scenario",
+      "sha256": "31050462d804ebf158b693f690f520f174cf80dfc6e25f160057a17ccd75c70f"
+    },
+    {
+      "path": "generated/screen/focus-panel/package.json",
+      "sha256": "c70505e76ca19e108a5615d24d9eb600bd5a43b38ef596995c440fb74cc187f6"
+    }
+  ],
+  "options": {
+    "id": "focus-panel-keypad",
+    "screen": "focus-panel",
+    "source": "recipes/scenario/focus-panel-keypad/keypad.scenario",
+    "verification": {
+      "captures": [],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "a13a5aaabd77a6eb5492ce862764541104e385a125a70d9b0b8f2a5d0da9245e"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "387cfe31a78905275dd7edf8d8288ff8f84aa12ece4bf5daa8cb888de6362f74"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/focus-panel-keypad.toml",
+    "sha256": "2fa573e9814e35a7e4a0c835fb5fa962614b939c060f8d781e1fdd6de833825a"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

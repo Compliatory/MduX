@@ -41,6 +41,254 @@
     "maxIndices": 24576,
     "maxVertices": 16384
   },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "lock",
+        "part": 0,
+        "towards": [
+          -1,
+          3,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "lamp",
+        "part": 0,
+        "towards": [
+          -1,
+          3,
+          2,
+          0
+        ]
+      },
+      {
+        "node": "freeze",
+        "part": 0,
+        "towards": [
+          -1,
+          8,
+          -1,
+          1
+        ]
+      },
+      {
+        "node": "mode",
+        "part": 0,
+        "towards": [
+          0,
+          4,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "mode",
+        "part": 1,
+        "towards": [
+          3,
+          5,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "mode",
+        "part": 2,
+        "towards": [
+          4,
+          6,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "mode-wide",
+        "part": 0,
+        "towards": [
+          5,
+          9,
+          7,
+          -1
+        ]
+      },
+      {
+        "node": "mode-wide",
+        "part": 1,
+        "towards": [
+          5,
+          10,
+          8,
+          6
+        ]
+      },
+      {
+        "node": "mode-wide",
+        "part": 2,
+        "towards": [
+          1,
+          11,
+          -1,
+          7
+        ]
+      },
+      {
+        "node": "view",
+        "part": 0,
+        "towards": [
+          6,
+          -1,
+          10,
+          -1
+        ]
+      },
+      {
+        "node": "view",
+        "part": 1,
+        "towards": [
+          7,
+          -1,
+          11,
+          9
+        ]
+      },
+      {
+        "node": "view",
+        "part": 2,
+        "towards": [
+          8,
+          -1,
+          -1,
+          10
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "lock",
+        "part": 0,
+        "towards": [
+          -1,
+          3,
+          -1,
+          1
+        ]
+      },
+      {
+        "node": "lamp",
+        "part": 0,
+        "towards": [
+          -1,
+          3,
+          0,
+          2
+        ]
+      },
+      {
+        "node": "freeze",
+        "part": 0,
+        "towards": [
+          -1,
+          8,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "mode",
+        "part": 0,
+        "towards": [
+          0,
+          4,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "mode",
+        "part": 1,
+        "towards": [
+          3,
+          5,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "mode",
+        "part": 2,
+        "towards": [
+          4,
+          6,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "mode-wide",
+        "part": 0,
+        "towards": [
+          5,
+          9,
+          -1,
+          7
+        ]
+      },
+      {
+        "node": "mode-wide",
+        "part": 1,
+        "towards": [
+          5,
+          10,
+          6,
+          8
+        ]
+      },
+      {
+        "node": "mode-wide",
+        "part": 2,
+        "towards": [
+          1,
+          11,
+          7,
+          -1
+        ]
+      },
+      {
+        "node": "view",
+        "part": 0,
+        "towards": [
+          6,
+          -1,
+          -1,
+          10
+        ]
+      },
+      {
+        "node": "view",
+        "part": 1,
+        "towards": [
+          7,
+          -1,
+          9,
+          11
+        ]
+      },
+      {
+        "node": "view",
+        "part": 2,
+        "towards": [
+          8,
+          -1,
+          10,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
   "id": "gallery-choice",
   "kind": "screen",
   "nodes": [

@@ -1,0 +1,489 @@
+{
+  "captureNames": [],
+  "id": "focus-panel-keypad",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 10,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-FP-LIMIT",
+    "SRS-FP-CATEGORY",
+    "SRS-FP-HALT"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "focus-panel",
+  "steps": [
+    {
+      "kind": "bind",
+      "node": "limit",
+      "value": 10
+    },
+    {
+      "kind": "bind",
+      "node": "category",
+      "value": 1
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "focus",
+        "node": "limit",
+        "part": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "key": {
+        "code": "DirectionUp",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "DirectionRight",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "engaged",
+        "node": "limit",
+        "value": 12
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "limit",
+        "value": 12
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "key": {
+        "code": "DirectionLeft",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "engaged",
+        "node": "limit",
+        "value": 11
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "Back",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "engaged",
+        "node": "",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "limit",
+        "value": 12
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "focus",
+        "node": "limit",
+        "part": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "DirectionDown",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "focus",
+        "node": "category",
+        "part": 5
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 0,
+        "kind": "view",
+        "node": "category",
+        "open": true
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "DirectionDown",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "DirectionDown",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "focus",
+        "node": "category",
+        "part": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "category",
+        "value": 2
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "first": 0,
+        "kind": "view",
+        "node": "category",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 0,
+        "kind": "view",
+        "node": "category",
+        "open": true
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "Back",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 0,
+        "kind": "view",
+        "node": "category",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "category",
+        "value": 2
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "focus",
+        "node": "category",
+        "part": 5
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "DirectionDown",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "focus",
+        "node": "apply",
+        "part": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "DirectionRight",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "focus",
+        "node": "reset",
+        "part": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "DirectionDown",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "focus",
+        "node": "halt",
+        "part": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "event": "TriggerHalt",
+        "kind": "action",
+        "node": "halt",
+        "requirement": "SRS-FP-HALT"
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "DirectionUp",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "focus",
+        "node": "apply",
+        "part": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "button",
+        "node": "apply",
+        "source": "panel.apply"
+      },
+      "kind": "expect"
+    }
+  ]
+}

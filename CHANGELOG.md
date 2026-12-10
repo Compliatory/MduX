@@ -28,6 +28,15 @@ because the history is unavailable.
 Epic #388 (complete component set and international text), child A4. **The epic is still open**;
 nothing here claims it.
 
+### Focus order and non-pointer activation (#530, ADR-060)
+
+A screen may declare `focus_order:` (nodes, or focus groups) and `initial_focus:`; mistakes are refused
+(`MDUX-X026` to `X031`). A rotary encoder, a directional keypad over neighbour tables measured at build time, and
+group keys now operate a screen. A modal layer confines the focus, critical controls beneath staying reachable. A
+slider adjusted without a pointer is staged until a second activation. Only caret, delete and direction keys may
+repeat, and a repeated `TextEvent` is refused. `swipePageStep()`, `wheelPageStep()` and `LongPress` are available
+to a host; no committed screen uses them. Date controls, on-screen keys and table rows remain pointer-only.
+
 ### Screens and a compiled navigation graph (#529, ADR-059)
 
 A product recipe (`recipes/product/`) names a closed set of screens, baked to `generated/product/<id>/`. `Button` and

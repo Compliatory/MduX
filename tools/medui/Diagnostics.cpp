@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 56> table{
+constexpr std::array<CodeInfo, 62> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -339,7 +339,37 @@ constexpr std::array<CodeInfo, 56> table{
          "MDUX-X025",
          Severity::Error,
          "a modal layer would lie over a critical control, a live value or a live picture of a screen it opens over",
-         "move or shrink the layer's content, or open it only over screens that keep that area free. A local extension of this compiler (ADR-059), not part of the shared contract"}
+         "move or shrink the layer's content, or open it only over screens that keep that area free. A local extension of this compiler (ADR-059), not part of the shared contract"},
+     {Code::FocusOrderMalformed,
+         "MDUX-X026",
+         Severity::Error,
+         "focus_order is not a list of node ids or of non-empty groups of node ids",
+         "write focus_order: [a, b]; or focus_order: [[a, b], [c]];. A local extension of this compiler (ADR-060), not part of the shared contract"},
+     {Code::FocusOrderNotFocusable,
+         "MDUX-X027",
+         Severity::Error,
+         "focus_order names something the keyboard does not operate",
+         "name only controls of this screen. A local extension of this compiler (ADR-060), not part of the shared contract"},
+     {Code::FocusOrderDuplicate,
+         "MDUX-X028",
+         Severity::Error,
+         "focus_order names a node twice",
+         "list every control once. A local extension of this compiler (ADR-060), not part of the shared contract"},
+     {Code::FocusOrderIncomplete,
+         "MDUX-X029",
+         Severity::Error,
+         "a control the keyboard can reach is missing from focus_order",
+         "add it to focus_order, in the place an operator expects it. A local extension of this compiler (ADR-060), not part of the shared contract"},
+     {Code::FocusOrderUnreachable,
+         "MDUX-X030",
+         Severity::Error,
+         "focus_order names a control no pointer can reach",
+         "uncover the control or remove it from the order. A local extension of this compiler (ADR-060), not part of the shared contract"},
+     {Code::InitialFocusInvalid,
+         "MDUX-X031",
+         Severity::Error,
+         "initial_focus does not name a control the keyboard can reach",
+         "name a control of this screen, or remove initial_focus. A local extension of this compiler (ADR-060), not part of the shared contract"}
      }
 };
 

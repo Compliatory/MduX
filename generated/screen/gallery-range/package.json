@@ -41,6 +41,154 @@
     "maxIndices": 24576,
     "maxVertices": 16384
   },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "level",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "count",
+        "part": 0,
+        "towards": [
+          0,
+          5,
+          4,
+          2
+        ]
+      },
+      {
+        "node": "count",
+        "part": 1,
+        "towards": [
+          0,
+          5,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "turn",
+        "part": 0,
+        "towards": [
+          0,
+          5,
+          -1,
+          4
+        ]
+      },
+      {
+        "node": "turn",
+        "part": 1,
+        "towards": [
+          0,
+          5,
+          3,
+          1
+        ]
+      },
+      {
+        "node": "window",
+        "part": 0,
+        "towards": [
+          1,
+          6,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "window",
+        "part": 1,
+        "towards": [
+          5,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "level",
+        "part": 0,
+        "towards": [
+          -1,
+          2,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "count",
+        "part": 0,
+        "towards": [
+          0,
+          5,
+          -1,
+          2
+        ]
+      },
+      {
+        "node": "count",
+        "part": 1,
+        "towards": [
+          0,
+          5,
+          1,
+          3
+        ]
+      },
+      {
+        "node": "turn",
+        "part": 0,
+        "towards": [
+          0,
+          5,
+          2,
+          4
+        ]
+      },
+      {
+        "node": "turn",
+        "part": 1,
+        "towards": [
+          0,
+          5,
+          3,
+          -1
+        ]
+      },
+      {
+        "node": "window",
+        "part": 0,
+        "towards": [
+          2,
+          6,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "window",
+        "part": 1,
+        "towards": [
+          5,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
   "id": "gallery-range",
   "kind": "screen",
   "nodes": [

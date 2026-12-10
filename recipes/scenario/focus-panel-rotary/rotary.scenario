@@ -1,0 +1,95 @@
+# The focus panel by encoder alone (#530, ADR-060): turn, push, pushed turn, and Cancel.
+#
+# A turn traverses inside a group and a pushed turn crosses groups. A push on the slider engages it: turns
+# then change a staged value the host shows and has not applied, until a second push asks for it. Cancel
+# drops it. Nothing here uses a pointer.
+
+scenario focus-panel-rotary
+screen focus-panel
+version 1
+clock 2026-12-10 08:00:00
+requirement SRS-FP-LIMIT SRS-FP-CATEGORY SRS-FP-HALT
+
+bind limit 10
+bind category 0
+advance
+expect focus limit 0
+expect engaged -
+
+# A value change: engage, three detents, push.
+key down Commit
+key up Commit
+advance
+expect engaged limit 10
+rotate 3
+advance
+expect engaged limit 13
+expect value limit 10
+capture staged
+key down Commit
+key up Commit
+advance
+expect value limit 13
+expect engaged -
+expect activations limit 1
+
+# A cancelled change: engage, turn back, Cancel.
+key down Commit
+key up Commit
+advance
+rotate -5
+advance
+expect engaged limit 8
+key down Cancel
+advance
+expect engaged -
+expect value limit 13
+expect focus limit 0
+expect activations limit 1
+
+# A burst is bounded to eight detents a batch: from 13 up, never 30.
+key down Commit
+key up Commit
+advance
+rotate 50
+advance
+expect engaged limit 21
+key down Cancel
+advance
+expect value limit 13
+
+# The Dropdown: open on its face, turn into the list, push to choose.
+rotate 1
+advance
+expect focus category 5
+key down Commit
+key up Commit
+advance
+expect view category 0 open
+rotate -2
+advance
+expect focus category 1
+key down Commit
+key up Commit
+advance
+expect value category 1
+expect view category 0 closed
+
+# A pushed turn crosses to the buttons, and again to the critical control.
+rotate push 1
+advance
+expect focus apply 0
+rotate 1
+advance
+expect focus reset 0
+key down Commit
+key up Commit
+advance
+expect button reset panel.reset
+rotate push 1
+advance
+expect focus halt 0
+key down Commit
+key up Commit
+advance
+expect action halt TriggerHalt SRS-FP-HALT

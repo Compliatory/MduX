@@ -149,7 +149,11 @@ nothing activatable while a transition runs; read
 which `mdux.medui.navigation` follows and nothing else; read
 [ADR-059](docs/adr/ADR-059-screens-layers-and-navigation.md) before adding a `navigate:` or a screen. It also has modal
 layers (a screen drawn over another, which D2's dialog is placed in) and screen pagers turned by a host-bound index;
-a swipe and keyboard confinement under a layer are A8's.
+ADR-060 adds the swipe and the keyboard confinement under a layer.
+`#530` has added A8: a screen may declare `focus_order:` and `initial_focus:`, `KeyboardOperator` works from keys, a rotary
+encoder and directions over compiled neighbour tables, a layer confines the focus, and a value adjusted without a pointer
+is staged until a second activation; date controls, on-screen keys and table rows stay pointer-only. Read
+[ADR-060](docs/adr/ADR-060-focus-order-and-non-pointer-activation.md) before adding a focusable kind.
 `#499` has given every compiled screen a right-to-left arrangement the host selects with `ScreenPackage::variant()`:
 slots are reflected at build time and only the closed set in `mirrorsContent()` mirrors inside them - a waveform, an image,
 a range or a keypad never does; read [ADR-056](docs/adr/ADR-056-right-to-left-layout-variant.md) before adding a component.
@@ -402,7 +406,7 @@ look-alike command line; they are not needed to build by hand, and each uses its
   `evidence` contract cases, and negative failure-mode fixtures — validated with
   `mdux.tools.schema` (a JSON-Schema-subset engine in `MduX::ToolsCommon`); asserted as a named step
   on all five CI legs since `#314`. It also runs the `MEDUI-PROFILE-INTERACTION` and `-KEYBOARD`
-  vectors, which MduX does **not** claim: `knownGaps` in `InteractionVectorTests.cpp` lists the 22
+  vectors, which MduX does **not** claim: `knownGaps` in `InteractionVectorTests.cpp` lists the 21
   that fail, each must keep failing, and a claim is refused while any remains, `#437`), and `sanitizer-coverage` (registered only when a sanitizer is
   enabled: `sanitizers.coverage` reads `compile_commands.json` and fails if any translation unit
   is not compiled with the sanitizers in effect, evaluating each command's options in order so a

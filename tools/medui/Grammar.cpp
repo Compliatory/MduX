@@ -334,6 +334,20 @@ constexpr std::string_view surfaceBadUnit = "Screen Sized {\n"
 constexpr std::array                                       surfaceAccepts{surfaceAccept};
 constexpr std::array<std::pair<std::string_view, Code>, 1> surfaceRejects{{{surfaceBadUnit, Code::UnexpectedToken}}};
 
+constexpr std::string_view focusAccept = "Screen Ordered {\n"
+                                         "    layout: Vertical { spacing: 0px; padding: 0px; }\n"
+                                         "    focus_order: [[first, second], [third]];\n"
+                                         "    initial_focus: first;\n"
+                                         "}\n";
+
+constexpr std::string_view focusNoColon = "Screen Ordered {\n"
+                                          "    layout: Vertical { spacing: 0px; padding: 0px; }\n"
+                                          "    focus_order [first];\n"
+                                          "}\n";
+
+constexpr std::array                                       focusAccepts{focusAccept};
+constexpr std::array<std::pair<std::string_view, Code>, 1> focusRejects{{{focusNoColon, Code::UnexpectedToken}}};
+
 constexpr std::string_view componentAccept = "Screen WithLabel {\n"
                                              "    layout: Vertical { spacing: 0px; padding: 0px; }\n"
                                              "    Label {\n"
@@ -656,7 +670,7 @@ constexpr std::array<std::pair<std::string_view, Code>, 1> fieldRejects{{{fieldN
 constexpr std::array<std::pair<std::string_view, Code>, 1> colorRejects{{{colorUnknown, Code::UnknownColorToken}}};
 constexpr std::array<std::pair<std::string_view, Code>, 0> noRejects{};
 
-constexpr std::array<Production, 23> productions{
+constexpr std::array<Production, 24> productions{
     {{.name    = "screen",
       .rule    = "screen = \"Screen\" identifier \"{\" { screen-member } \"}\" ;",
       .note    = "The whole file is one screen. Its name is CamelCase; the recipe records the pairing "
@@ -670,6 +684,13 @@ constexpr std::array<Production, 23> productions{
                  "passing quietly.",
       .accepts = surfaceAccepts,
       .rejects = surfaceRejects},
+     {.name    = "focus",
+      .rule    = "focus = ( \"focus_order\" | \"initial_focus\" ) \":\" value \";\" ;",
+      .note    = "A local extension (ADR-060): `focus_order` lists every control the keyboard operates, "
+                 "or non-empty groups of them, and `initial_focus` names one. The compiler checks both "
+                 "against the compiled screen. Not part of the pinned contract.",
+      .accepts = focusAccepts,
+      .rejects = focusRejects},
      {.name    = "component",
       .rule    = "component = leaf-component | row | container ;",
       .note    = "Only a container takes children: Row, and the local extensions Column, Grid and "
@@ -709,9 +730,9 @@ constexpr std::array<Production, 23> productions{
       .accepts = valueAccepts,
       .rejects = valueRejects},
      {.name    = "screen-member",
-      .rule    = "screen-member = layout | surface | node ;",
-      .note    = "A screen's body is these three in any order. `layout` and `surface` may each appear "
-                 "once; everything else is a node.",
+      .rule    = "screen-member = layout | surface | focus | node ;",
+      .note    = "A screen's body is these four in any order. `layout`, `surface`, `focus_order` and "
+                 "`initial_focus` may each appear once; everything else is a node.",
       .accepts = memberAccepts,
       .rejects = noRejects},
      {.name    = "layout",

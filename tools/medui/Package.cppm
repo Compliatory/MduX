@@ -236,6 +236,12 @@ public:
     /// Records the font sheet of a screen drawing in several typography roles. Interns its names.
     void setFontSheet(const mdux::medui::FontSheet& sheet);
 
+    /// Records the focus order, initial focus and directional tables (ADR-060). Interns their names.
+    void setFocus(std::span<const mdux::medui::FocusStop>       order,
+                  std::string_view                              initial,
+                  std::span<const mdux::medui::FocusNeighbours> neighbours,
+                  std::span<const mdux::medui::FocusNeighbours> mirroredNeighbours);
+
     /// Appends a node. Its views must already point into this document - `intern()` produces them.
     ///
     /// Invalidates any package previously obtained from `package()`, whose node span is a view of a
@@ -287,6 +293,10 @@ private:
     std::deque<std::vector<mdux::medui::DateLocale>>     storedDateLocales;
     std::vector<mdux::medui::CompiledNode>            nodes_;
     std::vector<mdux::medui::CompiledNode>            mirrored_;
+    std::vector<mdux::medui::FocusStop>               focusOrder_;
+    std::vector<mdux::medui::FocusNeighbours>         neighbours_;
+    std::vector<mdux::medui::FocusNeighbours>         mirroredNeighbours_;
+    std::string_view                                  initialFocus_;
     std::vector<mdux::medui::FontApproval>            storedFonts;
     std::uint32_t                                     fontPageWidth{0};
     std::uint32_t                                     fontPageHeight{0};

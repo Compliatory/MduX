@@ -62,6 +62,7 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-053](ADR-053-governed-text-entry-across-scripts.md) | Governed text entry across scripts | **Proposed** (maintainer acceptance) | 2026-12-09 |
 | [ADR-058](ADR-058-fixed-step-animation-over-injected-time.md) | Fixed-step animation over injected time | **Proposed** (maintainer acceptance) | 2026-12-09 |
 | [ADR-059](ADR-059-screens-layers-and-navigation.md) | Screens, navigation and layers | **Proposed** (maintainer acceptance) | 2026-12-09 |
+| [ADR-060](ADR-060-focus-order-and-non-pointer-activation.md) | Focus order and non-pointer activation | **Proposed** (maintainer acceptance) | 2026-12-10 |
 | [ADR-054](ADR-054-text-entry-components.md) | Text entry components over baked keyboard layouts | **Proposed** (maintainer acceptance) | 2026-12-09 |
 | [ADR-055](ADR-055-date-and-time-entry.md) | Date and time entry resolved per locale | **Proposed** (maintainer acceptance) | 2026-12-08 |
 | [ADR-056](ADR-056-right-to-left-layout-variant.md) | Right-to-left layout as a second compiled arrangement | **Proposed** (maintainer acceptance) | 2026-12-08 |
@@ -101,7 +102,7 @@ decision record that lists only benefits documents an advertisement rather than 
 ## Writing a new ADR
 
 1. Copy [`template.md`](template.md).
-2. Take the next free number from the index above — currently **ADR-059**.
+2. Take the next free number from the index above — currently **ADR-060**.
 3. Name the file `ADR-NNN-short-description.md`, lowercase and hyphenated.
 4. Add a row to the index in this file. An ADR that is not indexed does not exist.
 5. If it supersedes an earlier decision, set that ADR's status to `Superseded by ADR-NNN`, link

@@ -266,6 +266,14 @@ std::string serializeScreen(const ast::Screen& screen) {
         out += "px;\n";
     }
 
+    for (const ast::Field& field : screen.focus) {
+        appendIndent(out, 1);
+        out += field.name;
+        out += ": ";
+        appendValue(out, require(field.value, std::format("screen field '{}'", field.name)));
+        out += ";\n";
+    }
+
     for (const ast::Node& node : screen.nodes) {
         out += '\n';
         appendNode(out, node, 1);

@@ -6,7 +6,8 @@
   "state": "delivered",
   "design": [
     "docs/adr/ADR-059-screens-layers-and-navigation.md",
-    "docs/adr/ADR-026-component-admission-criteria.md"
+    "docs/adr/ADR-026-component-admission-criteria.md",
+    "docs/adr/ADR-060-focus-order-and-non-pointer-activation.md"
   ],
   "components": [
     "Button",
@@ -50,14 +51,16 @@
       "controlled_by": [
         "REQ-IP-NAV-01"
       ]
-    }
-  ],
-  "open_hazards": [
+    },
     {
       "id": "HAZ-IP-NAV-05",
-      "description": "Keyboard focus reaches a control beneath an open layer. Open: confinement is the host's until A8."
+      "description": "Keyboard focus reaches a control beneath an open layer.",
+      "controlled_by": [
+        "REQ-IP-NAV-02"
+      ]
     }
   ],
+  "open_hazards": [],
   "verification_cases": [
     {
       "id": "VER-IP-NAV-01",
@@ -77,7 +80,8 @@
       "evidence_refs": [
         "tests/medui/NavigationTests.cpp",
         "tests/scenario/ProductReplayTests.cpp",
-        "examples/ComponentGalleryExample.cpp"
+        "examples/ComponentGalleryExample.cpp",
+        "tests/medui/KeyboardTests.cpp"
       ],
       "passed": false
     }

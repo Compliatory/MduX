@@ -579,6 +579,7 @@ target_sources(MduXMeduiLib
             medui/Goldens.cppm
             medui/Contrast.cppm
             medui/Touch.cppm
+            medui/Focus.cppm
             medui/Legibility.cppm
             medui/Keyboard.cppm
             medui/Carrier.cppm
@@ -601,6 +602,7 @@ target_sources(MduXMeduiLib
         medui/Goldens.cpp
         medui/Contrast.cpp
         medui/Touch.cpp
+        medui/Focus.cpp
         medui/Legibility.cpp
         medui/Keyboard.cpp
         medui/Carrier.cpp

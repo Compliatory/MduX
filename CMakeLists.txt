@@ -1325,6 +1325,28 @@ mdux_compile_screen(
         generated/font/dejavu-ui/atlas.bin
 )
 
+# Operation without a pointer (#530, ADR-060). It shares the selection panel's words.
+mdux_compile_screen(
+    ID focus-panel
+    RECIPE recipes/screen/focus-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/text/selection-panel-en-us/package.json
+        generated/text/selection-panel-en-us/runs.bin
+        generated/text/selection-panel-fr-fr/package.json
+        generated/text/selection-panel-fr-fr/runs.bin
+        generated/text/selection-panel-ru-ru/package.json
+        generated/text/selection-panel-ru-ru/runs.bin
+        generated/text/selection-panel-vi-vn/package.json
+        generated/text/selection-panel-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/unit/ui-units/package.json
+)
+
 # The typography panel (#452): four roles, so four fonts. Each text bake reads the Body font and the
 # fonts its [fonts] table positions the heading and the caption against.
 foreach(locale en-us fr-fr ru-ru vi-vn)
@@ -2456,6 +2478,78 @@ add_test(NAME "verify.scenario.selection-panel-interaction"
         "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
 )
 set_tests_properties("verify.scenario.selection-panel-interaction" PROPERTIES LABELS "verify")
+
+# The focus panel, by encoder alone and by keypad alone (#530).
+mdux_bake_artifact(
+    KIND scenario
+    ID focus-panel-rotary
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/focus-panel-rotary.toml
+    SOURCES
+        recipes/scenario/focus-panel-rotary/rotary.scenario
+        generated/screen/focus-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/text/selection-panel-en-us/package.json
+        generated/text/selection-panel-en-us/runs.bin
+        generated/text/selection-panel-fr-fr/package.json
+        generated/text/selection-panel-fr-fr/runs.bin
+        generated/text/selection-panel-ru-ru/package.json
+        generated/text/selection-panel-ru-ru/runs.bin
+        generated/text/selection-panel-vi-vn/package.json
+        generated/text/selection-panel-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+add_test(NAME "verify.scenario.focus-panel-rotary"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/focus-panel-rotary"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.focus-panel-rotary" PROPERTIES LABELS "verify")
+
+mdux_bake_artifact(
+    KIND scenario
+    ID focus-panel-keypad
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/focus-panel-keypad.toml
+    SOURCES
+        recipes/scenario/focus-panel-keypad/keypad.scenario
+        generated/screen/focus-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/text/selection-panel-en-us/package.json
+        generated/text/selection-panel-en-us/runs.bin
+        generated/text/selection-panel-fr-fr/package.json
+        generated/text/selection-panel-fr-fr/runs.bin
+        generated/text/selection-panel-ru-ru/package.json
+        generated/text/selection-panel-ru-ru/runs.bin
+        generated/text/selection-panel-vi-vn/package.json
+        generated/text/selection-panel-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+add_test(NAME "verify.scenario.focus-panel-keypad"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/focus-panel-keypad"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.focus-panel-keypad" PROPERTIES LABELS "verify")
+
 
 # The table panel's paging and refusal scenario (#492).
 mdux_bake_artifact(

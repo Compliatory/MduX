@@ -1,0 +1,76 @@
+// Operation without a pointer (#530, ADR-060): an authored focus order in three groups, an initial
+// focus and the directional table the compiler measures from this arrangement, in both directions.
+//
+// Tab and a turn of an encoder stay within a group; a pushed turn and a directional key cross groups.
+// The words are the selection panel's, which name no clinical function.
+Screen FocusPanel {
+    layout: Vertical { spacing: 8px; padding: 0px; }
+    surface: 480px, 360px;
+    focus_order: [[limit, category], [apply, reset], [halt]];
+    initial_focus: limit;
+
+    Slider {
+        id: limit;
+        width: 480px;
+        height: 56px;
+        source: "panel.limit";
+        requirement: "SRS-FP-LIMIT";
+        min: 0;
+        max: 30;
+        step: 1;
+        unit: unit("mmHg");
+        color: Theme.Colors.Title;
+    }
+
+    Dropdown {
+        id: category;
+        width: 480px;
+        height: 28px;
+        options: [t("STR-SP-CAT-1"), t("STR-SP-CAT-2"), t("STR-SP-CAT-3")];
+        source: "panel.category";
+        requirement: "SRS-FP-CATEGORY";
+        visible_rows: 3;
+        color: Theme.Colors.Title;
+    }
+
+    Row {
+        id: actions;
+        height: 48px;
+        spacing: 16px;
+
+        Button {
+            id: apply;
+            width: 232px;
+            height: 48px;
+            label: t("STR-SP-ITEM-1");
+            source: "panel.apply";
+            color: Theme.Colors.Title;
+        }
+
+        Button {
+            id: reset;
+            width: 232px;
+            height: 48px;
+            label: t("STR-SP-ITEM-2");
+            source: "panel.reset";
+            color: Theme.Colors.Title;
+        }
+    }
+
+    // Room for the Dropdown's list, which may cover no live value and no critical control.
+    Row {
+        id: gap;
+        height: 120px;
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    CriticalButton {
+        id: halt;
+        width: 480px;
+        height: 48px;
+        requirement: "SRS-FP-HALT";
+        label: t("STR-SP-PROFILE-1");
+        color: Theme.Colors.Fault;
+        on_press: TriggerHalt;
+    }
+}

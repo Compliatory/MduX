@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-12-10
+//
+// MduX — mdux.tools.medui.focus
+// Role: The focus-order rules and the compile-time spatial neighbour table, per direction variant.
+// Zone: host-tool | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-060 Focus order and non-pointer activation
+// LLM: The device does no geometry: whatever a directional key does is decided here, so a change to the cost
+//      function re-bakes every screen with a `focus_order` and changes which control an operator reaches.
+
+module;
+
+module mdux.tools.medui.focus;
+
+import std;
+import mdux.medui.schema;
+import mdux.medui.screen;
+import mdux.tools.cli;
+import mdux.tools.medui.ast;
+import mdux.tools.medui.diagnostics;
+
+namespace mdux::tools::medui {
+
+namespace {
+
+namespace ms = mdux::medui;
+
+[[nodiscard]] std::size_t nodeIndex(const ms::ScreenPackage& package, std::string_view id) noexcept {
+    std::size_t index = 0;
+    while (index < package.nodes.size() && package.nodes[index].id != id) {
+        ++index;
+    }
+    return index;
+}
+
+[[nodiscard]] bool anyStopReachable(const ms::ScreenPackage& package, std::size_t index) noexcept {
+    for (std::size_t part = 0; part < ms::focusStopCount(package.nodes[index]); ++part) {
+        if (ms::focusStopReachable(package, index, part)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// The stops of one arrangement, each with where a direction goes. Left and right stay on the row: only a
+/// stop whose rows overlap this one's. Up and down take the nearest stop that way, a sideways gap weighed
+/// twice. Ties go to the nearer centre, then to the earlier stop in the order.
+[[nodiscard]] std::vector<ms::FocusNeighbours> measure(const ms::ScreenPackage& package, std::span<const ms::FocusStop> order) {
+    std::vector<ms::FocusNeighbours> table;
+    std::vector<ms::NodeRect>        places;
+    for (const ms::FocusStop& stop : order) {
+        const std::size_t index = nodeIndex(package, stop.nodeId);
+        for (std::size_t part = 0; index < package.nodes.size() && part < ms::focusStopCount(package.nodes[index]); ++part) {
+            if (const auto area = ms::focusStopArea(package.nodes[index], part); area.has_value()) {
+                table.push_back({.nodeId = stop.nodeId, .part = static_cast<std::uint8_t>(part)});
+                places.push_back(*area);
+            }
+        }
+    }
+    // Twice the centre, so halves need no fraction.
+    const auto centreX = [](const ms::NodeRect& r) { return 2 * static_cast<std::int64_t>(r.x) + r.width; };
+    const auto centreY = [](const ms::NodeRect& r) { return 2 * static_cast<std::int64_t>(r.y) + r.height; };
+    for (std::size_t from = 0; from < table.size(); ++from) {
+        const ms::NodeRect& a = places[from];
+        for (const std::size_t towards : {ms::towardsUp, ms::towardsDown, ms::towardsLeft, ms::towardsRight}) {
+            const bool vertical = towards == ms::towardsUp || towards == ms::towardsDown;
+            auto       best     = std::pair{std::numeric_limits<std::int64_t>::max(), std::numeric_limits<std::int64_t>::max()};
+            for (std::size_t to = 0; to < table.size(); ++to) {
+                const ms::NodeRect& b     = places[to];
+                const std::int64_t  dx    = centreX(b) - centreX(a);
+                const std::int64_t  dy    = centreY(b) - centreY(a);
+                const std::int64_t  along = towards == ms::towardsUp ? -dy : towards == ms::towardsDown ? dy : towards == ms::towardsLeft ? -dx : dx;
+                const std::int64_t  gap   = vertical ? std::max<std::int64_t>({0, std::int64_t{b.x} - a.x - a.width, std::int64_t{a.x} - b.x - b.width})
+                                                     : std::max<std::int64_t>({0, std::int64_t{b.y} - a.y - a.height, std::int64_t{a.y} - b.y - b.height});
+                if (to == from || along <= 0 || (!vertical && (b.y >= a.y + a.height || a.y >= b.y + b.height))) {
+                    continue;
+                }
+                const auto cost = std::pair{along + 4 * gap, vertical ? std::abs(dx) : std::abs(dy)};
+                if (cost < best) {
+                    best                         = cost;
+                    table[from].towards[towards] = static_cast<std::uint16_t>(to);
+                }
+            }
+        }
+    }
+    return table;
+}
+
+}  // namespace
+
+FocusPlan planFocus(const ast::Screen& screen, const ms::ScreenPackage& package, std::string_view source,
+                    std::vector<cli::Diagnostic>& diagnostics) {
+    FocusPlan         plan;
+    const std::size_t before = diagnostics.size();
+    const auto        refuse = [&](Code code, const ast::Position& at, std::string message, std::string hint = {}) {
+        diagnostics.push_back(diagnose(code, std::string{source}, at.line, at.column, std::move(message), std::move(hint)));
+    };
+    const auto member = [&screen](std::string_view name) -> const ast::Field* {
+        const auto found = std::ranges::find(screen.focus, name, &ast::Field::name);
+        return found == screen.focus.end() ? nullptr : &*found;
+    };
+
+    // The listed names, each with the group it was written in.
+    struct Listed {
+        const ast::Value* value{nullptr};
+        std::uint8_t      group{0};
+    };
+    std::vector<Listed> listed;
+    if (const ast::Field* field = member("focus_order"); field != nullptr && field->value != nullptr) {
+        const ast::Value& value  = *field->value;
+        const bool        groups = value.kind == ast::ValueKind::List && !value.list.empty() && value.list.front()->kind == ast::ValueKind::List;
+        bool              shaped = value.kind == ast::ValueKind::List && !value.list.empty() && (!groups || value.list.size() <= 255);
+        for (std::size_t outer = 0; shaped && outer < value.list.size(); ++outer) {
+            const ast::Value& entry = *value.list[outer];
+            if (!groups) {
+                shaped = entry.kind == ast::ValueKind::Identifier;
+                listed.push_back({.value = &entry});
+                continue;
+            }
+            shaped = entry.kind == ast::ValueKind::List && !entry.list.empty()
+                     && std::ranges::all_of(entry.list, [](const auto& name) { return name->kind == ast::ValueKind::Identifier; });
+            for (std::size_t inner = 0; shaped && inner < entry.list.size(); ++inner) {
+                listed.push_back({.value = entry.list[inner].get(), .group = static_cast<std::uint8_t>(outer)});
+            }
+        }
+        if (!shaped) {
+            refuse(Code::FocusOrderMalformed, value.position, "'focus_order' is a list of node ids, or a list of non-empty groups of node ids");
+            return {};
+        }
+
+        std::vector<std::string_view> seen;
+        for (const Listed& name : listed) {
+            const std::string&  id    = name.value->text;
+            const std::size_t   index = nodeIndex(package, id);
+            if (index == package.nodes.size() || ms::focusStopCount(package.nodes[index]) == 0) {
+                refuse(Code::FocusOrderNotFocusable, name.value->position, std::format("'focus_order' names '{}', which is no control the keyboard operates", id));
+                continue;
+            }
+            if (std::ranges::find(seen, id) != seen.end()) {
+                refuse(Code::FocusOrderDuplicate, name.value->position, std::format("'focus_order' names '{}' twice", id));
+                continue;
+            }
+            seen.push_back(id);
+            plan.order.push_back({.nodeId = package.nodes[index].id, .group = name.group});
+        }
+
+        const auto         other    = package.variant(ms::LayoutDirection::RightToLeft);
+        for (std::size_t index = 0; index < package.nodes.size(); ++index) {
+            const ms::CompiledNode& node = package.nodes[index];
+            if (ms::focusStopCount(node) == 0) {
+                continue;
+            }
+            // Reachable in either arrangement the host may select: that one must be able to traverse to it.
+            const bool reachable = anyStopReachable(package, index) || (other.has_value() && anyStopReachable(*other, index));
+            const auto named     = std::ranges::find_if(listed, [&](const Listed& name) { return name.value->text == node.id; });
+            if (named == listed.end()) {
+                if (reachable) {
+                    refuse(Code::FocusOrderIncomplete, field->namePosition, std::format("'focus_order' misses '{}', which the keyboard can reach", node.id));
+                }
+            } else if (!reachable) {
+                refuse(Code::FocusOrderUnreachable, named->value->position,
+                       std::format("'{}' is listed and no pointer reaches it: it is covered or off the surface", node.id));
+            }
+        }
+    }
+
+    if (const ast::Field* field = member("initial_focus"); field != nullptr && field->value != nullptr) {
+        const ast::Value& value = *field->value;
+        const std::size_t index = value.kind == ast::ValueKind::Identifier ? nodeIndex(package, value.text) : package.nodes.size();
+        if (index == package.nodes.size() || !anyStopReachable(package, index)) {
+            refuse(Code::InitialFocusInvalid, value.position, "'initial_focus' names a control of this screen that the keyboard can reach");
+        } else {
+            plan.initial = package.nodes[index].id;
+        }
+    }
+
+    if (diagnostics.size() != before) {
+        return {};
+    }
+    // A screen declaring no order is traversed in compiled node order (ADR-060 decision 2), and its directions
+    // are measured over that order.
+    std::vector<ms::FocusStop> stops = plan.order;
+    if (stops.empty()) {
+        const auto mirrored = package.variant(ms::LayoutDirection::RightToLeft);
+        for (std::size_t index = 0; index < package.nodes.size(); ++index) {
+            if (ms::focusStopCount(package.nodes[index]) != 0
+                && (anyStopReachable(package, index) || (mirrored.has_value() && anyStopReachable(*mirrored, index)))) {
+                stops.push_back({.nodeId = package.nodes[index].id, .group = 0});
+            }
+        }
+    }
+    if (!stops.empty()) {
+        plan.neighbours = measure(package, stops);
+        if (const auto other = package.variant(ms::LayoutDirection::RightToLeft); other.has_value()) {
+            plan.mirroredNeighbours = measure(*other, stops);
+        }
+    }
+    return plan;
+}
+
+}  // namespace mdux::tools::medui

@@ -199,6 +199,18 @@ private:
         if (word == "surface") {
             return parseSurface(screen);
         }
+        if (word == "focus_order" || word == "initial_focus") {
+            std::optional<ast::Field> field = parseField();
+            if (!field) {
+                return false;
+            }
+            if (declares(screen.focus, field->name)) {
+                reportRepeat(field->name, field->namePosition);
+            } else {
+                screen.focus.push_back(std::move(*field));
+            }
+            return true;
+        }
         return parseNodeInto(screen.nodes, {}, Nesting{});
     }
 

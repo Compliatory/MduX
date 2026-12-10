@@ -157,6 +157,14 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::si
         case ms::ExpectKind::Navigation:
             static_cast<void>(o.set("refusal", json::Value::string(e.source)));  // empty = none
             break;
+        case ms::ExpectKind::Focus:
+            static_cast<void>(o.set("node", json::Value::string(e.nodeId)));  // empty = none
+            static_cast<void>(o.set("part", json::Value::unsignedInteger(e.count)));
+            break;
+        case ms::ExpectKind::Engaged:
+            static_cast<void>(o.set("node", json::Value::string(e.nodeId)));  // empty = none
+            static_cast<void>(o.set("value", json::Value::integer(e.value)));
+            break;
         case ms::ExpectKind::Unspecified:
             break;
     }
@@ -226,6 +234,10 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::si
             break;
         case ms::StepKind::Wait:
             static_cast<void>(o.set("milliseconds", json::Value::unsignedInteger(s.waitMs)));
+            break;
+        case ms::StepKind::Rotary:
+            static_cast<void>(o.set("turn", json::Value::string(std::string{ms::toWire(s.rotary.kind)})));
+            static_cast<void>(o.set("detents", json::Value::integer(s.rotary.detents)));
             break;
         case ms::StepKind::Motion:
             static_cast<void>(o.set("reduced", json::Value::boolean(s.stateValue != 0)));
@@ -861,6 +873,26 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
                         step.expect.source = *refusal;
                         break;
                     }
+                    case ms::ExpectKind::Focus: {
+                        const auto node = reqStr("node");
+                        const auto part = reqUInt("part");
+                        if (!node || !part) {
+                            return badShape("a focus expectation needs a node string and a part");
+                        }
+                        step.expect.nodeId = *node;
+                        step.expect.count  = static_cast<std::uint32_t>(*part);
+                        break;
+                    }
+                    case ms::ExpectKind::Engaged: {
+                        const auto  node  = reqStr("node");
+                        const auto* value = ex->find("value");
+                        if (!node || value == nullptr || !value->asInt()) {
+                            return badShape("an engaged expectation needs a node string and a value");
+                        }
+                        step.expect.nodeId = *node;
+                        step.expect.value  = *value->asInt();
+                        break;
+                    }
                     case ms::ExpectKind::Unspecified:
                         return badShape("an expect step has no kind");
                 }
@@ -897,6 +929,18 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
                 }
                 step.stateNode = std::string{*pager->asString()};
                 step.bound     = static_cast<std::int64_t>(*page->asUInt());
+                break;
+            }
+            case ms::StepKind::Rotary: {
+                const auto* turn    = stepValue.find("turn");
+                const auto* detents = stepValue.find("detents");
+                const auto  turned  = turn == nullptr || !turn->asString() ? std::nullopt : ms::rotaryKindFromWire(*turn->asString());
+                // The script's own bounds, checked before narrowing so a figure out of range is never wrapped.
+                const auto count = detents == nullptr ? decltype(detents->asInt()){} : detents->asInt();
+                if (!turned || detents == nullptr || !count || *count == 0 || *count < -100 || *count > 100) {
+                    return badShape("a rotary step needs a turn and a detent count from -100 to 100, not 0");
+                }
+                step.rotary = {.kind = *turned, .detents = static_cast<std::int32_t>(*count)};
                 break;
             }
             case ms::StepKind::Wait: {
