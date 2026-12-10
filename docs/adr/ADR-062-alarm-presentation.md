@@ -24,7 +24,7 @@ and nothing here is a claim of conformity to IEC 60601-1-8.
 2. **One closed priority set**, `AlarmPriority`: `High`, `Medium`, `Low`. The host binds it with each alarm; a
    screen never authors it. It is defined once, in `mdux.medui.schema`, with its colour, word, shape and period,
    for the later parameter tile (#538) to share.
-3. **Three carriers.** Colour (`Theme.Colors.Fault`, `.Alert`, `.PrimaryAction`), shape (three, two or one upright
+3. **Three carriers.** Colour (`Theme.Colors.Fault` for `High`, `.Alert` for `Medium` and `Low`), shape (three, two or one upright
    bar) and word (`STR-ALARM-HIGH`, `-MEDIUM`, `-LOW`, required in every approved locale). Words and messages are
    drawn in `Theme.Colors.Title`, never in the priority colour, so their contrast does not depend on it. Two
    priority words, or two messages, that draw alike are `MDUX-X006`.
@@ -34,8 +34,12 @@ and nothing here is a claim of conformity to IEC 60601-1-8.
    half of each period filled. Only the mark changes, filled or outlined; the bars and the words stay. **The
    host's reduced-motion setting does not remove it.** Reduced motion (ADR-058) removes movement that carries no
    information; this change of phase carries priority and the fact that an alarm is unacknowledged, and no
-   position moves. The figures are demonstration values, not clinically validated, and are not taken from a
-   standard's table.
+   position moves. The figures are demonstration values, not clinically validated. Secondary sources report
+   ranges for flashing rate, duty and the colour of a low priority; these periods, the half duty, the steady `Low`
+   and its change from blue to `Alert` (decided 2026-12-10; those sources name cyan or yellow, and the themes hold
+   no cyan) sit inside them. **The ranges have not been checked against the official text of any standard**, and no
+   conformity is claimed. `Medium` and `Low` therefore share a colour and are told apart by bars, word and
+   flashing.
 5. **Acknowledged is shown, not removed.** The host marks an entry acknowledged: it stays listed with a steady
    outlined mark. The component never infers that a condition has ended; an alarm leaves the list only when the
    host stops giving it.

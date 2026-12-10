@@ -3974,12 +3974,13 @@ inline constexpr std::array<AlarmPriority, 3> alarmPriorities{AlarmPriority::Hig
     return std::nullopt;
 }
 
-/// The colour of a priority's mark. Colour never carries the priority alone: see the bars and the word.
+/// The colour of a priority's mark. Colour never carries the priority alone: see the bars and the word. `Medium`
+/// and `Low` share one colour, and are told apart by bars, word and flashing.
 [[nodiscard]] constexpr std::string_view alarmColorToken(AlarmPriority priority) noexcept {
     switch (priority) {
         case AlarmPriority::High:        return "Theme.Colors.Fault";
         case AlarmPriority::Medium:      return "Theme.Colors.Alert";
-        case AlarmPriority::Low:         return "Theme.Colors.PrimaryAction";
+        case AlarmPriority::Low:         return "Theme.Colors.Alert";
         case AlarmPriority::Unspecified: return {};
     }
     return {};

@@ -25,6 +25,12 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Alarm figures (#537)
+
+- A `Low` priority mark is now drawn in `Theme.Colors.Alert` instead of `Theme.Colors.PrimaryAction`. Periods and
+  duty are unchanged and pinned by a test. They sit inside ranges reported by secondary sources, not checked against
+  the official text of any standard.
+
 ### A reading keeps its compiled shape (#258)
 
 - A `NumericDisplay` node now carries the `pattern` its template was measured with. A bound rendering written in any
