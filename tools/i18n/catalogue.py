@@ -81,12 +81,15 @@ def main(argv: list[str] | None = None) -> int:
             failed.append(screen)
             print(f"error: {screen}: re-bake before reviewing: {', '.join(sorted(set(behind)))}", file=sys.stderr)
             continue
+        for old in output.glob(f"{screen}.*.png"):
+            old.unlink()  # a frame of an earlier run is never shown for this one
         locales = json.loads((bundle / "verification.json").read_text(encoding="utf-8")).get("renderScopes", [])
         result = subprocess.run([arguments.verify, f"--screen={bundle}", "--locales=all", f"--frame-image-dir={output}"],
                                 cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace")
         if result.returncode != 0:
             failed.append(screen)
             print(f"error: {screen}: {(result.stdout + result.stderr).strip()}", file=sys.stderr)
+            continue
         frames = {locale: sorted(path.name for path in output.glob(f"{screen}.{locale}*.frame.png")) for locale in locales}
         if SOURCE_LOCALE not in locales:
             # A screen with no localised words (marks, symbols) is shown as it is: there is nothing to compare.
