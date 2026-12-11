@@ -53,7 +53,8 @@ for right-to-left text.
    ordered. Arabic and Hebrew in a left-to-right locale are refused as before. A mark with no letter, or one the font
    anchors nowhere on its base, is `TXT031`; DejaVu Sans anchors one Hebrew point per letter and has no
    `mkmk` under `hebr`, so a second point on a letter is refused rather than stacked. A cursive attachment that the font
-   states and the baker cannot honour is `TXT061`.
+   states and the baker cannot honour is `TXT061`, and so is an Arabic or Hebrew letter a fallback face draws: joining,
+   `curs` and mark placement use the source face's tables only, so such a line is refused rather than half shaped.
 8. **The candidate locale is `ar-SA`, not `he-IL`.** Hebrew needs no joining; Arabic exercises everything this ADR adds,
    and the registered face draws it. The region subtag is the shape the registry's schema requires, not a decision
    about a market. `ar-SA` is admitted by this ADR (`admission = "ADR-088"`); the generator, its schema and

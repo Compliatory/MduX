@@ -3605,6 +3605,18 @@ template <typename Fail>
         return layoutItems(font, shaping, std::move(items), std::move(line));
     }
 
+    // Joining, `curs`, mark placement and the Arabic lookups are applied from the source face only. A letter of a right-to-left
+    // script drawn by a fallback face would be shaped by tables that are not its own, so it is refused, not half shaped (ADR-088).
+    if (shaping.source != nullptr) {
+        for (const LineItem& item : items) {
+            if (item.glyph != nullptr && inRightToLeftRepertoire(item.point) && faceOfRecord(*shaping.source, *item.glyph) != 0) {
+                fail(cursiveRefused, std::format("has U+{:04X}, which a fallback face draws, and Arabic and Hebrew are joined and placed from the source face only", static_cast<std::uint32_t>(item.point)),
+                     "Have the source face of the font recipe draw every Arabic and Hebrew letter of the string.");
+                return layoutItems(font, shaping, std::move(items), std::move(line));
+            }
+        }
+    }
+
     // Cursive attachment (`curs`), over each stretch of glyphs of the first face, in the order they were written.
     if (arabic && shaping.source->cursive.has_value()) {
         const ShapingSource& source = *shaping.source;

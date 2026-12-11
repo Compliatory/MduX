@@ -476,4 +476,54 @@ const mdux::spec::Register pixelGoldens{
             .Execute();
     }};
 
+const mdux::spec::Register fallbackArabic{
+    "Arabic drawn by a fallback face is refused rather than joined with the source face's tables", "evidence-unit", [] {
+        return speclab::Test("joining-fallback-refused")
+            .Given("a font recipe whose source face (Noto Sans) has no Arabic and whose fallback (DejaVu Sans) has", [] {})
+            .When("an Arabic word is baked against it", [] {})
+            .Then("the bake is refused with TXT061 and nothing is half shaped",
+                  [] {
+                      std::random_device          seed;
+                      const std::filesystem::path path = std::filesystem::temp_directory_path() / std::format("mdux-joining-fb-{:08x}{:08x}", seed(), seed());
+                      std::filesystem::create_directories(path / "recipes/font");
+                      std::filesystem::create_directories(path / "recipes/text");
+                      const std::filesystem::path repo{MDUX_REPO_ROOT};
+                      std::filesystem::copy_file(repo / "recipes/font/dejavu-ui/DejaVuSans.ttf", path / "recipes/font/dejavu.ttf");
+                      std::filesystem::copy_file(repo / "recipes/font/noto-sans/NotoSans-Regular.ttf", path / "recipes/font/noto.ttf");
+                      const Case        word{"K", U"\u0628\u064A\u062A"};
+                      std::string textRecipeText = textRecipe("fb", "ar-SA", std::span{&word, 1});
+                      for (const auto& [from, to] : {std::pair<std::string_view, std::string_view>{"atlas = \"rtl\"", "atlas = \"fb\""},
+                                                     {"generated/font/rtl/", "generated/font/fb/"}}) {
+                          textRecipeText.replace(textRecipeText.find(from), from.size(), to);
+                      }
+                      std::ofstream{path / "recipes/text/fb.toml", std::ios::binary} << textRecipeText;
+                      const std::string fontText =
+                          "[package]\nid = \"fb\"\nsource = \"recipes/font/noto.ttf\"\nsidecar = \"atlas.bin\"\npixelSize = 16\n\n"
+                          "[atlas]\npageWidth = 256\npageHeight = 256\nmaxPages = 4\n\n[locales]\nids = [\"ar-SA\"]\n\n"
+                          "[charset]\nnames = [\"ascii\", \"arabic-letters\", \"arabic-feh\"]\nfirstCodePoints = [32, 1569, 1601]\nlastCodePoints = [126, 1594, 1610]\n\n"
+                          "[kerning]\nsource = \"none\"\n\n[fallback]\nsources = [\"recipes/font/dejavu.ttf\"]\n\n"
+                          "[shaping]\ntexts = [\"recipes/text/fb.toml\"]\n";
+                      std::vector<cli::Diagnostic> diagnostics;
+                      const auto                   fontRecipe = bake::parseRecipe(fontText, "fb.toml", diagnostics);
+                      Assertions::require(fontRecipe.has_value(), "the fallback font recipe parses: {}", diagnostics.empty() ? "" : diagnostics.front().message);
+                      const auto fontOut = bake::run(*fontRecipe, "fb.toml", std::as_bytes(std::span{fontText.data(), fontText.size()}), path, diagnostics);
+                      // Either the font bake or the text bake refuses it; neither may succeed.
+                      if (fontOut.has_value()) {
+                          Assertions::require(bake::write(*fontOut, path / "generated/font/fb", diagnostics), "the fallback font writes");
+                          diagnostics.clear();
+                          const auto recipe = bake::parseRecipe(textRecipeText, "t.toml", diagnostics);
+                          Assertions::require(recipe.has_value(), "the text recipe parses");
+                          const auto out = bake::run(*recipe, "t.toml", std::as_bytes(std::span{textRecipeText.data(), textRecipeText.size()}), path, diagnostics);
+                          Assertions::require(!out.has_value() && !diagnostics.empty() && diagnostics.front().code == "TXT061",
+                                              "the text bake is refused with TXT061, not {}: {}", diagnostics.empty() ? "success" : diagnostics.front().code, diagnostics.empty() ? "" : diagnostics.front().message);
+                      } else {
+                          Assertions::require(!diagnostics.empty() && diagnostics.front().code == "TXT061", "the font bake is refused with TXT061, not {}",
+                                              diagnostics.front().code);
+                      }
+                      std::error_code ignored;
+                      std::filesystem::remove_all(path, ignored);
+                  })
+            .Execute();
+    }};
+
 }  // namespace
