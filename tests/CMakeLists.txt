@@ -1091,6 +1091,7 @@ add_executable(verify_ui_spec
     verify_ui/VerifyUiSpecMain.cpp
     verify_ui/DriverTests.cpp
     verify_ui/StateMatrixTests.cpp
+    verify_ui/DataQualityViewTests.cpp
     verify_ui/ArtifactTests.cpp
     verify_ui/DiffTests.cpp
     verify_ui/MeduiEvidenceTests.cpp
