@@ -27,7 +27,12 @@ module `mdux.tools.cff`); the governed runtime still reads a baked bitmap atlas 
    recursion), stems (96), a per-glyph step budget charged per token and per call (so an empty subroutine called forever
    ends), total path points (32768), `int16` coordinates, Font DICTs (256) and variation regions. Every offset is checked
    against its table; a hint mask is sized by the stems declared.
-5. **CFF2 is baked at its default instance.** `blend` keeps the first operand of each value and drops its deltas. An
+5. **CFF2 is baked at its default instance.** `blend` is evaluated in integers at the default
+   instance: each value takes the deltas of the regions whose scalar there is exactly 1 (a region whose axes all have
+   peak 0), drops those of regions weighing exactly 0 (an axis whose span misses 0 or only touches it), and a region it
+   would weigh by a fraction is refused (`VariationRegionUnsupported`). `vsindex` selects from the top operand only. A
+   Top DICT `maxstack` is honoured and bounded by 513; a CFF2 Private DICT operator the format does not define (widths,
+   `ForceBold`, `initialRandomSeed`) is refused rather than skipped. An
    instance request (`ParseOptions::instance`, API only: no recipe key and no report field, so no committed package or
    schema changes) is accepted only when it names every axis at the `fvar` default; another value, an unknown or a
    repeated axis, or a cut `fvar` is refused.

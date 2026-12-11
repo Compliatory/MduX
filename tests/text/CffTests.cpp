@@ -1041,6 +1041,41 @@ const mdux::spec::Register subroutineBudgets{
 // The refusals. One corpus, so the last case can say every CffError has a case.
 // ---------------------------------------------------------------------------
 
+using Axis = std::array<int, 3>;  ///< start, peak, end of one axis of a region, as F2Dot14 integers
+
+/// A store of one item data whose row names `refs` of the listed regions; each region is its axes' triples.
+[[nodiscard]] Bytes regionStore(const std::vector<std::vector<Axis>>& regions, const std::vector<int>& refs) {
+    const std::size_t axes = regions.empty() ? 0 : regions.front().size();
+    Bytes             list;
+    u16(list, static_cast<std::uint32_t>(axes));
+    u16(list, static_cast<std::uint32_t>(regions.size()));
+    for (const auto& region : regions) {
+        for (const Axis& axis : region) {
+            for (const int v : axis) {
+                u16(list, static_cast<std::uint32_t>(v) & 0xFFFFU);
+            }
+        }
+    }
+    Bytes data;
+    u16(data, 0);
+    u16(data, 0);
+    u16(data, static_cast<std::uint32_t>(refs.size()));
+    for (const int r : refs) {
+        u16(data, static_cast<std::uint32_t>(r));
+    }
+    Bytes body;
+    u16(body, 1);
+    u32(body, 12);  // the region list follows the one item data offset
+    u16(body, 1);
+    u32(body, static_cast<std::uint32_t>(12 + list.size()));
+    append(body, list);
+    append(body, data);
+    Bytes out;
+    u16(out, static_cast<std::uint32_t>(body.size()));
+    append(out, body);
+    return out;
+}
+
 struct Refusal {
     std::string                           what;
     CffError                              expected;
@@ -1634,6 +1669,11 @@ struct Refusal {
         spec.variationStore[1] = 0xFF;
         return tableError(build(spec), true);
     });
+    add("a region the default instance weighs by a fraction", CffError::VariationRegionUnsupported, [] {
+        Spec spec = basic(true);
+        spec.variationStore = regionStore({{{{-8192, 8192, 16384}}}}, {0});
+        return tableError(build(spec), true);
+    });
     add("a region index past the region list", CffError::MalformedVariationStore, [] {
         Spec spec = basic(true);
         spec.variationStore = variationStore(1, 2, 4);
@@ -2159,6 +2199,126 @@ const mdux::spec::Register bakedRefusals{
                       checks.expect(!seac.outputs.has_value() && seac.code == "TXT059", "a seac glyph: " + seac.code + " " + seac.message);
                       const Baked good = bakeFont(repository, withGlyph(square()));
                       checks.expect(good.outputs.has_value(), "the same font with a square bakes: " + good.code + " " + good.message);
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+// ---------------------------------------------------------------------------
+// CFF2: maxstack, vsindex beneath other operands, regions at the default instance (review of #605)
+// ---------------------------------------------------------------------------
+
+/// A glyph drawing a square of side `500` whose first side is a blend of 500 with `delta`, over a one-region row.
+[[nodiscard]] Cs blendedSide(int delta) {
+    return Cs{}.ns(0, 0).op(rmoveto).ns(500, delta, 1).op(blend).op(hlineto).n(500).op(vlineto).n(-500).op(hlineto);
+}
+
+const mdux::spec::Register cff2Review{
+    "CFF2 reads maxstack, takes vsindex from the top operand only, and applies a delta whose region weighs 1 at the default instance", "evidence-unit", [] {
+        return speclab::Test("cff-cff2-review")
+            .Given("CFF2 fonts with maxstack, vsindex under other operands, and regions of every kind of span", [] {})
+            .When("each is read and drawn", [] {})
+            .Then("maxstack is honoured and bounded, vsindex leaves the rest, and only exactly-weighted regions are read",
+                  [] {
+                      mdux::spec::Checks checks;
+                      // ---- maxstack (Top DICT operator 25) ----
+                      const auto withMaxstack = [](std::int32_t declared) {
+                          Spec spec = basic(true);
+                          append(spec.topExtra, entry({declared}, 25));
+                          return spec;
+                      };
+                      checks.expect(!tableError(build(withMaxstack(513)), true).has_value(), "maxstack 513 is read");
+                      checks.expect(!tableError(build(withMaxstack(100)), true).has_value(), "maxstack 100 is read");
+                      checks.expect(tableError(build(withMaxstack(514)), true) == CffError::StackOverflow, "maxstack past the reader's 513 is refused");
+                      checks.expect(tableError(build(withMaxstack(0)), true) == CffError::DictBadOperand, "maxstack 0 is refused");
+                      {
+                          Spec twice = withMaxstack(100);
+                          append(twice.topExtra, entry({100}, 25));
+                          checks.expect(tableError(build(twice), true) == CffError::DictDuplicateOperator, "maxstack stated twice is refused");
+                          Spec cff1 = basic();
+                          append(cff1.topExtra, entry({100}, 25));
+                          checks.expect(tableError(build(cff1)) == CffError::DictBadOperand || tableError(build(cff1)) == CffError::DictOperatorUnknown,
+                                        "operator 25 is not a CFF Top DICT operator");
+                      }
+                      {
+                          Spec spec = withMaxstack(100);
+                          Cs   deep;
+                          deep.ns(0, 0).op(rmoveto);
+                          for (int i = 0; i < 51; ++i) {
+                              deep.ns(1, 0);
+                          }
+                          deep.op(rlineto);  // 102 operands
+                          spec.glyphs = {deep};
+                          const auto font = parseBuilt(build(spec), true);
+                          Assertions::require(font.has_value(), "the font with maxstack 100 parses");
+                          const auto drawn = cff::glyph(*font, 0);
+                          checks.expect(!drawn.has_value() && drawn.error() == CffError::StackOverflow, "a glyph deeper than the declared maxstack is refused");
+                      }
+                      // ---- operators a CFF2 Private DICT does not define are refused, not skipped ----
+                      for (const std::uint16_t op : {std::uint16_t{20}, std::uint16_t{21}, esc2(14), esc2(19)}) {
+                          Spec spec = basic(true);
+                          append(spec.fds[0].privateExtra, entry({0}, op));
+                          checks.expect(tableError(build(spec), true) == CffError::DictOperatorUnknown, std::format("operator {:#x} in a CFF2 Private DICT is refused", op));
+                      }
+
+                      // ---- vsindex takes the top operand and leaves the rest ----
+                      {
+                          const Bytes store = variationStore(2, 2);
+                          Cs          cs;
+                          cs.ns(0, 0).op(rmoveto).ns(500, 1).op(vsindex).op(hlineto).n(500).op(vlineto).n(-500).op(hlineto);
+                          const auto drawn = runGlyph(cs, true, {}, {}, store);
+                          checks.expect(drawn.has_value() && pointsOf(*drawn) == (Points{{0, 0}, {500, 0}, {500, 500}, {0, 500}}),
+                                        "'500 1 vsindex hlineto' selects item data 1 and still draws the 500 line");
+                          Cs bad;
+                          bad.ns(0, 0).op(rmoveto).ns(500, 5).op(vsindex).op(hlineto);
+                          const auto refused = runGlyph(bad, true, {}, {}, store);
+                          checks.expect(!refused.has_value() && refused.error() == CffError::BlendWithoutVariationStore, "an index past the store is still refused");
+                          const auto none = runGlyph(Cs{}.op(vsindex), true, {}, {}, store);
+                          checks.expect(!none.has_value() && none.error() == CffError::CharstringOperandCount, "vsindex with no operand is a count error");
+                      }
+
+                      // ---- regions at the default instance ----
+                      const std::vector<Axis> peakZero{{{-8192, 0, 8192}}};
+                      const Points            square500{{0, 0}, {507, 0}, {507, 500}, {7, 500}};
+                      const auto              drawn = [&](const std::vector<std::vector<Axis>>& regions, int delta) {
+                          return runGlyph(blendedSide(delta), true, {}, {}, regionStore(regions, {0}));
+                      };
+                      const auto active = drawn({peakZero}, 7);
+                      checks.expect(active.has_value() && pointsOf(*active) == square500, "a region whose peak is 0 weighs 1: 500 + 7 is drawn");
+                      const Points plain{{0, 0}, {500, 0}, {500, 500}, {0, 500}};
+                      const auto   startsAtZero = drawn({{{{0, 16384, 16384}}}}, 7);
+                      checks.expect(startsAtZero.has_value() && pointsOf(*startsAtZero) == plain, "a region that starts at 0 weighs 0 there");
+                      const auto endsAtZero = drawn({{{{-16384, -16384, 0}}}}, 7);
+                      checks.expect(endsAtZero.has_value() && pointsOf(*endsAtZero) == plain, "a region that ends at 0 weighs 0 there");
+                      const auto aside = drawn({{{{4096, 8192, 16384}}}}, 7);
+                      checks.expect(aside.has_value() && pointsOf(*aside) == plain, "a region wholly on one side of 0 weighs 0");
+                      const auto oneZero = drawn({{{{0, 0, 0}}, {{0, 16384, 16384}}}}, 7);
+                      checks.expect(oneZero.has_value() && pointsOf(*oneZero) == plain, "one axis weighing 0 zeroes a region whose other axis weighs 1");
+                      const auto bothOne = drawn({{{{0, 0, 0}}, {{-8192, 0, 8192}}}}, 7);
+                      checks.expect(bothOne.has_value() && pointsOf(*bothOne) == square500, "every axis with peak 0 weighs 1");
+                      const auto straddle = drawn({{{{-8192, 8192, 16384}}}}, 7);
+                      checks.expect(!straddle.has_value() && straddle.error() == CffError::VariationRegionUnsupported, "a region that straddles 0 around a non-zero peak is refused");
+                      const auto unordered = drawn({{{{8192, 4096, 16384}}}}, 7);
+                      checks.expect(!unordered.has_value() && unordered.error() == CffError::VariationRegionUnsupported, "start, peak and end out of order is refused");
+                      const auto zeroBeatsUnsafe = drawn({{{{-8192, 8192, 16384}}, {{4096, 8192, 16384}}}}, 7);
+                      checks.expect(zeroBeatsUnsafe.has_value() && pointsOf(*zeroBeatsUnsafe) == plain, "a region another axis zeroes is not refused, whatever order its axes come in");
+                      const auto reverseOrder = drawn({{{{4096, 8192, 16384}}, {{-8192, 8192, 16384}}}}, 7);
+                      checks.expect(reverseOrder.has_value() && pointsOf(*reverseOrder) == plain, "and the same with the axes swapped");
+                      // Two regions in a row: deltas are summed per value, in the order the row names them.
+                      {
+                          Cs cs;
+                          cs.ns(0, 0).op(rmoveto).ns(500, 3, 4, 1).op(blend).op(hlineto).n(500).op(vlineto).n(-500).op(hlineto);
+                          const Bytes store = regionStore({peakZero, {{{0, 16384, 16384}}}}, {0, 1});
+                          const auto  two   = runGlyph(cs, true, {}, {}, store);
+                          checks.expect(two.has_value() && pointsOf(*two) == (Points{{0, 0}, {503, 0}, {503, 500}, {3, 500}}),
+                                        "of two regions only the one weighing 1 contributes its delta (3, not 4)");
+                          Cs wide;
+                          wide.ns(0, 0).op(rmoveto).ns(500, 400, 3, 4, 10, 20, 2).op(blend).op(hlineto).n(-500).op(hlineto);
+                          const Bytes both  = regionStore({peakZero, peakZero}, {0, 1});
+                          const auto  sums  = runGlyph(wide, true, {}, {}, both);
+                          checks.expect(sums.has_value() && pointsOf(*sums) == (Points{{0, 0}, {507, 0}, {507, 430}, {7, 430}}),
+                                        "two values and two active regions: 500 + 3 + 4 and 400 + 10 + 20 over the row's order");
+                      }
                       checks.raise();
                   })
             .Execute();

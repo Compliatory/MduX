@@ -35,7 +35,7 @@
 // hvcurveto, and the four flex forms (hflex, flex, hflex1, flex1; the flex depth is ignored and each is two cubics). Hints:
 // hstem vstem hstemhm vstemhm, stepped over as `glyf` hinting is, and hintmask/cntrmask, whose mask is sized by the stems
 // declared. Subroutines: callsubr callgsubr return. `endchar` in `CFF`. In `CFF2`: vsindex and blend, at the default instance
-// (the first operand of each blended value, the deltas dropped). Everything else - the arithmetic and storage operators, the
+// (each value plus the deltas of the regions weighing exactly 1 there, integers only). Everything else - the arithmetic and storage operators, the
 // deprecated Type 1 forms - is `CharstringOperatorUnsupported`.
 //
 // ## Curves
@@ -96,6 +96,7 @@ enum class CffError : std::uint8_t {
     CharstringOperatorUnsupported, ///< an operator outside the set above (arithmetic, storage, Type 1 leftovers, `endchar` in CFF2)
     SeacUnsupported,           ///< `endchar` with four or five arguments: an accented glyph named by two others
     FractionalOperand,         ///< a 16.16 operand with a fractional part: no fractional coordinate enters a baked value
+    VariationRegionUnsupported, ///< a CFF2 region the default instance weighs by a fraction: its deltas cannot be applied in integers
     // ---- bounds: a declared limit this reader holds a font to ----
     IndexTooLarge,             ///< an INDEX with more entries than `maxIndexCount`, or a FDArray with more than `maxFontDicts`
     DictTooLarge,              ///< a DICT with more entries than `maxDictEntries`, or an operand stack past its bound
@@ -180,6 +181,10 @@ struct Font {
     bool                       cid{false};
     bool                       hasVariationStore{false};
     std::vector<std::uint16_t> regionCounts{};  ///< per item variation data, the regions a `blend` delta row has
+    /// Per item variation data, per region of its row: 1 when the region's scalar at the default instance is exactly 1, so
+    /// its delta is added, and 0 when it is exactly 0. A region in between is refused when the store is read.
+    std::vector<std::vector<std::uint8_t>> regionActive{};
+    std::uint16_t              maxStack{maxStackCff2};  ///< the charstring stack bound: `maxstack` of a CFF2 Top DICT, at most `maxStackCff2`
 };
 
 /// A flattened point. Every point is on the outline; a contour is closed by its last point joining its first.

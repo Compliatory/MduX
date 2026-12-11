@@ -212,7 +212,7 @@ constexpr std::size_t maxRealBytes = 24;
 /// by design).
 [[nodiscard]] Result<std::vector<Entry>, CffError> parseDict(Bytes dict, Flavour flavour) noexcept {
     const std::size_t   operandLimit = flavour == Flavour::Cff2 ? maxDictOperandsCff2 : maxDictOperandsCff;
-    const std::uint8_t  lastOp       = flavour == Flavour::Cff2 ? 24 : 21;
+    const std::uint8_t  lastOp       = flavour == Flavour::Cff2 ? 25 : 21;
     std::vector<Entry>  entries;
     std::set<std::uint16_t> seen;
     std::vector<Number> operands;
@@ -270,7 +270,7 @@ constexpr std::size_t maxRealBytes = 24;
             number.mantissa = b0 <= 250 ? (static_cast<std::int64_t>(b0) - 247) * 256 + *b1 + 108
                                         : -(static_cast<std::int64_t>(b0) - 251) * 256 - static_cast<std::int64_t>(*b1) - 108;
         } else {
-            return err(CffError::DictBadOperand);  // 22..27 of CFF, 25..27 of CFF2, 31 and 255
+            return err(CffError::DictBadOperand);  // 22..27 of CFF, 26 and 27 of CFF2, 31 and 255
         }
         if (operands.size() >= operandLimit) {
             return err(CffError::DictTooLarge);
@@ -378,6 +378,11 @@ struct PrivateInfo {
         return err(entries.error());
     }
     for (const Entry& entry : *entries) {
+        // A CFF2 Private DICT has no widths (a CFF2 glyph carries none), no ForceBold and no initialRandomSeed: refused, not skipped.
+        const bool cffOnly = entry.op == 20 || entry.op == 21 || entry.op == escape(14) || entry.op == escape(19);
+        if (flavour == Flavour::Cff2 && cffOnly) {
+            return err(CffError::DictOperatorUnknown);
+        }
         switch (entry.op) {
             case 6: case 7: case 8: case 9: case 10: case 11:                                   // blues and standard stems
             case 20: case 21:                                                                   // default and nominal width
@@ -628,10 +633,51 @@ struct FontDictInfo {
     return std::nullopt;
 }
 
-/// Reads the shape of a `CFF2` item variation store: how many regions each item data's blend rows carry. Nothing is
-/// evaluated - the default instance has no deltas to apply - but the store is held together so a `blend` has a row width
-/// it can trust.
-[[nodiscard]] Result<std::vector<std::uint16_t>, CffError> readVariationStore(Bytes table, std::int32_t offset) noexcept {
+/// What an item variation store says at the default instance: how many regions each item data's blend rows carry and,
+/// for each of those, whether its scalar there is exactly 1 (its delta is added) or exactly 0 (it is dropped).
+struct StoreShape {
+    std::vector<std::uint16_t>              counts{};
+    std::vector<std::vector<std::uint8_t>> active{};
+};
+
+/// A region's scalar at the default instance (every normalised coordinate 0), in integers: an axis whose peak is 0
+/// weighs 1; an axis whose span does not contain 0, or that touches it only at its start or end, weighs 0; a region with
+/// any axis weighing 0 is 0. Anything else (a span that straddles 0 around a non-zero peak, or one whose start, peak and
+/// end are out of order) has a fractional scalar or none, and reports `nullopt`.
+[[nodiscard]] std::optional<std::uint8_t> regionScalarAtDefault(Bytes list, std::uint64_t first, std::uint32_t axisCount) noexcept {
+    bool zero   = false;
+    bool unsafe = false;
+    for (std::uint32_t axis = 0; axis < axisCount; ++axis) {
+        const std::uint64_t at = first + static_cast<std::uint64_t>(axis) * 6;
+        const auto start = std::bit_cast<std::int16_t>(static_cast<std::uint16_t>(*readBe(list, at, 2)));
+        const auto peak  = std::bit_cast<std::int16_t>(static_cast<std::uint16_t>(*readBe(list, at + 2, 2)));
+        const auto end   = std::bit_cast<std::int16_t>(static_cast<std::uint16_t>(*readBe(list, at + 4, 2)));
+        if (peak == 0) {
+            continue;  // this axis does not take part: weight 1
+        }
+        if (start > peak || peak > end) {
+            unsafe = true;
+        } else if (start > 0 || end < 0) {
+            zero = true;
+        } else if ((peak > 0 && start == 0) || (peak < 0 && end == 0)) {
+            zero = true;
+        } else {
+            unsafe = true;
+        }
+    }
+    if (zero) {
+        return std::uint8_t{0};
+    }
+    if (unsafe) {
+        return std::nullopt;
+    }
+    return std::uint8_t{1};
+}
+
+/// Reads a `CFF2` item variation store down to what a `blend` needs at the default instance: each item data's row width
+/// and which of its regions weigh 1 there. The store is held together (offsets, region indexes) so the row width can be
+/// trusted, and a region the default instance weighs by a fraction is refused rather than dropped.
+[[nodiscard]] Result<StoreShape, CffError> readVariationStore(Bytes table, std::int32_t offset) noexcept {
     if (offset <= 0 || static_cast<std::uint64_t>(offset) + 2 > table.size()) {
         return err(CffError::OffsetOutOfTable);
     }
@@ -655,8 +701,14 @@ struct FontDictInfo {
     if (8 + static_cast<std::uint64_t>(*dataCount) * 4 > store.size()) {
         return err(CffError::MalformedVariationStore);
     }
-    std::vector<std::uint16_t> counts;
-    counts.reserve(*dataCount);
+    std::vector<std::optional<std::uint8_t>> scalars;  // per region of the list, computed once: bounded by the store's own length
+    scalars.reserve(*regionCount);
+    for (std::uint32_t r = 0; r < *regionCount; ++r) {
+        scalars.push_back(regionScalarAtDefault(store, static_cast<std::uint64_t>(*regionListAt) + 4 + static_cast<std::uint64_t>(r) * *axisCount * 6, *axisCount));
+    }
+    StoreShape shape;
+    shape.counts.reserve(*dataCount);
+    shape.active.reserve(*dataCount);
     std::uint64_t refs = 0;
     for (std::uint32_t i = 0; i < *dataCount; ++i) {
         const auto dataAt = readBe(store, 8 + static_cast<std::uint64_t>(i) * 4, 4);
@@ -671,14 +723,27 @@ struct FontDictInfo {
         if (refs > maxVariationRegionRefs) {
             return err(CffError::VariationBudgetExceeded);
         }
+        std::vector<std::uint8_t> row;
+        row.reserve(*indexCount);
+        bool unsupported = false;
         for (std::uint32_t r = 0; r < *indexCount; ++r) {
-            if (*readBe(store, static_cast<std::uint64_t>(*dataAt) + 6 + static_cast<std::uint64_t>(r) * 2, 2) >= *regionCount) {
+            const auto region = *readBe(store, static_cast<std::uint64_t>(*dataAt) + 6 + static_cast<std::uint64_t>(r) * 2, 2);
+            if (region >= *regionCount) {
                 return err(CffError::MalformedVariationStore);
             }
+            if (!scalars[region]) {
+                unsupported = true;  // reported after every index was checked, so the code does not depend on read order
+            } else {
+                row.push_back(*scalars[region]);
+            }
         }
-        counts.push_back(static_cast<std::uint16_t>(*indexCount));
+        if (unsupported) {
+            return err(CffError::VariationRegionUnsupported);
+        }
+        shape.counts.push_back(static_cast<std::uint16_t>(*indexCount));
+        shape.active.push_back(std::move(row));
     }
-    return counts;
+    return shape;
 }
 
 struct TopInfo {
@@ -687,6 +752,7 @@ struct TopInfo {
     std::optional<std::int32_t> fdArray{};
     std::optional<std::int32_t> fdSelect{};
     std::optional<std::int32_t> variationStore{};
+    std::uint16_t               maxStack{maxStackCff2};
     FontDictInfo                fontDict{};
     bool                        cid{false};
 };
@@ -725,9 +791,24 @@ struct TopInfo {
                 }
                 failure = readOffset(entry, top.variationStore);
                 break;
+            case 25: {  // maxstack (CFF2): the deepest operand stack a charstring may use; more than this reader's bound is refused
+                if (flavour != Flavour::Cff2) {
+                    return err(CffError::DictOperatorUnknown);
+                }
+                std::optional<std::int32_t> declared;
+                failure = readOffset(entry, declared);
+                if (!failure && *declared < 1) {
+                    failure = CffError::DictBadOperand;
+                } else if (!failure && static_cast<std::size_t>(*declared) > maxStackCff2) {
+                    failure = CffError::StackOverflow;
+                } else if (!failure) {
+                    top.maxStack = static_cast<std::uint16_t>(*declared);
+                }
+                break;
+            }
             default:
                 if (flavour == Flavour::Cff2) {
-                    return err(CffError::DictOperatorUnknown);  // the CFF2 Top DICT is these five operators and nothing else
+                    return err(CffError::DictOperatorUnknown);  // the CFF2 Top DICT is these six operators and nothing else
                 }
                 switch (entry.op) {
                     case 15:
@@ -983,13 +1064,15 @@ Result<Font, CffError> parse(Bytes table, Flavour flavour, std::uint16_t numGlyp
 
     // ---- the variation store (CFF2 only) ----
     if (top->variationStore) {
-        auto counts = readVariationStore(table, *top->variationStore);
-        if (!counts) {
-            return err(counts.error());
+        auto shape = readVariationStore(table, *top->variationStore);
+        if (!shape) {
+            return err(shape.error());
         }
         font.hasVariationStore = true;
-        font.regionCounts      = std::move(*counts);
+        font.regionCounts      = std::move(shape->counts);
+        font.regionActive      = std::move(shape->active);
     }
+    font.maxStack = top->maxStack;
     return font;
 }
 
@@ -1021,7 +1104,7 @@ constexpr std::int64_t flatness = flatnessQuarterUnits * unit / 4;
 class Machine {
 public:
     Machine(const Font& font, const FontDict& dict) noexcept
-        : font_{font}, dict_{dict}, cff2_{font.flavour == Flavour::Cff2}, limit_{cff2_ ? maxStackCff2 : maxStackCff}, vsindex_{dict.vsindex} {}
+        : font_{font}, dict_{dict}, cff2_{font.flavour == Flavour::Cff2}, limit_{cff2_ ? font.maxStack : maxStackCff}, vsindex_{dict.vsindex} {}
 
     [[nodiscard]] Result<Glyph, CffError> run(Bytes charstring) noexcept;
 
@@ -1586,14 +1669,16 @@ std::optional<CffError> Machine::step(std::uint8_t op) noexcept {
             if (!cff2_) {
                 return CffError::CharstringOperatorUnsupported;
             }
-            if (sp_ != 1) {
+            if (sp_ < 1) {
                 return CffError::CharstringOperandCount;
             }
-            if (!font_.hasVariationStore || stack_[0] < 0 || static_cast<std::size_t>(stack_[0]) >= font_.regionCounts.size()) {
+            // The index is the top operand only: whatever lies beneath it belongs to the operator that follows.
+            const std::int32_t index = stack_[sp_ - 1];
+            if (!font_.hasVariationStore || index < 0 || static_cast<std::size_t>(index) >= font_.regionCounts.size()) {
                 return CffError::BlendWithoutVariationStore;
             }
-            vsindex_ = static_cast<std::uint16_t>(stack_[0]);
-            sp_      = 0;
+            vsindex_ = static_cast<std::uint16_t>(index);
+            --sp_;
             return std::nullopt;
         }
         case 16: {  // blend (CFF2), at the default instance: keep the n values, drop the n * k deltas
@@ -1612,7 +1697,22 @@ std::optional<CffError> Machine::step(std::uint8_t op) noexcept {
                 return CffError::CharstringOperandCount;
             }
             const std::size_t base = sp_ - 1 - static_cast<std::size_t>(width);
-            sp_                    = base + static_cast<std::size_t>(n);
+            // value + sum of the deltas of the regions that weigh 1 at the default instance (the others weigh 0)
+            const std::size_t                k      = font_.regionCounts[vsindex_];
+            const std::vector<std::uint8_t>& active = font_.regionActive[vsindex_];
+            for (std::size_t j = 0; j < static_cast<std::size_t>(n); ++j) {
+                std::int64_t value = stack_[base + j];
+                for (std::size_t r = 0; r < k; ++r) {
+                    if (active[r] != 0) {
+                        value += stack_[base + static_cast<std::size_t>(n) + j * k + r];
+                    }
+                }
+                if (value < std::numeric_limits<std::int32_t>::min() || value > std::numeric_limits<std::int32_t>::max()) {
+                    return CffError::CoordinateOverflow;
+                }
+                stack_[base + j] = static_cast<std::int32_t>(value);
+            }
+            sp_ = base + static_cast<std::size_t>(n);
             return std::nullopt;
         }
         default:
@@ -1710,6 +1810,7 @@ std::string_view describe(CffError error) noexcept {
         case CffError::SyntheticFontUnsupported: return "the font is a synthetic base font";
         case CffError::CharstringOperatorUnsupported: return "a charstring operator outside the set this baker reads (arithmetic, storage, Type 1 leftovers, or 'endchar' in CFF2)";
         case CffError::SeacUnsupported: return "an accented glyph named by two others ('endchar' with four arguments, seac) is not read; the font must carry the composed outline";
+        case CffError::VariationRegionUnsupported: return "a CFF2 variation region the default instance weighs by a fraction: its deltas cannot be applied in integers";
         case CffError::FractionalOperand: return "a charstring operand has a fractional part: no fractional coordinate enters a baked value";
         case CffError::IndexTooLarge: return "a CFF INDEX or FDArray holds more entries than the baker's bound";
         case CffError::DictTooLarge: return "a CFF DICT holds more entries, or a deeper operand stack, than the baker's bound";
@@ -1734,6 +1835,7 @@ Refusal refusalOf(CffError error) noexcept {
         case CffError::CharstringOperatorUnsupported:
         case CffError::SeacUnsupported:
         case CffError::FractionalOperand:
+        case CffError::VariationRegionUnsupported:
             return Refusal::Operator;
         case CffError::IndexTooLarge:
         case CffError::DictTooLarge:
