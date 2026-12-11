@@ -68,6 +68,7 @@
       "method": "test",
       "evidence_refs": [
         "tests/medui/MenuTests.cpp",
+        "tests/verify_ui/MenuViewTests.cpp",
         "generated/screen/gallery-menus"
       ],
       "passed": false

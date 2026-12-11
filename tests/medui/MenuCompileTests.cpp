@@ -91,7 +91,7 @@ const mdux::spec::Register menus{
 
                       const auto whole = compile(screen(menu(three, 3)));
                       checks.expect(whole.built, "a menu showing every item compiles: " + whole.first());
-                      const auto paged = compile(screen(menu(three, 3, 168)));
+                      const auto paged = compile(screen(menu(three, 3, 112)));  // one row and the strip
                       checks.expect(paged.built, "a paged menu compiles: " + paged.first());
 
                       checks.expect(compile(screen(menu(three, 2))).coded("MDUX-X005"), "fewer targets than items");

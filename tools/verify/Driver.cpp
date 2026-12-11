@@ -821,10 +821,15 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
             const mdux::medui::MotionView&       motion     = {},
             const mdux::medui::AlarmBinding&     alarms     = {},
             const mdux::medui::ParameterBinding& parameters = {}) noexcept {
-    // A copy that holds only some of the screen (a table drawn alone) binds only the nodes it holds.
-    const std::span<const mdux::medui::PageSlot> shown{boundPages, boundPageCount};
-    const bool holds = std::ranges::all_of(shown, [&screen](const mdux::medui::PageSlot& slot) { return screen.find(slot.nodeId) != nullptr; });
-    const auto pages = mdux::medui::PageBinding::create(screen, holds ? shown : std::span<const mdux::medui::PageSlot>{});
+    // A copy that holds only some of the screen (a table drawn alone, or a view without another page's menu) binds
+    // only the nodes it holds.
+    std::vector<mdux::medui::PageSlot> shown;
+    for (const mdux::medui::PageSlot& slot : std::span<const mdux::medui::PageSlot>{boundPages, boundPageCount}) {
+        if (screen.find(slot.nodeId) != nullptr) {
+            shown.push_back(slot);
+        }
+    }
+    const auto pages = mdux::medui::PageBinding::create(screen, shown);
     return mdux::medui::render(screen, list, text, image, signals, readings, status, inputs, viewports, theme, states, choices, ranges, selections, scalars,
                                charts, tables, keyboards, dates, motion, alarms, parameters,
                                pages.value_or(mdux::medui::PageBinding{}));
@@ -2302,26 +2307,56 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
     std::vector<mdux::medui::CompiledNode> pageNodes;
     std::vector<mdux::medui::CompiledNode> pageMirrored;
     std::vector<std::string>               hidden;
-    // A paged `Menu` (#534) is walked by the same runs: run k shows page k of the switcher and of every menu,
-    // a node with fewer pages staying on its last.
+    // A paged `Menu` (#534) has its own pages: each page of the `Tabs` or `Pager` is a run of views, as long as the
+    // longest menu it shows needs, a menu with fewer staying on its last. A menu outside the switcher is walked once,
+    // in the first run, and is on its first page afterwards.
     std::vector<mdux::medui::PageSlot> pageSlots;
     std::size_t                        switcherPages = 0;  ///< the pages of the `Tabs` or `Pager`, 0 without one
-    const auto                         slotFor  = [&](std::string_view id, std::size_t count) {
-        pageSlots.push_back({.nodeId = id, .page = static_cast<std::uint32_t>(std::min(pageIndex, count - 1U))});
-        pageView.pages = std::max(pageView.pages, count);
-        if (pageIndex < count) {
-            pageView.switchers.emplace_back(id);
-        }
-    };
+    std::string_view                   switcherId;
     for (const mdux::medui::CompiledNode& node : compiled.nodes) {
         if (const auto* paged = std::get_if<mdux::medui::PagedSpec>(&node.payload); paged != nullptr) {
             switcherPages = mdux::medui::pageCount(*paged);
-            slotFor(node.id, switcherPages);
-        } else if (const auto* menu = std::get_if<mdux::medui::MenuSpec>(&node.payload); menu != nullptr && mdux::medui::menuPaged(*menu)) {
-            slotFor(node.id, mdux::medui::menuPages(*menu));
+            switcherId    = node.id;
         }
     }
-    const std::size_t switchedPage = switcherPages == 0 ? 0U : std::min(pageIndex, switcherPages - 1U);
+    std::size_t switchedPage = 0;
+    std::size_t menuView     = 0;  ///< this view's place in its run
+    std::size_t runStart     = 0;
+    for (std::size_t page = 0; page < std::max<std::size_t>(switcherPages, 1U); ++page) {
+        std::size_t length = 1;
+        for (const mdux::medui::CompiledNode& node : compiled.nodes) {
+            const auto* menu = std::get_if<mdux::medui::MenuSpec>(&node.payload);
+            if (menu != nullptr && mdux::medui::menuPaged(*menu) && (node.page.owner == 0 ? page == 0 : node.page.child == page)) {
+                length = std::max<std::size_t>(length, mdux::medui::menuPages(*menu));
+            }
+        }
+        // A view past the last run stays on it; `run()` asks for none.
+        if (pageIndex >= runStart) {
+            switchedPage = page;
+            menuView     = pageIndex - runStart;
+        }
+        runStart += length;
+    }
+    pageView.pages          = runStart > 1 ? runStart : 0;
+    const bool firstOfAPage = pageIndex < runStart && menuView == 0;
+    if (switcherPages != 0) {
+        pageSlots.push_back({.nodeId = switcherId, .page = static_cast<std::uint32_t>(switchedPage)});
+        if (firstOfAPage) {
+            pageView.switchers.emplace_back(switcherId);
+        }
+    }
+    for (const mdux::medui::CompiledNode& node : compiled.nodes) {
+        const auto* menu = std::get_if<mdux::medui::MenuSpec>(&node.payload);
+        if (menu == nullptr || !mdux::medui::menuPaged(*menu)) {
+            continue;
+        }
+        const std::size_t count = mdux::medui::menuPages(*menu);
+        pageSlots.push_back({.nodeId = node.id, .page = static_cast<std::uint32_t>(std::min(menuView, count - 1U))});
+        const bool visible = node.page.owner == 0 ? switchedPage == 0 : node.page.child == switchedPage;
+        if (visible && menuView != 0 && menuView < count) {
+            pageView.switchers.emplace_back(node.id);
+        }
+    }
     if (switcherPages != 0) {
         const auto project = [switchedPage](std::span<const mdux::medui::CompiledNode> nodes, std::vector<mdux::medui::CompiledNode>& kept) {
             for (const mdux::medui::CompiledNode& node : nodes) {
@@ -2335,7 +2370,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             if (node.page.owner != 0) {
                 if (node.page.child != switchedPage) {
                     hidden.emplace_back(node.id);
-                } else if (pageIndex < switcherPages) {
+                } else if (firstOfAPage) {
                     pageView.own.emplace_back(node.id);
                 }
             }
