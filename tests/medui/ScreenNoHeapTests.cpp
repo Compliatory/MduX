@@ -34,6 +34,7 @@ import mdux.medui.limits;
 import mdux.medui.schema;
 import mdux.medui.reading;
 import mdux.medui.confirm;
+import mdux.medui.lock;
 import mdux.medui.quantity;
 import mdux.medui.screen;
 import mdux.medui.trace;
@@ -749,6 +750,85 @@ const mdux::spec::Register confirmationsAllocateNothing{
                       }
                       const std::size_t after = allocations();
                       checks.expect(traced == 12, std::format("each mode was confirmed each pass ({})", traced));
+                      checks.expect(refused == 0, std::format("every state was drawn ({} refused)", refused));
+                      checks.expect(after == before, std::format("{} allocation(s)", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register screenLockAllocatesNothing{
+    "Working and drawing a screen lock allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-lock")
+            .Given("a screen carrying a ScreenLock", [] {})
+            .When("it is drawn locked and open, and held to unlock through the gate", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks checks;
+                      static constexpr std::array<ms::CompiledNode, 1> nodes{ms::CompiledNode{
+                          .id      = "guard",
+                          .bounds  = {0, 0, 320, 160},
+                          .payload = ms::ScreenLockSpec{.requirement = "SRS-1",
+                                                        .source      = "ui.lock",
+                                                        .labelKey    = "STR-A",
+                                                        .mode        = ms::LockMode::Lock,
+                                                        .unlock      = ms::UnlockGesture::HoldToUnlock,
+                                                        .holdMs      = 2000}}};
+                      static constexpr mdux::draw::DrawBudget lockBudget{.maxVertices = 2048, .maxIndices = 3072, .maxCommands = 32};
+                      const ms::ScreenPackage lockScreen{.id            = "noheap-lock",
+                                                         .schemaVersion = mdux::evidence::kSchemaVersion,
+                                                         .surfaceWidth  = 320,
+                                                         .surfaceHeight = 160,
+                                                         .nodes         = nodes,
+                                                         .budget        = lockBudget};
+                      static std::array<mdux::draw::UiVertex, 2048>  vertices{};
+                      static std::array<mdux::draw::Index, 3072>     indices{};
+                      static std::array<mdux::draw::DrawCommand, 32> commands{};
+                      auto list = mdux::draw::DrawList::create(vertices, indices, commands, lockBudget);
+                      checks.expect(list.has_value(), "the fixture binds");
+                      if (!list.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      ms::LockGate          gate;
+                      const ms::LockContext here{.screen = lockScreen.id, .locale = "en-US"};
+                      std::array<ms::LockSlot, 1> slots{{{.nodeId = "guard", .locked = true}}};
+                      std::size_t asked   = 0;
+                      std::size_t refused = 0;
+                      const auto  draw    = [&](const ms::LockBinding& locks) {
+                          list->reset();
+                          const auto drawn = ms::render(lockScreen, *list, ms::TextBinding{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                                                        {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, locks, gate.view());
+                          refused += drawn.has_value() ? 0U : 1U;
+                      };
+                      const std::size_t before = allocations();
+                      for (std::uint64_t pass = 0; pass < 4; ++pass) {
+                          const std::uint64_t now = pass * 20'000;
+                          slots[0].locked         = true;
+                          const auto locks        = ms::LockBinding::create(lockScreen, slots);
+                          if (!locks.has_value()) {
+                              ++refused;
+                              break;
+                          }
+                          draw(*locks);
+                          const ms::NodeRect handle = ms::lockControlArea(nodes[0].bounds);
+                          const ms::PointerEvent down{.kind = ms::PointerKind::Down,
+                                                      .x    = static_cast<mdux::core::Px>(handle.x + 1),
+                                                      .y    = static_cast<mdux::core::Px>(handle.y + 1)};
+                          ms::PointerEvent up = down;
+                          up.kind             = ms::PointerKind::Up;
+                          static_cast<void>(gate.take(down, lockScreen, *locks, here, now));
+                          draw(*locks);
+                          gate.advance(lockScreen, *locks, here, now + 2000);
+                          draw(*locks);
+                          asked += gate.take(up, lockScreen, *locks, here, now + 2020).unlock.has_value() ? 1U : 0U;
+                          slots[0].locked = false;
+                          draw(*locks);
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(asked == 4, std::format("each pass asked to unlock ({})", asked));
                       checks.expect(refused == 0, std::format("every state was drawn ({} refused)", refused));
                       checks.expect(after == before, std::format("{} allocation(s)", after - before));
                       checks.raise();

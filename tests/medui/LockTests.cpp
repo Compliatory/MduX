@@ -1,0 +1,436 @@
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-12-11
+//
+// MduX — tests/medui
+// Role: BDD scenarios for the runtime of `ScreenLock` (#548): what a locked screen refuses, and every way an unlock
+//       attempt succeeds or ends.
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-083 Screen lock and cleaning mode
+// LLM: the negative cases are the safety ones. Each must end with no request and an idle view.
+
+import std;
+import speclab;
+import mdux.core.units;
+import mdux.evidence.report;
+import mdux.medui.confirm;
+import mdux.medui.input;
+import mdux.medui.lock;
+import mdux.medui.schema;
+import mdux.medui.screen;
+
+#include "../framework/SpecLabBridge.hpp"
+
+namespace {
+
+namespace ms = mdux::medui;
+
+constexpr ms::NodeRect haltArea{.x = 0, .y = 0, .width = 200, .height = 64};
+constexpr ms::NodeRect applyArea{.x = 200, .y = 0, .width = 200, .height = 64};
+constexpr ms::NodeRect lockArea{.x = 0, .y = 80, .width = 320, .height = 160};
+
+[[nodiscard]] constexpr ms::ScreenLockSpec lockSpec(ms::UnlockGesture gesture, std::uint32_t holdMs = 2000) {
+    return {.requirement = "SRS-LK",
+            .source      = "ui.lock",
+            .labelKey    = "STR-A",
+            .mode        = ms::LockMode::Lock,
+            .unlock      = gesture,
+            .holdMs      = gesture == ms::UnlockGesture::HoldToUnlock ? holdMs : 0U};
+}
+
+constexpr std::array<ms::CompiledNode, 3> holdNodes{
+    ms::CompiledNode{.id = "halt",
+                     .bounds = haltArea,
+                     .payload = ms::CriticalButtonSpec{.requirement = "SRS-H", .labelKey = "STR-H", .colorToken = "Theme.Colors.PrimaryAction",
+                                                       .onPress = ms::SystemEvent::TriggerHalt}},
+    ms::CompiledNode{.id = "apply",
+                     .bounds = applyArea,
+                     .payload = ms::ButtonSpec{.labelKey = "STR-B", .colorToken = "Theme.Colors.PrimaryAction", .source = "ui.apply",
+                                               .requirement = "SRS-B"}},
+    ms::CompiledNode{.id = "guard", .bounds = lockArea, .payload = lockSpec(ms::UnlockGesture::HoldToUnlock)}};
+
+constexpr std::array<ms::CompiledNode, 3> slideNodes{
+    holdNodes[0], holdNodes[1], ms::CompiledNode{.id = "guard", .bounds = lockArea, .payload = lockSpec(ms::UnlockGesture::SlideToUnlock)}};
+
+const ms::ScreenPackage holding{
+    .id = "locked", .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 400, .surfaceHeight = 240, .nodes = holdNodes};
+const ms::ScreenPackage sliding{
+    .id = "locked", .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 400, .surfaceHeight = 240, .nodes = slideNodes};
+
+const ms::LockContext here{.screen = "locked", .locale = "en-US"};
+
+struct Point {
+    std::int32_t x{};
+    std::int32_t y{};
+};
+[[nodiscard]] constexpr Point middle(ms::NodeRect rect) {
+    return {rect.x + rect.width / 2, rect.y + rect.height / 2};
+}
+constexpr Point        onHandle = middle(ms::lockControlArea(lockArea));
+constexpr Point        onThumb  = middle(ms::lockThumb(lockArea, 0));
+constexpr Point        onHalt   = middle(haltArea);
+constexpr std::int32_t travel   = ms::lockTravel(lockArea);
+
+/// The host: the lock's state, the gate and the injected events.
+struct Host {
+    const ms::ScreenPackage* screen{&holding};
+    std::array<ms::LockSlot, 1> slots{{{.nodeId = "guard", .locked = true}}};
+    ms::LockContext context{here};
+    ms::LockGate    gate{};
+
+    [[nodiscard]] ms::LockBinding binding() const {
+        return ms::LockBinding::create(*screen, slots).value_or(ms::LockBinding{});
+    }
+    ms::LockOutcome send(const ms::InputEvent& event, std::uint64_t at) {
+        return gate.take(event, *screen, binding(), context, at);
+    }
+    ms::LockOutcome pointer(ms::PointerKind kind, Point where, std::uint64_t at) {
+        return send(ms::PointerEvent{.kind = kind, .x = static_cast<mdux::core::Px>(where.x), .y = static_cast<mdux::core::Px>(where.y)}, at);
+    }
+    ms::LockOutcome down(Point where, std::uint64_t at) {
+        return pointer(ms::PointerKind::Down, where, at);
+    }
+    ms::LockOutcome move(Point where, std::uint64_t at) {
+        return pointer(ms::PointerKind::Move, where, at);
+    }
+    ms::LockOutcome up(Point where, std::uint64_t at) {
+        return pointer(ms::PointerKind::Up, where, at);
+    }
+    ms::LockOutcome key(ms::KeyKind kind, std::uint64_t at, ms::KeyCode code = ms::KeyCode::Commit) {
+        return send(ms::KeyEvent{.kind = kind, .key = code}, at);
+    }
+    void advance(std::uint64_t at) {
+        gate.advance(*screen, binding(), context, at);
+    }
+    /// A complete hold begun at `from`: whether its release asks to unlock.
+    [[nodiscard]] bool holds(std::uint64_t from) {
+        down(onHandle, from);
+        advance(from + 2000);
+        return up(onHandle, from + 2000).unlock.has_value();
+    }
+};
+
+const mdux::spec::Register lockSuppresses{
+    "A locked screen resolves no press and takes no key, a CriticalButton included",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-lock-suppresses")
+            .Given("a screen with a lock, a critical button and a button", [] {})
+            .When("its controls are pressed with the lock engaged, unbound and open", [] {})
+            .Then("only the open lock lets a press resolve",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const std::array<ms::LockSlot, 1> closed{{{.nodeId = "guard", .locked = true}}};
+                      const std::array<ms::LockSlot, 1> open{{{.nodeId = "guard", .locked = false}}};
+                      const auto                        locked   = ms::LockBinding::create(holding, closed).value();
+                      const auto                        unlocked = ms::LockBinding::create(holding, open).value();
+                      const auto resolves = [&](ms::NodeRect area, const ms::LockBinding& locks) {
+                          const Point at       = middle(area);
+                          const auto  resolved = ms::resolvePress(holding, at.x, at.y, {}, {}, {}, {}, {}, {}, locks);
+                          return resolved.has_value() && resolved->has_value();
+                      };
+                      for (const ms::NodeRect area : {haltArea, applyArea, lockArea}) {
+                          checks.expect(!resolves(area, locked), "engaged takes the press");
+                          checks.expect(!resolves(area, {}), "unbound is locked");
+                      }
+                      checks.expect(resolves(haltArea, unlocked) && resolves(applyArea, unlocked), "open, the controls answer");
+                      checks.expect(!resolves(lockArea, unlocked), "an open lock is no control");
+                      checks.expect(ms::lockout(holding, locked) == ms::Lockout::Locked && ms::lockout(holding, unlocked) == ms::Lockout::Open
+                                        && ms::lockout(holding, {}) == ms::Lockout::Locked,
+                                    "the lockout follows the binding");
+                      checks.expect(ms::lockedOut(holding, ms::Lockout::Unstated), "unstated is locked on a screen with a lock");
+
+                      ms::KeyboardOperator keys;
+                      keys.focusNext(holding, {}, {}, {}, {}, unlocked);
+                      checks.expect(!keys.focused().empty(), "open, focus moves");
+                      keys.focusNext(holding, {}, {}, {}, {}, locked);
+                      checks.expect(keys.focused().empty(), "locked, the focus is dropped and does not move");
+                      keys.focus(holding, "halt", {}, {}, {}, {}, locked);
+                      const auto pressed = keys.enterDown(holding, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit}, {}, {}, {}, {}, {}, locked);
+                      checks.expect(keys.focused().empty() && !pressed.has_value(), "and Enter asks nothing");
+
+                      const std::array<ms::LockSlot, 1> stranger{{{.nodeId = "halt", .locked = false}}};
+                      const std::array<ms::LockSlot, 2> twice{{{.nodeId = "guard"}, {.nodeId = "guard"}}};
+                      checks.expect(!ms::LockBinding::create(holding, stranger).has_value(), "a slot names a lock");
+                      checks.expect(!ms::LockBinding::create(holding, twice).has_value(), "and names it once");
+
+                      ms::ConfirmGate confirm;
+                      confirm.keyDown(holding, "halt", {.screen = "locked", .lockout = ms::Lockout::Locked}, 0);
+                      checks.expect(confirm.view().phase == ms::ConfirmPhase::Idle, "no confirmation starts while locked");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register lockHolds{
+    "A hold unlocks only when it lasts, is released in its window and nothing interrupts it",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-lock-hold")
+            .Given("a HoldToUnlock lock of 2000 ms", [] {})
+            .When("it is held and released, or disturbed", [] {})
+            .Then("only the undisturbed hold asks to unlock",
+                  [] {
+                      mdux::spec::Checks checks;
+                      {
+                          Host host;
+                          host.down(onHandle, 1000);
+                          host.advance(2999);
+                          checks.expect(host.gate.view().phase == ms::LockPhase::Holding, "holding");
+                          host.advance(3000);
+                          checks.expect(host.gate.view().phase == ms::LockPhase::Ready, "ready at the hold");
+                          const auto asked = host.up(onHandle, 3100);
+                          checks.expect(asked.taken && asked.unlock.has_value() && asked.unlock->nodeId == "guard" && asked.unlock->requirement == "SRS-LK"
+                                            && asked.unlock->source == "ui.lock" && asked.unlock->gesture == ms::UnlockGesture::HoldToUnlock,
+                                        "the release asks, once");
+                          checks.expect(host.gate.view().phase == ms::LockPhase::Idle, "and the gate is idle");
+                      }
+                      const auto none = [&](std::string_view what, const std::function<bool(Host&)>& attempt) {
+                          Host host;
+                          checks.expect(!attempt(host), std::format("{} asks nothing", what));
+                          checks.expect(host.gate.view().phase == ms::LockPhase::Idle, std::format("{} leaves the gate idle", what));
+                      };
+                      none("a short hold", [](Host& h) {
+                          h.down(onHandle, 0);
+                          h.advance(1980);
+                          const bool asked = h.up(onHandle, 1980).unlock.has_value();
+                          h.advance(9000);
+                          return asked;
+                      });
+                      none("a release no advance() made ready", [](Host& h) {
+                          h.down(onHandle, 0);
+                          return h.up(onHandle, 2500).unlock.has_value();
+                      });
+                      none("a contact resting past the window", [](Host& h) {
+                          h.down(onHandle, 0);
+                          h.advance(2000);
+                          h.advance(2000 + ms::unlockReleaseWindowMs + 1);
+                          return h.up(onHandle, 5000).unlock.has_value();
+                      });
+                      none("a late release with no advance() since", [](Host& h) {
+                          h.down(onHandle, 0);
+                          h.advance(2000);
+                          return h.up(onHandle, 2001 + ms::unlockReleaseWindowMs).unlock.has_value();
+                      });
+                      none("a cancelled pointer", [](Host& h) {
+                          h.down(onHandle, 0);
+                          h.advance(2000);
+                          h.pointer(ms::PointerKind::Cancel, onHandle, 2001);
+                          return h.up(onHandle, 2002).unlock.has_value();
+                      });
+                      none("a contact leaving its area and coming back", [](Host& h) {
+                          h.down(onHandle, 0);
+                          h.move(onHalt, 100);
+                          h.move(onHandle, 200);
+                          h.advance(2000);
+                          return h.up(onHandle, 2100).unlock.has_value();
+                      });
+                      none("a release off the area", [](Host& h) {
+                          h.down(onHandle, 0);
+                          h.advance(2000);
+                          return h.up(onHalt, 2100).unlock.has_value();
+                      });
+                      none("a press off the area", [](Host& h) {
+                          h.down(onHalt, 0);
+                          h.advance(2000);
+                          return h.up(onHandle, 2100).unlock.has_value();
+                      });
+                      none("a second contact, released first", [](Host& h) {
+                          h.down(onHandle, 0);
+                          h.down(onHalt, 100);
+                          h.up(onHalt, 200);
+                          h.advance(2000);
+                          return h.up(onHandle, 2100).unlock.has_value();
+                      });
+                      none("a second contact, released last", [](Host& h) {
+                          h.down(onHandle, 0);
+                          h.advance(2000);
+                          h.down(onHandle, 2050);
+                          const bool first = h.up(onHandle, 2100).unlock.has_value();
+                          return h.up(onHandle, 2150).unlock.has_value() || first;
+                      });
+                      none("a contact already down elsewhere", [](Host& h) {
+                          h.down(onHalt, 0);
+                          h.down(onHandle, 500);
+                          h.advance(2500);
+                          const bool asked = h.up(onHandle, 2600).unlock.has_value();
+                          h.up(onHalt, 2700);
+                          return asked;
+                      });
+                      none("a press within the quiet time", [](Host& h) {
+                          h.down(onHandle, 0);
+                          h.up(onHandle, 10);
+                          h.down(onHandle, 10 + ms::minUnlockContactGapMs - 1);
+                          h.advance(2500);
+                          return h.up(onHandle, 2500).unlock.has_value();
+                      });
+                      const auto during = [&](std::string_view what, const std::function<void(Host&)>& disturb) {
+                          none(what, [&](Host& h) {
+                              h.down(onHandle, 100);
+                              disturb(h);
+                              h.advance(2100);
+                              return h.up(onHandle, 2200).unlock.has_value();
+                          });
+                      };
+                      during("another screen", [](Host& h) { h.context.screen = "other"; h.advance(200); h.context.screen = "locked"; });
+                      during("a layer opening", [](Host& h) { h.context.layer = "dialog"; h.advance(200); });
+                      during("a frame changing", [](Host& h) { h.context.frame = "bar"; h.advance(200); });
+                      during("a locale change", [](Host& h) { h.context.locale = "fr-FR"; h.advance(200); });
+                      during("a transition", [](Host& h) { h.context.moving = true; h.advance(200); h.context.moving = false; });
+                      during("the clock going back", [](Host& h) { h.advance(50); });
+                      during("a redeclaration", [](Host& h) { h.screen = &sliding; h.advance(200); h.screen = &holding; });
+                      during("the host opening the lock", [](Host& h) { h.slots[0].locked = false; h.advance(200); h.slots[0].locked = true; });
+                      during("another key", [](Host& h) { h.key(ms::KeyKind::Down, 200, ms::KeyCode::Back); });
+                      during("text", [](Host& h) { h.send(ms::TextEvent{.scalar = U'a'}, 200); });
+                      during("the commit key", [](Host& h) { h.key(ms::KeyKind::Down, 200); h.key(ms::KeyKind::Up, 300); });
+                      during("focus lost", [](Host& h) { h.gate.focusLost(); });
+                      during("a storage rebuild", [](Host& h) { h.gate.cancel(); });
+
+                      Host elsewhere;
+                      elsewhere.context.screen = "other";
+                      checks.expect(!elsewhere.holds(0), "a lock not on display starts nothing");
+                      Host framed;
+                      framed.context = {.screen = "other", .frame = "locked"};
+                      checks.expect(framed.holds(0), "a lock on the frame is on display");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register lockKeys{
+    "The commit key holds a HoldToUnlock lock and nothing slides by key",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-lock-keys")
+            .Given("a locked screen", [] {})
+            .When("the commit key is held", [] {})
+            .Then("only an undisturbed hold of a HoldToUnlock asks",
+                  [] {
+                      mdux::spec::Checks checks;
+                      Host               host;
+                      checks.expect(host.key(ms::KeyKind::Down, 0).taken, "taken");
+                      host.send(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit, .repeat = true}, 500);
+                      host.advance(2000);
+                      checks.expect(host.key(ms::KeyKind::Up, 2100).unlock.has_value(), "a held key unlocks, a repeat changing nothing");
+
+                      Host modified;
+                      modified.send(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit, .modified = true}, 0);
+                      modified.advance(2000);
+                      checks.expect(!modified.key(ms::KeyKind::Up, 2100).unlock.has_value(), "a modified press does not");
+
+                      Host mixed;
+                      mixed.key(ms::KeyKind::Down, 0);
+                      mixed.down(onHandle, 100);
+                      mixed.advance(2000);
+                      checks.expect(!mixed.up(onHandle, 2050).unlock.has_value() && !mixed.key(ms::KeyKind::Up, 2100).unlock.has_value(),
+                                    "a pointer joining it cancels both");
+
+                      Host slide;
+                      slide.screen = &sliding;
+                      slide.key(ms::KeyKind::Down, 0);
+                      slide.advance(5000);
+                      checks.expect(!slide.key(ms::KeyKind::Up, 5000).unlock.has_value(), "no key slides");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register lockSlides{
+    "A slide unlocks only when it is made along the whole track, slowly enough, and released there",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-lock-slide")
+            .Given("a SlideToUnlock lock", [] {})
+            .When("its thumb is dragged", [] {})
+            .Then("only a deliberate slide asks",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         at  = [](std::int32_t moved) { return Point{onThumb.x + moved, onThumb.y}; };
+                      const auto         run = [&](const std::function<bool(Host&)>& gesture) {
+                          Host host;
+                          host.screen = &sliding;
+                          return gesture(host);
+                      };
+                      const auto full = [&](Host& h, std::uint64_t over) {
+                          h.down(at(0), 0);
+                          h.move(at(travel / 2), over / 2);
+                          h.move(at(travel), over);
+                          return h.up(at(travel), over).unlock.has_value();
+                      };
+                      checks.expect(run([&](Host& h) { return full(h, ms::minUnlockSlideMs); }), "a whole slide unlocks");
+                      checks.expect(!run([&](Host& h) { return full(h, ms::minUnlockSlideMs - 2); }), "a swipe faster than that does not");
+                      checks.expect(!run([&](Host& h) {
+                                        h.down(at(0), 0);
+                                        h.move(at(travel / 2), 400);
+                                        return h.up(at(travel / 2), 800).unlock.has_value();
+                                    }),
+                                    "released short");
+                      checks.expect(!run([&](Host& h) {
+                                        h.down(at(0), 0);
+                                        return h.up(at(travel), 800).unlock.has_value();
+                                    }),
+                                    "a leap with no path");
+                      checks.expect(!run([&](Host& h) {
+                                        h.down(at(0), 0);
+                                        h.move(at(travel / 2), 300);
+                                        h.move({onThumb.x + travel / 2, onHalt.y}, 350);
+                                        h.move(at(travel / 2), 400);
+                                        h.move(at(travel), 800);
+                                        return h.up(at(travel), 900).unlock.has_value();
+                                    }),
+                                    "leaving the track");
+                      checks.expect(!run([&](Host& h) {
+                                        h.down(at(travel / 2), 0);
+                                        h.move(at(travel), 600);
+                                        return h.up(at(travel), 900).unlock.has_value();
+                                    }),
+                                    "a drag that did not start on the thumb");
+                      checks.expect(run([&](Host& h) {
+                                        h.screen = &sliding;
+                                        h.down(at(0), 0);
+                                        h.move(at(travel / 2), 300);
+                                        h.advance(60000);
+                                        h.move(at(travel), 60100);
+                                        return h.up(at(travel), 60200).unlock.has_value();
+                                    }),
+                                    "a slow slide is still a slide");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register lockStray{
+    "A release of a press made under other conditions completes nothing",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-lock-stray")
+            .Given("a press begun while the screen was open, and one begun while locked", [] {})
+            .When("the lock engages or opens before the release", [] {})
+            .Then("the release is taken from the controls",
+                  [] {
+                      mdux::spec::Checks checks;
+                      Host               host;
+                      host.slots[0].locked = false;
+                      checks.expect(!host.down(onHalt, 0).taken, "an open screen's press is the host's");
+                      host.slots[0].locked = true;
+                      host.advance(10);
+                      checks.expect(host.up(onHalt, 20).taken, "its release after the lock engaged is the lock's");
+                      checks.expect(host.holds(1000), "and a new hold then works");
+
+                      Host other;
+                      other.down(onHalt, 0);
+                      other.slots[0].locked = false;
+                      checks.expect(other.up(onHalt, 100).taken, "a press made while locked is the lock's, opened or not");
+                      checks.expect(!other.down(onHalt, 500).taken && !other.up(onHalt, 520).taken, "the next one is the host's");
+
+                      Host lost;
+                      lost.down(onHalt, 0);
+                      lost.gate.focusLost();
+                      lost.slots[0].locked = false;
+                      checks.expect(!lost.down(onHalt, 500).taken && !lost.up(onHalt, 520).taken, "a lost release does not leave the screen dead");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+}  // namespace

@@ -322,13 +322,22 @@ struct Drawn {
                    .progress = phase == ms::ConfirmPhase::Armed ? 0U : (state % 4 - 1) * 500};
     }
 
+    // A lock is drawn most fully mid-gesture (#548): locked, then held, ready or dragged, in turn.
+    ms::LockView unlocking;
+    if (const auto* lock = std::get_if<ms::ScreenLockSpec>(&node.payload); lock != nullptr && state % 4 != 0) {
+        const ms::LockPhase phase = lock->unlock == ms::UnlockGesture::SlideToUnlock ? ms::LockPhase::Sliding
+                                    : state % 4 == 1                                 ? ms::LockPhase::Holding
+                                                                                     : ms::LockPhase::Ready;
+        unlocking = {.screen = ms::lockScreenKey(only.id), .phase = phase, .progress = ms::unlockProgressFull};
+    }
+
     std::vector<mdux::draw::UiVertex>    vertices(only.budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(only.budget.maxIndices);
     std::vector<mdux::draw::DrawCommand> commands(only.budget.maxCommands);
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, only.budget);
     Assertions::require(list.has_value(), "the draw storage is usable");
     const auto frame = ms::render(only, *list, text, {}, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, selections, scalars,
-                                  charts, tables, {}, dates, {.reducedMotion = true}, alarms, parameters, pages, notices, confirm, {}, {}, {}, {}, {}, trends, durations, patients);
+                                  charts, tables, {}, dates, {.reducedMotion = true}, alarms, parameters, pages, notices, confirm, {}, {}, {}, {}, {}, trends, durations, patients, {}, unlocking);
     if (!frame.has_value()) {
         return std::unexpected{frame.error()};
     }

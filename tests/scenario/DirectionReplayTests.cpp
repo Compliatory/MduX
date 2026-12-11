@@ -23,6 +23,7 @@ import mdux.medui.scenario;
 import mdux.medui.schema;
 import mdux.medui.confirm;
 import mdux.medui.limits;
+import mdux.medui.lock;
 import mdux.medui.quantity;
 import mdux.medui.screen;
 import mdux.medui.trace;
