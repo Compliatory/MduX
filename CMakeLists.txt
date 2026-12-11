@@ -2734,6 +2734,26 @@ mdux_compile_screen(
 )
 
 mdux_compile_screen(
+    ID trend-panel
+    RECIPE recipes/screen/trend-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+
+mdux_compile_screen(
     ID gallery-limits
     RECIPE recipes/screen/gallery-limits.toml
     THEMES light dark high-contrast

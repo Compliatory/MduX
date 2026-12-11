@@ -1,0 +1,423 @@
+{
+  "goldens": [
+    {
+      "colors": [
+        "#9ea8b3a0",
+        "#9ea8b3ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        160,
+        3168,
+        1520
+      ],
+      "indices": 222,
+      "nodeId": "vitals",
+      "sha256": "d6c67a1ed5dd419728866f1fdea46d15f001ac2cdccd33663abe12a86fd8c760",
+      "state": "quality:Stale",
+      "theme": "",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#9ea8b3ff"
+      ],
+      "extentQuarterPixels": [
+        34,
+        160,
+        3166,
+        1520
+      ],
+      "indices": 12,
+      "nodeId": "vitals",
+      "sha256": "fc249c34f1474b739fecb4d0a46a478fd42a6de6a1d4e1fe81d6bfa1166bacae",
+      "state": "quality:Invalid",
+      "theme": "",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#f2a626ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        160,
+        3168,
+        1520
+      ],
+      "indices": 222,
+      "nodeId": "vitals",
+      "sha256": "fea97005f2f3b172c16d4a4eba942b0c8fb6d3019977d1356b2dce84ed5c4e03",
+      "state": "quality:OutOfRange",
+      "theme": "",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#9ea8b3a0",
+        "#9ea8b3ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        1552,
+        3168,
+        2352
+      ],
+      "indices": 222,
+      "nodeId": "temperature",
+      "sha256": "b5b909b2940c81552f51cee94b51714bde66812860b67d28ec284cd59083a1aa",
+      "state": "quality:Stale",
+      "theme": "",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#9ea8b3ff"
+      ],
+      "extentQuarterPixels": [
+        35,
+        1552,
+        3165,
+        2352
+      ],
+      "indices": 12,
+      "nodeId": "temperature",
+      "sha256": "a117a44d405c26e13c35da379b63893f0bc68a48a97758b61aac7817d7737bc1",
+      "state": "quality:Invalid",
+      "theme": "",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#f2a626ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        1552,
+        3168,
+        2352
+      ],
+      "indices": 222,
+      "nodeId": "temperature",
+      "sha256": "0dbbec45e89a6982a0aa41e94db8b2a42359930bb00b5e31577d30f67cb12eec",
+      "state": "quality:OutOfRange",
+      "theme": "",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#9ea8b3a0",
+        "#9ea8b3ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        160,
+        3168,
+        1520
+      ],
+      "indices": 222,
+      "nodeId": "vitals",
+      "sha256": "d6c67a1ed5dd419728866f1fdea46d15f001ac2cdccd33663abe12a86fd8c760",
+      "state": "quality:Stale",
+      "theme": "light",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#9ea8b3ff"
+      ],
+      "extentQuarterPixels": [
+        34,
+        160,
+        3166,
+        1520
+      ],
+      "indices": 12,
+      "nodeId": "vitals",
+      "sha256": "fc249c34f1474b739fecb4d0a46a478fd42a6de6a1d4e1fe81d6bfa1166bacae",
+      "state": "quality:Invalid",
+      "theme": "light",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#f2a626ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        160,
+        3168,
+        1520
+      ],
+      "indices": 222,
+      "nodeId": "vitals",
+      "sha256": "fea97005f2f3b172c16d4a4eba942b0c8fb6d3019977d1356b2dce84ed5c4e03",
+      "state": "quality:OutOfRange",
+      "theme": "light",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#9ea8b3a0",
+        "#9ea8b3ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        1552,
+        3168,
+        2352
+      ],
+      "indices": 222,
+      "nodeId": "temperature",
+      "sha256": "b5b909b2940c81552f51cee94b51714bde66812860b67d28ec284cd59083a1aa",
+      "state": "quality:Stale",
+      "theme": "light",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#9ea8b3ff"
+      ],
+      "extentQuarterPixels": [
+        35,
+        1552,
+        3165,
+        2352
+      ],
+      "indices": 12,
+      "nodeId": "temperature",
+      "sha256": "a117a44d405c26e13c35da379b63893f0bc68a48a97758b61aac7817d7737bc1",
+      "state": "quality:Invalid",
+      "theme": "light",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#f2a626ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        1552,
+        3168,
+        2352
+      ],
+      "indices": 222,
+      "nodeId": "temperature",
+      "sha256": "0dbbec45e89a6982a0aa41e94db8b2a42359930bb00b5e31577d30f67cb12eec",
+      "state": "quality:OutOfRange",
+      "theme": "light",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#8a939ea0",
+        "#8a939eff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        160,
+        3168,
+        1520
+      ],
+      "indices": 222,
+      "nodeId": "vitals",
+      "sha256": "1a3c327d265debad4449bd8b5f3ea9f8b6a3292e385945e80474520df2850a8d",
+      "state": "quality:Stale",
+      "theme": "dark",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#ff5252ff"
+      ],
+      "extentQuarterPixels": [
+        34,
+        160,
+        3166,
+        1520
+      ],
+      "indices": 12,
+      "nodeId": "vitals",
+      "sha256": "bc5df30b2cb4f9d99f98b0c776ebd22f1017e3a26f50210148a65d37fe736be8",
+      "state": "quality:Invalid",
+      "theme": "dark",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#8a939eff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        160,
+        3168,
+        1520
+      ],
+      "indices": 222,
+      "nodeId": "vitals",
+      "sha256": "cc00a7e59657a3b11fe4ef392aed0177e5713801282c6146760db20eccabacfb",
+      "state": "quality:OutOfRange",
+      "theme": "dark",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#8a939ea0",
+        "#8a939eff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        1552,
+        3168,
+        2352
+      ],
+      "indices": 222,
+      "nodeId": "temperature",
+      "sha256": "66c02fdde7d97b26ea91d1685ec09d341148d65fbd74c151881f689d8b0adae3",
+      "state": "quality:Stale",
+      "theme": "dark",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#ff5252ff"
+      ],
+      "extentQuarterPixels": [
+        35,
+        1552,
+        3165,
+        2352
+      ],
+      "indices": 12,
+      "nodeId": "temperature",
+      "sha256": "7815f77b77109e9ec7d8ad111c9cbd1a936e599b32f7ee4f2d24a34fb8c33734",
+      "state": "quality:Invalid",
+      "theme": "dark",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#8a939eff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        1552,
+        3168,
+        2352
+      ],
+      "indices": 222,
+      "nodeId": "temperature",
+      "sha256": "24b8e0783c49ad32a15c8b531eb25fbf051b95b6baacfb6a327849a3de87b6fa",
+      "state": "quality:OutOfRange",
+      "theme": "dark",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#c0c0c0a0",
+        "#c0c0c0ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        160,
+        3168,
+        1520
+      ],
+      "indices": 222,
+      "nodeId": "vitals",
+      "sha256": "e4db9f2e9f8e365f08fb66e1b108e756e73b39087e29d09cb993950af4c33db8",
+      "state": "quality:Stale",
+      "theme": "high-contrast",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#ffffffff"
+      ],
+      "extentQuarterPixels": [
+        34,
+        160,
+        3166,
+        1520
+      ],
+      "indices": 12,
+      "nodeId": "vitals",
+      "sha256": "533b98f8b8822006493814c3ea1565339792bef547fc1f6c192cdde45980484d",
+      "state": "quality:Invalid",
+      "theme": "high-contrast",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#ffff00ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        160,
+        3168,
+        1520
+      ],
+      "indices": 222,
+      "nodeId": "vitals",
+      "sha256": "94e6a2405bc3d850a8d9fea9e733ef5a83a74994eb48e41d7b10af1026ebbdba",
+      "state": "quality:OutOfRange",
+      "theme": "high-contrast",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#c0c0c0a0",
+        "#c0c0c0ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        1552,
+        3168,
+        2352
+      ],
+      "indices": 222,
+      "nodeId": "temperature",
+      "sha256": "67098f6521f6b0945bea7573d82fd3546baa90aed9cba25e5c09adb79f8f3086",
+      "state": "quality:Stale",
+      "theme": "high-contrast",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#ffffffff"
+      ],
+      "extentQuarterPixels": [
+        35,
+        1552,
+        3165,
+        2352
+      ],
+      "indices": 12,
+      "nodeId": "temperature",
+      "sha256": "fa7b57b5e2d33a67f7ab129d46ea61f88d462d8b89144c361103a56daeca057a",
+      "state": "quality:Invalid",
+      "theme": "high-contrast",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#ffff00ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        1552,
+        3168,
+        2352
+      ],
+      "indices": 222,
+      "nodeId": "temperature",
+      "sha256": "4547e8e684fc246bc53e50c9ae06e147fe7d837cf16f8ebd69a41f4b0c8c7f4c",
+      "state": "quality:OutOfRange",
+      "theme": "high-contrast",
+      "vertices": 76
+    }
+  ],
+  "id": "trend-panel",
+  "kind": "screen",
+  "schemaVersion": 1
+}

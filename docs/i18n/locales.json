@@ -28,7 +28,7 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "0bc8f6a53eb39a954c58e54138e3756ca0c10763cbc7617f62d10014ad1c6d68"
+          "sha256": "87db719212b929eb872549e630deeb90d43d8f6b2bf6ea7682286e6048ef791b"
         },
         {
           "id": "dejavu-ui",
@@ -74,7 +74,7 @@
         },
         {
           "id": "gallery-en-us",
-          "sha256": "637684173733bb4e250e58d1a52bd8db51bccdc0b5a7525afbf024627425364b"
+          "sha256": "4d95c18c6561ddcf9ca3cd055093ace07435b20ec309e674aca8c09e64a0e51e"
         },
         {
           "id": "gallery-entry-en-us",
@@ -189,6 +189,7 @@
         "table-panel",
         "tile-panel",
         "toast-panel",
+        "trend-panel",
         "typography-panel",
         "waveform-panel"
       ],
@@ -253,6 +254,7 @@
         "TimePicker",
         "Toast",
         "ToggleButton",
+        "TrendChart",
         "VulkanViewport",
         "WheelPicker",
         "Wizard"
@@ -309,7 +311,7 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "0bc8f6a53eb39a954c58e54138e3756ca0c10763cbc7617f62d10014ad1c6d68"
+          "sha256": "87db719212b929eb872549e630deeb90d43d8f6b2bf6ea7682286e6048ef791b"
         },
         {
           "id": "dejavu-ui",
@@ -359,7 +361,7 @@
         },
         {
           "id": "gallery-fr-fr",
-          "sha256": "58f78e65b9e8776166ff11b1f3d6c9c30a8ddbfd1cd23b9075672d47dd842cd2"
+          "sha256": "bbc4b38a4dfbe7fc4f7f88196fbb822d9cdf1b741c6e28a32e10dad855663876"
         },
         {
           "id": "grouping-panel-fr-fr",
@@ -470,6 +472,7 @@
         "table-panel",
         "tile-panel",
         "toast-panel",
+        "trend-panel",
         "typography-panel",
         "waveform-panel"
       ],
@@ -534,6 +537,7 @@
         "TimePicker",
         "Toast",
         "ToggleButton",
+        "TrendChart",
         "VulkanViewport",
         "WheelPicker",
         "Wizard"
@@ -590,7 +594,7 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "0bc8f6a53eb39a954c58e54138e3756ca0c10763cbc7617f62d10014ad1c6d68"
+          "sha256": "87db719212b929eb872549e630deeb90d43d8f6b2bf6ea7682286e6048ef791b"
         },
         {
           "id": "dejavu-ui",
@@ -640,7 +644,7 @@
         },
         {
           "id": "gallery-ru-ru",
-          "sha256": "8d500e11ee7c080423bdbefb259c2e6e84d059d91025188c7bcb6891bbfbada6"
+          "sha256": "e30a2725c7770693508ebed81e8addcd519cd09e87c8725804d835c3fed33bd1"
         },
         {
           "id": "grouping-panel-ru-ru",
@@ -751,6 +755,7 @@
         "table-panel",
         "tile-panel",
         "toast-panel",
+        "trend-panel",
         "typography-panel",
         "waveform-panel"
       ],
@@ -815,6 +820,7 @@
         "TimePicker",
         "Toast",
         "ToggleButton",
+        "TrendChart",
         "VulkanViewport",
         "WheelPicker",
         "Wizard"
@@ -871,7 +877,7 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "0bc8f6a53eb39a954c58e54138e3756ca0c10763cbc7617f62d10014ad1c6d68"
+          "sha256": "87db719212b929eb872549e630deeb90d43d8f6b2bf6ea7682286e6048ef791b"
         },
         {
           "id": "dejavu-ui",
@@ -921,7 +927,7 @@
         },
         {
           "id": "gallery-vi-vn",
-          "sha256": "f7e4e8472451c2f344e021f52d1b6917d3425c6bd04a87e31955c7653cd362bc"
+          "sha256": "3c5ce9b8e2bf913ce337a9ca2a4ac2a5e5a2afc9fc9017506588675e23f39752"
         },
         {
           "id": "grouping-panel-vi-vn",
@@ -1032,6 +1038,7 @@
         "table-panel",
         "tile-panel",
         "toast-panel",
+        "trend-panel",
         "typography-panel",
         "waveform-panel"
       ],
@@ -1096,6 +1103,7 @@
         "TimePicker",
         "Toast",
         "ToggleButton",
+        "TrendChart",
         "VulkanViewport",
         "WheelPicker",
         "Wizard"

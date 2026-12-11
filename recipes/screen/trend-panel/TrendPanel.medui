@@ -1,0 +1,52 @@
+// Trends (#544, ADR-079). The upper chart draws two series over four hours with event markers, its axis labelled
+// in 24-hour times; the lower one draws one series over twelve hours in 12-hour times. A period with no data is
+// left empty: nothing joins across it. The right edge of each time axis is an instant the host supplies.
+//
+// The series, spans and join intervals are demonstration figures. They describe no product or patient.
+Screen TrendPanel {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 800px, 600px;
+
+    Label {
+        id: caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-TRENDCHART");
+        color: Theme.Colors.Title;
+    }
+
+    TrendChart {
+        id: vitals;
+        width: 784px;
+        height: 340px;
+        source: "vitals.history";
+        series: 2;
+        max_points: 64;
+        time_span: 4 h;
+        time_format: TimeSeconds;
+        max_interval: 15 min;
+        y_min: 40;
+        y_max: 160;
+        colors: [Theme.Colors.Title, Theme.Colors.Title];
+        axis_color: Theme.Colors.Title;
+        grid: Major;
+        markers: [t("STR-GA-TREND-ALARM"), t("STR-GA-TREND-DRUG"), t("STR-GA-TREND-CAL")];
+    }
+
+    TrendChart {
+        id: temperature;
+        width: 784px;
+        height: 200px;
+        source: "temperature.history";
+        series: 1;
+        max_points: 48;
+        time_span: 12 h;
+        time_format: Time12;
+        max_interval: 30 min;
+        y_min: 35.0;
+        y_max: 41.0;
+        colors: [Theme.Colors.Title];
+        axis_color: Theme.Colors.Title;
+        grid: MajorMinor;
+    }
+}
