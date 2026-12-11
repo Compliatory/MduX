@@ -479,6 +479,107 @@
       ]
     },
     {
+      "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "node"
+      },
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "StringList",
+          "name": "stream_sources",
+          "required": true
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "labels",
+          "required": true
+        },
+        {
+          "domain": "ColorTokenList",
+          "name": "colors",
+          "required": true
+        },
+        {
+          "domain": "Duration",
+          "name": "sweep",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "erase_bar",
+          "required": true
+        },
+        {
+          "domain": "WaveformGridName",
+          "name": "grid",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        },
+        {
+          "domain": "Duration",
+          "name": "grid_time",
+          "required": false
+        },
+        {
+          "domain": "Quantity",
+          "name": "grid_amplitude",
+          "required": false
+        },
+        {
+          "domain": "Number",
+          "name": "grid_square_mm",
+          "required": false
+        },
+        {
+          "domain": "UnitRef",
+          "name": "unit",
+          "required": false
+        },
+        {
+          "domain": "Quantity",
+          "name": "amplitude_min",
+          "required": false
+        }
+      ],
+      "name": "SweepWaveform",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "ADR-078: a frozen channel carries a dashed outline and the word STR-SWEEP-FROZEN",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        }
+      ]
+    },
+    {
       "dataQuality": {
         "applicability": "excluded",
         "reason": "shows no bound value: it is operated, and its states are InteractionState"
@@ -4809,6 +4910,20 @@
       "fixHint": "put it on a screen of its own: an edit of an alarm limit must not survive a navigation or be taken beneath a layer. A local extension of this compiler (ADR-077), not part of the shared contract",
       "severity": "error",
       "summary": "a LimitEditor is on a product's frame screen, a modal layer or a Dialog"
+    },
+    {
+      "code": "MDUX-X054",
+      "contract": "local-extension",
+      "fixHint": "the sweep takes sweep/grid_time squares of grid_square_mm at the recipe's [panel] pitch, and each channel's band must hold one square: widen the node, shorten the sweep, raise grid_time or lower grid_square_mm. A square narrower than 4 px or an erase_bar above a quarter of the sweep is refused. The grid is never drawn at another scale. A local extension of this compiler (ADR-078), not part of the shared contract",
+      "severity": "error",
+      "summary": "a SweepWaveform's calibration cannot be drawn on its node"
+    },
+    {
+      "code": "MDUX-X055",
+      "contract": "local-extension",
+      "fixHint": "give each channel its own name and STR-SWEEP-FROZEN its own word: one channel must not be read as another, nor a name as the frozen state. A local extension of this compiler (ADR-078), not part of the shared contract",
+      "severity": "error",
+      "summary": "two of a SweepWaveform's channel names, or a name and the frozen word, draw the same text in a bound locale"
     }
   ],
   "fieldDomains": [
@@ -4935,6 +5050,10 @@
     {
       "form": "a member of namedValues.grid",
       "name": "ChartGridName"
+    },
+    {
+      "form": "a member of namedValues.waveform_grid",
+      "name": "WaveformGridName"
     },
     {
       "form": "a member of namedValues.cell_kind",
@@ -5129,6 +5248,10 @@
       "Top",
       "Center",
       "Bottom"
+    ],
+    "waveform_grid": [
+      "None",
+      "Calibrated"
     ],
     "wrap": [
       "Stop",

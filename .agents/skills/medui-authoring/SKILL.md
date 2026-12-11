@@ -485,6 +485,17 @@ two limits, a status row and the answers: 232 px is enough. It is not placed on 
 on the grid), drives a `LimitEntry` and applies only the `LimitCommit` it returns. Committed examples:
 `recipes/screen/limit-panel/` and `recipes/screen/gallery-limits/`.
 
+## Swept waveforms (local extension, ADR-078)
+
+`SweepWaveform` takes `width`, `height`, `stream_sources`, `labels`, `colors`, `sweep` (1 to 60 s), `erase_bar` (4 px
+to a quarter of the sweep) and `grid`, and optionally `requirement`. One to eight channels, the three lists equally
+long, streams and names all different (`MDUX-X005`, `MDUX-X006`, `MDUX-X013`, `MDUX-X055`). `grid: Calibrated`
+requires `grid_time` and `grid_amplitude` (per square), `grid_square_mm`, `unit` and `amplitude_min`, plus the
+recipe's `[panel]` and `[units]`; its sweep is then `sweep / grid_time` squares wide and a node that cannot hold it is
+`MDUX-X054`. `grid: None` takes none of those, and the host gives a range with the samples. Every approved text package
+carries `STR-SWEEP-FROZEN`. The host binds timed samples, and `frozenAtUs` to freeze a channel. Use
+`cv_check: [Bounds]`. Committed examples: `recipes/screen/waveform-panel/` and `recipes/screen/gallery-streaming/`.
+
 ## Confirmed actions (local extension, ADR-075)
 
 `ConfirmAction` is for an action one press must not perform. It takes `width`, `height`, `label`, `color`, `mode`,

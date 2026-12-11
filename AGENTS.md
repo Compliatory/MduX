@@ -180,6 +180,9 @@ compiler decides what it may cover, and while open only it and a `CriticalButton
 `#535` has added `Wizard` and `Checklist`, local extensions: the host decides which steps are complete, `wizardStep()`
 is the one rule that moves (forward only past complete steps), and nothing else may move a wizard. Read
 [ADR-073](docs/adr/ADR-073-guided-flows.md) before touching them.
+`#543` has added `SweepWaveform`, a local extension separate from `SignalTrace`: timed samples written behind an erase
+bar over a grid drawn only from a complete calibration and the panel pitch, with freeze said in a word and an outline.
+Nothing may cover, hide or mirror it. Read [ADR-078](docs/adr/ADR-078-clinical-waveforms.md) before touching it.
 `#533` has added `Dialog` and `MessageBox`, local extensions: a closed set of answers, one dialog a screen, only as a
 modal layer, closed by its answer; `Cancel` from the keyboard answers only a set that has it, and nothing beneath is
 dimmed. Read [ADR-061](docs/adr/ADR-061-modal-dialogs.md) before touching them or `dialog_buttons`.
@@ -275,6 +278,7 @@ code*; treat this subsection as the direction that code is moving in.
 | `mdux.medui.screen` (governed) | `include/mdux/medui/Screen.cppm` | `src/medui/Screen.cpp` |
 | `mdux.medui.reading` (governed) | `include/mdux/medui/Reading.cppm` | `src/medui/Reading.cpp` |
 | `mdux.medui.trace` (governed) | `include/mdux/medui/Trace.cppm` | `src/medui/Trace.cpp` |
+| `mdux.medui.sweep` (governed) | `include/mdux/medui/Sweep.cppm` | `src/medui/Sweep.cpp` |
 | `mdux.medui.navigation` (governed) | `include/mdux/medui/Navigation.cppm` | `src/medui/Navigation.cpp` |
 | `mdux.medui.compose` (governed) | `include/mdux/medui/Compose.cppm` | header-only |
 | `mdux.medui.field` (governed) | `include/mdux/medui/Field.cppm` | `src/medui/Field.cpp` |
