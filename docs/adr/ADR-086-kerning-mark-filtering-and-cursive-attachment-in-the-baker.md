@@ -96,6 +96,9 @@ and no SOUP is added. No locale is approved by this decision and no conformity c
    anchors, records) before a loop or a container is sized by it, because several offsets may share one large array.
    Format 2 class matrices are checked against the bytes that hold them first. An overrun, a count past a table's end or
    the budget fails the parse, and a failure in one lookup is reported with its own reason.
+   A mark subtable with zero mark classes is refused (a row per component would cost nothing), every `PairPos` record is
+   checked to lie whole in its table, device offset fields and a second value record included, and class definitions are
+   charged to the budget.
 9. **The report always states the kerning**: `options.kerning` = `{ source, pairs, legacyKern, legacyPairsCompared?,
    unkernedFaces? }`, and `options.kerningSource` when the recipe chose. `docs/recipes/font.schema.json` describes both.
 

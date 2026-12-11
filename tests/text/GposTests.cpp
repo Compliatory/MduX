@@ -1612,4 +1612,56 @@ const mdux::spec::Register kernPerLookup{
             .Execute();
     }};
 
+const mdux::spec::Register truncatedAndZeroClass{
+    "A PairPos record cut short in a field the baker does not read, and a mark subtable with no class to price its rows, are refused", "evidence-unit", [] {
+        return speclab::Test("gpos-truncated-records-and-zero-classes")
+            .Given("PairPos tables whose value format promises device offset fields the table lacks, and mark subtables with zero classes", [] {})
+            .When("they are parsed", [] {})
+            .Then("each is refused rather than read in part or sized by a count nothing was charged for",
+                  [] {
+                      mdux::spec::Checks checks;
+                      std::string        why;
+                      const auto         kernRefused = [&](std::string_view what, const Bytes& subtable) {
+                          why.clear();
+                          const Bytes font = kernFont({{2, {subtable}}}, oneScript("latn", {0}), std::nullopt, {}, {{"kern", {0}}});
+                          const auto  got  = gpos::Kerning::parse(asBytes(font), why);
+                          checks.expect(!got.has_value() && !why.empty(), std::format("{} is refused ({})", what, got.has_value() ? "it parsed" : why));
+                      };
+                      // The pair is (A, V) and nothing outside the repertoire would ever look it up: the record's tail is never read by a lookup.
+                      // First value record promises an x advance and four device offsets (0x00F4); the table holds only the advance.
+                      Bytes format1 = pairFormat1({{2, {{3, xAdvance(-100)}}}});
+                      Bytes format2 = pairFormat2({2}, {{2, 1}}, {{3, 1}}, 2, 2, {xAdvance(0), xAdvance(0), xAdvance(0), xAdvance(-5)});
+                      const auto promised = [](Bytes table, std::uint16_t format) {
+                          table[4] = static_cast<std::uint8_t>(format >> 8);
+                          table[5] = static_cast<std::uint8_t>(format & 0xFF);
+                          return table;
+                      };
+                      kernRefused("a format 1 record whose device offset fields are cut off", promised(format1, 0x00F4));
+                      kernRefused("a format 1 record with a second value record that is cut off", [&] {
+                          Bytes table = format1;
+                          table[6]    = 0x00;
+                          table[7]    = 0xFF;
+                          return table;
+                      }());
+                      kernRefused("a format 2 matrix whose device offset fields are cut off", promised(format2, 0x00FF));
+
+                      // Mark subtables with no class: a row per component or attachee would cost nothing.
+                      const auto markRefused = [&](std::string_view what, std::uint16_t type, const Bytes& subtable) {
+                          why.clear();
+                          const auto got = gpos::MarkPositioning::parse(asBytes(markFont({type, {subtable}})), why);
+                          checks.expect(!got.has_value() && !why.empty(), std::format("{} is refused ({})", what, got.has_value() ? "it parsed" : why));
+                      };
+                      const Anchors none;
+                      markRefused("a MarkToLigature of 60000 components over zero classes", 5, markLigature({}, {{baseGlyph, std::vector<Anchors>(60000, none)}}, 0));
+                      markRefused("a MarkToLigature of one component over zero classes", 5, markLigature({}, {{baseGlyph, {none}}}, 0));
+                      markRefused("a MarkToBase over zero classes", 4, markAttach({}, {{baseGlyph, none}}, 0));
+                      // Sound neighbours still parse: the refusals above are about the zero, not about the shape.
+                      why.clear();
+                      checks.expect(gpos::MarkPositioning::parse(asBytes(markFont({5, {markLigature({{markA, 0, {1, 2}}}, {{ligGlyph, {Anchors{std::pair{3, 4}}}}}, 1)}})), why).has_value(),
+                                    "a MarkToLigature with a class parses: " + why);
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 }  // namespace

@@ -251,6 +251,12 @@ std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte>
         const std::uint16_t classes   = r.u16(at + 6);
         const std::size_t   markArray = at + r.u16(at + 8);
         const std::size_t   baseArray = at + r.u16(at + 10);
+        // No mark class means no mark to attach: a subtable that says so charges nothing for its attachees yet would
+        // still be sized by their number, so it is refused rather than priced at zero.
+        if (classes == 0) {
+            r.overrun = true;
+            return result;
+        }
         readMarks(result, at, markArray, classes);
         if (attachees.size() != r.u16(baseArray) || !budget.take(attachees.size() * classes)) {
             r.overrun = true;
@@ -273,6 +279,10 @@ std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte>
         const std::uint16_t classes       = r.u16(at + 6);
         const std::size_t   markArray     = at + r.u16(at + 8);
         const std::size_t   ligatureArray = at + r.u16(at + 10);
+        if (classes == 0 || !budget.take(ligatures.size())) {  // see `subtable`: a zero multiplier prices a row at nothing
+            r.overrun = true;
+            return result;
+        }
         readMarks(result, at, markArray, classes);
         if (ligatures.size() != r.u16(ligatureArray)) {
             r.overrun = true;
@@ -449,6 +459,13 @@ std::optional<Kerning> Kerning::parse(std::span<const std::byte> font, std::stri
                     if (!budget.take(pairs)) {
                         return table;
                     }
+                    // Every record in full, device offset fields and a second value record included, lies in the table:
+                    // `readValue` reads only the fields a pair can use, so a truncated tail would otherwise go unseen.
+                    if (r.overrun || set > r.bytes.size() || 2 + pairs * record > r.bytes.size() - set) {
+                        reason    = "a PairPos pair set runs past its table";
+                        r.overrun = true;
+                        return table;
+                    }
                     for (std::size_t k = 0; k < pairs && !r.overrun; ++k) {
                         const std::size_t   entry = set + 2 + k * record;
                         const std::uint16_t other = r.u16(entry);
@@ -465,6 +482,9 @@ std::optional<Kerning> Kerning::parse(std::span<const std::byte> font, std::stri
             } else {
                 table.firstClass     = otlayout::classDef(r, at + r.u16(at + 8));
                 table.secondClass    = otlayout::classDef(r, at + r.u16(at + 10));
+                if (!budget.take(table.firstClass.size() + table.secondClass.size())) {
+                    return table;
+                }
                 table.firstClasses   = r.u16(at + 12);
                 table.secondClasses  = r.u16(at + 14);
                 const std::size_t cells  = std::size_t{table.firstClasses} * table.secondClasses;
