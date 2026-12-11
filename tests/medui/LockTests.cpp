@@ -433,4 +433,138 @@ const mdux::spec::Register lockStray{
             .Execute();
     }};
 
+const mdux::spec::Register lockHeldAcross{
+    "A contact or key down under the lock stays the lock's until released, whatever is pressed after it opens",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-lock-held-across")
+            .Given("contacts and keys held while the screen is locked", [] {})
+            .When("the lock opens and more is pressed, repeated, cancelled or lost", [] {})
+            .Then("no release or repeat reaches the host until what was held is gone",
+                  [] {
+                      mdux::spec::Checks checks;
+                      Host               host;
+                      checks.expect(host.down(onHalt, 0).taken, "pressed under the lock");
+                      host.slots[0].locked = false;
+                      checks.expect(host.down(onHandle, 500).taken, "a second press while it is held");
+                      checks.expect(host.up(onHalt, 600).taken, "either release is taken");
+                      checks.expect(host.down(onHalt, 700).taken, "one contact may still be the old one");
+                      checks.expect(host.up(onHalt, 710).taken && host.up(onHandle, 720).taken, "until every one is released");
+                      checks.expect(!host.down(onHalt, 800).taken && !host.up(onHalt, 820).taken, "then the host's");
+
+                      Host cancelled;
+                      cancelled.down(onHalt, 0);
+                      cancelled.slots[0].locked = false;
+                      checks.expect(!cancelled.pointer(ms::PointerKind::Cancel, onHalt, 100).taken, "a cancel reaches the open host");
+                      checks.expect(!cancelled.down(onHalt, 500).taken && !cancelled.up(onHalt, 520).taken, "and clears");
+
+                      Host forgotten;
+                      forgotten.down(onHalt, 0);
+                      forgotten.gate.focusLost();
+                      forgotten.slots[0].locked = false;
+                      checks.expect(forgotten.up(onHalt, 100).taken, "a release of a forgotten press is taken");
+                      checks.expect(forgotten.key(ms::KeyKind::Up, 120).taken, "a forgotten key's too");
+
+                      const auto repeat = [](Host& h, ms::KeyCode code, std::uint64_t at) {
+                          return h.send(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = code, .repeat = true}, at).taken;
+                      };
+                      Host keys;
+                      keys.key(ms::KeyKind::Down, 0, ms::KeyCode::DirectionUp);
+                      keys.slots[0].locked = false;
+                      checks.expect(repeat(keys, ms::KeyCode::DirectionUp, 100), "its repeats are taken after the open");
+                      checks.expect(keys.key(ms::KeyKind::Down, 200, ms::KeyCode::DirectionUp).taken, "and a second key of its code");
+                      checks.expect(keys.key(ms::KeyKind::Up, 300, ms::KeyCode::DirectionUp).taken
+                                        && keys.key(ms::KeyKind::Up, 310, ms::KeyCode::DirectionUp).taken,
+                                    "both releases");
+                      checks.expect(!keys.key(ms::KeyKind::Down, 400, ms::KeyCode::DirectionUp).taken
+                                        && !repeat(keys, ms::KeyCode::DirectionUp, 450)
+                                        && !keys.key(ms::KeyKind::Up, 500, ms::KeyCode::DirectionUp).taken,
+                                    "then the host's");
+
+                      Host relocked;
+                      relocked.slots[0].locked = false;
+                      relocked.key(ms::KeyKind::Down, 0);
+                      relocked.slots[0].locked = true;
+                      relocked.advance(10);
+                      relocked.slots[0].locked = false;
+                      relocked.advance(20);
+                      checks.expect(relocked.key(ms::KeyKind::Up, 30).taken, "a key held across a relock is the lock's");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+// Every sequence of presses, releases, lock changes and cancels up to a depth, against a model that knows which
+// contact each release belongs to. The gate does not: it must never hand on a release while a stale contact is down.
+const mdux::spec::Register lockExhaustive{
+    "No release reaches the host while a contact or key that saw the lock is still down",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-lock-exhaustive")
+            .Given("every order of presses, releases, lock changes and cancels", [] {})
+            .When("each is given to a fresh gate", [] {})
+            .Then("what is handed on never touched the lock",
+                  [] {
+                      mdux::spec::Checks checks;
+                      constexpr int      depth = 7;
+                      constexpr int      moves = 6;  // press, release oldest, release newest, toggle, cancel, frame
+                      int                total = 1;
+                      for (int step = 0; step < depth; ++step) {
+                          total *= moves;
+                      }
+                      std::size_t leaked = 0;
+                      std::size_t stuck  = 0;
+                      for (const bool keyboard : {false, true}) {
+                          for (int sequence = 0; sequence < total; ++sequence) {
+                              Host host;
+                              host.slots[0].locked = false;
+                              std::array<bool, depth> stale{};  // the contacts that are down, oldest first
+                              std::size_t             down = 0;
+                              bool                    held = false;  // something stale was down since the last time nothing was
+                              std::uint64_t           at   = 0;
+                              int                     rest = sequence;
+                              const auto              see  = [&] {
+                                  if (host.slots[0].locked) {
+                                      std::ranges::fill(std::span{stale}.first(down), true);
+                                  }
+                                  held = down > 0 && (held || std::ranges::contains(std::span{stale}.first(down), true));
+                              };
+                              for (int step = 0; step < depth; ++step, rest /= moves) {
+                                  const int move = rest % moves;
+                                  at += 100;
+                                  if (move == 0) {
+                                      stale[down++] = host.slots[0].locked;
+                                      static_cast<void>(keyboard ? host.key(ms::KeyKind::Down, at) : host.down(onHalt, at));
+                                      see();
+                                  } else if ((move == 1 || move == 2) && down > 0) {
+                                      const std::size_t which   = move == 1 ? 0 : down - 1;
+                                      const bool        tainted = std::ranges::contains(std::span{stale}.first(down), true);
+                                      const bool        taken = (keyboard ? host.key(ms::KeyKind::Up, at) : host.up(onHalt, at)).taken;
+                                      leaked += !taken && (tainted || host.slots[0].locked) ? 1U : 0U;
+                                      // Releases carry no id, so what was stale stays so until nothing is down.
+                                      stuck += taken && !held && !host.slots[0].locked ? 1U : 0U;
+                                      std::ranges::copy(stale.begin() + which + 1, stale.begin() + down, stale.begin() + which);
+                                      --down;
+                                      see();
+                                  } else if (move == 3) {
+                                      host.slots[0].locked = !host.slots[0].locked;
+                                      host.advance(at);
+                                      see();
+                                  } else if (move == 4) {
+                                      keyboard ? host.gate.focusLost() : static_cast<void>(host.pointer(ms::PointerKind::Cancel, onHalt, at));
+                                      down = 0;
+                                      see();
+                                  } else if (move == 5) {
+                                      host.advance(at);
+                                  }
+                              }
+                          }
+                      }
+                      checks.expect(leaked == 0, std::format("{} release(s) leaked to the host", leaked));
+                      checks.expect(stuck == 0, std::format("{} release(s) were taken with nothing stale", stuck));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 }  // namespace

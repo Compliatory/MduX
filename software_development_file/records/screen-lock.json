@@ -35,7 +35,7 @@
     },
     {
       "id": "REQ-IP-LOCK-04",
-      "title": "A second contact, a bouncing contact, a cancel, a contact leaving its area and any change of what is shown shall end the attempt.",
+      "title": "A second contact, a bouncing contact, a cancel, a contact leaving its area and any change of what is shown shall end the attempt. No release or repeat shall reach the open screen while a contact or key that was down under the lock may still be down.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
       "verification_intent": "Gate cases of each, replayed scenarios."
     },

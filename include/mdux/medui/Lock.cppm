@@ -60,9 +60,17 @@ struct LockOutcome {
  * @brief The layer a locked screen is: it takes the input and works the one gesture that asks to unlock (ADR-083).
  *
  * The host passes **every** `InputEvent` here first, locked or not, and hands on only those not `taken`. While the lock
- * is locked everything is taken; a pointer or commit-key release of a press made before the lock engaged, or while it
- * was engaged, is taken even after it opens, so that a release can never complete a press begun under other
- * conditions. `advance()` is called once a frame, after the input.
+ * is locked everything is taken. After it opens, so that no release completes a press begun under other conditions:
+ *
+ * - pointer events carry no contact identifier, so while any contact that was down under the lock may still be down,
+ *   every press, move and release is taken, those of newer contacts included, until as many releases as presses have
+ *   arrived;
+ * - a key that was down under the lock is taken, its repeats and releases included, until every key of its code is up;
+ * - on a screen with a lock, a release or a repeat of a press the gate never saw is taken.
+ *
+ * A pointer `Cancel` forgets every contact (and is handed on once open, so the host can cancel too); `focusLost()`
+ * forgets contacts and keys. A host whose platform can lose a release must report one of them. `advance()` is called
+ * once a frame, after the input.
  *
  * - `HoldToUnlock`: one contact (or the commit key held) stays on the gesture area for `hold`; `advance()` then shows
  *   the prompt to let go, and the release within `unlockReleaseWindowMs` asks to unlock. A contact that stays longer
@@ -122,8 +130,8 @@ public:
         reset();
         contacts_     = 0;
         pointerStale_ = false;
-        keyDown_      = false;
-        keyStale_     = false;
+        keysDown_     = {};
+        staleKeys_    = 0;
     }
 
     /// Ends the attempt: a storage rebuild. Always safe to call; nothing is asked.
@@ -194,10 +202,14 @@ private:
     /// Reads whether the owner is locked, and ends an attempt that no longer stands.
     void sync(const ScreenPackage& owner, const LockBinding& locks, const LockContext& context, std::uint64_t nowMs) noexcept {
         const bool locked = suppressedByLock(owner, locks);
-        if (locked && !locked_) {
-            // What is down as the lock engages was pressed for something else.
+        if (locked) {
+            // What is down under the lock, pressed before it engaged or not, stays the lock's until it is released.
             pointerStale_ = pointerStale_ || contacts_ > 0;
-            keyStale_     = keyStale_ || keyDown_;
+            for (std::size_t code = 0; code < keysDown_.size(); ++code) {
+                if (keysDown_[code] > 0) {
+                    staleKeys_ |= std::uint32_t{1} << code;
+                }
+            }
         }
         locked_ = locked;
         if (phase_ != LockPhase::Idle) {
@@ -315,16 +327,16 @@ private:
         LockOutcome        outcome{.taken = locked_ || pointerStale_};
         switch (event.kind) {
             case PointerKind::Down: {
-                if (contacts_ < std::numeric_limits<std::uint8_t>::max()) {
+                if (contacts_ < std::numeric_limits<std::uint32_t>::max()) {
                     ++contacts_;
                 }
-                // A press made on an open screen is the host's, whatever an unreported release left behind.
-                pointerStale_ = locked_;
-                outcome.taken = locked_;
+                // A new press says nothing about the older ones: it never ends what is stale.
+                pointerStale_ = pointerStale_ || locked_;
+                outcome.taken = pointerStale_;
                 if (!locked_) {
                     break;
                 }
-                if (contacts_ > 1 || phase_ != LockPhase::Idle || keyDown_) {
+                if (contacts_ > 1 || phase_ != LockPhase::Idle || commitDown()) {
                     abandon(nowMs);  // a second contact: neither may unlock
                     break;
                 }
@@ -352,6 +364,8 @@ private:
             case PointerKind::Up: {
                 if (contacts_ > 0) {
                     --contacts_;
+                } else if (lockNode(owner) != nullptr) {
+                    outcome.taken = true;  // the release of a press that was never seen, or was forgotten
                 }
                 if (phase_ == LockPhase::Sliding && source_ == Source::Pointer) {
                     slide(x, y, nowMs);
@@ -371,6 +385,7 @@ private:
             case PointerKind::Cancel:
                 contacts_     = 0;
                 pointerStale_ = false;
+                outcome.taken = locked_;  // a cancel ends presses and starts none: an open screen's host must see it
                 abandon(nowMs);
                 break;
             case PointerKind::Unspecified:
@@ -380,40 +395,53 @@ private:
         return outcome;
     }
 
+    [[nodiscard]] bool commitDown() const noexcept {
+        return keysDown_[static_cast<std::size_t>(KeyCode::Commit)] > 0;
+    }
+
     [[nodiscard]] LockOutcome keyEvent(const KeyEvent& event, const ScreenPackage& owner, const LockContext& context, std::uint64_t nowMs) noexcept {
-        if (event.key != KeyCode::Commit) {
-            if (locked_) {
+        const std::size_t   given  = static_cast<std::size_t>(event.key);
+        const std::size_t   code   = given < keysDown_.size() ? given : 0;
+        const std::uint32_t bit    = std::uint32_t{1} << code;
+        const bool          commit = event.key == KeyCode::Commit;
+        std::uint32_t&      down   = keysDown_[code];
+        const bool          unseen = down == 0 && lockNode(owner) != nullptr;  // for a repeat or a release
+        LockOutcome         outcome{.taken = locked_ || (staleKeys_ & bit) != 0};
+
+        if (event.kind == KeyKind::Down && event.repeat) {
+            outcome.taken = outcome.taken || unseen;
+            if (locked_ && !commit) {
                 abandon(nowMs);
             }
-            return {.taken = locked_};
-        }
-        LockOutcome outcome{.taken = locked_ || keyStale_};
-        if (event.kind == KeyKind::Down) {
-            if (event.repeat) {
-                return outcome;  // the system's repeat of a key already down
+        } else if (event.kind == KeyKind::Down) {
+            const bool again = down > 0;
+            if (down < std::numeric_limits<std::uint32_t>::max()) {
+                ++down;
             }
-            const bool again = keyDown_;
-            keyDown_         = true;
-            keyStale_        = locked_;
-            outcome.taken    = locked_;
             if (!locked_) {
-                return outcome;
+                return outcome;  // still taken if another key of this code is stale
             }
-            if (again || contacts_ > 0 || phase_ != LockPhase::Idle || event.modified) {
+            staleKeys_ |= bit;
+            if (!commit || again || contacts_ > 0 || phase_ != LockPhase::Idle || event.modified) {
                 abandon(nowMs);
-                return outcome;
-            }
-            if (quiet(nowMs)) {
+            } else if (quiet(nowMs)) {
                 begin(owner, context, Source::Key, 0, nowMs);
             }
         } else if (event.kind == KeyKind::Up) {
-            if (phase_ != LockPhase::Idle && source_ == Source::Key) {
+            outcome.taken = outcome.taken || unseen;
+            if (down > 0) {
+                --down;
+            }
+            if (commit && phase_ != LockPhase::Idle && source_ == Source::Key) {
                 outcome.unlock = release(owner, Source::Key, !event.modified, nowMs);
             } else if (locked_) {
                 abandon(nowMs);
             }
-            keyDown_  = false;
-            keyStale_ = false;
+            if (down == 0) {
+                staleKeys_ &= ~bit;
+            }
+        } else if (locked_) {
+            abandon(nowMs);
         }
         return outcome;
     }
@@ -423,11 +451,11 @@ private:
     bool          locked_{false};
     bool          mirrored_{false};
     bool          dragged_{false};
-    bool          keyDown_{false};
-    bool          keyStale_{false};      ///< the commit key's release is the lock's, whatever the state then
-    bool          pointerStale_{false};  ///< likewise a pointer's
+    bool          pointerStale_{false};  ///< a contact that was down under the lock may still be down
     bool          released_{false};
-    std::uint8_t  contacts_{0};
+    std::uint32_t contacts_{0};
+    std::array<std::uint32_t, 32> keysDown_{};  ///< keys down, by `KeyCode`
+    std::uint32_t staleKeys_{0};                ///< one bit per `KeyCode` that was down under the lock
     Declared      declared_{};
     Conditions    conditions_{};
     NodeRect      bounds_{};

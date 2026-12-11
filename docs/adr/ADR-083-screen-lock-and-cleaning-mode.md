@@ -32,6 +32,7 @@ the locked state, whether a critical control stays operable, what stays visible,
 | A swipe unlocks | A slide follows the contact along the track, takes at least 500 ms and refuses a leap. |
 | A chattering contact unlocks | A press within 300 ms of a release starts nothing and restarts the wait. |
 | A press begun while locked completes after unlocking | Its release is taken by the lock. |
+| A second press or key after the open lets the first release through | While anything that saw the lock may be down, every press and release of it is taken. |
 | A press, repeat or confirmation begun while open completes while locked | Every gate is told the lockout and ends. |
 | The lock hides an alarm or a reading | It shares pixels with nothing (`MDUX-X063`). |
 | A lock is left behind by navigation | Only a product's frame or a single-screen product's screen holds one (`MDUX-X064`). |
@@ -76,7 +77,12 @@ the locked state, whether a critical control stays operable, what stays visible,
    there, at least 500 ms after it began. Leaving the track, or one step longer than half the travel (or half the
    thumb, if greater), ends it. There is no keyboard path, so a screen that declares `focus_order` or
    `initial_focus` is refused (`MDUX-X065`).
-10. **Every doubt cancels** (as ADR-075): a second contact, `Cancel`, any other key, text, encoder, wheel or focus
+10. **Held across the open.** Pointer events carry no contact identifier. While any contact that was down under the
+    lock may still be down, the open screen receives no pointer press, move or release, until as many releases as
+    presses have arrived. Keys are counted per code the same way, repeats included. A release or repeat of a press the
+    gate never saw is taken. A pointer `Cancel` forgets the contacts, `focusLost()` the contacts and keys. A host whose
+    platform can lose a release must report one of them, or input stays taken: that is the safe direction.
+11. **Every doubt cancels** (as ADR-075): a second contact, `Cancel`, any other key, text, encoder, wheel or focus
     event, `focusLost()`, another screen, layer, frame or locale, a transition, a clock gone back, a changed
     declaration, and the host opening the lock. A press within 300 ms of a release is taken for bounce.
 
@@ -92,6 +98,10 @@ not vectors of the pinned corpus.
 - **Residual hazard.** The lock counts contacts from the events it is given. ADR-018's pointer events carry no contact
   identifier, so a platform that reports several fingers as one moving pointer defeats the second-contact rule; the
   slide's leap and minimum-time rules and the hold's release window are what remain.
+- **Residual hazard.** After `focusLost()` a finger still down is unknown to the gate: if a new press follows and the
+  old finger lifts first, its release looks like the new one's.
+- **Residual hazard.** Characters a held physical key keeps sending as text after the open carry no mark and are not
+  distinguished.
 - **Residual hazard.** An acknowledgement or a halt takes the unlock gesture first (decision 4).
 - **Residual hazard.** A determined or unlucky wipe that holds one point still for the hold and lifts within the
   window unlocks. The window and the hold are to be validated with users and the cleaning procedure.
