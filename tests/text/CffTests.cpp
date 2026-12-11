@@ -2324,4 +2324,53 @@ const mdux::spec::Register cff2Review{
             .Execute();
     }};
 
+const mdux::spec::Register cff2SubroutineEnds{
+    "A CFF2 subroutine ends where its INDEX entry does, with or without return, and a CFF subroutine must return", "evidence-unit", [] {
+        return speclab::Test("cff-cff2-subroutine-end")
+            .Given("CFF2 glyphs calling local and global subroutines, nested, that end without return, and the same shape in CFF", [] {})
+            .When("each is interpreted", [] {})
+            .Then("CFF2 resumes the caller after the subroutine and CFF refuses",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const Points       wanted{{0, 0}, {500, 0}, {500, 500}, {0, 500}};
+                      // local: "500 hlineto", global: "500 vlineto", neither with a return; the caller finishes the square.
+                      const Cs local  = Cs{}.n(500).op(hlineto);
+                      const Cs global = Cs{}.n(500).op(vlineto);
+                      Cs       caller;
+                      caller.ns(0, 0).op(rmoveto).n(-107).op(callsubr).n(-107).op(callgsubr).n(-500).op(hlineto);
+                      const auto drawn = runGlyph(caller, true, {local}, {global});
+                      checks.expect(drawn.has_value() && pointsOf(*drawn) == wanted, "a CFF2 glyph resumes after local and global subroutines that end without return");
+                      // A subroutine ending in return still works, and so does one calling another that ends without it.
+                      Cs inner  = Cs{}.n(500).op(hlineto);
+                      Cs outer  = Cs{}.n(-106).op(callsubr).n(500).op(vlineto).op(ret);  // calls local 1, then draws, then returns
+                      Cs viaTwo;
+                      viaTwo.ns(0, 0).op(rmoveto).n(-107).op(callsubr).n(-500).op(hlineto);
+                      const auto nested = runGlyph(viaTwo, true, {outer, inner});
+                      checks.expect(nested.has_value() && pointsOf(*nested) == wanted, "nested subroutines, the inner one ending without return");
+                      // The same in CFF: a subroutine that runs off its end is still refused.
+                      Cs cffCaller;
+                      cffCaller.ns(0, 0).op(rmoveto).n(-107).op(callsubr).op(endchar);
+                      const auto cff1 = runGlyph(cffCaller, false, {local});
+                      checks.expect(!cff1.has_value() && cff1.error() == CffError::SubrMissingReturn, "CFF still requires return");
+                      // The subroutine nesting limit holds in CFF2 as well, and a chain ending without return is not a way round it.
+                      std::vector<Cs> chain;
+                      for (int i = 0; i < 12; ++i) {
+                          chain.push_back(i < 11 ? Cs{}.n(i + 1 - 107).op(callsubr) : Cs{}.op(ret));
+                      }
+                      const auto deep = runGlyph(Cs{}.n(-107).op(callsubr), true, chain);
+                      checks.expect(!deep.has_value() && deep.error() == CffError::SubrDepthExceeded, "eleven nested CFF2 subroutines are refused");
+                      std::vector<Cs> ten(chain.begin(), chain.begin() + 10);
+                      ten.back() = Cs{};
+                      const auto limit = runGlyph(Cs{}.n(-107).op(callsubr), true, ten);
+                      checks.expect(limit.has_value(), "ten nested CFF2 subroutines, the last empty, are read");
+                      // A hint mask inside a subroutine counts the stems declared before the call, in CFF2 too.
+                      Cs stemsThenMask;
+                      stemsThenMask.ns(0, 10, 20, 10).op(hstemhm).n(-107).op(callsubr).ns(0, 0).op(rmoveto).ns(500, 500, -500).op(hlineto);
+                      const auto masked = runGlyph(stemsThenMask, true, {Cs{}.op(hintmask).raw({0xC0})});
+                      checks.expect(masked.has_value() && pointsOf(*masked) == wanted, "a mask in a subroutine is sized by the stems of the glyph, two stems one byte");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 }  // namespace

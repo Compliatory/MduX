@@ -1727,7 +1727,11 @@ Result<Glyph, CffError> Machine::run(Bytes charstring) noexcept {
         Frame& frame = frames_[depth_ - 1];
         if (frame.pc >= frame.code.size()) {
             if (depth_ > 1) {
-                return err(CffError::SubrMissingReturn);
+                if (!cff2_) {
+                    return err(CffError::SubrMissingReturn);  // a CFF subroutine ends with `return` or `endchar`
+                }
+                --depth_;  // a CFF2 subroutine ends where its INDEX entry does: that is a return
+                continue;
             }
             if (!cff2_) {
                 return err(CffError::MissingEndchar);
