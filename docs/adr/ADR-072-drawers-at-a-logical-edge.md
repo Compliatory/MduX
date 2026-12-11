@@ -26,7 +26,7 @@ it is open, and how it is verified.
    edge it names; `valign` places it vertically. Anywhere else is `MDUX-X043`, as is a node painted after it that
    shares a pixel with it, and a drawer on a product's frame screen. The right-to-left variant mirrors it with the
    layout (ADR-056). The product compile also refuses (`MDUX-X043`) a drawer whose rectangle shares a pixel with
-   any node of the product's frame, in either arrangement. Giving the frame priority instead was rejected: the
+   any node of the product's frame, in either arrangement, whether the drawer is on a screen or on a modal layer. Giving the frame priority instead was rejected: the
    packages fix no order between the frame's draw commands and the screen's, so a frame control under an open drawer
    could be hidden while still answering, or answer a press the operator meant for the drawer.
 3. **Open is host state.** A `PageSlot` for the drawer at page 0 is open; none is closed. Nothing on the device opens
@@ -40,7 +40,8 @@ it is open, and how it is verified.
 6. **Input while open** follows ADR-043 decision 4: the drawer's content and a `CriticalButton` resolve; any other
    press on the surface returns a `Cancel` for the drawer, which asks the host to close it. The keyboard's focus is
    confined the same way and `Cancel` closes. A product's frame `CriticalButton`, which no drawer can lie over (decision 2), still resolves.
-7. **Fade only, where declared** (ADR-058). While it runs nothing is activatable, and no transition may be declared
+7. **Fade only, where declared** (ADR-058). The host starts an `ActiveTransition` when it opens or closes the
+   drawer, with `fromFirst` 0; the state left is the one not now bound. While it runs nothing is activatable, and no transition may be declared
    where a `CriticalButton` can be on screen (`MDUX-X037`), so a drawer beside one opens at once.
 8. **Verified closed and open.** `mdux-verify-ui` checks the screen with the drawer closed and then open, leaving out
    of the open view the nodes beneath it. A scenario capture of a screen with a drawer does not check the colour or

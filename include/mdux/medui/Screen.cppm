@@ -2491,6 +2491,9 @@ keyStroke(const ScreenPackage& screen, std::string_view nodeId, const KeyboardVi
 
 /// A transition the host started (#531): which node, when, and the first row or entry it left. The one arrived
 /// at is the node's own slot. The host starts one when it changes a page and drops it once elapsed.
+///
+/// A `Drawer` (ADR-072) has one page, 0, bound while it is open: the host starts a transition when it opens or
+/// closes one, with `fromFirst` 0. The state left is the one not now bound, so the value is not read.
 struct ActiveTransition {
     std::string_view nodeId{};
     std::uint64_t    startMs{0};

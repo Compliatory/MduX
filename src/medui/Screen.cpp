@@ -4401,7 +4401,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         if (!frame.running || !from.has_value()) {
             return {open, 255};
         }
-        return {frame.outgoing ? *from != 0U : open, frame.opacity};
+        // A drawer has two states, so the one left is the one not bound; `fromFirst` says nothing more (ADR-072).
+        return {frame.outgoing ? !open : open, frame.opacity};
     };
 
     for (const CompiledNode& node : screen.nodes) {

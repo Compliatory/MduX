@@ -773,7 +773,7 @@ private:
         const mdux::medui::CompiledNode* const node = screen_->find(nodeId);
         const auto                             spec = mdux::medui::transitionOf(*screen_, nodeId);
         if (node != nullptr && spec.has_value()) {
-            startTransition(node->id, *spec, was ? 1U : 0U);
+            startTransition(node->id, *spec, 0);
         }
     }
 
