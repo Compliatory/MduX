@@ -59,7 +59,9 @@ places a sample, what freeze and clipping look like, and what the sweep costs.
    One rectangle is drawn per column, spanning its samples, so a spike narrower than a column survives. A hole
    narrower than a column is below what the display shows.
 8. **Saturation** clamps at the rail and **is marked**: the clipped column is four rows thick, so a clipped peak is
-   not the shape of a peak that reaches the rail. A non-finite sample refuses the whole frame.
+   not the shape of a peak that reaches the rail. Clipping is decided from the sample against the rail values, before
+   rounding to a row, so an excursion of less than half a pixel is marked too. A non-finite sample refuses the whole
+   frame.
 9. **Without a grid** the host gives a finite `minimum < maximum` with the samples, per channel and per frame, and no
    unit. With one, a host range is refused: the scale is the compiled one.
 10. **Freeze** is a bound instant per channel (`frozenAtUs`; absent is live), not a field. The channel is drawn as it

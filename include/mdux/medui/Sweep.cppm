@@ -42,12 +42,14 @@ struct TimedRing {
 };
 
 /// Where one channel's samples go. `rowsPerUnit` rows are one unit of amplitude above `valueMin`, which stands
-/// on the bottom row; the columns and the time they span are the compiled waveform's.
+/// on the bottom row; the columns and the time they span are the compiled waveform's. `valueMin` and `valueMax`
+/// are the rails: a sample beyond either, by however little, is saturated and marked.
 struct SweepScale {
     double        valueMin{0.0};
+    double        valueMax{0.0};  ///< the value on the top row
     double        rowsPerUnit{0.0};
-    std::uint64_t nowUs{0};     ///< the instant being drawn: injected time, or the instant of a freeze
-    std::uint64_t periodUs{0};  ///< the stated sample period; samples further apart than 1.5 of it are not joined
+    std::uint64_t nowUs{0};       ///< the instant being drawn: injected time, or the instant of a freeze
+    std::uint64_t periodUs{0};    ///< the stated sample period; samples further apart than 1.5 of it are not joined
 };
 
 /// Why a ring was refused. Every one leaves the draw list exactly as it was found.

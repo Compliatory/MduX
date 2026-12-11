@@ -3354,8 +3354,10 @@ namespace {
             scale.valueMin    = static_cast<double>(spec.amplitudeMin) / unit;
             scale.rowsPerUnit = static_cast<double>(spec.squareMm) * 1000.0 / static_cast<double>(spec.pixelPitchUm)
                                 / (static_cast<double>(spec.gridAmplitude) / unit);
+            scale.valueMax    = scale.valueMin + static_cast<double>(plot.height - 1) / scale.rowsPerUnit;
         } else {
             scale.valueMin    = static_cast<double>(slot->range->minimum);
+            scale.valueMax    = static_cast<double>(slot->range->maximum);
             scale.rowsPerUnit = static_cast<double>(plot.height - 1)
                                 / (static_cast<double>(slot->range->maximum) - static_cast<double>(slot->range->minimum));
         }

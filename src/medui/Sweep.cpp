@@ -45,16 +45,20 @@ struct Level {
 };
 
 [[nodiscard]] Level levelOf(float value, const SweepScale& scale, std::int32_t rows) noexcept {
+    // Clipping is the value's, not the row's: one less than half a row past a rail rounds onto it, and would read
+    // as in range. Compared as floats, which is what a sample is, so one on a rail's own figure is not clipped.
+    const bool below = value < static_cast<float>(scale.valueMin);
+    const bool over  = value > static_cast<float>(scale.valueMax);
     // In double, and the rails decided before the conversion: a value far past the plot must not reach an
     // integer cast.
     const double above = (static_cast<double>(value) - scale.valueMin) * scale.rowsPerUnit;
-    if (!(above > -0.5)) {
-        return {.row = 0, .below = above < -0.5, .above = false};
+    std::int32_t row   = 0;
+    if (above >= static_cast<double>(rows) - 1.0) {
+        row = rows - 1;
+    } else if (above > 0.0) {
+        row = static_cast<std::int32_t>(above + 0.5);
     }
-    if (above >= static_cast<double>(rows) - 0.5) {
-        return {.row = rows - 1, .below = false, .above = true};
-    }
-    return {.row = static_cast<std::int32_t>(above + 0.5), .below = false, .above = false};
+    return {.row = row, .below = below, .above = over};
 }
 
 }  // namespace
@@ -85,8 +89,8 @@ mdux::core::ResultVoid<SweepError> recordSweep(mdux::draw::DrawList&   list,
                                                mdux::core::ColorRgba8  color) noexcept {
     const std::int32_t columns = plot.width;
     const std::int32_t rows    = plot.height;
-    if (columns < 1 || rows < 1 || scale.periodUs == 0 || spec.sweepMs == 0 || !std::isfinite(scale.valueMin) || !std::isfinite(scale.rowsPerUnit)
-        || !(scale.rowsPerUnit > 0.0)) {
+    if (columns < 1 || rows < 1 || scale.periodUs == 0 || spec.sweepMs == 0 || !std::isfinite(scale.valueMin) || !std::isfinite(scale.valueMax)
+        || !(scale.valueMax > scale.valueMin) || !std::isfinite(scale.rowsPerUnit) || !(scale.rowsPerUnit > 0.0)) {
         return mdux::core::err(SweepError::MalformedScale);
     }
     if (ring.count > ring.storage.size() || (ring.count > 0 && ring.oldest >= ring.storage.size())) {

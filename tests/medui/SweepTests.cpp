@@ -73,13 +73,14 @@ struct Traced {
     std::vector<mdux::draw::DrawCommand> commands(budget.maxCommands);
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, budget);
     speclab::core::Assertions::require(list.has_value(), "the draw list is made");
-    const auto drawn = ms::recordSweep(*list,
-                                       plain,
-                                       plot,
-                                       ring.value_or(ms::TimedRing{samples, 0, samples.size()}),
-                                       {.valueMin = valueMin, .rowsPerUnit = rowsPerUnit, .nowUs = nowUs, .periodUs = periodUs},
-                                       {255, 255, 255, 255});
-    Traced     traced{.error = drawn.has_value() ? std::nullopt : std::optional{drawn.error()}, .vertices = list->vertices().size()};
+    const auto drawn = ms::recordSweep(
+        *list,
+        plain,
+        plot,
+        ring.value_or(ms::TimedRing{samples, 0, samples.size()}),
+        {.valueMin = valueMin, .valueMax = valueMin + (plot.height - 1) / rowsPerUnit, .rowsPerUnit = rowsPerUnit, .nowUs = nowUs, .periodUs = periodUs},
+        {255, 255, 255, 255});
+    Traced traced{.error = drawn.has_value() ? std::nullopt : std::optional{drawn.error()}, .vertices = list->vertices().size()};
     for (std::size_t quad = 0; quad + 4 <= list->vertices().size(); quad += 4) {
         const auto corners                     = list->vertices().subspan(quad, 4);
         const auto [low, high]                 = std::ranges::minmax(corners | std::views::transform([](const mdux::draw::UiVertex& v) {
@@ -194,6 +195,27 @@ const mdux::spec::Register sweepSaturation{"A value past a rail is drawn thick a
                                                          })
                                                    .Execute();
                                            }};
+
+const mdux::spec::Register sweepNearRail{"A value less than half a row past a rail is still marked as clipped", "evidence-unit", [] {
+                                             return speclab::Test("medui-sweep-near-rail")
+                                                 .Given("levels just beyond each rail, and on each", [] {})
+                                                 .When("they are expanded", [] {})
+                                                 .Then("only the ones beyond are drawn thick",
+                                                       [] {
+                                                           mdux::spec::Checks checks;
+                                                           // 49 rows a unit: 0.005 is a quarter of a row.
+                                                           const auto over  = trace(level(0, second, 1.005F), second);
+                                                           const auto under = trace(level(0, second, -0.005F), second);
+                                                           const auto top   = trace(level(0, second, 1.0F), second);
+                                                           const auto base  = trace(level(0, second, 0.0F), second);
+                                                           checks.expect(over.columns.at(5) == std::pair{0, 4}, "just above the top is marked");
+                                                           checks.expect(under.columns.at(5) == std::pair{46, 50}, "just below the bottom is marked");
+                                                           checks.expect(top.columns.at(5) == std::pair{0, 1}, "the top rail's value is not");
+                                                           checks.expect(base.columns.at(5) == std::pair{49, 50}, "the bottom rail's value is not");
+                                                           checks.raise();
+                                                       })
+                                                 .Execute();
+                                         }};
 
 const mdux::spec::Register sweepRefusals{
     "A ring that cannot be read is refused whole, with nothing recorded",
