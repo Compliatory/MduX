@@ -1,0 +1,64 @@
+# A guided procedure advances only from a completed step (#535, ADR-073). The host's rule here is that a step is
+# complete when its checklist is ticked; the toolkit enforces what the host says.
+
+scenario flow-panel-procedure
+screen flow-panel
+version 1
+clock 2026-12-11 08:00:00
+requirement SRS-FP-FLOW SRS-FP-SETUP SRS-FP-PRIME SRS-FP-HALT
+
+bind flow 0
+advance
+
+# Forward from an incomplete step is refused: there is nothing there to press.
+pointer down flow forward
+pointer up flow forward
+advance
+expect value flow 0
+expect activations flow 0
+capture incomplete
+
+# One item of two is not enough.
+pointer down setup 0
+pointer up setup 0
+advance
+pointer down flow forward
+pointer up flow forward
+advance
+expect value flow 0
+
+# Both ticked: one press moves one step, and a second press on the incomplete step moves nothing.
+pointer down setup 1
+pointer up setup 1
+advance
+pointer down flow forward
+pointer up flow forward
+advance
+expect value flow 1
+pointer down flow forward
+pointer up flow forward
+advance
+expect value flow 1
+capture priming
+
+# Back is always permitted, and the way forward again is still open.
+pointer down flow back
+pointer up flow back
+advance
+expect value flow 0
+
+# An item unticked closes it again.
+pointer down setup 0
+pointer up setup 0
+advance
+pointer down flow forward
+pointer up flow forward
+advance
+expect value flow 0
+
+# The critical control is not the wizard's to withhold.
+pointer down halt
+pointer up halt
+advance
+expect action halt TriggerHalt SRS-FP-HALT
+expect value flow 0

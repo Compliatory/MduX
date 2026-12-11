@@ -1,0 +1,567 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "ec343887b26f9a57225864fe6ba71e0329a6d10539ede2b04d8d4d3e0f24a857"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "fa19860814c3bcb703ca3e09e3eebe9cf3e8722f3ebba8bf7d9b23ed0a450ddc"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "40152cc97cf7d19e982e9e6cb4dd4cf4760915be5fbd27fddeeb484c005e9c01"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "53daa7dc7cbb5db888837795c50b547db326596effbb3597c10a2814acaf3794"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "flow",
+        "part": 0,
+        "towards": [
+          0,
+          -1,
+          2,
+          -1
+        ]
+      },
+      {
+        "node": "flow",
+        "part": 1,
+        "towards": [
+          0,
+          -1,
+          -1,
+          1
+        ]
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          -1,
+          6,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "flow",
+        "part": 0,
+        "towards": [
+          7,
+          -1,
+          5,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "flow",
+        "part": 1,
+        "towards": [
+          7,
+          -1,
+          -1,
+          4
+        ],
+        "view": 1
+      },
+      {
+        "node": "setup",
+        "part": 0,
+        "towards": [
+          3,
+          7,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "setup",
+        "part": 1,
+        "towards": [
+          6,
+          4,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          -1,
+          11,
+          -1,
+          -1
+        ],
+        "view": 2
+      },
+      {
+        "node": "flow",
+        "part": 0,
+        "towards": [
+          11,
+          -1,
+          10,
+          -1
+        ],
+        "view": 2
+      },
+      {
+        "node": "flow",
+        "part": 1,
+        "towards": [
+          11,
+          -1,
+          -1,
+          9
+        ],
+        "view": 2
+      },
+      {
+        "node": "priming",
+        "part": 0,
+        "towards": [
+          8,
+          9,
+          -1,
+          -1
+        ],
+        "view": 2
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          -1,
+          15,
+          -1,
+          -1
+        ],
+        "view": 3
+      },
+      {
+        "node": "flow",
+        "part": 0,
+        "towards": [
+          15,
+          -1,
+          14,
+          -1
+        ],
+        "view": 3
+      },
+      {
+        "node": "flow",
+        "part": 1,
+        "towards": [
+          15,
+          -1,
+          -1,
+          13
+        ],
+        "view": 3
+      },
+      {
+        "node": "self-test",
+        "part": 0,
+        "towards": [
+          12,
+          13,
+          -1,
+          -1
+        ],
+        "view": 3
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "flow",
+        "part": 0,
+        "towards": [
+          0,
+          -1,
+          -1,
+          2
+        ]
+      },
+      {
+        "node": "flow",
+        "part": 1,
+        "towards": [
+          0,
+          -1,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          -1,
+          6,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "flow",
+        "part": 0,
+        "towards": [
+          7,
+          -1,
+          -1,
+          5
+        ],
+        "view": 1
+      },
+      {
+        "node": "flow",
+        "part": 1,
+        "towards": [
+          7,
+          -1,
+          4,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "setup",
+        "part": 0,
+        "towards": [
+          3,
+          7,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "setup",
+        "part": 1,
+        "towards": [
+          6,
+          4,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          -1,
+          11,
+          -1,
+          -1
+        ],
+        "view": 2
+      },
+      {
+        "node": "flow",
+        "part": 0,
+        "towards": [
+          11,
+          -1,
+          -1,
+          10
+        ],
+        "view": 2
+      },
+      {
+        "node": "flow",
+        "part": 1,
+        "towards": [
+          11,
+          -1,
+          9,
+          -1
+        ],
+        "view": 2
+      },
+      {
+        "node": "priming",
+        "part": 0,
+        "towards": [
+          8,
+          9,
+          -1,
+          -1
+        ],
+        "view": 2
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          -1,
+          15,
+          -1,
+          -1
+        ],
+        "view": 3
+      },
+      {
+        "node": "flow",
+        "part": 0,
+        "towards": [
+          15,
+          -1,
+          -1,
+          14
+        ],
+        "view": 3
+      },
+      {
+        "node": "flow",
+        "part": 1,
+        "towards": [
+          15,
+          -1,
+          13,
+          -1
+        ],
+        "view": 3
+      },
+      {
+        "node": "self-test",
+        "part": 0,
+        "towards": [
+          12,
+          13,
+          -1,
+          -1
+        ],
+        "view": 3
+      }
+    ],
+    "order": []
+  },
+  "id": "flow-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 64,
+        "width": 400,
+        "x": 8,
+        "y": 8
+      },
+      "glyphBound": 5,
+      "id": "halt",
+      "kind": "CriticalButton",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 400,
+        "x": 392,
+        "y": 8
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "labelKey": "STR-GA-HALT",
+        "onPress": "TriggerHalt",
+        "requirement": "SRS-FP-HALT"
+      }
+    },
+    {
+      "bounds": {
+        "height": 384,
+        "width": 784,
+        "x": 8,
+        "y": 80
+      },
+      "glyphBound": 25,
+      "id": "flow",
+      "kind": "Wizard",
+      "mirroredBounds": {
+        "height": 384,
+        "width": 784,
+        "x": 8,
+        "y": 80
+      },
+      "spec": {
+        "requirement": "SRS-FP-FLOW",
+        "source": "flow.step",
+        "stepKeys": [
+          "STR-GA-STEP-PREPARE",
+          "STR-GA-STEP-PRIME",
+          "STR-GA-STEP-TEST"
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 192,
+        "width": 400,
+        "x": 8,
+        "y": 136
+      },
+      "glyphBound": 30,
+      "id": "setup",
+      "kind": "Checklist",
+      "mirroredBounds": {
+        "height": 192,
+        "width": 400,
+        "x": 392,
+        "y": 136
+      },
+      "page": {
+        "child": 0,
+        "owner": 2
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-GA-CHECK-TUBING",
+          "STR-GA-CHECK-AIR"
+        ],
+        "requirement": "SRS-FP-SETUP",
+        "source": "flow.setup"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 600,
+        "x": 8,
+        "y": 136
+      },
+      "glyphBound": 8,
+      "id": "prime-text",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 600,
+        "x": 192,
+        "y": 136
+      },
+      "page": {
+        "child": 1,
+        "owner": 2
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-STEP-PRIME"
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 400,
+        "x": 8,
+        "y": 168
+      },
+      "glyphBound": 13,
+      "id": "priming",
+      "kind": "Checklist",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 400,
+        "x": 392,
+        "y": 168
+      },
+      "page": {
+        "child": 1,
+        "owner": 2
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-GA-CHECK-AIR"
+        ],
+        "requirement": "SRS-FP-PRIME",
+        "source": "flow.priming"
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 400,
+        "x": 8,
+        "y": 136
+      },
+      "glyphBound": 17,
+      "id": "self-test",
+      "kind": "Checklist",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 400,
+        "x": 392,
+        "y": 136
+      },
+      "page": {
+        "child": 2,
+        "owner": 2
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-GA-CHECK-ALARM"
+        ],
+        "requirement": "SRS-FP-TEST",
+        "source": "flow.test"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 480,
+  "surfaceWidth": 800
+}

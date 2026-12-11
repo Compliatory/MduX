@@ -1,0 +1,84 @@
+// A priming procedure (#535, ADR-073): three steps, forward only from a completed one, beside a critical control.
+Screen FlowPanel {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 800px, 480px;
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    CriticalButton {
+        id: halt;
+        width: 400px;
+        height: 64px;
+        label: t("STR-GA-HALT");
+        color: Theme.Colors.PrimaryAction;
+        on_press: TriggerHalt;
+        requirement: "SRS-FP-HALT";
+    }
+
+    Wizard {
+        id: flow;
+        width: 784px;
+        height: 384px;
+        steps: [t("STR-GA-STEP-PREPARE"), t("STR-GA-STEP-PRIME"), t("STR-GA-STEP-TEST")];
+        source: "flow.step";
+        requirement: "SRS-FP-FLOW";
+
+        Column {
+            id: prepare;
+            width: 784px;
+            height: 272px;
+            spacing: 8px;
+
+            Checklist {
+                id: setup;
+                width: 400px;
+                height: 192px;
+                items: [t("STR-GA-CHECK-TUBING"), t("STR-GA-CHECK-AIR")];
+                source: "flow.setup";
+                requirement: "SRS-FP-SETUP";
+                color: Theme.Colors.Title;
+            }
+        }
+
+        Column {
+            id: prime;
+            width: 784px;
+            height: 272px;
+            spacing: 8px;
+
+            Label {
+                id: prime-text;
+                width: 600px;
+                height: 24px;
+                text: t("STR-GA-STEP-PRIME");
+                color: Theme.Colors.Title;
+            }
+
+            Checklist {
+                id: priming;
+                width: 400px;
+                height: 64px;
+                items: [t("STR-GA-CHECK-AIR")];
+                source: "flow.priming";
+                requirement: "SRS-FP-PRIME";
+                color: Theme.Colors.Title;
+            }
+        }
+
+        Column {
+            id: test;
+            width: 784px;
+            height: 272px;
+            spacing: 8px;
+
+            Checklist {
+                id: self-test;
+                width: 400px;
+                height: 64px;
+                items: [t("STR-GA-CHECK-ALARM")];
+                source: "flow.test";
+                requirement: "SRS-FP-TEST";
+                color: Theme.Colors.Title;
+            }
+        }
+    }
+}

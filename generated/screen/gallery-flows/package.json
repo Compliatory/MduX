@@ -1,0 +1,475 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "ec343887b26f9a57225864fe6ba71e0329a6d10539ede2b04d8d4d3e0f24a857"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "fa19860814c3bcb703ca3e09e3eebe9cf3e8722f3ebba8bf7d9b23ed0a450ddc"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "40152cc97cf7d19e982e9e6cb4dd4cf4760915be5fbd27fddeeb484c005e9c01"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "53daa7dc7cbb5db888837795c50b547db326596effbb3597c10a2814acaf3794"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "procedure",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "procedure",
+        "part": 1,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          0
+        ]
+      },
+      {
+        "node": "procedure",
+        "part": 0,
+        "towards": [
+          6,
+          -1,
+          3,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "procedure",
+        "part": 1,
+        "towards": [
+          6,
+          -1,
+          -1,
+          2
+        ],
+        "view": 1
+      },
+      {
+        "node": "setup",
+        "part": 0,
+        "towards": [
+          -1,
+          5,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "setup",
+        "part": 1,
+        "towards": [
+          4,
+          6,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "setup",
+        "part": 2,
+        "towards": [
+          5,
+          2,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "procedure",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          8,
+          -1
+        ],
+        "view": 2
+      },
+      {
+        "node": "procedure",
+        "part": 1,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          7
+        ],
+        "view": 2
+      },
+      {
+        "node": "procedure",
+        "part": 0,
+        "towards": [
+          11,
+          -1,
+          10,
+          -1
+        ],
+        "view": 3
+      },
+      {
+        "node": "procedure",
+        "part": 1,
+        "towards": [
+          11,
+          -1,
+          -1,
+          9
+        ],
+        "view": 3
+      },
+      {
+        "node": "self-test",
+        "part": 0,
+        "towards": [
+          -1,
+          9,
+          -1,
+          -1
+        ],
+        "view": 3
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "procedure",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          1
+        ]
+      },
+      {
+        "node": "procedure",
+        "part": 1,
+        "towards": [
+          -1,
+          -1,
+          0,
+          -1
+        ]
+      },
+      {
+        "node": "procedure",
+        "part": 0,
+        "towards": [
+          6,
+          -1,
+          -1,
+          3
+        ],
+        "view": 1
+      },
+      {
+        "node": "procedure",
+        "part": 1,
+        "towards": [
+          6,
+          -1,
+          2,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "setup",
+        "part": 0,
+        "towards": [
+          -1,
+          5,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "setup",
+        "part": 1,
+        "towards": [
+          4,
+          6,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "setup",
+        "part": 2,
+        "towards": [
+          5,
+          2,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "procedure",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          8
+        ],
+        "view": 2
+      },
+      {
+        "node": "procedure",
+        "part": 1,
+        "towards": [
+          -1,
+          -1,
+          7,
+          -1
+        ],
+        "view": 2
+      },
+      {
+        "node": "procedure",
+        "part": 0,
+        "towards": [
+          11,
+          -1,
+          -1,
+          10
+        ],
+        "view": 3
+      },
+      {
+        "node": "procedure",
+        "part": 1,
+        "towards": [
+          11,
+          -1,
+          9,
+          -1
+        ],
+        "view": 3
+      },
+      {
+        "node": "self-test",
+        "part": 0,
+        "towards": [
+          -1,
+          9,
+          -1,
+          -1
+        ],
+        "view": 3
+      }
+    ],
+    "order": []
+  },
+  "id": "gallery-flows",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 8,
+        "y": 208
+      },
+      "glyphBound": 6,
+      "id": "wizard-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 872,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-WIZARD"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 416,
+        "y": 208
+      },
+      "glyphBound": 9,
+      "id": "checklist-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 464,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-CHECKLIST"
+      }
+    },
+    {
+      "bounds": {
+        "height": 480,
+        "width": 1264,
+        "x": 8,
+        "y": 240
+      },
+      "glyphBound": 25,
+      "id": "procedure",
+      "kind": "Wizard",
+      "mirroredBounds": {
+        "height": 480,
+        "width": 1264,
+        "x": 8,
+        "y": 240
+      },
+      "spec": {
+        "requirement": "SRS-GA-FLOW",
+        "source": "gallery.step",
+        "stepKeys": [
+          "STR-GA-STEP-PREPARE",
+          "STR-GA-STEP-PRIME",
+          "STR-GA-STEP-TEST"
+        ],
+        "transitionDurationMs": 200,
+        "transitionEasing": "EaseInOut",
+        "transitionKind": "Fade"
+      }
+    },
+    {
+      "bounds": {
+        "height": 192,
+        "width": 480,
+        "x": 8,
+        "y": 296
+      },
+      "glyphBound": 47,
+      "id": "setup",
+      "kind": "Checklist",
+      "mirroredBounds": {
+        "height": 192,
+        "width": 480,
+        "x": 792,
+        "y": 296
+      },
+      "page": {
+        "child": 0,
+        "owner": 3
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-GA-CHECK-TUBING",
+          "STR-GA-CHECK-AIR",
+          "STR-GA-CHECK-ALARM"
+        ],
+        "requirement": "SRS-GA-REVIEW",
+        "source": "gallery.setup"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 600,
+        "x": 8,
+        "y": 296
+      },
+      "glyphBound": 8,
+      "id": "prime-text",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 600,
+        "x": 672,
+        "y": 296
+      },
+      "page": {
+        "child": 1,
+        "owner": 3
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-STEP-PRIME"
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 480,
+        "x": 8,
+        "y": 296
+      },
+      "glyphBound": 17,
+      "id": "self-test",
+      "kind": "Checklist",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 480,
+        "x": 792,
+        "y": 296
+      },
+      "page": {
+        "child": 2,
+        "owner": 3
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-GA-CHECK-ALARM"
+        ],
+        "requirement": "SRS-GA-REVIEW",
+        "source": "gallery.test"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}

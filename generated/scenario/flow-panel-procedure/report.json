@@ -1,0 +1,53 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/flow-panel-procedure/procedure.scenario",
+      "sha256": "2f8ab8a719c43314be9a194b8d67a52b2b2036af0bb64fddf8bb9daa6d55f5f0"
+    },
+    {
+      "path": "generated/screen/flow-panel/package.json",
+      "sha256": "4e92208c39f214b958a40660cfa2132ec129914dd6f51f356771ef9bd7be5d2a"
+    }
+  ],
+  "options": {
+    "id": "flow-panel-procedure",
+    "screen": "flow-panel",
+    "source": "recipes/scenario/flow-panel-procedure/procedure.scenario",
+    "verification": {
+      "captures": [
+        "incomplete",
+        "priming"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "0d840ab0812712168ba3bd5ee3813f4438a1c1d0d042c6c6f78ea8a76d9da396"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "5b2c38c82c76a20b605bccd6baa201526c1728ebd09545ae1a9a398c6553e6d0"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/flow-panel-procedure.toml",
+    "sha256": "5a62711be2a0274ecc600df08f154a7cc03c314e9a84675a520e5f1eb88ea7f8"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}
