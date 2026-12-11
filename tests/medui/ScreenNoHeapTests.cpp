@@ -988,6 +988,65 @@ const mdux::spec::Register screenLockAllocatesNothing{
             .Execute();
     }};
 
+const mdux::spec::Register roleVariantsAllocateNothing{
+    "Selecting a role variant, and refusing a role not stated, allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-role")
+            .Given("two variants of one screen", [] {})
+            .When("a role is stated, changed, left out, and the screen is pressed and drawn", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks checks;
+                      static constexpr std::array<std::string_view, 2> names{"clinician", "service"};
+                      static constexpr std::array<ms::CompiledNode, 2> serviceNodes{
+                          ms::CompiledNode{.id = "apply", .bounds = {0, 0, 200, 64},
+                                           .payload = ms::ButtonSpec{.labelKey = "STR-A", .colorToken = "Theme.Colors.PrimaryAction", .source = "ui.apply", .requirement = "SRS-A"}},
+                          ms::CompiledNode{.id = "calibrate", .bounds = {0, 80, 200, 64},
+                                           .payload = ms::ButtonSpec{.labelKey = "STR-C", .colorToken = "Theme.Colors.PrimaryAction", .source = "ui.calibrate", .requirement = "SRS-C"},
+                                           .gate = 0b10}};
+                      static constexpr mdux::draw::DrawBudget roleBudget{.maxVertices = 1024, .maxIndices = 1536, .maxCommands = 32};
+                      const std::array<ms::ScreenPackage, 2> variants{
+                          ms::ScreenPackage{.id = "noheap-role-clinician", .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 200, .surfaceHeight = 144,
+                                            .nodes = std::span<const ms::CompiledNode>{serviceNodes}.first(1), .budget = roleBudget, .roles = names, .role = "clinician"},
+                          ms::ScreenPackage{.id = "noheap-role-service", .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 200, .surfaceHeight = 144,
+                                            .nodes = serviceNodes, .budget = roleBudget, .roles = names, .role = "service"}};
+                      static std::array<mdux::draw::UiVertex, 1024>  vertices{};
+                      static std::array<mdux::draw::Index, 1536>     indices{};
+                      static std::array<mdux::draw::DrawCommand, 32> commands{};
+                      auto list = mdux::draw::DrawList::create(vertices, indices, commands, roleBudget);
+                      checks.expect(list.has_value(), "the fixture binds");
+                      if (!list.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      std::size_t selected = 0;
+                      std::size_t refused  = 0;
+                      std::size_t pressed  = 0;
+                      ms::KeyboardOperator keys;
+                      const std::size_t before = allocations();
+                      for (const std::string_view stated : {"service", "clinician", "", "admin", "service"}) {
+                          const ms::ScreenPackage* variant = ms::roleVariant(variants, stated);
+                          selected += variant != nullptr ? 1U : 0U;
+                          const ms::ScreenPackage& shown = variant != nullptr ? *variant : variants[1];
+                          const ms::LockBinding    locks = ms::LockBinding::unbound(shown).operatingAs(stated);
+                          list->reset();
+                          const auto drawn = ms::render(shown, *list, ms::TextBinding{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                                                        {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, locks);
+                          refused += drawn.has_value() ? 0U : 1U;
+                          const auto at = ms::resolvePress(shown, 1, 1, locks);
+                          pressed += at.has_value() && at->has_value() ? 1U : 0U;
+                          keys.focusNext(shown, locks, {}, {}, {}, {});
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(selected == 3, std::format("three statements select ({})", selected));
+                      checks.expect(pressed == 3, std::format("only the statements of the variant's role press ({})", pressed));
+                      checks.expect(after == before, std::format("{} allocation(s)", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register quantitiesAllocateNothing{
     "Entering, reading back, committing and drawing a quantity allocates nothing",
     "noheap",

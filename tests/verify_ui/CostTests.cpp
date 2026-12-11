@@ -349,7 +349,7 @@ struct Drawn {
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, only.budget);
     Assertions::require(list.has_value(), "the draw storage is usable");
     const auto frame = ms::render(only, *list, text, image, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, selections, scalars,
-                                  charts, tables, {}, dates, {.reducedMotion = true}, alarms, parameters, pages, notices, confirm, {}, {}, {}, {}, {}, trends, durations, patients, {}, unlocking);
+                                  charts, tables, {}, dates, {.reducedMotion = true}, alarms, parameters, pages, notices, confirm, {}, {}, {}, {}, {}, trends, durations, patients, ms::LockBinding{}.operatingAs(only.role), unlocking);
     if (!frame.has_value()) {
         return std::unexpected{frame.error()};
     }
