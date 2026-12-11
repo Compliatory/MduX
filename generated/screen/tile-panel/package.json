@@ -4,12 +4,12 @@
     {
       "locale": "en-US",
       "packageId": "tile-panel-en-us",
-      "packageSha256": "3d08ede6a402b5685c894ac2acf2fe7a1b6b185dcf2e12d2d7d58cfe0c2ab27d"
+      "packageSha256": "16a61158ea830fc7d5b56d0cbc315c895abff9cf3a9a1c54419705a414c9e160"
     },
     {
       "locale": "fr-FR",
       "packageId": "tile-panel-fr-fr",
-      "packageSha256": "46754d7e40d1f95d2d3401ad5789f3e16b87240ee75cdfaaff804407c0d20451"
+      "packageSha256": "6a850e3caf618f0425e54aac257f65d8cc3d65e0036826fb56e5a5bd45005afe"
     },
     {
       "locale": "ru-RU",

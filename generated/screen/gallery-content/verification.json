@@ -4,7 +4,7 @@
     {
       "id": "gallery-content",
       "role": "screenPackage",
-      "sha256": "efc506b709f44d3196f1d299218a88e5fc439be3bb51ee50918ce4a1edabde30"
+      "sha256": "bc9f3863e6d7e422695db1b46b7c69bc59bfdab3f84f1c1f1408b4179f6e63f1"
     },
     {
       "id": "gallery-content",
@@ -20,25 +20,25 @@
       "id": "gallery-content-en-us",
       "locale": "en-US",
       "role": "textPackage",
-      "sha256": "837d351062c8dc4506d3b49746be1d9aff9a9f2427993a2fcd0e09666006f295"
+      "sha256": "83db2bab90110ca450abffd15cb87514a6a7e038be8176cc3531339ca143637c"
     },
     {
       "id": "dejavu-ui",
       "locale": "en-US",
       "role": "fontPackage",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     },
     {
       "id": "dejavu-ui-12",
       "locale": "en-US",
       "role": "fontPackage",
-      "sha256": "9e0848bd5a41971fc8a4a84e4c8da63a253be31a7304aca6d5655f091f55d952"
+      "sha256": "19a7e9d2369aee31f616fc29768fa79c882f266c8d8ad8e12a9c41dc954a9853"
     },
     {
       "id": "dejavu-ui-bold-24",
       "locale": "en-US",
       "role": "fontPackage",
-      "sha256": "0caeb72362e6240b490ff4bea81964530515e682eac49ab7d33fdcd3125803c2"
+      "sha256": "52d482846fa5de1738b5be25fdf541b1ed11d1696d546172823596d3af447371"
     },
     {
       "id": "dejavu-digits-bold-40",
@@ -50,25 +50,25 @@
       "id": "gallery-content-fr-fr",
       "locale": "fr-FR",
       "role": "textPackage",
-      "sha256": "68f74108502951a7d208b107c15fcef14bf9b20e811f60ebc3b5060d2a4ea787"
+      "sha256": "1d359a322867387dbb7460276d98462345ff7d3acf15d32add6d3fef3c04359a"
     },
     {
       "id": "dejavu-ui",
       "locale": "fr-FR",
       "role": "fontPackage",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     },
     {
       "id": "dejavu-ui-12",
       "locale": "fr-FR",
       "role": "fontPackage",
-      "sha256": "9e0848bd5a41971fc8a4a84e4c8da63a253be31a7304aca6d5655f091f55d952"
+      "sha256": "19a7e9d2369aee31f616fc29768fa79c882f266c8d8ad8e12a9c41dc954a9853"
     },
     {
       "id": "dejavu-ui-bold-24",
       "locale": "fr-FR",
       "role": "fontPackage",
-      "sha256": "0caeb72362e6240b490ff4bea81964530515e682eac49ab7d33fdcd3125803c2"
+      "sha256": "52d482846fa5de1738b5be25fdf541b1ed11d1696d546172823596d3af447371"
     },
     {
       "id": "dejavu-digits-bold-40",
@@ -80,25 +80,25 @@
       "id": "gallery-content-ru-ru",
       "locale": "ru-RU",
       "role": "textPackage",
-      "sha256": "fb82a757b5f7818ecc0dd803dbf4d9384ee3075d16fee55cd1253e5f587fc303"
+      "sha256": "5433714dbfd26da7c0b04c80d40a6b69b7427c5bc64cc20039ceda0efa0bf0b2"
     },
     {
       "id": "dejavu-ui",
       "locale": "ru-RU",
       "role": "fontPackage",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     },
     {
       "id": "dejavu-ui-12",
       "locale": "ru-RU",
       "role": "fontPackage",
-      "sha256": "9e0848bd5a41971fc8a4a84e4c8da63a253be31a7304aca6d5655f091f55d952"
+      "sha256": "19a7e9d2369aee31f616fc29768fa79c882f266c8d8ad8e12a9c41dc954a9853"
     },
     {
       "id": "dejavu-ui-bold-24",
       "locale": "ru-RU",
       "role": "fontPackage",
-      "sha256": "0caeb72362e6240b490ff4bea81964530515e682eac49ab7d33fdcd3125803c2"
+      "sha256": "52d482846fa5de1738b5be25fdf541b1ed11d1696d546172823596d3af447371"
     },
     {
       "id": "dejavu-digits-bold-40",
@@ -110,25 +110,25 @@
       "id": "gallery-content-vi-vn",
       "locale": "vi-VN",
       "role": "textPackage",
-      "sha256": "b4714016034d4a2129b1e7ae0086ea0015f773f87ff299488c760b2ba05df604"
+      "sha256": "d516032d1b71c2322a6e732a8b47ef48e0aad837925347a5c6e9ed55bb5f50bb"
     },
     {
       "id": "dejavu-ui",
       "locale": "vi-VN",
       "role": "fontPackage",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     },
     {
       "id": "dejavu-ui-12",
       "locale": "vi-VN",
       "role": "fontPackage",
-      "sha256": "9e0848bd5a41971fc8a4a84e4c8da63a253be31a7304aca6d5655f091f55d952"
+      "sha256": "19a7e9d2369aee31f616fc29768fa79c882f266c8d8ad8e12a9c41dc954a9853"
     },
     {
       "id": "dejavu-ui-bold-24",
       "locale": "vi-VN",
       "role": "fontPackage",
-      "sha256": "0caeb72362e6240b490ff4bea81964530515e682eac49ab7d33fdcd3125803c2"
+      "sha256": "52d482846fa5de1738b5be25fdf541b1ed11d1696d546172823596d3af447371"
     },
     {
       "id": "dejavu-digits-bold-40",

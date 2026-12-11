@@ -15,25 +15,25 @@
       "byteLength": 54,
       "byteOffset": 0,
       "id": "STR-GA-C-TEXTINPUT",
-      "sha256": "5d291e40397c45b1bd5c3198ed0c9cbd5ddb38207016cea244d8b8c87842a154"
+      "sha256": "c5211a89028d63cacf7f189f1567c3242c667a46cfb00b2e3441cf2f8dfd75d3"
     },
     {
       "byteLength": 48,
       "byteOffset": 54,
       "id": "STR-GA-C-TEXTAREA",
-      "sha256": "e34d6b3e7b75071e75e276bdbba971222b343522606eab16cd9f0f7c35fcc321"
+      "sha256": "bea3256f1a16a55ab74493ab62182bdde70c28d728c8e806ecab083d414867e8"
     },
     {
       "byteLength": 48,
       "byteOffset": 102,
       "id": "STR-GA-C-KEYBOARD",
-      "sha256": "66b2bd1edea251fcc674fd41f8333eba2e4c2b8486dc9d534cb41ab20b80a2bd"
+      "sha256": "864457a4cf475c88cc82ece213c5e6740bc2385455c8511150a10e77ae49c36e"
     },
     {
       "byteLength": 78,
       "byteOffset": 150,
       "id": "STR-GA-C-NUMERICKEYPAD",
-      "sha256": "2187f23f58f8cadf630e251ca3d114e0628814c717eab239883100fc212c6b68"
+      "sha256": "23fe7f3005e7a76e5a23761fcf2b0e911f8ac34e35f8efde859106d19fe98036"
     },
     {
       "byteLength": 78,
@@ -81,7 +81,7 @@
       "byteLength": 42,
       "byteOffset": 876,
       "id": "STR-QUANTITY-CONFIRM",
-      "sha256": "fd970cedbf65cf350bc0f401240bb8d2fed616a1671cfaf534e9bb3b26f05a1b"
+      "sha256": "27db8acd30030e4185481281fc2d5f234d80125e77fd7c9bd110ca92fd431d09"
     },
     {
       "byteLength": 78,
@@ -93,13 +93,13 @@
       "byteLength": 90,
       "byteOffset": 996,
       "id": "STR-GA-PRESSURE",
-      "sha256": "17789f699315a8546b9904704bf7bc5f87514b9e05cc70f70b6d758145cc56b9"
+      "sha256": "bcdac52d1285ddb0c8b8f901c139bec57eb8ab3ca7e5d92292026b6f2682757d"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 1086,
     "path": "runs.bin",
-    "sha256": "6cb18cce460124e6404ca0d86d30db15700bce4b98487e16065d3f5afe1614aa"
+    "sha256": "14220c238088236e40c37032a813bd2b0decfcc7740ae1ee5a40a785c5dfed40"
   }
 }

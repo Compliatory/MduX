@@ -4,12 +4,12 @@
     {
       "locale": "en-US",
       "packageId": "grouping-panel-en-us",
-      "packageSha256": "09a242dc5884be55a70e5dc56084c837f7dd83bb4ab2b4891c97b21ac700f2fc"
+      "packageSha256": "7c30983e16c3db7d027eb0b324f739651234d0d0b0a21c6b4c075ea83b8d1b3f"
     },
     {
       "locale": "fr-FR",
       "packageId": "grouping-panel-fr-fr",
-      "packageSha256": "8e08639544a46b77a1a5aa9e2eaef1259ecbb50b8ce5ca471d6815d7272dc383"
+      "packageSha256": "1afd0fd89195cf45746af30b4d497046b86609d1ff4a2aa05675ff1e0fad1b31"
     },
     {
       "locale": "ru-RU",
@@ -19,7 +19,7 @@
     {
       "locale": "vi-VN",
       "packageId": "grouping-panel-vi-vn",
-      "packageSha256": "477055ba4836613121e1c87d78e579f6af1e219580d570743bcc8fb2782c6d0e"
+      "packageSha256": "c746d3d250019633343d8e460c83f45f19e85673b5189c4eb6bb4f0917b83f47"
     }
   ],
   "approvedThemes": [

@@ -17,7 +17,7 @@
     {
       "id": "schedule-panel",
       "role": "screenPackage",
-      "sha256": "3db18efad9833789b4bbff01d26df6d2500abbdb8d1549506a401f8de3a038a3"
+      "sha256": "e084fe80f136d89e1cb987fbdde31e825b11ea54e6ea05d71a44805facc0cfbd"
     },
     {
       "id": "schedule-panel",
@@ -33,25 +33,25 @@
       "id": "schedule-panel-en-us",
       "locale": "en-US",
       "role": "textPackage",
-      "sha256": "4db043137ca666c94ad42a88acf8acb2975d11b004554a4cecfd33605570ec9b"
+      "sha256": "431a240e27f01e92dbc6cf3f0c07275b17330a964d5df8bb168a4008188ac60c"
     },
     {
       "id": "dejavu-ui",
       "locale": "en-US",
       "role": "fontPackage",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     },
     {
       "id": "schedule-panel-fr-fr",
       "locale": "fr-FR",
       "role": "textPackage",
-      "sha256": "0d8368faf647dfc710a074e8e924f662beb1d3850d9d460e6af92c1059ae7643"
+      "sha256": "f11735cd94ac30e05c0474e3f11cca8b08b8efa13e9ba8dc417ecf96f39ef28e"
     },
     {
       "id": "dejavu-ui",
       "locale": "fr-FR",
       "role": "fontPackage",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     },
     {
       "id": "schedule-panel-ru-ru",
@@ -63,7 +63,7 @@
       "id": "dejavu-ui",
       "locale": "ru-RU",
       "role": "fontPackage",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     },
     {
       "id": "schedule-panel-vi-vn",
@@ -75,7 +75,7 @@
       "id": "dejavu-ui",
       "locale": "vi-VN",
       "role": "fontPackage",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     }
   ],
   "kind": "scenario",

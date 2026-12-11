@@ -24,33 +24,33 @@
         },
         {
           "id": "dejavu-entry",
-          "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+          "sha256": "21a609f46d94a53478efcefacad2624b87d19f39bc2f01daf6f4f8fcaa4e7bcb"
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "7eefee1d49ca3c6e2490dd546c9fb2070c96d29d9d8e881fd07bbf1e702f1c89"
+          "sha256": "b2a97b3deec45e902b0d17542059a8e6e9eabe275351f95de2772f79fc46ef5b"
         },
         {
           "id": "dejavu-patient",
-          "sha256": "c5c0ae4eb7b1fa8fda37b2a28384c127c5ec411d6759a4a105e24ec596d72a6e"
+          "sha256": "aab7383afeed67f34161bae63b025868c97bc297b2d2275154757e78dea5375c"
         },
         {
           "id": "dejavu-ui",
-          "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+          "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
         },
         {
           "id": "dejavu-ui-12",
-          "sha256": "9e0848bd5a41971fc8a4a84e4c8da63a253be31a7304aca6d5655f091f55d952"
+          "sha256": "19a7e9d2369aee31f616fc29768fa79c882f266c8d8ad8e12a9c41dc954a9853"
         },
         {
           "id": "dejavu-ui-bold-24",
-          "sha256": "0caeb72362e6240b490ff4bea81964530515e682eac49ab7d33fdcd3125803c2"
+          "sha256": "52d482846fa5de1738b5be25fdf541b1ed11d1696d546172823596d3af447371"
         }
       ],
       "packages": [
         {
           "id": "alarm-panel-en-us",
-          "sha256": "3824b065405ddf98c6905ee75fe503b6b1fc19851831dd13ee36c712aadc8fe2"
+          "sha256": "370ee8dfd4bcb2c399b69897c8ea5a024cf6131f8d89689a96cc2ea73b01ddf3"
         },
         {
           "id": "button-panel-en-us",
@@ -62,11 +62,11 @@
         },
         {
           "id": "choice-panel-en-us",
-          "sha256": "82dee04d8e74102641b329b3e406ef122b92bbc3faa24b4461a0f858a50b1648"
+          "sha256": "ecc90863415e724b8a8edf8645c4b64a6f2488cf5d4ebd352145a5ef1b6dca59"
         },
         {
           "id": "endoscope-monitor-en-us",
-          "sha256": "053b39466c439d40019d4de604e5567b696a55c28be156ef906adf5e49e803fb"
+          "sha256": "89587a3952756ce1f4d0a195a4b819041a49b068c1407bd5f34ab8033b262553"
         },
         {
           "id": "entry-panel-en-us",
@@ -74,19 +74,19 @@
         },
         {
           "id": "gallery-content-en-us",
-          "sha256": "837d351062c8dc4506d3b49746be1d9aff9a9f2427993a2fcd0e09666006f295"
+          "sha256": "83db2bab90110ca450abffd15cb87514a6a7e038be8176cc3531339ca143637c"
         },
         {
           "id": "gallery-en-us",
-          "sha256": "d485a54aa4eb4f2f4f374bb0618354854fcd0f2c009b54a693a0b3443ba10fca"
+          "sha256": "59d8163f4e4d897bec7d4df2695d1e545b3709d121448f0e5b265ca6bf301fa8"
         },
         {
           "id": "gallery-entry-en-us",
-          "sha256": "07d794ddd8c5a85f5ebe50f1931c99af912e4c9d29b69101db6e580bb0d0d0ea"
+          "sha256": "68b14bab8263f4fb34e4dde09baf41d64265e9db71b71d3c210f31205093b2f1"
         },
         {
           "id": "grouping-panel-en-us",
-          "sha256": "09a242dc5884be55a70e5dc56084c837f7dd83bb4ab2b4891c97b21ac700f2fc"
+          "sha256": "7c30983e16c3db7d027eb0b324f739651234d0d0b0a21c6b4c075ea83b8d1b3f"
         },
         {
           "id": "keyboard-panel-en-us",
@@ -94,15 +94,15 @@
         },
         {
           "id": "locale-panel-en-us",
-          "sha256": "1241268ba83777ed662857e5544160619385d85b312d53382990b6f845552939"
+          "sha256": "f386238a7a8c3d0b738667ba6945148d1276e644d91a81dcddcdd58a28335773"
         },
         {
           "id": "pager-panel-en-us",
-          "sha256": "00a6a00b34bc72d017e31f07a5de59e356f4682f62da954570b6cd452df30807"
+          "sha256": "b22d03fb327ac839d34ef9bfad9c146af40b163844da703c12abdf4d535106cc"
         },
         {
           "id": "patient-panel-en-us",
-          "sha256": "7d931e9fd3adbe530a7f22d181baa47196a45059ebec9584e97478e8e088bf43"
+          "sha256": "4d8ff9c32861eadfccdc25712151a3ae7a4e864d170c15c3618603fe98c6c671"
         },
         {
           "id": "range-panel-en-us",
@@ -114,23 +114,23 @@
         },
         {
           "id": "schedule-panel-en-us",
-          "sha256": "4db043137ca666c94ad42a88acf8acb2975d11b004554a4cecfd33605570ec9b"
+          "sha256": "431a240e27f01e92dbc6cf3f0c07275b17330a964d5df8bb168a4008188ac60c"
         },
         {
           "id": "selection-panel-en-us",
-          "sha256": "faa5da602f63d2a8067b620ca9ac7b903d20be3e2197ac9f90fdb8d29e9e7cc8"
+          "sha256": "54561b235047e50757287b56f82564dfc7fa19450a40feb8ec6264b431db3862"
         },
         {
           "id": "table-panel-en-us",
-          "sha256": "eab082d31905ad95270fe07c4c65abec72c15948402f3a7abac0c5a385167190"
+          "sha256": "a05634787011de944456c442d5c22667426f42d347bced5892377017f7d38f1d"
         },
         {
           "id": "tile-panel-en-us",
-          "sha256": "3d08ede6a402b5685c894ac2acf2fe7a1b6b185dcf2e12d2d7d58cfe0c2ab27d"
+          "sha256": "16a61158ea830fc7d5b56d0cbc315c895abff9cf3a9a1c54419705a414c9e160"
         },
         {
           "id": "typography-panel-en-us",
-          "sha256": "46485c2a1c32cb36d8ba5e1652da70bd59593f07a45532d49fd2fe3f555b748d"
+          "sha256": "9426ae4b02cfda1360602c6beccc0dcd2301d42e7cab62ece1fb52f4da617da0"
         },
         {
           "id": "latin-en-us",
@@ -139,7 +139,7 @@
       ],
       "fixtureCorpus": {
         "path": "tests/vectors/locales/en-US.json",
-        "sha256": "e28271fad3256c4d78a0b2dcad0f32baa3c9301ac735f617396b2f65444a38fa",
+        "sha256": "9fac94f501c7dab7508576027a114800260e3c1b698eed5e7e96c6822461a426",
         "cases": 4,
         "font": "dejavu-ui",
         "provenance": "recorded from mdux-textbake output: it pins the baker's behaviour and is not independent evidence of correct shaping (ADR-028 D4)"
@@ -329,37 +329,37 @@
         },
         {
           "id": "dejavu-entry",
-          "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+          "sha256": "21a609f46d94a53478efcefacad2624b87d19f39bc2f01daf6f4f8fcaa4e7bcb"
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "7eefee1d49ca3c6e2490dd546c9fb2070c96d29d9d8e881fd07bbf1e702f1c89"
+          "sha256": "b2a97b3deec45e902b0d17542059a8e6e9eabe275351f95de2772f79fc46ef5b"
         },
         {
           "id": "dejavu-patient",
-          "sha256": "c5c0ae4eb7b1fa8fda37b2a28384c127c5ec411d6759a4a105e24ec596d72a6e"
+          "sha256": "aab7383afeed67f34161bae63b025868c97bc297b2d2275154757e78dea5375c"
         },
         {
           "id": "dejavu-ui",
-          "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+          "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
         },
         {
           "id": "dejavu-ui-12",
-          "sha256": "9e0848bd5a41971fc8a4a84e4c8da63a253be31a7304aca6d5655f091f55d952"
+          "sha256": "19a7e9d2369aee31f616fc29768fa79c882f266c8d8ad8e12a9c41dc954a9853"
         },
         {
           "id": "dejavu-ui-bold-24",
-          "sha256": "0caeb72362e6240b490ff4bea81964530515e682eac49ab7d33fdcd3125803c2"
+          "sha256": "52d482846fa5de1738b5be25fdf541b1ed11d1696d546172823596d3af447371"
         }
       ],
       "packages": [
         {
           "id": "alarm-panel-fr-fr",
-          "sha256": "0ec4368daaad24210f61758a8b25cfe8a5e9d59083255be5314ebc6553fe0550"
+          "sha256": "85762e36eeec7c589e52124a11e1586a0499099aa3bd45dfa1d6db183844a040"
         },
         {
           "id": "button-panel-fr-fr",
-          "sha256": "4a94e24a5af9c6ff0acbc57d7fd9c3e5233b59229516f598bbf919ecabb2241b"
+          "sha256": "f21a382643f352e2cf03cd9511c77b41fb4d4e295d1edcf09d0a0fab90a5010a"
         },
         {
           "id": "chart-panel-fr-fr",
@@ -367,11 +367,11 @@
         },
         {
           "id": "choice-panel-fr-fr",
-          "sha256": "0ae96550ea8dfeaf58166f07219dffa3a0e9ba4c2fb82b7258e2895907201468"
+          "sha256": "89de1b07f29bcab84b3e329296e618424d62681eee3fe4e5ba148639adb362ef"
         },
         {
           "id": "endoscope-monitor-fr-fr",
-          "sha256": "036f4e0912ff98b120bdf023b1d5f3db6f655265942941fb5e741fcffe6e4ea8"
+          "sha256": "8bb14f405be3df18fb2d692990b2a9233147d7ee5fa300602f4e2046eb423f75"
         },
         {
           "id": "entry-panel-fr-fr",
@@ -379,19 +379,19 @@
         },
         {
           "id": "gallery-content-fr-fr",
-          "sha256": "68f74108502951a7d208b107c15fcef14bf9b20e811f60ebc3b5060d2a4ea787"
+          "sha256": "1d359a322867387dbb7460276d98462345ff7d3acf15d32add6d3fef3c04359a"
         },
         {
           "id": "gallery-entry-fr-fr",
-          "sha256": "ffe4e396866edbe44821bf918639c7fe0365ed48ff158d91dfe28e907d820fee"
+          "sha256": "dbf602eb2e047082d4e1150b1919abc54adba6bfb98279ebc1c315d7dd82e361"
         },
         {
           "id": "gallery-fr-fr",
-          "sha256": "a36865f2f2cd6e9f309879beb52f0bf67b913d6dccf3fd6c8d5d23b95a2a199c"
+          "sha256": "8f2359f858dfae2e1648cc665e496e76d336983cc0505a6db037138c0dbbd5cb"
         },
         {
           "id": "grouping-panel-fr-fr",
-          "sha256": "8e08639544a46b77a1a5aa9e2eaef1259ecbb50b8ce5ca471d6815d7272dc383"
+          "sha256": "1afd0fd89195cf45746af30b4d497046b86609d1ff4a2aa05675ff1e0fad1b31"
         },
         {
           "id": "keyboard-panel-fr-fr",
@@ -399,19 +399,19 @@
         },
         {
           "id": "locale-panel-fr-fr",
-          "sha256": "c7eaae07a5d822dedc4912e5c502d91ea4ed9ca0cc545dcd7fe43a9b0f747ccf"
+          "sha256": "7f20d991bba23d29b9f06634abb115a4cc095876f51ab65739d85c428e0418c6"
         },
         {
           "id": "pager-panel-fr-fr",
-          "sha256": "66f4ff5f5b3d128bc9442212a5815af92fc3cd27d94622b2f38ae87bd1308147"
+          "sha256": "e65f3acc3198ac5edfe0fb909a84fce6e061ca642be01d22870d3fb6fbb6f98b"
         },
         {
           "id": "patient-panel-fr-fr",
-          "sha256": "b3d190cbaacc5061c0a2cf32d875a1c56e47bda0e19715778f9f95e93ad9ee4f"
+          "sha256": "ee8c30a09f48ee470e709be91c544ed7211c0dc25a54986e95f44316d39aaac0"
         },
         {
           "id": "range-panel-fr-fr",
-          "sha256": "cb70922741ea5cdf1c80b39c36675d464521bd4ff981e2b755833a03b9484c47"
+          "sha256": "36a1c2ad44afb9a7fe2794abc7018ba6c7dfbc3bcba625ab13b834dc3a6b7d18"
         },
         {
           "id": "scalar-panel-fr-fr",
@@ -419,23 +419,23 @@
         },
         {
           "id": "schedule-panel-fr-fr",
-          "sha256": "0d8368faf647dfc710a074e8e924f662beb1d3850d9d460e6af92c1059ae7643"
+          "sha256": "f11735cd94ac30e05c0474e3f11cca8b08b8efa13e9ba8dc417ecf96f39ef28e"
         },
         {
           "id": "selection-panel-fr-fr",
-          "sha256": "ae675da9ca29c0774afa08afa39dd6c73906e8467aa5cc69e644ba18c611fb4e"
+          "sha256": "e06dc3075739b1525d4e87669587f77b23c871d0a1a2c4d27bc6d1e33d5e8476"
         },
         {
           "id": "table-panel-fr-fr",
-          "sha256": "25dd617ec456fb8d74e4895e7a28fed150a2f550d972b5b4b2a87e67ed554c3a"
+          "sha256": "33684458afed15ddeb731b0f536b7e37dd7a80bf4181b8e9abff7ff019354208"
         },
         {
           "id": "tile-panel-fr-fr",
-          "sha256": "46754d7e40d1f95d2d3401ad5789f3e16b87240ee75cdfaaff804407c0d20451"
+          "sha256": "6a850e3caf618f0425e54aac257f65d8cc3d65e0036826fb56e5a5bd45005afe"
         },
         {
           "id": "typography-panel-fr-fr",
-          "sha256": "fc330167f17a62d830c7072e304894bc2629231f54ff29206131d41c05fa1593"
+          "sha256": "d732c29633fecedd3f8cff7e46060f2f4990b0f2b663b57b5629e4e46f9b0e56"
         },
         {
           "id": "latin-fr-fr",
@@ -444,7 +444,7 @@
       ],
       "fixtureCorpus": {
         "path": "tests/vectors/locales/fr-FR.json",
-        "sha256": "d118087009bfd6f119918a1e03be528c32315ee2b081b7225557b3df77c62253",
+        "sha256": "e3abe6c4e3326e9e7ddacb0a49a00f3754ac0284f0fd5a80460a19acdde1e919",
         "cases": 4,
         "font": "dejavu-ui",
         "provenance": "recorded from mdux-textbake output: it pins the baker's behaviour and is not independent evidence of correct shaping (ADR-028 D4)"
@@ -634,27 +634,27 @@
         },
         {
           "id": "dejavu-entry",
-          "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+          "sha256": "21a609f46d94a53478efcefacad2624b87d19f39bc2f01daf6f4f8fcaa4e7bcb"
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "7eefee1d49ca3c6e2490dd546c9fb2070c96d29d9d8e881fd07bbf1e702f1c89"
+          "sha256": "b2a97b3deec45e902b0d17542059a8e6e9eabe275351f95de2772f79fc46ef5b"
         },
         {
           "id": "dejavu-patient",
-          "sha256": "c5c0ae4eb7b1fa8fda37b2a28384c127c5ec411d6759a4a105e24ec596d72a6e"
+          "sha256": "aab7383afeed67f34161bae63b025868c97bc297b2d2275154757e78dea5375c"
         },
         {
           "id": "dejavu-ui",
-          "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+          "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
         },
         {
           "id": "dejavu-ui-12",
-          "sha256": "9e0848bd5a41971fc8a4a84e4c8da63a253be31a7304aca6d5655f091f55d952"
+          "sha256": "19a7e9d2369aee31f616fc29768fa79c882f266c8d8ad8e12a9c41dc954a9853"
         },
         {
           "id": "dejavu-ui-bold-24",
-          "sha256": "0caeb72362e6240b490ff4bea81964530515e682eac49ab7d33fdcd3125803c2"
+          "sha256": "52d482846fa5de1738b5be25fdf541b1ed11d1696d546172823596d3af447371"
         }
       ],
       "packages": [
@@ -684,15 +684,15 @@
         },
         {
           "id": "gallery-content-ru-ru",
-          "sha256": "fb82a757b5f7818ecc0dd803dbf4d9384ee3075d16fee55cd1253e5f587fc303"
+          "sha256": "5433714dbfd26da7c0b04c80d40a6b69b7427c5bc64cc20039ceda0efa0bf0b2"
         },
         {
           "id": "gallery-entry-ru-ru",
-          "sha256": "21656f3dfcbe4e02218a60ac22d1ba3b248d81e6e3acd805424453e2617161f8"
+          "sha256": "68f02e679f25763b88849da4a9e2d56a43412f0b3cb9b6b44ef6f22fc2cbbefd"
         },
         {
           "id": "gallery-ru-ru",
-          "sha256": "f865f405e27b0e470ecd2b204d6ba1761694ec1be5b791233700e98568b87afe"
+          "sha256": "9524237cbcc51eb92ed8e3e870fad775351125d3680e3183048ed8e4e341606e"
         },
         {
           "id": "grouping-panel-ru-ru",
@@ -939,37 +939,37 @@
         },
         {
           "id": "dejavu-entry",
-          "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+          "sha256": "21a609f46d94a53478efcefacad2624b87d19f39bc2f01daf6f4f8fcaa4e7bcb"
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "7eefee1d49ca3c6e2490dd546c9fb2070c96d29d9d8e881fd07bbf1e702f1c89"
+          "sha256": "b2a97b3deec45e902b0d17542059a8e6e9eabe275351f95de2772f79fc46ef5b"
         },
         {
           "id": "dejavu-patient",
-          "sha256": "c5c0ae4eb7b1fa8fda37b2a28384c127c5ec411d6759a4a105e24ec596d72a6e"
+          "sha256": "aab7383afeed67f34161bae63b025868c97bc297b2d2275154757e78dea5375c"
         },
         {
           "id": "dejavu-ui",
-          "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+          "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
         },
         {
           "id": "dejavu-ui-12",
-          "sha256": "9e0848bd5a41971fc8a4a84e4c8da63a253be31a7304aca6d5655f091f55d952"
+          "sha256": "19a7e9d2369aee31f616fc29768fa79c882f266c8d8ad8e12a9c41dc954a9853"
         },
         {
           "id": "dejavu-ui-bold-24",
-          "sha256": "0caeb72362e6240b490ff4bea81964530515e682eac49ab7d33fdcd3125803c2"
+          "sha256": "52d482846fa5de1738b5be25fdf541b1ed11d1696d546172823596d3af447371"
         }
       ],
       "packages": [
         {
           "id": "alarm-panel-vi-vn",
-          "sha256": "9b4b11974d7f6cd19a240ceb379e2513722c042d5f4974f50bca3a50d4d187f2"
+          "sha256": "3d7c3c1e8c85d4205e0f1876cf6297419688fa0fc9f8095e5942a08be5d4612e"
         },
         {
           "id": "button-panel-vi-vn",
-          "sha256": "08af9d0c2fb400f2836b973e520401f294ed5a882bcdaa3600390bc28ab14703"
+          "sha256": "b1a950a80a0c74695a282f560003fe7cbea25121d98832ac9484c5b001b52df6"
         },
         {
           "id": "chart-panel-vi-vn",
@@ -989,19 +989,19 @@
         },
         {
           "id": "gallery-content-vi-vn",
-          "sha256": "b4714016034d4a2129b1e7ae0086ea0015f773f87ff299488c760b2ba05df604"
+          "sha256": "d516032d1b71c2322a6e732a8b47ef48e0aad837925347a5c6e9ed55bb5f50bb"
         },
         {
           "id": "gallery-entry-vi-vn",
-          "sha256": "fe8ff9b3cc8b9e45c470928faac846fc7f506ebdb6baa2cd2a26776ea48a2b46"
+          "sha256": "fe9814075839b0467145d5c8fcabd15e6eff894fc5d6634db713594b8578dbe0"
         },
         {
           "id": "gallery-vi-vn",
-          "sha256": "ed9aa19b361863c0f53f5c89cf014172f4b423089123b5e6205f54277ab87d15"
+          "sha256": "dbe111d0d6bdab9d04fea319c0ed02e2a4d0f800bba789c8474d2156dcaede14"
         },
         {
           "id": "grouping-panel-vi-vn",
-          "sha256": "477055ba4836613121e1c87d78e579f6af1e219580d570743bcc8fb2782c6d0e"
+          "sha256": "c746d3d250019633343d8e460c83f45f19e85673b5189c4eb6bb4f0917b83f47"
         },
         {
           "id": "keyboard-panel-vi-vn",
@@ -1009,7 +1009,7 @@
         },
         {
           "id": "locale-panel-vi-vn",
-          "sha256": "5e876d0bfb25fe32a2dc2e8dc6361ed63813a6eb7abbcf2ab5f9db7d4aab38f8"
+          "sha256": "77857e81fccdf7123f892a9fdf0ee1b2a9b31db51813b748ed293fd1b0eb6567"
         },
         {
           "id": "pager-panel-vi-vn",
@@ -1017,7 +1017,7 @@
         },
         {
           "id": "patient-panel-vi-vn",
-          "sha256": "b69a6625cb703492410e9fffe9b76f1f5c98767201cffec989ae3387bd5ef453"
+          "sha256": "4415bb9df2480f32ad6498a9303a2bdbe25c20ddca203823951df8c85e047cf5"
         },
         {
           "id": "range-panel-vi-vn",
@@ -1033,11 +1033,11 @@
         },
         {
           "id": "selection-panel-vi-vn",
-          "sha256": "72dfeda7583e5ca6243c1399871261d30966ce66ceb787385367c3c00df24277"
+          "sha256": "7ce290240c959f39582b485187390947fb8deaa7f6ca8bf2bf5bf501a4d74dc4"
         },
         {
           "id": "table-panel-vi-vn",
-          "sha256": "19742180bf5f7f5eacca5a9956fba320851ab25cb005ebebe6e62c751e18897c"
+          "sha256": "aaab7ed605f877521c335284939a209b6678175b8243b6c4f2b1f5e94708a740"
         },
         {
           "id": "tile-panel-vi-vn",

@@ -13,7 +13,7 @@
     {
       "id": "quantity-panel",
       "role": "screenPackage",
-      "sha256": "8deab8ef8472084d6a017cb17f42605f71a981771c6ecf896ed9b2f4c900f40d"
+      "sha256": "7d4b5aa290bdd4e31b8b7dd9a64984e90036dc313c35f60132c3ec5a1163248e"
     },
     {
       "id": "quantity-panel",
@@ -29,49 +29,49 @@
       "id": "gallery-entry-en-us",
       "locale": "en-US",
       "role": "textPackage",
-      "sha256": "07d794ddd8c5a85f5ebe50f1931c99af912e4c9d29b69101db6e580bb0d0d0ea"
+      "sha256": "68b14bab8263f4fb34e4dde09baf41d64265e9db71b71d3c210f31205093b2f1"
     },
     {
       "id": "dejavu-entry",
       "locale": "en-US",
       "role": "fontPackage",
-      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+      "sha256": "21a609f46d94a53478efcefacad2624b87d19f39bc2f01daf6f4f8fcaa4e7bcb"
     },
     {
       "id": "gallery-entry-fr-fr",
       "locale": "fr-FR",
       "role": "textPackage",
-      "sha256": "ffe4e396866edbe44821bf918639c7fe0365ed48ff158d91dfe28e907d820fee"
+      "sha256": "dbf602eb2e047082d4e1150b1919abc54adba6bfb98279ebc1c315d7dd82e361"
     },
     {
       "id": "dejavu-entry",
       "locale": "fr-FR",
       "role": "fontPackage",
-      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+      "sha256": "21a609f46d94a53478efcefacad2624b87d19f39bc2f01daf6f4f8fcaa4e7bcb"
     },
     {
       "id": "gallery-entry-ru-ru",
       "locale": "ru-RU",
       "role": "textPackage",
-      "sha256": "21656f3dfcbe4e02218a60ac22d1ba3b248d81e6e3acd805424453e2617161f8"
+      "sha256": "68f02e679f25763b88849da4a9e2d56a43412f0b3cb9b6b44ef6f22fc2cbbefd"
     },
     {
       "id": "dejavu-entry",
       "locale": "ru-RU",
       "role": "fontPackage",
-      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+      "sha256": "21a609f46d94a53478efcefacad2624b87d19f39bc2f01daf6f4f8fcaa4e7bcb"
     },
     {
       "id": "gallery-entry-vi-vn",
       "locale": "vi-VN",
       "role": "textPackage",
-      "sha256": "fe8ff9b3cc8b9e45c470928faac846fc7f506ebdb6baa2cd2a26776ea48a2b46"
+      "sha256": "fe9814075839b0467145d5c8fcabd15e6eff894fc5d6634db713594b8578dbe0"
     },
     {
       "id": "dejavu-entry",
       "locale": "vi-VN",
       "role": "fontPackage",
-      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+      "sha256": "21a609f46d94a53478efcefacad2624b87d19f39bc2f01daf6f4f8fcaa4e7bcb"
     }
   ],
   "kind": "scenario",

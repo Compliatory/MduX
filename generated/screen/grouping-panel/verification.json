@@ -4,7 +4,7 @@
     {
       "id": "grouping-panel",
       "role": "screenPackage",
-      "sha256": "0df3a7d684e4d1f5be8ac4fdf90b69bb9bc43751aa5a38943e391f544df76057"
+      "sha256": "e0a441191b5b52b982e0aee8516fb4406a52c48fdaf35da4ae80178fcd47cbc2"
     },
     {
       "id": "grouping-panel",
@@ -20,25 +20,25 @@
       "id": "grouping-panel-en-us",
       "locale": "en-US",
       "role": "textPackage",
-      "sha256": "09a242dc5884be55a70e5dc56084c837f7dd83bb4ab2b4891c97b21ac700f2fc"
+      "sha256": "7c30983e16c3db7d027eb0b324f739651234d0d0b0a21c6b4c075ea83b8d1b3f"
     },
     {
       "id": "dejavu-ui",
       "locale": "en-US",
       "role": "fontPackage",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     },
     {
       "id": "grouping-panel-fr-fr",
       "locale": "fr-FR",
       "role": "textPackage",
-      "sha256": "8e08639544a46b77a1a5aa9e2eaef1259ecbb50b8ce5ca471d6815d7272dc383"
+      "sha256": "1afd0fd89195cf45746af30b4d497046b86609d1ff4a2aa05675ff1e0fad1b31"
     },
     {
       "id": "dejavu-ui",
       "locale": "fr-FR",
       "role": "fontPackage",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     },
     {
       "id": "grouping-panel-ru-ru",
@@ -50,19 +50,19 @@
       "id": "dejavu-ui",
       "locale": "ru-RU",
       "role": "fontPackage",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     },
     {
       "id": "grouping-panel-vi-vn",
       "locale": "vi-VN",
       "role": "textPackage",
-      "sha256": "477055ba4836613121e1c87d78e579f6af1e219580d570743bcc8fb2782c6d0e"
+      "sha256": "c746d3d250019633343d8e460c83f45f19e85673b5189c4eb6bb4f0917b83f47"
     },
     {
       "id": "dejavu-ui",
       "locale": "vi-VN",
       "role": "fontPackage",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     }
   ],
   "kind": "screen",

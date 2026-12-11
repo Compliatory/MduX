@@ -57,7 +57,7 @@
       "byteLength": 42,
       "byteOffset": 378,
       "id": "STR-AP-MSG-BATTERY",
-      "sha256": "9dfd4877dd29d74defb31f7d6c1fa6f0d45a389d7735d75a2185eb8902d13e6d"
+      "sha256": "d71ad9517c7ae974e09332e21558b0918320972e007130d20fbbad26ad1605e8"
     },
     {
       "byteLength": 66,
@@ -70,6 +70,6 @@
   "sidecar": {
     "byteLength": 486,
     "path": "runs.bin",
-    "sha256": "5ec0813ac42e87a193cbc795632d54beb6f1150eec66b13b44e4c6c9a4f234ad"
+    "sha256": "d01bace004c68b0132fdcca5cf98c2828483d9bc5386a33dc32952d0090e8c47"
   }
 }

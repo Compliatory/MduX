@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/font/dejavu-entry/package.json",
-      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+      "sha256": "21a609f46d94a53478efcefacad2624b87d19f39bc2f01daf6f4f8fcaa4e7bcb"
     },
     {
       "path": "generated/text/entry-panel-en-us/package.json",
@@ -192,7 +192,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "7c3a80c421970c91fb4c67d8538a28ade43a0c424ccf80506075c04dd11fca22"
+      "sha256": "392bb137fe049ed11631840a587bf17bd21647a37e67c8f6598b0b48117a4e70"
     }
   ],
   "recipe": {

@@ -50,7 +50,7 @@
       "byteLength": 54,
       "byteOffset": 840,
       "id": "STR-GA-C-PARAGRAPH",
-      "sha256": "8b776007a6ffd7f28b7e7348681fd5045cd6ef859171e57bd4e7a80422d8b054"
+      "sha256": "64e45381f928b5014f825570b797148561dea23c292b9693b421d663c55f584c"
     },
     {
       "byteLength": 24,
@@ -68,7 +68,7 @@
       "byteLength": 24,
       "byteOffset": 948,
       "id": "STR-GA-C-CARD",
-      "sha256": "a30f837e9dfb2b2e0571df7b02afdf4bb790f2d9bac80d8af705716d23badd7b"
+      "sha256": "148711ffe45e8c028345718357a25314138ae26274dba68a8bb0ff3206a23c68"
     },
     {
       "byteLength": 42,
@@ -81,6 +81,6 @@
   "sidecar": {
     "byteLength": 1014,
     "path": "runs.bin",
-    "sha256": "445a86979b64210f2d9966883e1fdff016afdc6c027b80482400e9a5238ce413"
+    "sha256": "ba08435d8ff130828a0ebb27b7111ea283091e55601bde4b298f8281a01981fd"
   }
 }

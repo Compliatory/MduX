@@ -53,7 +53,7 @@
           },
           {
             "slot": 3,
-            "x": 202
+            "x": 201
           }
         ]
       ],
@@ -81,7 +81,7 @@
           "pattern": "####"
         }
       ],
-      "width": 243
+      "width": 242
     },
     {
       "baseline": 13,
@@ -142,7 +142,7 @@
           "variants": 12
         }
       ],
-      "width": 88
+      "width": 87
     },
     {
       "baseline": 13,
@@ -233,7 +233,7 @@
           },
           {
             "slot": 1,
-            "x": 93
+            "x": 92
           }
         ]
       ],
@@ -251,7 +251,7 @@
           "pattern": "####"
         }
       ],
-      "width": 134
+      "width": 133
     }
   ],
   "normalization": "NFC",
@@ -284,7 +284,7 @@
       "byteLength": 48,
       "byteOffset": 138,
       "id": "clock.DateFull.0.0.2",
-      "sha256": "deca4ba60f63955d7f866929cf967bd762c6167140c2e8bf7f44b0cc1400f5fa"
+      "sha256": "68e6c4a580b0d1d53920aace774c716dc2dd1e51801fee739253f265372be3fb"
     },
     {
       "byteLength": 30,
@@ -374,7 +374,7 @@
       "byteLength": 54,
       "byteOffset": 606,
       "id": "clock.DateFull.0.4.8",
-      "sha256": "bf7ec5219cc18290ae620eedb4966ea79b521d85714ea3d3eb937d2612e89bed"
+      "sha256": "4838bc30d0bff766e33169036a497d4e92580a19fc9c6be92e2be9dd57f142ed"
     },
     {
       "byteLength": 42,
@@ -386,7 +386,7 @@
       "byteLength": 48,
       "byteOffset": 702,
       "id": "clock.DateFull.0.4.10",
-      "sha256": "e4a6ea397290b5ae3fe4bc86e54a945c096497b84e2e20c1becd3859005e2daf"
+      "sha256": "54cc0a720a72bca570563984206fcc8981ba3a4030da8101a0785f6948f36d2b"
     },
     {
       "byteLength": 48,
@@ -398,7 +398,7 @@
       "byteLength": 6,
       "byteOffset": 798,
       "id": "clock.DateFull.0.5",
-      "sha256": "b6760bdaa4774b57e6e802800a2e1c37664199464814c0da9d15fc997bba9fba"
+      "sha256": "e67f2eb71e10ee4b59920715e306122bee27e851468848d17a7d1ba8fc12398e"
     },
     {
       "byteLength": 24,
@@ -422,7 +422,7 @@
       "byteLength": 30,
       "byteOffset": 882,
       "id": "calendar.field.0.0.3",
-      "sha256": "b09ae616c13b07bfbc2d08d1ca70c84d259b795f8bef091dbf6bf860daaa55fe"
+      "sha256": "acfccce2c345a8a3ef51b064591ee9b32d156483ab639189007b0b342d7add55"
     },
     {
       "byteLength": 36,
@@ -482,7 +482,7 @@
       "byteLength": 54,
       "byteOffset": 1194,
       "id": "calendar.month.0.0.8",
-      "sha256": "b57f5bb827cc3db50f83a3603922e5423663b8d00b3a2cf43526513fd7096870"
+      "sha256": "005cc9b2956452fd6852e047ed9327f1da38b0b7adf3352517bd758316cb8eb9"
     },
     {
       "byteLength": 42,
@@ -494,7 +494,7 @@
       "byteLength": 48,
       "byteOffset": 1290,
       "id": "calendar.month.0.0.10",
-      "sha256": "91919ecd2b75ef82246d6e4ec7586807d981553f2113b8ef8fe837b7acb9220c"
+      "sha256": "74fb7adc50283e849d90f983abb3b36662035b7831c8449a9f0582b2b8933dc0"
     },
     {
       "byteLength": 48,
@@ -506,13 +506,13 @@
       "byteLength": 30,
       "byteOffset": 1386,
       "id": "calendar.monthShort.0.0.0",
-      "sha256": "ac2b34b1b61dc68cac7cff1b4f3d42477014ca1ce72537922e0cae43283c21dd"
+      "sha256": "21cbd245c1d2e58a64c4815fd625343db592284810e3689139f59497e9401fc5"
     },
     {
       "byteLength": 30,
       "byteOffset": 1416,
       "id": "calendar.monthShort.0.0.1",
-      "sha256": "013ab0b81ca7abce74598393e8d63d3a71dcbba2df41fe0463662d925ee989ab"
+      "sha256": "3983973b0c1bea2b7473e1b27e32f46a8c2fff23eb095d07099446f738e5932c"
     },
     {
       "byteLength": 24,
@@ -524,7 +524,7 @@
       "byteLength": 24,
       "byteOffset": 1470,
       "id": "calendar.monthShort.0.0.3",
-      "sha256": "a7316c8cc768e30909267f60b2bc1e44a7b4d60455cd120458f4563e68b41900"
+      "sha256": "f4dbe09233c228e22d4d199d3fb55212eedc85f09612c24841c916e6a339bcdf"
     },
     {
       "byteLength": 18,
@@ -566,7 +566,7 @@
       "byteLength": 24,
       "byteOffset": 1644,
       "id": "calendar.monthShort.0.0.10",
-      "sha256": "aeb4f6ba50b847bb087c2678fdafe1f9a55655479401ce14ff9bf5fa50f7f0dd"
+      "sha256": "b23f1f35902ae39c7e4ac3696f95e5c8693dcec986d89ed63fbbf8c3b1fa3e3f"
     },
     {
       "byteLength": 24,
@@ -584,13 +584,13 @@
       "byteLength": 24,
       "byteOffset": 1716,
       "id": "calendar.weekday.0.0.1",
-      "sha256": "a354b3b118473dc537781e89e49b891b3ed52fad3e7535b52acce91996e39519"
+      "sha256": "60d6560a1399e708391bf918946f9a1469cb6649b09bca324e783b080aaa2b97"
     },
     {
       "byteLength": 24,
       "byteOffset": 1740,
       "id": "calendar.weekday.0.0.2",
-      "sha256": "34c7d284a659f4e34d15ef062d50fe3fd2302119c1e9003381311599f052d049"
+      "sha256": "57e1f87130fe86727fe4ecba1d49a90b301ffd9f651710988f1956f3ba3ef425"
     },
     {
       "byteLength": 24,
@@ -668,7 +668,7 @@
       "byteLength": 54,
       "byteOffset": 2106,
       "id": "calendar.title.0.0.8",
-      "sha256": "b57f5bb827cc3db50f83a3603922e5423663b8d00b3a2cf43526513fd7096870"
+      "sha256": "005cc9b2956452fd6852e047ed9327f1da38b0b7adf3352517bd758316cb8eb9"
     },
     {
       "byteLength": 42,
@@ -680,7 +680,7 @@
       "byteLength": 48,
       "byteOffset": 2202,
       "id": "calendar.title.0.0.10",
-      "sha256": "91919ecd2b75ef82246d6e4ec7586807d981553f2113b8ef8fe837b7acb9220c"
+      "sha256": "74fb7adc50283e849d90f983abb3b36662035b7831c8449a9f0582b2b8933dc0"
     },
     {
       "byteLength": 48,
@@ -692,13 +692,13 @@
       "byteLength": 6,
       "byteOffset": 2298,
       "id": "calendar.title.0.1",
-      "sha256": "8160e1bf5faa4df57e03db50205f74d4ba2e6080886dc3d50b34863ec74f1629"
+      "sha256": "c1cc63ed26fb583cb4ded08bae14260a1d72576bc9236ff6460e45adcdcae040"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 2304,
     "path": "runs.bin",
-    "sha256": "d99069d5c65ff0cada157d305a3af0884781e6563ef6c8be0213908fc26b9b71"
+    "sha256": "a11638610acaf1ee862eb5d8228acd7fa0e116b06e15a4cb125aa6d1cb263df1"
   }
 }

@@ -4,12 +4,12 @@
     {
       "locale": "en-US",
       "packageId": "schedule-panel-en-us",
-      "packageSha256": "4db043137ca666c94ad42a88acf8acb2975d11b004554a4cecfd33605570ec9b"
+      "packageSha256": "431a240e27f01e92dbc6cf3f0c07275b17330a964d5df8bb168a4008188ac60c"
     },
     {
       "locale": "fr-FR",
       "packageId": "schedule-panel-fr-fr",
-      "packageSha256": "0d8368faf647dfc710a074e8e924f662beb1d3850d9d460e6af92c1059ae7643"
+      "packageSha256": "f11735cd94ac30e05c0474e3f11cca8b08b8efa13e9ba8dc417ecf96f39ef28e"
     },
     {
       "locale": "ru-RU",

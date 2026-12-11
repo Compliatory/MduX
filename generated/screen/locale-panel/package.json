@@ -4,12 +4,12 @@
     {
       "locale": "en-US",
       "packageId": "locale-panel-en-us",
-      "packageSha256": "1241268ba83777ed662857e5544160619385d85b312d53382990b6f845552939"
+      "packageSha256": "f386238a7a8c3d0b738667ba6945148d1276e644d91a81dcddcdd58a28335773"
     },
     {
       "locale": "fr-FR",
       "packageId": "locale-panel-fr-fr",
-      "packageSha256": "c7eaae07a5d822dedc4912e5c502d91ea4ed9ca0cc545dcd7fe43a9b0f747ccf"
+      "packageSha256": "7f20d991bba23d29b9f06634abb115a4cc095876f51ab65739d85c428e0418c6"
     },
     {
       "locale": "ru-RU",
@@ -19,7 +19,7 @@
     {
       "locale": "vi-VN",
       "packageId": "locale-panel-vi-vn",
-      "packageSha256": "5e876d0bfb25fe32a2dc2e8dc6361ed63813a6eb7abbcf2ab5f9db7d4aab38f8"
+      "packageSha256": "77857e81fccdf7123f892a9fdf0ee1b2a9b31db51813b748ed293fd1b0eb6567"
     }
   ],
   "approvedThemes": [

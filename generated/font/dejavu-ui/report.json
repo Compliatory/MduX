@@ -3042,6 +3042,15 @@
       }
     ],
     "id": "dejavu-ui",
+    "kerning": {
+      "legacyKern": "agrees",
+      "legacyPairsCompared": 32004,
+      "pairs": 495,
+      "source": "GPOS",
+      "unkernedFaces": [
+        "recipes/font/noto-sans/NotoSans-Regular.ttf"
+      ]
+    },
     "lineBox": {
       "ascent": 15,
       "descent": 4
@@ -3151,7 +3160,7 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     },
     {
       "path": "atlas.bin",

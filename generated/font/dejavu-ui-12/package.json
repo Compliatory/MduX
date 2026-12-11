@@ -550,7 +550,73 @@
     }
   ],
   "id": "dejavu-ui-12",
-  "kerning": [],
+  "kerning": [
+    {
+      "adjustment": -36,
+      "left": 45,
+      "right": 121
+    },
+    {
+      "adjustment": -131,
+      "left": 114,
+      "right": 45
+    },
+    {
+      "adjustment": -188,
+      "left": 114,
+      "right": 46
+    },
+    {
+      "adjustment": -36,
+      "left": 114,
+      "right": 58
+    },
+    {
+      "adjustment": -45,
+      "left": 114,
+      "right": 99
+    },
+    {
+      "adjustment": -45,
+      "left": 114,
+      "right": 101
+    },
+    {
+      "adjustment": -36,
+      "left": 114,
+      "right": 104
+    },
+    {
+      "adjustment": -36,
+      "left": 114,
+      "right": 109
+    },
+    {
+      "adjustment": -36,
+      "left": 114,
+      "right": 110
+    },
+    {
+      "adjustment": -36,
+      "left": 114,
+      "right": 114
+    },
+    {
+      "adjustment": -36,
+      "left": 121,
+      "right": 45
+    },
+    {
+      "adjustment": -292,
+      "left": 121,
+      "right": 46
+    },
+    {
+      "adjustment": -149,
+      "left": 121,
+      "right": 58
+    }
+  ],
   "kind": "font",
   "locales": [
     "en-US",

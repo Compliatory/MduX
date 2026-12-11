@@ -20,6 +20,12 @@
       }
     ],
     "id": "dejavu-digits-bold-40",
+    "kerning": {
+      "legacyKern": "agrees",
+      "legacyPairsCompared": 289,
+      "pairs": 0,
+      "source": "GPOS"
+    },
     "locale": "",
     "locales": [
       "en-US",

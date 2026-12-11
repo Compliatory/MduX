@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/screen/region-panel/package.json",
-      "sha256": "f16af1ff787fd3e0efb47e8123afb3b0bff6c3ef94d2b7a027511723a0cae091"
+      "sha256": "4e3dc387bceb98a75753e6d55b6cb2fbcd9ca83c86d75088043ab4fa19d6a663"
     }
   ],
   "options": {
@@ -37,7 +37,7 @@
     },
     {
       "path": "scenario-verification.json",
-      "sha256": "9ce0d9b9dab889571bcbea32ee069e50fa502350d632a59f628eb10e02c8a5cd"
+      "sha256": "e9124cb8a9c15fb66d72dcd57eff50aa5b61ca7f4a7241a5ed42ac808c6c0137"
     }
   ],
   "recipe": {

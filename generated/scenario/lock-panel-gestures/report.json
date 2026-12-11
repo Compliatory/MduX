@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/screen/lock-panel/package.json",
-      "sha256": "594559fd27b01b132a2760a2ce77e6d9b068cff175c8373c249607b0781f84bc"
+      "sha256": "8253e110978fe13a31d252997b69ef2a1287447121c30d17d96485b0a3b705dd"
     }
   ],
   "options": {
@@ -35,7 +35,7 @@
     },
     {
       "path": "scenario-verification.json",
-      "sha256": "639d77d007a1995bcfd90e7a5913a95791610af3b613104f459bba28617edb4e"
+      "sha256": "de06eadb9509c6f15b9f5d5915a58a6174bde73e3e07b68758606a43bfad5630"
     }
   ],
   "recipe": {

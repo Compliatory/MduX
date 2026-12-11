@@ -6,23 +6,23 @@
     },
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     },
     {
       "path": "generated/text/alarm-panel-en-us/package.json",
-      "sha256": "3824b065405ddf98c6905ee75fe503b6b1fc19851831dd13ee36c712aadc8fe2"
+      "sha256": "370ee8dfd4bcb2c399b69897c8ea5a024cf6131f8d89689a96cc2ea73b01ddf3"
     },
     {
       "path": "generated/text/alarm-panel-en-us/runs.bin",
-      "sha256": "d620d6e93a0034b38919a5d8421c9058fd79774902776bb3c98cfcdd109af373"
+      "sha256": "61aad072fbd723321e43696058f73a512d11e3bad994300c6779ea0d42fe0202"
     },
     {
       "path": "generated/text/alarm-panel-fr-fr/package.json",
-      "sha256": "0ec4368daaad24210f61758a8b25cfe8a5e9d59083255be5314ebc6553fe0550"
+      "sha256": "85762e36eeec7c589e52124a11e1586a0499099aa3bd45dfa1d6db183844a040"
     },
     {
       "path": "generated/text/alarm-panel-fr-fr/runs.bin",
-      "sha256": "272e49473c987c48b1f5da1bcdd82a6ff9219600134e03e9f4de506b52fb9011"
+      "sha256": "125efbed36d862783ebcc50c61be0790d5b870918c8e38f263cb1f4a0248bb7f"
     },
     {
       "path": "generated/text/alarm-panel-ru-ru/package.json",
@@ -34,11 +34,11 @@
     },
     {
       "path": "generated/text/alarm-panel-vi-vn/package.json",
-      "sha256": "9b4b11974d7f6cd19a240ceb379e2513722c042d5f4974f50bca3a50d4d187f2"
+      "sha256": "3d7c3c1e8c85d4205e0f1876cf6297419688fa0fc9f8095e5942a08be5d4612e"
     },
     {
       "path": "generated/text/alarm-panel-vi-vn/runs.bin",
-      "sha256": "5ec0813ac42e87a193cbc795632d54beb6f1150eec66b13b44e4c6c9a4f234ad"
+      "sha256": "d01bace004c68b0132fdcca5cf98c2828483d9bc5386a33dc32952d0090e8c47"
     },
     {
       "path": "generated/theme/light/package.json",
@@ -117,7 +117,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "3c8143e3f9563d9069b9690ace1f3e82ae4595a524601d7d28517c2ec47c4d7e"
+      "sha256": "bfb638fad4245c0496d416f9bfcb4307bad6ecd0b5a0e9d1490d32f8e513609f"
     },
     {
       "path": "states.json",
@@ -125,7 +125,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "563c5988fe0cb949b0ed25d591d31fea87aab998ee5a970071a953f94b843ee0"
+      "sha256": "4b3ec790ab76367fec446c494050e3998ee0643ae55954d30b3fbd39fb8b65f7"
     }
   ],
   "recipe": {
