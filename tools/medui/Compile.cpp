@@ -1825,6 +1825,27 @@ void removeGated(std::vector<ast::Node>& nodes, std::string_view role, std::vect
     }
 }
 
+/// Removes the names of absent nodes from a focus order, in either form: a flat list of names, or a list of groups of
+/// them. A group left with nothing is dropped, since an empty group is not one the focus planner accepts.
+void dropAbsent(ast::Value& list, std::span<const std::string> absent) {
+    std::vector<std::shared_ptr<ast::Value>> kept;
+    for (const std::shared_ptr<ast::Value>& entry : list.list) {
+        if (entry == nullptr) {
+            kept.push_back(entry);
+        } else if (!entry->list.empty()) {
+            // The copy of the screen shares its values with the whole screen's: edit a copy of this group.
+            auto group = std::make_shared<ast::Value>(*entry);
+            dropAbsent(*group, absent);
+            if (!group->list.empty()) {
+                kept.push_back(std::move(group));
+            }
+        } else if (entry->kind == ast::ValueKind::List || !std::ranges::contains(absent, entry->text)) {
+            kept.push_back(entry);  // an empty group the author wrote is the semantic stage's to refuse
+        }
+    }
+    list.list = std::move(kept);
+}
+
 /// The source `role` is compiled from: a node it may not use is not in it, and the screen's focus order does not name
 /// one. A name something else still uses is a dangling reference that the semantic stage then refuses.
 [[nodiscard]] ast::Screen forRole(const ast::Screen& full, std::string_view role, std::vector<std::string>& absent) {
@@ -1834,9 +1855,7 @@ void removeGated(std::vector<ast::Node>& nodes, std::string_view role, std::vect
         if (field.name == "focus_order" && field.value != nullptr) {
             // The copy of the screen shares its values with the whole screen's: edit a copy of this one.
             field.value = std::make_shared<ast::Value>(*field.value);
-            std::erase_if(field.value->list, [&](const std::shared_ptr<ast::Value>& entry) {
-                return entry != nullptr && std::ranges::contains(absent, entry->text);
-            });
+            dropAbsent(*field.value, absent);
         }
     }
     return screen;

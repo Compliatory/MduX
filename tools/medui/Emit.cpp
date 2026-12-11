@@ -1520,10 +1520,11 @@ renderProduct(std::string_view bytes, const std::string& packageDisplay, std::ve
         body += "};\n\n";
     }
     body += std::format("[[nodiscard]] constexpr mdux::medui::ProductPackage package() noexcept {{\n"
-                        "    return {{.id = {}, .start = {}, .frame = {}, .screens = screens, .edges = edges, .layers = layers, .pagers = pagers}};\n}}\n\n",
+                        "    return {{.id = {}, .start = {}, .frame = {}, .screens = screens, .edges = edges, .layers = layers, .pagers = pagers, .role = {}}};\n}}\n\n",
                         quoted(package.id),
                         quoted(package.start),
-                        quoted(package.frame));
+                        quoted(package.frame),
+                        quoted(package.role));
     body += "static_assert(package().consistent());\n\n";
     body += std::format("}}  // namespace mdux::medui::generated::{}\n", outputs.stem);
 
