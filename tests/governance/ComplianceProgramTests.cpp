@@ -521,7 +521,7 @@ TEST_CASE("parse() rejects an unknown member, a missing member, and a bad enum",
     CHECK(!ComplianceProgram::parse("not json at all").has_value());
 }
 
-TEST_CASE("parse() validates what it parsed, not just the JSON shape", "evidence-unit") {
+TEST_CASE("A compliance program's parse() validates what it parsed, not just the JSON shape", "evidence-unit") {
     // A program whose JSON is impeccable but whose hazard control dangles must not load.
     ComplianceProgram program = validProgram();
     const auto text = program.write();
@@ -540,7 +540,7 @@ TEST_CASE("parse() validates what it parsed, not just the JSON shape", "evidence
     CHECK(!ComplianceProgram::parse(mutated).has_value());
 }
 
-TEST_CASE("describe() names every governance error", "evidence-unit") {
+TEST_CASE("describe() names every governance error, the compliance program's included", "evidence-unit") {
     // Every enumerator, not a hand-copied subset: a new code with no description would otherwise
     // reach a release gate's output as "unrecognized governance error".
     constexpr auto last = static_cast<std::uint8_t>(GovernanceError::MalformedComplianceProgram);

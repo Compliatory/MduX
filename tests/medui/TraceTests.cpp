@@ -903,7 +903,7 @@ struct ABindingIsNotPortableBetweenScreensState {
 };
 
 const mdux::spec::Register aBindingIsNotPortableBetweenScreens{
-    "A binding built for one screen is refused by another",
+    "A trace binding built for one screen is refused by another",
     "evidence-unit",
     [] {
         return speclab::Test<ABindingIsNotPortableBetweenScreensState>("screen-signal-binding-is-not-portable")
