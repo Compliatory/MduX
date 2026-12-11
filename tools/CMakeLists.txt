@@ -504,6 +504,7 @@ target_sources(MduXTextBakeLib
             text/Truetype.cppm
             text/Gpos.cppm
             text/Gsub.cppm
+            text/Joining.cppm
             text/OtLayout.cppm
             text/Normalize.cppm
             text/Bidi.cppm
@@ -515,6 +516,7 @@ target_sources(MduXTextBakeLib
         text/Truetype.cpp
         text/Gpos.cpp
         text/Gsub.cpp
+        text/Joining.cpp
         text/OtLayout.cpp
         text/Normalize.cpp
         text/Bidi.cpp

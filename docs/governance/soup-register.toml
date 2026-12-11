@@ -194,6 +194,9 @@ BidiMirroring d7afdadd1bbd66f5a663ac0e8f7958f18fd9491fc0bc59ec5877cb82db71db7d,
 DerivedBidiClass 71ed943a49c58568d8d92e80ecc2ba2f06e62aee9c8ebb0e6e8bd2c3ed8b180e,
 BidiTest 93e5eb9d88ca89dcf895f5576486a3363762ad2aa8f2db2fa56fe60cb82b9520,
 BidiCharacterTest d04a51a90052dcd71c4e91ee5b3a9d973ee35c12406b5a99875ac8163c8f2804.
+ArabicShaping.txt (Joining_Type and Joining_Group), committed beside them, gives tools/text/generate_joining.py the table
+of mdux.tools.joining that selects an Arabic letter's form (ADR-088); sha256
+764f420cedfc8b43d9fec251c957a5d55fc45d40f6573f162990ed1dce7e36e0. A test holds the generated table to that digest.
 """
 
 [[entries]]
