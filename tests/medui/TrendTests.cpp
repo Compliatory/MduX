@@ -360,6 +360,9 @@ const mdux::spec::Register trendAxis{
                       changed              = spec;
                       changed.maxIntervalS = 0;
                       fails(changed, "no join limit");
+                      changed          = spec;
+                      changed.xMinimum = std::numeric_limits<std::int64_t>::min();
+                      fails(changed, "a span too large to negate");
 
                       for (const std::string_view locale : {"en-us", "fr-fr", "ru-ru", "vi-vn"}) {
                           const Words words{locale};

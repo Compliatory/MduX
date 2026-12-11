@@ -6874,7 +6874,8 @@ template <typename Member>
         const bool bars    = spec->kind == ChartKind::BarChart;
         const bool scatter = spec->kind == ChartKind::ScatterChart;
         if (spec->kind == ChartKind::TrendChart) {
-            const std::int64_t span = -spec->xMinimum;
+            // Bounded before it is negated: a malformed package may hold the least int64. Zero fails the range below.
+            const std::int64_t span = spec->xMinimum < -maxTrendSpanS || spec->xMinimum > 0 ? 0 : -spec->xMinimum;
             if (spec->xMaximum != 0 || spec->xFractionDigits != 0 || span < minTrendSpanS || span > maxTrendSpanS || span % 60 != 0
                 || (spec->timeFormat != ClockFormat::TimeSeconds && spec->timeFormat != ClockFormat::Time12) || spec->maxIntervalS == 0
                 || std::cmp_greater(spec->maxIntervalS, span) || spec->labelWidth < trendLabelMinimum || spec->labelWidth > trendLabelLimit
