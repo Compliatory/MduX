@@ -198,6 +198,10 @@ const mdux::spec::Register selects{
                       checks.expect(ms::roleVariant(alone, "clinician") == nullptr, "a missing variant is not another role's");
                       const std::array<ms::ScreenPackage, 2> twins{service, service};
                       checks.expect(ms::roleVariant(twins, "service") == nullptr, "two variants of one role are ambiguous");
+                      const ms::ScreenPackage elsewhere = variant("settings-service", "service", serviceNodes);
+                      const std::array<ms::ScreenPackage, 2> strangers{clinician, elsewhere};
+                      checks.expect(ms::roleVariant(strangers, "service") == nullptr && ms::roleVariant(strangers, "clinician") == nullptr,
+                                    "two screens of different stems are not variants of one");
                       ms::ScreenPackage otherSet = clinician;
                       constexpr std::array<std::string_view, 3> wider{"clinician", "service", "engineer"};
                       otherSet.roles = wider;

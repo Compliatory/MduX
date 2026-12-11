@@ -52,7 +52,16 @@ the space a gated control leaves.
    role, or another, is locked out. A package that is no variant is unaffected.
 5. **`CompiledNode::gate`** records, as a bitmask over the package's role list, who may use a node. It is checked by
    `validate()` and compared by `isMirrorOf`, so the mirrored arrangement cannot disagree.
-6. **Cost.** Each variant is a full screen artifact with its own draw budget, so `mdux.medui.cost` is unchanged; the
+6. **Destinations are named by stem.** One source is compiled once per role, so a literal destination in it would be
+   the same in every variant while the destination packages have role-suffixed ids. In a screen compiled for a role,
+   `navigate: screen("detail")` and a `Menu`'s `targets` therefore name the destination's stem, and the compiler
+   writes `detail-<role>` into the package, so a role's navigation graph is closed over that role's variants. The
+   product recipe names its screens, layers and pagers explicitly and is not rewritten. The cost is that a role
+   variant cannot navigate to a screen that is not itself a variant of the same role; a destination the role does not
+   hold is refused by the product compile (`MDUX-X022`/`X042`), whose message says how a variant names one.
+   `roleVariant()` likewise accepts only variants of one screen: the same stem, so `home-clinician` and
+   `settings-service` are two screens. **A maintainer must accept or change this rule.**
+7. **Cost.** Each variant is a full screen artifact with its own draw budget, so `mdux.medui.cost` is unchanged; the
    price is artifacts times roles. The in-package mirrored arrangement of ADR-056 is untouched.
 
 ## Admission (ADR-026)

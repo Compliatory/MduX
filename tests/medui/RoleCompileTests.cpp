@@ -211,4 +211,47 @@ const mdux::spec::Register groupedFocus{
             .Execute();
     }};
 
+const mdux::spec::Register targets{
+    "A role variant names its destinations by stem, and each is that stem's variant for the same role",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-role-targets")
+            .Given("one source whose controls navigate, compiled for each of two roles", [] {})
+            .When("their packages are read", [] {})
+            .Then("every target ends in the role the package was compiled for",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const std::string source = screen("    Button { id: go; width: 300px; height: 80px; label: t(\"STR-GA-APPLY\"); color: Theme.Colors.PrimaryAction; source: \"ui.go\"; "
+                                                        "requirement: \"SRS-1\"; navigate: screen(\"detail\"); }\n"
+                                                        "    Menu { id: menu; width: 320px; height: 224px; items: [t(\"STR-GA-PAGE-LAYOUT\")]; targets: [screen(\"setup\")]; }\n"
+                                                        + button("other", "@roles(service)") + std::string{critical});
+                      for (const std::string_view role : {"clinician", "service"}) {
+                          const auto built = compile(source, std::format("names = [\"clinician\", \"service\"]\nactive = \"{}\"\n", role), std::format("role-probe-{}", role));
+                          checks.expect(built.built(), std::format("{} compiles: {}", role, built.first()));
+                          if (!built.built()) {
+                              continue;
+                          }
+                          const auto read = md::readPackage(built.outputs->packageJson, "package.json");
+                          checks.expect(read.ok(), "it reads back");
+                          if (!read.ok()) {
+                              continue;
+                          }
+                          const auto& package = read.document.package();
+                          const auto* go      = package.find("go");
+                          const auto* listed  = package.find("menu");
+                          const auto* button  = go == nullptr ? nullptr : std::get_if<mdux::medui::ButtonSpec>(&go->payload);
+                          const auto* menu    = listed == nullptr ? nullptr : std::get_if<mdux::medui::MenuSpec>(&listed->payload);
+                          checks.expect(button != nullptr && button->navigation.target == std::format("detail-{}", role), std::format("a button's target ends in -{}", role));
+                          checks.expect(menu != nullptr && menu->targets.size() == 1 && menu->targets[0] == std::format("setup-{}", role), std::format("a menu's target ends in -{}", role));
+                      }
+                      // A screen no role gates anything on is as it was.
+                      const auto plain = compile(screen("    Button { id: go; width: 300px; height: 80px; label: t(\"STR-GA-APPLY\"); color: Theme.Colors.PrimaryAction; source: \"ui.go\"; "
+                                                        "requirement: \"SRS-1\"; navigate: screen(\"detail\"); }\n"),
+                                                 "", "role-probe");
+                      checks.expect(plain.built(), std::format("a screen with no roles compiles: {}", plain.first()));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 }  // namespace

@@ -287,6 +287,46 @@ const mdux::spec::Register emittedRole{
         });
     }};
 
+const mdux::spec::Register roleGraph{
+    "A role product follows the variants of one role, and a destination it does not hold is refused naming the stem",
+    "unit",
+    [] {
+        return scenario("medui-product-role-graph", [](mdux::spec::Checks& checks) {
+            static constexpr std::array<std::string_view, 2> names{"clinician", "service"};
+            static const std::array approvals{ms::TextPackageApproval{.locale = "en-US", .packageId = "t", .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"t"}}))}};
+            const auto compiled = [&](std::string_view target) {
+                std::map<std::string, std::string> files;
+                const auto                         make = [&](std::string_view id, ms::NavigationSpec navigation) {
+                    const std::array<ms::CompiledNode, 1> nodes{ms::CompiledNode{.id      = "go",
+                                                                               .bounds  = {.x = 0, .y = 0, .width = 96, .height = 48},
+                                                                               .payload = ms::ButtonSpec{.labelKey = "STR-GO", .colorToken = "Theme.Colors.Title", .source = "go", .requirement = "REQ-1", .navigation = navigation}}};
+                    return tools::writePackage(ms::ScreenPackage{.id = id, .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 640, .surfaceHeight = 480,
+                                                                 .approvedTextPackages = approvals, .nodes = nodes, .budget = {.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 64},
+                                                                 .roles = names, .role = "service"});
+                };
+                files["home.json"]   = make("home-service", {.action = ms::NavigationAction::Show, .target = target});
+                files["detail.json"] = make("detail-service", {.action = ms::NavigationAction::Back});
+                const std::string recipe = "[package]\nid = \"shell-service\"\n[product]\nstart = \"home-service\"\nscreens = [\"home.json\", \"detail.json\"]\nterminal = []\nrole = \"service\"\n";
+                const mdux::tools::InputReader reader = [&files](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
+                    const auto found = files.find(path.filename().string());
+                    if (found == files.end()) {
+                        return std::nullopt;
+                    }
+                    const auto bytes = std::as_bytes(std::span{found->second});
+                    return std::vector<std::byte>{bytes.begin(), bytes.end()};
+                };
+                std::vector<cli::Diagnostic> diagnostics;
+                const auto                   outputs = tools::compileProduct(recipe, "product.toml", ".", diagnostics, reader);
+                return std::pair{outputs.has_value(), diagnostics};
+            };
+            checks.expect(compiled("detail-service").first, "a target that is the role's variant compiles");
+            const auto stem = compiled("detail");
+            checks.expect(!stem.first && !stem.second.empty() && stem.second.front().code == "MDUX-X022"
+                              && stem.second.front().message.contains("names a destination by its stem"),
+                          "a stem left unresolved is refused, and the message says how a role variant names a destination");
+        });
+    }};
+
 const mdux::spec::Register graphs{
     "A product's graph is refused for an unknown target, an unreachable screen or no way back",
     "unit",
