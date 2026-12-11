@@ -9,8 +9,12 @@
 // Compliance: ADR-005 Error handling and exceptions policy
 // Compliance: ADR-007 Evidence pipeline doctrine
 // Compliance: ADR-010 No on-device text shaping
+// Compliance: ADR-052 Bidirectional text resolved at bake time
+// Compliance: ADR-088 Arabic joining, Hebrew points and the first right-to-left locale
 // LLM: Read TextBake.cppm, recipes/font/dejavu-ui.toml and tests/text/TextBakeTests.cpp first. Font and text outputs
 //      are committed and byte-compared; a serialization change requires re-baking generated/font and generated/text.
+//      A right-to-left line is shaped in logical order and only then ordered (shapeLineRtl); planShaping() must make the same choices
+//      as the bake or a glyph is missing from a package. Left-to-right bytes must not change: the new scripts are read for a right-to-left text only.
 
 module;
 
@@ -28,6 +32,7 @@ import mdux.tools.cff;
 import mdux.tools.truetype;
 import mdux.tools.gpos;
 import mdux.tools.gsub;
+import mdux.tools.joining;
 import mdux.tools.normalize;
 import mdux.tools.bidi;
 import mdux.tools.atlaspacker;
@@ -42,6 +47,7 @@ namespace json     = mdux::evidence::json;
 namespace truetype = mdux::tools::truetype;
 namespace gpos     = mdux::tools::gpos;
 namespace gsub     = mdux::tools::gsub;
+namespace joining  = mdux::tools::joining;
 namespace normalize = mdux::tools::normalize;
 namespace atlas    = mdux::tools::atlas;
 namespace bidi     = mdux::tools::bidi;
@@ -140,6 +146,8 @@ constexpr std::string_view kerningAcrossMark      = "TXT057";
 constexpr std::string_view cffTableMalformed      = "TXT058";
 constexpr std::string_view cffFormUnsupported     = "TXT059";
 constexpr std::string_view cffBoundExceeded       = "TXT060";
+// Cursive attachment of an Arabic line (#554, ADR-088): the font's `curs` lookups could not be applied to it.
+constexpr std::string_view cursiveRefused         = "TXT061";
 
 /// The diagnostic code for a refusal of the outline parser: one of the three CFF codes when the refusal came from the CFF
 /// reader, `otherwise` for every other.
@@ -426,15 +434,32 @@ std::uint32_t FontSpec::codePointCount() const noexcept {
 
 namespace {
 
-/// A combining mark of the generic block, the only marks this baker positions (ADR-039).
+/// A Hebrew point: the vowel points, the dagesh and rafe, the shin and sin dots and the qamats qatan (ADR-088). The
+/// cantillation marks (U+0591..U+05AF) and the upper and lower dots (U+05C4, U+05C5) are outside it.
+[[nodiscard]] constexpr bool isHebrewMark(char32_t point) noexcept {
+    return (point >= 0x05B0 && point <= 0x05BD) || point == 0x05BF || point == 0x05C1 || point == 0x05C2 || point == 0x05C7;
+}
+
+/// An Arabic vowel sign: fathatan to sukun (ADR-088). The maddah and hamza signs (U+0653..U+0655) compose into letters
+/// and are not admitted on their own.
+[[nodiscard]] constexpr bool isArabicMark(char32_t point) noexcept {
+    return point >= 0x064B && point <= 0x0652;
+}
+
+/// A combining mark the baker positions: the generic block (ADR-039), Hebrew points and Arabic vowel signs (ADR-088).
 [[nodiscard]] constexpr bool isMark(char32_t point) noexcept {
-    return point >= 0x0300 && point <= 0x036F;
+    return (point >= 0x0300 && point <= 0x036F) || isHebrewMark(point) || isArabicMark(point);
 }
 
 /// Whether the baker positions `mark`: the grapheme joiner and the double diacritics, which span two bases, are not
 /// placed by one anchor and stay refused.
 [[nodiscard]] constexpr bool isPositionableMark(char32_t mark) noexcept {
     return isMark(mark) && mark != 0x034F && !(mark >= 0x035C && mark <= 0x0362);
+}
+
+/// A mark of the generic block, which belongs to a Latin, Greek or Cyrillic letter, as distinct from a Hebrew or Arabic one.
+[[nodiscard]] constexpr bool isGenericMark(char32_t mark) noexcept {
+    return mark >= 0x0300 && mark <= 0x036F;
 }
 
 /// Reads the optional `[atlas]` table: power-of-two page edges and a page bound the product declares (#452).
@@ -1478,6 +1503,12 @@ struct LineBox {
         || (point >= 0x1E00 && point <= 0x1EFF)) {
         return gsub::Script::Latin;
     }
+    if (point >= 0x0590 && point <= 0x05FF) {
+        return gsub::Script::Hebrew;
+    }
+    if (point >= 0x0600 && point <= 0x06FF) {
+        return gsub::Script::Arabic;
+    }
     if (point >= 0x0370 && point <= 0x03FF) {
         return gsub::Script::Greek;
     }
@@ -1502,6 +1533,13 @@ struct FaceGlyph {
     return std::nullopt;
 }
 
+/// What the lookups see of a right-to-left line, which is as it was written: a character the
+/// bidirectional algorithm mirrors ends a run, whatever the font draws it with, so that the substitution of a line
+/// depends on its letters alone (`planShaping()` asks the same question of the string).
+[[nodiscard]] std::optional<FaceGlyph> faceGlyphLogical(std::span<const truetype::Font> faces, char32_t point) {
+    return bidi::isMirrored(point) ? std::nullopt : faceGlyphFor(faces, point);
+}
+
 /**
  * @brief Substitutes `points`, one script run at a time, with the lookups of `ccmp` and `locl`.
  *
@@ -1511,7 +1549,8 @@ struct FaceGlyph {
  */
 [[nodiscard]] std::optional<gsub::Refusal> substituteRuns(std::span<const gsub::Substitution> substitutions, std::string_view language,
                                                           std::span<const char32_t> points, std::span<const std::optional<FaceGlyph>> mapped,
-                                                          std::vector<gsub::Glyph>& out) {
+                                                          std::vector<gsub::Glyph>& out, std::span<const joining::Form> forms = {},
+                                                          bool tier2Only = false) {
     std::optional<gsub::Script> first;
     for (const char32_t point : points) {
         if (!first.has_value()) {
@@ -1524,7 +1563,11 @@ struct FaceGlyph {
     std::optional<gsub::Refusal> refusal;
     const auto flush = [&] {
         if (!run.empty() && !refusal.has_value()) {
-            refusal = substitutions[face].apply(current, language, run);
+            // `tier2Only`: a right-to-left locale substitutes its Arabic and Hebrew, and leaves the Latin of a value
+            // as the pen walk draws it (ADR-088), as it always has.
+            if (!tier2Only || current == gsub::Script::Arabic || current == gsub::Script::Hebrew) {
+                refusal = substitutions[face].apply(current, language, run);
+            }
             out.insert(out.end(), run.begin(), run.end());
         }
         run.clear();
@@ -1543,7 +1586,7 @@ struct FaceGlyph {
             flush();
             face = mapped[i]->face;
         }
-        run.push_back({.id = mapped[i]->glyph, .source = i, .substituted = false});
+        run.push_back({.id = mapped[i]->glyph, .source = i, .substituted = false, .form = forms.empty() ? joining::Form::None : forms[i]});
     }
     flush();
     return refusal;
@@ -2026,17 +2069,27 @@ struct ShapedPlan {
     if (paths.empty()) {
         return plan;
     }
-    std::vector<gsub::Substitution> substitutions;
-    for (std::size_t face = 0; face < faceBytes.size(); ++face) {
-        std::string error;
-        auto        substitution = gsub::Substitution::parse(faceBytes[face], error);
-        if (!substitution.has_value()) {
-            report(diagnostics, std::string{recipePath}, 0, gsubUnusable,
-                   std::format("'{}': {}", face == 0 ? spec.source : spec.fallback[face - 1], error));
-            return std::nullopt;
+    // Read for Tier 1, and again for Tier 2 when a right-to-left text is listed: the second reads more of the font, and
+    // a font that fails it must not fail a Tier 1 bake it has nothing to do with.
+    const auto parseFaces = [&](bool tier2) -> std::optional<std::vector<gsub::Substitution>> {
+        std::vector<gsub::Substitution> parsed;
+        for (std::size_t face = 0; face < faceBytes.size(); ++face) {
+            std::string error;
+            auto        substitution = gsub::Substitution::parse(faceBytes[face], error, tier2);
+            if (!substitution.has_value()) {
+                report(diagnostics, std::string{recipePath}, 0, gsubUnusable,
+                       std::format("'{}': {}", face == 0 ? spec.source : spec.fallback[face - 1], error));
+                return std::nullopt;
+            }
+            parsed.push_back(std::move(*substitution));
         }
-        substitutions.push_back(std::move(*substitution));
+        return parsed;
+    };
+    auto substitutions = parseFaces(false);
+    if (!substitutions.has_value()) {
+        return std::nullopt;
     }
+    std::optional<std::vector<gsub::Substitution>> rightToLeftSubstitutions;
     for (const std::string& path : paths) {
         const auto resolved = confine(root, path);
         const auto bytes    = resolved.has_value() ? readFile(*resolved) : std::nullopt;
@@ -2050,10 +2103,16 @@ struct ShapedPlan {
         if (std::ranges::find(spec.shapingTexts, path) != spec.shapingTexts.end()) {
             plan.texts.push_back(fileRecord(path, *bytes));
         }
-        // Substitution follows logical order, which right-to-left text is not drawn in.
-        if (mdux::text::isRightToLeftLocale(text->locale)) {
-            continue;
+        // Right-to-left text is substituted as it was written, which the bake does too (ADR-088); a locale with no
+        // Hebrew or Arabic in its strings changes nothing there, and this is then a pass over letters no lookup reaches.
+        const bool rtl = mdux::text::isRightToLeftLocale(text->locale);
+        if (rtl && !rightToLeftSubstitutions.has_value()) {
+            rightToLeftSubstitutions = parseFaces(true);
+            if (!rightToLeftSubstitutions.has_value()) {
+                return std::nullopt;
+            }
         }
+        const std::vector<gsub::Substitution>& faceSubstitutions = rtl ? *rightToLeftSubstitutions : *substitutions;
         for (const TextString& entry : stringsDrawn(*text, self)) {
             const auto other = std::ranges::find(text->fontOverrides, entry.key, &FontOverride::key);
             if ((other == text->fontOverrides.end() ? text->fontPackage : other->fontPackage) != self) {
@@ -2076,10 +2135,12 @@ struct ShapedPlan {
             const bool bounded = forEachPossibleLine(points, wrapped, elided, [&](const std::u32string& line) {
                 std::vector<std::optional<FaceGlyph>> mapped;
                 for (const char32_t point : line) {
-                    mapped.push_back(faceGlyphFor(faces, point));
+                    mapped.push_back(rtl ? faceGlyphLogical(faces, point) : faceGlyphFor(faces, point));
                 }
                 std::vector<gsub::Glyph> shaped;
-                if (const auto refusal = substituteRuns(substitutions, languageSystemOf(text->locale), line, mapped, shaped); refusal.has_value()) {
+                const std::vector<joining::Form> forms = rtl ? joining::formsOf(line) : std::vector<joining::Form>{};
+                if (const auto refusal = substituteRuns(faceSubstitutions, rtl ? std::string_view{} : languageSystemOf(text->locale), line, mapped, shaped, forms, rtl);
+                    refusal.has_value()) {
                     refused = true;
                     report(diagnostics, std::string{recipePath}, 0, substitutionRefused,
                            std::format("'{}' of '{}' {}", entry.key, path, refusal->what), "Only the ccmp and locl features of Tier 1 are applied.");
@@ -2630,6 +2691,7 @@ struct ShapingSource {
     mutable std::set<std::size_t>        replaced;       ///< the faces a substitution replaced a glyph of
     std::optional<gpos::MarkPositioning> anchors;  ///< read only for a string that holds a mark
     std::optional<gpos::Kerning>         kerning;  ///< read with the anchors, to tell whether a mark stops a kerned pair
+    std::optional<gpos::Cursive>         cursive;  ///< the `curs` lookups of `arab`, read for a right-to-left string with Arabic (ADR-088)
     std::set<char32_t>                   foreign;  ///< code points of the package a fallback face drew
 };
 
@@ -2640,7 +2702,7 @@ struct ShapingSource {
                                                              std::string_view              recipePath,
                                                              const std::filesystem::path&  root,
                                                              bool                          wantAnchors,
-                                                             std::vector<cli::Diagnostic>& diagnostics) {
+                                                             std::vector<cli::Diagnostic>& diagnostics, bool tier2 = false) {
     const std::string reportName = (std::filesystem::path{fontPath}.parent_path() / "report.json").generic_string();
     const auto refuse = [&](std::string message) -> std::optional<ShapingSource> {
         report(diagnostics, std::string{recipePath}, 0, shapingSourceUnusable, std::move(message),
@@ -2681,7 +2743,7 @@ struct ShapingSource {
             return refuse(std::format("'{}' is missing, or is not the file '{}' records", input.path, reportName));
         }
         std::string error;
-        auto        substitution = gsub::Substitution::parse(*bytes, error);
+        auto        substitution = gsub::Substitution::parse(*bytes, error, tier2);
         if (!substitution.has_value()) {
             report(diagnostics, std::string{recipePath}, 0, gsubUnusable, std::format("'{}': {}", input.path, error));
             return std::nullopt;
@@ -2695,7 +2757,7 @@ struct ShapingSource {
     std::optional<gpos::MarkPositioning> anchors;
     std::optional<gpos::Kerning>         kerning;
     if (wantAnchors) {
-        anchors = gpos::MarkPositioning::parse(chain.front(), substitutions.front().definitions(), error);
+        anchors = gpos::MarkPositioning::parse(chain.front(), substitutions.front().definitions(), error, tier2);
         if (!anchors.has_value()) {
             return refuse(std::format("'{}': {}", input.path, error));
         }
@@ -2711,6 +2773,13 @@ struct ShapingSource {
             if (!kerning.has_value()) {
                 return refuse(std::format("'{}': {}", input.path, error));
             }
+        }
+    }
+    std::optional<gpos::Cursive> cursive;
+    if (tier2) {
+        cursive = gpos::Cursive::parse(chain.front(), substitutions.front().definitions(), "arab", error);
+        if (!cursive.has_value()) {
+            return refuse(std::format("'{}': {}", input.path, error));
         }
     }
     // A face spans into its bytes, whose buffer a move of the vector keeps.
@@ -2739,6 +2808,7 @@ struct ShapingSource {
                          .replaced      = {},
                          .anchors       = std::move(anchors),
                          .kerning       = std::move(kerning),
+                         .cursive       = std::move(cursive),
                          .foreign       = std::move(foreign)};
 }
 
@@ -2799,8 +2869,8 @@ constexpr std::array<RepertoireRange, 9> v1Repertoire{{
     });
 }
 
-/// The Hebrew a right-to-left locale may hold (ADR-052): letters and punctuation. Points and cantillation marks need
-/// mark placement this baker does not do for Hebrew, and Arabic needs joining, so neither is here.
+/// The Hebrew letters and punctuation a right-to-left locale may hold (ADR-052). The points are `isHebrewMark()` (ADR-088);
+/// the cantillation marks are in neither.
 constexpr std::array<RepertoireRange, 6> hebrewRepertoire{{
     {U'\u05BE', U'\u05BE'},
     {U'\u05C0', U'\u05C0'},
@@ -2814,6 +2884,28 @@ constexpr std::array<RepertoireRange, 6> hebrewRepertoire{{
     return std::ranges::any_of(hebrewRepertoire, [point](const RepertoireRange& range) noexcept {
         return point >= range.first && point <= range.last;
     });
+}
+
+/// The Arabic a right-to-left locale may hold (ADR-088): the comma, semicolon and question mark, the letters of the
+/// Arabic alphabet (hamza to ghain, feh to yeh) and the vowel signs. The tatweel, the letters of other languages that
+/// write Arabic, the Arabic-Indic digits and the joiners are outside it: each would need a decision no reader has made.
+constexpr std::array<RepertoireRange, 5> arabicRepertoire{{
+    {U'\u060C', U'\u060C'},
+    {U'\u061B', U'\u061B'},
+    {U'\u061F', U'\u061F'},
+    {U'\u0621', U'\u063A'},
+    {U'\u0641', U'\u064A'},
+}};
+
+[[nodiscard]] constexpr bool inArabicRepertoire(char32_t point) noexcept {
+    return isArabicMark(point) || std::ranges::any_of(arabicRepertoire, [point](const RepertoireRange& range) noexcept {
+               return point >= range.first && point <= range.last;
+           });
+}
+
+/// Everything of Hebrew and Arabic a right-to-left locale may hold. Left to right, all of it is refused.
+[[nodiscard]] constexpr bool inRightToLeftRepertoire(char32_t point) noexcept {
+    return inHebrewRepertoire(point) || isHebrewMark(point) || inArabicRepertoire(point);
 }
 
 /// Whether a hyphen followed by `point` is a break opportunity: only before a letter or a digit.
@@ -2907,6 +2999,12 @@ template <typename Width>
 }
 
 [[nodiscard]] constexpr gpos::Script scriptOf(char32_t base) noexcept {
+    if (base >= 0x0590 && base <= 0x05FF) {
+        return gpos::Script::Hebrew;
+    }
+    if (base >= 0x0600 && base <= 0x06FF) {
+        return gpos::Script::Arabic;
+    }
     if (base >= 0x0370 && base <= 0x03FF) {
         return gpos::Script::Greek;
     }
@@ -3075,6 +3173,7 @@ struct Shaping {
     bool                 substitute{true};
     bool                 placeMarks{true};      ///< false for message pieces, which place no mark
     bool*                substituted{nullptr};  ///< set once any glyph of any line was replaced
+    bool                 rightToLeft{false};    ///< the locale is written right to left: Hebrew and Arabic may be drawn (ADR-088)
 
     [[nodiscard]] const gpos::MarkPositioning* anchors() const noexcept {
         return placeMarks && source != nullptr && source->anchors.has_value() ? &*source->anchors : nullptr;
@@ -3092,12 +3191,18 @@ struct LineItem {
     const fontpkg::GlyphRecord* glyph;
     bool                        substituted{false};
     bool                        interleaved{false};  ///< a ligature that skipped a mark between its components (ADR-086)
+    std::size_t                 source{0};            ///< the logical index of the code point, within the line (right to left only)
+    std::optional<std::int64_t> advance{};            ///< font units, when cursive attachment changed it (ADR-088)
+    std::int64_t                xOffset{0};           ///< font units, from the pen
+    std::int64_t                yOffset{0};           ///< font units, y up
 };
 
-/// Replaces the items of a line with what `ccmp` and `locl` make of them (ADR-065).
+/// Replaces the items of a line with what `ccmp` and `locl` make of them (ADR-065). `logical` says the items are a
+/// right-to-left line in the order it was written, which Arabic and Hebrew are substituted in (ADR-088): the closed
+/// Arabic feature list, each letter in the form its neighbours give it, and the Latin of a value left as it is.
 void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, std::vector<LineItem>& items,
-                    const auto& fail) {
-    if (shaping.source == nullptr || !shaping.substitute) {
+                    const auto& fail, bool logical = false) {
+    if (shaping.source == nullptr || (!shaping.substitute && !logical)) {
         return;
     }
     const ShapingSource&                      source = *shaping.source;
@@ -3105,12 +3210,14 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
     std::vector<std::optional<FaceGlyph>> mapped;
     for (const LineItem& item : items) {
         points.push_back(item.point);
-        mapped.push_back(faceGlyphFor(source.faces, item.point));
+        mapped.push_back(logical ? faceGlyphLogical(source.faces, item.point) : faceGlyphFor(source.faces, item.point));
     }
     std::vector<gsub::Glyph> shaped;
     std::vector<gsub::Glyph> runs;
-    if (const auto refusal = substituteRuns(source.substitutions, shaping.language, points, mapped, runs); refusal.has_value()) {
-        fail(substitutionRefused, refusal->what, "Only the ccmp and locl features of Tier 1 are applied.");
+    const std::vector<joining::Form> forms = logical ? joining::formsOf(points) : std::vector<joining::Form>{};
+    if (const auto refusal = substituteRuns(source.substitutions, shaping.language, points, mapped, runs, forms, logical); refusal.has_value()) {
+        fail(substitutionRefused, refusal->what,
+             logical ? "Only the closed Arabic and Hebrew feature lists of ADR-088 are applied." : "Only the ccmp and locl features of Tier 1 are applied.");
         return;
     }
     if (std::ranges::none_of(runs, [](const gsub::Glyph& glyph) { return glyph.substituted; })) {
@@ -3164,35 +3271,30 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
             return;
         }
         source.replaced.insert(face);
-        result.push_back({.point = point, .glyph = record, .substituted = true, .interleaved = glyph.interleaved});
+        result.push_back({.point = point, .glyph = record, .substituted = true, .interleaved = glyph.interleaved, .source = items[glyph.source].source});
     }
     keepUnmapped(items.size());
     items = std::move(result);
 }
 
-[[nodiscard]] ShapedLine shapeLine(const fontpkg::FontPackage& font, const Shaping& shaping, const std::vector<char32_t>& points,
-                                   std::size_t begin, std::size_t end) {
-    ShapedLine line;
-    struct Attached {
-        std::uint16_t               glyphIndex;
-        std::uint8_t                combining;
-        std::int64_t                x;  ///< font units, y up
-        std::int64_t                y;
-        std::int64_t                left;  ///< ink rectangle in pixels, y down
-        std::int64_t                top;
-        std::int64_t                right;
-        std::int64_t                bottom;
-    };
-    const LineItem*       base      = nullptr;
-    std::int64_t          baseUnits = 0;
-    std::vector<Attached> cluster;
+/// One mark placed on the base of its cluster, as the layout remembers it for the next mark.
+struct Attached {
+    std::uint16_t glyphIndex;
+    std::uint8_t  combining;
+    std::int64_t  x;  ///< font units, y up
+    std::int64_t  y;
+    std::int64_t  left;  ///< ink rectangle in pixels, y down
+    std::int64_t  top;
+    std::int64_t  right;
+    std::int64_t  bottom;
+};
 
-    const auto fail = [&line](std::string_view code, std::string what, std::string help) {
-        if (!line.failure.has_value()) {
-            line.failure = ShapeFailure{code, std::move(what), std::move(help)};
-        }
-    };
-
+/// The glyph of each code point of `points[begin, end)` the package draws, or the first failure; `source` is the index
+/// relative to `begin`. `joined` is whether the line is shaped as a whole (right to left), which Arabic needs: shaped
+/// one visual piece at a time it would be drawn unjoined.
+template <typename Fail>
+[[nodiscard]] std::vector<LineItem> buildItems(const fontpkg::FontPackage& font, const Shaping& shaping, const std::vector<char32_t>& points,
+                                               std::size_t begin, std::size_t end, bool joined, const Fail& fail) {
     std::vector<LineItem> items;
     for (std::size_t i = begin; i < end; ++i) {
         const char32_t point = points[i];
@@ -3200,9 +3302,15 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
         // Asked before `find()`, on purpose. A code point outside the model is refused whether or not the font happens
         // to bake it, and reporting "the font cannot draw this" for a glyph that is plainly in the atlas would send an
         // author to widen a charset that is already wide enough.
-        if (!inV1Repertoire(point) && !inHebrewRepertoire(point) && !isPositionableMark(point)) {
+        const bool ownMark = isPositionableMark(point) && (isGenericMark(point) || shaping.rightToLeft);
+        if (!inV1Repertoire(point) && !(shaping.rightToLeft && inRightToLeftRepertoire(point)) && !ownMark) {
             fail(unsupportedRepertoire, std::format("contains U+{:04X}, which this baker's shaping model does not cover", value),
-                 "The scope is Latin, Greek and Cyrillic, and Hebrew letters in a right-to-left locale (ADR-010, ADR-039, ADR-052).");
+                 "The scope is Latin, Greek and Cyrillic, and Hebrew and Arabic in a right-to-left locale (ADR-010, ADR-039, ADR-052, ADR-088).");
+            continue;
+        }
+        if (!joined && inArabicRepertoire(point)) {
+            fail(unsupportedRepertoire, std::format("contains the Arabic U+{:04X} where it cannot be joined to its neighbours", value),
+                 "Arabic is shaped over a whole string. A message piece is drawn on its own, so Arabic is not baked in a message (ADR-088).");
             continue;
         }
         const fontpkg::GlyphRecord* glyph = font.find(point);
@@ -3214,9 +3322,22 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
                  "the recipes its [subset] texts list need: list this one there and re-bake the font.");
             continue;
         }
-        items.push_back({.point = point, .glyph = glyph});
+        items.push_back({.point = point, .glyph = glyph, .source = i - begin});
     }
-    substituteLine(font, shaping, items, fail);
+    return items;
+}
+
+/// Positions `items`, already in the order they are drawn, on a pen: bases advance it, marks attach to the base before them.
+[[nodiscard]] ShapedLine layoutItems(const fontpkg::FontPackage& font, const Shaping& shaping, std::vector<LineItem> items, ShapedLine line) {
+    const LineItem*       base      = nullptr;
+    std::int64_t          baseUnits = 0;
+    std::vector<Attached> cluster;
+
+    const auto fail = [&line](std::string_view code, std::string what, std::string help) {
+        if (!line.failure.has_value()) {
+            line.failure = ShapeFailure{code, std::move(what), std::move(help)};
+        }
+    };
     const gpos::MarkPositioning* anchors = shaping.anchors();
 
     // The script run each item is in, as `substituteRuns()` sets them: a character with no script of its own stays in
@@ -3250,11 +3371,13 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
                      "A run starts at its own left edge; adjust the font package's kerning.");
                 line.pen = 0;
             }
-            line.glyphs.push_back({glyph, toPixels(line.pen, font.pixelSize, font.unitsPerEm), 0});
+            // Offsets and an advance of cursive attachment (ADR-088) are zero and the glyph's own for every other line.
+            line.glyphs.push_back({glyph, toPixels(line.pen, font.pixelSize, font.unitsPerEm) + toSignedPixels(items[i].xOffset, font),
+                                   -toSignedPixels(items[i].yOffset, font)});
             base      = &items[i];
-            baseUnits = line.pen;
+            baseUnits = line.pen + items[i].xOffset;
             cluster.clear();
-            line.pen += glyph->advanceWidth;
+            line.pen += items[i].advance.value_or(glyph->advanceWidth);
             // Kerning is between bases: a mark between two letters does not separate them.
             std::size_t next = i + 1;
             while (next < items.size() && isMark(items[next].point)) {
@@ -3262,7 +3385,8 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
             }
             // Kerning is baked by code point, so it says nothing about a glyph a substitution chose, and it is
             // between letters of one script run, as the font's own lookups would find them.
-            if (next < items.size() && !items[i].substituted && !items[next].substituted && runOf[i] == runOf[next]) {
+            if (next < items.size() && !items[i].substituted && !items[next].substituted && runOf[i] == runOf[next]
+                && static_cast<std::size_t>(runOf[i]) <= static_cast<std::size_t>(gsub::Script::Cyrillic)) {
                 const std::int16_t kerned = font.kerningFor(point, items[next].point);
                 // A glyph a fallback face draws has a number in that face, which the first face's lookups cannot judge.
                 const bool foreign = anchors != nullptr && (anchors->foreign.contains(point) || anchors->foreign.contains(items[next].point));
@@ -3346,7 +3470,7 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
             continue;
         }
         const std::int64_t unitsX = (onMark ? previous->x : baseUnits) + offset->x;
-        const std::int64_t unitsY = (onMark ? previous->y : 0) + offset->y;
+        const std::int64_t unitsY = (onMark ? previous->y : base->yOffset) + offset->y;
         const std::int64_t x      = toSignedPixels(unitsX, font);
         const std::int64_t y      = -toSignedPixels(unitsY, font);
         Attached           placed{glyph->glyphIndex,
@@ -3366,8 +3490,8 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
             const std::int64_t smaller = std::min((placed.right - placed.left) * (placed.bottom - placed.top), (right - left) * (bottom - top));
             return width > 0 && height > 0 && 2 * width * height > smaller;
         };
-        const std::int64_t baseX   = toPixels(baseUnits, font.pixelSize, font.unitsPerEm) + base->glyph->bitmapOriginX;
-        const std::int64_t baseTop = -std::int64_t{base->glyph->bitmapOriginY};
+        const std::int64_t baseX   = toSignedPixels(baseUnits, font) + base->glyph->bitmapOriginX;
+        const std::int64_t baseTop = -std::int64_t{base->glyph->bitmapOriginY} - toSignedPixels(base->yOffset, font);
         const bool onBaseInk = combining >= 216 && covered(baseX, baseTop, baseX + base->glyph->width, baseTop + base->glyph->height);
         const bool onAMark   = std::ranges::any_of(cluster, [&covered](const Attached& other) {
             return covered(other.left, other.top, other.right, other.bottom);
@@ -3382,6 +3506,170 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
     return line;
 }
 
+
+[[nodiscard]] ShapedLine shapeLine(const fontpkg::FontPackage& font, const Shaping& shaping, const std::vector<char32_t>& points,
+                                   std::size_t begin, std::size_t end) {
+    ShapedLine line;
+    const auto fail = [&line](std::string_view code, std::string what, std::string help) {
+        if (!line.failure.has_value()) {
+            line.failure = ShapeFailure{code, std::move(what), std::move(help)};
+        }
+    };
+    std::vector<LineItem> items = buildItems(font, shaping, points, begin, end, false, fail);
+    substituteLine(font, shaping, items, fail);
+    return layoutItems(font, shaping, std::move(items), std::move(line));
+}
+
+/// The face of the chain that drew a glyph record of the package.
+[[nodiscard]] std::size_t faceOfRecord(const ShapingSource& source, const fontpkg::GlyphRecord& record) {
+    if (record.shaped) {
+        return record.face;
+    }
+    const auto own = faceGlyphFor(source.faces, record.codePoint);
+    return own.has_value() ? own->face : source.faces.size();
+}
+
+/**
+ * @brief Positions `[begin, end)` of a right-to-left string: shaped in logical order, then drawn in visual order (ADR-088).
+ *
+ * The letters of a line are joined and substituted as they were written, since a letter's form depends on its neighbours
+ * in reading order; the glyphs are then taken to the order the bidirectional algorithm gives. A letter and the marks
+ * written after it are one cluster and travel together, base first, so the layout finds each mark after its base as it
+ * does for a left-to-right line. The ordering never reads a code point's own class, only the algorithm's rank for the
+ * cluster's base.
+ */
+[[nodiscard]] ShapedLine shapeLineRtl(const fontpkg::FontPackage& font, const Shaping& shaping, const bidi::RightToLeft& text,
+                                      std::size_t begin, std::size_t end) {
+    ShapedLine line;
+    const auto fail = [&line](std::string_view code, std::string what, std::string help) {
+        if (!line.failure.has_value()) {
+            line.failure = ShapeFailure{code, std::move(what), std::move(help)};
+        }
+    };
+    constexpr std::size_t unplaced = std::numeric_limits<std::size_t>::max();
+    std::vector<std::size_t> rank(end - begin, unplaced);
+    std::vector<char32_t>    drawn(end - begin, U'\0');
+    const std::vector<bidi::Visual> visual = text.line(begin, end);
+    for (std::size_t place = 0; place < visual.size(); ++place) {
+        const bidi::Visual& glyph = visual[place];
+        if (glyph.index < begin || glyph.index >= end) {
+            fail(directionUnbakeable, "has a character outside the line in its visual order", "Report this string.");
+            return line;
+        }
+        if (glyph.mirrorless) {
+            fail(directionUnbakeable,
+                 std::format("holds U+{:04X}, which must be mirrored and no character depicts mirrored", static_cast<std::uint32_t>(glyph.point)),
+                 "Drawing it needs the font's 'rtlm' feature, which this baker does not apply (ADR-088 decision 6).");
+            return line;
+        }
+        rank[glyph.index - begin]  = place;
+        drawn[glyph.index - begin] = glyph.point;
+    }
+    if (std::ranges::contains(rank, unplaced)) {
+        fail(directionUnbakeable, "has a character the bidirectional algorithm removed", "Write the string without formatting characters.");
+        return line;
+    }
+
+    std::vector<LineItem> items = buildItems(font, shaping, drawn, 0, drawn.size(), true, fail);
+    if (line.failure.has_value()) {
+        return layoutItems(font, shaping, std::move(items), std::move(line));  // measured as far as it goes; the caller refuses
+    }
+    // A mark belongs to a letter of its own script, written just before it, marks aside: it is never placed on a space, a
+    // digit or another script's letter, whatever the font would anchor.
+    for (std::size_t i = 0; i < items.size(); ++i) {
+        const char32_t mark = items[i].point;
+        if (!isHebrewMark(mark) && !isArabicMark(mark)) {
+            continue;
+        }
+        std::size_t before = i;
+        while (before > 0 && (isHebrewMark(items[before - 1].point) || isArabicMark(items[before - 1].point))) {
+            --before;
+        }
+        const bool lettered = before > 0 && (isArabicMark(mark) ? (items[before - 1].point >= 0x0621 && items[before - 1].point <= 0x064A
+                                                                    && inArabicRepertoire(items[before - 1].point) && !isArabicMark(items[before - 1].point))
+                                                                 : (items[before - 1].point >= 0x05D0 && items[before - 1].point <= 0x05EA));
+        if (!lettered) {
+            fail(markUnanchored, std::format("has the mark U+{:04X} with no letter of its own script to carry it", static_cast<std::uint32_t>(mark)),
+                 "A vowel sign or a Hebrew point follows the letter it belongs to.");
+            return layoutItems(font, shaping, std::move(items), std::move(line));
+        }
+    }
+    const bool arabic = std::ranges::any_of(items, [](const LineItem& item) { return inArabicRepertoire(item.point) && !isArabicMark(item.point); });
+    if (arabic && shaping.source == nullptr) {
+        fail(shapingSourceUnusable, "holds Arabic, which is joined from the font file its package was baked from, and that file is not available",
+             "Bake the font package first, so that its report names its source (ADR-088).");
+        return layoutItems(font, shaping, std::move(items), std::move(line));
+    }
+    substituteLine(font, shaping, items, fail, true);
+    if (line.failure.has_value()) {
+        return layoutItems(font, shaping, std::move(items), std::move(line));
+    }
+
+    // Cursive attachment (`curs`), over each stretch of glyphs of the first face, in the order they were written.
+    if (arabic && shaping.source->cursive.has_value()) {
+        const ShapingSource& source = *shaping.source;
+        for (std::size_t first = 0; first < items.size();) {
+            if (faceOfRecord(source, *items[first].glyph) != 0) {
+                ++first;
+                continue;
+            }
+            std::size_t last = first;
+            while (last < items.size() && faceOfRecord(source, *items[last].glyph) == 0) {
+                ++last;
+            }
+            std::vector<gpos::CursiveGlyph> run;
+            for (std::size_t i = first; i < last; ++i) {
+                run.push_back({.id = items[i].glyph->glyphIndex, .advance = isMark(items[i].point) ? 0 : items[i].glyph->advanceWidth});
+            }
+            std::string error;
+            const auto  placed = source.cursive->attach(run, true, error);
+            if (!placed.has_value()) {
+                fail(cursiveRefused, "cannot be joined by the font's cursive attachment: " + error, "Write the string with fewer letters, or approve a font that attaches it.");
+                return layoutItems(font, shaping, std::move(items), std::move(line));
+            }
+            for (std::size_t i = first; i < last; ++i) {
+                if (isMark(items[i].point)) {
+                    continue;
+                }
+                const gpos::CursivePlacement& one = (*placed)[i - first];
+                if (one.advance != items[i].glyph->advanceWidth) {
+                    items[i].advance = one.advance;
+                }
+                items[i].xOffset = one.xOffset;
+                items[i].yOffset = one.yOffset;
+            }
+            first = last;
+        }
+    }
+
+    // Clusters, in the order of their base's place in the line as drawn.
+    struct Cluster {
+        std::size_t           place;
+        std::vector<LineItem> members;
+    };
+    std::vector<Cluster> clusters;
+    for (LineItem& item : items) {
+        if (!isMark(item.point) || clusters.empty()) {
+            clusters.push_back({.place = rank[item.source], .members = {}});
+        }
+        clusters.back().members.push_back(std::move(item));
+    }
+    std::ranges::stable_sort(clusters, {}, &Cluster::place);
+    for (std::size_t i = 1; i < clusters.size(); ++i) {
+        if (clusters[i].place == clusters[i - 1].place) {
+            // One letter that became several glyphs: which of them is drawn first depends on the direction of the run.
+            fail(substitutionRefused, "has a letter the font substitutes by several glyphs, whose order right to left the baker does not decide",
+                 "Write the string without this letter, or approve a font that substitutes it by one glyph (ADR-088).");
+            break;
+        }
+    }
+    std::vector<LineItem> ordered;
+    for (Cluster& cluster : clusters) {
+        std::ranges::move(cluster.members, std::back_inserter(ordered));
+    }
+    return layoutItems(font, shaping, std::move(ordered), std::move(line));
+}
+
 /**
  * @brief How wide `[begin, end)` is as a line, in pixels.
  *
@@ -3393,15 +3681,11 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
                                        const std::vector<char32_t>& points, std::size_t begin, std::size_t end,
                                        bool rightToLeftLocale = false) {
     ShapedLine line;
-    // Kerning is between neighbours as drawn, so a right-to-left line is measured in the order it is drawn in. A string
-    // that cannot be laid out is measured as stored; positionRun() refuses it with its own diagnostic.
+    // A right-to-left line is shaped as written and measured in the order it is drawn in. A string that cannot be laid
+    // out is measured as stored; positionRun() refuses it with its own diagnostic.
     const auto text = rightToLeftLocale ? bidi::RightToLeft::of({points.data(), points.size()}) : std::optional<bidi::RightToLeft>{};
     if (text.has_value()) {
-        std::vector<char32_t> drawn;
-        for (const bidi::Visual& glyph : text->line(begin, end)) {
-            drawn.push_back(glyph.point);
-        }
-        line = shapeLine(font, shaping, drawn, 0, drawn.size());
+        line = shapeLineRtl(font, shaping, *text, begin, end);
     } else {
         line = shapeLine(font, shaping, points, begin, end);
     }
@@ -3501,16 +3785,16 @@ breakLines(const fontpkg::FontPackage& font, const Shaping& shaping, const std::
     return core.lines;
 }
 
-/// Hebrew in a left-to-right locale would be drawn in the order it is stored, which is backwards.
+/// Hebrew or Arabic in a left-to-right locale would be drawn in the order it is stored, which is backwards.
 [[nodiscard]] bool refuseHebrew(const std::vector<char32_t>& points, std::string_view key, std::string_view recipePath,
                                 std::vector<cli::Diagnostic>& diagnostics) {
-    const auto found = std::ranges::find_if(points, inHebrewRepertoire);
+    const auto found = std::ranges::find_if(points, inRightToLeftRepertoire);
     if (found == points.end()) {
         return true;
     }
     report(diagnostics, std::string{recipePath}, 0, unsupportedRepertoire,
            std::format("the value for '{}' contains U+{:04X} in a left-to-right locale", key, static_cast<std::uint32_t>(*found)),
-           "Hebrew is baked only for a locale written right to left (ADR-052).");
+           "Hebrew and Arabic are baked only for a locale written right to left (ADR-052, ADR-088).");
     return false;
 }
 
@@ -3525,7 +3809,7 @@ breakLines(const fontpkg::FontPackage& font, const Shaping& shaping, const std::
                                                            std::vector<cli::Diagnostic>& diagnostics) {
     for (std::size_t i = 0; i < points.size(); ++i) {
         const char32_t point = points[i];
-        if (std::ranges::find(opaque, i) == opaque.end() && !inV1Repertoire(point) && !inHebrewRepertoire(point) && !isPositionableMark(point)) {
+        if (std::ranges::find(opaque, i) == opaque.end() && !inV1Repertoire(point) && !inRightToLeftRepertoire(point) && !isPositionableMark(point)) {
             report(diagnostics, std::string{recipePath}, 0, unsupportedRepertoire,
                    std::format("the value for '{}' contains U+{:04X}, which this baker's shaping model does not cover", key,
                                static_cast<std::uint32_t>(point)),
@@ -3541,8 +3825,9 @@ breakLines(const fontpkg::FontPackage& font, const Shaping& shaping, const std::
         return std::nullopt;
     }
     for (std::size_t i = 0; i < points.size(); ++i) {
-        // A mark outside a left-to-right value would be reordered in front of its letter.
-        if (isPositionableMark(points[i]) && std::ranges::none_of(text->islands(), [i](const bidi::Island& island) {
+        // A mark of the generic block outside a left-to-right value would be reordered in front of its letter. A Hebrew point
+        // or an Arabic vowel sign is not: it travels with the letter before it (ADR-088).
+        if (isGenericMark(points[i]) && std::ranges::none_of(text->islands(), [i](const bidi::Island& island) {
                 return i >= island.begin && i < island.end;
             })) {
             report(diagnostics, std::string{recipePath}, 0, directionUnbakeable,
@@ -3554,7 +3839,8 @@ breakLines(const fontpkg::FontPackage& font, const Shaping& shaping, const std::
     return text;
 }
 
-/// The characters of `[begin, end)` in the order they are drawn, mirrored where the direction asks for it.
+/// The characters of `[begin, end)` in the order they are drawn, mirrored where the direction asks for it. Used for a
+/// message's words, which are shaped one at a time and hold no Arabic (ADR-088).
 [[nodiscard]] std::optional<std::vector<char32_t>> visualPoints(const bidi::RightToLeft& text, std::size_t begin, std::size_t end,
                                                                 std::string_view key, std::string_view recipePath,
                                                                 std::vector<cli::Diagnostic>& diagnostics) {
@@ -3564,7 +3850,7 @@ breakLines(const fontpkg::FontPackage& font, const Shaping& shaping, const std::
             report(diagnostics, std::string{recipePath}, 0, directionUnbakeable,
                    std::format("the value for '{}' holds U+{:04X}, which must be mirrored and no character depicts mirrored", key,
                                static_cast<std::uint32_t>(glyph.point)),
-                   "Drawing it needs the font's 'rtlm' feature, which this baker does not apply.");
+                   "Drawing it needs the font's 'rtlm' feature, which this baker does not apply (ADR-088 decision 6).");
             return std::nullopt;
         }
         out.push_back(glyph.point);
@@ -3636,11 +3922,7 @@ breakLines(const fontpkg::FontPackage& font, const Shaping& shaping, const std::
             return std::nullopt;
         }
         for (const auto& [begin, end] : lines) {
-            const auto drawn = visualPoints(*text, begin, end, entry.key, recipePath, diagnostics);
-            if (!drawn.has_value()) {
-                return std::nullopt;
-            }
-            shapedLines.push_back(shapeLine(font, shaping, *drawn, 0, drawn->size()));
+            shapedLines.push_back(shapeLineRtl(font, shaping, *text, begin, end));
         }
         // Lines of one run share their right edge, which is where a right-to-left line starts.
         std::int64_t widest = 0;
@@ -4206,6 +4488,8 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
     // The font package path each string is positioned against: the recipe's own, or the `[fonts]` one.
     std::vector<std::string> fontOf;
     std::set<std::string>    needsAnchors;
+    std::set<std::string>    needsJoining;  // font packages of a string holding Hebrew or Arabic (ADR-088)
+    std::set<std::string>    needsArabic;   // ... and of one holding Arabic, which cannot be drawn without its font file
     for (const TextString& entry : recipe.strings) {
         const auto decoded = decodeUtf8(entry.text);
         if (!decoded.has_value()) {
@@ -4218,6 +4502,12 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
         fontOf.push_back(other == recipe.fontOverrides.end() ? recipe.fontPackage : other->fontPackage);
         if (std::ranges::any_of(composed, isPositionableMark)) {
             needsAnchors.insert(fontOf.back());
+        }
+        if (std::ranges::any_of(composed, inRightToLeftRepertoire)) {
+            needsJoining.insert(fontOf.back());
+        }
+        if (std::ranges::any_of(composed, inArabicRepertoire)) {
+            needsArabic.insert(fontOf.back());
         }
         normalised.emplace_back(composed.begin(), composed.end());
     }
@@ -4236,14 +4526,19 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
     std::map<std::string, ShapingSource> shaping;
     for (const std::string& path : used) {
         const bool anchored = needsAnchors.contains(path);
+        const bool rightToLeftText = rtlLocale && needsJoining.contains(path);
         if (!anchored && language.empty()) {
             const auto beside = confine(root, (std::filesystem::path{path}.parent_path() / "report.json").generic_string());
             std::error_code ignored;
-            if (rtlLocale || !beside.has_value() || !std::filesystem::exists(*beside, ignored)) {
+            // Arabic is read from the font file the package was baked from, or the string is refused: it is joined
+            // there. Hebrew, like Latin, is drawn from the package alone when no report names the file.
+            if (!(rtlLocale && needsArabic.contains(path))
+                && ((rtlLocale && !rightToLeftText) || !beside.has_value() || !std::filesystem::exists(*beside, ignored))) {
                 continue;
             }
         }
-        auto source = loadShapingSource(path, path == recipe.fontPackage ? *font : otherFonts.at(path), recipePath, root, anchored, diagnostics);
+        auto source = loadShapingSource(path, path == recipe.fontPackage ? *font : otherFonts.at(path), recipePath, root, anchored, diagnostics,
+                                        rightToLeftText);
         if (!source.has_value()) {
             return std::nullopt;
         }
@@ -4270,7 +4565,8 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
         const Shaping     view{.source      = found == shaping.end() ? nullptr : &found->second,
                                .language    = language,
                                .substitute  = !rtlLocale,
-                               .substituted = &replaced};
+                               .substituted = &replaced,
+                               .rightToLeft = rtlLocale};
         auto              records = positionRun(drawn.package,
                                    view,
                                    entry,
@@ -4318,7 +4614,8 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
                            .language    = language,
                            .substitute  = !rtlLocale,
                            .placeMarks  = false,
-                           .substituted = &replaced};
+                           .substituted = &replaced,
+                           .rightToLeft = rtlLocale};
         if (!layMessages(recipe, font->package, package, outputs.sidecar, unitRecord, view, recipePath, root, diagnostics)) {
             return std::nullopt;
         }
@@ -4360,7 +4657,7 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
     std::set<std::string> anchorFiles;
     for (const auto& [path, source] : shaping) {
         // A file that was read and changed nothing is not an input: the output does not depend on it.
-        if ((needsAnchors.contains(path) || substitutedIn.contains(path)) && anchorFiles.insert(source.path).second) {
+        if ((needsAnchors.contains(path) || substitutedIn.contains(path) || needsArabic.contains(path)) && anchorFiles.insert(source.path).second) {
             inputs.push_back(fileRecord(source.path, source.bytes.front()));
         }
         // A fallback face (#454) is an input once its own lookups replaced a glyph.
@@ -4377,20 +4674,37 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
     bakeReport.recipe = fileRecord(std::string{recipePath}, recipeBytes);
     bakeReport.inputs = std::move(inputs);
     bakeReport.options = recipe.toOptions();
-    if (!substitutedIn.empty() || !language.empty()) {
+    if (!substitutedIn.empty() || !language.empty() || !needsArabic.empty()) {
         // The language system and the closed feature list are what decided the glyphs (ADR-028 D3 item 3).
         json::Value shapingOptions = json::Value::emptyObject();
         static_cast<void>(shapingOptions.set("language", json::Value::string(language.empty() ? std::string{"dflt"} : std::string{language})));
         std::vector<json::Value> features;
-        for (const std::string_view feature : gsub::tier1Features) {
-            features.push_back(json::Value::string(std::string{feature}));
+        if (needsArabic.empty()) {
+            for (const std::string_view feature : gsub::tier1Features) {
+                features.push_back(json::Value::string(std::string{feature}));
+            }
+        } else {
+            for (const std::string_view feature : gsub::arabicFeatures) {
+                features.push_back(json::Value::string(std::string{feature}));
+            }
+            // The Unicode data the form of each letter came from, so that a new version is a visible diff (ADR-028 D3).
+            static_cast<void>(shapingOptions.set("joining", json::Value::string(std::string{joining::dataDigest()})));
         }
         static_cast<void>(shapingOptions.set("features", json::Value::array(std::move(features))));
         static_cast<void>(bakeReport.options.set("shaping", std::move(shapingOptions)));
     }
-    if (!needsAnchors.empty()) {
-        // Which GPOS features placed the marks, so that a change to the list is a visible diff (ADR-028 D3).
-        static_cast<void>(bakeReport.options.set("features", json::Value::array({json::Value::string("mark"), json::Value::string("mkmk")})));
+    if (!needsAnchors.empty() || !needsArabic.empty()) {
+        // Which GPOS features placed the marks and joined the letters, so that a change to the list is a visible diff
+        // (ADR-028 D3).
+        std::vector<json::Value> placed;
+        if (!needsAnchors.empty()) {
+            placed.push_back(json::Value::string("mark"));
+            placed.push_back(json::Value::string("mkmk"));
+        }
+        if (!needsArabic.empty()) {
+            placed.push_back(json::Value::string("curs"));
+        }
+        static_cast<void>(bakeReport.options.set("features", json::Value::array(std::move(placed))));
     }
     // report.json is deliberately absent from its own outputs: a file cannot carry its own
     // digest, for the same reason ADR-007 gives for there being no commit SHA in here.

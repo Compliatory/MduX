@@ -16,12 +16,13 @@
   "properties": {
     "shaping": {
       "type": "object",
-      "description": "The language system the locale selected and the closed feature list applied (ADR-065). Present when a substitution replaced a glyph or the locale selects a language system of its own.",
+      "description": "The language system the locale selected and the closed feature list applied (ADR-065; the Arabic list of ADR-088 for a string holding Arabic). Present when a substitution replaced a glyph or the locale selects a language system of its own.",
       "additionalProperties": false,
       "required": ["language", "features"],
       "properties": {
         "language": { "type": "string", "minLength": 4 },
-        "features": { "type": "array", "items": { "type": "string", "enum": ["ccmp", "locl"] }, "minItems": 2 }
+        "features": { "type": "array", "items": { "type": "string", "enum": ["ccmp", "locl", "isol", "fina", "medi", "init", "rlig", "calt", "rclt", "liga"] }, "minItems": 2 },
+        "joining": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "The SHA-256 of the ArabicShaping.txt the joining forms were taken from; present when a string holds Arabic (ADR-088)." }
       }
     },
     "id": {
@@ -101,12 +102,13 @@
     "features": {
       "type": "array",
       "minItems": 1,
-      "description": "Present when a string holds a combining mark after composition (#451): the GPOS features that placed the marks.",
+      "description": "Present when a string holds a combining mark after composition (#451): the GPOS features that placed the marks, and `curs` when Arabic letters were joined by cursive attachment (ADR-088).",
       "items": {
         "type": "string",
         "enum": [
           "mark",
-          "mkmk"
+          "mkmk",
+          "curs"
         ]
       }
     },

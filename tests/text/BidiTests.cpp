@@ -182,7 +182,7 @@ struct Reading {
     std::u32string_view visual;
 };
 
-// Hebrew, then Arabic. The Arabic cases check order only: the baker draws no Arabic until letters can be joined.
+// Hebrew, then Arabic. The Arabic cases check order only; the joined forms are tested in JoiningTests.cpp and the bake tests (ADR-088).
 constexpr std::array<Reading, 12> corpus{{
     {U"לחץ דם 120/80 mmHg", U"120/80 mmHg םד ץחל"},
     {U"מנה: 5 mg", U"5 mg :הנמ"},
@@ -401,7 +401,7 @@ const mdux::spec::Register bidiRefusals{
                       };
                       refused(bakeText("en-US", U"א"), "TXT026", "Hebrew in a left-to-right locale");
                       refused(bakeText("he-IL", U"א \u202E120"), "TXT026", "a directional override");
-                      refused(bakeText("he-IL", U"אָ"), "TXT026", "a Hebrew point");
+                      refused(bakeText("he-IL", U"אָ"), "TXT024", "a Hebrew point the face does not draw (ADR-088 draws it when it does)");
                       refused(bakeText("he-IL", U"א", ""), "TXT050", "no digit decision");
                       refused(bakeText("he-IL", U"5 (mg א)"), "TXT049", "a split bracket pair");
                       const std::string wrap = std::format("\n[wrap]\nkeys = [\"K\"]\nmaxWidths = [70]\nlineAdvance = 20\n{}", digits);

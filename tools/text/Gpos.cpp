@@ -7,6 +7,7 @@
 // Zone: host-tool | Alloc: unrestricted | Throws: never
 // Compliance: ADR-039 Mark positioning and normalisation in the text baker
 // Compliance: ADR-086 Kerning, mark filtering and cursive attachment in the baker
+// Compliance: ADR-088 Arabic joining, Hebrew points and the first right-to-left locale
 // LLM: Every read goes through Reader, which latches an out-of-bounds flag instead of reading past the table; parse()
 //      checks it once at the end, so no partial result escapes. Anchor formats 2 and 3 keep their design coordinates
 //      only: the baker rasterises unhinted, so contour points and device tables have nothing to adjust. Every count a
@@ -148,12 +149,13 @@ struct FeatureLookups {
 
 }  // namespace
 
-std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte> font, std::string& error) {
+std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte> font, std::string& error, bool tier2) {
     const auto definitions = otlayout::Gdef::parse(font, error);
-    return definitions.has_value() ? parse(font, *definitions, error) : std::nullopt;
+    return definitions.has_value() ? parse(font, *definitions, error, tier2) : std::nullopt;
 }
 
-std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte> font, const otlayout::Gdef& definitions, std::string& error) {
+std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte> font, const otlayout::Gdef& definitions, std::string& error,
+                                                      bool tier2) {
     const auto fail = [&error](std::string message) -> std::optional<MarkPositioning> {
         error = std::move(message);
         return std::nullopt;
@@ -306,8 +308,8 @@ std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte>
 
     MarkPositioning result;
     result.definitions_ = definitions;
-    constexpr std::array<std::string_view, 3> tags{"latn", "grek", "cyrl"};
-    for (std::size_t script = 0; script < tags.size(); ++script) {
+    constexpr std::array<std::string_view, 5> tags{"latn", "grek", "cyrl", "arab", "hebr"};
+    for (std::size_t script = 0; script < (tier2 ? tags.size() : std::size_t{3}); ++script) {
         auto indices = lookupIndices(tags[script]);
         if (indices[0].empty() && indices[1].empty()) {
             indices = lookupIndices("DFLT");
@@ -681,6 +683,9 @@ KernValue Kerning::evaluate(const std::vector<std::size_t>& indices, std::uint16
 }
 
 KernValue Kerning::gpos(Script script, std::uint16_t first, std::uint16_t second) const {
+    if (static_cast<std::size_t>(script) >= scriptLookups_.size()) {
+        return {};  // Arabic and Hebrew are not kerned (ADR-088)
+    }
     return evaluate(scriptLookups_[static_cast<std::size_t>(script)], first, second);
 }
 
@@ -715,6 +720,9 @@ Kerning::Crossing Kerning::crossing(Script script, std::uint16_t first, std::uin
     }
     if (source_ == KernSource::Legacy) {
         return Crossing::Blocked;
+    }
+    if (static_cast<std::size_t>(script) >= scriptLookups_.size()) {
+        return Crossing::Passes;  // no lookup of a script that is not kerned holds the pair
     }
     // Lookup by lookup, never netted: two lookups that cancel in the adjacent sum are still two answers across a mark.
     std::size_t holding = 0;

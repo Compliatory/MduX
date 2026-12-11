@@ -1498,6 +1498,12 @@ const mdux::spec::Register committedKerning{
                           const auto        package = mdux::font::FontPackage::parse(slurp(entry.path() / "package.json"));
                           const auto        report  = json::parse(slurp(entry.path() / "report.json"));
                           Assertions::require(package.has_value() && report.has_value(), "{} reads", id);
+                          // A package that declares `[kerning] source = "none"` holds no pair by decision (ADR-088), and says so.
+                          if (const auto chosen = (*report->require("options"))->find("kerningSource");
+                              chosen != nullptr && chosen->asString().value_or("") == "none") {
+                              checks.expect(package->kerning.empty(), id + ": a package that kerns nothing holds no pair");
+                              continue;
+                          }
                           const auto inputs = (*report->require("inputs"))->elements();
                           const std::string  fontFile = slurp(repo / std::string{(*inputs.front().require("path"))->asString().value_or("")});
                           const auto         bytes    = std::as_bytes(std::span{fontFile.data(), fontFile.size()});
