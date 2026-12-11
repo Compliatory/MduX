@@ -7391,6 +7391,18 @@ struct ScreenPackage {
         if (variant.role.empty() || !std::ranges::equal(variant.roles, variants[0].roles)) {
             return nullptr;
         }
+        // Variants of one screen: the same stem, which is the id without its `-role` suffix. `home-clinician` and
+        // `settings-service` are two screens, whatever roles they were compiled for.
+        const auto stemOf = [](const ScreenPackage& package) constexpr noexcept -> std::string_view {
+            const std::string_view id = package.id;
+            if (id.size() <= package.role.size() + 1 || !id.ends_with(package.role) || id[id.size() - package.role.size() - 1] != '-') {
+                return {};
+            }
+            return std::string_view{id.data(), id.size() - package.role.size() - 1};
+        };
+        if (stemOf(variant).empty() || stemOf(variant) != stemOf(variants[0])) {
+            return nullptr;
+        }
         for (std::size_t earlier = 0; earlier < index; ++earlier) {
             if (variants[earlier].role == variant.role || variants[earlier].id == variant.id) {
                 return nullptr;

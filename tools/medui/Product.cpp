@@ -581,7 +581,12 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
             fail(diagnostics,
                  item ? Code::NavigationTargetNotInGraph : Code::NavigationTargetUnknown,
                  file,
-                 std::format("'{}' of screen '{}' navigates to '{}', which the product does not hold", edge.nodeId, edge.from, edge.target));
+                 std::format("'{}' of screen '{}' navigates to '{}', which the product does not hold{}",
+                             edge.nodeId,
+                             edge.from,
+                             edge.target,
+                             role.empty() ? std::string{}
+                                          : std::format(" (a role variant names a destination by its stem, and '{}' is that stem's variant for the role '{}')", edge.target, role)));
         }
     }
     if (!diagnostics.empty()) {

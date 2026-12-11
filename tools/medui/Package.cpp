@@ -379,7 +379,7 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
         ms::NavigationSpec navigation;
         if (navigate->value->kind == ast::ValueKind::ScreenRef) {
             navigation.action = ms::NavigationAction::Show;
-            navigation.target = document.intern(navigate->value->text);
+            navigation.target = document.internTarget(navigate->value->text);
         } else {
             navigation.action = ms::navigationActionFromWire(navigate->value->text).value_or(ms::NavigationAction::Unspecified);
         }
@@ -450,8 +450,16 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
     }
     if (resolved.component == "Menu") {
         const std::vector<std::string> items = listOf(source, "items");
+        // Role variants name their destinations by stem (#550, ADR-085): each target is that stem's variant for this role.
+        const auto menuTargets = [&] {
+            std::vector<std::string> targets = listOf(source, "targets");
+            for (std::string& target : targets) {
+                target = std::string{document.internTarget(target)};
+            }
+            return targets;
+        };
         return ms::MenuSpec{.itemKeys    = document.internList(items),
-                            .targets     = document.internList(listOf(source, "targets")),
+                            .targets     = document.internList(menuTargets()),
                             .rows        = static_cast<std::uint8_t>(std::min<std::size_t>(
                                 ms::menuRows(items.size(), static_cast<std::int32_t>(resolved.bounds.height)), ms::maxMenuItems)),
                             .requirement = name("requirement")};
@@ -1890,6 +1898,13 @@ void ScreenDocument::setFontSheet(const ms::FontSheet& sheet) {
     fontPageWidth  = sheet.pageWidth;
     fontPageHeight = sheet.pageHeight;
     storedFonts    = std::move(replacements);
+}
+
+std::string_view ScreenDocument::internTarget(std::string_view stem) {
+    if (role_.empty() || stem.empty()) {
+        return intern(stem);
+    }
+    return intern(std::format("{}-{}", stem, role_));
 }
 
 void ScreenDocument::declareRoles(std::span<const std::string> names, std::string_view active) {

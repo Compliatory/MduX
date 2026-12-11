@@ -285,6 +285,11 @@ public:
     /// every optional name, and it is not worth a deque entry.
     [[nodiscard]] std::string_view intern(std::string_view text);
 
+    /// The id a navigation target resolves to in this screen (#550, ADR-085): a screen compiled for a role names its
+    /// destination by stem, and the destination is that stem's variant for the same role. A screen with no role is
+    /// unchanged.
+    [[nodiscard]] std::string_view internTarget(std::string_view stem);
+
     /// Interns a list of names and returns a stable span of the views, for a `StatusIndicator`'s
     /// parallel `stateKeys` and `colorTokens`.
     [[nodiscard]] std::span<const std::string_view> internList(std::span<const std::string> items);
