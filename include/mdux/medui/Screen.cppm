@@ -254,6 +254,7 @@ import mdux.medui.input;
 export import mdux.medui.notice;
 import mdux.medui.reading;
 import mdux.medui.schema;
+export import mdux.medui.sweep;
 import mdux.medui.trace;
 import mdux.medui.viewport;
 import mdux.text.draw;
@@ -522,6 +523,16 @@ enum class ScreenError : std::uint8_t {
     ParameterAlarmOutOfRange,      ///< an alarm state that is not a member of the closed `AlarmPriority` set
     ParameterTextUnbound,          ///< a tile in alarm with no bound text: its label and alarm word cannot be shown
     UnstatedDataQuality,           ///< the screen requires every bound value to state its data quality, and one states none (#539)
+    UnknownSweepStream,            ///< a sweep slot names a stream no `SweepWaveform` on this screen carries (#543)
+    DuplicateSweepSlot,            ///< two sweep slots name one stream
+    MissingSweepRing,              ///< a sweep slot carries no ring
+    MalformedSweepSlot,            ///< a period outside 1 us to 1 s, or a range that is empty, not finite or not asked for
+    SweepUnitMismatch,             ///< a slot's samples are not stated in the unit a calibrated grid was compiled for
+    SweepTimeInvalid,              ///< the injected time has no microsecond, or a channel is frozen in the future
+    MalformedSweepRing,            ///< a ring's oldest index or live count is not a position in it
+    TooManySweepSamples,           ///< a ring holds more than `maxSweepSamples`; never truncated
+    NonFiniteSweepSample,          ///< a live sample is a NaN or an infinity
+    UnorderedSweepSamples,         ///< a sample is not later than the one before it
 };
 
 // The two token failures are kept apart because the schema keeps them apart, and for its reason: a
@@ -2425,6 +2436,7 @@ struct FrameStats {
     std::uint32_t deferred{0};    ///< nodes visited and left undrawn
     std::uint32_t steps{0};       ///< units of per-node work, for the bounded-work tests
     std::uint32_t traces{0};      ///< `SignalTrace` nodes whose samples were expanded
+    std::uint32_t sweeps{0};      ///< `SweepWaveform` channels whose samples were expanded
     std::uint32_t waterfalls{0};  ///< `VulkanViewport` nodes whose grid was expanded
     std::uint32_t readings{0};    ///< `NumericDisplay` and `Clock` nodes whose value was drawn
     std::uint32_t states{0};      ///< `StatusIndicator` nodes whose bound state was drawn
@@ -2647,6 +2659,71 @@ private:
     mdux::evidence::Digest     targets_{};
 };
 
+/// The amplitudes the bottom and top rows of a channel's plot stand for, where the grid is `None`.
+struct SweepRange {
+    float minimum{0.0F};
+    float maximum{1.0F};
+};
+
+/**
+ * @brief One channel the caller offers a `SweepWaveform` (#543): whose samples, how often, and at what scale.
+ *
+ * `streamSource` is matched against one of a node's `stream_sources`. With a `Calibrated` grid the scale is
+ * compiled and the slot states the unit its samples are in, which must be the compiled one; with `None` the slot
+ * states the range, as a `SignalSlot` does. Nothing is owned: the ring is read afresh each frame.
+ *
+ * `frozenAtUs` freezes the channel: the sweep is drawn as it stood at that instant, no later sample is shown, and
+ * the channel says it is frozen in words and by a dashed outline. The host keeps writing to its ring or not as it
+ * likes; a sample it overwrites while frozen leaves a hole, never another sample in its place.
+ */
+struct SweepSlot {
+    std::string_view             streamSource{};
+    const TimedRing*             ring{nullptr};
+    std::uint32_t                periodUs{0};  ///< the nominal time between two samples
+    std::optional<SweepRange>    range{};      ///< only with a `None` grid
+    std::string_view             unit{};       ///< only with a `Calibrated` grid: the unit's id
+    std::optional<std::uint64_t> frozenAtUs{};
+};
+
+/// The channels a frame draws, once the join with the screen is proved. `render()` proves them again.
+class SweepBinding {
+public:
+    constexpr SweepBinding() noexcept = default;
+
+    /// Refused: a stream no waveform carries or named twice, a slot with no ring or no period, and a scale that
+    /// is not the one the waveform's grid asks for.
+    [[nodiscard]] static mdux::core::Result<SweepBinding, ScreenError> create(const ScreenPackage& screen, std::span<const SweepSlot> slots) noexcept;
+
+    [[nodiscard]] constexpr bool bound() const noexcept {
+        return !slots_.empty();
+    }
+    [[nodiscard]] constexpr std::span<const SweepSlot> slots() const noexcept {
+        return slots_;
+    }
+    [[nodiscard]] constexpr const SweepSlot* find(std::string_view streamSource) const noexcept {
+        for (const SweepSlot& slot : slots_) {
+            if (slot.streamSource == streamSource) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+    [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
+        return !bound() || screen.id == screenId_;
+    }
+    [[nodiscard]] constexpr bool sameTargetsAs(const SweepBinding& other) const noexcept {
+        return targets_ == other.targets_;
+    }
+
+private:
+    constexpr SweepBinding(std::string_view screenId, std::span<const SweepSlot> slots, const mdux::evidence::Digest& targets) noexcept
+        : slots_{slots}, screenId_{screenId}, targets_{targets} {}
+
+    std::span<const SweepSlot> slots_{};
+    std::string_view           screenId_{};
+    mdux::evidence::Digest     targets_{};
+};
+
 /// What an edit of one limit shows (#542). `mdux.medui.limits` decides it; `render()` draws it, and it applies
 /// nothing. A view naming another screen is not this frame's and is ignored. `proposed` never meets or crosses the
 /// partner: a refused request sets `crossed` and leaves `proposed` at the last value that was admitted.
@@ -2758,7 +2835,8 @@ struct MotionView {
                                                                  const QuantityBinding&  quantities = {},
                                                                  const QuantityView&     quantityEntry = {},
                                                                  const LimitBinding&     limits     = {},
-                                                                 const LimitView&        limitEdit  = {}) noexcept;
+                                                                 const LimitView&        limitEdit  = {},
+                                                                 const SweepBinding&     sweeps     = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.

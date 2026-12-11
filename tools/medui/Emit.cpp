@@ -368,6 +368,19 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             }
             out += "};\n\n";
         }
+        if (const auto* sweep = std::get_if<ms::SweepSpec>(&package.nodes[index].payload)) {
+            const auto names = [&](std::string_view what, std::span<const std::string_view> items, std::string_view array) {
+                out += std::format("/// The {} of node '{}'.\n", what, escape(package.nodes[index].id));
+                out += std::format("inline constexpr std::string_view {}[] = {{", arrayName(array, index));
+                for (std::size_t item = 0; item < items.size(); ++item) {
+                    out += std::format("{}{}", item == 0 ? "" : ", ", quoted(items[item]));
+                }
+                out += "};\n\n";
+            };
+            names("channel streams", sweep->streamSources, "sweepStreams");
+            names("channel name keys", sweep->labelKeys, "sweepLabels");
+            names("channel colours", sweep->colorTokens, "sweepColors");
+        }
         if (const auto* chart = std::get_if<ms::ChartSpec>(&package.nodes[index].payload)) {
             const auto names = [&](std::string_view what, std::span<const std::string_view> items, std::string_view array) {
                 if (items.empty()) {
@@ -608,6 +621,23 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
     } else if (const auto* viewport = std::get_if<ms::VulkanViewportSpec>(&node.payload)) {
         out = "mdux::medui::VulkanViewportSpec{";
         appendName(out, first, "streamSource", viewport->streamSource);
+    } else if (const auto* sweep = std::get_if<ms::SweepSpec>(&node.payload)) {
+        out = "mdux::medui::SweepSpec{";
+        appendName(out, first, "requirement", sweep->requirement);
+        appendSpan(out, first, "streamSources", arrayName("sweepStreams", index));
+        appendSpan(out, first, "labelKeys", arrayName("sweepLabels", index));
+        appendSpan(out, first, "colorTokens", arrayName("sweepColors", index));
+        appendNumber(out, first, "sweepMs", sweep->sweepMs);
+        appendNumber(out, first, "eraseBar", sweep->eraseBar);
+        appendMember(out, first, "grid", "WaveformGrid", sweep->grid);
+        appendNumber(out, first, "gridTimeMs", sweep->gridTimeMs);
+        appendNumber(out, first, "squareMm", sweep->squareMm);
+        appendNumber(out, first, "pixelPitchUm", sweep->pixelPitchUm);
+        appendNumber(out, first, "gridAmplitude", sweep->gridAmplitude);
+        appendNumber(out, first, "amplitudeMin", sweep->amplitudeMin);
+        appendNumber(out, first, "fractionDigits", sweep->fractionDigits);
+        appendName(out, first, "unitId", sweep->unitId);
+        appendName(out, first, "unit", sweep->unit);
     } else if (const auto* trace = std::get_if<ms::SignalTraceSpec>(&node.payload)) {
         out = "mdux::medui::SignalTraceSpec{";
         appendName(out, first, "streamSource", trace->streamSource);

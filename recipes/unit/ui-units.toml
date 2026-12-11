@@ -12,6 +12,6 @@
 id = "ui-units"
 
 [units]
-ids        = ["mmHg", "mL-per-h", "percent", "degC", "ug"]
-quantities = ["pressure", "volume-rate", "fraction", "temperature", "mass"]
-symbols    = ["mmHg", "mL/h", "%", "°C", "µg"]
+ids        = ["mmHg", "mL-per-h", "percent", "degC", "ug", "mV"]
+quantities = ["pressure", "volume-rate", "fraction", "temperature", "mass", "voltage"]
+symbols    = ["mmHg", "mL/h", "%", "°C", "µg", "mV"]

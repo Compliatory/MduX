@@ -184,6 +184,10 @@ struct PackageInputs {
     /// carries them, so a device reads no layout package.
     std::span<const ResolvedKeyboard> keyboards{};
 
+    /// The recipe's panel pixel pitch, which a calibrated `SweepWaveform` grid is drawn at (#543); empty for a
+    /// recipe that declares no `[panel]`, which a screen with a calibrated grid may not be.
+    std::optional<std::uint32_t> pixelPitchMicrometres{};
+
     /// The calendar conventions of every date and time control, per approved locale (#489): the screen
     /// carries them, so a device reads no calendar data.
     std::span<const ResolvedDates> dates{};

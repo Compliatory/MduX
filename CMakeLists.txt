@@ -290,6 +290,7 @@ target_sources(MduXCore
             include/mdux/medui/Reading.cppm
             include/mdux/medui/Screen.cppm
             include/mdux/medui/Navigation.cppm
+            include/mdux/medui/Sweep.cppm
             include/mdux/medui/Trace.cppm
             include/mdux/medui/Viewport.cppm
             include/mdux/medui/Scenario.cppm
@@ -312,6 +313,7 @@ target_sources(MduXCore
         src/medui/Reading.cpp
         src/medui/Screen.cpp
         src/medui/Navigation.cpp
+        src/medui/Sweep.cpp
         src/medui/Trace.cpp
         src/medui/Viewport.cpp
         src/verify/Verify.cpp
@@ -2711,6 +2713,27 @@ mdux_compile_screen(
 )
 
 mdux_compile_screen(
+    ID waveform-panel
+    RECIPE recipes/screen/waveform-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/unit/ui-units/package.json
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+
+mdux_compile_screen(
     ID gallery-limits
     RECIPE recipes/screen/gallery-limits.toml
     THEMES light dark high-contrast
@@ -2826,6 +2849,7 @@ mdux_compile_screen(
         generated/text/gallery-ru-ru/runs.bin
         generated/text/gallery-vi-vn/package.json
         generated/text/gallery-vi-vn/runs.bin
+        generated/unit/ui-units/package.json
         generated/theme/light/package.json
         generated/theme/dark/package.json
         generated/theme/high-contrast/package.json

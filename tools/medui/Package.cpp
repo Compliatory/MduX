@@ -253,7 +253,8 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                          const mdux::font::FontPackage*               labelFont,
                                          std::span<const NumericTemplateRule>         numericTemplates,
                                          std::span<const ResolvedKeyboard>            keyboards,
-                                         std::span<const ResolvedDates>               dates) {
+                                         std::span<const ResolvedDates>               dates,
+                                         std::optional<std::uint32_t>                 pixelPitchMicrometres) {
     const ast::Node& source = resolved.source;
     const auto       name   = [&](std::string_view field) {
         return document.intern(textOf(source, field));
@@ -299,6 +300,21 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
     }
     if (resolved.component == "VulkanViewport") {
         return ms::VulkanViewportSpec{.streamSource = name("stream_source")};
+    }
+    if (resolved.component == "SweepWaveform") {
+        auto geometry = sweepGeometry(resolved, pixelPitchMicrometres, units);
+        if (!geometry.has_value()) {
+            throw std::logic_error(
+                std::format("waveform '{}' reached lowering incomplete: semantic analysis and the recipe checks are required gates", resolved.id));
+        }
+        geometry->requirement   = name("requirement");
+        geometry->streamSources = document.internList(listOf(source, "stream_sources"));
+        geometry->labelKeys     = document.internList(listOf(source, "labels"));
+        geometry->colorTokens   = document.internList(listOf(source, "colors"));
+        // The geometry's unit text views the recipe's table, which the document does not keep.
+        geometry->unitId = document.intern(geometry->unitId);
+        geometry->unit   = document.intern(geometry->unit);
+        return *geometry;
     }
     if (resolved.component == "SignalTrace") {
         return ms::SignalTraceSpec{.streamSource = name("stream_source"), .colorToken = name("color")};
@@ -1180,6 +1196,25 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
     } else if (const auto* trace = std::get_if<ms::SignalTraceSpec>(&payload)) {
         putName(spec, "colorToken", trace->colorToken);
         putName(spec, "streamSource", trace->streamSource);
+    } else if (const auto* sweep = std::get_if<ms::SweepSpec>(&payload)) {
+        // The calibration members are written only for a calibrated grid, so an uncalibrated screen states none.
+        if (sweep->grid == ms::WaveformGrid::Calibrated) {
+            put(spec, "amplitudeMin", json::Value::integer(sweep->amplitudeMin));
+            put(spec, "fractionDigits", json::Value::unsignedInteger(sweep->fractionDigits));
+            put(spec, "gridAmplitude", json::Value::integer(sweep->gridAmplitude));
+            put(spec, "gridTimeMs", json::Value::unsignedInteger(sweep->gridTimeMs));
+            put(spec, "pixelPitchUm", json::Value::unsignedInteger(sweep->pixelPitchUm));
+            put(spec, "squareMm", json::Value::unsignedInteger(sweep->squareMm));
+            putName(spec, "unit", sweep->unit);
+            putName(spec, "unitId", sweep->unitId);
+        }
+        put(spec, "colorTokens", writeNames(sweep->colorTokens));
+        put(spec, "eraseBar", json::Value::integer(sweep->eraseBar));
+        putName(spec, "grid", ms::toWire(sweep->grid));
+        put(spec, "labelKeys", writeNames(sweep->labelKeys));
+        putName(spec, "requirement", sweep->requirement);
+        put(spec, "streamSources", writeNames(sweep->streamSources));
+        put(spec, "sweepMs", json::Value::unsignedInteger(sweep->sweepMs));
     } else if (const auto* button = std::get_if<ms::ButtonSpec>(&payload)) {
         putName(spec, "colorToken", button->colorToken);
         putName(spec, "labelKey", button->labelKey);
@@ -1798,7 +1833,8 @@ ScreenDocument buildPackage(const LayoutResult& layout, PackageInputs inputs) {
                                   inputs.labelFont,
                                   inputs.numericTemplates,
                                   inputs.keyboards,
-                                  inputs.dates),
+                                  inputs.dates,
+                                  inputs.pixelPitchMicrometres),
             .page = page
         });
     }
@@ -2545,6 +2581,58 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
             return false;
         }
         payload = ms::VulkanViewportSpec{.streamSource = *streamSource};
+        return true;
+    }
+    if (kind == "SweepWaveform") {
+        static constexpr std::array<std::string_view, 15> sweepMembers{"amplitudeMin", "colorTokens",  "eraseBar",    "fractionDigits", "grid",
+                                                                      "gridAmplitude", "gridTimeMs",  "labelKeys",   "pixelPitchUm",   "requirement",
+                                                                      "squareMm",      "streamSources", "sweepMs",   "unit",           "unitId"};
+        if (!expectObject(*spec, where, sweepMembers, sink)) {
+            return false;
+        }
+        const auto gridName      = name("grid");
+        const auto requirement   = name("requirement");
+        const auto streamSources = readNames(*spec, "streamSources", where, sink);
+        const auto labelKeys     = readNames(*spec, "labelKeys", where, sink);
+        const auto colorTokens   = readNames(*spec, "colorTokens", where, sink);
+        const auto eraseBar      = readInt32(*spec, "eraseBar", where, sink);
+        const auto sweepMs       = readUInt32(*spec, "sweepMs", where, sink);
+        if (!gridName || !requirement || !streamSources || !labelKeys || !colorTokens || !eraseBar || !sweepMs) {
+            return false;
+        }
+        const auto grid = ms::waveformGridFromWire(*gridName);
+        if (!grid.has_value()) {
+            return sink.fail(memberWrong, std::format("{} member 'grid' is not a waveform grid", where));
+        }
+        ms::SweepSpec read{.requirement = *requirement, .sweepMs = *sweepMs, .eraseBar = *eraseBar, .grid = *grid};
+        if (*grid == ms::WaveformGrid::Calibrated) {
+            const auto unit     = name("unit");
+            const auto unitId   = name("unitId");
+            const auto low      = readInteger(*spec, "amplitudeMin", where, sink);
+            const auto fraction = readInteger(*spec, "fractionDigits", where, sink);
+            const auto step     = readInteger(*spec, "gridAmplitude", where, sink);
+            const auto time     = readUInt32(*spec, "gridTimeMs", where, sink);
+            const auto pitch    = readUInt32(*spec, "pixelPitchUm", where, sink);
+            const auto square   = readUInt32(*spec, "squareMm", where, sink);
+            if (!unit || !unitId || !low || !fraction || !step || !time || !pitch || !square) {
+                return false;
+            }
+            if (*fraction < 0 || *fraction > static_cast<std::int64_t>(ms::maxSweepFraction)) {
+                return sink.fail(memberWrong, std::format("{} member 'fractionDigits' is not 0 to {}", where, ms::maxSweepFraction));
+            }
+            read.amplitudeMin   = *low;
+            read.fractionDigits = static_cast<std::uint8_t>(*fraction);
+            read.gridAmplitude  = *step;
+            read.gridTimeMs     = *time;
+            read.pixelPitchUm   = *pitch;
+            read.squareMm       = *square;
+            read.unit           = *unit;
+            read.unitId         = *unitId;
+        }
+        read.streamSources = document.internList(*streamSources);
+        read.labelKeys     = document.internList(*labelKeys);
+        read.colorTokens   = document.internList(*colorTokens);
+        payload            = read;
         return true;
     }
     if (kind == "SignalTrace") {

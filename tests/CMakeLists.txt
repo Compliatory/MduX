@@ -950,6 +950,7 @@ add_executable(medui_spec
     medui/ConfirmTests.cpp
     medui/QuantityTests.cpp
     medui/LimitTests.cpp
+    medui/SweepTests.cpp
     medui/WizardTests.cpp
     medui/AlarmTests.cpp
     medui/ParameterTileTests.cpp
@@ -1238,6 +1239,7 @@ add_executable(medui_tools_spec
     medui/ConfirmCompileTests.cpp
     medui/QuantityCompileTests.cpp
     medui/LimitCompileTests.cpp
+    medui/SweepCompileTests.cpp
     medui/WizardCompileTests.cpp
     medui/AlarmCompileTests.cpp
     medui/ParameterTileCompileTests.cpp

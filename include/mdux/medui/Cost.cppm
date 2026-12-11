@@ -39,7 +39,7 @@ export namespace mdux::medui {
            || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<SignalTraceSpec>(payload)
            || std::holds_alternative<VulkanViewportSpec>(payload) || std::holds_alternative<ScalarSpec>(payload)
            || std::holds_alternative<ChartSpec>(payload) || std::holds_alternative<MessageSpec>(payload) || std::holds_alternative<AlarmSpec>(payload)
-           || std::holds_alternative<ParameterTileSpec>(payload) || std::holds_alternative<QuantitySpec>(payload);
+           || std::holds_alternative<ParameterTileSpec>(payload) || std::holds_alternative<QuantitySpec>(payload) || std::holds_alternative<SweepSpec>(payload);
 }
 
 /// The most one node can record: its content with every value, page and popup at its fullest, and the heaviest
@@ -208,6 +208,10 @@ using mdux::draw::PrimitiveCost;
     }
     if (const auto* chart = std::get_if<ChartSpec>(&payload)) {
         return chartCost(*chart);
+    }
+    // Per channel: a quad a column (never one a sample), the calibrated grid and markers, the frozen outline.
+    if (const auto* sweep = std::get_if<SweepSpec>(&payload)) {
+        return sweepCost(*sweep, node.bounds);
     }
     if (const auto* table = std::get_if<TableSpec>(&payload)) {
         // `tableCost()`, and each numeric cell of a full page in its column's template.

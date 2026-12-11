@@ -815,6 +815,125 @@ const mdux::spec::Register quantitiesAllocateNothing{
             .Execute();
     }};
 
+const mdux::spec::Register sweepsAllocateNothing{
+    "Binding and drawing swept waveforms, live and frozen, allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-sweep")
+            .Given("a screen carrying a calibrated SweepWaveform of two channels", [] {})
+            .When("its rings are advanced, one channel frozen, and each frame drawn", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks                     checks;
+                      static const mdux::font::FontPackage   font = printableFont();
+                      static const std::array<std::byte, 18> records = [] {
+                          std::array<std::byte, 18> built{};
+                          for (std::size_t run = 0; run < 3; ++run) {
+                              built[run * 6] = std::byte{2};
+                          }
+                          return built;
+                      }();
+                      static constexpr std::array<std::string_view, 3> keys{"STR-A", "STR-B", "STR-SWEEP-FROZEN"};
+                      static const mdux::text::TextPackage             text = [] {
+                          mdux::text::TextPackage built;
+                          built.header.id         = "noheap-sweep-text";
+                          built.header.kind       = std::string{mdux::text::packageKind};
+                          built.atlasId           = "noheap-range";
+                          built.locale            = "en-US";
+                          built.sidecarPath       = "runs.bin";
+                          built.sidecarByteLength = records.size();
+                          built.sidecarSha256     = mdux::evidence::sha256(records);
+                          for (std::size_t run = 0; run < keys.size(); ++run) {
+                              built.runs.push_back(mdux::text::TextRun{.id         = std::string{keys[run]},
+                                                                       .byteOffset = static_cast<std::uint32_t>(run * 6),
+                                                                       .byteLength = 6,
+                                                                       .sha256     = mdux::evidence::sha256(std::span{records}.subspan(run * 6, 6))});
+                          }
+                          return built;
+                      }();
+                      const auto canonical = text.write();
+                      if (!canonical.has_value()) {
+                          checks.expect(false, "the fixture package serializes");
+                          checks.raise();
+                          return;
+                      }
+                      const std::array approvals{
+                          ms::TextPackageApproval{.locale        = text.locale,
+                                                  .packageId     = text.header.id,
+                                                  .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{canonical->data(), canonical->size()}))}
+                      };
+                      static constexpr std::array<std::string_view, 2> streams{"a", "b"};
+                      static constexpr std::array<std::string_view, 2> labels{"STR-A", "STR-B"};
+                      static constexpr std::array<std::string_view, 2> colours{"Theme.Colors.Title", "Theme.Colors.Title"};
+                      static constexpr ms::SweepSpec                   spec{.streamSources  = streams,
+                                                                            .labelKeys      = labels,
+                                                                            .colorTokens    = colours,
+                                                                            .sweepMs        = 10000,
+                                                                            .eraseBar       = 16,
+                                                                            .grid           = ms::WaveformGrid::Calibrated,
+                                                                            .gridTimeMs     = 200,
+                                                                            .squareMm       = 5,
+                                                                            .pixelPitchUm   = 420,
+                                                                            .gridAmplitude  = 5,
+                                                                            .amplitudeMin   = -10,
+                                                                            .fractionDigits = 1,
+                                                                            .unitId         = "mV",
+                                                                            .unit           = "mV"};
+                      static constexpr std::array<ms::CompiledNode, 1> nodes{ms::CompiledNode{.id = "ecg", .bounds = {0, 0, 700, 300}, .payload = spec}};
+                      static constexpr mdux::draw::DrawBudget          sweepBudget{.maxVertices = 16384, .maxIndices = 24576, .maxCommands = 64};
+                      const ms::ScreenPackage                          sweepScreen{.id                   = "noheap-sweep",
+                                                                                   .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                                                                   .surfaceWidth         = 700,
+                                                                                   .surfaceHeight        = 300,
+                                                                                   .approvedTextPackages = approvals,
+                                                                                   .nodes                = nodes,
+                                                                                   .budget               = sweepBudget};
+                      const auto textBound =
+                          ms::TextBinding::create(sweepScreen, font, text, std::as_bytes(std::span{canonical->data(), canonical->size()}), records);
+                      static std::array<mdux::draw::UiVertex, 16384> vertices{};
+                      static std::array<mdux::draw::Index, 24576>    indices{};
+                      static std::array<mdux::draw::DrawCommand, 64> commands{};
+                      auto list = mdux::draw::DrawList::create(vertices, indices, commands, sweepBudget);
+                      static std::array<ms::TimedSample, 2048> samples{};
+                      for (std::size_t index = 0; index < samples.size(); ++index) {
+                          samples[index] = {.atUs = 10000U * index, .value = index % 7 == 0 ? 3.0F : 0.2F};
+                      }
+                      static const ms::TimedRing ring{samples, 0, samples.size()};
+                      checks.expect(textBound.has_value() && list.has_value(), "the fixture binds");
+                      if (!textBound.has_value() || !list.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      std::size_t       refused = 0;
+                      std::size_t       channels = 0;
+                      const std::size_t before  = allocations();
+                      for (std::uint64_t frame = 0; frame < 4; ++frame) {
+                          const std::array<ms::SweepSlot, 2> slots{
+                              ms::SweepSlot{.streamSource = "a", .ring = &ring, .periodUs = 10000, .unit = "mV"},
+                              ms::SweepSlot{.streamSource = "b", .ring = &ring, .periodUs = 10000, .unit = "mV", .frozenAtUs = 9'000'000}};
+                          const auto bound = ms::SweepBinding::create(sweepScreen, slots);
+                          list->reset();
+                          if (!bound.has_value()) {
+                              ++refused;
+                              continue;
+                          }
+                          const auto drawn = ms::render(sweepScreen, *list, *textBound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                                                        {.nowMs = 12'000 + frame * 700}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *bound);
+                          if (drawn.has_value()) {
+                              channels += drawn->sweeps;
+                          } else {
+                              ++refused;
+                          }
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(refused == 0, std::format("every frame was drawn ({} refused)", refused));
+                      checks.expect(channels == 8, std::format("both channels each frame ({})", channels));
+                      checks.expect(after == before, std::format("{} allocation(s)", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register limitsAllocateNothing{
     "Editing, refusing, committing and drawing alarm limits allocates nothing",
     "noheap",

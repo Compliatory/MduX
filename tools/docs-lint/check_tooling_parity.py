@@ -42,6 +42,7 @@ _BOUND = {
     "statuses": ("StatusIndicator",),
     "fields": ("TextInput", "TextArea"),
     "signals": ("SignalTrace",),
+    "sweeps": ("SweepWaveform",),
     "viewports": ("VulkanViewport",),
     "clock": ("Clock",),
     "messages": ("Message",),
