@@ -422,7 +422,7 @@ const mdux::spec::Register limitShownOnly{
     }};
 
 const mdux::spec::Register limitGestures{
-    "A confirmation is a second, separate and complete action",
+    "A limit is confirmed only by a second, separate and complete action",
     "evidence-unit",
     [] {
         return speclab::Test("medui-limit-gestures")
@@ -451,6 +451,10 @@ const mdux::spec::Register limitGestures{
                       keyed.keyDown(screen, "pressure", 1, at(1000 + gap));
                       keyed.focusChanged("", 0);
                       checks.expect(!keyed.keyUp(screen, "pressure", 1, at(1000 + gap + 20)).has_value(), "focus lost abandons the press");
+                      checks.expect(!keyed.view().editing, "and the edit the keyboard held");
+
+                      keyed = opened(1);
+                      static_cast<void>(keyed.step(screen, "pressure", 1, keyDown(ms::KeyCode::DirectionUp), at(1000)));
                       keyed.keyDown(screen, "pressure", 1, at(1000 + 2 * gap));
                       checks.expect(!keyed.keyUp(screen, "", 0, at(1000 + 2 * gap + 20)).has_value(), "a modified release confirms nothing");
                       keyed.keyDown(screen, "pressure", 1, at(1000 + 3 * gap));
