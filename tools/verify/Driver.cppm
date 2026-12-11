@@ -200,6 +200,12 @@ struct TextTargets {
         std::uint32_t    shift{0};
     };
     std::vector<TableView> tableViews;
+    /// The notices of a screen's `Toast` (#536), each needing a frame with it posted. Their frames follow `tableViews`'.
+    struct NoticeView {
+        std::string_view nodeId{};
+        std::uint32_t    message{0};
+    };
+    std::vector<NoticeView> noticeViews;
 };
 
 /**

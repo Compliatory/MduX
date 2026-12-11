@@ -92,6 +92,7 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
         const auto* tile      = std::get_if<ms::ParameterTileSpec>(&node.payload);
         // Nor two tabs (#532): the word is what says which page a tab shows.
         const auto* menu  = std::get_if<ms::MenuSpec>(&node.payload);
+        const auto* toast = std::get_if<ms::ToastSpec>(&node.payload);
         const auto* paged = std::get_if<ms::PagedSpec>(&node.payload);
         const bool  tabbed = paged != nullptr && ms::pagedTitled(paged->kind);  // nor two wizard steps (#535)
         // Nor two of an alarm's messages, nor two priority words (#537).
@@ -105,12 +106,14 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
                 answers[answer] = ms::dialogAnswerKey(dialog->buttons, answer);
             }
         }
-        if (menu != nullptr || choice != nullptr || selection != nullptr || group != nullptr || table != nullptr || alarm != nullptr || tile != nullptr || tabbed
+        if (menu != nullptr || toast != nullptr || choice != nullptr || selection != nullptr || group != nullptr || table != nullptr || alarm != nullptr || tile != nullptr || tabbed
             || (dialog != nullptr && ms::dialogAnswers(dialog->buttons) > 1)) {
             // Nor two keys of a matrix that read the same (#487), nor two column headers, cell words or
             // cell states of a table (#492).
             std::array<std::span<const std::string_view>, 3> lists{};
-            if (menu != nullptr) {
+            if (toast != nullptr) {
+                lists[0] = toast->messageKeys;  // two notices that read the same say one thing (#536)
+            } else if (menu != nullptr) {
                 lists[0] = menu->itemKeys;  // two items that read the same cannot be told apart (#534)
             } else if (tabbed) {
                 lists[0] = paged->tabKeys;

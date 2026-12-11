@@ -192,6 +192,8 @@ enum class SchemaError : std::uint8_t {
     MenuInconsistent,             ///< a Menu whose items, targets and rows do not agree (#534)
     MenuTooSmall,                 ///< a Menu too small for one row, or for its paging strip
     DrawerInconsistent,           ///< a Drawer with no logical edge, no source or an inconsistent transition
+    ToastInconsistent,            ///< a Toast whose messages, source, queue, duration or fade do not agree (#536)
+    ToastPlacement,               ///< a Toast too small, not alone, or sharing a pixel it may not (#536)
     AlarmInconsistent,            ///< an alarm component whose kind, rows, messages and requirement do not agree
     AlarmTooSmall,                ///< an alarm component too small for its rows
     ParameterTileTooSmall,  ///< a tile's rectangle holds no label row, value and limit column (#538)
@@ -386,6 +388,10 @@ enum class SchemaError : std::uint8_t {
             return "a Menu is too small for one row, or for its paging strip";
         case SchemaError::DrawerInconsistent:
             return "a Drawer's edge, source and transition are not consistent";
+        case SchemaError::ToastInconsistent:
+            return "a Toast's messages, source, queue, duration and fade do not agree";
+        case SchemaError::ToastPlacement:
+            return "a Toast is too small, is not the screen's only one, or covers or is covered by a node it may not be";
         case SchemaError::AlarmInconsistent:
             return "an alarm component's kind, rows, messages and requirement do not agree";
         case SchemaError::AlarmTooSmall:
@@ -4639,6 +4645,39 @@ inline constexpr std::int32_t drawerInset = 8;  ///< between a drawer's outline 
 /// `PageRef::child` of a node held by a `Drawer`, the drawer's own node included: no pager has so many children.
 inline constexpr std::uint8_t drawerChild = 255;
 
+// Transient notices (#536, ADR-074). A `Toast` shows one of a closed set of notices for a bounded time, out of a
+// bounded queue the host owns (`mdux.medui.notice`). It carries nothing safety related and takes no input.
+
+inline constexpr std::size_t   maxNoticeQueue      = 8;      ///< provisional: no evidence fixes it (ADR-074)
+inline constexpr std::size_t   maxNoticeMessages   = 16;     ///< the closed set one `Toast` selects from
+inline constexpr std::uint32_t minNoticeDurationMs = 2000;   ///< provisional
+inline constexpr std::uint32_t maxNoticeDurationMs = 60000;  ///< provisional
+inline constexpr std::int32_t  noticeInsetX        = 12;
+inline constexpr std::int32_t  noticeInsetY        = 8;
+
+/// How long a notice may be shown: within the range, a whole number of animation steps.
+[[nodiscard]] constexpr bool isNoticeDuration(std::uint32_t durationMs) noexcept {
+    return durationMs >= minNoticeDurationMs && durationMs <= maxNoticeDurationMs && durationMs % animationStepMs == 0;
+}
+
+struct ToastSpec {
+    std::span<const std::string_view> messageKeys{};  ///< the closed set, selected by index
+    std::string_view                  source{};       ///< the host's notice stream
+    std::uint32_t                     durationMs{0};  ///< how long each notice is shown, its fades included
+    std::uint8_t                      queue{0};       ///< the queue's capacity, the notice shown included
+    TransitionSpec                    fade{};         ///< undeclared: a notice appears and expires at once
+
+    [[nodiscard]] constexpr bool operator==(const ToastSpec& other) const noexcept {
+        return std::ranges::equal(messageKeys, other.messageKeys) && source == other.source && durationMs == other.durationMs && queue == other.queue
+               && fade == other.fade;
+    }
+};
+
+/// Where a notice's word is drawn.
+[[nodiscard]] constexpr NodeRect noticeLabel(NodeRect bounds) noexcept {
+    return {.x = bounds.x + noticeInsetX, .y = bounds.y + noticeInsetY, .width = bounds.width - 2 * noticeInsetX, .height = bounds.height - 2 * noticeInsetY};
+}
+
 using NodePayload = std::variant<PanelSpec,
                                  LabelSpec,
                                  ClockSpec,
@@ -4673,7 +4712,8 @@ using NodePayload = std::variant<PanelSpec,
                                  CardSpec,
                                  PagedSpec,
                                  MenuSpec,
-                                 DrawerSpec>;
+                                 DrawerSpec,
+                                 ToastSpec>;
 
 /// The token a face's border is drawn in (#524): the colour a theme draws its text in over its ground. It differs
 /// from the ground in every theme by the same rule that keeps the text legible, so a border is always seen against
@@ -4833,7 +4873,16 @@ struct FaceLook {
 /// pager. A `@safety_critical` node is refused too, which a package does not record (ADR-070).
 [[nodiscard]] constexpr bool mayBeHidden(NodePayload payload) noexcept {
     return layerMayCover(payload) && !std::holds_alternative<DialogSpec>(payload) && !std::holds_alternative<PagedSpec>(payload)
-           && !std::holds_alternative<DrawerSpec>(payload);
+           && !std::holds_alternative<DrawerSpec>(payload) && !std::holds_alternative<ToastSpec>(payload);
+}
+
+/// What a `Toast` may lie over (#536, ADR-074): static content that takes no input and shows no bound value. An
+/// allowlist, so a new component is not coverable until it is added here. Whether a node is verified (a golden
+/// reference, `@safety_critical`) is the compiler's to refuse: a package records no annotation.
+[[nodiscard]] constexpr bool noticeMayCover(NodePayload payload) noexcept {
+    return std::holds_alternative<PanelSpec>(payload) || std::holds_alternative<LabelSpec>(payload) || std::holds_alternative<ParagraphSpec>(payload)
+           || std::holds_alternative<DividerSpec>(payload) || std::holds_alternative<ImageSpec>(payload) || std::holds_alternative<IconSpec>(payload)
+           || std::holds_alternative<CardSpec>(payload);
 }
 
 /// Where a node sits when something can hide it: 1 + the index of the `Tabs`, `Pager` or `Drawer` node, and which
@@ -4905,7 +4954,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
            || std::holds_alternative<SelectionSpec>(payload) || std::holds_alternative<TableSpec>(payload) || std::holds_alternative<DialogSpec>(payload)
            || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload)
            || std::holds_alternative<CardSpec>(payload) || std::holds_alternative<PagedSpec>(payload) || std::holds_alternative<MenuSpec>(payload)
-           || std::holds_alternative<DrawerSpec>(payload);
+           || std::holds_alternative<DrawerSpec>(payload) || std::holds_alternative<ToastSpec>(payload);
 }
 
 /// `rect` reflected across a surface `width` pixels wide. Computed wide and narrowed, so a rectangle
@@ -4979,6 +5028,9 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
     }
     if (std::holds_alternative<DrawerSpec>(node.payload)) {
         return "Drawer";
+    }
+    if (std::holds_alternative<ToastSpec>(node.payload)) {
+        return "Toast";
     }
     if (const auto* paged = std::get_if<PagedSpec>(&node.payload)) {
         return toWire(paged->kind);
@@ -5058,7 +5110,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 35, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 36, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -5664,6 +5716,20 @@ template <typename Member>
     if (const auto* spec = std::get_if<CardSpec>(&payload)) {
         return requireColor(spec->colorToken);
     }
+    if (const auto* spec = std::get_if<ToastSpec>(&payload)) {
+        const bool faded = !spec->fade.declared() || 2U * spec->fade.durationMs <= spec->durationMs;
+        if (spec->messageKeys.empty() || spec->messageKeys.size() > maxNoticeMessages || spec->queue == 0 || spec->queue > maxNoticeQueue
+            || !isNoticeDuration(spec->durationMs) || !transitionConsistent(spec->fade) || !faded) {
+            return mdux::core::err(SchemaError::ToastInconsistent);
+        }
+        for (std::size_t index = 0; index < spec->messageKeys.size(); ++index) {
+            const std::string_view key = spec->messageKeys[index];
+            if (key.empty() || std::ranges::find(spec->messageKeys.first(index), key) != spec->messageKeys.begin() + static_cast<std::ptrdiff_t>(index)) {
+                return mdux::core::err(SchemaError::ToastInconsistent);
+            }
+        }
+        return require(spec->source);
+    }
     if (const auto* spec = std::get_if<DrawerSpec>(&payload)) {
         if (toWire(spec->edge).empty() || !transitionConsistent(spec->transition)) {
             return mdux::core::err(SchemaError::DrawerInconsistent);
@@ -6170,7 +6236,7 @@ template <typename Member>
            || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload)
            || (std::holds_alternative<CardSpec>(payload) && !std::get_if<CardSpec>(&payload)->titleKey.empty())
            || (std::holds_alternative<PagedSpec>(payload) && pagedTitled(std::get_if<PagedSpec>(&payload)->kind))
-           || std::holds_alternative<MenuSpec>(payload);
+           || std::holds_alternative<MenuSpec>(payload) || std::holds_alternative<ToastSpec>(payload);
 }
 
 /// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or
@@ -6582,6 +6648,23 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
                 }
                 if (other > index && nodes[other].page.owner != index + 1U && sharesPixel(node.bounds, nodes[other].bounds)) {
                     return err(SchemaError::PageGuardInconsistent);
+                }
+            }
+        }
+        // One `Toast` a screen, in no page; it shares pixels only with static content, and nothing painted after it
+        // shares one at all (ADR-074).
+        if (std::holds_alternative<ToastSpec>(payload)) {
+            if (node.page.owner != 0 || node.bounds.width <= 2 * noticeInsetX || node.bounds.height <= 2 * noticeInsetY) {
+                return err(SchemaError::ToastPlacement);
+            }
+            for (std::size_t other = 0; other < nodes.size(); ++other) {
+                const NodePayload beside = nodes[other].payload;
+                if (other == index) {
+                    continue;
+                }
+                if (std::holds_alternative<ToastSpec>(beside)
+                    || (sharesPixel(node.bounds, nodes[other].bounds) && (other > index || !noticeMayCover(beside)))) {
+                    return err(SchemaError::ToastPlacement);
                 }
             }
         }

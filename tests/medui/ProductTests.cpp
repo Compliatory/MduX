@@ -302,6 +302,59 @@ const mdux::spec::Register drawersAndFrames{
         });
     }};
 
+/// A product of one screen with a notice region along its foot, opening a layer, with a frame control at `y`. The
+/// region is on the screen, or on the layer where `onLayer`.
+[[nodiscard]] std::vector<std::string> noticeCodes(std::int32_t y, bool onLayer) {
+    static const std::array approvals{ms::TextPackageApproval{.locale = "en-US", .packageId = "t", .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"t"}}))}};
+    static constexpr std::array<std::string_view, 1> words{"STR-GO"};
+    const auto bytes = [](std::string_view id, std::span<const ms::CompiledNode> nodes) {
+        return tools::writePackage(ms::ScreenPackage{.id = id, .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 640, .surfaceHeight = 480, .approvedTextPackages = approvals, .nodes = nodes, .budget = {.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 64}});
+    };
+    const auto button = [](std::string_view id, ms::NodeRect bounds, ms::NavigationSpec navigation) {
+        return ms::CompiledNode{.id      = id,
+                                .bounds  = bounds,
+                                .payload = ms::ButtonSpec{.labelKey = "STR-GO", .colorToken = "Theme.Colors.Title", .source = "go", .requirement = "REQ-1", .navigation = navigation}};
+    };
+    const ms::CompiledNode toast{.id      = "notices",
+                                 .bounds  = {.x = 200, .y = 400, .width = 240, .height = 64},
+                                 .payload = ms::ToastSpec{.messageKeys = words, .source = "view.notice", .durationMs = 4000, .queue = 1}};
+    std::vector<ms::CompiledNode> home{button("open", {.x = 0, .y = 200, .width = 96, .height = 48}, {.action = ms::NavigationAction::Show, .target = "sheet"})};
+    std::vector<ms::CompiledNode> sheet{button("close", {.x = 0, .y = 8, .width = 96, .height = 48}, {.action = ms::NavigationAction::Back})};
+    (onLayer ? sheet : home).push_back(toast);
+    const std::array shell{button("framed", {.x = 200, .y = y, .width = 96, .height = 48}, {})};
+    const std::map<std::string, std::string> files{{"home.json", bytes("home", home)}, {"sheet.json", bytes("sheet", sheet)}, {"shell.json", bytes("shell", shell)}};
+    const std::string recipe = "[package]\nid = \"p\"\n[product]\nstart = \"home\"\nscreens = [\"home.json\"]\nlayers = [\"sheet.json\"]\nframe = \"shell.json\"\nterminal = []\n";
+    const mdux::tools::InputReader reader = [&files](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
+        const auto found = files.find(path.filename().string());
+        if (found == files.end()) {
+            return std::nullopt;
+        }
+        const auto content = std::as_bytes(std::span{found->second});
+        return std::vector<std::byte>{content.begin(), content.end()};
+    };
+    std::vector<cli::Diagnostic> diagnostics;
+    const auto                   outputs = tools::compileProduct(recipe, "product.toml", ".", diagnostics, reader);
+    std::vector<std::string>     codes;
+    for (const cli::Diagnostic& diagnostic : diagnostics) {
+        codes.push_back(diagnostic.code);
+    }
+    if (outputs.has_value()) {
+        codes.emplace_back("compiled");
+    }
+    return codes;
+}
+
+const mdux::spec::Register noticesAndFrames{
+    "A Toast over its product's frame, or on a modal layer, is refused",
+    "unit",
+    [] {
+        return scenario("medui-product-notice-frame", [](mdux::spec::Checks& checks) {
+            checks.expect(noticeCodes(0, false) == std::vector<std::string>{"compiled"}, "a frame clear of the notice region compiles");
+            checks.expect(noticeCodes(400, false) == std::vector<std::string>{"MDUX-X045"}, "a frame control in the notice region");
+            checks.expect(noticeCodes(0, true) == std::vector<std::string>{"MDUX-X045"}, "a notice region on a layer");
+        });
+    }};
+
 const mdux::spec::Register menuEdges{
     "Every menu target is an edge of the graph, and the graph lists what each menu reaches",
     "unit",

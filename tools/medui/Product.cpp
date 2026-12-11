@@ -104,6 +104,7 @@ struct Placed {
     bool         coverable{false};
     bool         alarm{false};
     bool         drawer{false};
+    bool         notice{false};
 };
 
 /// The screens reachable from `from` over `edges`, `Next` and `Previous` following `ring`. A modal layer is not a
@@ -311,7 +312,8 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
                                   .coverable = ms::layerMayCover(package.nodes[index].payload),
                                   .alarm     = std::holds_alternative<ms::AlarmSpec>(package.nodes[index].payload)
                                                || std::holds_alternative<ms::ParameterTileSpec>(package.nodes[index].payload),
-                                  .drawer    = std::holds_alternative<ms::DrawerSpec>(package.nodes[index].payload)});
+                                  .drawer    = std::holds_alternative<ms::DrawerSpec>(package.nodes[index].payload),
+                                  .notice    = std::holds_alternative<ms::ToastSpec>(package.nodes[index].payload)});
             }
         }
         for (const ms::CompiledNode& node : package.nodes) {
@@ -325,6 +327,14 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
             if ((table != nullptr && table->transition.declared()) || (selection != nullptr && selection->transition.declared())
                 || (drawer != nullptr && drawer->transition.declared()) || (paged != nullptr && paged->transition.declared())) {
                 moving.insert(screen);
+            }
+            // A frame is shown with every screen and a layer over any of several, and a notice queue belongs to one
+            // screen's `Toast` (ADR-074).
+            if (std::holds_alternative<ms::ToastSpec>(node.payload) && as != As::Screen) {
+                fail(diagnostics,
+                     Code::NoticeMisplaced,
+                     file,
+                     std::format("the {} '{}' holds the Toast '{}'", as == As::Frame ? "frame" : "modal layer", screen, node.id));
             }
             // A frame is shown with every screen, so nothing binds a drawer on it; a modal layer already takes every
             // press, and a drawer's own rule for a press outside it would contradict that (ADR-072).
@@ -493,6 +503,19 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
                      Code::DrawerMisplaced,
                      file,
                      std::format("the Drawer '{}' of screen '{}' lies over '{}' of the frame '{}'", drawer.nodeId, drawer.screen, node.nodeId, frame));
+            }
+        }
+    }
+    // A notice shares no pixel with the frame either (ADR-074): the frame holds controls and live values, and no
+    // order between its draw commands and the screen's is fixed.
+    for (const Placed& notice : placed) {
+        for (const Placed& node : placed) {
+            if (notice.notice && node.screen == frame && notice.screen != frame
+                && (ms::sharesPixel(notice.bounds, node.bounds) || ms::sharesPixel(notice.mirrored, node.mirrored))) {
+                fail(diagnostics,
+                     node.alarm ? Code::AlarmRegionOccluded : Code::NoticeMisplaced,
+                     file,
+                     std::format("the Toast '{}' of screen '{}' lies over '{}' of the frame '{}'", notice.nodeId, notice.screen, node.nodeId, frame));
             }
         }
     }

@@ -23,6 +23,7 @@ const fixtureTables = {
     Tabs: "pages", Pager: "pages", Wizard: "pages", Menu: "pages", Drawer: "pages",
     Table: "tables", List: "tables", Message: "messages", ParameterTile: "parameters",
     AlarmBanner: "alarms", AlarmList: "alarms",
+    Toast: "notices",
     DatePicker: "dates", TimePicker: "dates", Calendar: "dates",
     Dropdown: "selections", WheelPicker: "selections", OptionList: "selections",
 };

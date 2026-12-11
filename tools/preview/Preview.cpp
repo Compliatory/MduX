@@ -206,7 +206,7 @@ V requirements(const ms::ScreenPackage& screen) {
                  && !std::holds_alternative<ms::SelectionSpec>(n.payload) && !std::holds_alternative<ms::ScalarSpec>(n.payload) && !std::holds_alternative<ms::ChartSpec>(n.payload) && !std::holds_alternative<ms::TableSpec>(n.payload) && !std::holds_alternative<ms::DateTimeSpec>(n.payload)
                  && !std::holds_alternative<ms::ParameterTileSpec>(n.payload) && !std::holds_alternative<ms::AlarmSpec>(n.payload)
                  && !std::holds_alternative<ms::PagedSpec>(n.payload) && !std::holds_alternative<ms::MenuSpec>(n.payload)
-                 && !std::holds_alternative<ms::DrawerSpec>(n.payload))
+                 && !std::holds_alternative<ms::DrawerSpec>(n.payload) && !std::holds_alternative<ms::ToastSpec>(n.payload))
             continue;
         V item = V::emptyObject();
         put(item, "kind", V::string(std::string(kind)));
@@ -233,6 +233,8 @@ V requirements(const ms::ScreenPackage& screen) {
 struct Fixtures {
     std::vector<ms::StateSlot>     states;
     std::vector<ms::PageSlot>      pages;
+    std::array<std::uint32_t, ms::maxNoticeQueue> noticeStorage{};
+    ms::NoticeQueue                notices;
     std::vector<ms::ReadingSlot>   readings;
     std::vector<ms::ParameterSlot> parameters;
     std::vector<ms::AlarmSlot>                alarms;
@@ -260,7 +262,7 @@ struct Fixtures {
     std::optional<ms::CivilTime>   now;
     std::string                    clockColor;
     Fixtures(const ms::ScreenPackage& screen, const md::Recipe& recipe, const V& fixture) {
-        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates", "quality", "parameters", "alarms", "pages"});
+        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates", "quality", "parameters", "alarms", "pages", "notices"});
         std::set<std::pair<std::string, std::string>> used;
         auto                                          lookup = [&](std::string_view category, std::string_view key) -> const V& {
             const auto& table = member(fixture, category);
@@ -511,6 +513,21 @@ struct Fixtures {
                     slot.completed = std::span{done}.first(listed.size());
                 }
                 pages.push_back(slot);
+            } else if (const auto* toast = std::get_if<ms::ToastSpec>(&n.payload)) {
+                // The notice shown, as a position in `messages`, or null for none. It is posted at time zero and
+                // drawn with reduced motion, so a still frame holds it at full opacity.
+                const auto& v     = lookup("notices", n.id);
+                auto        queue = ms::NoticeQueue::create(screen, n.id, std::span{noticeStorage}.first(toast->queue));
+                if (!queue)
+                    fail("runtime refused the notice queue: " + std::string(ms::describe(queue.error())));
+                notices = *queue;
+                if (v.kind() == V::Kind::Null)
+                    continue;
+                auto index = v.asUInt();
+                if (!index || *index >= toast->messageKeys.size())
+                    fail("invalid notice message");
+                if (!notices.post(static_cast<std::uint32_t>(*index), 0))
+                    fail("runtime refused the notice");
             } else if (std::holds_alternative<ms::SelectionSpec>(n.payload)) {
                 // `selected` is the chosen option indices, or null for no binding at all.
                 const auto& v = lookup("selections", n.id);
@@ -705,7 +722,8 @@ void render(V&                            out,
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, screen.budget);
     if (!list)
         fail("invalid draw storage");
-    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, listed, gauged, plotted, paged, {}, dated, {}, alarmed, measured, turned);
+    auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, listed, gauged, plotted, paged, {}, dated,
+                            {.reducedMotion = true}, alarmed, measured, turned, f.notices);
     if (!frame)
         fail("runtime refused frame: " + std::string(ms::describe(frame.error())));
     auto shader = va::loadShader(inputs.root / "generated", ds, reader);
@@ -965,7 +983,7 @@ Response handle(const Service& service, std::string_view route, std::string_view
         put(out, "schemaVersion", V::integer(1));
         if (route == "catalog") {
             put(out, "grammar", md::grammar());
-            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"choices\",\"ranges\",\"selections\",\"fields\",\"signals\",\"viewports\",\"clock\",\"parameters\",\"pages\"]"));
+            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"choices\",\"ranges\",\"selections\",\"fields\",\"signals\",\"viewports\",\"clock\",\"parameters\",\"pages\",\"notices\"]"));
             put(out, "irSchemaVersion", V::unsignedInteger(md::irSchemaVersion));
             put(out,
                 "previewDiagnostics",

@@ -102,6 +102,16 @@ const mdux::spec::Register alarms{
                           "t(\"STR-AP-PAUSE\")]; visible_rows: 2; color: Theme.Colors.Title; }}\n{}",
                           banner())));
                       checks.expect(!listed.built && listed.coded("MDUX-X034"), "an open list over the region is refused: " + listed.first());
+
+                      // A notice may not share the region's place in either order (#536).
+                      constexpr std::string_view notice = "Toast { id: note; width: 480px; height: 40px; messages: [t(\"STR-AP-ACK\")]; source: \"n\"; "
+                                                          "queue: 1; duration: 4000 ms; }";
+                      for (const bool before : {true, false}) {
+                          const auto shared = compile(screen(std::format("Overlay {{ id: stack; width: 480px; height: 40px; {} {} }}\n",
+                                                                         before ? std::string{notice} : banner(),
+                                                                         before ? banner() : std::string{notice})));
+                          checks.expect(!shared.built && shared.coded("MDUX-X034"), "a notice over the region is refused: " + shared.first());
+                      }
                       checks.raise();
                   })
             .Execute();

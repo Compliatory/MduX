@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 74> table{
+constexpr std::array<CodeInfo, 76> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -249,7 +249,7 @@ constexpr std::array<CodeInfo, 74> table{
      {Code::PopupCovers,
          "MDUX-X010",
          Severity::Error,
-         "a Dropdown's open list or an open Drawer would cover something that must stay visible",
+         "a Dropdown's open list, an open Drawer or a Toast would cover something that must stay visible",
          "move the Dropdown or narrow the Drawer; a list may also show fewer rows: its list opens below it, or above where there is no room below, and may not "
          "cover a CriticalButton, a node with a golden reference, a live value or a live picture. A local extension of this "
          "compiler (ADR-043), not part of the shared contract"},
@@ -429,7 +429,20 @@ constexpr std::array<CodeInfo, 74> table{
          "MDUX-X043",
          Severity::Error,
          "a Drawer is not at an edge of an Overlay, something is drawn over it, it is on a frame or a modal layer, or it lies over its product's frame",
-         "make the Drawer an unpositioned child of an Overlay, the last one wherever its siblings reach into its rectangle, keep it off a product's frame screen and modal layers, and clear of every node of the frame. A local extension of this compiler (ADR-072), not part of the shared contract"}
+         "make the Drawer an unpositioned child of an Overlay, the last one wherever its siblings reach into its rectangle, keep it off a product's frame screen and modal layers, and clear of every node of the frame. A local extension of this compiler (ADR-072), not part of the shared contract"},
+     {Code::NoticeCarriesSafetyInformation,
+         "MDUX-X044",
+         Severity::Error,
+         "notice-carries-safety-information: a Toast is annotated @safety_critical or traced to a requirement",
+         "remove the annotation and the requirement, or present the information as what it is: safety information belongs to the alarm "
+         "components, AlarmBanner and AlarmList (ADR-062), which stay on screen until the host clears them. A Toast expires and can be missed. "
+         "A local extension of this compiler (ADR-074), not part of the shared contract"},
+     {Code::NoticeMisplaced,
+         "MDUX-X045",
+         Severity::Error,
+         "a Toast is not the one unpositioned child of an Overlay a screen may hold, is painted over, or is where no notice may be",
+         "keep one Toast a screen, a child of an Overlay placed by the Overlay's align and valign, and written after what it overlaps; keep it off a product's "
+         "frame screen and modal layers, and clear of every node of the frame. A local extension of this compiler (ADR-074), not part of the shared contract"}
      }
 };
 

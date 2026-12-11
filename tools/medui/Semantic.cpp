@@ -425,6 +425,16 @@ constexpr std::array drawerFields{field("id", true, Identifier),       field("wi
                                   field("duration", false, FieldDomain::Duration),
                                   field("easing", false, EasingName)};
 
+// A transient notice (#536, A2-DRAFT-D5). `duration` is how long a notice is shown; `fade_duration` the length of
+// the fade at each end of it. No `requirement`: a notice carries no safety information (MDUX-X044).
+constexpr std::array toastFields{field("id", true, Identifier),         field("width", true, Size),
+                                 field("height", true, Size),           field("messages", true, TextKeyList),
+                                 field("source", true, String),         field("queue", true, Number),
+                                 field("duration", true, FieldDomain::Duration),
+                                 field("transition", false, TransitionName),
+                                 field("fade_duration", false, FieldDomain::Duration),
+                                 field("easing", false, EasingName)};
+
 // Alarm presentation (#537, A2-DRAFT-E1). The priority is bound by the host, never authored.
 constexpr std::array alarmBannerFields{field("id", true, Identifier),     field("width", true, Size),
                                        field("height", true, Size),       field("source", true, String),
@@ -585,7 +595,7 @@ constexpr std::array listFields{field("id", true, Identifier),
                                  field("easing", false, EasingName),
                                  field("animation_requirement", false, String)};
 
-constexpr std::array<ComponentRule, 61> componentRules{
+constexpr std::array<ComponentRule, 62> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -648,6 +658,7 @@ constexpr std::array<ComponentRule, 61> componentRules{
      {"Menu", menuFields},
      {"Drawer", drawerFields},
      {"Wizard", wizardFields},
+     {"Toast", toastFields},
      }
 };
 
@@ -1019,6 +1030,10 @@ public:
         for (const ast::Node& node : screen.nodes) {
             analyzePaged(node, switchers, {});
         }
+        std::size_t notices = 0;
+        for (const ast::Node& node : screen.nodes) {
+            analyzeNoticePlace(node, {}, notices);
+        }
         if (std::ranges::any_of(screen.nodes, [](const ast::Node& node) { return holdsCriticalButton(node); })) {
             for (const ast::Node& node : screen.nodes) {
                 analyzeCriticalMotion(node);
@@ -1045,6 +1060,89 @@ private:
         }
         for (const ast::Node& child : node.children) {
             analyzeCriticalMotion(child);
+        }
+    }
+
+    /// A `Toast` is the screen's only one and an unpositioned child of an `Overlay` (#536, ADR-074): `MDUX-X045`.
+    void analyzeNoticePlace(const ast::Node& node, std::string_view parent, std::size_t& notices) {
+        if (node.component == "Toast") {
+            if (++notices > 1) {
+                report(Code::NoticeMisplaced, node.position, "'Toast' is the screen's second; a screen has one notice region");
+            }
+            if (parent != "Overlay" || fieldFor(node, "position") != nullptr) {
+                report(Code::NoticeMisplaced, node.position, "a Toast is a child of an Overlay, placed by the Overlay's align and valign, with no position");
+            }
+        }
+        for (const ast::Node& child : node.children) {
+            analyzeNoticePlace(child, node.component, notices);
+        }
+    }
+
+    /// The rules of a `Toast` (#536, ADR-074): it carries nothing safety related, its queue and messages are bounded,
+    /// its messages distinct, and its times come from their closed ranges.
+    void analyzeNotice(const ast::Node& node) {
+        if (node.component != "Toast") {
+            return;
+        }
+        const auto carries = [this](ast::Position position, std::string_view what) {
+            report(Code::NoticeCarriesSafetyInformation, position, std::format("a Toast {}; a notice expires and can be missed", what));
+        };
+        for (const ast::Annotation& annotation : node.annotations) {
+            if (annotation.name == "safety_critical") {
+                carries(annotation.position, "is annotated @safety_critical");
+            }
+        }
+        if (const ast::Field* requirement = fieldFor(node, "requirement"); requirement != nullptr) {
+            carries(requirement->namePosition, "declares a requirement");
+        }
+        if (const ast::Field* messages = fieldFor(node, "messages");
+            messages != nullptr && messages->value != nullptr && listContains(*messages->value, ast::ValueKind::TextKey)) {
+            const auto& keys = messages->value->list;
+            if (keys.size() > mdux::medui::maxNoticeMessages) {
+                report(Code::DeclaredBoundExceedsLimit,
+                       messages->value->position,
+                       std::format("'messages' holds {} keys; at most {} are carried", keys.size(), mdux::medui::maxNoticeMessages));
+            }
+            for (std::size_t later = 1; later < keys.size(); ++later) {
+                for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                    if (keys[later]->text == keys[earlier]->text) {
+                        report(Code::DuplicateListMember, keys[later]->position, std::format("'messages' names the key '{}' twice", keys[later]->text));
+                        return;
+                    }
+                }
+            }
+        }
+        if (const ast::Field* queue = fieldFor(node, "queue");
+            queue != nullptr && queue->value != nullptr && queue->value->kind == ast::ValueKind::Number
+            && (queue->value->number < 1 || queue->value->number > static_cast<std::int64_t>(mdux::medui::maxNoticeQueue))) {
+            report(Code::DeclaredBoundExceedsLimit,
+                   queue->value->position,
+                   std::format("'queue' is {}; it holds 1 to {} notices", queue->value->number, mdux::medui::maxNoticeQueue));
+        }
+        const auto timed = [this, &node](std::string_view name, std::uint32_t least, std::uint32_t most, const auto& admitted) {
+            const ast::Field* found = fieldFor(node, name);
+            if (found == nullptr || found->value == nullptr) {
+                return;
+            }
+            const auto length = ast::durationMs(*found->value);
+            if (length.has_value() && (*length < 0 || *length > most || !admitted(static_cast<std::uint32_t>(*length)))) {
+                report(Code::MotionTimingOutOfRange,
+                       found->value->position,
+                       std::format("'{}' is {} ms; it is {} to {} ms, a multiple of {} ms", name, *length, least, most, mdux::medui::animationStepMs));
+            }
+        };
+        timed("duration", mdux::medui::minNoticeDurationMs, mdux::medui::maxNoticeDurationMs, mdux::medui::isNoticeDuration);
+        timed("fade_duration", mdux::medui::minTransitionMs, mdux::medui::maxTransitionMs, mdux::medui::isTransitionDuration);
+        const ast::Field* transition = fieldFor(node, "transition");
+        const ast::Field* fade       = fieldFor(node, "fade_duration");
+        const ast::Field* easing     = fieldFor(node, "easing");
+        if (transition != nullptr && (fade == nullptr || easing == nullptr) && transition->value != nullptr) {
+            report(Code::ConditionalFieldMissing, transition->value->position, "'fade_duration' and 'easing' are required with 'transition'");
+        }
+        for (const ast::Field* part : {fade, easing}) {
+            if (transition == nullptr && part != nullptr && part->value != nullptr) {
+                report(Code::RangeInconsistent, part->value->position, std::format("'{}' applies only with 'transition'", part->name));
+            }
         }
     }
 
@@ -1088,11 +1186,11 @@ private:
 
     void analyzeHidden(const ast::Node& node, std::string_view holder) {
         // The closed set `mayBeHidden()` refuses, by name, since no payload exists yet.
-        static constexpr std::array<std::string_view, 27> visibleAlways{
+        static constexpr std::array<std::string_view, 28> visibleAlways{
             "CriticalButton", "SignalTrace", "VulkanViewport", "NumericDisplay", "Clock",       "StatusIndicator", "ProgressBar",
             "Bar",            "ArcGauge",    "Scale",          "ActivityIndicator", "LineChart", "BarChart",       "ScatterChart",
             "Table",          "List",        "QrCode",         "Barcode",        "AlarmBanner", "AlarmList",       "ParameterTile",
-            "Dialog",         "MessageBox",  "Message",        "Tabs",           "Pager",     "Wizard"};
+            "Dialog",         "MessageBox",  "Message",        "Tabs",           "Pager",     "Wizard",          "Toast"};
         const bool critical = std::ranges::any_of(node.annotations, [](const ast::Annotation& annotation) { return annotation.name == "safety_critical"; });
         // A drawer is itself a popup, so it holds no list that would open over it.
         const bool dropdown = holder == "Drawer" && node.component == "Dropdown";
@@ -2104,7 +2202,11 @@ private:
             analyzeChart(node);
             analyzeTable(node);
             analyzeDateTime(node);
-            analyzeMotion(node);
+            if (node.component == "Toast") {
+                analyzeNotice(node);  // its `duration` is how long a notice is shown, not a transition's
+            } else {
+                analyzeMotion(node);
+            }
             // Local extension (ADR-035): a property of the source alone, so reported here where
             // `mdux-medui-check` sees it, whether or not any locale would have needed the cut.
             if (const ast::Field* overflow = fieldFor(node, "overflow");
@@ -2139,6 +2241,9 @@ private:
                            fieldValue.namePosition,
                            std::format("'{}' on a CriticalButton: a critical action is one press, one activation", fieldValue.name));
                     continue;
+                }
+                if (fieldRule == nullptr && node.component == "Toast" && fieldValue.name == "requirement") {
+                    continue;  // MDUX-X044, said by `analyzeNotice()`
                 }
                 if (fieldRule == nullptr) {
                     report(Code::UnknownField,

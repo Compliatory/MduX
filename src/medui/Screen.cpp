@@ -3334,6 +3334,34 @@ recordDrawer(mdux::draw::DrawList& list, const CompiledNode& node, const ThemeBi
     return {};
 }
 
+/// A `Toast`'s face - the ground's own colour, outlined - and the word of the notice shown (#536, ADR-074).
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordNotice(mdux::draw::DrawList& list,
+                                                               const CompiledNode&   node,
+                                                               std::string_view      key,
+                                                               const TextBinding&    text,
+                                                               const ThemeBinding&   theme,
+                                                               FrameStats&           stats) noexcept {
+    const auto ground = theme.resolve(unshownTabToken);
+    const auto edge   = theme.resolve(faceBorderToken);
+    if (!ground.has_value() || !edge.has_value()) {
+        const ThemeError error = !ground.has_value() ? ground.error() : edge.error();
+        return mdux::core::err(error == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    const mdux::core::ColorRgba8 face   = quantise(*ground);
+    const auto                   paired = theme.inkOnFace(face);
+    if (!paired.has_value()) {
+        return mdux::core::err(paired.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    if (const auto filled = list.addSolidRect(toRect(node.bounds), face); !filled.has_value()) {
+        return mdux::core::err(ScreenError::BudgetExhausted);
+    }
+    if (const auto drawn = list.addBorder(toRect(node.bounds), 0, 2, quantise(*edge)); !drawn.has_value()) {
+        return mdux::core::err(ScreenError::BudgetExhausted);
+    }
+    stats.rects += 2;
+    return recordWord(list, text, noticeLabel(node.bounds), key, *paired, stats, node.mirrored, false);
+}
+
 /// Whether a `TextInput` is drawn this frame. The one decision the drawing path and the state-mark
 /// legibility check share: with no value slot, or no text package to take a font from, the input is
 /// deferred and nothing - no field, no value - is drawn for it.
@@ -4218,7 +4246,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const MotionView&       motion,
                                                    const AlarmBinding&     alarms,
                                                    const ParameterBinding& parameters,
-                                                   const PageBinding&      pages) noexcept {
+                                                   const PageBinding&      pages,
+                                                   const NoticeQueue&      notices) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -4285,6 +4314,10 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         return refuse(ScreenError::ScreenNotApproved);
     }
     if (!inputs.approvedBy(screen)) {
+        return refuse(ScreenError::ScreenNotApproved);
+    }
+    // A queue made for another screen's notice would index another closed set (ADR-074).
+    if (!notices.approvedBy(screen)) {
         return refuse(ScreenError::ScreenNotApproved);
     }
     if (!viewports.approvedBy(screen)) {
@@ -5517,6 +5550,26 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 return refuse(ScreenError::BudgetExhausted);
             }
             ++stats.steps;
+            continue;
+        }
+
+        // A `Toast` (#536): the notice its queue shows at the injected time, or nothing. One with no queue bound to
+        // it, or no words to write, is deferred like any other unbound live content.
+        if (const auto* toast = std::get_if<ToastSpec>(&node.payload); toast != nullptr) {
+            if (!notices.bound() || notices.nodeId() != node.id || !text.bound()) {
+                ++stats.deferred;
+                continue;
+            }
+            if (const auto notice = notices.shownAt(motion.nowMs, motion.reducedMotion); notice.has_value()) {
+                list.setOpacity(faded(baseOpacity, notice->opacity));
+                if (const auto drawn = recordNotice(list, node, toast->messageKeys[notice->message], text, theme, stats); !drawn.has_value()) {
+                    return refuse(drawn.error());
+                }
+                if (!withinScreenBudget()) {
+                    return refuse(ScreenError::BudgetExhausted);
+                }
+                ++stats.steps;
+            }
             continue;
         }
 

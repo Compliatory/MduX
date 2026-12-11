@@ -60,6 +60,7 @@ namespace {
         case ms::ExpectKind::Value:        return std::format("value {} {}", e.nodeId, e.flag ? std::to_string(e.value) : "none");
         case ms::ExpectKind::View:         return std::format("view {} {} {}", e.nodeId, e.count, e.flag ? "open" : "closed");
         case ms::ExpectKind::Activations:  return std::format("activations {} {}", e.nodeId, e.count);
+        case ms::ExpectKind::Dropped:      return std::format("dropped {} {}", e.nodeId, e.count);
         case ms::ExpectKind::Motion:       return std::format("motion {} {}", e.nodeId, e.count == 0 ? "settled" : e.count == 1 ? "outgoing" : "incoming");
         case ms::ExpectKind::Screen:       return std::format("screen {}", e.nodeId);
         case ms::ExpectKind::Layer:        return std::format("layer {}", e.nodeId.empty() ? "-" : e.nodeId);

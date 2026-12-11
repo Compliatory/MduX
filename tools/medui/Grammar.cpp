@@ -910,7 +910,7 @@ constexpr std::string_view scalarMarkText = "the governed runtime draws a fill a
 constexpr std::string_view alarmPriorityMark = "the governed runtime writes each priority as its own word beside a distinct number of bars (ADR-062); two "
                                               "priority words or messages that draw the same text are MDUX-X006";
 
-constexpr std::array<StateCarrier, 76> stateCarriers{
+constexpr std::array<StateCarrier, 77> stateCarriers{
     {
      {"AlarmBanner", "its bound alarm priority", "shape", alarmPriorityMark},
      {"ParameterTile", "its bound alarm priority", "shape", alarmPriorityMark},
@@ -944,6 +944,7 @@ constexpr std::array<StateCarrier, 76> stateCarriers{
      {"Menu", ownValue, "shape", pagedMark},
      {"Menu", interaction, "shape", markCheck},
      {"Drawer", ownValue, "shape", "an open drawer is a ground over the screen and a closed one is nothing (ADR-072); not a source check"},
+     {"Toast", ownValue, "keyed-text", "a notice is its own words, and none is a face with none (ADR-074); not a source check"},
      {"Dialog", interaction, "shape", markCheck},
      {"MessageBox", interaction, "shape", markCheck},
      {"Dropdown", ownValue, "keyed-text", "MDUX-X006: no two options draw the same text in any approved locale (ADR-043)"},
@@ -1007,7 +1008,7 @@ constexpr std::string_view pageControl   = "which page is shown is the host's se
 constexpr std::string_view stepControl   = "the step and its completion are the host's decision: one in doubt is left unbound, which shows no step (ADR-073)";
 constexpr std::string_view entryControl  = "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)";
 
-constexpr std::array<QualityApplicability, 61> qualityApplicability{
+constexpr std::array<QualityApplicability, 62> qualityApplicability{
     {
     {"NumericDisplay", "node", {}},
     {"Clock", "node", {}},
@@ -1049,6 +1050,7 @@ constexpr std::array<QualityApplicability, 61> qualityApplicability{
     {"Wizard", "excluded", stepControl},
     {"Menu", "excluded", actionOnly},
     {"Drawer", "excluded", "a container: it shows no bound value of its own"},
+    {"Toast", "excluded", "a notice selects a fixed word and carries no safety information, so there is no acquisition to be stale or invalid (ADR-074)"},
     {"Dialog", "excluded", actionOnly},
     {"MessageBox", "excluded", actionOnly},
     {"Keyboard", "excluded", actionOnly},
@@ -1119,7 +1121,8 @@ constexpr std::array<QualityApplicability, 61> qualityApplicability{
             || component.name == "ActivityIndicator" || mdux::medui::chartKindFromWire(component.name) || mdux::medui::tableKindFromWire(component.name)
             || mdux::medui::markKindFromWire(component.name) || mdux::medui::dialogKindFromWire(component.name) || mdux::medui::alarmKindFromWire(component.name) || component.name == "ParameterTile" || component.name == "Message" || component.name == "TextArea"
             || component.name == "Keyboard" || component.name == "NumericKeypad" || mdux::medui::dateTimeKindFromWire(component.name)
-            || component.name == "Card" || mdux::medui::pagedKindFromWire(component.name) || component.name == "Menu" || component.name == "Drawer") {
+            || component.name == "Card" || mdux::medui::pagedKindFromWire(component.name) || component.name == "Menu" || component.name == "Drawer"
+            || component.name == "Toast") {
             put(row, "contract", text("local-extension"));
         }
         rows.push_back(std::move(row));

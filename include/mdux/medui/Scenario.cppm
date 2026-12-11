@@ -112,6 +112,7 @@ enum class ExpectKind : std::uint8_t {
     Focus,         ///< the keyboard focus is on a pinned node and part, or on none (ADR-060)
     Engaged,       ///< a slider is engaged with a pinned staged value, or nothing is (ADR-060)
     Answer,        ///< the dialog answer a press gave in this batch, by name, or none (#533)
+    Dropped,       ///< a notice queue has dropped a pinned number of notices since the replay began (#536)
 };
 
 [[nodiscard]] constexpr std::string_view toWire(ExpectKind kind) noexcept {
@@ -136,6 +137,7 @@ enum class ExpectKind : std::uint8_t {
         case ExpectKind::Focus:        return "focus";
         case ExpectKind::Engaged:      return "engaged";
         case ExpectKind::Answer:       return "answer";
+        case ExpectKind::Dropped:      return "dropped";
         case ExpectKind::Unspecified:  return {};
     }
     return {};
@@ -162,6 +164,7 @@ enum class ExpectKind : std::uint8_t {
     if (wire == "focus")       return ExpectKind::Focus;
     if (wire == "engaged")     return ExpectKind::Engaged;
     if (wire == "answer")      return ExpectKind::Answer;
+    if (wire == "dropped")     return ExpectKind::Dropped;
     return std::nullopt;
 }
 
@@ -225,7 +228,7 @@ struct Expectation {
     std::span<const char32_t> fieldValue{};     ///< Field
     bool                      fieldHasCaret{false};
     std::uint32_t             caret{0};         ///< Field (when fieldHasCaret)
-    std::uint32_t             count{0};         ///< RefusedEdits / State index / FrameStat / Activations count, View first option
+    std::uint32_t             count{0};         ///< RefusedEdits / State index / FrameStat / Activations / Dropped count, View first option
     std::string_view          nodeId{};         ///< Action / ButtonSource / Reading / State / LatchArmed / Value / View / Activations; Screen / Layer: its id
     mdux::medui::SystemEvent  event{mdux::medui::SystemEvent::Unspecified};  ///< Action
     std::string_view          requirement{};    ///< Action
@@ -643,6 +646,7 @@ struct NamedControl {
     bool             open{false};
     std::uint32_t    activations{0};   ///< since the replay began
     std::uint8_t     phase{0};         ///< a pager's transition: 0 settled, 1 outgoing, 2 incoming (#531)
+    std::uint32_t    dropped{0};       ///< the notices a `Toast`'s full queue has dropped (#536)
 };
 
 /// The `mdux.medui.screen::FrameStats` counters a scenario may expect, by value. The caller fills
@@ -1047,7 +1051,8 @@ private:
             case ExpectKind::Value:
             case ExpectKind::View:
             case ExpectKind::Activations:
-            case ExpectKind::Motion: {
+            case ExpectKind::Motion:
+            case ExpectKind::Dropped: {
                 for (const NamedControl& control : obs.controls) {
                     if (control.nodeId != e.nodeId) {
                         continue;
@@ -1061,7 +1066,7 @@ private:
                     if (e.kind == ExpectKind::Motion) {
                         return control.phase == e.count;
                     }
-                    return control.activations == e.count;
+                    return (e.kind == ExpectKind::Dropped ? control.dropped : control.activations) == e.count;
                 }
                 return false;
             }

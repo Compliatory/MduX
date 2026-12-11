@@ -55,6 +55,7 @@ _BOUND = {
     "dates": ("DatePicker", "TimePicker", "Calendar"),
     "parameters": ("ParameterTile",),
     "alarms": ("AlarmBanner", "AlarmList"),
+    "notices": ("Toast",),
 }
 # Nothing a host supplies is bound: layout constructs, words, marks and controls drawn from the screen.
 _STATIC = (

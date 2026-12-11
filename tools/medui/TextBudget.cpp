@@ -490,6 +490,10 @@ private:
             checkMenu(node);
             return;
         }
+        if (node.source.component == "Toast") {
+            checkToast(node);
+            return;
+        }
         if (const auto kind = mdux::medui::dialogKindFromWire(node.source.component); kind.has_value()) {
             checkDialog(node, *kind);
             return;
@@ -646,6 +650,24 @@ private:
             return;
         }
         const mdux::medui::NodeRect label = mdux::medui::tabLabel(mdux::medui::menuRow(bounds, 0));
+        for (const std::shared_ptr<ast::Value>& element : field->value->list) {
+            if (element != nullptr) {
+                keyed(boxedIn(node, label), *field, *element);
+            }
+        }
+    }
+
+    /// A `Toast` (#536) holds a label rectangle (`MEDUI-E051`), and every notice's word fits it.
+    void checkToast(const ResolvedNode& node) {
+        const auto field = std::ranges::find(node.source.fields, "messages", &ast::Field::name);
+        if (field == node.source.fields.end() || field->value == nullptr || field->value->kind != ast::ValueKind::List) {
+            return;  // MEDUI-E012 or MEDUI-E033, already reported
+        }
+        const mdux::medui::NodeRect label = mdux::medui::noticeLabel(rectOf(node));
+        if (label.width <= 0 || label.height <= 0) {
+            report(Code::LayoutOverflow, node.source.position, std::format("'{}' leaves no room for a notice's word", node.id));
+            return;
+        }
         for (const std::shared_ptr<ast::Value>& element : field->value->list) {
             if (element != nullptr) {
                 keyed(boxedIn(node, label), *field, *element);

@@ -176,6 +176,38 @@ const mdux::spec::Register choicesAllocateNothing{
             .Execute();
     }};
 
+
+/// A 4 x 6 face of printable ASCII, so any symbol a fixture draws is in it.
+[[nodiscard]] mdux::font::FontPackage printableFont() {
+    mdux::font::FontPackage built;
+    built.id                     = "noheap-range";
+    built.unitsPerEm             = 1000;
+    built.pixelSize              = 10;
+    built.locales                = {"en-US"};
+    built.atlas.path             = "atlas.bin";
+    built.atlas.width            = 64;
+    built.atlas.height           = 64;
+    built.atlas.byteLength       = 64 * 64;
+    built.atlas.sha256           = std::string(64, 'a');
+    built.atlas.occupancyPercent = 25;
+    for (char32_t point = U' '; point <= U'z'; ++point) {
+        const auto slot  = static_cast<std::uint32_t>(built.glyphs.size());
+        const bool blank = point == U' ';
+        built.glyphs.push_back(mdux::font::GlyphRecord{.codePoint       = point,
+                                                       .glyphIndex      = static_cast<std::uint16_t>(slot + 1),
+                                                       .advanceWidth    = 600,
+                                                       .leftSideBearing = 0,
+                                                       .x               = blank ? 0 : (slot % 16) * 4,
+                                                       .y               = blank ? 0 : (slot / 16) * 6,
+                                                       .width           = static_cast<std::uint16_t>(blank ? 0 : 4),
+                                                       .height          = static_cast<std::uint16_t>(blank ? 0 : 6),
+                                                       .bitmapOriginX   = 0,
+                                                       .bitmapOriginY   = static_cast<std::int16_t>(blank ? 0 : 6)});
+    }
+    built.restrictedCharset = {{.first = U' ', .last = U'z'}};
+    return built;
+}
+
 }  // namespace
 
 const mdux::spec::Register rangesAllocateNothing{
@@ -189,36 +221,7 @@ const mdux::spec::Register rangesAllocateNothing{
                   [] {
                       mdux::spec::Checks checks;
 
-                      // Printable ASCII, so any unit symbol the unit table admits is drawable.
-                      static const mdux::font::FontPackage font = [] {
-                          mdux::font::FontPackage built;
-                          built.id                     = "noheap-range";
-                          built.unitsPerEm             = 1000;
-                          built.pixelSize              = 10;
-                          built.locales                = {"en-US"};
-                          built.atlas.path             = "atlas.bin";
-                          built.atlas.width            = 64;
-                          built.atlas.height           = 64;
-                          built.atlas.byteLength       = 64 * 64;
-                          built.atlas.sha256           = std::string(64, 'a');
-                          built.atlas.occupancyPercent = 25;
-                          for (char32_t point = U' '; point <= U'z'; ++point) {
-                              const auto slot  = static_cast<std::uint32_t>(built.glyphs.size());
-                              const bool blank = point == U' ';
-                              built.glyphs.push_back(mdux::font::GlyphRecord{.codePoint       = point,
-                                                                             .glyphIndex      = static_cast<std::uint16_t>(slot + 1),
-                                                                             .advanceWidth    = 600,
-                                                                             .leftSideBearing = 0,
-                                                                             .x               = blank ? 0 : (slot % 16) * 4,
-                                                                             .y               = blank ? 0 : (slot / 16) * 6,
-                                                                             .width           = static_cast<std::uint16_t>(blank ? 0 : 4),
-                                                                             .height          = static_cast<std::uint16_t>(blank ? 0 : 6),
-                                                                             .bitmapOriginX   = 0,
-                                                                             .bitmapOriginY   = static_cast<std::int16_t>(blank ? 0 : 6)});
-                          }
-                          built.restrictedCharset = {{.first = U' ', .last = U'z'}};
-                          return built;
-                      }();
+                      static const mdux::font::FontPackage font = printableFont();
                       static const std::array<std::byte, 6> records{};
                       static const mdux::text::TextPackage  text = [] {
                           mdux::text::TextPackage built;
@@ -553,6 +556,101 @@ const mdux::spec::Register pagesAllocateNothing{
                       }
                       const std::size_t after = allocations();
                       checks.expect(drawn == 8, std::format("every frame was drawn ({})", drawn));
+                      checks.expect(after == before, std::format("{} allocation(s)", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register noticesAllocateNothing{
+    "Posting, expiring and drawing notices allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-notices")
+            .Given("a screen carrying a Toast with a fading, two-entry queue", [] {})
+            .When("its queue is overfilled and drawn through expiry", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks                   checks;
+                      static const mdux::font::FontPackage font = printableFont();
+                      // One glyph, `!`: its index in the face, then its pen position.
+                      static const std::array<std::byte, 6> records{std::byte{2}};
+                      static const mdux::text::TextPackage  text = [] {
+                          mdux::text::TextPackage built;
+                          built.header.id         = "noheap-notice-text";
+                          built.header.kind       = std::string{mdux::text::packageKind};
+                          built.atlasId           = "noheap-range";
+                          built.locale            = "en-US";
+                          built.sidecarPath       = "runs.bin";
+                          built.sidecarByteLength = records.size();
+                          built.sidecarSha256     = mdux::evidence::sha256(records);
+                          built.runs.push_back(
+                              mdux::text::TextRun{.id = "STR-NOTICE", .byteOffset = 0, .byteLength = records.size(), .sha256 = mdux::evidence::sha256(records)});
+                          return built;
+                      }();
+                      const auto canonical = text.write();
+                      if (!canonical.has_value()) {
+                          checks.expect(false, "the fixture package serializes");
+                          checks.raise();
+                          return;
+                      }
+                      const std::array approvals{
+                          ms::TextPackageApproval{.locale        = text.locale,
+                                                  .packageId     = text.header.id,
+                                                  .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{canonical->data(), canonical->size()}))}
+                      };
+                      static constexpr std::array<std::string_view, 1> words{"STR-NOTICE"};
+                      static constexpr std::array<ms::CompiledNode, 1> nodes{ms::CompiledNode{
+                          .id      = "notices",
+                          .bounds  = {0, 0, 200, 48},
+                          .payload = ms::ToastSpec{.messageKeys = words,
+                                                   .source      = "view.notice",
+                                                   .durationMs  = 2000,
+                                                   .queue       = 2,
+                                                   .fade        = {.kind = ms::TransitionKind::Fade, .durationMs = 200, .easing = ms::Easing::Linear}}}};
+                      static constexpr mdux::draw::DrawBudget noticeBudget{.maxVertices = 512, .maxIndices = 768, .maxCommands = 16};
+                      const ms::ScreenPackage                 noticeScreen{.id                   = "noheap-notice",
+                                                                           .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                                                           .surfaceWidth         = 200,
+                                                                           .surfaceHeight        = 48,
+                                                                           .approvedTextPackages = approvals,
+                                                                           .nodes                = nodes,
+                                                                           .budget               = noticeBudget};
+                      const auto textBound =
+                          ms::TextBinding::create(noticeScreen, font, text, std::as_bytes(std::span{canonical->data(), canonical->size()}), records);
+                      static std::array<mdux::draw::UiVertex, 512>   vertices{};
+                      static std::array<mdux::draw::Index, 768>      indices{};
+                      static std::array<mdux::draw::DrawCommand, 16> commands{};
+                      auto                                           created = mdux::draw::DrawList::create(vertices, indices, commands, noticeBudget);
+                      std::array<std::uint32_t, 2>                   storage{};
+                      const auto                                     made = ms::NoticeQueue::create(noticeScreen, "notices", storage);
+                      if (!textBound.has_value() || !created.has_value() || !made.has_value()) {
+                          checks.expect(false, "the fixture binds");
+                          checks.raise();
+                          return;
+                      }
+                      const ms::TextBinding textBinding = *textBound;
+                      mdux::draw::DrawList  list        = std::move(*created);
+                      ms::NoticeQueue       queue       = *made;
+
+                      std::size_t       drawn  = 0;
+                      std::size_t       shown  = 0;
+                      const std::size_t before = allocations();
+                      for (int post = 0; post < 3; ++post) {
+                          (void)queue.post(0, 0);
+                      }
+                      for (std::uint64_t nowMs = 0; nowMs <= 4000; nowMs += 100) {
+                          list.reset();
+                          if (ms::render(noticeScreen, list, textBinding, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                                         {.nowMs = nowMs}, {}, {}, {}, queue)
+                                  .has_value()) {
+                              ++drawn;
+                              shown += list.vertices().empty() ? 0U : 1U;
+                          }
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(queue.droppedCount() == 1, "the third notice was dropped");
+                      checks.expect(drawn == 41 && shown == 40, std::format("every frame was drawn, the last one empty ({}, {})", drawn, shown));
                       checks.expect(after == before, std::format("{} allocation(s)", after - before));
                       checks.raise();
                   })
