@@ -61,8 +61,9 @@ read-back requires, what ends an entry, and how it is verified.
    without input, and the bound value changing. A new entry starts empty, never from the value in force.
    A pointer entry holds no keyboard focus, and a press takes the focus to no control, so an empty focus ends only an
    entry the keyboard held and the pointer has not since taken over, as `ConfirmGate` does (ADR-075). A host that loses
-   its input (window focus, power, a new storage) calls `cancel()`. The declaration is compared on every call that
-   passes the screen.
+   its input (window focus, power, a new storage) calls `cancel()`. Every call after the entry starts takes the
+   input's package and compares the declaration, and a release for another package cancels, so a press still down is
+   held to what the entry is.
 7. **Words.** Seven package keys (`STR-QUANTITY-READBACK`, `-BELOW-SOFT`, `-ABOVE-SOFT`, `-OUT-OF-RANGE`,
    `-INVALID`, `-CANCEL`, `-CONFIRM`), required in every approved locale and pairwise different as drawn
    (`MDUX-X050`). A soft warning adds a solid square, a refusal an outlined one; the answers differ by outline weight.

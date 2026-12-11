@@ -203,18 +203,24 @@ public:
     }
 
     /// The pointer moved over what `under` resolves to. Leaving an answer abandons that press, not the entry.
-    void pointerMove(const std::optional<PressAction>& under, const QuantityContext& context, Ineligible ineligible = {}) noexcept {
+    void pointerMove(const ScreenPackage&              owner,
+                     const std::optional<PressAction>& under,
+                     const QuantityContext&            context,
+                     Ineligible                        ineligible = {}) noexcept {
         guard(context, ineligible);
+        dropIfNotItsOwn(owner);
         if ((pressed_ == Press::PointerCancel || pressed_ == Press::PointerConfirm) && !over(under, pressed_)) {
             pressed_ = Press::None;
         }
     }
 
     /// The primary pointer was released over what `under` resolves to.
-    [[nodiscard]] std::optional<QuantityCommit> pointerUp(const std::optional<PressAction>& under,
+    [[nodiscard]] std::optional<QuantityCommit> pointerUp(const ScreenPackage&              owner,
+                                                          const std::optional<PressAction>& under,
                                                           const QuantityContext&            context,
                                                           Ineligible                        ineligible = {}) noexcept {
         guard(context, ineligible);
+        dropIfNotItsOwn(owner);
         if (pressed_ != Press::PointerCancel && pressed_ != Press::PointerConfirm) {
             return std::nullopt;
         }
@@ -247,8 +253,10 @@ public:
     }
 
     /// The commit key came up and the keyboard confirms `confirmedNode`: empty where it confirms nothing.
-    [[nodiscard]] std::optional<QuantityCommit> keyUp(std::string_view confirmedNode, const QuantityContext& context, Ineligible ineligible = {}) noexcept {
+    [[nodiscard]] std::optional<QuantityCommit>
+    keyUp(const ScreenPackage& owner, std::string_view confirmedNode, const QuantityContext& context, Ineligible ineligible = {}) noexcept {
         guard(context, ineligible);
+        dropIfNotItsOwn(owner);
         if (std::exchange(pressed_, Press::None) != Press::KeyConfirm || confirmedNode != nodeId_) {
             return std::nullopt;
         }
@@ -256,8 +264,9 @@ public:
     }
 
     /// Call once a frame with the current context, so that a stale entry is not shown.
-    void observe(const QuantityContext& context, Ineligible ineligible = {}) noexcept {
+    void observe(const ScreenPackage& owner, const QuantityContext& context, Ineligible ineligible = {}) noexcept {
         guard(context, ineligible);
+        dropIfRedeclared(owner);
     }
 
     /// Keyboard focus is now on `focused`, empty for none. Focus moving to another control abandons the entry, and so
@@ -403,6 +412,15 @@ private:
         if (spec == nullptr || !(*spec == spec_)) {
             cancel();
         }
+    }
+
+    /// As `dropIfRedeclared()`, for a call that continues the entry: another package than the input's cannot be
+    /// compared, so it cancels.
+    void dropIfNotItsOwn(const ScreenPackage& owner) noexcept {
+        if (stage_ != Stage::Idle && owner.id != screenId_) {
+            cancel();
+        }
+        dropIfRedeclared(owner);
     }
 
     /// Cancels what no longer stands: another screen, layer or locale, a transition, a clock gone back, a disabled

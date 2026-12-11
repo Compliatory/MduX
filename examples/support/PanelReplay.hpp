@@ -530,10 +530,10 @@ public:
                 } else if (pointer->kind == ms::PointerKind::Move) {
                     perform(confirm_.pointerMove(*screen_, pointer->x, pointer->y, confirmContext(), nowMs, disabled_), outcome);
                     held_.moved(hit ? *press : std::nullopt);
-                    quantity_.pointerMove(hit ? *press : std::nullopt, quantityContext(), disabled_);
+                    quantity_.pointerMove(*screen_, hit ? *press : std::nullopt, quantityContext(), disabled_);
                 } else if (pointer->kind == ms::PointerKind::Up) {
                     perform(confirm_.pointerUp(*screen_, hit ? *press : std::nullopt, confirmContext(), nowMs, disabled_), outcome);
-                    perform(quantity_.pointerUp(hit ? *press : std::nullopt, quantityContext(), disabled_), outcome);
+                    perform(quantity_.pointerUp(*screen_, hit ? *press : std::nullopt, quantityContext(), disabled_), outcome);
                     keyboard_.pointerReleased();
                     held_.release();
                     if (latch_.release(node, option) && hit) {
@@ -613,7 +613,7 @@ public:
                         const auto action = keyboard_.enterUp(*screen_, *key, disabled_, views, tableBinding(), motion(), ranges ? *ranges : ms::RangeBinding{}, pageBinding());
                         const bool committed = action && action->has_value() && !key->modified;
                         perform(confirm_.keyUp(*screen_, committed ? (*action)->nodeId : std::string_view{}, confirmContext(), nowMs, disabled_), outcome);
-                        perform(quantity_.keyUp(committed ? (*action)->nodeId : std::string_view{}, quantityContext(), disabled_), outcome);
+                        perform(quantity_.keyUp(*screen_, committed ? (*action)->nodeId : std::string_view{}, quantityContext(), disabled_), outcome);
                         if (action && action->has_value()) {
                             activate(**action, outcome);
                         }
@@ -684,7 +684,7 @@ public:
         if (const auto due = held_.advance(nowMs); due.has_value()) {
             activate(*due, outcome);
         }
-        quantity_.observe(quantityContext(), disabled_);
+        quantity_.observe(*screen_, quantityContext(), disabled_);
         // After the input, so that a release seen in this frame cancels a hold rather than losing the race.
         if (!partOfBatch_ || quiet) {
             perform(confirm_.advance(*screen_, confirmContext(), nowMs, disabled_), outcome);

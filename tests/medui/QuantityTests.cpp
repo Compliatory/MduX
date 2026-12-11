@@ -76,7 +76,7 @@ void type(ms::QuantityEntry& entry, std::u32string_view text, std::uint64_t nowM
 
 [[nodiscard]] std::optional<ms::QuantityCommit> confirm(ms::QuantityEntry& entry, std::uint64_t nowMs = 2000) {
     entry.pointerDown(screen, part(ms::QuantityPart::Confirm), at(nowMs));
-    return entry.pointerUp(part(ms::QuantityPart::Confirm), at(nowMs + 20));
+    return entry.pointerUp(screen, part(ms::QuantityPart::Confirm), at(nowMs + 20));
 }
 
 const mdux::spec::Register quantityCommits{
@@ -247,10 +247,10 @@ const mdux::spec::Register quantityAbandoned{
                       abandoned("a press elsewhere", [](ms::QuantityEntry& e) { e.pointerDown(screen, std::nullopt, at(1100)); });
                       abandoned("the cancel answer", [](ms::QuantityEntry& e) {
                           e.pointerDown(screen, part(ms::QuantityPart::Cancel), at(1100));
-                          static_cast<void>(e.pointerUp(part(ms::QuantityPart::Cancel), at(1120)));
+                          static_cast<void>(e.pointerUp(screen, part(ms::QuantityPart::Cancel), at(1120)));
                       });
                       const auto observed = [](ms::QuantityContext context, std::span<const std::string_view> off = {}) {
-                          return [context, off](ms::QuantityEntry& e) { e.observe(context, off); };
+                          return [context, off](ms::QuantityEntry& e) { e.observe(screen, context, off); };
                       };
                       ms::QuantityContext changed = at(1100);
                       changed.screen              = "other";
@@ -315,7 +315,7 @@ const mdux::spec::Register quantityLostGround{
                       keyed.focusChanged("rate");
                       keyed.focusChanged("");
                       keyed.keyDown(screen, "rate", at(2000));
-                      checks.expect(!keyed.keyUp("rate", at(2020)).has_value() && keyed.view().length == 0, "a later operator finds nothing");
+                      checks.expect(!keyed.keyUp(screen, "rate", at(2020)).has_value() && keyed.view().length == 0, "a later operator finds nothing");
 
                       ms::QuantitySpec narrower = rate;
                       narrower.hardMax          = 100;
@@ -324,12 +324,26 @@ const mdux::spec::Register quantityLostGround{
                           .id = "quantity", .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 400, .surfaceHeight = 480, .nodes = other};
                       ms::QuantityEntry redeclared = readBack(U"12.5");
                       redeclared.pointerDown(changed, part(ms::QuantityPart::Confirm), at(2000));
-                      checks.expect(!redeclared.pointerUp(part(ms::QuantityPart::Confirm), at(2020)).has_value()
+                      checks.expect(!redeclared.pointerUp(screen, part(ms::QuantityPart::Confirm), at(2020)).has_value()
                                         && redeclared.view().stage == ms::QuantityStage::Idle,
                                     "limits changed under it");
                       ms::QuantityEntry typing = readBack(U"12.5");
                       typing.keyDown(changed, "rate", at(2000));
-                      checks.expect(!typing.keyUp("rate", at(2020)).has_value(), "by key too");
+                      checks.expect(!typing.keyUp(screen, "rate", at(2020)).has_value(), "by key too");
+
+                      // The press is made on the input as it was; what changes is what is there when it comes up.
+                      ms::QuantityEntry held = readBack(U"12.5");
+                      held.pointerDown(screen, part(ms::QuantityPart::Confirm), at(2000));
+                      checks.expect(!held.pointerUp(changed, part(ms::QuantityPart::Confirm), at(2020)).has_value() && held.view().stage == ms::QuantityStage::Idle,
+                                    "redeclared before the release");
+                      ms::QuantityEntry down = readBack(U"12.5");
+                      down.keyDown(screen, "rate", at(2000));
+                      checks.expect(!down.keyUp(changed, "rate", at(2020)).has_value(), "before the key comes up too");
+                      ms::ScreenPackage elsewhere = changed;
+                      elsewhere.id                = "elsewhere";
+                      ms::QuantityEntry away = readBack(U"12.5");
+                      away.keyDown(screen, "rate", at(2000));
+                      checks.expect(!away.keyUp(elsewhere, "rate", at(2020)).has_value(), "or another package brings the release");
 
                       ms::QuantityEntry wiped = readBack(U"12.5");
                       wiped.cancel();
@@ -365,10 +379,10 @@ const mdux::spec::Register quantityShownOnly{
                           checks.expect(entry.view().stage == ms::QuantityStage::Idle, "typing starts nothing");
                           entry.requestReadBack(screen, "rate", context);
                           entry.keyDown(screen, "rate", context);
-                          checks.expect(!entry.keyUp("rate", context).has_value(), "nor does a key");
+                          checks.expect(!entry.keyUp(screen, "rate", context).has_value(), "nor does a key");
                           context.nowMs = 2000;
                           entry.pointerDown(screen, part(ms::QuantityPart::Confirm), context);
-                          checks.expect(!entry.pointerUp(part(ms::QuantityPart::Confirm), context).has_value(), "nor a press");
+                          checks.expect(!entry.pointerUp(screen, part(ms::QuantityPart::Confirm), context).has_value(), "nor a press");
                           checks.expect(entry.view().stage == ms::QuantityStage::Idle, "still nothing");
                       }
                       // The same ids resolved on a package that is not the one the entry was started on.
@@ -376,7 +390,7 @@ const mdux::spec::Register quantityShownOnly{
                           .id = "elsewhere", .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 400, .surfaceHeight = 480, .nodes = nodes};
                       ms::QuantityEntry entry = readBack(U"12.5");
                       entry.pointerDown(elsewhere, part(ms::QuantityPart::Confirm), at(2000));
-                      checks.expect(!entry.pointerUp(part(ms::QuantityPart::Confirm), at(2020)).has_value() && entry.view().stage == ms::QuantityStage::Idle,
+                      checks.expect(!entry.pointerUp(screen, part(ms::QuantityPart::Confirm), at(2020)).has_value() && entry.view().stage == ms::QuantityStage::Idle,
                                     "a press on another package abandons the entry");
                       checks.raise();
                   })
@@ -402,29 +416,29 @@ const mdux::spec::Register quantityGestures{
 
                       ms::QuantityEntry slid = readBack(U"12.5");
                       slid.pointerDown(screen, part(ms::QuantityPart::Confirm), at(2000));
-                      slid.pointerMove(std::nullopt, at(2010));
-                      slid.pointerMove(part(ms::QuantityPart::Confirm), at(2020));
-                      checks.expect(!slid.pointerUp(part(ms::QuantityPart::Confirm), at(2030)).has_value(), "a press that left the answer is gone");
+                      slid.pointerMove(screen, std::nullopt, at(2010));
+                      slid.pointerMove(screen, part(ms::QuantityPart::Confirm), at(2020));
+                      checks.expect(!slid.pointerUp(screen, part(ms::QuantityPart::Confirm), at(2030)).has_value(), "a press that left the answer is gone");
                       slid.pointerDown(screen, part(ms::QuantityPart::Confirm), at(2100));
-                      checks.expect(!slid.pointerUp(part(ms::QuantityPart::Cancel), at(2120)).has_value() && slid.view().stage == ms::QuantityStage::ReadBack,
+                      checks.expect(!slid.pointerUp(screen, part(ms::QuantityPart::Cancel), at(2120)).has_value() && slid.view().stage == ms::QuantityStage::ReadBack,
                                     "released on the other answer, neither happens");
-                      checks.expect(!slid.pointerUp(part(ms::QuantityPart::Confirm), at(2200)).has_value(), "a release alone confirms nothing");
+                      checks.expect(!slid.pointerUp(screen, part(ms::QuantityPart::Confirm), at(2200)).has_value(), "a release alone confirms nothing");
 
                       ms::QuantityEntry keyed;
                       type(keyed, U"12.5", 1000);
                       keyed.keyDown(screen, "rate", at(1000));
                       checks.expect(keyed.view().stage == ms::QuantityStage::ReadBack, "Enter asks for the read-back");
-                      checks.expect(!keyed.keyUp("rate", at(1020)).has_value(), "and its release confirms nothing");
+                      checks.expect(!keyed.keyUp(screen, "rate", at(1020)).has_value(), "and its release confirms nothing");
                       keyed.keyDown(screen, "rate", at(1000 + gap));
                       keyed.focusChanged("");
-                      checks.expect(!keyed.keyUp("rate", at(1000 + gap + 20)).has_value(), "focus lost abandons the press");
+                      checks.expect(!keyed.keyUp(screen, "rate", at(1000 + gap + 20)).has_value(), "focus lost abandons the press");
                       checks.expect(keyed.view().stage == ms::QuantityStage::Idle, "and the entry the keyboard held");
                       type(keyed, U"12.5", 1000 + gap);
                       keyed.requestReadBack(screen, "rate", at(1000 + gap));
                       keyed.keyDown(screen, "rate", at(1000 + 2 * gap));
-                      checks.expect(!keyed.keyUp("", at(1000 + 2 * gap + 20)).has_value(), "a modified or refused release confirms nothing");
+                      checks.expect(!keyed.keyUp(screen, "", at(1000 + 2 * gap + 20)).has_value(), "a modified or refused release confirms nothing");
                       keyed.keyDown(screen, "rate", at(1000 + 3 * gap));
-                      checks.expect(keyed.keyUp("rate", at(1000 + 3 * gap + 20)).has_value(), "a second Enter confirms");
+                      checks.expect(keyed.keyUp(screen, "rate", at(1000 + 3 * gap + 20)).has_value(), "a second Enter confirms");
                       checks.raise();
                   })
             .Execute();

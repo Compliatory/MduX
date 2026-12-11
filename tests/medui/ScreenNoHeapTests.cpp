@@ -803,7 +803,7 @@ const mdux::spec::Register quantitiesAllocateNothing{
                           entry.requestReadBack(quantityScreen, "rate", at(0));
                           draw();
                           entry.keyDown(quantityScreen, "rate", at(500));
-                          committed += entry.keyUp("rate", at(520)).has_value() ? 1U : 0U;
+                          committed += entry.keyUp(quantityScreen, "rate", at(520)).has_value() ? 1U : 0U;
                       }
                       const std::size_t after = allocations();
                       checks.expect(committed == 4, std::format("a value was committed each pass ({})", committed));
