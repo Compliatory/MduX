@@ -1596,6 +1596,68 @@
         },
         {
           "domain": "TextKeyList",
+          "name": "items",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "Checklist",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws on and off, selected and unselected, as different shapes (ADR-037); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)"
+      },
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "TextKeyList",
           "name": "states",
           "required": true
         },
@@ -3807,6 +3869,73 @@
           "states": "its bound value"
         }
       ]
+    },
+    {
+      "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "the step and its completion are the host's decision: one in doubt is left unbound, which shows no step (ADR-073)"
+      },
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "steps",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "TransitionName",
+          "name": "transition",
+          "required": false
+        },
+        {
+          "domain": "Duration",
+          "name": "duration",
+          "required": false
+        },
+        {
+          "domain": "EasingName",
+          "name": "easing",
+          "required": false
+        }
+      ],
+      "name": "Wizard",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime ticks a box for each completed step and draws a bar under the current one (ADR-073); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
     }
   ],
   "diagnostics": [
@@ -4027,14 +4156,14 @@
     {
       "code": "MDUX-X005",
       "contract": "local-extension",
-      "fixHint": "a Switch's states are exactly two keys, off then on; a RadioGroup or SegmentedControl takes at most eight options, a Dropdown, WheelPicker, OptionList or ButtonGroup at most thirty-two; a Menu has one target per item; a Table has one column_kinds per column, one template per Numeric column, and only the word lists its cells use, of at most thirty-two keys. A local extension of this compiler (ADR-037), not part of the shared contract",
+      "fixHint": "a Switch's states are exactly two keys, off then on; a RadioGroup or SegmentedControl takes at most eight options and a Checklist eight items; a Wizard has one child per step; a Dropdown, WheelPicker, OptionList or ButtonGroup at most thirty-two; a Menu has one target per item; a Table has one column_kinds per column, one template per Numeric column, and only the word lists its cells use, of at most thirty-two keys. A local extension of this compiler (ADR-037), not part of the shared contract",
       "severity": "error",
       "summary": "a list has a length its component does not take"
     },
     {
       "code": "MDUX-X006",
       "contract": "local-extension",
-      "fixHint": "give every option and state its own key, and its own words in every approved locale. A local extension of this compiler (ADR-037), not part of the shared contract",
+      "fixHint": "give every option, state, step and item its own key, and its own words in every approved locale. A local extension of this compiler (ADR-037), not part of the shared contract",
       "severity": "error",
       "summary": "one list names two members an operator cannot tell apart"
     },
@@ -4265,21 +4394,21 @@
     {
       "code": "MDUX-X039",
       "contract": "local-extension",
-      "fixHint": "move the node outside the Tabs, Pager or Drawer (which also takes no Dropdown): a critical control, a live reading, trace, indicator, list or mark, a dialog and anything marked @safety_critical stay visible whatever page is shown. A local extension of this compiler (ADR-070), not part of the shared contract",
+      "fixHint": "move the node outside the Tabs, Pager, Wizard or Drawer (which also takes no Dropdown): a critical control, a live reading, trace, indicator, list or mark, a dialog and anything marked @safety_critical stay visible whatever page is shown. A local extension of this compiler (ADR-070), not part of the shared contract",
       "severity": "error",
-      "summary": "a node that must stay on screen is inside a tab, a page or a drawer, which can hide it"
+      "summary": "a node that must stay on screen is inside a tab, a page, a step or a drawer, which can hide it"
     },
     {
       "code": "MDUX-X040",
       "contract": "local-extension",
-      "fixHint": "keep one Tabs, Pager or Drawer per screen and split the rest into screens joined by navigation. A local extension of this compiler (ADR-070), not part of the shared contract",
+      "fixHint": "keep one Tabs, Pager, Wizard or Drawer per screen and split the rest into screens joined by navigation. A local extension of this compiler (ADR-070), not part of the shared contract",
       "severity": "error",
-      "summary": "a screen has a second Tabs, Pager or Drawer, or one inside another"
+      "summary": "a screen has a second Tabs, Pager, Wizard or Drawer, or one inside another"
     },
     {
       "code": "MDUX-X041",
       "contract": "local-extension",
-      "fixHint": "put the keyboard and its target field on the same page, or both outside the Tabs or Pager. A local extension of this compiler (ADR-070), not part of the shared contract",
+      "fixHint": "put the keyboard and its target field on the same page, or both outside the Tabs, Pager or Wizard. A local extension of this compiler (ADR-070), not part of the shared contract",
       "severity": "error",
       "summary": "a keyboard types into a field that is on a page the keyboard is not on"
     },
@@ -4654,7 +4783,7 @@
         "Screen WithLabel {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    Label {\n        id: title;\n        width: 120px;\n        height: 20px;\n        text: t(\"STR-TITLE\");\n        color: Theme.Colors.Title;\n    }\n}\n"
       ],
       "name": "component",
-      "note": "Only a container takes children: Row, and the local extensions Column, Grid, Overlay, Card, Tabs, Pager and Dialog. Every other component is a leaf, which is why this is an alternation rather than one recursive rule - a rule that let any component nest would describe a language this parser rejects.",
+      "note": "Only a container takes children: Row, and the local extensions Column, Grid, Overlay, Card, Tabs, Pager, Wizard and Dialog. Every other component is a leaf, which is why this is an alternation rather than one recursive rule - a rule that let any component nest would describe a language this parser rejects.",
       "rejects": [
         {
           "code": "MEDUI-E011",
@@ -4686,7 +4815,7 @@
         "Screen Nested {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    Column {\n        id: panel;\n        width: Fill;\n        height: 200px;\n        spacing: 4px;\n        align: Center;\n        Grid {\n            id: tiles;\n            width: Fill;\n            height: 100px;\n            columns: 2;\n            Label {\n                id: first;\n                width: Fill;\n                height: Fill;\n                text: t(\"STR-LABEL\");\n                color: Theme.Colors.Title;\n            }\n        }\n    }\n}\n"
       ],
       "name": "container",
-      "note": "Local extensions (A2-DRAFT-A6), solved at compile time to absolute rectangles with integer arithmetic: a Column stacks its children, a Grid places them in `columns` equal cells, an Overlay places them over one box. A Card is a Column inside a drawn ground with an optional title and border; Tabs and Pager give each child, a Column, Grid, Overlay or Card, one whole page. A Dialog also holds children, as a Column between its title and its answers. They nest to four containers deep, and `align`/`distribute`/`valign` take logical `Start`/`End`, never left/right. Not part of the pinned contract, so never a conformance claim.",
+      "note": "Local extensions (A2-DRAFT-A6), solved at compile time to absolute rectangles with integer arithmetic: a Column stacks its children, a Grid places them in `columns` equal cells, an Overlay places them over one box. A Card is a Column inside a drawn ground with an optional title and border; Tabs, Pager and Wizard give each child, a Column, Grid, Overlay or Card, one whole page. A Dialog also holds children, as a Column between its title and its answers. They nest to four containers deep, and `align`/`distribute`/`valign` take logical `Start`/`End`, never left/right. Not part of the pinned contract, so never a conformance claim.",
       "rejects": [
         {
           "code": "MEDUI-E015",

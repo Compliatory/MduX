@@ -123,7 +123,7 @@ constexpr std::string_view cvCheckArgument = "cv_check";
     // left empty, which makes `ColorHash` on a container refuse as underivable and leaves `Bounds`.
     // A tile paints its alarm mark and word beside its colour (#538): no single tint.
     if (node.component == "ParameterTile" || node.component == "Column" || node.component == "Grid" || node.component == "Overlay" || node.component == "Card"
-        || node.component == "Tabs" || node.component == "Pager") {
+        || node.component == "Tabs" || node.component == "Pager" || node.component == "Wizard") {
         return {};
     }
     // A chart paints its axes in one colour and each series in another (#491): no single tint.
@@ -321,7 +321,7 @@ private:
             // so the check does not apply to it: MEDUI-E073 (MEDUI-DEC-011). Another component with no
             // colour token keeps MEDUI-E071, which is what it reported before the contract named E073.
             const bool container = node.component == "Column" || node.component == "Grid" || node.component == "Overlay" || node.component == "Card"
-                                   || node.component == "Tabs" || node.component == "Pager";
+                                   || node.component == "Tabs" || node.component == "Pager" || node.component == "Wizard";
             report(container ? Code::CvCheckNotApplicable : Code::UnknownCvCheck,
                    offending->position,
                    std::format("{} needs one declared colour token to compare against, and component '{}' declares "

@@ -126,13 +126,13 @@ keys are rejected. The compile response lists `requiredBindings` with kind, key 
 | `statuses` | StatusIndicator node ID | nonnegative state index |
 | `messages` | Message node ID | one integer per slot of the message, in the order the text package declares them |
 | `dates` | DatePicker, TimePicker or Calendar node ID | a date as `YYYYMMDD`, a time as `HHMM`, or null for no value |
-| `choices` | Checkbox, Switch, RadioGroup, SegmentedControl or ToggleButton node ID | `0` or `1` for off or on; the option's position for a RadioGroup or SegmentedControl |
+| `choices` | Checkbox, Switch, RadioGroup, SegmentedControl, ToggleButton or Checklist node ID | `0` or `1` for off or on; the option's position for a RadioGroup or SegmentedControl; for a Checklist one `true`, `false` or `null` per item, or `null` for no binding |
 | `ranges` | Slider, Stepper or RangeSlider node ID | `{"value": n}`, with `"upper": n` for a RangeSlider; integers in counts of the control's last fraction digit |
 | `selections` | Dropdown, WheelPicker or OptionList node ID | `{"selected": [indices]}`, or `null` for no selection, with optional `"first"` (the page) and `"open"` (a Dropdown) |
 | `scalars` | ProgressBar, Bar or ArcGauge node ID | `{"value": n}`, a fixed-point integer in the indicator's units, or `null` for no value |
 | `charts` | LineChart, BarChart or ScatterChart node ID | `{"series": [[point, ...], ...]}`, or `null` for no binding; a point is `{x, y}` as float32 bits (`y` alone on a BarChart), or `null` for a gap |
 | `tables` | Table or List node ID | `{"rows": [[cell, ...], ...], "first": n}`, or `null` for no binding; a cell is `null`, an integer, or `{"value": n_or_null, "quality": 0-3}`; on a screen that takes no unstated quality the object form is required for a cell with a value |
-| `pages` | Tabs or Pager node ID | the tab or page shown, from zero, or `null` for none; an index past the children is refused |
+| `pages` | Tabs, Pager or Wizard node ID | the tab or page shown, from zero, or `null` for none; an index past the children is refused. A Wizard takes `{"page": n, "complete": [bool, ...]}`, one boolean per step |
 | `quality` | node ID | a `DataQuality` position 0-3, or `null` to state nothing; optional, and required for every node of a screen that takes no unstated quality (ADR-063) |
 | `fields` | TextInput node ID | `{text: UTF8_STRING, caret: CODEPOINT_INDEX_OR_NULL}` |
 | `parameters` | ParameterTile node ID | `{value, low, high, alarm, acknowledged}`: three integers or null, `alarm` an alarm priority name or null, `acknowledged` a boolean |

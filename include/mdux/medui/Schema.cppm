@@ -1786,6 +1786,7 @@ enum class ChoiceKind : std::uint8_t {
     RadioGroup,
     SegmentedControl,
     ToggleButton,
+    Checklist,  ///< one check box per item, each with its own value (#535, ADR-073)
 };
 
 /// The dictionary name of a choice control, empty for `Unspecified` or an out-of-range cast.
@@ -1801,15 +1802,17 @@ enum class ChoiceKind : std::uint8_t {
             return "SegmentedControl";
         case ChoiceKind::ToggleButton:
             return "ToggleButton";
+        case ChoiceKind::Checklist:
+            return "Checklist";
         case ChoiceKind::Unspecified:
             return {};
     }
     return {};
 }
 
-/// The inverse. Nothing for a name that is not one of the five.
+/// The inverse. Nothing for a name that is not one of the six.
 [[nodiscard]] constexpr std::optional<ChoiceKind> choiceKindFromWire(std::string_view wire) noexcept {
-    for (const ChoiceKind kind : {ChoiceKind::Checkbox, ChoiceKind::Switch, ChoiceKind::RadioGroup, ChoiceKind::SegmentedControl, ChoiceKind::ToggleButton}) {
+    for (const ChoiceKind kind : {ChoiceKind::Checkbox, ChoiceKind::Switch, ChoiceKind::RadioGroup, ChoiceKind::SegmentedControl, ChoiceKind::ToggleButton, ChoiceKind::Checklist}) {
         if (toWire(kind) == wire) {
             return kind;
         }
@@ -1848,12 +1851,14 @@ struct ChoiceSpec {
     return kind == ChoiceKind::RadioGroup || kind == ChoiceKind::SegmentedControl;
 }
 
-/// How many press targets the control has: one per option of an exclusive choice, one otherwise.
+/// How many press targets the control has: one per option of an exclusive choice or item of a `Checklist`,
+/// one otherwise.
 [[nodiscard]] constexpr std::size_t optionCount(const ChoiceSpec& spec) noexcept {
-    return isExclusive(spec.kind) ? spec.keys.size() : 1U;
+    return isExclusive(spec.kind) || spec.kind == ChoiceKind::Checklist ? spec.keys.size() : 1U;
 }
 
-/// How many values a binding may offer: `[0, valueCount)`. A boolean is 0 (off) or 1 (on).
+/// How many values a binding may offer: `[0, valueCount)`. A boolean is 0 (off) or 1 (on). A `Checklist` takes one
+/// optional boolean per item instead (`ChoiceSlot::checked`), and its `value` is 0.
 [[nodiscard]] constexpr std::size_t valueCount(const ChoiceSpec& spec) noexcept {
     return isExclusive(spec.kind) ? spec.keys.size() : 2U;
 }
@@ -1875,6 +1880,7 @@ inline constexpr std::int32_t choiceCellHeight = choiceMarkExtent + 2 * choiceIn
             return choiceTrackWidth + choiceGap + 2 * choiceInset + 1;
         case ChoiceKind::Checkbox:
         case ChoiceKind::RadioGroup:
+        case ChoiceKind::Checklist:
             return choiceMarkExtent + choiceGap + 2 * choiceInset + 1;
         case ChoiceKind::SegmentedControl:
         case ChoiceKind::ToggleButton:
@@ -1886,7 +1892,7 @@ inline constexpr std::int32_t choiceCellHeight = choiceMarkExtent + 2 * choiceIn
 
 /// Whether the options run down the node rather than along it.
 [[nodiscard]] constexpr bool stacksVertically(const ChoiceSpec& spec) noexcept {
-    return spec.orientation == Orientation::Vertical;
+    return spec.orientation == Orientation::Vertical || spec.kind == ChoiceKind::Checklist;  // a list runs down
 }
 
 /// The rectangle of option `option`: the press target, and where its mark and label are drawn. The
@@ -4404,13 +4410,15 @@ inline constexpr std::int32_t cardTitleHeight = 40;  ///< the band a title is dr
     return body.width > 0 && body.height > 0;
 }
 
-/// `Tabs` selects by pressing a tab; `Pager` moves one page at a time.
-enum class PagedKind : std::uint8_t { Unspecified, Tabs, Pager };
+/// `Tabs` selects by pressing a tab; `Pager` moves one page at a time; a `Wizard` (#535, ADR-073) moves one step at
+/// a time and forward only from completed steps.
+enum class PagedKind : std::uint8_t { Unspecified, Tabs, Pager, Wizard };
 
 [[nodiscard]] constexpr std::string_view toWire(PagedKind kind) noexcept {
     switch (kind) {
         case PagedKind::Tabs:        return "Tabs";
         case PagedKind::Pager:       return "Pager";
+        case PagedKind::Wizard:      return "Wizard";
         case PagedKind::Unspecified: break;
     }
     return {};
@@ -4423,6 +4431,9 @@ enum class PagedKind : std::uint8_t { Unspecified, Tabs, Pager };
     if (wire == "Pager") {
         return PagedKind::Pager;
     }
+    if (wire == "Wizard") {
+        return PagedKind::Wizard;
+    }
     return std::nullopt;
 }
 
@@ -4432,20 +4443,26 @@ inline constexpr std::size_t maxPages   = 16;
 
 struct PagedSpec {
     PagedKind                         kind{PagedKind::Unspecified};
-    std::span<const std::string_view> tabKeys{};  ///< `Tabs`: one title per child
+    std::span<const std::string_view> tabKeys{};  ///< `Tabs` and `Wizard`: one title per child
     std::uint8_t                      pages{0};   ///< `Pager`: the number of children
     std::string_view                  source{};   ///< the host value holding the page shown
-    std::string_view                  requirement{};
+    std::string_view                  requirement{};  ///< required on a `Wizard`
+    TransitionSpec                    transition{};   ///< `Wizard` only: the change of step
 
     [[nodiscard]] constexpr bool operator==(const PagedSpec& other) const noexcept {
         return kind == other.kind && pages == other.pages && source == other.source && requirement == other.requirement
-               && std::ranges::equal(tabKeys, other.tabKeys);
+               && transition == other.transition && std::ranges::equal(tabKeys, other.tabKeys);
     }
 };
 
-/// The number of pages: tabs for `Tabs`, `pages` for `Pager`.
+/// Whether the kind names its pages: a tab or a step has a title.
+[[nodiscard]] constexpr bool pagedTitled(PagedKind kind) noexcept {
+    return kind == PagedKind::Tabs || kind == PagedKind::Wizard;
+}
+
+/// The number of pages: one per title for `Tabs` and `Wizard`, `pages` for `Pager`.
 [[nodiscard]] constexpr std::size_t pageCount(const PagedSpec& spec) noexcept {
-    return spec.kind == PagedKind::Tabs ? spec.tabKeys.size() : spec.pages;
+    return pagedTitled(spec.kind) ? spec.tabKeys.size() : spec.pages;
 }
 
 /// The face of a tab that is not shown: the screen's ground, so only the shown tab stands out as a block.
@@ -4456,16 +4473,17 @@ inline constexpr std::int32_t leastTabWidth    = 64;
 inline constexpr std::int32_t pagerButtonWidth = 96;
 inline constexpr std::int32_t pagerTrackInset  = 8;
 
-/// The row of tabs at the top of a `Tabs`, or of buttons at the bottom of a `Pager`.
+/// The row of tabs or steps at the top of a `Tabs` or `Wizard`, or of buttons at the bottom of a `Pager`.
 [[nodiscard]] constexpr NodeRect pagedStrip(const PagedSpec& spec, NodeRect bounds) noexcept {
-    const std::int32_t y = spec.kind == PagedKind::Tabs ? bounds.y : bounds.y + bounds.height - pagedStripHeight;
+    const std::int32_t y = pagedTitled(spec.kind) ? bounds.y : bounds.y + bounds.height - pagedStripHeight;
     return {.x = bounds.x, .y = y, .width = bounds.width, .height = pagedStripHeight};
 }
 
-/// Where each page is laid out: what the strip leaves.
+/// Where each page is laid out: what the strip leaves. A `Wizard` has its steps above and its buttons below.
 [[nodiscard]] constexpr NodeRect pagedBody(PagedKind kind, NodeRect bounds) noexcept {
-    const std::int32_t y = kind == PagedKind::Tabs ? bounds.y + pagedStripHeight : bounds.y;
-    return {.x = bounds.x, .y = y, .width = bounds.width, .height = bounds.height - pagedStripHeight};
+    const std::int32_t y      = pagedTitled(kind) ? bounds.y + pagedStripHeight : bounds.y;
+    const std::int32_t strips = kind == PagedKind::Wizard ? 2 * pagedStripHeight : pagedStripHeight;
+    return {.x = bounds.x, .y = y, .width = bounds.width, .height = bounds.height - strips};
 }
 
 /// Tab `index`: an equal share of the strip, an indivisible remainder left after the last.
@@ -4482,6 +4500,21 @@ inline constexpr std::int32_t pagerTrackInset  = 8;
 
 [[nodiscard]] constexpr NodeRect tabLabel(NodeRect cell) noexcept {
     return {.x = cell.x + 8, .y = cell.y + 16, .width = cell.width - 16, .height = cell.height - 32};
+}
+
+// A `Wizard`'s step cell (#535): a check box that is ticked once the step is done, the step's word, and a bar under
+// the current one. All shape, none of it colour (ADR-034).
+
+[[nodiscard]] constexpr NodeRect stepMark(NodeRect cell) noexcept {
+    return {.x = cell.x + (cell.width - choiceMarkExtent) / 2, .y = cell.y + 4, .width = choiceMarkExtent, .height = choiceMarkExtent};
+}
+
+[[nodiscard]] constexpr NodeRect stepLabel(NodeRect cell) noexcept {
+    return {.x = cell.x + 8, .y = cell.y + 24, .width = cell.width - 16, .height = cell.height - 32};
+}
+
+[[nodiscard]] constexpr NodeRect stepBar(NodeRect cell) noexcept {
+    return {.x = cell.x + 4, .y = cell.y + cell.height - 6, .width = cell.width - 8, .height = 4};
 }
 
 /// The previous button, or with `forward` the next one.
@@ -4512,8 +4545,9 @@ inline constexpr std::int32_t pagerTrackInset  = 8;
     if (body.width <= 0 || body.height <= 0) {
         return false;
     }
-    if (spec.kind == PagedKind::Tabs) {
-        return !spec.tabKeys.empty() && tabCell(spec, bounds, 0).width >= leastTabWidth;
+    if (pagedTitled(spec.kind)) {
+        return !spec.tabKeys.empty() && tabCell(spec, bounds, 0).width >= leastTabWidth
+               && (spec.kind == PagedKind::Tabs || bounds.width >= 2 * pagerButtonWidth);
     }
     return pagerTrack(bounds).width >= static_cast<std::int32_t>(4 * pageCount(spec));
 }
@@ -5652,10 +5686,17 @@ template <typename Member>
         return {};
     }
     if (const auto* spec = std::get_if<PagedSpec>(&payload)) {
-        const bool        tabs  = spec->kind == PagedKind::Tabs;
-        const std::size_t count = pageCount(*spec);
-        if (toWire(spec->kind).empty() || count < leastPages || count > (tabs ? maxTabs : maxPages) || (tabs ? spec->pages != 0 : !spec->tabKeys.empty())) {
+        const bool        titled = pagedTitled(spec->kind);
+        const bool        wizard = spec->kind == PagedKind::Wizard;
+        const std::size_t count  = pageCount(*spec);
+        if (toWire(spec->kind).empty() || count < leastPages || count > (titled ? maxTabs : maxPages) || (titled ? spec->pages != 0 : !spec->tabKeys.empty())
+            || (wizard ? !transitionConsistent(spec->transition) : spec->transition.declared())) {
             return mdux::core::err(SchemaError::PagedInconsistent);
+        }
+        if (wizard) {
+            if (const auto traced = require(spec->requirement); !traced.has_value()) {
+                return traced;
+            }
         }
         if (const auto named = require(spec->source); !named.has_value()) {
             return named;
@@ -5909,7 +5950,8 @@ template <typename Member>
             }
         }
         const std::size_t keys = spec->keys.size();
-        const bool        fits = isExclusive(spec->kind) ? keys >= 1 && keys <= maxChoiceOptions : keys == (spec->kind == ChoiceKind::Switch ? 2U : 1U);
+        const bool        listed = isExclusive(spec->kind) || spec->kind == ChoiceKind::Checklist;
+        const bool        fits   = listed ? keys >= 1 && keys <= maxChoiceOptions : keys == (spec->kind == ChoiceKind::Switch ? 2U : 1U);
         if (!fits) {
             return mdux::core::err(SchemaError::ChoiceKeyCount);
         }
@@ -5923,8 +5965,8 @@ template <typename Member>
                 }
             }
         }
-        // A `RadioGroup` states its axis and a `SegmentedControl` runs along its node. Anything else
-        // has one cell and no axis to state.
+        // A `RadioGroup` states its axis, a `SegmentedControl` runs along its node and a `Checklist` down it.
+        // Anything else has one cell and no axis to state.
         if (spec->kind == ChoiceKind::RadioGroup) {
             if (const auto member = requireMember(spec->orientation); !member.has_value()) {
                 return member;
@@ -6127,7 +6169,7 @@ template <typename Member>
            || std::holds_alternative<DateTimeSpec>(payload) || std::holds_alternative<DialogSpec>(payload)
            || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload)
            || (std::holds_alternative<CardSpec>(payload) && !std::get_if<CardSpec>(&payload)->titleKey.empty())
-           || (std::holds_alternative<PagedSpec>(payload) && std::get_if<PagedSpec>(&payload)->kind == PagedKind::Tabs)
+           || (std::holds_alternative<PagedSpec>(payload) && pagedTitled(std::get_if<PagedSpec>(&payload)->kind))
            || std::holds_alternative<MenuSpec>(payload);
 }
 

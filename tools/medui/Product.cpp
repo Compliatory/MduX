@@ -321,8 +321,9 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
             const auto* table     = std::get_if<ms::TableSpec>(&node.payload);
             const auto* selection = std::get_if<ms::SelectionSpec>(&node.payload);
             const auto* drawer = std::get_if<ms::DrawerSpec>(&node.payload);
+            const auto* paged  = std::get_if<ms::PagedSpec>(&node.payload);
             if ((table != nullptr && table->transition.declared()) || (selection != nullptr && selection->transition.declared())
-                || (drawer != nullptr && drawer->transition.declared())) {
+                || (drawer != nullptr && drawer->transition.declared()) || (paged != nullptr && paged->transition.declared())) {
                 moving.insert(screen);
             }
             // A frame is shown with every screen, so nothing binds a drawer on it; a modal layer already takes every

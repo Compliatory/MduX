@@ -710,7 +710,7 @@ constexpr std::array<Production, 24> productions{
      {.name    = "component",
       .rule    = "component = leaf-component | row | container ;",
       .note    = "Only a container takes children: Row, and the local extensions Column, Grid, "
-                 "Overlay, Card, Tabs, Pager and Dialog. Every other component is a leaf, which is why this is an alternation "
+                 "Overlay, Card, Tabs, Pager, Wizard and Dialog. Every other component is a leaf, which is why this is an alternation "
                  "rather than one recursive rule - a rule that let any component nest would "
                  "describe a language this parser rejects.",
       .accepts = componentAccepts,
@@ -727,7 +727,7 @@ constexpr std::array<Production, 24> productions{
       .note    = "Local extensions (A2-DRAFT-A6), solved at compile time to absolute rectangles with "
                  "integer arithmetic: a Column stacks its children, a Grid places them in `columns` "
                  "equal cells, an Overlay places them over one box. A Card is a Column inside a drawn ground "
-                 "with an optional title and border; Tabs and Pager give each child, a Column, Grid, Overlay "
+                 "with an optional title and border; Tabs, Pager and Wizard give each child, a Column, Grid, Overlay "
                  "or Card, one whole page. A Dialog also holds children, as a "
                  "Column between its title and its answers. They nest to four containers "
                  "deep, and `align`/`distribute`/`valign` take logical `Start`/`End`, never "
@@ -900,6 +900,9 @@ constexpr std::string_view valueMark = "the governed runtime draws on and off, s
 
 constexpr std::string_view pagedMark = "the governed runtime fills the shown tab's face, and places a pager's thumb at the page (ADR-070); not a source check";
 
+constexpr std::string_view stepMark =
+    "the governed runtime ticks a box for each completed step and draws a bar under the current one (ADR-073); not a source check";
+
 constexpr std::string_view rangeMark = "the governed runtime writes the value with its unit, and a slider also places a thumb (ADR-038); not a source check";
 
 constexpr std::string_view scalarMarkText = "the governed runtime draws a fill and a marker at the value, in the node's one colour (ADR-045); not a source check";
@@ -907,7 +910,7 @@ constexpr std::string_view scalarMarkText = "the governed runtime draws a fill a
 constexpr std::string_view alarmPriorityMark = "the governed runtime writes each priority as its own word beside a distinct number of bars (ADR-062); two "
                                               "priority words or messages that draw the same text are MDUX-X006";
 
-constexpr std::array<StateCarrier, 72> stateCarriers{
+constexpr std::array<StateCarrier, 76> stateCarriers{
     {
      {"AlarmBanner", "its bound alarm priority", "shape", alarmPriorityMark},
      {"ParameterTile", "its bound alarm priority", "shape", alarmPriorityMark},
@@ -936,6 +939,8 @@ constexpr std::array<StateCarrier, 72> stateCarriers{
      {"Tabs", interaction, "shape", markCheck},
      {"Pager", ownValue, "shape", pagedMark},
      {"Pager", interaction, "shape", markCheck},
+     {"Wizard", ownValue, "shape", stepMark},
+     {"Wizard", interaction, "shape", markCheck},
      {"Menu", ownValue, "shape", pagedMark},
      {"Menu", interaction, "shape", markCheck},
      {"Drawer", ownValue, "shape", "an open drawer is a ground over the screen and a closed one is nothing (ADR-072); not a source check"},
@@ -949,6 +954,8 @@ constexpr std::array<StateCarrier, 72> stateCarriers{
      {"OptionList", interaction, "shape", markCheck},
      {"Checkbox", ownValue, "shape", valueMark},
      {"Checkbox", interaction, "shape", markCheck},
+     {"Checklist", ownValue, "shape", valueMark},
+     {"Checklist", interaction, "shape", markCheck},
      {"Switch", ownStates, "keyed-text", choiceTextCheck},
      {"Switch", ownValue, "shape", valueMark},
      {"Switch", interaction, "shape", markCheck},
@@ -997,9 +1004,10 @@ constexpr std::string_view actionOnly    = "shows no bound value: it is operated
 constexpr std::string_view choiceControl = "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)";
 constexpr std::string_view rangeControl  = "a value in doubt is left unbound (ADR-038 decision 9)";
 constexpr std::string_view pageControl   = "which page is shown is the host's selection: one in doubt is left unbound, which shows no page (ADR-070)";
+constexpr std::string_view stepControl   = "the step and its completion are the host's decision: one in doubt is left unbound, which shows no step (ADR-073)";
 constexpr std::string_view entryControl  = "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)";
 
-constexpr std::array<QualityApplicability, 59> qualityApplicability{
+constexpr std::array<QualityApplicability, 61> qualityApplicability{
     {
     {"NumericDisplay", "node", {}},
     {"Clock", "node", {}},
@@ -1038,6 +1046,7 @@ constexpr std::array<QualityApplicability, 59> qualityApplicability{
     {"Card", "excluded", staticContent},
     {"Tabs", "excluded", pageControl},
     {"Pager", "excluded", pageControl},
+    {"Wizard", "excluded", stepControl},
     {"Menu", "excluded", actionOnly},
     {"Drawer", "excluded", "a container: it shows no bound value of its own"},
     {"Dialog", "excluded", actionOnly},
@@ -1045,6 +1054,7 @@ constexpr std::array<QualityApplicability, 59> qualityApplicability{
     {"Keyboard", "excluded", actionOnly},
     {"NumericKeypad", "excluded", actionOnly},
     {"Checkbox", "excluded", choiceControl},
+    {"Checklist", "excluded", choiceControl},
     {"Switch", "excluded", choiceControl},
     {"RadioGroup", "excluded", choiceControl},
     {"SegmentedControl", "excluded", choiceControl},

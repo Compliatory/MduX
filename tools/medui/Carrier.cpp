@@ -93,7 +93,7 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
         // Nor two tabs (#532): the word is what says which page a tab shows.
         const auto* menu  = std::get_if<ms::MenuSpec>(&node.payload);
         const auto* paged = std::get_if<ms::PagedSpec>(&node.payload);
-        const bool  tabbed = paged != nullptr && paged->kind == ms::PagedKind::Tabs;
+        const bool  tabbed = paged != nullptr && ms::pagedTitled(paged->kind);  // nor two wizard steps (#535)
         // Nor two of an alarm's messages, nor two priority words (#537).
         static constexpr std::array<std::string_view, 3> alarmWords{ms::alarmWordKey(ms::AlarmPriority::High),
                                                                     ms::alarmWordKey(ms::AlarmPriority::Medium),

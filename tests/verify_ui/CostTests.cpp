@@ -112,6 +112,10 @@ struct Fullest {
                 }
             }
             fields.push_back({node.id, text, text.size()});
+        } else if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node.payload); choice != nullptr && choice->kind == ms::ChoiceKind::Checklist) {
+            // A tick records more than an empty box, so every item is ticked (#535).
+            static constexpr std::array<std::optional<bool>, ms::maxChoiceOptions> ticked{true, true, true, true, true, true, true, true};
+            choices.push_back({.nodeId = node.id, .checked = std::span{ticked}.first(choice->keys.size())});
         } else if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node.payload)) {
             choices.push_back({node.id, static_cast<std::uint32_t>(state % ms::valueCount(*choice))});
         } else if (const auto* range = std::get_if<ms::RangeSpec>(&node.payload)) {
@@ -194,11 +198,10 @@ struct Drawn {
                                                              std::uint8_t             quality) {
     ms::ScreenPackage only = screen;
     // A drawer and what it holds draw only while it is open (#534): the drawer is bound so, its content freed.
+    // What a page or a step holds draws only while that one is shown (#532, #535), so it is freed too.
     ms::CompiledNode alone  = node;
     const bool       drawer = std::holds_alternative<ms::DrawerSpec>(node.payload);
-    if (node.page.inDrawer()) {
-        alone.page = drawer ? ms::PageRef{.owner = 1, .child = ms::drawerChild} : ms::PageRef{};
-    }
+    alone.page              = drawer && node.page.inDrawer() ? ms::PageRef{.owner = 1, .child = ms::drawerChild} : ms::PageRef{};
     only.nodes = {&alone, 1};
     only.budget            = {.maxVertices = 60'000, .maxIndices = 120'000, .maxCommands = 8};
     // The focus tables name nodes this one-node screen does not have; drawing reads none of them.

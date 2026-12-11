@@ -405,6 +405,18 @@ constexpr std::array pagerFields{field("id", true, Identifier),       field("wid
                                  field("height", true, Size),         field("pages", true, Number),
                                  field("source", true, String),       field("requirement", false, String)};
 
+// Guided flows (#535, A2-DRAFT-D4, ADR-073). `requirement` is required on both: a skipped step is the hazard.
+constexpr std::array wizardFields{field("id", true, Identifier),       field("width", true, Size),
+                                  field("height", true, Size),         field("steps", true, TextKeyList),
+                                  field("source", true, String),       field("requirement", true, String),
+                                  field("transition", false, TransitionName),
+                                  field("duration", false, FieldDomain::Duration),
+                                  field("easing", false, EasingName)};
+constexpr std::array checklistFields{field("id", true, Identifier),    field("width", true, Size),
+                                     field("height", true, Size),      field("items", true, TextKeyList),
+                                     field("source", true, String),    field("requirement", true, String),
+                                     field("color", true, ColorToken), field("position", false, Point)};
+
 // A drawer at a logical edge of an Overlay (#534, A2-DRAFT-D3). Whether it is open is the host's.
 constexpr std::array drawerFields{field("id", true, Identifier),       field("width", true, Size),
                                   field("height", true, Size),         field("edge", true, DrawerEdgeName),
@@ -573,7 +585,7 @@ constexpr std::array listFields{field("id", true, Identifier),
                                  field("easing", false, EasingName),
                                  field("animation_requirement", false, String)};
 
-constexpr std::array<ComponentRule, 59> componentRules{
+constexpr std::array<ComponentRule, 61> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -603,6 +615,7 @@ constexpr std::array<ComponentRule, 59> componentRules{
      {"Divider", dividerFields},
      {"Icon", iconFields},
      {"Checkbox", checkboxFields},
+     {"Checklist", checklistFields},
      {"Switch", switchFields},
      {"RadioGroup", radioGroupFields},
      {"SegmentedControl", segmentedFields},
@@ -634,6 +647,7 @@ constexpr std::array<ComponentRule, 59> componentRules{
      {"Pager", pagerFields},
      {"Menu", menuFields},
      {"Drawer", drawerFields},
+     {"Wizard", wizardFields},
      }
 };
 
@@ -1044,7 +1058,7 @@ private:
         }
     }
 
-    /// The rules of `Tabs` and `Pager` (#532, ADR-070): one a screen, one container per page, and nothing in a
+    /// The rules of `Tabs`, `Pager` (#532, ADR-070) and `Wizard` (#535, ADR-073): one a screen, one container per page, and nothing in a
     /// page that must stay on screen. `holder` is the switcher around `node`, or empty.
     void analyzePaged(const ast::Node& node, std::size_t& switchers, std::string_view holder) {
         const bool paged  = mdux::medui::pagedKindFromWire(node.component).has_value();
@@ -1056,7 +1070,7 @@ private:
             if (!holder.empty() || ++switchers > 1) {
                 report(Code::MultiplePagedContainers,
                        node.position,
-                       std::format("'{}' is the screen's second Tabs, Pager or Drawer, or is inside one", node.component));
+                       std::format("'{}' is the screen's second Tabs, Pager, Wizard or Drawer, or is inside one", node.component));
             }
         }
         if (paged) {
@@ -1074,11 +1088,11 @@ private:
 
     void analyzeHidden(const ast::Node& node, std::string_view holder) {
         // The closed set `mayBeHidden()` refuses, by name, since no payload exists yet.
-        static constexpr std::array<std::string_view, 26> visibleAlways{
+        static constexpr std::array<std::string_view, 27> visibleAlways{
             "CriticalButton", "SignalTrace", "VulkanViewport", "NumericDisplay", "Clock",       "StatusIndicator", "ProgressBar",
             "Bar",            "ArcGauge",    "Scale",          "ActivityIndicator", "LineChart", "BarChart",       "ScatterChart",
             "Table",          "List",        "QrCode",         "Barcode",        "AlarmBanner", "AlarmList",       "ParameterTile",
-            "Dialog",         "MessageBox",  "Message",        "Tabs",           "Pager"};
+            "Dialog",         "MessageBox",  "Message",        "Tabs",           "Pager",     "Wizard"};
         const bool critical = std::ranges::any_of(node.annotations, [](const ast::Annotation& annotation) { return annotation.name == "safety_critical"; });
         // A drawer is itself a popup, so it holds no list that would open over it.
         const bool dropdown = holder == "Drawer" && node.component == "Dropdown";
@@ -1094,9 +1108,11 @@ private:
     }
 
     void analyzePageCount(const ast::Node& node) {
-        const bool        tabs  = node.component == "Tabs";
-        const std::size_t most  = tabs ? mdux::medui::maxTabs : mdux::medui::maxPages;
-        const ast::Field* field = fieldFor(node, tabs ? "tabs" : "pages");
+        // `Tabs` and `Wizard` name one key per child; a `Pager` declares the number.
+        const bool        tabs   = node.component != "Pager";
+        const char* const listed = node.component == "Wizard" ? "steps" : "tabs";
+        const std::size_t most   = tabs ? mdux::medui::maxTabs : mdux::medui::maxPages;
+        const ast::Field* field  = fieldFor(node, tabs ? listed : "pages");
         if (field == nullptr || field->value == nullptr) {
             return;
         }
@@ -1110,7 +1126,7 @@ private:
             for (std::size_t later = 1; later < keys.size(); ++later) {
                 for (std::size_t earlier = 0; earlier < later; ++earlier) {
                     if (keys[later]->text == keys[earlier]->text) {
-                        report(Code::DuplicateListMember, keys[later]->position, std::format("'tabs' names the key '{}' twice", keys[later]->text));
+                        report(Code::DuplicateListMember, keys[later]->position, std::format("'{}' names the key '{}' twice", listed, keys[later]->text));
                         return;
                     }
                 }
@@ -1123,7 +1139,7 @@ private:
         if (declared != node.children.size()) {
             report(Code::ListLengthMismatch,
                    field->value->position,
-                   std::format("'{}' declares {} page(s) and the component holds {} child(ren)", tabs ? "tabs" : "pages", declared, node.children.size()));
+                   std::format("'{}' declares {} page(s) and the component holds {} child(ren)", tabs ? listed : "pages", declared, node.children.size()));
         }
         if (declared < mdux::medui::leastPages || declared > most) {
             report(Code::DeclaredBoundExceedsLimit,
@@ -1413,11 +1429,12 @@ private:
     /// The two list rules of the choice controls (#449): a length the component fixes (MDUX-X005) and a
     /// key named twice (MDUX-X006). A list of the wrong kind is its own diagnostic.
     void analyzeChoiceList(const ast::Node& node) {
-        const bool isSwitch = node.component == "Switch";
-        if (!isSwitch && node.component != "RadioGroup" && node.component != "SegmentedControl") {
+        const bool isSwitch  = node.component == "Switch";
+        const bool checklist = node.component == "Checklist";
+        if (!isSwitch && !checklist && node.component != "RadioGroup" && node.component != "SegmentedControl") {
             return;
         }
-        const ast::Field* list = fieldFor(node, isSwitch ? "states" : "options");
+        const ast::Field* list = fieldFor(node, isSwitch ? "states" : checklist ? "items" : "options");
         if (list == nullptr || list->value == nullptr || !listContains(*list->value, ast::ValueKind::TextKey)) {
             return;
         }
@@ -1427,7 +1444,7 @@ private:
         } else if (!isSwitch && keys.size() > mdux::medui::maxChoiceOptions) {
             report(Code::ListLengthMismatch,
                    list->value->position,
-                   std::format("'options' holds {} keys; {} takes at most {}", keys.size(), node.component, mdux::medui::maxChoiceOptions));
+                   std::format("'{}' holds {} keys; {} takes at most {}", list->name, keys.size(), node.component, mdux::medui::maxChoiceOptions));
         }
         for (std::size_t later = 1; later < keys.size(); ++later) {
             for (std::size_t earlier = 0; earlier < later; ++earlier) {
