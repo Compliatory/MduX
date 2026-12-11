@@ -3,8 +3,9 @@
   "pattern": "confirmed-actions",
   "title": "A critical action needs a declared second gesture",
   "registration": "prospective",
-  "state": "planned",
+  "state": "delivered",
   "design": [
+    "docs/adr/ADR-075-confirmed-actions.md",
     "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
   ],
   "components": [
@@ -16,9 +17,33 @@
   "requirements": [
     {
       "id": "REQ-IP-CONFIRM-01",
-      "title": "An action shall activate only on the second press, after the full hold or at the end of the slide, and cancel on early release or focus loss.",
+      "title": "An action shall activate only on the second press while armed, after the full hold or at the end of the slide, and shall yield one trace that records the mode.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
-      "verification_intent": "Planned: interaction cases of A2-DRAFT-E4."
+      "verification_intent": "Gate cases, a replayed scenario."
+    },
+    {
+      "id": "REQ-IP-CONFIRM-02",
+      "title": "An early or short release, a press elsewhere, focus loss, a screen or layer change, a transition or a timeout shall end the attempt with no trace.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Gate cases of each, a replayed scenario."
+    },
+    {
+      "id": "REQ-IP-CONFIRM-03",
+      "title": "A press alone shall carry no event.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "A press resolution case."
+    },
+    {
+      "id": "REQ-IP-CONFIRM-04",
+      "title": "A mode shall declare exactly its own members, and repeat and identical armed and unarmed words shall be refused at build time.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Compile refusals."
+    },
+    {
+      "id": "REQ-IP-CONFIRM-05",
+      "title": "Unarmed, armed and progress states shall be visibly distinct and drawn within the control.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "The screen verifier over every state."
     }
   ],
   "hazards": [
@@ -26,18 +51,87 @@
       "id": "HAZ-IP-CONFIRM-01",
       "description": "A critical action is triggered by an accidental touch.",
       "controlled_by": [
-        "REQ-IP-CONFIRM-01"
+        "REQ-IP-CONFIRM-01",
+        "REQ-IP-CONFIRM-03",
+        "REQ-IP-CONFIRM-04"
+      ]
+    },
+    {
+      "id": "HAZ-IP-CONFIRM-02",
+      "description": "A control left armed is confirmed by a later, unrelated press.",
+      "controlled_by": [
+        "REQ-IP-CONFIRM-02"
+      ]
+    },
+    {
+      "id": "HAZ-IP-CONFIRM-03",
+      "description": "A cancelled attempt is read as done, or a gesture interrupted by a change of view is completed afterwards.",
+      "controlled_by": [
+        "REQ-IP-CONFIRM-02",
+        "REQ-IP-CONFIRM-05"
       ]
     }
   ],
-  "open_hazards": [],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-CONFIRM-04",
+      "description": "A contact that bounces is reported as two presses and confirms a TwoStep. Open: no minimum time between the presses; a usability review item."
+    },
+    {
+      "id": "HAZ-IP-CONFIRM-05",
+      "description": "A host stops calling the gate while a control is held and resumes without the release or a cancel, completing a hold nobody held. Open: a host obligation."
+    },
+    {
+      "id": "HAZ-IP-CONFIRM-06",
+      "description": "The chosen mode, hold or timeout does not suit the action or its operator. Open: usability and clinical review."
+    }
+  ],
   "verification_cases": [
     {
       "id": "VER-IP-CONFIRM-01",
       "requirement_id": "REQ-IP-CONFIRM-01",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+        "tests/medui/ConfirmTests.cpp",
+        "generated/scenario/confirm-panel-gestures/scenario-verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-CONFIRM-02",
+      "requirement_id": "REQ-IP-CONFIRM-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ConfirmTests.cpp",
+        "generated/scenario/confirm-panel-gestures/scenario-verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-CONFIRM-03",
+      "requirement_id": "REQ-IP-CONFIRM-03",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ConfirmTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-CONFIRM-04",
+      "requirement_id": "REQ-IP-CONFIRM-04",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ConfirmCompileTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-CONFIRM-05",
+      "requirement_id": "REQ-IP-CONFIRM-05",
+      "method": "test",
+      "evidence_refs": [
+        "generated/screen/confirm-panel/verification.json",
+        "generated/screen/gallery-confirms/verification.json"
       ],
       "passed": false
     }

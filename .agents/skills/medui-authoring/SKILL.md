@@ -463,6 +463,17 @@ child of an `Overlay`, with nothing painted over it and clear of every node of t
 opens it with a `PageSlot` at page 0; while open, a press elsewhere asks to close it and only a `CriticalButton`
 beneath still resolves. Committed examples: `recipes/screen/drawer-panel/` and `recipes/screen/gallery-drawers/`.
 
+## Confirmed actions (local extension, ADR-075)
+
+`ConfirmAction` is for an action one press must not perform. It takes `width`, `height`, `label`, `color`, `mode`,
+`on_press` and `requirement`, and exactly what its mode needs: `mode: TwoStep` takes `confirm_label` (a different word
+from `label`, else `MDUX-X046`) and `timeout` (2000 to 30000 ms), `mode: HoldToConfirm` takes `hold` (1000 to 10000 ms),
+`mode: SlideToConfirm` takes neither; durations are multiples of 20. A missing member is `MDUX-X009`, a foreign one
+`MDUX-X007`, `repeat` is `MDUX-X011`. A slide has no keyboard path, so a screen declaring `focus_order` or
+`initial_focus` refuses it (`MDUX-X047`). Placement and touch size are those of a `CriticalButton`. A press carries no
+event: the host drives a `ConfirmGate` and acts only on the `ActionTrace` it returns. Committed examples:
+`recipes/screen/confirm-panel/` and `recipes/screen/gallery-confirms/`.
+
 ## Transient notices (local extension, ADR-074)
 
 `Toast` takes `width`, `height`, `messages` (1 to 16 distinct text keys), `source`, `queue` (1 to 8) and `duration`
