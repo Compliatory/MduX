@@ -523,6 +523,13 @@ std::optional<Refusal> Substitution::applyAt(std::uint16_t index, std::vector<Gl
                 }
                 glyphs[at].id          = ligature.glyph;
                 glyphs[at].substituted = true;
+                // A glyph a lookup skipped between two components stays in the line, after the ligature, and a mark
+                // there belongs to a component that no longer has a glyph of its own.
+                std::size_t previous = at;
+                for (const std::size_t component : matched) {
+                    glyphs[at].interleaved = glyphs[at].interleaved || component - previous > 1;
+                    previous               = component;
+                }
                 for (auto it = matched.rbegin(); it != matched.rend(); ++it) {
                     glyphs.erase(glyphs.begin() + static_cast<std::ptrdiff_t>(*it));
                 }

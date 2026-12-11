@@ -785,10 +785,10 @@ struct Result {
 
 /// Bakes and writes the font with `texts` under `[shaping]`, and returns its package.
 [[nodiscard]] mdux::font::FontPackage bakeFont(const Repository& repository, std::string_view source, std::string_view ranges,
-                                               const std::vector<std::string>& texts) {
-    std::string tail;
+                                               const std::vector<std::string>& texts, std::string_view extra = {}) {
+    std::string tail{extra};
     if (!texts.empty()) {
-        tail = "[shaping]\ntexts = [";
+        tail += "[shaping]\ntexts = [";
         for (std::size_t i = 0; i < texts.size(); ++i) {
             tail += std::format("{}\"{}\"", i == 0 ? "" : ", ", texts[i]);
         }
@@ -894,7 +894,10 @@ const mdux::spec::Register realRomanian{
                       put(repository.root / "recipes/text/ro.toml", text);
                       const auto font = bakeFont(repository, "noto",
                                                  "names = [\"space\", \"s-cedilla\"]\nfirstCodePoints = [32, 351]\nlastCodePoints = [32, 351]",
-                                                 {"recipes/text/ro.toml"});
+                                                 {"recipes/text/ro.toml"},
+                                                 // Noto Sans kerns through contextual lookups, which no pair table can hold: the
+                                                 // recipe states that this package bakes no kerning (ADR-086).
+                                                 "[kerning]\nsource = \"none\"\n");
                       const Result baked = run(repository, "recipes/text/t.toml", text);
                       Assertions::require(baked.outputs.has_value(), "the text bakes: {}", baked.code);
                       const auto* cedilla = font.find(U'ş');
