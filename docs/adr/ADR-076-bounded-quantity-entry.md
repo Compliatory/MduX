@@ -53,7 +53,8 @@ read-back requires, what ends an entry, and how it is verified.
    answer. Only a confirm yields a `QuantityCommit`, which names the node, `source`, `requirement`, unit, fixed-point
    value and soft breach. A confirm press sooner than `minQuantityConfirmGapMs` (300 ms, provisional) after the
    read-back appeared starts nothing and restarts the gap. A press must go down and up on the same answer.
-6. **Every doubt cancels** and leaves `source` untouched: cancel, `Back`, a cancelled pointer, a dropped batch, focus
+6. **An entry starts only on an input on display**: its package is the shown screen and no modal layer is open.
+   **Every doubt cancels** and leaves `source` untouched: cancel, `Back`, a cancelled pointer, a dropped batch, focus
    lost or moved, a press that lands on none of the input's value, its answers and its keypad's keys, another screen, locale or number format, a modal layer, a
    running transition, a disabled control, injected time going backwards, `quantityIdleTimeoutMs` (60 s, provisional)
    without input, and the bound value changing. A new entry starts empty, never from the value in force.

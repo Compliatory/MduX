@@ -89,7 +89,9 @@ public:
     void type(const ScreenPackage& owner, std::string_view nodeId, char32_t scalar, const QuantityContext& context, Ineligible ineligible = {}) noexcept {
         guard(context, ineligible);
         const QuantitySpec* const spec = specOf(owner, nodeId);
-        if (spec == nullptr || context.moving || std::ranges::contains(ineligible, nodeId)) {
+        // An input that is not on display starts nothing: its screen is the one shown, with no modal layer over it
+        // (it is never on a layer or a frame, MDUX-X051, and only critical controls answer beneath a layer).
+        if (spec == nullptr || context.screen != owner.id || !context.layer.empty() || context.moving || std::ranges::contains(ineligible, nodeId)) {
             return;
         }
         if (stage_ != Stage::Idle && (nodeId != nodeId_ || owner.id != screenId_)) {
@@ -182,7 +184,7 @@ public:
         if (stage_ == Stage::Idle) {
             return;
         }
-        if (!under.has_value() || (under->nodeId != nodeId_ && !isKeypad(owner, under->nodeId))) {
+        if (owner.id != screenId_ || !under.has_value() || (under->nodeId != nodeId_ && !isKeypad(owner, under->nodeId))) {
             cancel();
             return;
         }

@@ -241,6 +241,46 @@ const mdux::spec::Register quantityAbandoned{
             .Execute();
     }};
 
+const mdux::spec::Register quantityShownOnly{
+    "An entry starts only on an input that is on display",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-quantity-shown-only")
+            .Given("contexts that do not show the input", [] {})
+            .When("it is typed into, confirmed by pointer and by key", [] {})
+            .Then("no entry starts and nothing is committed",
+                  [] {
+                      mdux::spec::Checks  checks;
+                      ms::QuantityContext covered = at(1000);
+                      covered.layer               = "dialog";
+                      ms::QuantityContext away    = at(1000);
+                      away.screen                 = "other";
+                      ms::QuantityContext moving  = at(1000);
+                      moving.moving               = true;
+                      for (ms::QuantityContext context : {covered, away, moving}) {
+                          ms::QuantityEntry entry;
+                          entry.type(screen, "rate", U'5', context);
+                          checks.expect(entry.view().stage == ms::QuantityStage::Idle, "typing starts nothing");
+                          entry.requestReadBack(screen, "rate", context);
+                          entry.keyDown(screen, "rate", context);
+                          checks.expect(!entry.keyUp("rate", context).has_value(), "nor does a key");
+                          context.nowMs = 2000;
+                          entry.pointerDown(screen, part(ms::QuantityPart::Confirm), context);
+                          checks.expect(!entry.pointerUp(part(ms::QuantityPart::Confirm), context).has_value(), "nor a press");
+                          checks.expect(entry.view().stage == ms::QuantityStage::Idle, "still nothing");
+                      }
+                      // The same ids resolved on a package that is not the one the entry was started on.
+                      const ms::ScreenPackage elsewhere{
+                          .id = "elsewhere", .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 400, .surfaceHeight = 480, .nodes = nodes};
+                      ms::QuantityEntry entry = readBack(U"12.5");
+                      entry.pointerDown(elsewhere, part(ms::QuantityPart::Confirm), at(2000));
+                      checks.expect(!entry.pointerUp(part(ms::QuantityPart::Confirm), at(2020)).has_value() && entry.view().stage == ms::QuantityStage::Idle,
+                                    "a press on another package abandons the entry");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register quantityGestures{
     "A confirmation is a second, separate and complete action",
     "evidence-unit",
