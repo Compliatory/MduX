@@ -219,6 +219,10 @@
         "MDUX-X045",
         "MDUX-X046",
         "MDUX-X047",
+        "MDUX-X048",
+        "MDUX-X049",
+        "MDUX-X050",
+        "MDUX-X051",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -300,6 +304,7 @@
             "generated/screen/gallery-marks/package.json",
             "generated/screen/gallery-menus/package.json",
             "generated/screen/gallery-notice/package.json",
+            "generated/screen/gallery-quantities/package.json",
             "generated/screen/gallery-range/package.json",
             "generated/screen/gallery-readings/package.json",
             "generated/screen/gallery-selection/package.json",
@@ -1240,6 +1245,41 @@
           ]
         },
         {
+          "id": "gallery-quantities",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-quantities.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-entry-en-us/package.json",
+            "generated/text/gallery-entry-en-us/runs.bin",
+            "generated/text/gallery-entry-fr-fr/package.json",
+            "generated/text/gallery-entry-fr-fr/runs.bin",
+            "generated/text/gallery-entry-ru-ru/package.json",
+            "generated/text/gallery-entry-ru-ru/runs.bin",
+            "generated/text/gallery-entry-vi-vn/package.json",
+            "generated/text/gallery-entry-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/ui-units/package.json",
+            "recipes/screen/gallery-quantities/GalleryQuantities.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "gallery-range",
           "kind": "screen",
           "outputs": [
@@ -1768,6 +1808,41 @@
           ]
         },
         {
+          "id": "quantity-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/quantity-panel.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-entry-en-us/package.json",
+            "generated/text/gallery-entry-en-us/runs.bin",
+            "generated/text/gallery-entry-fr-fr/package.json",
+            "generated/text/gallery-entry-fr-fr/runs.bin",
+            "generated/text/gallery-entry-ru-ru/package.json",
+            "generated/text/gallery-entry-ru-ru/runs.bin",
+            "generated/text/gallery-entry-vi-vn/package.json",
+            "generated/text/gallery-entry-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/ui-units/package.json",
+            "recipes/screen/quantity-panel/QuantityPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "range-panel",
           "kind": "screen",
           "outputs": [
@@ -2100,6 +2175,10 @@
         "MDUX-X045",
         "MDUX-X046",
         "MDUX-X047",
+        "MDUX-X048",
+        "MDUX-X049",
+        "MDUX-X050",
+        "MDUX-X051",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -2592,6 +2671,7 @@
             "generated/screen/gallery-marks/package.json",
             "generated/screen/gallery-menus/package.json",
             "generated/screen/gallery-notice/package.json",
+            "generated/screen/gallery-quantities/package.json",
             "generated/screen/gallery-range/package.json",
             "generated/screen/gallery-readings/package.json",
             "generated/screen/gallery-selection/package.json",
@@ -2689,6 +2769,66 @@
             "generated/text/table-panel-vi-vn/package.json",
             "generated/text/table-panel-vi-vn/runs.bin",
             "recipes/scenario/quality-panel-stated/stated.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "quantity-panel-entry",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/quantity-panel-entry.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/screen/quantity-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-entry-en-us/package.json",
+            "generated/text/gallery-entry-en-us/runs.bin",
+            "generated/text/gallery-entry-fr-fr/package.json",
+            "generated/text/gallery-entry-fr-fr/runs.bin",
+            "generated/text/gallery-entry-ru-ru/package.json",
+            "generated/text/gallery-entry-ru-ru/runs.bin",
+            "generated/text/gallery-entry-vi-vn/package.json",
+            "generated/text/gallery-entry-vi-vn/runs.bin",
+            "recipes/scenario/quantity-panel-entry/entry.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "quantity-panel-limits",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/quantity-panel-limits.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/screen/quantity-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-entry-en-us/package.json",
+            "generated/text/gallery-entry-en-us/runs.bin",
+            "generated/text/gallery-entry-fr-fr/package.json",
+            "generated/text/gallery-entry-fr-fr/runs.bin",
+            "generated/text/gallery-entry-ru-ru/package.json",
+            "generated/text/gallery-entry-ru-ru/runs.bin",
+            "generated/text/gallery-entry-vi-vn/package.json",
+            "generated/text/gallery-entry-vi-vn/runs.bin",
+            "recipes/scenario/quantity-panel-limits/limits.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",
@@ -2967,6 +3107,10 @@
         "MDUX-X045",
         "MDUX-X046",
         "MDUX-X047",
+        "MDUX-X048",
+        "MDUX-X049",
+        "MDUX-X050",
+        "MDUX-X051",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -5351,6 +5495,41 @@
           ]
         },
         {
+          "id": "gallery-quantities",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-quantities.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-entry-en-us/package.json",
+            "generated/text/gallery-entry-en-us/runs.bin",
+            "generated/text/gallery-entry-fr-fr/package.json",
+            "generated/text/gallery-entry-fr-fr/runs.bin",
+            "generated/text/gallery-entry-ru-ru/package.json",
+            "generated/text/gallery-entry-ru-ru/runs.bin",
+            "generated/text/gallery-entry-vi-vn/package.json",
+            "generated/text/gallery-entry-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/ui-units/package.json",
+            "recipes/screen/gallery-quantities/GalleryQuantities.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "gallery-range",
           "kind": "screen",
           "outputs": [
@@ -5872,6 +6051,41 @@
             "generated/theme/high-contrast/package.json",
             "generated/theme/light/package.json",
             "recipes/screen/quality-panel/QualityPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "quantity-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/quantity-panel.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-entry-en-us/package.json",
+            "generated/text/gallery-entry-en-us/runs.bin",
+            "generated/text/gallery-entry-fr-fr/package.json",
+            "generated/text/gallery-entry-fr-fr/runs.bin",
+            "generated/text/gallery-entry-ru-ru/package.json",
+            "generated/text/gallery-entry-ru-ru/runs.bin",
+            "generated/text/gallery-entry-vi-vn/package.json",
+            "generated/text/gallery-entry-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/ui-units/package.json",
+            "recipes/screen/quantity-panel/QuantityPanel.medui"
           ],
           "toolchain": [
             "mdux-meduic",
@@ -6618,6 +6832,66 @@
             "generated/text/table-panel-vi-vn/package.json",
             "generated/text/table-panel-vi-vn/runs.bin",
             "recipes/scenario/quality-panel-stated/stated.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "quantity-panel-entry",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/quantity-panel-entry.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/screen/quantity-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-entry-en-us/package.json",
+            "generated/text/gallery-entry-en-us/runs.bin",
+            "generated/text/gallery-entry-fr-fr/package.json",
+            "generated/text/gallery-entry-fr-fr/runs.bin",
+            "generated/text/gallery-entry-ru-ru/package.json",
+            "generated/text/gallery-entry-ru-ru/runs.bin",
+            "generated/text/gallery-entry-vi-vn/package.json",
+            "generated/text/gallery-entry-vi-vn/runs.bin",
+            "recipes/scenario/quantity-panel-entry/entry.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "quantity-panel-limits",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/quantity-panel-limits.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/screen/quantity-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-entry-en-us/package.json",
+            "generated/text/gallery-entry-en-us/runs.bin",
+            "generated/text/gallery-entry-fr-fr/package.json",
+            "generated/text/gallery-entry-fr-fr/runs.bin",
+            "generated/text/gallery-entry-ru-ru/package.json",
+            "generated/text/gallery-entry-ru-ru/runs.bin",
+            "generated/text/gallery-entry-vi-vn/package.json",
+            "generated/text/gallery-entry-vi-vn/runs.bin",
+            "recipes/scenario/quantity-panel-limits/limits.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",

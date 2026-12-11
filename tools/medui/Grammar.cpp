@@ -174,6 +174,8 @@ template <typename Enum, typename Name>
             return "DrawerEdgeName";
         case FieldDomain::ConfirmModeName:
             return "ConfirmModeName";
+        case FieldDomain::QuantityConfirmName:
+            return "QuantityConfirmName";
         case FieldDomain::TransitionName:
             return "TransitionName";
         case FieldDomain::EasingName:
@@ -293,6 +295,8 @@ template <typename Enum, typename Name>
             return "a member of namedValues.edge";
         case FieldDomain::ConfirmModeName:
             return "a member of namedValues.mode";
+        case FieldDomain::QuantityConfirmName:
+            return "a member of namedValues.confirm";
         case FieldDomain::TransitionName:
             return "a member of namedValues.transition";
         case FieldDomain::EasingName:
@@ -914,7 +918,7 @@ constexpr std::string_view scalarMarkText = "the governed runtime draws a fill a
 constexpr std::string_view alarmPriorityMark = "the governed runtime writes each priority as its own word beside a distinct number of bars (ADR-062); two "
                                               "priority words or messages that draw the same text are MDUX-X006";
 
-constexpr std::array<StateCarrier, 78> stateCarriers{
+constexpr std::array<StateCarrier, 81> stateCarriers{
     {
      {"AlarmBanner", "its bound alarm priority", "shape", alarmPriorityMark},
      {"ParameterTile", "its bound alarm priority", "shape", alarmPriorityMark},
@@ -978,6 +982,9 @@ constexpr std::array<StateCarrier, 78> stateCarriers{
      {"RangeSlider", interaction, "shape", markCheck},
      {"CriticalButton", interaction, "shape", markCheck},
      {"ConfirmAction", interaction, "shape", markCheck},
+     {"QuantityInput", ownValue, "keyed-text", "MDUX-X050: no two of its fixed words draw the same text in any approved locale (ADR-076)"},
+     {"QuantityInput", interaction, "shape", markCheck},
+     {"QuantityInput", dataQuality, "shape", markCheck},
      {"Button", interaction, "shape", markCheck},
      {"TextInput", interaction, "shape", markCheck},
      {"TextArea", interaction, "shape", markCheck},
@@ -1013,7 +1020,7 @@ constexpr std::string_view pageControl   = "which page is shown is the host's se
 constexpr std::string_view stepControl   = "the step and its completion are the host's decision: one in doubt is left unbound, which shows no step (ADR-073)";
 constexpr std::string_view entryControl  = "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)";
 
-constexpr std::array<QualityApplicability, 63> qualityApplicability{
+constexpr std::array<QualityApplicability, 64> qualityApplicability{
     {
     {"NumericDisplay", "node", {}},
     {"Clock", "node", {}},
@@ -1030,6 +1037,7 @@ constexpr std::array<QualityApplicability, 63> qualityApplicability{
     {"AlarmBanner", "node", {}},
     {"AlarmList", "node", {}},
     {"ParameterTile", "node", {}},
+    {"QuantityInput", "node", {}},
     {"Table", "cell", {}},
     {"List", "cell", {}},
     {"Row", "excluded", staticContent},
@@ -1188,6 +1196,8 @@ constexpr std::array<QualityApplicability, 63> qualityApplicability{
     put(section, "repeat", literals({"None", "Repeat"}));
     // Local extension (A2-DRAFT-E4), required on a ConfirmAction.
     put(section, "mode", spellings(members<mdux::medui::ConfirmMode>(wire)));
+    // Local extension (A2-DRAFT-E5), required on a QuantityInput.
+    put(section, "confirm", spellings(members<mdux::medui::QuantityConfirm>(wire)));
     // Local extensions (A2-DRAFT-C3), both required on a Scale.
     put(section, "shape", spellings(members<mdux::medui::ScaleShape>(wire)));
     put(section, "labels", spellings(members<mdux::medui::ScaleLabels>(wire)));

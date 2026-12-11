@@ -115,6 +115,15 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::si
                 static_cast<void>(o.set("mode", json::Value::string(std::string{ms::toWire(*e.mode)})));
             }
             break;
+        case ms::ExpectKind::Commit:
+            static_cast<void>(o.set("node", json::Value::string(e.nodeId)));  // empty = nothing confirmed
+            static_cast<void>(o.set("value", json::Value::integer(e.value)));
+            static_cast<void>(o.set("limit", json::Value::string(e.source)));
+            break;
+        case ms::ExpectKind::Entry:
+            static_cast<void>(o.set("node", json::Value::string(e.nodeId)));  // empty = no entry
+            static_cast<void>(o.set("stage", json::Value::string(e.source)));
+            break;
         case ms::ExpectKind::Answer:
             static_cast<void>(o.set("node", json::Value::string(e.nodeId)));
             static_cast<void>(o.set("answer", json::Value::string(e.source)));  // empty = none
@@ -434,6 +443,16 @@ std::optional<std::vector<ScreenNode>> readScreenNodes(const std::filesystem::pa
             read.minimum     = integer("minimum");
             read.maximum     = integer("maximum");
             read.step        = integer("step");
+            // A quantity input (#541) holds a value in its hard range, and has the parts `confirm` and `cancel`.
+            if (read.kind == "QuantityInput") {
+                const auto limit = [&](const char* name) {
+                    const json::Value* found = spec->find(name);
+                    return found != nullptr && found->asInt().has_value() ? *found->asInt() : std::int64_t{0};
+                };
+                read.minimum = limit("hardMin");
+                read.maximum = limit("hardMax");
+                read.step    = 1;
+            }
             // A date control (#489) holds a date as YYYYMMDD within its range, or a time as HHMM on its minute grid.
             if (ms::dateTimeKindFromWire(read.kind).has_value()) {
                 read.minimum = integer("minDate");
@@ -910,6 +929,28 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
                         step.expect.nodeId = *node;
                         step.expect.count  = static_cast<std::uint32_t>(*first);
                         step.expect.flag   = *open->asBool();
+                        break;
+                    }
+                    case ms::ExpectKind::Commit: {
+                        const auto  node  = reqStr("node");
+                        const auto  limit = reqStr("limit");
+                        const auto* value = ex->find("value");
+                        if (!node || !limit || value == nullptr || !value->asInt().has_value()) {
+                            return badShape("a commit expectation needs a node, a value and a limit verdict");
+                        }
+                        step.expect.nodeId = *node;
+                        step.expect.value  = *value->asInt();
+                        step.expect.source = *limit;
+                        break;
+                    }
+                    case ms::ExpectKind::Entry: {
+                        const auto node  = reqStr("node");
+                        const auto stage = reqStr("stage");
+                        if (!node || !stage) {
+                            return badShape("an entry expectation needs a node and a stage");
+                        }
+                        step.expect.nodeId = *node;
+                        step.expect.source = *stage;
                         break;
                     }
                     case ms::ExpectKind::Motion:

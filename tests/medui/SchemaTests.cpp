@@ -777,7 +777,7 @@ const mdux::spec::Register everyComponentNamesItself{
                       mdux::spec::Checks checks;
 
                       const std::array<std::string_view, 2>                              states{"STR-OK", "STR-ALARM"};
-                      const std::array<std::pair<ms::NodePayload, std::string_view>, 37> cases{
+                      const std::array<std::pair<ms::NodePayload, std::string_view>, 38> cases{
                           std::pair{                                         ms::NodePayload{ms::PanelSpec{}},           std::string_view{"Panel"}},
                           std::pair{                                         ms::NodePayload{ms::LabelSpec{}},           std::string_view{"Label"}},
                           std::pair{                                         ms::NodePayload{ms::ClockSpec{}},           std::string_view{"Clock"}},
@@ -814,7 +814,8 @@ const mdux::spec::Register everyComponentNamesItself{
                           std::pair{ms::NodePayload{ms::MenuSpec{}},                                        std::string_view{"Menu"}},
                           std::pair{ms::NodePayload{ms::DrawerSpec{}},                                      std::string_view{"Drawer"}},
                           std::pair{ms::NodePayload{ms::ToastSpec{}},                                       std::string_view{"Toast"}},
-                          std::pair{ms::NodePayload{ms::ConfirmSpec{}},                                     std::string_view{"ConfirmAction"}}
+                          std::pair{ms::NodePayload{ms::ConfirmSpec{}},                                     std::string_view{"ConfirmAction"}},
+                          std::pair{ms::NodePayload{ms::QuantitySpec{}},                                    std::string_view{"QuantityInput"}}
                       };
 
                       bool everyKindNamed = true;
@@ -830,7 +831,7 @@ const mdux::spec::Register everyComponentNamesItself{
                       checks.expect(cases.size() == std::variant_size_v<ms::NodePayload>,
                                     "and the case list covers every alternative, so a new one cannot be added unnoticed");
 
-                      // Fifteen components can be traced; the rest carry no requirement field at all,
+                      // Sixteen components can be traced; the rest carry no requirement field at all,
                       // which is the distinction the flat node had to fake with an empty string.
                       const ms::CompiledNode traced{
                           .id      = "score",
@@ -1006,8 +1007,8 @@ const mdux::spec::Register unknownPayloadsAreRefused{
                       // static_asserted in the module, so an alternative added without teaching
                       // kindName() and validatePayload() about it stops the build at the change.
                       // What a test can still show is that no alternative is silently misnamed.
-                      checks.expect(std::variant_size_v<ms::NodePayload> == 37,
-                                    "twenty-six single-component alternatives, and one each for the choice, range, list, scalar, chart, table, mark, date, dialog, alarm and paged families");
+                      checks.expect(std::variant_size_v<ms::NodePayload> == 38,
+                                    "twenty-seven single-component alternatives, and one each for the choice, range, list, scalar, chart, table, mark, date, dialog, alarm and paged families");
 
                       const ms::CompiledNode textInput{
                           .id      = "entry",

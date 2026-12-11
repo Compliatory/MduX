@@ -34,10 +34,11 @@ namespace {
 /// a namespace-scope `std::array` in this translation unit ("recursive lazy load").
 [[nodiscard]] bool carries(std::string_view kind, bool interaction) {
     if (interaction) {
-        return kind == "Button" || kind == "CriticalButton" || kind == "ConfirmAction" || kind == "TextInput" || kind == "TextArea" || kind == "Keyboard"
+        return kind == "Button" || kind == "CriticalButton" || kind == "ConfirmAction" || kind == "QuantityInput" || kind == "TextInput" || kind == "TextArea" || kind == "Keyboard"
                || kind == "NumericKeypad";
     }
-    return kind == "NumericDisplay" || kind == "Clock" || kind == "StatusIndicator" || kind == "SignalTrace" || kind == "VulkanViewport" || kind == "ParameterTile";
+    return kind == "NumericDisplay" || kind == "Clock" || kind == "StatusIndicator" || kind == "SignalTrace" || kind == "VulkanViewport" || kind == "ParameterTile"
+           || kind == "QuantityInput";
 }
 
 // Stable diagnostic codes. See docs/governance/schemas/diagnostic.schema.json.
@@ -287,6 +288,10 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     if (node.kind == "ConfirmAction") {
         return node.entries != 0 && (part == "middle" || part == "end");
     }
+    // The two answers of a quantity's read-back (#541).
+    if (node.kind == "QuantityInput") {
+        return part == "confirm" || part == "cancel";
+    }
     // A date control's parts are named by what they do (#489): the locale decides which column a field is in.
     if (node.kind == "DatePicker") {
         return part == "day-up" || part == "day-down" || part == "month-up" || part == "month-down" || part == "year-up" || part == "year-down";
@@ -365,6 +370,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     if (node.kind == "Drawer") {
         return *value == 0 ? value : std::nullopt;
     }
+    if (node.kind == "QuantityInput") {
+        return *value >= node.minimum && *value <= node.maximum ? value : std::nullopt;
+    }
     if (node.kind == "Slider" || node.kind == "Stepper") {
         const bool onGrid = node.step > 0 && *value >= node.minimum && *value <= node.maximum && (*value - node.minimum) % node.step == 0;
         return onGrid ? value : std::nullopt;
@@ -378,7 +386,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
 [[nodiscard]] bool holdsValue(std::string_view kind) {
     return isSelection(kind) || isTable(kind) || isExclusiveChoice(kind) || isBooleanChoice(kind) || isDateControl(kind) || isPaged(kind) || kind == "Menu"
            || kind == "Drawer" || kind == "Toast" || kind == "Slider"
-           || kind == "Stepper";
+           || kind == "Stepper" || kind == "QuantityInput";
 }
 
 }  // namespace
@@ -1176,6 +1184,47 @@ std::optional<Script> parseScript(std::string_view              text,
                     }
                     step.expect.nodeId = args[0];
                     step.expect.count  = *n;
+                    break;
+                }
+                case ms::ExpectKind::Commit: {
+                    // `expect commit -`, or `expect commit <node> <value> <within|below|above>` (#541).
+                    if (!arity(1, 3)) {
+                        return std::nullopt;
+                    }
+                    if (args.size() == 1 && args[0] == "-") {
+                        break;
+                    }
+                    const ScreenNode* node  = findNode(nodes, args[0]);
+                    const auto        value = args.size() == 3 && node != nullptr && node->kind == "QuantityInput" ? parseValue(*node, args[1]) : std::nullopt;
+                    if (!value.has_value() || (args[2] != "within" && args[2] != "below" && args[2] != "above")) {
+                        report(diagnostics, scriptPath, lineNo, malformedValue, "`expect commit <QuantityInput> <value> <within|below|above>`, or `-`");
+                        return std::nullopt;
+                    }
+                    step.expect.nodeId = args[0];
+                    step.expect.value  = *value;
+                    step.expect.source = args[2];
+                    break;
+                }
+                case ms::ExpectKind::Entry: {
+                    // `expect entry -`, or `expect entry <node> <stage>` (#541).
+                    if (!arity(1, 2)) {
+                        return std::nullopt;
+                    }
+                    if (args.size() == 1 && args[0] == "-") {
+                        break;
+                    }
+                    const ScreenNode* node = findNode(nodes, args[0]);
+                    if (args.size() != 2 || node == nullptr || node->kind != "QuantityInput"
+                        || (args[1] != "idle" && args[1] != "entering" && args[1] != "invalid" && args[1] != "out-of-range" && args[1] != "read-back")) {
+                        report(diagnostics,
+                               scriptPath,
+                               lineNo,
+                               malformedValue,
+                               "`expect entry <QuantityInput> <idle|entering|invalid|out-of-range|read-back>`, or `-`");
+                        return std::nullopt;
+                    }
+                    step.expect.nodeId = args[0];
+                    step.expect.source = args[1];
                     break;
                 }
                 case ms::ExpectKind::Motion: {

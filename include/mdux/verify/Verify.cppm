@@ -1272,6 +1272,25 @@ struct PlacedGlyph {
             .mirrored = node.mirrored
         };
     }
+    // A quantity input's words (#541), indexed as `QuantityWord`: one heading at a time in the word row, and the
+    // two answers of a read-back.
+    if (const auto* quantity = std::get_if<mdux::medui::QuantitySpec>(&node.payload); quantity != nullptr) {
+        if (index >= mdux::medui::quantityWords.size()) {
+            return std::nullopt;
+        }
+        const mdux::medui::QuantityWord word = mdux::medui::quantityWords[index];
+        const mdux::medui::NodeRect     area =
+            word == mdux::medui::QuantityWord::Cancel    ? mdux::medui::quantityAnswerLabel(mdux::medui::quantityCancelFace(node.bounds))
+            : word == mdux::medui::QuantityWord::Confirm ? mdux::medui::quantityAnswerLabel(mdux::medui::quantityConfirmFace(node.bounds))
+                                                         : mdux::medui::quantityHeader(node.bounds);
+        return mdux::medui::CompiledNode{
+            .id       = node.id,
+            .bounds   = mdux::medui::facing(node, area),
+            .payload  = mdux::medui::ButtonSpec{.labelKey = mdux::medui::quantityWordKey(word), .colorToken = mdux::medui::keyFaceToken,
+                                                .requirement = quantity->requirement},
+            .mirrored = node.mirrored
+        };
+    }
     // A card's title (#532), a caption on the card's own ground.
     if (const auto* card = std::get_if<mdux::medui::CardSpec>(&node.payload); card != nullptr) {
         if (index != 0 || card->titleKey.empty()) {

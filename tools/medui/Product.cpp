@@ -336,6 +336,13 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
                      file,
                      std::format("the {} '{}' holds the Toast '{}'", as == As::Frame ? "frame" : "modal layer", screen, node.id));
             }
+            // An entry must not survive a navigation, nor be taken beneath a layer (ADR-076).
+            if (std::holds_alternative<ms::QuantitySpec>(node.payload) && as != As::Screen) {
+                fail(diagnostics,
+                     Code::QuantityMisplaced,
+                     file,
+                     std::format("the {} '{}' holds the QuantityInput '{}'", as == As::Frame ? "frame" : "modal layer", screen, node.id));
+            }
             // A frame is shown with every screen, so nothing binds a drawer on it; a modal layer already takes every
             // press, and a drawer's own rule for a press outside it would contradict that (ADR-072).
             if (drawer != nullptr && as != As::Screen) {

@@ -113,8 +113,8 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 46> components{
-        "ConfirmAction", "Toast", "Card", "Tabs", "Menu", "Wizard", "Checklist",
+    constexpr std::array<std::string_view, 47> components{
+        "ConfirmAction", "QuantityInput", "Toast", "Card", "Tabs", "Menu", "Wizard", "Checklist",
         "AlarmBanner", "AlarmList", "ParameterTile",
         "BarChart",   "LineChart",   "ScatterChart", "Table",  "List",
         "Button",     "ButtonGroup", "Checkbox",  "Clock",        "CriticalButton", "Dropdown",       "Icon",             "IconButton", "Message",
@@ -244,6 +244,9 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
                 overGround(icon->colorToken, false);
             } else if (const auto button = ms::buttonFace(node.payload); button.has_value()) {
                 face(button->colorToken);
+            } else if (std::holds_alternative<ms::QuantitySpec>(node.payload)) {
+                // Every word, the value and its unit are in the ink paired with the one face (#541).
+                face(ms::keyFaceToken);
             } else if (const auto* confirm = std::get_if<ms::ConfirmSpec>(&node.payload)) {
                 // Its word, bar, track and thumb are all in the ink paired with the face (#540).
                 face(confirm->colorToken);

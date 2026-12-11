@@ -675,6 +675,33 @@ namespace {
 
 }  // namespace
 
+mdux::core::Result<QuantityBinding, ScreenError> QuantityBinding::create(const ScreenPackage& screen, std::span<const QuantitySlot> slots) noexcept {
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        const QuantitySlot& slot = slots[index];
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (slots[earlier].nodeId == slot.nodeId) {
+                return mdux::core::err(ScreenError::DuplicateQuantitySlot);
+            }
+        }
+        const CompiledNode* node = screen.find(slot.nodeId);
+        if (node == nullptr) {
+            return mdux::core::err(ScreenError::UnknownQuantityNode);
+        }
+        const NodePayload payload = node->payload;
+        const auto*       spec    = std::get_if<QuantitySpec>(&payload);
+        if (spec == nullptr) {
+            return mdux::core::err(ScreenError::UnknownQuantityNode);
+        }
+        // Refused, never clamped: a clamped value would read as a setting the device is not in.
+        if (!withinHardRange(*spec, slot.value)) {
+            return mdux::core::err(ScreenError::QuantityOutOfRange);
+        }
+    }
+    return QuantityBinding{screen.id, slots, slotTargets(slots, [](const QuantitySlot& slot) noexcept {
+                               return slot.nodeId;
+                           })};
+}
+
 mdux::core::Result<ParameterBinding, ScreenError> ParameterBinding::create(const ScreenPackage& screen, std::span<const ParameterSlot> slots) noexcept {
     for (std::size_t index = 0; index < slots.size(); ++index) {
         const ParameterSlot& slot = slots[index];
@@ -1776,6 +1803,14 @@ std::string_view describe(ScreenError error) noexcept {
             return "a value carries a character the node's own charset does not admit";
         case ScreenError::FieldOverflowsNode:
             return "a drawn field's ink is larger than the node that holds it";
+        case ScreenError::UnknownQuantityNode:
+            return "a quantity slot names no QuantityInput on this screen";
+        case ScreenError::DuplicateQuantitySlot:
+            return "two quantity slots name the same node";
+        case ScreenError::QuantityOutOfRange:
+            return "a bound quantity lies outside the hard range of its node";
+        case ScreenError::QuantityViewMismatch:
+            return "an entry view names no QuantityInput of this screen, or shows what it cannot";
         case ScreenError::ConfirmViewMismatch:
             return "a confirmation view names no ConfirmAction of this screen that can show it";
         case ScreenError::UnimplementedEvent:
@@ -3134,6 +3169,163 @@ namespace {
                       true);
 }
 
+/// The pattern with only as many whole-number slots as `value` needs, at least one: a quantity is never padded with
+/// leading zeros, which a hand could read as another number. Every suffix is a shape the compiler measured.
+[[nodiscard]] std::string_view trimmedPattern(const QuantitySpec& spec, std::int64_t value) noexcept {
+    const auto shape = quantityShape(spec.pattern, spec.unit);
+    if (!shape.has_value()) {
+        return spec.pattern;
+    }
+    std::int64_t whole = value;
+    for (std::size_t digit = 0; digit < shape->fraction; ++digit) {
+        whole /= 10;
+    }
+    std::size_t needed = 1;
+    while (whole >= 10) {
+        whole /= 10;
+        ++needed;
+    }
+    return needed < shape->whole ? spec.pattern.substr(shape->whole - needed) : spec.pattern;
+}
+
+/// A `QuantityInput` (#541): its ground, the word of its state with a mark where it warns or refuses, the value or
+/// what was typed with the unit, and in a read-back the two answers. `view` is `nullptr` for a node nobody is
+/// entering; `bound` is the value `source` holds.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordQuantity(mdux::draw::DrawList&  list,
+                                                                 const TextBinding&     text,
+                                                                 const CompiledNode&    node,
+                                                                 const QuantitySpec&    spec,
+                                                                 const QuantityView*    view,
+                                                                 const QuantitySlot*    bound,
+                                                                 const ThemeBinding&    theme,
+                                                                 FrameStats&            stats) noexcept {
+    const auto token = theme.resolve(keyFaceToken);
+    if (!token.has_value()) {
+        return mdux::core::err(token.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    const mdux::core::ColorRgba8 ground = quantise(*token);
+    const auto                   ink    = theme.inkOnFace(ground);
+    if (!ink.has_value()) {
+        return mdux::core::err(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    const auto solid = [&](const NodeRect& rect, mdux::core::ColorRgba8 colour) noexcept -> mdux::core::ResultVoid<ScreenError> {
+        if (const auto drawn = list.addSolidRect(toRect(rect), colour); !drawn.has_value()) {
+            return mdux::core::err(ScreenError::BudgetExhausted);
+        }
+        ++stats.rects;
+        return {};
+    };
+    const auto outline = [&](const NodeRect& rect, mdux::core::Px stroke) noexcept -> mdux::core::ResultVoid<ScreenError> {
+        if (const auto drawn = list.addBorder(toRect(rect), 0, stroke, *ink); !drawn.has_value()) {
+            return mdux::core::err(ScreenError::BudgetExhausted);
+        }
+        ++stats.rects;
+        return {};
+    };
+    if (const auto drawn = solid(node.bounds, ground); !drawn.has_value()) {
+        return drawn;
+    }
+    const QuantityStage stage  = view != nullptr ? view->stage : QuantityStage::Idle;
+    const NodeRect      header = facing(node, quantityHeader(node.bounds));
+    const NodeRect      mark   = facing(node, quantityMark(node.bounds));
+    const NodeRect      value  = quantityValue(node.bounds);
+    const auto          word   = [&](QuantityWord which, const NodeRect& area, mdux::core::ColorRgba8 colour, bool centred) noexcept {
+        return recordWord(list, text, area, quantityWordKey(which), colour, stats, node.mirrored, centred);
+    };
+    const mdux::text::NumberFormat format = numberFormatOf(text);
+
+    if (stage == QuantityStage::Entering) {
+        // A refusal is a word and an outlined mark, never a colour alone (ADR-034).
+        if (view->refusal != QuantityRefusal::None) {
+            if (const auto drawn = outline(mark, 3); !drawn.has_value()) {
+                return drawn;
+            }
+            if (const auto drawn = word(view->refusal == QuantityRefusal::OutOfRange ? QuantityWord::OutOfRange : QuantityWord::Invalid, header, *ink, false);
+                !drawn.has_value()) {
+                return drawn;
+            }
+        }
+        // The typed characters, then the unit, on the fixed-pitch grid of ADR-010 decision 4 as amended by #260.
+        std::array<char32_t, maxFieldCells> cells{};
+        std::size_t                         count = 0;
+        for (std::size_t index = 0; index < view->length; ++index) {
+            cells[count++] = view->typed[index];
+        }
+        const PatternPositions positions = patternPositions(spec.pattern, PatternKind::Numeric, format);
+        std::size_t            suffix    = positions.count;
+        while (suffix > 0 && !positions.slot[suffix - 1]) {
+            --suffix;
+        }
+        for (std::size_t index = suffix; index < positions.count && count < cells.size(); ++index) {
+            cells[count++] = positions.points[index];
+        }
+        const std::size_t capacity = quantityCapacity(spec) + (positions.count - suffix);
+        if (const auto drawn = recordField(list,
+                                           *text.fontAt(0),
+                                           {},
+                                           toRect(value),
+                                           capacity,
+                                           std::span{cells}.first(count),
+                                           std::size_t{view->length},
+                                           *ink,
+                                           text.windowAt(0));
+            !drawn.has_value()) {
+            return mdux::core::err(ScreenError::FieldOverflowsNode);
+        }
+        ++stats.rects;
+        return {};
+    }
+
+    const std::optional<std::int64_t> shown = stage == QuantityStage::ReadBack ? std::optional{view->value}
+                                              : bound != nullptr             ? std::optional{bound->value}
+                                                                             : std::nullopt;
+    if (shown.has_value()) {
+        const std::size_t before = list.vertices().size();
+        if (const auto drawn = recordNumeric(list, *text.fontAt(0), toRect(value), trimmedPattern(spec, *shown), *shown, *ink, text.windowAt(0), format);
+            !drawn.has_value()) {
+            return mdux::core::err(ScreenError::MalformedPattern);
+        }
+        stats.rects += static_cast<std::uint32_t>((list.vertices().size() - before) / 4);
+    }
+    if (stage != QuantityStage::ReadBack) {
+        return {};
+    }
+    // A read-back is ruled under its value, so that it never reads like the value in force. The rule lies in the gap
+    // above the answers, clear of the node's edge, where interaction and quality marks are drawn.
+    if (const auto drawn = solid(NodeRect{.x = value.x, .y = value.y + value.height, .width = value.width, .height = 3}, *ink); !drawn.has_value()) {
+        return drawn;
+    }
+    const SoftBreach breach = quantitySoftBreach(spec, view->value);
+    if (breach != SoftBreach::None) {
+        if (const auto drawn = solid(mark, *ink); !drawn.has_value()) {
+            return drawn;
+        }
+    }
+    const QuantityWord heading = breach == SoftBreach::Below   ? QuantityWord::BelowSoft
+                                 : breach == SoftBreach::Above ? QuantityWord::AboveSoft
+                                                               : QuantityWord::ReadBack;
+    if (const auto drawn = word(heading, header, *ink, false); !drawn.has_value()) {
+        return drawn;
+    }
+    // Cancel has a thin outline and confirm a heavy one: they differ by weight and by word, not by colour.
+    const NodeRect cancel  = facing(node, quantityCancelFace(node.bounds));
+    const NodeRect confirm = facing(node, quantityConfirmFace(node.bounds));
+    // Each outline stands inside its face, so that a focus or press mark on the face's edge is not drawn over one.
+    const auto inside = [](const NodeRect& face) noexcept {
+        return NodeRect{.x = face.x + 3, .y = face.y + 3, .width = face.width - 6, .height = face.height - 6};
+    };
+    if (const auto drawn = outline(inside(cancel), 1); !drawn.has_value()) {
+        return drawn;
+    }
+    if (const auto drawn = outline(inside(confirm), 3); !drawn.has_value()) {
+        return drawn;
+    }
+    if (const auto drawn = word(QuantityWord::Cancel, quantityAnswerLabel(cancel), *ink, true); !drawn.has_value()) {
+        return drawn;
+    }
+    return word(QuantityWord::Confirm, quantityAnswerLabel(confirm), *ink, true);
+}
+
 /// A `Card` (#532): the ground its content lies on, its border, and its title in the ink paired with the ground.
 [[nodiscard]] mdux::core::ResultVoid<ScreenError> recordCard(mdux::draw::DrawList& list,
                                                              const CompiledNode&   node,
@@ -3687,7 +3879,7 @@ private:
             visit(critical->colorToken);
         } else if (const auto* confirmed = std::get_if<ConfirmSpec>(&payload_)) {
             visit(confirmed->colorToken);
-        } else if (std::holds_alternative<KeyboardSpec>(payload_)) {
+        } else if (std::holds_alternative<KeyboardSpec>(payload_) || std::holds_alternative<QuantitySpec>(payload_)) {
             visit(keyFaceToken);
         } else if (const auto* input = std::get_if<TextInputSpec>(&payload_)) {
             // The fill it is drawn on since #432, not its ink - selected by the very function the
@@ -4329,7 +4521,9 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const ParameterBinding& parameters,
                                                    const PageBinding&      pages,
                                                    const NoticeQueue&      notices,
-                                                   const ConfirmView&      confirm) noexcept {
+                                                   const ConfirmView&      confirm,
+                                                   const QuantityBinding&  quantities,
+                                                   const QuantityView&     quantityEntry) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -4439,6 +4633,29 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                                         : false);
         if (!fits) {
             return refuse(ScreenError::ConfirmViewMismatch);
+        }
+    }
+    const auto quantitiesAgain = QuantityBinding::create(screen, quantities.slots());
+    if (!quantitiesAgain.has_value()) {
+        return refuse(quantitiesAgain.error());
+    }
+    if (!quantities.approvedBy(screen) || !quantitiesAgain->sameTargetsAs(quantities)) {
+        return refuse(ScreenError::SlotRetargeted);
+    }
+    // An entry view of this screen names a `QuantityInput` and shows only what its stage can: a read-back of a value
+    // outside the hard range is refused rather than drawn (#541).
+    if (quantityEntry.screenId == screen.id && !quantityEntry.nodeId.empty()) {
+        const CompiledNode* named   = screen.find(quantityEntry.nodeId);
+        const NodePayload   payload = named == nullptr ? NodePayload{} : NodePayload{named->payload};
+        const auto*         spec    = std::get_if<QuantitySpec>(&payload);
+        const bool          fits    = spec != nullptr && quantityEntry.length <= quantityCapacity(*spec)
+                          && (quantityEntry.stage == QuantityStage::Idle         ? quantityEntry.length == 0 && quantityEntry.refusal == QuantityRefusal::None
+                              : quantityEntry.stage == QuantityStage::Entering   ? true
+                              : quantityEntry.stage == QuantityStage::ReadBack
+                                  ? quantityEntry.refusal == QuantityRefusal::None && withinHardRange(*spec, quantityEntry.value)
+                                  : false);
+        if (!fits) {
+            return refuse(ScreenError::QuantityViewMismatch);
         }
     }
     if (!keyboards.shifted.empty()) {
@@ -5556,6 +5773,20 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         // What a press *does* is not asked here. `resolvePress()` owns that, and it is a separate
         // question from what a frame shows: a screen is drawn many times between presses, and the
         // press path reads no binding and records nothing.
+        // A `QuantityInput` (#541). Unbound text it falls through to the field path and draws nothing of its own.
+        if (const auto* quantity = std::get_if<QuantitySpec>(&node.payload); quantity != nullptr && text.bound()) {
+            const bool entering = quantityEntry.screenId == screen.id && quantityEntry.nodeId == node.id;
+            if (const auto drawn = recordQuantity(list, text, node, *quantity, entering ? &quantityEntry : nullptr, quantities.find(node.id), theme, stats);
+                !drawn.has_value()) {
+                return refuse(drawn.error());
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            ++stats.steps;
+            continue;
+        }
+
         // A `ConfirmAction` (#540). Unbound it falls through to the field path and is its face alone.
         if (const auto* confirmSpec = std::get_if<ConfirmSpec>(&node.payload); confirmSpec != nullptr && text.bound()) {
             const bool worked = confirm.screenId == screen.id && confirm.nodeId == node.id;
@@ -6092,7 +6323,8 @@ template <typename Visible>
 /// How many focus stops a node has if it is a control: one per separately operated part.
 [[nodiscard]] std::size_t stopsOf(const CompiledNode& node) noexcept {
     const NodePayload payload = node.payload;  // copied for the reason `actionOf()` records
-    return controlParts(payload);
+    // A `QuantityInput` is one stop: its answers are the commit and cancel keys (#541).
+    return std::holds_alternative<QuantitySpec>(payload) ? 1U : controlParts(payload);
 }
 
 /// What `spec`'s control shows now: its slot, or closed at the first page.
@@ -6249,6 +6481,18 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
             return mdux::core::err(ScreenError::UntracedCriticalControl);
         }
         return PressAction{.nodeId = node.id, .requirement = critical->requirement, .source = {}, .event = critical->onPress};
+    }
+
+    // A `QuantityInput` (#541): what was pressed, and no value. `mdux.medui.quantity` acts on it.
+    if (const auto* quantity = std::get_if<QuantitySpec>(&payload); quantity != nullptr) {
+        if (quantity->requirement.empty()) {
+            return mdux::core::err(ScreenError::UntracedControl);
+        }
+        return PressAction{.nodeId      = node.id,
+                           .requirement = quantity->requirement,
+                           .source      = quantity->source,
+                           .option      = static_cast<std::uint32_t>(option),
+                           .quantity    = option == 1 ? QuantityPart::Cancel : option == 2 ? QuantityPart::Confirm : QuantityPart::Field};
     }
 
     // A `ConfirmAction` (#540) resolves to the start of its gesture and to **no event**: a host that took this for a
@@ -6647,6 +6891,16 @@ resolvePress(const ScreenPackage&    screen,
             for (std::size_t part = 0; part < controlParts(payload); ++part) {
                 if (covers(facing(node, controlPressArea(payload, node.bounds, part)), x, y)) {
                     return menuAction(node, *menu, part, pages);
+                }
+            }
+            return std::optional<PressAction>{};
+        }
+        if (std::holds_alternative<QuantitySpec>(payload)) {
+            // The value, which only takes the focus, and the two answers of a read-back. Whether the answers are
+            // shown is the gate's to know: it ignores them outside a read-back. Anywhere else is not a press.
+            for (const std::size_t part : {std::size_t{0}, std::size_t{1}, std::size_t{2}}) {
+                if (covers(facing(node, controlPart(payload, node.bounds, part)), x, y)) {
+                    return actionOf(node, part, std::nullopt, selections);
                 }
             }
             return std::optional<PressAction>{};
@@ -7062,7 +7316,8 @@ void KeyboardOperator::pointerPressed(const ScreenPackage&    screen,
     const std::size_t index   = shownList(screen, selections, pages) != nullptr ? screen.nodes.size() : topmostAt(screen, x, y, visible);
     if (index < screen.nodes.size() && !beneathDrawer(screen, screen.nodes[index], pages)) {
         const NodePayload payload = screen.nodes[index].payload;
-        if (std::holds_alternative<TextInputSpec>(payload) && isEligible(screen.nodes[index].id, ineligible)) {
+        if ((std::holds_alternative<TextInputSpec>(payload) || std::holds_alternative<QuantitySpec>(payload))
+            && isEligible(screen.nodes[index].id, ineligible)) {
             target = screen.nodes[index].id;
         }
         // A press on a key edits the keyboard's own field, so the field takes or keeps the focus.

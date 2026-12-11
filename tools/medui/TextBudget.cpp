@@ -506,6 +506,10 @@ private:
             checkAlarm(node, *kind);
             return;
         }
+        if (node.source.component == "QuantityInput") {
+            checkQuantity(node);
+            return;
+        }
         if (node.source.component == "ParameterTile") {
             checkParameterTile(node);
             return;
@@ -841,6 +845,123 @@ private:
         checkNumericTemplate(boxedIn(node, layout.value), *shape, *shape->value);
         checkNumericTemplate(boxedIn(body, layout.high), *shape, *shape->value);
         checkNumericTemplate(boxedIn(body, layout.low), *shape, *shape->value);
+    }
+
+    /// A `QuantityInput` (#541): its unit is the one its template writes, the template is a quantity's shape that
+    /// holds `hard_max` and the limits' fraction, every fixed word fits where it is drawn, and so does the longest
+    /// value, both formatted and as typed on the fixed-pitch grid.
+    void checkQuantity(const ResolvedNode& node) {
+        const mdux::medui::NodeRect bounds = rectOf(node);
+        if (!mdux::medui::quantityFits(bounds)) {
+            report(Code::LayoutOverflow,
+                   node.source.position,
+                   std::format("'{}' is {}x{}px, which holds no quantity input: its word, value and answers need {}px of height and answers {}px wide",
+                               node.id,
+                               bounds.width,
+                               bounds.height,
+                               mdux::medui::quantityLeastHeight,
+                               mdux::medui::quantityLeastButton));
+            return;
+        }
+        const auto named = [&node](std::string_view name) -> const ast::Field* {
+            const auto found = std::ranges::find(node.source.fields, name, &ast::Field::name);
+            return found == node.source.fields.end() || found->value == nullptr ? nullptr : &*found;
+        };
+        const ast::Field* shape = named("template");
+        const ast::Field* unit  = named("unit");
+        const ast::Field* least = named("hard_min");
+        const ast::Field* most  = named("hard_max");
+        if (shape == nullptr || unit == nullptr || least == nullptr || most == nullptr) {
+            return;  // MEDUI-E012, already reported
+        }
+        const auto word = [&](mdux::medui::QuantityWord which, const mdux::medui::NodeRect& area) {
+            ast::Value key = *shape->value;
+            key.kind       = ast::ValueKind::TextKey;
+            key.list.clear();
+            key.text = std::string{mdux::medui::quantityWordKey(which)};
+            keyed(boxedIn(node, area), *shape, key);
+        };
+        using mdux::medui::QuantityWord;
+        for (const QuantityWord which : {QuantityWord::ReadBack, QuantityWord::BelowSoft, QuantityWord::AboveSoft, QuantityWord::OutOfRange, QuantityWord::Invalid}) {
+            word(which, mdux::medui::quantityHeader(bounds));
+        }
+        word(QuantityWord::Cancel, mdux::medui::quantityAnswerLabel(mdux::medui::quantityCancelFace(bounds)));
+        word(QuantityWord::Confirm, mdux::medui::quantityAnswerLabel(mdux::medui::quantityConfirmFace(bounds)));
+        if (inputs_.lineMetrics.has_value()) {
+            return;  // a font question, which logical measurements do not answer
+        }
+        const auto rule = std::ranges::find(inputs_.numericTemplates, shape->value->text, &NumericTemplateRule::name);
+        if (rule == inputs_.numericTemplates.end()) {
+            return;  // MEDUI-E035, reported by analyze()
+        }
+        const auto mismatch = [&](std::string why) {
+            report(Code::QuantityTemplateMismatch,
+                   shape->value->position,
+                   std::format("'{}' with template '{}' ('{}'): {}", node.id, shape->value->text, rule->rendering, why));
+        };
+        if (unit->value->kind != ast::ValueKind::UnitRef || rule->unit != unit->value->text) {
+            mismatch(std::format("it declares unit '{}', and the template writes {}",
+                                 unit->value->text,
+                                 rule->unit.empty() ? std::string{"no unit"} : std::format("'{}'", rule->unit)));
+            return;
+        }
+        const auto held = std::ranges::find(inputs_.units, rule->unit, &mdux::tools::unitbake::Unit::id);
+        if (held == inputs_.units.end()) {
+            report(Code::CharsetEscape, unit->value->position, std::format("'{}' names the unit '{}', which the unit table does not hold", node.id, rule->unit));
+            return;
+        }
+        const auto written = mdux::medui::quantityShape(rule->rendering, held->symbol);
+        const auto lower   = ast::quantityOf(*least->value);
+        const auto upper   = ast::quantityOf(*most->value);
+        if (!written.has_value()) {
+            mismatch("a quantity's template is '#' slots, an optional point and slots, a space and the unit's symbol");
+            return;
+        }
+        if (!lower.has_value() || !upper.has_value()) {
+            return;  // said of the fields themselves
+        }
+        if (written->fraction != lower->fractionDigits) {
+            mismatch(std::format("it writes {} fraction digits and the limits {}", written->fraction, lower->fractionDigits));
+            return;
+        }
+        std::int64_t capacity = 1;
+        for (std::size_t digit = 0; digit < written->whole + written->fraction; ++digit) {
+            capacity *= 10;
+        }
+        if (upper->value >= capacity) {
+            mismatch("it has too few slots for 'hard_max'");
+            return;
+        }
+        checkNumericTemplate(boxedIn(node, mdux::medui::quantityValue(bounds)), *shape, *shape->value);
+        if (font_ == nullptr) {
+            return;
+        }
+        // What is typed stands on a grid of the font's widest cells (ADR-010 decision 4, as amended by #260), with
+        // the unit after it; its characters are the digits, the locale's separator and the unit.
+        const mdux::medui::NodeRect value = mdux::medui::quantityValue(bounds);
+        for (const auto& [format, locale] : numberFormats(*shape->value)) {
+            const mdux::medui::PatternPositions positions = mdux::medui::patternPositions(rule->rendering, mdux::medui::PatternKind::Numeric, format);
+            std::size_t                         suffix    = positions.count;
+            while (suffix > 0 && !positions.slot[suffix - 1]) {
+                --suffix;
+            }
+            const std::size_t cells = written->whole + written->fraction + 3 + (positions.count - suffix);
+            for (const char32_t point : composedBy(rule->rendering, mdux::medui::PatternKind::Numeric, format)) {
+                if (!font_->permits(point)) {
+                    report(Code::CharsetEscape,
+                           shape->value->position,
+                           std::format("'{}' types U+{:04X} in {}, which font package '{}' does not admit", node.id, static_cast<std::uint32_t>(point), locale, font_->id));
+                    return;
+                }
+            }
+            const auto measured = mdux::medui::measureField(*font_, cells);
+            if (!measured.has_value() || measured->width > value.width || measured->height > value.height) {
+                report(Code::TextBudgetExceeded,
+                       shape->value->position,
+                       std::format("'{}' holds {} typed cells in {}, which do not fit {}x{}px", node.id, cells, locale, value.width, value.height));
+                return;
+            }
+        }
     }
 
     /// A `ButtonGroup`'s words are drawn inside its keys (#487): every key holds a control's least

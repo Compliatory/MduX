@@ -284,6 +284,7 @@ target_sources(MduXCore
             include/mdux/medui/Motion.cppm
             include/mdux/medui/Notice.cppm
             include/mdux/medui/Confirm.cppm
+            include/mdux/medui/Quantity.cppm
             include/mdux/medui/Cost.cppm
             include/mdux/medui/Reading.cppm
             include/mdux/medui/Screen.cppm

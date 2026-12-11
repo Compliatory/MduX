@@ -103,6 +103,36 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
             }
             continue;
         }
+        // A warning must not read like the plain read-back, nor cancel like confirm (#541): every fixed word of a
+        // `QuantityInput` draws its own text.
+        if (std::holds_alternative<ms::QuantitySpec>(node.payload)) {
+            const auto source = std::ranges::find_if(layout.nodes, [&](const ResolvedNode& candidate) {
+                return candidate.id == node.id;
+            });
+            for (const LocaleText& locale : locales) {
+                std::vector<std::vector<Mark>> drawn;
+                for (const ms::QuantityWord word : ms::quantityWords) {
+                    drawn.push_back(drawnAs(font, locale, ms::quantityWordKey(word)));
+                }
+                for (std::size_t later = 1; later < drawn.size(); ++later) {
+                    for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                        if (drawn[later] != drawn[earlier]) {
+                            continue;
+                        }
+                        diagnostics.push_back(diagnose(Code::QuantityWordsNotDistinct,
+                                                       std::string{file},
+                                                       source != layout.nodes.end() ? source->source.position.line : 0,
+                                                       source != layout.nodes.end() ? source->source.position.column : 0,
+                                                       std::format("node '{}': '{}' and '{}' draw the same text in locale '{}'",
+                                                                   node.id,
+                                                                   ms::quantityWordKey(ms::quantityWords[earlier]),
+                                                                   ms::quantityWordKey(ms::quantityWords[later]),
+                                                                   std::string_view{locale.package->locale})));
+                    }
+                }
+            }
+            continue;
+        }
         // Two options, or a switch's two states, that draw the same words cannot be told apart by an
         // operator whatever their keys are (#449).
         const auto* choice    = std::get_if<ms::ChoiceSpec>(&node.payload);

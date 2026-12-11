@@ -39,6 +39,13 @@ void targetsOfNode(const ms::NodePayload& payload, ms::NodeRect bounds, std::siz
         add(0, bounds);
         return;
     }
+    // A quantity input (#541): the value, which takes the focus, and the two answers of its read-back.
+    if (std::holds_alternative<ms::QuantitySpec>(payload)) {
+        for (std::uint32_t part = 0; part < 3; ++part) {
+            add(part, ms::controlPart(payload, bounds, part));
+        }
+        return;
+    }
     // A confirmed action (#540): the whole face, or the thumb alone for a slide, which is what a drag must start on.
     if (std::holds_alternative<ms::ConfirmSpec>(payload)) {
         add(0, ms::controlPressArea(payload, bounds, 0));

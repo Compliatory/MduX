@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 78> table{
+constexpr std::array<CodeInfo, 82> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -452,7 +452,32 @@ constexpr std::array<CodeInfo, 78> table{
          "MDUX-X047",
          Severity::Error,
          "a SlideToConfirm is on a screen that declares focus_order or initial_focus, and a keyboard cannot slide it",
-         "use TwoStep or HoldToConfirm on a screen operated without a pointer. A local extension of this compiler (ADR-075), not part of the shared contract"}
+         "use TwoStep or HoldToConfirm on a screen operated without a pointer. A local extension of this compiler (ADR-075), not part of the shared contract"},
+     {Code::QuantityTemplateMismatch,
+         "MDUX-X048",
+         Severity::Error,
+         "a QuantityInput's template, unit and limits do not describe one quantity",
+         "write the template's rendering as '#' slots, a point and the limits' fraction digits, a space and the symbol of the declared unit, with no "
+         "grouping or sign, give the same unit in [numericTemplates] units, and give the template enough slots for hard_max. A local extension of "
+         "this compiler (ADR-076), not part of the shared contract"},
+     {Code::QuantityKeypadMismatch,
+         "MDUX-X049",
+         Severity::Error,
+         "a QuantityInput does not have exactly one NumericKeypad offering the keys its limits take",
+         "give it one NumericKeypad whose target is the input, with keys: DigitsDecimal where the limits have a fraction and Digits where they have "
+         "none. A local extension of this compiler (ADR-076), not part of the shared contract"},
+     {Code::QuantityWordsNotDistinct,
+         "MDUX-X050",
+         Severity::Error,
+         "two of the words a QuantityInput shows draw the same text in a bound locale",
+         "give STR-QUANTITY-READBACK, -BELOW-SOFT, -ABOVE-SOFT, -OUT-OF-RANGE, -INVALID, -CANCEL and -CONFIRM each their own text: a warning must "
+         "not read like the plain read-back, nor cancel like confirm (ADR-034). A local extension of this compiler (ADR-076), not part of the shared contract"},
+     {Code::QuantityMisplaced,
+         "MDUX-X051",
+         Severity::Error,
+         "a QuantityInput is on a product's frame screen, a modal layer or a Dialog",
+         "put it on a screen of its own: an entry must not survive a navigation or be taken beneath a layer. A local extension of this compiler "
+         "(ADR-076), not part of the shared contract"}
      }
 };
 

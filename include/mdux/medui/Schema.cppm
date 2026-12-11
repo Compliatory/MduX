@@ -199,6 +199,9 @@ enum class SchemaError : std::uint8_t {
     AlarmInconsistent,            ///< an alarm component whose kind, rows, messages and requirement do not agree
     AlarmTooSmall,                ///< an alarm component too small for its rows
     ParameterTileTooSmall,  ///< a tile's rectangle holds no label row, value and limit column (#538)
+    QuantityInconsistent,   ///< a QuantityInput whose limits, template, unit and confirmation do not agree (#541)
+    QuantityTooSmall,       ///< a QuantityInput's rectangle holds no word, value and answer row (#541)
+    QuantityKeypad,         ///< a QuantityInput without exactly one fitting NumericKeypad (#541)
     ScalarInconsistent,           ///< an indicator's kind, range, angles or orientation do not agree
     ScalarZonesInvalid,           ///< zones out of the range, overlapping, unordered, too many or on a kind without them
     ScalarTooSmall,               ///< a node too small for the indicator or scale it holds
@@ -404,6 +407,12 @@ enum class SchemaError : std::uint8_t {
             return "an alarm component is too small for its rows";
         case SchemaError::ParameterTileTooSmall:
             return "a ParameterTile is too small for its arrangement";
+        case SchemaError::QuantityInconsistent:
+            return "a QuantityInput's limits, template, unit and confirmation do not agree";
+        case SchemaError::QuantityTooSmall:
+            return "a QuantityInput is too small for its word, value and answers";
+        case SchemaError::QuantityKeypad:
+            return "a QuantityInput needs exactly one NumericKeypad offering the keys its template takes";
         case SchemaError::ButtonGroupKeyTooSmall:
             return "a ButtonGroup key is smaller than a control's least extent";
         case SchemaError::ScalarInconsistent:
@@ -1232,6 +1241,208 @@ enum class SystemEvent : std::uint8_t {
         }
     }
     return std::nullopt;
+}
+
+// ----------------------------------------------------------------------------------------------------------------
+// Bounded quantity entry (#541, ADR-076): a dose, rate or volume typed over a keypad, read back, then confirmed.
+// `mdux.medui.quantity` is the one place a typed quantity becomes a value the host may apply.
+// ----------------------------------------------------------------------------------------------------------------
+
+/// The closed `quantity_confirm` set. `ReadBack` is its only member and is required, so the step is never implicit.
+enum class QuantityConfirm : std::uint8_t { Unspecified, ReadBack };
+
+[[nodiscard]] constexpr std::string_view toWire(QuantityConfirm confirm) noexcept {
+    return confirm == QuantityConfirm::ReadBack ? std::string_view{"ReadBack"} : std::string_view{};
+}
+
+[[nodiscard]] constexpr std::optional<QuantityConfirm> quantityConfirmFromWire(std::string_view wire) noexcept {
+    if (wire == "ReadBack") {
+        return QuantityConfirm::ReadBack;
+    }
+    return std::nullopt;
+}
+
+/// The most digits a quantity's template has, whole and fraction together.
+inline constexpr std::size_t maxQuantityDigits = 9;
+/// The most characters an entry holds: the digits, a separator and two more, so that a character too many is shown
+/// and refused rather than dropped.
+inline constexpr std::size_t maxQuantityEntry = maxQuantityDigits + 3;
+
+/**
+ * @brief A bounded quantity an operator enters (#541, ADR-076).
+ *
+ * `hardMin` to `softMax` are fixed-point integers with `fractionDigits` decimals, the template's own. No value is
+ * negative. A value outside the hard range is refused, never clamped; one outside a soft limit is applied only after
+ * a read-back that says so. `pattern` is the template's rendering: `#` slots, the point where `fractionDigits` puts
+ * it, a space and the unit's symbol.
+ */
+struct QuantitySpec {
+    std::string_view requirement{};  ///< required: the control writes a therapy quantity
+    std::string_view source{};
+    std::string_view templateId{};
+    std::string_view pattern{};
+    std::string_view unitId{};
+    std::string_view unit{};  ///< the unit's symbol, which the pattern ends with
+    QuantityConfirm  confirm{QuantityConfirm::Unspecified};
+    std::uint8_t     fractionDigits{0};
+    bool             hasSoftMin{false};
+    bool             hasSoftMax{false};
+    std::int64_t     hardMin{0};
+    std::int64_t     hardMax{0};
+    std::int64_t     softMin{0};  ///< meaningful only with `hasSoftMin`
+    std::int64_t     softMax{0};  ///< meaningful only with `hasSoftMax`
+
+    [[nodiscard]] constexpr bool operator==(const QuantitySpec&) const noexcept = default;
+};
+
+/// How a value stands against the soft limits.
+enum class SoftBreach : std::uint8_t { None, Below, Above };
+
+[[nodiscard]] constexpr std::string_view toWire(SoftBreach breach) noexcept {
+    switch (breach) {
+        case SoftBreach::Below: return "below";
+        case SoftBreach::Above: return "above";
+        case SoftBreach::None:  break;
+    }
+    return "within";
+}
+
+[[nodiscard]] constexpr SoftBreach quantitySoftBreach(const QuantitySpec& spec, std::int64_t value) noexcept {
+    if (spec.hasSoftMin && value < spec.softMin) {
+        return SoftBreach::Below;
+    }
+    return spec.hasSoftMax && value > spec.softMax ? SoftBreach::Above : SoftBreach::None;
+}
+
+[[nodiscard]] constexpr bool withinHardRange(const QuantitySpec& spec, std::int64_t value) noexcept {
+    return value >= spec.hardMin && value <= spec.hardMax;
+}
+
+/// The digit slots before and after the point of a pattern written `#+(.#+)? SYMBOL`; nothing for any other
+/// shape. A grouping separator or a sign is not that shape.
+struct QuantityShape {
+    std::size_t whole{0};
+    std::size_t fraction{0};
+};
+
+[[nodiscard]] constexpr std::optional<QuantityShape> quantityShape(std::string_view pattern, std::string_view unit) noexcept {
+    QuantityShape shape;
+    std::size_t   at = 0;
+    while (at < pattern.size() && pattern[at] == '#') {
+        ++at;
+        ++shape.whole;
+    }
+    if (at < pattern.size() && pattern[at] == '.') {
+        ++at;
+        while (at < pattern.size() && pattern[at] == '#') {
+            ++at;
+            ++shape.fraction;
+        }
+        if (shape.fraction == 0) {
+            return std::nullopt;
+        }
+    }
+    if (shape.whole == 0 || shape.whole + shape.fraction > maxQuantityDigits || unit.empty() || at >= pattern.size() || pattern[at] != ' '
+        || pattern.substr(at + 1) != unit) {
+        return std::nullopt;
+    }
+    return shape;
+}
+
+/// Whether the limits, the template and the unit describe one quantity.
+[[nodiscard]] constexpr bool quantityConsistent(const QuantitySpec& spec) noexcept {
+    const auto shape = quantityShape(spec.pattern, spec.unit);
+    if (!shape.has_value() || shape->fraction != spec.fractionDigits || spec.confirm != QuantityConfirm::ReadBack) {
+        return false;
+    }
+    std::int64_t most = 1;
+    for (std::size_t digit = 0; digit < shape->whole + shape->fraction; ++digit) {
+        most *= 10;
+    }
+    if (spec.hardMin < 0 || spec.hardMin >= spec.hardMax || spec.hardMax >= most) {
+        return false;
+    }
+    if ((spec.hasSoftMin && !withinHardRange(spec, spec.softMin)) || (spec.hasSoftMax && !withinHardRange(spec, spec.softMax))) {
+        return false;
+    }
+    return !(spec.hasSoftMin && spec.hasSoftMax && spec.softMin > spec.softMax);
+}
+
+/// The characters an entry of this quantity holds before it is refused as too long.
+[[nodiscard]] constexpr std::size_t quantityCapacity(const QuantitySpec& spec) noexcept {
+    const auto shape = quantityShape(spec.pattern, spec.unit);
+    return shape.has_value() ? shape->whole + shape->fraction + 3U : 0U;
+}
+
+/// The fixed words a `QuantityInput` shows. Every approved text package of a screen holding one carries them all.
+enum class QuantityWord : std::uint8_t { ReadBack, BelowSoft, AboveSoft, OutOfRange, Invalid, Cancel, Confirm };
+inline constexpr std::array<QuantityWord, 7> quantityWords{QuantityWord::ReadBack,   QuantityWord::BelowSoft, QuantityWord::AboveSoft,
+                                                          QuantityWord::OutOfRange, QuantityWord::Invalid,   QuantityWord::Cancel,
+                                                          QuantityWord::Confirm};
+
+[[nodiscard]] constexpr std::string_view quantityWordKey(QuantityWord word) noexcept {
+    switch (word) {
+        case QuantityWord::ReadBack:   return "STR-QUANTITY-READBACK";
+        case QuantityWord::BelowSoft:  return "STR-QUANTITY-BELOW-SOFT";
+        case QuantityWord::AboveSoft:  return "STR-QUANTITY-ABOVE-SOFT";
+        case QuantityWord::OutOfRange: return "STR-QUANTITY-OUT-OF-RANGE";
+        case QuantityWord::Invalid:    return "STR-QUANTITY-INVALID";
+        case QuantityWord::Cancel:     return "STR-QUANTITY-CANCEL";
+        case QuantityWord::Confirm:    return "STR-QUANTITY-CONFIRM";
+    }
+    return {};
+}
+
+// The one internal arrangement, solved from the rectangle: a word row (with its mark), the value with its unit, and
+// the two answers of a read-back at the bottom, cancel at the start and confirm at the end.
+inline constexpr std::int32_t quantityInset        = 8;
+inline constexpr std::int32_t quantityGap          = 4;
+inline constexpr std::int32_t quantityHeaderHeight = 24;
+inline constexpr std::int32_t quantityValueHeight  = 32;
+inline constexpr std::int32_t quantityButtonHeight = 56;
+inline constexpr std::int32_t quantityButtonWidth  = 160;  ///< an answer's face, where the node is wide enough
+inline constexpr std::int32_t quantityLeastButton  = 64;
+inline constexpr std::int32_t quantityMarkSide     = 16;
+inline constexpr std::int32_t quantityLeastHeight  = 2 * quantityInset + quantityHeaderHeight + quantityValueHeight + quantityButtonHeight + 2 * quantityGap;
+
+/// The mark beside a warning or a refusal, at the start of the word row.
+[[nodiscard]] constexpr NodeRect quantityMark(NodeRect bounds) noexcept {
+    return {.x = bounds.x + quantityInset, .y = bounds.y + quantityInset + (quantityHeaderHeight - quantityMarkSide) / 2,
+            .width = quantityMarkSide, .height = quantityMarkSide};
+}
+
+[[nodiscard]] constexpr NodeRect quantityHeader(NodeRect bounds) noexcept {
+    const std::int32_t from = quantityInset + quantityMarkSide + quantityGap;
+    return {.x = bounds.x + from, .y = bounds.y + quantityInset, .width = bounds.width - from - quantityInset, .height = quantityHeaderHeight};
+}
+
+[[nodiscard]] constexpr NodeRect quantityValue(NodeRect bounds) noexcept {
+    return {.x = bounds.x + quantityInset, .y = bounds.y + quantityInset + quantityHeaderHeight + quantityGap,
+            .width = bounds.width - 2 * quantityInset, .height = quantityValueHeight};
+}
+
+[[nodiscard]] constexpr std::int32_t quantityAnswerWidth(NodeRect bounds) noexcept {
+    return std::min(quantityButtonWidth, (bounds.width - 3 * quantityInset) / 2);
+}
+
+[[nodiscard]] constexpr NodeRect quantityCancelFace(NodeRect bounds) noexcept {
+    return {.x = bounds.x + quantityInset, .y = bounds.y + bounds.height - quantityInset - quantityButtonHeight,
+            .width = quantityAnswerWidth(bounds), .height = quantityButtonHeight};
+}
+
+[[nodiscard]] constexpr NodeRect quantityConfirmFace(NodeRect bounds) noexcept {
+    const std::int32_t width = quantityAnswerWidth(bounds);
+    return {.x = bounds.x + bounds.width - quantityInset - width, .y = bounds.y + bounds.height - quantityInset - quantityButtonHeight,
+            .width = width, .height = quantityButtonHeight};
+}
+
+/// The rectangle each answer's word is centred in: inside its face and clear of its outline.
+[[nodiscard]] constexpr NodeRect quantityAnswerLabel(NodeRect face) noexcept {
+    return {.x = face.x + 6, .y = face.y + 6, .width = face.width - 12, .height = face.height - 12};
+}
+
+[[nodiscard]] constexpr bool quantityFits(NodeRect bounds) noexcept {
+    return bounds.height >= quantityLeastHeight && quantityAnswerWidth(bounds) >= quantityLeastButton;
 }
 
 // Confirmed actions (#540, ADR-075). A `ConfirmAction` is a critical control that takes a second, declared gesture:
@@ -4787,7 +4998,8 @@ using NodePayload = std::variant<PanelSpec,
                                  MenuSpec,
                                  DrawerSpec,
                                  ToastSpec,
-                                 ConfirmSpec>;
+                                 ConfirmSpec,
+                                 QuantitySpec>;
 
 /// The token a face's border is drawn in (#524): the colour a theme draws its text in over its ground. It differs
 /// from the ground in every theme by the same rule that keeps the text legible, so a border is always seen against
@@ -4864,7 +5076,7 @@ struct FaceLook {
            && !std::holds_alternative<ScalarSpec>(payload) && !std::holds_alternative<ActivityIndicatorSpec>(payload)
            && !std::holds_alternative<ChartSpec>(payload) && !std::holds_alternative<TableSpec>(payload) && !std::holds_alternative<MarkSpec>(payload)
            && !std::holds_alternative<MessageSpec>(payload) && !std::holds_alternative<AlarmSpec>(payload)
-           && !std::holds_alternative<ParameterTileSpec>(payload);
+           && !std::holds_alternative<ParameterTileSpec>(payload) && !std::holds_alternative<QuantitySpec>(payload);
 }
 
 /// Whether two rectangles share at least one pixel.
@@ -4883,6 +5095,10 @@ struct FaceLook {
     }
     if (const auto* range = std::get_if<RangeSpec>(&payload)) {
         return rangeParts(range->kind);
+    }
+    // The value, then the two answers of its read-back (#541).
+    if (std::holds_alternative<QuantitySpec>(payload)) {
+        return 3U;
     }
     // Its options, two buttons and a face; which of them is shown depends on the view (#486).
     if (const auto* selection = std::get_if<SelectionSpec>(&payload)) {
@@ -4925,6 +5141,10 @@ struct FaceLook {
     }
     if (const auto* dialog = std::get_if<DialogSpec>(&payload)) {
         return dialogButton(*dialog, bounds, part);
+    }
+    // The value (a press only focuses the control), then cancel and confirm (#541).
+    if (std::holds_alternative<QuantitySpec>(payload)) {
+        return part == 1 ? quantityCancelFace(bounds) : part == 2 ? quantityConfirmFace(bounds) : quantityValue(bounds);
     }
     if (const auto* paged = std::get_if<PagedSpec>(&payload)) {
         return paged->kind == PagedKind::Tabs ? tabCell(*paged, bounds, part) : pagerButton(bounds, part == 1);
@@ -5092,7 +5312,8 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
            || std::holds_alternative<SelectionSpec>(payload) || std::holds_alternative<TableSpec>(payload) || std::holds_alternative<DialogSpec>(payload)
            || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload)
            || std::holds_alternative<CardSpec>(payload) || std::holds_alternative<PagedSpec>(payload) || std::holds_alternative<MenuSpec>(payload)
-           || std::holds_alternative<DrawerSpec>(payload) || std::holds_alternative<ToastSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload);
+           || std::holds_alternative<DrawerSpec>(payload) || std::holds_alternative<ToastSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload)
+           || std::holds_alternative<QuantitySpec>(payload);
 }
 
 /// `rect` reflected across a surface `width` pixels wide. Computed wide and narrowed, so a rectangle
@@ -5173,6 +5394,9 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
     if (std::holds_alternative<ConfirmSpec>(node.payload)) {
         return "ConfirmAction";
     }
+    if (std::holds_alternative<QuantitySpec>(node.payload)) {
+        return "QuantityInput";
+    }
     if (const auto* paged = std::get_if<PagedSpec>(&node.payload)) {
         return toWire(paged->kind);
     }
@@ -5251,7 +5475,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 37, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 38, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -5271,6 +5495,9 @@ static_assert(std::variant_size_v<NodePayload> == 37, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<ConfirmSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<QuantitySpec>(&payload)) {
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<NumericDisplaySpec>(&payload)) {
@@ -6078,6 +6305,17 @@ template <typename Member>
         }
         return requireColor(spec->colorToken);
     }
+    if (const auto* spec = std::get_if<QuantitySpec>(&payload)) {
+        for (const std::string_view name : {spec->requirement, spec->templateId, spec->source, spec->unitId}) {
+            if (const auto named = require(name); !named.has_value()) {
+                return named;
+            }
+        }
+        if (!quantityConsistent(*spec)) {
+            return mdux::core::err(SchemaError::QuantityInconsistent);
+        }
+        return {};
+    }
     if (const auto* spec = std::get_if<NumericDisplaySpec>(&payload)) {
         for (const std::string_view name : {spec->requirement, spec->templateId, spec->source}) {
             if (const auto named = require(name); !named.has_value()) {
@@ -6398,7 +6636,8 @@ template <typename Member>
            || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload)
            || (std::holds_alternative<CardSpec>(payload) && !std::get_if<CardSpec>(&payload)->titleKey.empty())
            || (std::holds_alternative<PagedSpec>(payload) && pagedTitled(std::get_if<PagedSpec>(&payload)->kind))
-           || std::holds_alternative<MenuSpec>(payload) || std::holds_alternative<ToastSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload);
+           || std::holds_alternative<MenuSpec>(payload) || std::holds_alternative<ToastSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload)
+           || std::holds_alternative<QuantitySpec>(payload);
 }
 
 /// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or
@@ -6687,7 +6926,11 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
             bool aimed = false;
             for (const CompiledNode& other : nodes) {
                 const NodePayload target = other.payload;
-                aimed                    = aimed || (other.id == keyboard->target && std::holds_alternative<TextInputSpec>(target));
+                // A text field takes any keyboard; a quantity only a keypad (#541), checked with the quantity.
+                aimed = aimed
+                        || (other.id == keyboard->target
+                            && (std::holds_alternative<TextInputSpec>(target)
+                                || (std::holds_alternative<QuantitySpec>(target) && keyboard->kind != KeypadKeys::Layout)));
             }
             if (!aimed) {
                 return err(SchemaError::KeyboardTargetNotAField);
@@ -6713,6 +6956,24 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
 
         if (const auto* dialog = std::get_if<DialogSpec>(&payload); dialog != nullptr && !dialogFits(*dialog, node.bounds)) {
             return err(SchemaError::DialogTooSmall);
+        }
+        if (const auto* quantity = std::get_if<QuantitySpec>(&payload); quantity != nullptr) {
+            if (!quantityFits(node.bounds)) {
+                return err(SchemaError::QuantityTooSmall);
+            }
+            // Exactly one keypad, offering the separator key exactly when the template has a fraction.
+            std::size_t keypads = 0;
+            bool        fitting = true;
+            for (const CompiledNode& other : nodes) {
+                const NodePayload keys = other.payload;
+                if (const auto* keypad = std::get_if<KeyboardSpec>(&keys); keypad != nullptr && keypad->target == node.id) {
+                    ++keypads;
+                    fitting = fitting && keypad->kind == (quantity->fractionDigits == 0 ? KeypadKeys::Digits : KeypadKeys::DigitsDecimal);
+                }
+            }
+            if (keypads != 1 || !fitting) {
+                return err(SchemaError::QuantityKeypad);
+            }
         }
 
         if (const auto* menu = std::get_if<MenuSpec>(&payload); menu != nullptr && validatePayload(payload).has_value()) {

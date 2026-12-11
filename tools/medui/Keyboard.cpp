@@ -103,7 +103,8 @@ KeyboardResult resolveKeyboards(const LayoutResult& layout, std::string_view fil
         };
 
         const auto field = std::ranges::find(layout.nodes, std::string_view{target->text}, &ResolvedNode::id);
-        if (field == layout.nodes.end() || !isField(field->component)) {
+        // A keypad also types into a QuantityInput (#541); a keyboard of letters does not.
+        if (field == layout.nodes.end() || (!isField(field->component) && !(keypad && field->component == "QuantityInput"))) {
             report(Code::ReferenceKindMismatch, *target, std::format("'{}' types into '{}', which is no TextInput or TextArea of this screen", node.id, target->text));
             continue;
         }

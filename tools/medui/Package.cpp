@@ -443,6 +443,40 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                       .colorToken  = name("color"),
                                       .onPress     = systemEvent("on_press")};
     }
+    if (resolved.component == "QuantityInput") {
+        const std::string_view templateId = name("template");
+        const auto             rule       = std::ranges::find(numericTemplates, templateId, &NumericTemplateRule::name);
+        const std::string_view unitId     = textOf(source, "unit");
+        const auto             unit       = std::ranges::find(units, unitId, &mdux::tools::unitbake::Unit::id);
+        if (rule == numericTemplates.end() || unit == units.end()) {
+            throw std::logic_error(std::format("'{}' names a template or a unit nothing holds: resolution is a required gate", resolved.id));
+        }
+        const auto limit = [&](std::string_view field) -> std::optional<ast::Quantity> {
+            const ast::Field* found = fieldFor(source, field);
+            return found != nullptr && found->value != nullptr ? ast::quantityOf(*found->value) : std::nullopt;
+        };
+        const auto least = limit("hard_min");
+        const auto most  = limit("hard_max");
+        const auto soft  = limit("soft_min");
+        const auto top   = limit("soft_max");
+        if (!least.has_value() || !most.has_value()) {
+            throw std::logic_error(std::format("'{}' has no hard range: semantic analysis is a required gate", resolved.id));
+        }
+        return ms::QuantitySpec{.requirement    = name("requirement"),
+                                .source         = name("source"),
+                                .templateId     = templateId,
+                                .pattern        = document.intern(rule->rendering),
+                                .unitId         = document.intern(unit->id),
+                                .unit           = document.intern(unit->symbol),
+                                .confirm        = ms::quantityConfirmFromWire(textOf(source, "confirm")).value_or(ms::QuantityConfirm::Unspecified),
+                                .fractionDigits = least->fractionDigits,
+                                .hasSoftMin     = soft.has_value(),
+                                .hasSoftMax     = top.has_value(),
+                                .hardMin        = least->value,
+                                .hardMax        = most->value,
+                                .softMin        = soft.value_or(ast::Quantity{}).value,
+                                .softMax        = top.value_or(ast::Quantity{}).value};
+    }
     if (resolved.component == "ConfirmAction") {
         const auto length = [&](std::string_view field) {
             const ast::Field* found = fieldFor(source, field);
@@ -1179,6 +1213,23 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putName(spec, "source", dialog->source);
         putName(spec, "textKey", dialog->textKey);
         putName(spec, "titleKey", dialog->titleKey);
+    } else if (const auto* quantity = std::get_if<ms::QuantitySpec>(&payload)) {
+        putName(spec, "confirm", ms::toWire(quantity->confirm));
+        put(spec, "fractionDigits", json::Value::unsignedInteger(quantity->fractionDigits));
+        put(spec, "hardMax", json::Value::integer(quantity->hardMax));
+        put(spec, "hardMin", json::Value::integer(quantity->hardMin));
+        putName(spec, "pattern", quantity->pattern);
+        putName(spec, "requirement", quantity->requirement);
+        if (quantity->hasSoftMax) {
+            put(spec, "softMax", json::Value::integer(quantity->softMax));
+        }
+        if (quantity->hasSoftMin) {
+            put(spec, "softMin", json::Value::integer(quantity->softMin));
+        }
+        putName(spec, "source", quantity->source);
+        putName(spec, "templateId", quantity->templateId);
+        putName(spec, "unit", quantity->unit);
+        putName(spec, "unitId", quantity->unitId);
     } else if (const auto* tile = std::get_if<ms::ParameterTileSpec>(&payload)) {
         putName(spec, "colorToken", tile->colorToken);
         putFontIndex(spec, tile->fontIndex);
@@ -2659,6 +2710,58 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                 .source      = *source,
                                 .messageKeys = document.internList(*messageKeys),
                                 .maxRows     = static_cast<std::uint8_t>(*maxRows)};
+        return true;
+    }
+    if (kind == "QuantityInput") {
+        static constexpr std::array<std::string_view, 12> quantityMembers{
+            "confirm", "fractionDigits", "hardMax", "hardMin", "pattern", "requirement", "softMax", "softMin", "source", "templateId", "unit", "unitId"};
+        if (!expectObject(*spec, where, quantityMembers, sink)) {
+            return false;
+        }
+        const auto confirm     = name("confirm");
+        const auto pattern     = name("pattern");
+        const auto requirement = name("requirement");
+        const auto source      = name("source");
+        const auto templateId  = name("templateId");
+        const auto unit        = name("unit");
+        const auto unitId      = name("unitId");
+        const auto fraction    = readInteger(*spec, "fractionDigits", where, sink);
+        const auto maximum     = readInteger(*spec, "hardMax", where, sink);
+        const auto minimum     = readInteger(*spec, "hardMin", where, sink);
+        if (!confirm || !pattern || !requirement || !source || !templateId || !unit || !unitId || !fraction || !maximum || !minimum) {
+            return false;
+        }
+        const auto member = ms::quantityConfirmFromWire(*confirm);
+        if (!member.has_value() || *fraction < 0 || *fraction > 9) {
+            return sink.fail(memberWrong, std::format("{} names an unknown confirmation, or 'fractionDigits' is not 0 to 9", where));
+        }
+        ms::QuantitySpec quantity{.requirement    = *requirement,
+                                  .source         = *source,
+                                  .templateId     = *templateId,
+                                  .pattern        = *pattern,
+                                  .unitId         = *unitId,
+                                  .unit           = *unit,
+                                  .confirm        = *member,
+                                  .fractionDigits = static_cast<std::uint8_t>(*fraction),
+                                  .hardMin        = *minimum,
+                                  .hardMax        = *maximum};
+        if (spec->find("softMin") != nullptr) {
+            const auto read = readInteger(*spec, "softMin", where, sink);
+            if (!read.has_value()) {
+                return false;
+            }
+            quantity.hasSoftMin = true;
+            quantity.softMin    = *read;
+        }
+        if (spec->find("softMax") != nullptr) {
+            const auto read = readInteger(*spec, "softMax", where, sink);
+            if (!read.has_value()) {
+                return false;
+            }
+            quantity.hasSoftMax = true;
+            quantity.softMax    = *read;
+        }
+        payload = quantity;
         return true;
     }
     if (kind == "ParameterTile") {

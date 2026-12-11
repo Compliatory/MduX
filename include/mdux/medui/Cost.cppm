@@ -29,7 +29,8 @@ export namespace mdux::medui {
            || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
            || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload) || (table != nullptr && tablePaged(*table))
            || std::holds_alternative<DialogSpec>(payload) || std::holds_alternative<KeyboardSpec>(payload) || std::holds_alternative<DateTimeSpec>(payload)
-           || std::holds_alternative<PagedSpec>(payload) || std::holds_alternative<MenuSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload);
+           || std::holds_alternative<PagedSpec>(payload) || std::holds_alternative<MenuSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload)
+           || std::holds_alternative<QuantitySpec>(payload);
 }
 
 /// Whether a node of this kind shows a value whose quality can be qualified: the bound readings.
@@ -38,7 +39,7 @@ export namespace mdux::medui {
            || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<SignalTraceSpec>(payload)
            || std::holds_alternative<VulkanViewportSpec>(payload) || std::holds_alternative<ScalarSpec>(payload)
            || std::holds_alternative<ChartSpec>(payload) || std::holds_alternative<MessageSpec>(payload) || std::holds_alternative<AlarmSpec>(payload)
-           || std::holds_alternative<ParameterTileSpec>(payload);
+           || std::holds_alternative<ParameterTileSpec>(payload) || std::holds_alternative<QuantitySpec>(payload);
 }
 
 /// The most one node can record: its content with every value, page and popup at its fullest, and the heaviest
@@ -270,6 +271,11 @@ using mdux::draw::PrimitiveCost;
     }
     if (std::holds_alternative<ButtonSpec>(payload) || std::holds_alternative<CriticalButtonSpec>(payload)) {
         return faceCost(payload, node.bounds);
+    }
+    if (const auto* quantity = std::get_if<QuantitySpec>(&payload)) {
+        // The ground and its outline, the mark, the two answers; then either the value in its pattern or the entry's
+        // cells (the typed characters, a space, the unit and the caret), whichever is the longer.
+        return quads(1) + borders(3) + quads(2) + quads(2) + quads(std::max(quantityCapacity(*quantity) + quantity->unit.size() + 2, quantity->pattern.size()));
     }
     if (std::holds_alternative<ConfirmSpec>(payload)) {
         // The face, the inner outline of an engaged control, and the bar or track: an outline and one solid.
