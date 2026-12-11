@@ -1,0 +1,2193 @@
+{
+  "captures": [
+    "above-soft",
+    "below-soft"
+  ],
+  "id": "quantity-panel-limits",
+  "inputs": [
+    {
+      "id": "quantity-panel-limits",
+      "role": "scenarioPackage",
+      "sha256": "848e8047959c3acfd52f13778d5f905c13bee960d82df9658de92a2c2361d9da"
+    },
+    {
+      "id": "quantity-panel",
+      "role": "screenPackage",
+      "sha256": "8deab8ef8472084d6a017cb17f42605f71a981771c6ecf896ed9b2f4c900f40d"
+    },
+    {
+      "id": "quantity-panel",
+      "role": "goldens",
+      "sha256": "d398208f95ea86ba055fefea908f1c5d631e4d9cb2378c0bac4e4a182086bde7"
+    },
+    {
+      "id": "mdux-ui",
+      "role": "shaderPackage",
+      "sha256": "5389d2cdffeff9f971b925607a9be82d18cec559336fd420d8a440bd993cfb71"
+    },
+    {
+      "id": "gallery-entry-en-us",
+      "locale": "en-US",
+      "role": "textPackage",
+      "sha256": "07d794ddd8c5a85f5ebe50f1931c99af912e4c9d29b69101db6e580bb0d0d0ea"
+    },
+    {
+      "id": "dejavu-entry",
+      "locale": "en-US",
+      "role": "fontPackage",
+      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+    },
+    {
+      "id": "gallery-entry-fr-fr",
+      "locale": "fr-FR",
+      "role": "textPackage",
+      "sha256": "ffe4e396866edbe44821bf918639c7fe0365ed48ff158d91dfe28e907d820fee"
+    },
+    {
+      "id": "dejavu-entry",
+      "locale": "fr-FR",
+      "role": "fontPackage",
+      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+    },
+    {
+      "id": "gallery-entry-ru-ru",
+      "locale": "ru-RU",
+      "role": "textPackage",
+      "sha256": "21656f3dfcbe4e02218a60ac22d1ba3b248d81e6e3acd805424453e2617161f8"
+    },
+    {
+      "id": "dejavu-entry",
+      "locale": "ru-RU",
+      "role": "fontPackage",
+      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+    },
+    {
+      "id": "gallery-entry-vi-vn",
+      "locale": "vi-VN",
+      "role": "textPackage",
+      "sha256": "fe8ff9b3cc8b9e45c470928faac846fc7f506ebdb6baa2cd2a26776ea48a2b46"
+    },
+    {
+      "id": "dejavu-entry",
+      "locale": "vi-VN",
+      "role": "fontPackage",
+      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+    }
+  ],
+  "kind": "scenario",
+  "notMeaningfulUnderState": [
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/2/4",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/2/4",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/3/3",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/3/3",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/4/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/4/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/4/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/4/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/4/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/4/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/5/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/5/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/5/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/5/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/5/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/5/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/6/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/6/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/6/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/6/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/6/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/6/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "nodeId": "pressure/2/4",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "pressure/2/4",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "nodeId": "pressure/3/3",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "pressure/3/3",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "nodeId": "pressure/4/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "pressure/4/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "nodeId": "pressure/4/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "pressure/4/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "nodeId": "pressure/4/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "pressure/4/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "nodeId": "pressure/5/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "pressure/5/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "nodeId": "pressure/5/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "pressure/5/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "nodeId": "pressure/5/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "pressure/5/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/2/4",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/2/4",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/3/3",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/3/3",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/4/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/4/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/4/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/4/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/4/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/4/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/5/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/5/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/5/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/5/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/5/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/5/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/6/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/6/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/6/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/6/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "nodeId": "rate/6/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "rate/6/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "nodeId": "pressure/2/4",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "pressure/2/4",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "nodeId": "pressure/3/3",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "pressure/3/3",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "nodeId": "pressure/4/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "pressure/4/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "nodeId": "pressure/4/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "pressure/4/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "nodeId": "pressure/4/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "pressure/4/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "nodeId": "pressure/5/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "pressure/5/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "nodeId": "pressure/5/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "pressure/5/5",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "nodeId": "pressure/5/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "nodeId": "pressure/5/6",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    }
+  ],
+  "outcomes": [
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "above-soft",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "above-soft",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "above-soft",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "above-soft",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "below-soft",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "below-soft",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "below-soft",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "below-soft",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 15
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 16
+    },
+    {
+      "expectKind": "commit",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 23
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 24
+    },
+    {
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 25
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 38
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 43
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 44
+    },
+    {
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 45
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 55
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 58
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 59
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 69
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 78
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 79
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 91
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 107
+    },
+    {
+      "expectKind": "commit",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 108
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 109
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 122
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 138
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 139
+    },
+    {
+      "expectKind": "commit",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 146
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 147
+    },
+    {
+      "capture": "above-soft",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "en-US"
+    },
+    {
+      "capture": "below-soft",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "en-US"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "above-soft",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "above-soft",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "above-soft",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "above-soft",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "below-soft",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "below-soft",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "below-soft",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "below-soft",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 15
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 16
+    },
+    {
+      "expectKind": "commit",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 23
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 24
+    },
+    {
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 25
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 38
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 43
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 44
+    },
+    {
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 45
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 55
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 58
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 59
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 69
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 78
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 79
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 91
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 107
+    },
+    {
+      "expectKind": "commit",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 108
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 109
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 122
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 138
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 139
+    },
+    {
+      "expectKind": "commit",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 146
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 147
+    },
+    {
+      "capture": "above-soft",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "below-soft",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "fr-FR"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "above-soft",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "above-soft",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "above-soft",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "above-soft",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "below-soft",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "below-soft",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "below-soft",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "below-soft",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 15
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 16
+    },
+    {
+      "expectKind": "commit",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 23
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 24
+    },
+    {
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 25
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 38
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 43
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 44
+    },
+    {
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 45
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 55
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 58
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 59
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 69
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 78
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 79
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 91
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 107
+    },
+    {
+      "expectKind": "commit",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 108
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 109
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 122
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 138
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 139
+    },
+    {
+      "expectKind": "commit",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 146
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 147
+    },
+    {
+      "capture": "above-soft",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "below-soft",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "ru-RU"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "above-soft",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "above-soft",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "above-soft",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "above-soft",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "above-soft",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "above-soft",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "below-soft",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "below-soft",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "below-soft",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "below-soft",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure-caption",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "below-soft",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "rate",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "below-soft",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "pressure",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 15
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 16
+    },
+    {
+      "expectKind": "commit",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 23
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 24
+    },
+    {
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 25
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 38
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 43
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 44
+    },
+    {
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 45
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 55
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 58
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 59
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 69
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 78
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 79
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 91
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 107
+    },
+    {
+      "expectKind": "commit",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 108
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 109
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 122
+    },
+    {
+      "expectKind": "entry",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 138
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 139
+    },
+    {
+      "expectKind": "commit",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 146
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 147
+    },
+    {
+      "capture": "above-soft",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "below-soft",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "vi-VN"
+    }
+  ],
+  "renderScopes": [
+    "en-US",
+    "fr-FR",
+    "ru-RU",
+    "vi-VN"
+  ],
+  "schemaVersion": 1
+}

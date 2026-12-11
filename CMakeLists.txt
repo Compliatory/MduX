@@ -2668,6 +2668,27 @@ mdux_compile_screen(
 )
 
 mdux_compile_screen(
+    ID gallery-quantities
+    RECIPE recipes/screen/gallery-quantities.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-entry/package.json
+        generated/font/dejavu-entry/atlas.bin
+        generated/text/gallery-entry-en-us/package.json
+        generated/text/gallery-entry-en-us/runs.bin
+        generated/text/gallery-entry-fr-fr/package.json
+        generated/text/gallery-entry-fr-fr/runs.bin
+        generated/text/gallery-entry-ru-ru/package.json
+        generated/text/gallery-entry-ru-ru/runs.bin
+        generated/text/gallery-entry-vi-vn/package.json
+        generated/text/gallery-entry-vi-vn/runs.bin
+        generated/unit/ui-units/package.json
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+
+mdux_compile_screen(
     ID toast-panel
     RECIPE recipes/screen/toast-panel.toml
     THEMES light dark high-contrast
@@ -2702,6 +2723,27 @@ mdux_compile_screen(
         generated/text/gallery-ru-ru/runs.bin
         generated/text/gallery-vi-vn/package.json
         generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+
+mdux_compile_screen(
+    ID quantity-panel
+    RECIPE recipes/screen/quantity-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-entry/package.json
+        generated/font/dejavu-entry/atlas.bin
+        generated/text/gallery-entry-en-us/package.json
+        generated/text/gallery-entry-en-us/runs.bin
+        generated/text/gallery-entry-fr-fr/package.json
+        generated/text/gallery-entry-fr-fr/runs.bin
+        generated/text/gallery-entry-ru-ru/package.json
+        generated/text/gallery-entry-ru-ru/runs.bin
+        generated/text/gallery-entry-vi-vn/package.json
+        generated/text/gallery-entry-vi-vn/runs.bin
+        generated/unit/ui-units/package.json
         generated/theme/light/package.json
         generated/theme/dark/package.json
         generated/theme/high-contrast/package.json
@@ -2774,6 +2816,7 @@ mdux_bake_artifact(
         generated/screen/gallery-flows/package.json
         generated/screen/gallery-toasts/package.json
         generated/screen/gallery-confirms/package.json
+        generated/screen/gallery-quantities/package.json
         generated/screen/gallery-notice/package.json
     OUTPUTS
         product.json
@@ -2847,6 +2890,8 @@ list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
 mdux_emit_screen_package(ID gallery-toasts OUT_MODULE MDUX_GALLERY_MODULE)
 list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
 mdux_emit_screen_package(ID gallery-confirms OUT_MODULE MDUX_GALLERY_MODULE)
+list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
+mdux_emit_screen_package(ID gallery-quantities OUT_MODULE MDUX_GALLERY_MODULE)
 list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
 mdux_emit_screen_package(ID gallery-notice OUT_MODULE MDUX_GALLERY_MODULE)
 list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
@@ -2937,6 +2982,7 @@ mdux_bake_artifact(
         generated/screen/gallery-flows/package.json
         generated/screen/gallery-toasts/package.json
         generated/screen/gallery-confirms/package.json
+        generated/screen/gallery-quantities/package.json
         generated/screen/gallery-notice/package.json
     OUTPUTS
         scenario.json
@@ -3540,6 +3586,60 @@ mdux_bake_artifact(
         generated/text/gallery-ru-ru/runs.bin
         generated/text/gallery-vi-vn/package.json
         generated/text/gallery-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+mdux_bake_artifact(
+    KIND scenario
+    ID quantity-panel-entry
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/quantity-panel-entry.toml
+    SOURCES
+        recipes/scenario/quantity-panel-entry/entry.scenario
+        generated/screen/quantity-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-entry/package.json
+        generated/font/dejavu-entry/atlas.bin
+        generated/text/gallery-entry-en-us/package.json
+        generated/text/gallery-entry-en-us/runs.bin
+        generated/text/gallery-entry-fr-fr/package.json
+        generated/text/gallery-entry-fr-fr/runs.bin
+        generated/text/gallery-entry-ru-ru/package.json
+        generated/text/gallery-entry-ru-ru/runs.bin
+        generated/text/gallery-entry-vi-vn/package.json
+        generated/text/gallery-entry-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+mdux_bake_artifact(
+    KIND scenario
+    ID quantity-panel-limits
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/quantity-panel-limits.toml
+    SOURCES
+        recipes/scenario/quantity-panel-limits/limits.scenario
+        generated/screen/quantity-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-entry/package.json
+        generated/font/dejavu-entry/atlas.bin
+        generated/text/gallery-entry-en-us/package.json
+        generated/text/gallery-entry-en-us/runs.bin
+        generated/text/gallery-entry-fr-fr/package.json
+        generated/text/gallery-entry-fr-fr/runs.bin
+        generated/text/gallery-entry-ru-ru/package.json
+        generated/text/gallery-entry-ru-ru/runs.bin
+        generated/text/gallery-entry-vi-vn/package.json
+        generated/text/gallery-entry-vi-vn/runs.bin
     OUTPUTS
         scenario.json
         report.json

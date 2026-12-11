@@ -34,12 +34,72 @@
       "byteOffset": 150,
       "id": "STR-GA-C-NUMERICKEYPAD",
       "sha256": "2187f23f58f8cadf630e251ca3d114e0628814c717eab239883100fc212c6b68"
+    },
+    {
+      "byteLength": 78,
+      "byteOffset": 228,
+      "id": "STR-GA-RATE",
+      "sha256": "9a584a183b385c747e8c9a0424f19c1439e55798e1ed82086f049bcdaffa8086"
+    },
+    {
+      "byteLength": 102,
+      "byteOffset": 306,
+      "id": "STR-QUANTITY-READBACK",
+      "sha256": "d031a1916041ea6d320db7630fd00dde773fc8498918a9f1bceb5588351f5132"
+    },
+    {
+      "byteLength": 102,
+      "byteOffset": 408,
+      "id": "STR-QUANTITY-BELOW-SOFT",
+      "sha256": "0b94da657e9fc0e0ea0ae7a4439e59633ab08eee1d7ea5e5ee2dafebd2ad23ef"
+    },
+    {
+      "byteLength": 102,
+      "byteOffset": 510,
+      "id": "STR-QUANTITY-ABOVE-SOFT",
+      "sha256": "5330cd8a1b0a93945d5b642e17f952bbe791b534f26779ae1fa03dc0bed3c016"
+    },
+    {
+      "byteLength": 126,
+      "byteOffset": 612,
+      "id": "STR-QUANTITY-OUT-OF-RANGE",
+      "sha256": "3e10d17a1ab919163543bd25dc6b2d58d0b32b4d5e4c7577fac77108de5baac2"
+    },
+    {
+      "byteLength": 102,
+      "byteOffset": 738,
+      "id": "STR-QUANTITY-INVALID",
+      "sha256": "899a7675002949d49b9198d11082996ffa6e52f5f17d82d39c47e0aa1237bd50"
+    },
+    {
+      "byteLength": 36,
+      "byteOffset": 840,
+      "id": "STR-QUANTITY-CANCEL",
+      "sha256": "80b8e2e894674184b6d3d6631c23abeb0463f3cae6d5f6fc4315d140eef68dc3"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 876,
+      "id": "STR-QUANTITY-CONFIRM",
+      "sha256": "fd970cedbf65cf350bc0f401240bb8d2fed616a1671cfaf534e9bb3b26f05a1b"
+    },
+    {
+      "byteLength": 78,
+      "byteOffset": 918,
+      "id": "STR-GA-C-QUANTITYINPUT",
+      "sha256": "9d9ef594d6cddeabded21025339302fbff6aebbd0b08cf603ddc61d766a2109f"
+    },
+    {
+      "byteLength": 90,
+      "byteOffset": 996,
+      "id": "STR-GA-PRESSURE",
+      "sha256": "17789f699315a8546b9904704bf7bc5f87514b9e05cc70f70b6d758145cc56b9"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
-    "byteLength": 228,
+    "byteLength": 1086,
     "path": "runs.bin",
-    "sha256": "8d7d9083af0947859f9a88da1d0409b6100c601748f1a350626929664902a207"
+    "sha256": "6cb18cce460124e6404ca0d86d30db15700bce4b98487e16065d3f5afe1614aa"
   }
 }

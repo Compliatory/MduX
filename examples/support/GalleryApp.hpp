@@ -496,6 +496,12 @@ private:
         if (nodeId == "gauge") {
             return -25;
         }
+        if (nodeId == "gallery-quantity-rate") {
+            return 250;  // 25.0 mL/h
+        }
+        if (nodeId == "gallery-quantity-pressure") {
+            return 120;
+        }
         if (nodeId == "rate") {
             return 16;
         }
@@ -505,12 +511,15 @@ private:
     void populate(Page& page) {
         namespace ms                  = mdux::medui;
         const GalleryFont* const body = assets_->font(GalleryAssets::bodyFont(page.info.face));
-        page.host                     = std::make_unique<PanelHost>(page.screen, body->package, galleryLocales[locale_]);
+        page.host                     = std::make_unique<PanelHost>(page.screen, body->package, galleryLocales[locale_], formatOf(page.info.face));
         for (const ms::CompiledNode& node : page.screen.nodes) {
             if (!std::holds_alternative<ms::LabelSpec>(node.payload) && !std::holds_alternative<ms::PanelSpec>(node.payload)) {
                 page.components.push_back(node.id);
             }
             const std::optional<std::int64_t> value = initialValue(node.id);
+            if (std::holds_alternative<ms::QuantitySpec>(node.payload) && value) {
+                static_cast<void>(page.host->bind({.nodeId = node.id, .hasValue = true, .value = *value}));
+            }
             if (const auto* number = std::get_if<ms::NumericDisplaySpec>(&node.payload)) {
                 page.readings.push_back(
                     {.nodeId = node.id, .rendering = number->templateId == "TPL-GA-TEMPERATURE" ? "##.# °C" : "###", .value = value.value_or(0)});
@@ -653,7 +662,7 @@ private:
                 return false;
             }
             page->screen = *arranged;  // in place: the host keeps pointing at it
-            page->host->setLocale(galleryLocales[locale_]);
+            page->host->setLocale(galleryLocales[locale_], formatOf(page->info.face));
         }
         Page& page = *pages_[page_];
 
@@ -686,6 +695,11 @@ private:
             image_ = *image;
         }
         return true;
+    }
+
+    /// How the current locale writes a number in `face`'s text package.
+    [[nodiscard]] mdux::text::NumberFormat formatOf(GalleryFace face) const {
+        return assets_->texts[static_cast<std::size_t>(face)][locale_].package.numberFormat.value_or(mdux::text::NumberFormat{});
     }
 
     /// The face's text package for the current locale, checked against the screen it was baked for. There is
@@ -1522,6 +1536,16 @@ private:
                              ms::toWire(*outcome.criticalAction->mode),
                              ms::toWire(outcome.criticalAction->event),
                              outcome.criticalAction->requirement));
+        }
+        // A quantity reaches the host only once its read-back is confirmed (#541). The value is in fixed point.
+        if (outcome.committed) {
+            note(std::format("quantity: {} value={} decimals={} unit={} limit={} req={}",
+                             outcome.committed->nodeId,
+                             outcome.committed->value,
+                             unsigned{outcome.committed->fractionDigits},
+                             outcome.committed->unitId,
+                             ms::toWire(outcome.committed->breach),
+                             outcome.committed->requirement));
         }
         if (outcome.buttonSource == "gallery.notice") {
             postNotice();

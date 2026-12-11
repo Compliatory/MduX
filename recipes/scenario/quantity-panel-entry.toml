@@ -1,0 +1,13 @@
+# The quantity panel's scenario (#541, ADR-076), compiled and verified as the endoscope monitor's scenarios are.
+# `mdux-verify-scenario` replays it over a generic host of the screen's controls.
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/quantity-panel-entry/.
+
+[package]
+id     = "quantity-panel-entry"
+source = "recipes/scenario/quantity-panel-entry/entry.scenario"
+screen = "quantity-panel"

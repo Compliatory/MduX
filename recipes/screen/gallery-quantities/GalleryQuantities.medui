@@ -1,0 +1,106 @@
+// Bounded quantity entry (#541, ADR-076): a rate with a decimal and both soft limits, and a whole pressure with one.
+// A value is typed on the keypad, read back with its unit, and reaches `source` only once confirmed.
+//
+// The quantities, units and limits are demonstration figures. They describe no product, drug or patient; clinical
+// limits are a manufacturer's to set.
+Screen GalleryQuantities {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Label {
+        id: quantity-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-QUANTITYINPUT");
+        color: Theme.Colors.Title;
+    }
+
+    Row {
+        id: entries;
+        height: 432px;
+        spacing: 16px;
+
+        Column {
+            id: rate-caption-column;
+            width: 392px;
+            height: Fill;
+            spacing: 8px;
+
+            Label {
+                id: rate-caption;
+                width: 368px;
+                height: 24px;
+                text: t("STR-GA-RATE");
+                color: Theme.Colors.Title;
+            }
+
+            @safety_critical(cv_check: [Bounds])
+            QuantityInput {
+                id: gallery-quantity-rate;
+                width: 368px;
+                height: 160px;
+                source: "panel.rate";
+                requirement: "SRS-GA-QT-RATE";
+                template: "TPL-QP-RATE";
+                unit: unit("mL-per-h");
+                hard_min: 0.1;
+                hard_max: 500.0;
+                soft_min: 1.0;
+                soft_max: 250.0;
+                confirm: ReadBack;
+            }
+
+            NumericKeypad {
+                id: gallery-quantity-rate-keys;
+                width: 288px;
+                height: 208px;
+                keys: DigitsDecimal;
+                target: gallery-quantity-rate;
+            }
+        }
+
+        Column {
+            id: pressure-caption-column;
+            width: 392px;
+            height: Fill;
+            spacing: 8px;
+
+            Label {
+                id: pressure-caption;
+                width: 368px;
+                height: 24px;
+                text: t("STR-GA-PRESSURE");
+                color: Theme.Colors.Title;
+            }
+
+            @safety_critical(cv_check: [Bounds])
+            QuantityInput {
+                id: gallery-quantity-pressure;
+                width: 368px;
+                height: 160px;
+                source: "panel.pressure";
+                requirement: "SRS-GA-QT-PRESSURE";
+                template: "TPL-QP-PRESSURE";
+                unit: unit("mmHg");
+                hard_min: 40;
+                hard_max: 300;
+                soft_max: 180;
+                confirm: ReadBack;
+            }
+
+            NumericKeypad {
+                id: gallery-quantity-pressure-keys;
+                width: 288px;
+                height: 208px;
+                keys: Digits;
+                target: gallery-quantity-pressure;
+            }
+        }
+    }
+}

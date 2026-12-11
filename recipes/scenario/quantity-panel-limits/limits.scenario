@@ -1,0 +1,175 @@
+# Bounded quantity entry (#541, ADR-076), the soft limits and the entries that are abandoned: a value outside a soft
+# limit, a cancel at the read-back, a value that moves under an entry, idle time, lost focus and a cancelled pointer.
+# `activations` counts the commits a control has yielded since the start; `value` is what is in force.
+#
+# The rate's keypad: parts 0..8 are 1..9, 9 the separator, 10 zero, then `delete` and `commit`. The pressure's, which
+# takes no fraction: 0..8, `delete`, 10 zero, `commit`.
+
+scenario quantity-panel-limits
+screen quantity-panel
+version 1
+clock 2026-12-11 08:00:00
+requirement SRS-QP-RATE SRS-QP-PRESSURE
+
+bind rate 125
+bind pressure 120
+advance
+
+# Above the soft limit: the read-back says so, and the value is applied only on confirmation.
+pointer down rate-keys 2
+pointer up rate-keys 2
+advance
+pointer down rate-keys 10
+pointer up rate-keys 10
+advance
+pointer down rate-keys 10
+pointer up rate-keys 10
+advance
+pointer down rate-keys commit
+pointer up rate-keys commit
+advance
+expect entry rate read-back
+expect value rate 125
+capture above-soft
+wait 400
+advance
+pointer down rate confirm
+pointer up rate confirm
+advance
+expect commit rate 3000 above
+expect value rate 3000
+expect activations rate 1
+
+# Below the soft limit.
+pointer down rate-keys 10
+pointer up rate-keys 10
+advance
+pointer down rate-keys 9
+pointer up rate-keys 9
+advance
+pointer down rate-keys 4
+pointer up rate-keys 4
+advance
+pointer down rate-keys commit
+pointer up rate-keys commit
+advance
+expect entry rate read-back
+capture below-soft
+
+# Cancel at the read-back: the bound value is unchanged.
+pointer down rate cancel
+pointer up rate cancel
+advance
+expect entry -
+expect value rate 3000
+expect activations rate 1
+
+# A value the host changes under an entry abandons it.
+pointer down rate-keys 3
+pointer up rate-keys 3
+advance
+pointer down rate-keys 4
+pointer up rate-keys 4
+advance
+pointer down rate-keys commit
+pointer up rate-keys commit
+advance
+expect entry rate read-back
+bind rate 200
+advance
+expect entry -
+expect value rate 200
+
+# A press elsewhere abandons the entry, and so does leaving it alone for a minute.
+pointer down rate-keys 3
+pointer up rate-keys 3
+advance
+pointer down rate-keys 4
+pointer up rate-keys 4
+advance
+pointer down pressure
+pointer up pressure
+advance
+expect entry -
+pointer down rate-keys 3
+pointer up rate-keys 3
+advance
+pointer down rate-keys 4
+pointer up rate-keys 4
+advance
+wait 60000
+advance
+expect entry -
+expect value rate 200
+
+# Focus lost and a cancelled pointer abandon it too.
+pointer down rate-keys 3
+pointer up rate-keys 3
+advance
+pointer down rate-keys 4
+pointer up rate-keys 4
+advance
+pointer down rate-keys commit
+pointer up rate-keys commit
+advance
+focus leave rate
+advance
+expect entry -
+pointer down rate-keys 3
+pointer up rate-keys 3
+advance
+pointer down rate-keys 4
+pointer up rate-keys 4
+advance
+pointer down rate-keys commit
+pointer up rate-keys commit
+advance
+wait 400
+advance
+pointer down rate confirm
+advance
+pointer cancel
+advance
+expect entry -
+expect commit -
+expect value rate 200
+
+# The whole pressure setpoint takes no separator; confirmed with the keyboard, by a second and separate Enter.
+pointer down pressure-keys 8
+pointer up pressure-keys 8
+advance
+pointer down pressure-keys 10
+pointer up pressure-keys 10
+advance
+pointer down pressure-keys 10
+pointer up pressure-keys 10
+advance
+pointer down pressure-keys commit
+pointer up pressure-keys commit
+advance
+expect entry pressure out-of-range
+pointer down pressure-keys delete
+pointer up pressure-keys delete
+advance
+pointer down pressure-keys 1
+pointer up pressure-keys 1
+advance
+pointer down pressure-keys 10
+pointer up pressure-keys 10
+advance
+pointer down pressure-keys 10
+pointer up pressure-keys 10
+advance
+pointer down pressure-keys commit
+pointer up pressure-keys commit
+advance
+expect entry pressure read-back
+expect value pressure 120
+focus enter pressure
+wait 400
+advance
+key down Commit
+key up Commit
+advance
+expect commit pressure 200 above
+expect value pressure 200

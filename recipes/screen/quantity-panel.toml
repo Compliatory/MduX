@@ -1,0 +1,58 @@
+# Bounded quantity entry (#541, ADR-076).
+
+[package]
+id            = "quantity-panel"
+source        = "recipes/screen/quantity-panel/QuantityPanel.medui"
+surfaceWidth  = 800
+surfaceHeight = 480
+
+[budget]
+maxVertices = 16384
+maxIndices  = 24576
+maxCommands = 1024
+
+[text]
+fontPackage = "generated/font/dejavu-entry/package.json"
+packages    = [
+    "generated/text/gallery-entry-en-us/package.json",
+    "generated/text/gallery-entry-fr-fr/package.json",
+    "generated/text/gallery-entry-ru-ru/package.json",
+    "generated/text/gallery-entry-vi-vn/package.json",
+]
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]
+
+# The same provisional minima as the other committed screens (ADR-033); neither has been clinically
+# validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455
+
+# A demonstration panel pitch, touch profile and viewing distance (ADR-049, ADR-050); they describe no
+# product, and the minima are provisional.
+[panel]
+pixelPitchMicrometres = 420
+
+[touch]
+profile = "standard"
+
+[viewing]
+distanceMillimetres = 700
+
+[units]
+table = "generated/unit/ui-units/package.json"
+
+[numericTemplates]
+names      = ["TPL-QP-RATE", "TPL-QP-PRESSURE"]
+renderings = ["###.# mL/h", "### mmHg"]
+units      = ["mL-per-h", "mmHg"]
+
+# The value in force each input is verified with, in fixed point: 25.0 mL/h and 120 mmHg.
+[samples]
+nodes  = ["rate", "pressure"]
+values = ["250", "120"]

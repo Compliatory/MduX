@@ -38,19 +38,19 @@
     },
     {
       "path": "recipes/text/gallery-entry-en-us.toml",
-      "sha256": "7daab37b7479dbc882411128b50d14604dbb9e922c2d5c1147dea118dd841b89"
+      "sha256": "b681e18623823d5cc255f017b82108c2ddacffeed05f71690a056cfedd766a21"
     },
     {
       "path": "recipes/text/gallery-entry-fr-fr.toml",
-      "sha256": "fcaba8bb53f6453432f1e80e9aa612188bbfb72fcba10079a5f91c3a067b2640"
+      "sha256": "095fec56891dc7c8ca50f83005d6966848ccf97c916c134af8e1d7428a709a48"
     },
     {
       "path": "recipes/text/gallery-entry-ru-ru.toml",
-      "sha256": "35a4e5189d13e71e6044bfb8cca9edd79de4e991115882021edbe4348d858e59"
+      "sha256": "c9f75bbb28b8340cbdaa2165be353f8da6ad9958c0cad9202cdd9f47ee2d8cbb"
     },
     {
       "path": "recipes/text/gallery-entry-vi-vn.toml",
-      "sha256": "31b464da3143aeccf61d788a769b2c473b3c64838c4a8c55d566e4f1dd979ddb"
+      "sha256": "6c22716eec2b190a5381d50a7e1ac75fdbe4548a0b9e4c365afecf597853fa8f"
     }
   ],
   "options": {
