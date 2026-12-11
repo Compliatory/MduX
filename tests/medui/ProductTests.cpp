@@ -130,7 +130,7 @@ struct Link {
     return codes;
 }
 
-/// A product whose home opens a modal layer holding a drawer from x = 440, under a frame holding `control` at `x`.
+/// A product whose home opens a modal layer holding a drawer from x = 440, with a frame holding `control` at `x`.
 [[nodiscard]] std::vector<std::string> layerDrawerCodes(ms::NodePayload control, std::int32_t x) {
     static const std::array approvals{ms::TextPackageApproval{.locale = "en-US", .packageId = "t", .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"t"}}))}};
     const auto bytes = [](std::string_view id, std::span<const ms::CompiledNode> nodes) {
@@ -281,16 +281,15 @@ const mdux::spec::Register graphs{
 }
 
 const mdux::spec::Register drawersAndFrames{
-    "A drawer that lies over its product's frame is refused",
+    "A drawer over its product's frame, or on a modal layer, is refused",
     "unit",
     [] {
         return scenario("medui-product-drawer-frame", [](mdux::spec::Checks& checks) {
             checks.expect(drawerCodes(0) == std::vector<std::string>{"compiled"}, "a frame clear of the drawer compiles");
             checks.expect(drawerCodes(400) == std::vector<std::string>{"MDUX-X043"}, "a frame control under the drawer");
 
-            // A layer may cover a plain control of the frame; its drawer may not.
+            // A modal layer holds no drawer, wherever the frame's controls are.
             const ms::NodePayload plain = ms::ButtonSpec{.labelKey = "STR-GO", .colorToken = "Theme.Colors.Title", .source = "go", .requirement = "REQ-1"};
-            const ms::NodePayload halt  = ms::CriticalButtonSpec{.requirement = "REQ-1", .labelKey = "STR-GO", .colorToken = "Theme.Colors.Fault", .onPress = ms::SystemEvent::TriggerHalt};
             const auto            list  = [](const std::vector<std::string>& codes) {
                 std::string all;
                 for (const std::string& code : codes) {
@@ -299,11 +298,7 @@ const mdux::spec::Register drawersAndFrames{
                 return all;
             };
             const auto clear = layerDrawerCodes(plain, 0);
-            checks.expect(clear == std::vector<std::string>{"compiled"}, "a frame control clear of a layer's drawer: " + list(clear));
-            const auto under = layerDrawerCodes(plain, 480);
-            checks.expect(under == std::vector<std::string>{"MDUX-X043"}, "a frame control under a layer's drawer: " + list(under));
-            const auto critical = layerDrawerCodes(halt, 480);
-            checks.expect(std::ranges::contains(critical, "MDUX-X043"), "a critical one too: " + list(critical));
+            checks.expect(clear == std::vector<std::string>{"MDUX-X043"}, "a drawer on a layer: " + list(clear));
         });
     }};
 

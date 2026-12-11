@@ -242,7 +242,6 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
     std::vector<Edge>        answers;  ///< one `Back` per dialog (#533): any answer closes the layer
     std::vector<Menu>        menus;
     std::vector<Placed>      placed;
-    std::vector<Placed>      layerDrawers;  ///< drawers on modal layers, which `placed` leaves out
     std::set<std::string>    critical;  ///< screens, frame and layers holding a CriticalButton
     std::set<std::string>    moving;    ///< those with a node that declares a transition
     std::vector<std::array<ms::NodeRect, 2>>    extents;
@@ -300,15 +299,6 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
         };
         const std::span<const ms::CompiledNode> mirroredNodes = package.mirroredNodes.size() == package.nodes.size() ? package.mirroredNodes : package.nodes;
         if (as == As::Layer) {
-            for (std::size_t index = 0; index < package.nodes.size(); ++index) {
-                if (std::holds_alternative<ms::DrawerSpec>(package.nodes[index].payload)) {
-                    layerDrawers.push_back({.screen   = screen,
-                                            .nodeId   = std::string{package.nodes[index].id},
-                                            .bounds   = package.nodes[index].bounds,
-                                            .mirrored = mirroredNodes[index].bounds,
-                                            .drawer   = true});
-                }
-            }
             extents.push_back({box(package.nodes), box(mirroredNodes)});
             layerDigests.push_back(std::move(row));
         } else {
@@ -335,9 +325,13 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
                 || (drawer != nullptr && drawer->transition.declared())) {
                 moving.insert(screen);
             }
-            // A frame is shown with every screen, so nothing binds a drawer on it (ADR-072).
-            if (drawer != nullptr && as == As::Frame) {
-                fail(diagnostics, Code::DrawerMisplaced, file, std::format("the frame '{}' holds the Drawer '{}'", screen, node.id));
+            // A frame is shown with every screen, so nothing binds a drawer on it; a modal layer already takes every
+            // press, and a drawer's own rule for a press outside it would contradict that (ADR-072).
+            if (drawer != nullptr && as != As::Screen) {
+                fail(diagnostics,
+                     Code::DrawerMisplaced,
+                     file,
+                     std::format("the {} '{}' holds the Drawer '{}'", as == As::Frame ? "frame" : "modal layer", screen, node.id));
             }
             const ms::NodePayload payload = node.payload;
             ms::NavigationSpec    navigation{};
@@ -488,18 +482,16 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
         return std::nullopt;
     }
 
-    // A drawer, on a screen or on a layer, shares no pixel with the frame (ADR-072): the packages fix no order between
-    // a screen and the frame, and a frame control under an open drawer would be out of sight or out of reach.
-    for (const std::vector<Placed>* drawers : {&placed, &layerDrawers}) {
-        for (const Placed& drawer : *drawers) {
-            for (const Placed& node : placed) {
-                if (drawer.drawer && node.screen == frame && drawer.screen != frame
-                    && (ms::sharesPixel(drawer.bounds, node.bounds) || ms::sharesPixel(drawer.mirrored, node.mirrored))) {
-                    fail(diagnostics,
-                         Code::DrawerMisplaced,
-                         file,
-                         std::format("the Drawer '{}' of '{}' lies over '{}' of the frame '{}'", drawer.nodeId, drawer.screen, node.nodeId, frame));
-                }
+    // A drawer shares no pixel with the frame (ADR-072): the packages fix no order between the two, and a frame
+    // control under an open drawer would be out of sight or out of reach.
+    for (const Placed& drawer : placed) {
+        for (const Placed& node : placed) {
+            if (drawer.drawer && node.screen == frame && drawer.screen != frame
+                && (ms::sharesPixel(drawer.bounds, node.bounds) || ms::sharesPixel(drawer.mirrored, node.mirrored))) {
+                fail(diagnostics,
+                     Code::DrawerMisplaced,
+                     file,
+                     std::format("the Drawer '{}' of screen '{}' lies over '{}' of the frame '{}'", drawer.nodeId, drawer.screen, node.nodeId, frame));
             }
         }
     }

@@ -428,8 +428,8 @@ constexpr std::array<CodeInfo, 74> table{
      {Code::DrawerMisplaced,
          "MDUX-X043",
          Severity::Error,
-         "a Drawer is not at an edge of an Overlay, something is drawn over it, or it lies over its product's frame",
-         "make the Drawer an unpositioned child of an Overlay, the last one wherever its siblings reach into its rectangle, and keep it off a product's frame screen and clear of every node of that frame. A local extension of this compiler (ADR-072), not part of the shared contract"}
+         "a Drawer is not at an edge of an Overlay, something is drawn over it, it is on a frame or a modal layer, or it lies over its product's frame",
+         "make the Drawer an unpositioned child of an Overlay, the last one wherever its siblings reach into its rectangle, keep it off a product's frame screen and modal layers, and clear of every node of the frame. A local extension of this compiler (ADR-072), not part of the shared contract"}
      }
 };
 

@@ -29,7 +29,7 @@ because the history is unavailable.
 
 - `Drawer` is a local extension: content at the `Start` or `End` edge of an `Overlay`, opened and closed by the host,
   mirrored in the right-to-left variant, with an optional fade.
-- What it may cover is decided at build time (`MDUX-X010`); a misplaced one, one over the product's frame included, is refused (`MDUX-X043`).
+- What it may cover is decided at build time (`MDUX-X010`); a misplaced one, one on a modal layer or over the product's frame included, is refused (`MDUX-X043`).
 - While open, a press elsewhere asks to close it and reaches nothing beneath but a `CriticalButton`.
 - `mdux-verify-ui` checks the screen closed and open; the component gallery gains a page.
 

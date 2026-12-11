@@ -24,11 +24,15 @@ it is open, and how it is verified.
    and optionally `spacing`, `requirement` and a transition. It holds children as a `Column` does, inside 8 px.
 2. **At an edge of an Overlay.** A drawer is an unpositioned direct child of an `Overlay`, anchored to the logical
    edge it names; `valign` places it vertically. Anywhere else is `MDUX-X043`, as is a node painted after it that
-   shares a pixel with it, and a drawer on a product's frame screen. The right-to-left variant mirrors it with the
+   shares a pixel with it, and a drawer on a product's frame screen or on a modal layer. The right-to-left variant mirrors it with the
    layout (ADR-056). The product compile also refuses (`MDUX-X043`) a drawer whose rectangle shares a pixel with
-   any node of the product's frame, in either arrangement, whether the drawer is on a screen or on a modal layer. Giving the frame priority instead was rejected: the
+   any node of the product's frame, in either arrangement. Giving the frame priority instead was rejected: the
    packages fix no order between the frame's draw commands and the screen's, so a frame control under an open drawer
    could be hidden while still answering, or answer a press the operator meant for the drawer.
+   A modal layer (ADR-059) holds none because it already takes every press and the keyboard's focus: a drawer
+   inside it would need a second rule for a press outside the drawer but outside the layer too, which would
+   otherwise be refused as beneath the layer and never ask the drawer to close. Refusing it keeps one popup at a
+   time; a product that needs the content can put the drawer on the screen or the content on the layer.
 3. **Open is host state.** A `PageSlot` for the drawer at page 0 is open; none is closed. Nothing on the device opens
    or closes a drawer. A button naming the same `source` is how the host usually learns it should.
 4. **One covering rule.** The drawer's whole rectangle may not lie over a node the compiler would refuse under an open

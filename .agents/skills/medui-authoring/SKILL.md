@@ -458,7 +458,7 @@ optional. The committed example is `recipes/screen/gallery-menus/`.
 
 `Drawer` takes `width`, `height`, `edge` (`Start` or `End`, mirrored right to left) and `source`, holds children as a
 `Column` does, and takes an optional `requirement`, `spacing` and `Fade` transition. It is an unpositioned direct
-child of an `Overlay`, with nothing painted over it and clear of every node of the product's frame (`MDUX-X043`). It may not lie over a node that must stay visible
+child of an `Overlay`, with nothing painted over it and clear of every node of the product's frame; a frame screen or a modal layer holds none (`MDUX-X043`). It may not lie over a node that must stay visible
 (`MDUX-X010`) or hold one (`MDUX-X039`), and a screen has one of `Tabs`, `Pager`, `Drawer` (`MDUX-X040`). The host
 opens it with a `PageSlot` at page 0; while open, a press elsewhere asks to close it and only a `CriticalButton`
 beneath still resolves. Committed examples: `recipes/screen/drawer-panel/` and `recipes/screen/gallery-drawers/`.
