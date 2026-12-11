@@ -3,8 +3,9 @@
   "pattern": "guided-flows",
   "title": "Wizards and checklists advance only in order",
   "registration": "prospective",
-  "state": "planned",
+  "state": "delivered",
   "design": [
+    "docs/adr/ADR-073-guided-flows.md",
     "docs/parity/dictionary-extension/A2-DRAFT-D-containers.md"
   ],
   "components": [
@@ -17,28 +18,79 @@
   "requirements": [
     {
       "id": "REQ-IP-FLOW-01",
-      "title": "A step shall not be skipped by input, forward movement shall require completion, and a current step outside the list shall be refused.",
-      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
-      "verification_intent": "Planned: binding and interaction cases of A2-DRAFT-D4."
+      "title": "No input sequence shall move a wizard forward from a step the host does not report complete, or past an earlier incomplete one, and back shall be accepted from every step but the first.",
+      "source_clause": "IEC 62304:2006 \u00a75.2 Software requirements analysis",
+      "verification_intent": "Press, keyboard, exhaustive input-sequence and replayed scenario cases."
+    },
+    {
+      "id": "REQ-IP-FLOW-02",
+      "title": "A current step outside the list, a completion list of another length than the steps and a checklist state of another length than the items shall be refused.",
+      "source_clause": "IEC 62304:2006 \u00a75.2 Software requirements analysis",
+      "verification_intent": "Binding cases."
+    },
+    {
+      "id": "REQ-IP-FLOW-03",
+      "title": "Each step's state and each item's state shall be shown without relying on colour, and a state the host has not bound shall show no mark.",
+      "source_clause": "IEC 62304:2006 \u00a75.2 Software requirements analysis",
+      "verification_intent": "Draw cases and rendered verification of every step and item state."
     }
   ],
   "hazards": [
     {
       "id": "HAZ-IP-FLOW-01",
-      "description": "A required step is skipped or recorded as done when it was not.",
+      "description": "A required step is skipped by input.",
       "controlled_by": [
         "REQ-IP-FLOW-01"
       ]
+    },
+    {
+      "id": "HAZ-IP-FLOW-02",
+      "description": "A step or item is shown as done when it was not, because a binding of the wrong shape or no binding was drawn.",
+      "controlled_by": [
+        "REQ-IP-FLOW-02",
+        "REQ-IP-FLOW-03"
+      ]
     }
   ],
-  "open_hazards": [],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-FLOW-03",
+      "description": "The host reports a step complete or an item checked when it was not. Open: completeness is the product's decision and the toolkit cannot check it."
+    },
+    {
+      "id": "HAZ-IP-FLOW-04",
+      "description": "A control outside the wizard performs the procedure's action before the procedure is finished. Open: the host must gate it."
+    }
+  ],
   "verification_cases": [
     {
       "id": "VER-IP-FLOW-01",
       "requirement_id": "REQ-IP-FLOW-01",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/parity/dictionary-extension/A2-DRAFT-D-containers.md"
+        "tests/medui/WizardTests.cpp",
+        "generated/scenario/flow-panel-procedure"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-FLOW-02",
+      "requirement_id": "REQ-IP-FLOW-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/WizardTests.cpp",
+        "tests/medui/WizardCompileTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-FLOW-03",
+      "requirement_id": "REQ-IP-FLOW-03",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/WizardTests.cpp",
+        "generated/screen/gallery-flows",
+        "generated/screen/flow-panel"
       ],
       "passed": false
     }
