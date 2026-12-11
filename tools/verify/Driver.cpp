@@ -2351,7 +2351,10 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             continue;
         }
         const std::size_t count = mdux::medui::menuPages(*menu);
-        pageSlots.push_back({.nodeId = node.id, .page = static_cast<std::uint32_t>(std::min(menuView, count - 1U))});
+        // A menu outside the switcher was walked in the first run; on the later ones it is on its first page.
+        const bool        walkedBefore = node.page.owner == 0 && switchedPage != 0;
+        const std::size_t shownMenu    = walkedBefore ? 0U : std::min(menuView, count - 1U);
+        pageSlots.push_back({.nodeId = node.id, .page = static_cast<std::uint32_t>(shownMenu)});
         const bool visible = node.page.owner == 0 ? switchedPage == 0 : node.page.child == switchedPage;
         if (visible && menuView != 0 && menuView < count) {
             pageView.switchers.emplace_back(node.id);
