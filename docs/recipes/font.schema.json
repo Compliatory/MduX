@@ -13,9 +13,37 @@
     "pixelSize",
     "locale",
     "locales",
-    "charset"
+    "charset",
+    "kerning"
   ],
   "properties": {
+    "kerningSource": {
+      "type": "string",
+      "enum": ["gpos", "kern", "none"],
+      "description": "The recipe's `[kerning] source` (ADR-086): the author's choice between the font's two kerning sources, or no kerning. Absent without the table, when the font's own tables decide."
+    },
+    "kerning": {
+      "type": "object",
+      "description": "Where the package's kerning pairs came from (ADR-086), always stated, so a reader never guesses which table a pair was read from.",
+      "additionalProperties": false,
+      "required": ["source", "pairs", "legacyKern"],
+      "properties": {
+        "source": { "type": "string", "enum": ["GPOS", "kern", "none"], "description": "The table the pairs were read from; `none` when the font kerns nothing or the recipe baked none." },
+        "pairs": { "type": "integer", "minimum": 0, "description": "The number of pairs in the package's `kerning` array." },
+        "legacyKern": {
+          "type": "string",
+          "enum": ["absent", "agrees", "source", "ignored", "unread"],
+          "description": "What became of the legacy `kern` table: absent, held to GPOS and agreeing on every pair the package could hold, the source itself, left out by the recipe's choice, or not read because the recipe baked no kerning."
+        },
+        "legacyPairsCompared": { "type": "integer", "minimum": 0, "description": "The pairs the legacy table was held to when GPOS was the source and the table agreed." },
+        "unkernedFaces": {
+          "type": "array",
+          "description": "The fallback faces, whose glyphs take no kerning: kerning never crosses faces (ADR-042) and a fallback face's own lookups are not read.",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 1
+        }
+      }
+    },
     "shapingTexts": {
       "type": "array",
       "description": "The `[shaping]` text recipes whose strings' `GSUB` substitutions this font bakes glyph-keyed records for (ADR-065). Absent without the table.",
@@ -244,7 +272,12 @@
           "first": 32,
           "last": 126
         }
-      ]
+      ],
+      "kerning": {
+        "source": "GPOS",
+        "pairs": 0,
+        "legacyKern": "absent"
+      }
     }
   ]
 }

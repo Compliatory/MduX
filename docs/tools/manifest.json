@@ -5175,7 +5175,10 @@
         "TXT051",
         "TXT052",
         "TXT053",
-        "TXT054"
+        "TXT054",
+        "TXT055",
+        "TXT056",
+        "TXT057"
       ],
       "entryPoint": "tools/text/TextBakeMain.cpp",
       "grammar": "shared-bake-verify",
