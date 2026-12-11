@@ -210,6 +210,12 @@ Domains as B2's `RangeSlider`. **range-inconsistent** applies.
 value off the step grid; INTERACTION: an edit that would cross the other limit is refused, not
 pushed.
 
+**Implementation note (MduX, [ADR-077](../../adr/ADR-077-paired-alarm-limits.md), #542).** Shipped as a local
+extension with the fields above. A change is a staged proposal confirmed by a second action; the host receives one
+limit's new value and the unchanged partner. Added to the draft: `MDUX-X052` (the words for the two limits, a
+refusal and the answers are drawn alike) and `MDUX-X053` (an editor inside a dialog or modal layer). Words come
+from the `STR-LIMIT-*` keys. The draft is not amended by this note.
+
 ---
 
 ## A2-DRAFT-E7 — Clinical waveforms (R10)

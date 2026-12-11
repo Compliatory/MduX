@@ -87,13 +87,16 @@ to presets across a power loss, are clinical and device decisions. A selection c
 ordinary component the host binds to its own state.
 
 ## §6.6 Alarm limit
-<!-- pointer: Not provided by E1; a paired limit editor is proposed separately under #388 as E6, and limit values and their clinical defaults remain the manufacturer's. -->
+<!-- pointer: LimitEditor (ADR-077) presents and constrains an operator's entry of a low and high limit; the values, their defaults and applying them remain the manufacturer's. No conformity is claimed. -->
 
 This clause is understood to cover how alarm limits are set and shown.
 
-MduX provides no mechanism. Epic #388 proposes a paired low/high limit editor as E6, separate from
-E1, and it would present and constrain the operator's entry of a limit, not decide it. Default
-limit values are a clinical decision that remains with the manufacturer.
+MduX provides one presentation mechanism, `LimitEditor`
+([ADR-077](../adr/ADR-077-paired-alarm-limits.md)): a low and a high limit shown together, a pair that is
+inverted, equal, off its grid or out of range refused, an edit that would meet the other limit refused, and a
+change applied only after a separate confirmation. It constrains the operator's entry of a limit; it does not
+decide, store, audit or apply one. Which ranges and defaults are clinically right remains with the
+manufacturer, as does any other means this clause may expect. No conformity is claimed.
 
 ## §6.7 Alarm system security
 <!-- pointer: Not provided: restricting who may change alarm settings is a device access-control policy with no MduX mechanism; the security process it belongs to is in docs/iec81001/. -->

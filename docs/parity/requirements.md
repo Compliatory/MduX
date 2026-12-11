@@ -217,6 +217,9 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `MDUX-X049` | [A2-DRAFT-E5](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E5 #541 |
 | `MDUX-X050` | [A2-DRAFT-E5](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E5 #541 |
 | `MDUX-X051` | [A2-DRAFT-E5](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E5 #541 |
+| `LimitEditor` | [A2-DRAFT-E6](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E6 #542 |
+| `MDUX-X052` | [A2-DRAFT-E6](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E6 #542 |
+| `MDUX-X053` | [A2-DRAFT-E6](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E6 #542 |
 
 The re-pin of #434 moved `medui-conformance.toml` to MedUI `0872dfa` (0.4.0), which defines `Column`, `Grid` and `Overlay`
 (MEDUI-DEC-011) and `MEDUI-E036` and `MEDUI-E055` (MEDUI-DEC-015), so their rows are gone; the rows above are the

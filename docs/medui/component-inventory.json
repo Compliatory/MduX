@@ -518,6 +518,14 @@
     {
       "entry": "MDUX-X051",
       "proposal": "A2-DRAFT-E5"
+    },
+    {
+      "entry": "MDUX-X052",
+      "proposal": "A2-DRAFT-E6"
+    },
+    {
+      "entry": "MDUX-X053",
+      "proposal": "A2-DRAFT-E6"
     }
   ],
   "components": [
@@ -6026,8 +6034,96 @@
     },
     {
       "name": "LimitEditor",
-      "status": "proposed",
-      "workstream": "E6"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-E6",
+      "workstream": "E6",
+      "issue": 542,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "include/mdux/medui/Limits.cppm",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Limits.cppm",
+            "tests/medui/LimitTests.cpp"
+          ],
+          "note": "inverted, equal, off-grid and out-of-range pairs and a crossing edit are refused, never clamped or pushed"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "pointer, host keyboard and rotary encoder; no usability evaluation"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "rest, editing, ends, refusal and interaction states are verified; no pixel test pins them"
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/limit-panel/goldens.json",
+            "generated/screen/limit-panel/verification.json",
+            "generated/screen/gallery-limits/verification.json"
+          ]
+        },
+        "AC-09": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Schema.cppm",
+            "include/mdux/medui/Limits.cppm",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "words keyed and measured per approved locale; digits follow the locale's number format"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, interaction, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized, previewed with its limits in force and on a gallery page; the preview shows no edit state"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/paired-limit-editor.json"
+          ]
+        }
+      }
     },
     {
       "name": "SweepWaveform",

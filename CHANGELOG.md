@@ -35,6 +35,18 @@ because the history is unavailable.
 - `mdux-verify-ui` checks every step current, with the forward button refused and offered, and each item unchecked and
   checked; the component gallery gains a page, and `flow-panel-procedure` replays a procedure.
 
+### LimitEditor, paired alarm limits (#542, ADR-077)
+
+- `LimitEditor` is a local extension: a low and a high limit shown together over one grid and unit, each edited on its
+  own track and applied only after a separate confirmation.
+- A pair that is inverted, equal, off the grid or out of range is refused at binding; an edit that would meet or cross
+  the other limit is refused, never pushed or clamped. Focus loss, a screen or layer change, a changed limit or 60 s of
+  idle time cancel.
+- The new `mdux.medui.limits` module's `LimitEntry` yields the only `LimitCommit`; a press carries no value. New
+  build-time refusals `MDUX-X052` and `MDUX-X053`.
+- Scenarios bind and assert limit pairs; `mdux-verify-ui` renders every edit and refusal; the component gallery gains a
+  page, and `limit-panel-pointer` and `limit-panel-keys` replay edits. No conformity to IEC 60601-1-8 is claimed.
+
 ### QuantityInput, bounded quantity entry (#541, ADR-076)
 
 - `QuantityInput` is a local extension for typing a dose, rate or volume in fixed point: hard limits, optional soft

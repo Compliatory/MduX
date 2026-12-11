@@ -111,7 +111,7 @@
       "title": "Alarm limit",
       "file": "03-alarm-systems.md",
       "anchor": "66-alarm-limit",
-      "pointer": "Not provided by E1; a paired limit editor is proposed separately under #388 as E6, and limit values and their clinical defaults remain the manufacturer's.",
+      "pointer": "LimitEditor (ADR-077) presents and constrains an operator's entry of a low and high limit; the values, their defaults and applying them remain the manufacturer's. No conformity is claimed.",
       "justifications": []
     },
     {

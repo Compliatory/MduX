@@ -211,6 +211,9 @@ touching it or `isCriticalControl()`.
 back with its unit, then confirmed. Only `QuantityEntry` (`mdux.medui.quantity`) yields a value, nothing is rounded or
 clamped, and every doubt cancels, so give it the host's input, time, focus loss and values in force. Read
 [ADR-076](docs/adr/ADR-076-bounded-quantity-entry.md) before touching it.
+`#542` has added `LimitEditor`, a local extension: a low and a high alarm limit on one grid, one edited at a time and
+confirmed. An inverted or equal pair and an edit that would cross the other limit are refused, never pushed, and only
+`LimitEntry` (`mdux.medui.limits`) yields a value. Read [ADR-077](docs/adr/ADR-077-paired-alarm-limits.md) first.
 `#499` has given every compiled screen a right-to-left arrangement the host selects with `ScreenPackage::variant()`:
 slots are reflected at build time and only the closed set in `mirrorsContent()` mirrors inside them - a waveform, an image,
 a range or a keypad never does; read [ADR-056](docs/adr/ADR-056-right-to-left-layout-variant.md) before adding a component.
@@ -268,6 +271,7 @@ code*; treat this subsection as the direction that code is moving in.
 | `mdux.medui.notice` (governed) | `include/mdux/medui/Notice.cppm` | header-only |
 | `mdux.medui.confirm` (governed) | `include/mdux/medui/Confirm.cppm` | header-only |
 | `mdux.medui.quantity` (governed) | `include/mdux/medui/Quantity.cppm` | header-only |
+| `mdux.medui.limits` (governed) | `include/mdux/medui/Limits.cppm` | header-only |
 | `mdux.medui.screen` (governed) | `include/mdux/medui/Screen.cppm` | `src/medui/Screen.cpp` |
 | `mdux.medui.reading` (governed) | `include/mdux/medui/Reading.cppm` | `src/medui/Reading.cpp` |
 | `mdux.medui.trace` (governed) | `include/mdux/medui/Trace.cppm` | `src/medui/Trace.cpp` |
